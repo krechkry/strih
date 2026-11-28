@@ -258,6 +258,8 @@ final class CloudBackup: ObservableObject {
         check?.cancel()
         guard let store else { return }
         soon?.cancel()
+        editingSoon?.cancel()
+        editingSoon = nil
         changedIDs = []
         enqueue(store.projects.filter { isSynced($0.id) && needsUpload($0) }.map { Job(id: $0.id) })
         guard worker != nil, background == .invalid else { return }
@@ -274,23 +276,44 @@ final class CloudBackup: ObservableObject {
 
     // MARK: - Up
 
-    /// A project was saved: it goes up after a little quiet (edits come in bursts).
+    /// A project was saved: it goes up after a little quiet (edits come in bursts). The project open in the editor
+    /// goes up at most every 5 minutes while you edit (every upload works the phone and the battery), and right away
+    /// when you leave it or the app goes to the background.
     func changed(_ id: UUID) {
         guard isSynced(id) else { return }
         changedIDs.insert(id)
+        if id == editing {
+            guard editingSoon == nil else { return }
+            editingSoon = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: 300_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.editingSoon = nil
+                self.flushChanged()
+            }
+            return
+        }
         soon?.cancel()
         soon = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 20_000_000_000)
             guard !Task.isCancelled, let self else { return }
-            let ids = self.changedIDs
-            self.changedIDs = []
-            self.enqueue(ids.map { Job(id: $0) })
+            self.flushChanged()
         }
+    }
+
+    /// The open project's next timed upload while editing.
+    private var editingSoon: Task<Void, Never>?
+
+    private func flushChanged() {
+        let ids = changedIDs
+        changedIDs = []
+        enqueue(ids.map { Job(id: $0) })
     }
 
     /// Home showed again (the editor closed, an export finished): what changed goes up now, and a look at iCloud.
     func backUpSoon(_ store: ProjectStore) {
         self.store = store
+        editingSoon?.cancel()
+        editingSoon = nil
         retryMissing()
         Task {
             try? await Task.sleep(nanoseconds: 1_500_000_000)

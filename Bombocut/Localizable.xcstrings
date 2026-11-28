@@ -340,6 +340,16 @@
         }
       }
     },
+    "A lighter preview: 720p, and smooth slow motion and motion blur show only in the export. Less heat, longer battery. It also turns on by itself when the phone is hot or in Low Power Mode. Exports are always full quality.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lehčí náhled: 720p a plynulé zpomalení s motion blurem uvidíš až v exportu. Méně tepla, delší baterie. Zapne se i sám, když je telefon horký nebo v režimu nízké spotřeby. Export je vždycky v plné kvalitě."
+          }
+        }
+      }
+    },
     "A preset holds the whole look of the text: size, spacing, font, colors, outline, shadow and box. Save makes one from this text; hold a preset to update it with the current look, rename it or delete it.": {
       "localizations": {
         "cs": {
@@ -1336,6 +1346,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Základní"
+          }
+        }
+      }
+    },
+    "Battery saver": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úspora baterie"
           }
         }
       }
