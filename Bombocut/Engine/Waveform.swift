@@ -22,7 +22,13 @@ final class WaveformCache: ObservableObject {
         reading.insert(file)
         Task.detached(priority: .utility) {
             var p = Self.load(file)
-            if p == nil { p = await Self.read(file) }
+            if p == nil {
+                // two files at a time: dozens of new sounds decoding at once overloaded iOS's media services, which
+                // reset (error -11819) and killed the editor's player
+                await Self.gate.enter()
+                p = await Self.read(file)
+                await Self.gate.leave()
+            }
             let got = p
             await MainActor.run {
                 self.reading.remove(file)
@@ -31,6 +37,8 @@ final class WaveformCache: ObservableObject {
         }
         return nil
     }
+
+    nonisolated private static let gate = ReadGate(slots: 2)
 
     nonisolated private static func cacheURL(_ file: String) -> URL { folder.appendingPathComponent(file + ".peaks") }
 
@@ -178,5 +186,22 @@ struct FadeRamp: View {
             p.addLine(to: CGPoint(x: x1, y: 0))
         }
         .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+    }
+}
+
+/// At most `slots` jobs at once; the rest wait their turn in order.
+actor ReadGate {
+    private var free: Int
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(slots: Int) { free = max(1, slots) }
+
+    func enter() async {
+        if free > 0 { free -= 1; return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func leave() {
+        if waiting.isEmpty { free += 1 } else { waiting.removeFirst().resume() }
     }
 }

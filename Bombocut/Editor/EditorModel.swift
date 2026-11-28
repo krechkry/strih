@@ -201,7 +201,8 @@ final class EditorModel: ObservableObject {
     /// back and stutter).
     private var deferredRebuild = false
 
-    let player = AVPlayer()
+    @Published private(set) var player = AVPlayer()
+    private var playerCancellables = Set<AnyCancellable>()
     private let store: ProjectStore
     private var undoStack: [Project] = []
     private var redoStack: [Project] = []
@@ -234,6 +235,42 @@ final class EditorModel: ObservableObject {
         self.store = store
         // iCloud sync never swaps or removes the project while it's open here
         CloudBackup.shared.editing = project.id
+        attachPlayer()
+        // media services reset: every player and decoder is gone, take a new player
+        NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.replacePlayer(play: false) }
+            .store(in: &cancellables)
+        // the phone got hot / cooled down, or Low Power Mode switched: the preview picks its size again
+        Publishers.Merge(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification),
+                         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.rebuild() }
+            .store(in: &cancellables)
+        // played to the end: show the true last frame (the player can stop on one rendered ahead of time)
+        NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] n in
+                guard let self, let item = n.object as? AVPlayerItem, item === self.player.currentItem,
+                      !self.loopSelected else { return }
+                PlaybackLog.add("played to end")
+                self.isPlaying = false
+                // the start of the last frame, the same spot scrubbing to the end lands on
+                self.scrub(to: self.lastFrameTime)
+            }
+            .store(in: &cancellables)
+
+        LookStore.shared.update(project.clips)
+        StackStore.shared.update(project)
+        CaptionStore.shared.update(project.captionTracks)
+        OverlayStore.shared.update(project)
+        if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
+        rebuild()
+        Task { await fillMissingAspects() }
+    }
+
+    /// The observers on the current player (time, play / pause, its item failing).
+    private func attachPlayer() {
         player.actionAtItemEnd = .pause
 
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] t in
@@ -264,6 +301,10 @@ final class EditorModel: ObservableObject {
                 if status == .paused, self.isPlaying, !self.pausing, Date().timeIntervalSince(self.playStarted) < 2 {
                     let why = self.playbackDiagnosis()
                     PlaybackLog.add("stopped by itself: " + why)
+                    if self.playerDead {
+                        self.replacePlayer(play: true)
+                        return
+                    }
                     if !self.retriedPlay {
                         self.retriedPlay = true
                         self.player.play()
@@ -275,7 +316,7 @@ final class EditorModel: ObservableObject {
                 if status == .playing { PlaybackLog.add("playing") }
                 self.isPlaying = status != .paused
             }
-            .store(in: &cancellables)
+            .store(in: &playerCancellables)
         // the player item broke (a decoder taken by something else, a frame that failed): build it again and carry
         // on, instead of a play button that does nothing
         player.publisher(for: \.currentItem?.status)
@@ -284,27 +325,41 @@ final class EditorModel: ObservableObject {
                 guard let self, status == .failed else { return }
                 self.recoverPlayer(play: self.isPlaying || self.playAfterBuild)
             }
-            .store(in: &cancellables)
-        // played to the end: show the true last frame (the player can stop on one rendered ahead of time)
-        NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] n in
-                guard let self, let item = n.object as? AVPlayerItem, item === self.player.currentItem,
-                      !self.loopSelected else { return }
-                PlaybackLog.add("played to end")
-                self.isPlaying = false
-                // the start of the last frame, the same spot scrubbing to the end lands on
-                self.scrub(to: self.lastFrameTime)
-            }
-            .store(in: &cancellables)
+            .store(in: &playerCancellables)
+    }
 
-        LookStore.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
-        if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
+    /// iOS's media services reset (error -11819, often after many files decoded at once) or the player failed for
+    /// good: an AVPlayer that failed can't play again, only a new one can. Swap one in and build the preview for it,
+    /// so playback carries on without closing the project.
+    private func replacePlayer(play: Bool) {
+        // a player that dies again and again: stop trying and say so (at most 3 in 30 s, shared with item rebuilds)
+        recoveries = recoveries.filter { Date().timeIntervalSince($0) < 30 }
+        guard recoveries.count < 3 else {
+            buildError = loc("The preview couldn't play.")
+            playAfterBuild = false
+            return
+        }
+        recoveries.append(Date())
+        PlaybackLog.add("new player")
+        let old = player
+        old.pause()
+        if let timeObserver { old.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        playerCancellables.removeAll()
+        old.replaceCurrentItem(with: nil)
+        AudioMix.apply()
+        player = AVPlayer()
+        attachPlayer()
+        builtKey = nil
+        builtProject = nil
+        retriedPlay = false
+        playAfterBuild = play
         rebuild()
-        Task { await fillMissingAspects() }
+    }
+
+    /// The player itself is dead (not just its item).
+    private var playerDead: Bool {
+        player.status == .failed || (player.error as NSError?)?.code == -11819
     }
 
     func tearDown() {
@@ -461,6 +516,7 @@ final class EditorModel: ObservableObject {
     /// No player item, or one that failed: playing it would do nothing.
     private var playerBroken: Bool {
         guard !building else { return false }
+        if playerDead { return true }
         return player.currentItem == nil ? !project.clips.isEmpty : player.currentItem?.status == .failed
     }
 
@@ -470,6 +526,7 @@ final class EditorModel: ObservableObject {
 
     /// Builds the player item again (at most 3 times in half a minute, then it says what went wrong).
     private func recoverPlayer(play: Bool) {
+        if playerDead { replacePlayer(play: play); return }
         recoveries = recoveries.filter { Date().timeIntervalSince($0) < 30 }
         guard recoveries.count < 3 else {
             buildError = player.currentItem?.error?.localizedDescription ?? loc("The preview couldn't play.")
@@ -483,8 +540,9 @@ final class EditorModel: ObservableObject {
 
     // MARK: Rebuilding the player item
 
-    /// Preview renders at 1080 on the short side (export picks its own size).
-    private var previewSize: CGSize { project.canvas.size(shortSide: 1080) }
+    /// Preview renders at 1080 on the short side, 720 when the phone is hot or in Low Power Mode (export picks its
+    /// own size).
+    private var previewSize: CGSize { project.canvas.size(shortSide: PowerSaver.previewShortSide) }
 
     /// Clips that were built with neighbouring-frame tracks (motion blur / smooth slow motion).
     private var builtNeighbours: Set<UUID> = []

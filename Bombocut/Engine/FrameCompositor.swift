@@ -112,8 +112,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // the frame engine works at (about) the output size, not the source's 4K: much faster, same look
         let work = SmoothFrames.workSize(source: CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src)),
                                          render: request.renderContext.size, preview: info.preview)
-        // disabled: drawn as the background anyway, no frame engine work
-        if info.off { ready(CIImage(video: src)); return }
+        // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
+        // shows plain frames (the export still gets smooth slow motion and motion blur)
+        if info.off || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
         let blurPrev = state.blurDirection == .forward ? nil : prev
         let blurNext = state.blurDirection == .backward ? nil : next
 
