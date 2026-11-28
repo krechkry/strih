@@ -99,6 +99,7 @@ final class EditorModel: ObservableObject {
                 ThumbnailCache.shared.playing = isPlaying   // leave the decoders to the player
                 Proxies.shared.playing = isPlaying
                 if !isPlaying { applyDeferredRebuild() }
+                if !isPlaying { voiceoverPlaybackStopped() }
             }
         }
     }
@@ -308,6 +309,7 @@ final class EditorModel: ObservableObject {
     }
 
     func tearDown() {
+        closeVoiceover()
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
         LookStore.shared.clear()
         CaptionStore.shared.update([])
@@ -1414,6 +1416,15 @@ final class EditorModel: ObservableObject {
 
     /// A short note over the picture ("Copied"), gone by itself after a moment (`showToast`).
     @Published var toast: EditorToast?
+
+    /// Voiceover mode (see VoiceoverEdits.swift); nil when it's closed.
+    @Published var voiceover: VoiceoverState?
+    var voiceRecorder: VoiceoverRecorder?
+    /// The take's live loudness (not published: the timeline redraws with the playhead anyway).
+    var voiceLevels: [Float] = []
+    var voiceAnchor: (item: Double, clock: Double, rate: Double)?
+    var voiceTask: Task<Void, Never>?
+    var voiceObservers: [NSObjectProtocol] = []
 
     /// Edit text: the line tapped, else the one under the playhead.
     var captionLineForEditing: UUID? { tappedCue ?? project.captions?.cue(at: currentTime)?.id }

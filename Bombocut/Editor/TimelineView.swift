@@ -106,7 +106,7 @@ struct TimelineView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: LaneLayout.gap) {
-                    let lanes = LaneLayout(model.project, pro: UIMode.isPro)
+                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true)
                     // desktop order, top to bottom: captions, layers (texts, pictures, videos), clips, sound.
                     // While clips are reordered the other lanes only fade, so the strip stays where it is.
                     if !model.project.captionTracks.isEmpty {
@@ -230,7 +230,7 @@ struct TimelineView: View {
                         }
                         return shown.isEmpty ? nil : shown.count - 1
                     }
-                    lane(lanes.music, empty: model.project.audio.isEmpty) {
+                    lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
                     }
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : 0.3) : 0)
@@ -1868,6 +1868,10 @@ struct AudioLane: View {
                     ForEach(row) { a in block(a, px: px) }
                 }
             }
+            if let v = model.voiceover, v.recording {
+                VoiceoverLiveRow(from: v.from, now: model.currentTime, levels: model.voiceLevels, px: px,
+                                 totalWidth: CGFloat(model.duration) * px)
+            }
         }
         .onChange(of: model.laneAuto) { apply() }
         .onDisappear { if let a = active { finish(a.id) } }
@@ -2054,12 +2058,16 @@ struct LaneLayout {
     /// Basic mode has no picture / video overlays (unless the project already has some): no + for them.
     let showOverlay: Bool
 
-    init(_ p: Project, pro: Bool) {
+    /// `liveTake`: a voiceover is recording, its block gets a sound row of its own.
+    init(_ p: Project, pro: Bool, liveTake: Bool = false) {
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
         let least = showOverlay ? Self.empty * 2 + Self.gap : Self.empty
         layers = max(least, OverlayLane.height(p.overlays))
-        music = p.audio.isEmpty ? Self.empty : AudioLane.height(p.audio)
+        let rows: CGFloat = p.audio.isEmpty ? 0 : AudioLane.height(p.audio)
+        let gap: CGFloat = rows > 0 ? 3 : 0
+        let live: CGFloat = rows + gap + AudioLane.rowHeight
+        music = liveTake ? live : (p.audio.isEmpty ? Self.empty : rows)
         let n = CGFloat(p.captionTracks.count)
         captions = n == 0 ? 0 : n * CaptionLane.height + (n - 1) * 3
     }

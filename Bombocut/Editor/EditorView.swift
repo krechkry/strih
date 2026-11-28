@@ -416,7 +416,7 @@ struct EditorView: View {
                     transport
                         .opacity(model.trackPick ? 0.2 : 1)
                         .allowsHitTesting(!model.trackPick)
-                    let lanes = LaneLayout(model.project, pro: pro)
+                    let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true)
                     TimelineView(model: model)
                         .frame(height: lanes.total)
                         .overlay(alignment: .topLeading) {
@@ -431,6 +431,14 @@ struct EditorView: View {
             .animation(.easeOut(duration: 0.25), value: previewLift)
             .background(Theme.bg.ignoresSafeArea())
             .ignoresSafeArea(.keyboard)
+
+            if let vo = model.voiceover, vo.busy {
+                VoiceoverStatusView(state: vo, now: model.currentTime)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 70)
+                    .transition(.opacity)
+                    .zIndex(9)
+            }
 
             if let t = model.toast {
                 EditorToastView(toast: t)
@@ -763,7 +771,7 @@ struct EditorView: View {
 
     /// Something on the timeline is selected: the check on the right finishes editing it.
     private var finishSelection: (() -> Void)? {
-        if model.pick != nil || model.slip != nil { return nil }
+        if model.pick != nil || model.slip != nil || model.voiceover != nil { return nil }
         if model.selectedStackIndex != nil { return { model.selectStack(nil) } }
         if model.selectedAudioIndex != nil { return { model.selectAudio(nil) } }
         if model.selectedOverlayIndex != nil { return { model.selectOverlay(nil) } }
@@ -787,7 +795,7 @@ struct EditorView: View {
     private var toolbar: some View {
         HStack(spacing: 0) {
             toolScroller
-            if model.pick == nil, model.slip == nil, finishSelection == nil, clipboard.hasContent {
+            if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
                     .frame(width: 44, height: 44)
                     .padding(.leading, 6)
@@ -853,7 +861,9 @@ struct EditorView: View {
     private var toolScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
-                if model.slip != nil {
+                if let vo = model.voiceover {
+                    VoiceoverBar(model: model, state: vo)
+                } else if model.slip != nil {
                     slipBar
                 } else if let pk = model.pick {
                     pickBar(pk)
@@ -997,6 +1007,9 @@ struct EditorView: View {
                     } label: {
                         ToolLabel(icon: "music.note", label: "Audio")
                     }
+                    if !model.project.clips.isEmpty {
+                        ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
+                    }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
                         if model.project.captions == nil { sheet = .captions } else { model.askCaptionsTrack = true }
@@ -1048,7 +1061,12 @@ struct EditorView: View {
     private var toolbarKey: String {
         let ids: [UUID?] = [model.selectedClipID, model.selectedStackID, model.selectedOverlayID, model.selectedAudioID]
         let sel = ids.map { $0?.uuidString ?? "-" }.joined(separator: "|")
-        return sel + (model.captionsSelected ? "|cap" : "") + (model.slip != nil ? "|slip" : "") + (model.pick != nil ? "|pick" : "")
+        var flags: [String] = []
+        if model.captionsSelected { flags.append("cap") }
+        if model.slip != nil { flags.append("slip") }
+        if model.pick != nil { flags.append("pick") }
+        if model.voiceover != nil { flags.append("vo") }
+        return ([sel] + flags).joined(separator: "|")
     }
 
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.

@@ -1110,6 +1110,16 @@
         }
       }
     },
+    "BOMBOCUT can't use the microphone. Allow it in Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BOMBOCUT nemůže použít mikrofon. Povol ho v Nastavení."
+          }
+        }
+      }
+    },
     "BOMBOCUT end card": {
       "localizations": {
         "cs": {
@@ -2370,6 +2380,16 @@
         }
       }
     },
+    "Could not line up the recording with the video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávku se nepodařilo sladit s videem."
+          }
+        }
+      }
+    },
     "Could not listen to the sound.": {
       "localizations": {
         "cs": {
@@ -2440,6 +2460,16 @@
         }
       }
     },
+    "Could not start the microphone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon se nepodařilo spustit."
+          }
+        }
+      }
+    },
     "Could not write the file.": {
       "localizations": {
         "cs": {
@@ -2506,6 +2536,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Převedené video se nepodařilo uložit."
+          }
+        }
+      }
+    },
+    "Countdown": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpočet"
           }
         }
       }
@@ -4578,6 +4618,16 @@
         }
       }
     },
+    "Get ready…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připrav se…"
+          }
+        }
+      }
+    },
     "Getting clips and sound ready": {
       "localizations": {
         "cs": {
@@ -5808,6 +5858,16 @@
         }
       }
     },
+    "Microphone": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon"
+          }
+        }
+      }
+    },
     "Mine": {
       "localizations": {
         "cs": {
@@ -5934,6 +5994,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Násobit"
+          }
+        }
+      }
+    },
+    "Mute project sound": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit zvuk projektu"
           }
         }
       }
@@ -6564,6 +6634,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otevřít skupinu"
+          }
+        }
+      }
+    },
+    "Options": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Možnosti"
           }
         }
       }
@@ -7378,12 +7458,32 @@
         }
       }
     },
+    "Record": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát"
+          }
+        }
+      }
+    },
     "Record keyframes": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nahrávat keyframy"
+          }
+        }
+      }
+    },
+    "Recording, tap to stop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávám, klepnutím zastavíš"
           }
         }
       }
@@ -8858,6 +8958,16 @@
         }
       }
     },
+    "Stop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastavit"
+          }
+        }
+      }
+    },
     "Stop syncing": {
       "localizations": {
         "cs": {
@@ -9264,6 +9374,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klepnutím přidáš bod, tažením ho posuneš, dvojitým klepnutím ho odebereš. Tažením uvnitř posuneš celý tvar."
+          }
+        }
+      }
+    },
+    "Tap to record your voice over the video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni a namluv svůj hlas k videu"
           }
         }
       }
@@ -10648,6 +10768,16 @@
         }
       }
     },
+    "Voice %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlas %lld"
+          }
+        }
+      }
+    },
     "Voice model failed. Tap to retry": {
       "localizations": {
         "cs": {
@@ -10674,6 +10804,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hlasové modely"
+          }
+        }
+      }
+    },
+    "Voiceover": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát hlas"
           }
         }
       }
