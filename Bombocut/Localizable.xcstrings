@@ -2250,12 +2250,32 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkopírováno"
+          }
+        }
+      }
+    },
     "Copy as overlay": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Kopírovat jako překrytí"
+          }
+        }
+      }
+    },
+    "Copy as text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkopírovat jako text"
           }
         }
       }
@@ -2356,6 +2376,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zvuk se nepodařilo poslechnout."
+          }
+        }
+      }
+    },
+    "Could not make the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor se nepodařilo vytvořit."
           }
         }
       }
@@ -6088,6 +6118,16 @@
         }
       }
     },
+    "No caption lines to export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejsou tu žádné řádky titulků k exportu."
+          }
+        }
+      }
+    },
     "No clips with sound.": {
       "localizations": {
         "cs": {
@@ -8194,6 +8234,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sdílet"
+          }
+        }
+      }
+    },
+    "Share file (SRT)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílet soubor (SRT)"
           }
         }
       }

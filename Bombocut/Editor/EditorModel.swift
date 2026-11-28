@@ -1412,6 +1412,9 @@ final class EditorModel: ObservableObject {
     /// The Captions button with captions already made: asks "Edit existing track" or "Create new track" first.
     @Published var askCaptionsTrack = false
 
+    /// A short note over the picture ("Copied"), gone by itself after a moment (`showToast`).
+    @Published var toast: EditorToast?
+
     /// Edit text: the line tapped, else the one under the playhead.
     var captionLineForEditing: UUID? { tappedCue ?? project.captions?.cue(at: currentTime)?.id }
 

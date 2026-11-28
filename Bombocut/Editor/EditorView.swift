@@ -432,6 +432,14 @@ struct EditorView: View {
             .background(Theme.bg.ignoresSafeArea())
             .ignoresSafeArea(.keyboard)
 
+            if let t = model.toast {
+                EditorToastView(toast: t)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 70)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                    .zIndex(9)
+            }
+
             if model.fullscreen {
                 FullscreenPlayer(model: model)
                     .transition(.opacity)
@@ -901,6 +909,7 @@ struct EditorView: View {
                     ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
                         model.pause(); model.captionsGenerator = true; sheet = .captions
                     }
+                    CaptionExportButton(model: model)
                     if model.captionsMoved {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
                     }
