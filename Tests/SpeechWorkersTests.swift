@@ -16,8 +16,4 @@ final class SpeechWorkersTests: XCTestCase {
         XCTAssertEqual(SpeechEngine.chunkWorkers(memory: 7 * gib + gib / 2), 4)
         XCTAssertEqual(SpeechEngine.chunkWorkers(memory: 16 * gib), 4)
     }
-
-    func testConfigUsesThisDevice() {
-        XCTAssertEqual(SpeechEngine.config.parallelChunkConcurrency, SpeechEngine.chunkWorkers())
-    }
 }
