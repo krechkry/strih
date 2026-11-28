@@ -257,12 +257,22 @@ actor SpeechEngine {
 
     var isLoaded: Bool { asr != nil }
 
+    /// How many windows of a long recording (over 15 s) the model reads at once. FluidAudio's default is 4, each
+    /// with its own encoder working memory on top of the shared model: fine on 8 GB iPhones, but a 4 GB one
+    /// (iPhone 13) ran out of memory and iOS closed the app on captions for videos over about 20 s. Below 6.5 GiB
+    /// of memory it reads one window at a time: slower, the same captions.
+    nonisolated static func chunkWorkers(memory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> Int {
+        memory >= 6_979_321_856 ? 4 : 1
+    }
+
+    nonisolated static var config: ASRConfig { ASRConfig(parallelChunkConcurrency: chunkWorkers()) }
+
     func manager(_ folder: URL, progress: ProgressHandler? = nil) async throws -> AsrManager {
         if let asr { return asr }
         if let loading { return try await loading.value }
         let t = Task<AsrManager, Error> {
             let models = try await AsrModels.load(from: folder, version: SpeechModel.version, progressHandler: progress)
-            let m = AsrManager(config: .default)
+            let m = AsrManager(config: SpeechEngine.config)
             try await m.loadModels(models)
             return m
         }
