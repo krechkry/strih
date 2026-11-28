@@ -104,6 +104,7 @@ struct EditorView: View {
         case .overlayTrack: return 330
         case .silence: return 600
         case .beats: return 250
+        case .autoMix: return 560
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
         // once the subject is picked, the strip isn't needed: the panel covers the whole bottom (Fast / Precise)
@@ -216,6 +217,7 @@ struct EditorView: View {
         case .overlayTrack: OverlayTrackSheet(model: model)
         case .silence: SilenceSheet(model: model)
         case .beats: BeatsSheet(model: model)
+        case .autoMix: AutoMixSheet(model: model)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -1009,6 +1011,7 @@ struct EditorView: View {
                     }
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
+                        ToolButton(icon: "slider.vertical.3", label: "Auto Mix") { model.pause(); sheet = .autoMix }
                     }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
@@ -1644,7 +1647,7 @@ extension EditorView {
 
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
-    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats
+    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix
     var id: String { rawValue }
 }
 

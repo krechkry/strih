@@ -476,6 +476,14 @@ enum CompositionBuilder {
             let f = a.fades
             let s0 = time(a.start)
             let e0 = time(a.start + min(a.duration, r.duration.seconds / max(a.speed, 0.01), len))
+            // ducked by Auto Mix: one envelope of fades and ducks as consecutive ramps (ramps can't overlap)
+            if let duck = project.autoMix?.duck(for: a.id), !duck.spans.isEmpty {
+                let pts = VolumeEnvelope.points(start: s0.seconds, end: e0.seconds, volume: Double(vol),
+                                                fadeIn: f.in, fadeOut: f.out, ducks: duck.spans, depthDB: duck.depthDB)
+                Self.applyEnvelope(pts, to: p)
+                overlayAudio.append(p)
+                continue
+            }
             var rampEnd = s0
             if f.in > 0.01 {
                 rampEnd = min(s0 + time(f.in), e0)
@@ -553,6 +561,19 @@ enum CompositionBuilder {
         let rate = Double(top) / 100
         guard rate > 30.5 else { return max(rate, 15) }
         return rate / (rate / 30.5).rounded(.up)
+    }
+
+    /// Breakpoints (time, volume) as volume ramps between neighbours; flat stretches need nothing.
+    static func applyEnvelope(_ pts: [(t: Double, v: Double)], to p: AVMutableAudioMixInputParameters) {
+        guard let first = pts.first else { return }
+        p.setVolume(Float(first.v), at: .zero)
+        for k in pts.indices.dropFirst() {
+            let a = pts[k - 1], b = pts[k]
+            guard b.t - a.t > 0.0005 else { continue }
+            let r = CMTimeRange(start: CMTime(seconds: a.t, preferredTimescale: 48_000),
+                                end: CMTime(seconds: b.t, preferredTimescale: 48_000))
+            p.setVolumeRamp(fromStartVolume: Float(a.v), toEndVolume: Float(b.v), timeRange: r)
+        }
     }
 
     static func err(_ s: String) -> NSError {

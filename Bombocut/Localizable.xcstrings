@@ -770,6 +770,16 @@
         }
       }
     },
+    "Ambience": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atmosféra"
+          }
+        }
+      }
+    },
     "Amount": {
       "localizations": {
         "cs": {
@@ -1050,6 +1060,16 @@
         }
       }
     },
+    "Auto Mix": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto mix"
+          }
+        }
+      }
+    },
     "AutoZoom": {
       "localizations": {
         "cs": {
@@ -1310,6 +1330,36 @@
         }
       }
     },
+    "Balance only": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen vyvážit"
+          }
+        }
+      }
+    },
+    "Balance sound effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyvážit zvukové efekty"
+          }
+        }
+      }
+    },
+    "Balances the sounds, the overall loudness stays as it is.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyváží zvuky, celková hlasitost zůstane, jaká je."
+          }
+        }
+      }
+    },
     "Basic": {
       "localizations": {
         "cs": {
@@ -1396,6 +1446,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Best to use when the whole project is finished, right before export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejlepší je použít, až bude celý projekt hotový, těsně před exportem."
           }
         }
       }
@@ -2056,6 +2116,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vymazat mezipaměť?"
+          }
+        }
+      }
+    },
+    "Clip %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip %lld"
           }
         }
       }
@@ -3064,6 +3134,16 @@
         }
       }
     },
+    "Dialogue": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialog"
+          }
+        }
+      }
+    },
     "Dials": {
       "localizations": {
         "cs": {
@@ -3454,6 +3534,26 @@
         }
       }
     },
+    "Duck by": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztišit o"
+          }
+        }
+      }
+    },
+    "Duck music under speech": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztišit hudbu pod řečí"
+          }
+        }
+      }
+    },
     "Duplicate": {
       "localizations": {
         "cs": {
@@ -3584,6 +3684,16 @@
         }
       }
     },
+    "Effects sit under the voice": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efekty budou pod hlasem"
+          }
+        }
+      }
+    },
     "Effects: whole layer · opacity: keyframes": {
       "localizations": {
         "cs": {
@@ -3640,6 +3750,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vylepšit hlas"
+          }
+        }
+      }
+    },
+    "Every voice at the same loudness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každý hlas stejně hlasitě"
           }
         }
       }
@@ -3824,6 +3944,16 @@
         }
       }
     },
+    "Export comes out at %lld LUFS, peaks under %lld dB.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export vyjde na %lld LUFS, špičky pod %lld dB."
+          }
+        }
+      }
+    },
     "Export failed": {
       "localizations": {
         "cs": {
@@ -3930,6 +4060,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Doplňky"
+          }
+        }
+      }
+    },
+    "Facebook": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facebook"
           }
         }
       }
@@ -5068,6 +5208,16 @@
         }
       }
     },
+    "Instagram": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram"
+          }
+        }
+      }
+    },
     "Interface": {
       "localizations": {
         "cs": {
@@ -5458,6 +5608,16 @@
         }
       }
     },
+    "Level dialogue": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyrovnat dialog"
+          }
+        }
+      }
+    },
     "Light": {
       "localizations": {
         "cs": {
@@ -5584,6 +5744,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poslouchám zvuk na časové ose…"
+          }
+        }
+      }
+    },
+    "Listening… %lld %%": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchám… %lld %%"
           }
         }
       }
@@ -5898,6 +6068,46 @@
         }
       }
     },
+    "Mix": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smíchat"
+          }
+        }
+      }
+    },
+    "Mix again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smíchat znovu"
+          }
+        }
+      }
+    },
+    "Mix for": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix pro"
+          }
+        }
+      }
+    },
+    "Mixed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smícháno"
+          }
+        }
+      }
+    },
     "Mono": {
       "localizations": {
         "cs": {
@@ -5994,6 +6204,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Násobit"
+          }
+        }
+      }
+    },
+    "Music": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba"
+          }
+        }
+      }
+    },
+    "Music goes down while someone talks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba se ztiší, když někdo mluví"
           }
         }
       }
@@ -7158,6 +7388,16 @@
         }
       }
     },
+    "Podcast": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podcast"
+          }
+        }
+      }
+    },
     "Pop": {
       "localizations": {
         "cs": {
@@ -7554,6 +7794,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odstranit"
+          }
+        }
+      }
+    },
+    "Remove Auto Mix": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstranit Auto mix"
           }
         }
       }
@@ -8438,6 +8688,16 @@
         }
       }
     },
+    "Silent": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticho"
+          }
+        }
+      }
+    },
     "Simple": {
       "localizations": {
         "cs": {
@@ -9248,6 +9508,16 @@
         }
       }
     },
+    "TV": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV"
+          }
+        }
+      }
+    },
     "Taking long (%@). Tap to restart": {
       "localizations": {
         "cs": {
@@ -9264,6 +9534,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klepni na Zachovat velikost a použije se velikost z tohoto snímku"
+          }
+        }
+      }
+    },
+    "Tap a category to fix what was heard wrong. Changed something in the edit? Mix again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na kategorii a oprav, co slyšel špatně. Změnil jsi něco ve střihu? Smíchej znovu."
           }
         }
       }
@@ -9778,6 +10058,16 @@
         }
       }
     },
+    "There's no sound to mix yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím tu není žádný zvuk k mixování."
+          }
+        }
+      }
+    },
     "They can't be brought back. Their clips leave iCloud within a day.": {
       "localizations": {
         "cs": {
@@ -10084,6 +10374,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Náhledy, kopie 4K klipů pro přehrávání a systémová mezipaměť, podle potřeby se vytvoří znovu"
+          }
+        }
+      }
+    },
+    "TikTok": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
           }
         }
       }
@@ -10868,6 +11168,26 @@
         }
       }
     },
+    "Was %lld LUFS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylo %lld LUFS"
+          }
+        }
+      }
+    },
+    "What Auto Mix heard": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co Auto mix slyšel"
+          }
+        }
+      }
+    },
     "Which languages do you speak in your videos? One speech model covers all 25. Captions then run on your iPhone, offline.": {
       "localizations": {
         "cs": {
@@ -11044,6 +11364,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "U tohohle exportu ji můžeš vypnout. Plná verze si tvoji volbu zapamatuje."
+          }
+        }
+      }
+    },
+    "YouTube": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube"
           }
         }
       }

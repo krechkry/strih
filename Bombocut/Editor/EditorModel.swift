@@ -1426,6 +1426,10 @@ final class EditorModel: ObservableObject {
     var voiceTask: Task<Void, Never>?
     var voiceObservers: [NSObjectProtocol] = []
 
+    /// Auto Mix listening (0...1 of the sounds done); nil when it isn't running.
+    @Published var autoMixWorking: Double?
+    var autoMixTask: Task<Void, Never>?
+
     /// Edit text: the line tapped, else the one under the playhead.
     var captionLineForEditing: UUID? { tappedCue ?? project.captions?.cue(at: currentTime)?.id }
 
