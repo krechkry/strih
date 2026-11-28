@@ -253,6 +253,8 @@ struct EditorView: View {
                 PreciseTrimPopup(model: model, state: p)
             } else if model.captionTrackPick != nil {
                 CaptionTrackPicker(model: model)
+            } else if let w = model.speechWait {
+                SpeechWaitCard(model: model, wait: w)
             } else if let p = model.lengthPrompt {
                 LengthPopup(prompt: p) { model.lengthPrompt = nil }.id(p.id)
             }

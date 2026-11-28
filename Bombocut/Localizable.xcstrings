@@ -206,6 +206,16 @@
         }
       }
     },
+    "%lld of %lld sounds left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zbývá %lld z %lld zvuků"
+          }
+        }
+      }
+    },
     "%lld projects, every clip stored once": {
       "localizations": {
         "cs": {
@@ -5168,6 +5178,16 @@
         }
       }
     },
+    "It runs right on your iPhone. Playback and editing wait until it's done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Běží přímo v iPhonu. Přehrávání a úpravy počkají, než to bude hotové."
+          }
+        }
+      }
+    },
     "Italic": {
       "localizations": {
         "cs": {
@@ -8958,6 +8978,16 @@
         }
       }
     },
+    "Stop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastavit"
+          }
+        }
+      }
+    },
     "Stop syncing": {
       "localizations": {
         "cs": {
@@ -10984,6 +11014,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slova, která má psát po tvém, odděl čárkou. Třeba: Kryštof, BOMBOCUT, PVP"
+          }
+        }
+      }
+    },
+    "Working on the voice": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pracuju na hlasu"
           }
         }
       }

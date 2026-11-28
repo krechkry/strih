@@ -236,6 +236,7 @@ final class EditorModel: ObservableObject {
         // iCloud sync never swaps or removes the project while it's open here
         CloudBackup.shared.editing = project.id
         attachPlayer()
+        SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
         // media services reset: every player and decoder is gone, take a new player
         NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
             .receive(on: DispatchQueue.main)
@@ -363,6 +364,7 @@ final class EditorModel: ObservableObject {
     }
 
     func tearDown() {
+        SpeechCleanup.shared.wanted = nil
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
         LookStore.shared.clear()
         CaptionStore.shared.update([])
@@ -2997,13 +2999,57 @@ final class EditorModel: ObservableObject {
             let v: SpeechFX? = fx.isActive ? fx : nil
             let ids = Set(st.clipIDs)
             guard project.clips.contains(where: { ids.contains($0.id) && $0.speech != v }) else { return }
-            mutate { p in for j in p.clips.indices where ids.contains(p.clips[j].id) { p.clips[j].speech = v } }
+            speechChange { mutate { p in for j in p.clips.indices where ids.contains(p.clips[j].id) { p.clips[j].speech = v } } }
             return
         }
         guard let i = selectedIndex else { return }
         let v: SpeechFX? = fx.isActive ? fx : nil
         guard project.clips[i].speech != v else { return }
-        mutate { $0.clips[i].speech = v }
+        speechChange { mutate { $0.clips[i].speech = v } }
+    }
+
+    // MARK: Waiting for the voice
+
+    /// Cleaned sounds every clip and sound in the project plays now (by cache key).
+    var speechKeys: Set<String> {
+        Set((project.clips.map(\.speechSource) + project.audio.map(\.speechSource)).compactMap { SpeechCleanup.key($0) })
+    }
+
+    /// A voice change (Remove noise, Enhance voice, Audio Mix) that needs sound made: the editor waits for it with a
+    /// progress card (`SpeechWaitCard`), nothing else can be tapped, Stop undoes the change.
+    struct SpeechWait: Equatable {
+        var keys: Set<String>
+        var undoDepth: Int
+    }
+    @Published var speechWait: SpeechWait?
+
+    /// Runs a speech change and, if it needs new cleaned sound, waits for it.
+    private func speechChange(_ on: Bool = true, _ change: () -> Void) {
+        guard on else { change(); return }
+        pause()
+        let keysOf = { Set(SpeechCleanup.shared.missing(in: self.project).compactMap { SpeechCleanup.key($0) }) }
+        let before = keysOf()
+        change()
+        let new = keysOf().subtracting(before)
+        guard !new.isEmpty else { return }
+        speechWait = SpeechWait(keys: new, undoDepth: undoStack.count)
+    }
+
+    /// Every awaited sound is made (or failed, or isn't wanted any more).
+    func speechWaitDone(_ w: SpeechWait) -> Bool {
+        let cleanup = SpeechCleanup.shared
+        let wanted = speechKeys
+        return w.keys.allSatisfy { k in
+            cleanup.progress[k] == nil && (cleanup.failed.contains(k) || !wanted.contains(k)
+                || FileManager.default.fileExists(atPath: SpeechCleanup.url(forKey: k).path))
+        }
+    }
+
+    /// Stop: the change is undone (its work is dropped as nobody wants it any more).
+    func stopSpeechWait() {
+        guard let w = speechWait else { return }
+        speechWait = nil
+        if undoStack.count == w.undoDepth { undo() }
     }
 
     func setSmoothSlowMo(_ on: Bool) {
@@ -3543,7 +3589,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedAudioIndex else { return }
         let v: SpeechFX? = fx.isActive ? fx : nil
         guard project.audio[i].speech != v else { return }
-        mutate { $0.audio[i].speech = v }
+        speechChange { mutate { $0.audio[i].speech = v } }
     }
 
     /// Making the reversed copy of a sound.
@@ -3888,7 +3934,7 @@ final class EditorModel: ObservableObject {
     func applyToAll(_ kind: ApplyKind) {
         if kind.forSounds {
             guard let id = selectedAudioID else { return }
-            applySounds(kind, from: id, to: Set(pickable(kind)))
+            speechChange(kind == .soundSpeech) { applySounds(kind, from: id, to: Set(pickable(kind))) }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             return
         }
@@ -3899,7 +3945,7 @@ final class EditorModel: ObservableObject {
             return
         }
         guard let i = selectedIndex else { return }
-        apply(kind, from: i, to: Set(project.clips.map(\.id)))
+        speechChange(kind == .speech) { apply(kind, from: i, to: Set(project.clips.map(\.id))) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
@@ -3944,12 +3990,12 @@ final class EditorModel: ObservableObject {
         }
         guard ok, !p.picked.isEmpty else { return }
         if p.kind.forSounds {
-            applySounds(p.kind, from: p.source, to: p.picked)
+            speechChange(p.kind == .soundSpeech) { applySounds(p.kind, from: p.source, to: p.picked) }
         } else if p.kind.forOverlays {
             applyOverlays(p.kind, from: p.source, to: p.picked)
         } else {
             guard let i = project.clips.firstIndex(where: { $0.id == p.source }) else { return }
-            apply(p.kind, from: i, to: p.picked)
+            speechChange(p.kind == .speech) { apply(p.kind, from: i, to: p.picked) }
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }

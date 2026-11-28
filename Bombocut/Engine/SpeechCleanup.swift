@@ -88,6 +88,24 @@ final class SpeechCleanup: ObservableObject {
     private var running = false
     private var done: [() -> Void] = []
 
+    /// The keys the open project plays now (the editor sets it): queued or running work nobody wants any more (an
+    /// older strength, a switch flipped back, Enhance switched off again) is dropped or stopped, instead of making the
+    /// wanted sound wait behind it. Changes piling up used to look like a cleanup stuck at 0 %.
+    var wanted: (() -> Set<String>)?
+    private var current: Task<Void, Error>?
+    private var currentKey: String?
+
+    private func prune() {
+        guard let wanted else { return }
+        let w = wanted()
+        queue.removeAll { c in
+            guard let k = Self.key(c), !w.contains(k) else { return false }
+            progress[k] = nil
+            return true
+        }
+        if let k = currentKey, !w.contains(k) { current?.cancel() }
+    }
+
     // MARK: Cache
 
     nonisolated static let sampleRate = 48_000.0
@@ -152,6 +170,7 @@ final class SpeechCleanup: ObservableObject {
 
     /// Makes what is missing for these sounds (one at a time), then calls `then`.
     func process(sources: [SpeechSource], then: @escaping () -> Void) {
+        prune()
         for c in sources where needsWork(c) {
             guard let k = Self.key(c), progress[k] == nil, !queue.contains(where: { Self.key($0) == k }) else { continue }
             queue.append(c)
@@ -175,19 +194,27 @@ final class SpeechCleanup: ObservableObject {
         while !queue.isEmpty {
             let c = queue.removeFirst()
             guard let k = Self.key(c) else { continue }
+            if let wanted, !wanted().contains(k) { progress[k] = nil; continue }
             do {
                 let out = Self.url(forKey: k)
                 let fx = c.fx
                 let rev = c.reversed
                 let file = Paths.mediaURL(c.file)
-                try await Task.detached(priority: .userInitiated) {
+                let job = Task.detached(priority: .userInitiated) {
                     try await Self.render(file: file, fx: fx, reversed: rev, to: out) { p in
                         Task { @MainActor in if SpeechCleanup.shared.progress[k] != nil { SpeechCleanup.shared.progress[k] = p } }
                     }
-                }.value
+                }
+                current = job
+                currentKey = k
+                try await job.value
+            } catch is CancellationError {
+                // not wanted any more: no file, not a failure (it can be made again later)
             } catch {
                 failed.insert(k)
             }
+            current = nil
+            currentKey = nil
             progress[k] = nil
         }
         running = false
@@ -235,6 +262,7 @@ final class SpeechCleanup: ObservableObject {
             (l, r) = try await decode(asset, tracks: [plain], mix: nil)
         }
         guard !l.isEmpty else { throw AudioExtract.err("This video has no sound.") }
+        try Task.checkCancellation()
         progress(0.3)
         let restore = fx.restoreRuns
 
@@ -243,12 +271,14 @@ final class SpeechCleanup: ObservableObject {
             let clean = try DeepFilter.shared.enhance(mono)
             mixIn(clean, strength: fx.denoise, into: &l, &r)
         }
+        try Task.checkCancellation()
         progress(restore ? 0.4 : 0.9)
         if restore {
             // the restored voice is mono: it goes to both sides, mixed with what was there by the strength
             let voice = try VoiceRestorer.shared.restore(vDSPMean(l, r)) { p in progress(0.4 + 0.5 * p) }
             mixIn(voice, strength: fx.restore, into: &l, &r)
         }
+        try Task.checkCancellation()
         progress(0.95)
         if reversed { l.reverse(); r.reverse() }
         try write(l, r, to: out)
