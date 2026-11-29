@@ -35,6 +35,8 @@ Hotovo na větvi (CI zelené):
 - [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
 Čeká na Krystofa:
+- [ ] TestFlight build 2611291826 (2026-11-29, LOG záběry): importovat Apple Log klip (iPhone i Blackmagic Camera), zkusit obě volby, "A už se mě neptej" a řádek LOG záběry v Nastavení, Výchozí hodnoty
+- [ ] Další build (až bude CI zelené): VHS efekt a filtr VHS, nové přechody Záblesk / Třes / Light leak / Glitch, předělaný Zoom / Posun / Pop (posuvníky Ostrost pohybu a Motion blur). Nahraje se, až o to Krystof řekne.
 - [ ] Otestovat build z TestFlightu na iPhonu (seznamy "To check on device" v backlogu)
 - [ ] STK-01: potvrdit dva předpoklady (vrstva ve Stacku dostane všechno ze Stacku, jako složený klip; vrstvy se do Stacku přidávají klepnutím a nástrojem Vrstvy)
 - [ ] AUD-03: křivka je zatím uvnitř spodního okraje klipu. Sedí to, nebo radši tenký řádek pod klipy?
