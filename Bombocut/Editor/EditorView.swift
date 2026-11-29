@@ -28,6 +28,8 @@ struct EditorView: View {
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
+    /// Picked files imported before: waiting for "skip them / use them again".
+    @State private var alreadyPicked: AlreadyPicked?
     @State private var convertStatus: String?
     /// The import checklist while clips come in (one row per clip).
     @State private var work: WorkSteps?
@@ -264,6 +266,14 @@ struct EditorView: View {
     /// Converting old camera files: the question first, then what didn't make it (kept apart so the compiler can check the body quickly).
     private func importDialogs<V: View>(_ v: V) -> some View {
         v
+        .alert(String(format: loc("%lld of these are already in BOMBOCUT"), alreadyPicked?.already.count ?? 0),
+               isPresented: Binding(get: { alreadyPicked != nil }, set: { if !$0 { alreadyPicked = nil } })) {
+            Button("Skip them") { continueAfterAlready(skip: true) }
+            Button("Use them again") { continueAfterAlready(skip: false) }
+            Button("Cancel", role: .cancel) { alreadyPicked = nil }
+        } message: {
+            Text("You imported them before. Skip them, or use them again: nothing gets converted or copied twice.")
+        }
         .alert("BOMBOCUT needs to convert your old ass files to a usable format, proceed?",
                isPresented: Binding(get: { confirmConvert != nil }, set: { if !$0 { confirmConvert = nil } })) {
             Button("Proceed") {
@@ -1331,10 +1341,26 @@ struct EditorView: View {
         adding = true
         let check = await Media.checkPicked(picked)
         adding = false
-        if check.convert > 0 {
+        if !check.already.isEmpty {
+            alreadyPicked = AlreadyPicked(all: picked, already: check.already, convert: check.convert)
+        } else if check.convert > 0 {
             confirmConvert = picked
         } else {
             await importPickedFiles(picked)
+        }
+    }
+
+    /// Files from the Files app that were imported before: skip them, or use their copies again.
+    private func continueAfterAlready(skip: Bool) {
+        guard let a = alreadyPicked else { return }
+        alreadyPicked = nil
+        let known = Set(a.already)
+        let files = skip ? a.all.filter { !known.contains($0) } : a.all
+        guard !files.isEmpty else { return }
+        if a.convert > 0 {
+            confirmConvert = files
+        } else {
+            Task { await importPickedFiles(files) }
         }
     }
 

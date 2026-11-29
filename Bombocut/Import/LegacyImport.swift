@@ -76,20 +76,26 @@ extension Media {
     }
 
     /// Picked files that need converting, and the ones that can't be used at all.
-    static func checkPicked(_ picked: [URL]) async -> (convert: Int, problems: [String]) {
+    /// `already`: the picked files imported before (their copy is still in BOMBOCUT).
+    static func checkPicked(_ picked: [URL]) async -> (convert: Int, problems: [String], already: [URL]) {
         await Task.detached(priority: .userInitiated) {
             var convert = 0
             var problems: [String] = []
+            var already: [URL] = []
             for u in picked {
                 let ok = u.startAccessingSecurityScopedResource()
                 defer { if ok { u.stopAccessingSecurityScopedResource() } }
+                if let fp = ImportedFiles.fingerprint(u), ImportedFiles.existing(fp) != nil {
+                    already.append(u)
+                    continue
+                }
                 switch LegacyVideo.verdict(u) {
                 case .convert: convert += 1
                 case .unsupported(let why): problems.append(why)
                 case .native: break
                 }
             }
-            return (convert, problems)
+            return (convert, problems, already)
         }.value
     }
 
@@ -113,6 +119,18 @@ extension Media {
         }.value
         for (k, (u, verdict)) in zip(picked, verdicts).enumerated() {
             if let work, await work.cancelled { break }
+            // imported before and its copy is still here: use that one, nothing converted or copied twice
+            let fp: String? = {
+                let ok = u.startAccessingSecurityScopedResource()
+                defer { if ok { u.stopAccessingSecurityScopedResource() } }
+                return ImportedFiles.fingerprint(u)
+            }()
+            if let fp, let known = ImportedFiles.existing(fp) {
+                work?.update(k, loc("Already in BOMBOCUT"), progress: 1)
+                result.urls.append(known)
+                result.rows.append(k)
+                continue
+            }
             switch verdict {
             case .unsupported(let why):
                 result.problems.append(why)
@@ -130,6 +148,7 @@ extension Media {
                     return try? Media.copyIn(u)
                 }.value
                 if let copied {
+                    if let fp { ImportedFiles.remember(fp, media: copied) }
                     result.urls.append(copied)
                     result.rows.append(k)
                 } else {
@@ -146,6 +165,7 @@ extension Media {
                                          progress: p)
                         }
                     }.value
+                    if let fp { ImportedFiles.remember(fp, media: converted.url) }
                     result.urls.append(converted.url)
                     result.rows.append(k)
                     result.problems += converted.notes
@@ -157,4 +177,66 @@ extension Media {
         }
         return result
     }
+}
+
+/// Files brought in from the Files app (camera cards, old formats, any video): what each one became in the Media
+/// folder, so the same file is never converted or copied twice, and an import can say which picked files are already
+/// in BOMBOCUT (a tester kept importing the same camera clips again). A file is known by its name, size and change
+/// date: camera cards reuse names like 00001.MTS, so the name alone isn't enough.
+enum ImportedFiles {
+    struct Entry: Codable {
+        var media: String
+        var date: Date
+    }
+
+    nonisolated private static let key = "importedFiles"
+    nonisolated private static let lock = NSLock()
+
+    /// Call with the file's security scope open.
+    nonisolated static func fingerprint(_ u: URL) -> String? {
+        guard let v = try? u.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+              let size = v.fileSize, size > 0 else { return nil }
+        let t = Int((v.contentModificationDate ?? .distantPast).timeIntervalSince1970)
+        return "\(u.lastPathComponent.lowercased())|\(size)|\(t)"
+    }
+
+    nonisolated private static func load() -> [String: Entry] {
+        guard let d = UserDefaults.standard.data(forKey: key),
+              let all = try? JSONDecoder().decode([String: Entry].self, from: d) else { return [:] }
+        return all
+    }
+
+    /// The copy made from this file before, if it's still there.
+    nonisolated static func existing(_ fingerprint: String) -> URL? {
+        lock.lock(); defer { lock.unlock() }
+        guard let e = load()[fingerprint] else { return nil }
+        let u = Paths.mediaURL(e.media)
+        return FileManager.default.fileExists(atPath: u.path) ? u : nil
+    }
+
+    nonisolated static func remember(_ fingerprint: String, media: URL) {
+        lock.lock(); defer { lock.unlock() }
+        var all = load()
+        all[fingerprint] = Entry(media: media.lastPathComponent, date: Date())
+        // the newest 3000 are plenty
+        if all.count > 3000 {
+            for (k, _) in all.sorted(by: { $0.value.date < $1.value.date }).prefix(all.count - 3000) { all[k] = nil }
+        }
+        if let d = try? JSONEncoder().encode(all) { UserDefaults.standard.set(d, forKey: key) }
+    }
+
+    /// A Media file made from a Files import: other projects may use it, so a cancelled import never deletes it.
+    nonisolated static func isKnown(_ media: URL) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let name = media.lastPathComponent
+        return load().values.contains { $0.media == name }
+    }
+}
+
+/// Picked files of which some were imported before (Home and the editor ask what to do with those).
+struct AlreadyPicked {
+    var all: [URL]
+    var already: [URL]
+    /// Files among the rest that need converting.
+    var convert: Int
 }
