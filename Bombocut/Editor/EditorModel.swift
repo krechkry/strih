@@ -6074,6 +6074,7 @@ extension EditorModel {
         c.filter = o.filter
         c.key = o.key
         c.autoZoom = o.autoZoom
+        c.fx = o.fx
         c.asset = o.asset
         c.disabled = o.disabled
         return c
@@ -6125,6 +6126,7 @@ extension EditorModel {
         o.crop = c.crop
         o.filter = c.filter
         o.autoZoom = c.autoZoom
+        o.fx = c.fx
         return o
     }
 }

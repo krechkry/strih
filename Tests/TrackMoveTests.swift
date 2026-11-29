@@ -1,3 +1,4 @@
+import CoreImage
 import XCTest
 @testable import Bombocut
 
@@ -21,6 +22,7 @@ final class TrackMoveTests: XCTestCase {
         mid.opacity = 0.8
         mid.effects.exposure = 0.4
         mid.volume = 0.5
+        mid.fx = ClipFX.factory(.mosaic)
         p.clips = [clip("a.mov"), mid, clip("c.mov")]
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
@@ -51,6 +53,7 @@ final class TrackMoveTests: XCTestCase {
         XCTAssertEqual(back.opacity, 0.8, accuracy: 0.001)
         XCTAssertEqual(back.effects.exposure, 0.4, accuracy: 0.001)
         XCTAssertEqual(back.volume, 0.5, accuracy: 0.001)
+        XCTAssertEqual(back.fx?.kind, .mosaic)
         XCTAssertEqual(model.selectedClipID, back.id)
     }
 
@@ -84,5 +87,40 @@ final class TrackMoveTests: XCTestCase {
 
         model.resetOverlayTransform()
         XCTAssertTrue(model.project.overlays[0].transform.isIdentity)
+    }
+
+    /// A layer's effect is saved with the project and changes its picture like a clip's.
+    func testLayerEffect() throws {
+        var o = Overlay(kind: .video(file: "b.mov", sourceDuration: 10, inPoint: 0), start: 0, duration: 2)
+        o.aspect = 1
+        o.fx = ClipFX.factory(.cameraShake)
+        let saved = try JSONDecoder().decode(Overlay.self, from: JSONEncoder().encode(o))
+        XCTAssertEqual(saved.fx?.kind, .cameraShake)
+        XCTAssertNil(try JSONDecoder().decode(Overlay.self, from: JSONEncoder().encode(Overlay(kind: .text("a"), start: 0, duration: 1))).fx)
+
+        // a picture with detail: a checkerboard
+        let frame = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 200, height: 200))
+            .applyingFilter("CICheckerboardGenerator", parameters: ["inputWidth": 5, "inputColor0": CIColor.white,
+                                                                   "inputColor1": CIColor.black])
+            .cropped(to: CGRect(x: 0, y: 0, width: 200, height: 200))
+        let size = CGSize(width: 400, height: 400)
+        func render(_ o: Overlay, at t: Double) -> [UInt8] {
+            let img = OverlayRenderer.shared.layer(o, at: t, size: size, canvasAspect: 1) { _ in (frame, .identity) }!
+            let ctx = CIContext()
+            var px = [UInt8](repeating: 0, count: 400 * 400 * 4)
+            ctx.render(img.composited(over: CIImage(color: .gray).cropped(to: CGRect(origin: .zero, size: size))),
+                       toBitmap: &px, rowBytes: 400 * 4, bounds: CGRect(origin: .zero, size: size), format: .RGBA8,
+                       colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+            return px
+        }
+        var plain = o
+        plain.fx = nil
+        let still = render(plain, at: 0.5)
+        XCTAssertEqual(still, render(plain, at: 0.9), "no effect: the same picture at two moments")
+        XCTAssertNotEqual(render(o, at: 0.5), render(o, at: 0.9), "Camera Shake moves it")
+        var mosaic = plain
+        mosaic.fx = ClipFX.factory(.mosaic)
+        mosaic.fx?.mosaic?.blockSize = 1
+        XCTAssertNotEqual(render(mosaic, at: 0.5), still, "Mosaic changes it")
     }
 }

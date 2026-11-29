@@ -24,7 +24,7 @@ Lišta (panel už umí s overlayem pracovat, nebo jen chybí tlačítko):
 - [ ] Stabilize a sledování objektu (pole i kreslení jsou, ale analýza videa nahoře chybí; panel Track u vrstvy je přichycení k bodu klipu pod ní, ne sledování)
 
 Kreslení:
-- [ ] Effects (ClipFX: Camera Shake, Mosaic, VHS)
+- [x] Effects (Camera Shake i s rozmazáním závěrky, Mosaic, VHS) pro video i obrázek nahoře (2026-11-29). VHS jde na obraz vrstvy, ne na celý snímek.
 - [ ] Reverse (pozpátku)
 - [ ] Freeze (zastavený snímek)
 - [ ] Keyframy i pro Adjust (u klipu keyframy nesou i efekty, u overlaye jen pozici a průhlednost)

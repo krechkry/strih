@@ -107,6 +107,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     var curveSpan: Double?
     /// Track: stuck to a point of the clip under it (texts, pictures and videos).
     var pin: OverlayPin?
+    /// Pictures and videos: an effect like a clip's (Camera Shake, Mosaic, VHS), one at most.
+    var fx: ClipFX?
 
     var end: Double { start + duration }
 
@@ -172,7 +174,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled
+        case asset, key, spinTrigger, desqueeze, disabled, fx
     }
 
     var isOff: Bool { disabled == true }
@@ -216,6 +218,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         curveSpan = try? c.decodeIfPresent(Double.self, forKey: .curveSpan)
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
+        fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
     }
 
     /// The speed curve as timing (nil at a constant speed).

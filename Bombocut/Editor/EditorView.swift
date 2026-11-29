@@ -1076,6 +1076,9 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
         if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fx == nil ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
         if video {
             ToolButton(icon: "speedometer", label: "Speed") { openOverlay(.speed) }
             if model.canSlip {

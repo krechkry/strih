@@ -4,46 +4,58 @@ import UIKit
 // MARK: Model actions
 
 extension EditorModel {
-    /// The selected clip's effect.
-    var selectedFX: ClipFX? { selectedIndex.flatMap { project.clips[$0].fx } }
+    /// Where the effect being edited lives: the selected clip's, or the selected picture / video in an upper
+    /// track (video is video wherever it lies).
+    private var fxPath: WritableKeyPath<Project, ClipFX?>? {
+        if let oi = selectedOverlayIndex {
+            return project.overlays[oi].isMedia ? \Project.overlays[oi].fx : nil
+        }
+        return selectedIndex.map { \Project.clips[$0].fx }
+    }
+
+    /// Something that takes an effect is selected.
+    var editsFX: Bool { fxPath != nil }
+
+    /// The selected clip's (or layer's) effect.
+    var selectedFX: ClipFX? { fxPath.flatMap { project[keyPath: $0] } }
 
     /// Puts an effect on the selected clip (nil: none). One per clip: another one replaces it, with a short note.
     func setFX(_ kind: FXKind?) {
-        guard let i = selectedIndex else { return }
-        let old = project.clips[i].fx
+        guard let path = fxPath else { return }
+        let old = project[keyPath: path]
         guard old?.kind != kind else { return }
         if let kind {
             if old != nil { showToast(loc("Only one effect per clip, replacing the previous one")) }
-            mutateLook { $0.clips[i].fx = ClipFX.remembered(kind) }
+            mutateLook { $0[keyPath: path] = ClipFX.remembered(kind) }
         } else {
-            mutateLook { $0.clips[i].fx = nil }
+            mutateLook { $0[keyPath: path] = nil }
         }
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
     /// A slider moving (wrap in liveEditBegan / liveEditEnded): seen right away, remembered for next time.
     func editFX(_ change: (inout ClipFX) -> Void) {
-        guard let i = selectedIndex, var fx = project.clips[i].fx else { return }
+        guard let path = fxPath, var fx = project[keyPath: path] else { return }
         change(&fx)
-        project.clips[i].fx = fx
+        project[keyPath: path] = fx
         publishLook()
         fx.remember()
     }
 
     /// A tap (a style, a switch, a new seed): one undo step, remembered for next time.
     func changeFX(_ change: (inout ClipFX) -> Void) {
-        guard let i = selectedIndex, var fx = project.clips[i].fx else { return }
+        guard let path = fxPath, var fx = project[keyPath: path] else { return }
         change(&fx)
-        guard fx != project.clips[i].fx else { return }
-        mutateLook { $0.clips[i].fx = fx }
+        guard fx != project[keyPath: path] else { return }
+        mutateLook { $0[keyPath: path] = fx }
         fx.remember()
     }
 
     /// The effect's factory settings (also what it starts with next time).
     func resetFX() {
-        guard let i = selectedIndex, let fx = project.clips[i].fx else { return }
+        guard let path = fxPath, let fx = project[keyPath: path] else { return }
         let fresh = ClipFX.factory(fx.kind)
-        mutateLook { $0.clips[i].fx = fresh }
+        mutateLook { $0[keyPath: path] = fresh }
         fresh.remember()
     }
 }
@@ -58,7 +70,7 @@ struct FXSheet: View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
                 Text("Effects").font(.title3.weight(.heavy))
-                if model.selectedIndex != nil {
+                if model.editsFX {
                     let fx = model.selectedFX
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8),
                                         GridItem(.flexible(), spacing: 8)], spacing: 8) {
