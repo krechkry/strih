@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-29
+- **LOG záznam:** při prvním importu LOG záběru se appka zeptá: "Nepřevádět, nabarvím si sám" nebo "Konvertovat do Rec.709" (Krystof). Převody Apple Log a vlastní `.cube` LUTy už ve Filtrech jsou, nové je jen rozpoznání při importu a tahle otázka.
 - **Efekty:** nástroj "Efekty" u klipu (vedle Filtrů), jeden efekt na klip, nový nahradí starý s hláškou. Nastavení se pamatuje pro celou appku. První dva: Camera Shake a Mosaic Blur (nemají otevřené otázky). Mosaic zatím na celý obraz, Camera Shake má motion blur jako úhel závěrky (180° výchozí, 3 vzorky v editoru, 7 v exportu).
 - **Inbox: opravy, které se týkají i 1.3.2, jdou na `main`** a slučují se do `v1.4`. Opravy funkcí, které existují jen v 1.4 (Stack s vrstvami, Auto mix, voiceover), jdou rovnou na `v1.4`.
 - **Stack trim:** vrstvy ve Stacku drží svoje snímky. Co leží nad uříznutou částí, se uřízne s klipem, vrstva jen nad uříznutou částí zmizí (zpět přes Undo).

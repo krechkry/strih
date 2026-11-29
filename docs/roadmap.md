@@ -86,7 +86,7 @@ Viz [android.md](android.md).
 
 ## Nápady od uživatelů (nerozhodnuté)
 
-- [ ] LOG záznam (2026-11-29): Apple Log a natáčení v appce Blackmagic Camera. Načíst log video správně a nabídnout převod do normálních barev (LUT). Velká funkce, zatím nezařazená do verze. Otázka pro Krystofa: 1.4, nebo později?
+- [ ] LOG záznam (2026-11-29, uživatel): Apple Log a natáčení v appce Blackmagic Camera. Už hotové: záložka Apple Log ve Filtrech (3 převody Apple Log → Rec.709: Neutral, Cinematic, Film) a import vlastních `.cube` LUTů. Chybí: appka pozná LOG klip při importu sama (značka Apple Log v souboru) a při prvním importu LOG záběru se zeptá: "Nepřevádět, nabarvím si sám" / "Konvertovat do Rec.709" (Krystof 2026-11-29). Otevřené: pamatovat si volbu napořád (s možností změny v Nastavení)? Který z 3 převodů je výchozí (návrh Neutral)? Verze: 1.4, nebo později?
 
 ## Firemní verze (BOMBOCUT pro firmy)
 
