@@ -47,3 +47,18 @@ Mac (řeší samostatná Mac session, tady jen iPhone):
 
 ## Pořadí práce
 Každá položka = vlastní commit. Nejdřív tlačítka a přesun mezi stopami (rychlé a hned užitečné), pak kreslení, pak zvuk, nakonec Mac zobrazení.
+
+## Vyzkoušet na iPhonu (TestFlight z větve `v1.4-tracks`)
+Přidej video jako vrstvu (Overlay) nebo zvedni klip nahoru (Do vrstvy, nebo swipe nahoru) a vyber ho:
+- [ ] lišta je ve stejném pořadí jako u klipu
+- [ ] AutoZoom: zapnout, Start / End, přehrát (bez zeleného rámečku na náhledu, jen posuvníky)
+- [ ] Fill, podržet Fill: Fit, Fill / Fit all layers; Reset
+- [ ] Effects: Camera Shake, Mosaic, VHS na vrstvě
+- [ ] Reverse a pak Forward; Freeze uprostřed vrstvy (2 s obrázek, zbytek řady se posune)
+- [ ] Stabilize: Analyze & stabilize, Smooth / Locked, Max zoom
+- [ ] keyframy: přidat 2 keyframy, v Adjust změnit barvu u jednoho, přehrát (barva se mění v čase)
+- [ ] Speech: Remove noise (chvíli se počítá, pak hraje vyčištěný zvuk), Volume: Fade in / out, Speed: Keep pitch vyp.
+- [ ] Remove silence na vrstvě s mluvením
+- [ ] Sound from video
+- [ ] Do hlavní stopy a zpět Do vrstvy: vypadá a zní stejně
+- [ ] export: všechno z výše uvedeného je i ve výsledném videu
