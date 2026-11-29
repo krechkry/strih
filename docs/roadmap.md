@@ -12,6 +12,7 @@ Hotovo (2026-11-28 a 29):
 - celá obrazovka: vodorovné video se otočí s iPhonem
 - úklid hlasu (Voice cleanup), šetřič baterie, synchronizace s iCloudem nejvýš jednou za 5 minut
 - opravy: pád titulků na iPhonech se 4 GB RAM, zaseklý export, mrtvé přehrávání po resetu médií
+- inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr skupiny, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
 
 Otevřené:
 - [ ] Otestovat na iPhonu a odeslat do App Store (promo text EN + CS, "NEW IN 1.3.2")

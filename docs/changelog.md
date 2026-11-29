@@ -40,6 +40,7 @@ NEW IN 1.3.2 (návrh, EN)
 - Battery saver setting
 - Files import skips clips you already brought in
 - Full screen turns sideways with your iPhone for horizontal videos
+- A tap on an empty spot in the timeline deselects everything, a tap on the preview plays even over a text
 - Fixes: captions crash on longer videos on some iPhones, an export that could get stuck, sound of muted clips
 
 NOVINKY V 1.3.2 (návrh, CS)
@@ -48,4 +49,5 @@ NOVINKY V 1.3.2 (návrh, CS)
 - Šetřič baterie
 - Import ze Souborů přeskočí klipy, které už v projektu jsou
 - Celá obrazovka se u vodorovných videí otočí s iPhonem
+- Klepnutí do prázdné timeline zruší výběr, klepnutí do náhledu pustí video, i když je pod prstem text
 - Opravy: pád titulků u delších videí na některých iPhonech, export, který se mohl zaseknout, zvuk ztlumených klipů

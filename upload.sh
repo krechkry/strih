@@ -2,11 +2,28 @@
 # Build the current branch and send it to App Store Connect (TestFlight), no Xcode clicking.
 # Usage:  ./upload.sh      (from the strih folder, on the Mac Studio)
 #
-# Needs: Xcode signed in to the team KRYSTOF KRECHLER, and the "Apple Distribution: KRYSTOF KRECHLER"
-# certificate on this Mac (the old one with the Š in the name gets rejected, see docs/app-store.md).
+# Needs: the "Apple Distribution: KRYSTOF KRECHLER" certificate on this Mac (the old one with the Š in the name
+# gets rejected, see docs/app-store.md), and one of:
+# - an App Store Connect API key (doesn't expire): ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 and
+#   ~/.appstoreconnect/bombocut.env with ASC_KEY_ID=... and ASC_ISSUER_ID=... (never in git)
+# - or Xcode signed in to the team KRYSTOF KRECHLER (Settings, Apple Accounts; this sign-in expires now and then)
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:$PATH"
+
+AUTH=()
+ENV_FILE="$HOME/.appstoreconnect/bombocut.env"
+if [ -f "$ENV_FILE" ]; then
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID:-}.p8"
+  if [ -n "${ASC_KEY_ID:-}" ] && [ -n "${ASC_ISSUER_ID:-}" ] && [ -f "$KEY" ]; then
+    AUTH=(-authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+    echo "Signing in with the App Store Connect API key."
+  else
+    echo "bombocut.env found but the key is incomplete: using the Xcode sign-in."
+  fi
+fi
 
 [ -f Config/Local.xcconfig ] || echo "DEVELOPMENT_TEAM = 4VB98YF5CY" > Config/Local.xcconfig
 # a fresh build number: each upload has to be newer than the last
@@ -18,12 +35,12 @@ mkdir -p "$OUT"
 echo "Archiving $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD)..."
 xcodebuild archive -project Bombocut.xcodeproj -scheme Bombocut -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$OUT/Bombocut.xcarchive" \
-  -allowProvisioningUpdates > "$OUT/archive.log" 2>&1 || { grep -E ': error:' "$OUT/archive.log" | sort -u | head -20; echo "Archive failed, log: $OUT/archive.log"; exit 1; }
+  -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} > "$OUT/archive.log" 2>&1 || { grep -E ': error:' "$OUT/archive.log" | sort -u | head -20; echo "Archive failed, log: $OUT/archive.log"; exit 1; }
 
 APP="$OUT/Bombocut.xcarchive/Products/Applications/Bombocut.app"
 V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
 B=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
 echo "Uploading $V ($B)..."
 xcodebuild -exportArchive -archivePath "$OUT/Bombocut.xcarchive" -exportOptionsPlist Config/ExportOptions.plist \
-  -exportPath "$OUT/export" -allowProvisioningUpdates > "$OUT/upload.log" 2>&1 || { grep -E 'error' "$OUT/upload.log" | tail -5; echo "Upload failed, log: $OUT/upload.log"; exit 1; }
+  -exportPath "$OUT/export" -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} > "$OUT/upload.log" 2>&1 || { grep -E 'error' "$OUT/upload.log" | tail -5; grep -q "Failed to Use Accounts" "$OUT/upload.log" && echo "Xcode lost the App Store Connect sign-in: open Xcode, Settings, Apple Accounts, your account (or set up the API key, docs/app-store.md)."; echo "Upload failed, log: $OUT/upload.log"; exit 1; }
 echo "Uploaded $V ($B). App Store Connect processes it for 5 to 20 minutes, then it shows in TestFlight."
