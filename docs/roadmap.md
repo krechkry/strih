@@ -41,6 +41,7 @@ Hotovo na větvi (CI zelené):
 - [ ] AUD-02: opakovaný záběr přes starý voiceover jde zatím do nového řádku (ne nahrazení). Stačí to?
 
 Další na řadě (pořadí podle plánu z 2026-11-29):
+- [ ] LOG záběry: rozpoznat při importu a zeptat se na převod (podrobně níže v "Nápady od uživatelů", rozhodnuto 2026-11-29)
 - [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
@@ -86,7 +87,7 @@ Viz [android.md](android.md).
 
 ## Nápady od uživatelů (nerozhodnuté)
 
-- [ ] LOG záznam (2026-11-29, uživatel): Apple Log a natáčení v appce Blackmagic Camera. Už hotové: záložka Apple Log ve Filtrech (3 převody Apple Log → Rec.709: Neutral, Cinematic, Film) a import vlastních `.cube` LUTů. Chybí: appka pozná LOG klip při importu sama (značka Apple Log v souboru) a při prvním importu LOG záběru se zeptá: "Nepřevádět, nabarvím si sám" / "Konvertovat do Rec.709" (Krystof 2026-11-29). Otevřené: pamatovat si volbu napořád (s možností změny v Nastavení)? Který z 3 převodů je výchozí (návrh Neutral)? Verze: 1.4, nebo později?
+- [ ] LOG záznam (2026-11-29, uživatel, verze 1.4): Apple Log a natáčení v appce Blackmagic Camera. Už hotové: záložka Apple Log ve Filtrech (3 převody Apple Log → Rec.709: Neutral, Cinematic, Film) a import vlastních `.cube` LUTů. Postavit: appka pozná LOG klip při importu sama (značka Apple Log v souboru) a při importu LOG záběru se zeptá "Nepřevádět, nabarvím si sám" / "Konvertovat do Rec.709" (převod = filtr Neutral), s checkboxem "A už se mě neptej". V Nastavení přepínač pro tuhle volbu (ptát se / vždy převádět / nepřevádět).
 
 ## Firemní verze (BOMBOCUT pro firmy)
 
