@@ -580,6 +580,11 @@ final class EditorModel: ObservableObject {
             sounds.append(SpeechCleanup.readyURL(q.audio[i])?.lastPathComponent)
             q.audio[i].speech = nil
         }
+        // videos in upper tracks: their cleaned speech too (the build changes when it gets ready, not before)
+        for i in q.overlays.indices where q.overlays[i].kind.isVideo {
+            sounds.append(SpeechCleanup.readyURL(q.overlays[i])?.lastPathComponent)
+            q.overlays[i].speech = nil
+        }
         return BuildKey(project: q, sounds: sounds, size: size)
     }
 
