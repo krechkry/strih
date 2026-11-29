@@ -23,7 +23,7 @@ Nastavení (v `project.yml`):
 - [x] CI: workflow "Build Mac app" (`.github/workflows/mac.yml`), pushnutý 2026-11-29 (gh už má právo "workflow")
 
 ### 1. Projít appku na Macu (další krok, Krystof)
-Testovací build: `BOMBOCUT/backups/mac-test/BOMBOCUT.app` (dvojklik). Je bez podpisu, takže **iCloud a nákup v něm nefungují**, to je v pořádku. Vyzkoušet:
+Testovací build: **`BOMBOCUT/backups/mac-test/BOMBOCUT-noc.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Je z noci 2026-11-29 a má všechno z bloků 01 až 05. Běží ve vlastním sandboxu jako skutečná Mac appka (vlastní testovací ID `cz.krechler.bombocut.mactest`, takže se neplete s budoucí opravdovou appkou a nic nepíše do Dokumentů). Není podepsaný Apple účtem, takže **iCloud a nákup v něm nefungují**, to je v pořádku. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Starý `BOMBOCUT.app` (fáze 0) je bez sandboxu a vytvořil prázdné složky `Media` a `Projects` v tvých Dokumentech, můžeš je smazat. Vyzkoušet:
 - [ ] import z Fotek a ze Souborů (Finder)
 - [ ] přehrávání, střih, timeline (myš, trackpad: zoom dvěma prsty, posun)
 - [ ] text, hudba, rychlost, keyframy
@@ -62,7 +62,10 @@ Už hotové z iPadu (ověřeno v kódu 2026-11-29): klávesové zkratky a menu �
 
 Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build, `-demo <režim>` (např. `adjust`, `speed`, `captions`) a `BOMBO_SNAP=/cesta/snimek.png` (appka uloží snímek okna a skončí, `App/DebugSnap.swift`). Spouštět s `CFFIXED_USER_HOME` na testovací složku, jinak testovací build bez sandboxu píše do skutečných Dokumentů (`~/Documents/Media` a `Projects`, prázdné složky tam vytvořil test z fáze 0).
 
-- [ ] **05 Příprava vydání**: podpis a App Sandbox pro Mac (vybrané soubory, Fotky, síť jen na stažení modelů), `upload.sh` pro Mac (archive Mac Catalyst + nahrání), checklist a texty do App Store Connect. Nahrává se jen na Krystofův pokyn.
+- [x] **05 Příprava vydání** (hotovo 2026-11-29, nic se nenahrávalo)
+  - App Sandbox pro Mac (`Config/Bombocut-mac.entitlements`): síť (stažení modelů, ověření nákupu), soubory, které uživatel vybere nebo přetáhne, Fotky, mikrofon (komentář), stejný iCloud jako iPhone. Ověřeno: appka v sandboxu naběhne a otevře projekt.
+  - Stejné bundle ID jako iPhone (`cz.krechler.bombocut`), kategorie Video, macOS 26+, ikona se pro Mac vyrobí sama z iPhone ikony.
+  - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect (stejně jako `./upload.sh` pro iPhone). Zatím nespuštěné.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
 
 ### 2b. Konec rozdílu Overlay vs. klip (Krystof 2026-11-29, velké, zatím nestavět)
@@ -83,11 +86,32 @@ Rozhodnuto (Krystof 2026-11-29): **platí všude, i na iPhonu.** Video v jakéko
 Protože se to týká i iPhonu, patří to do další velké verze (s `v1.4` nebo po ní), ne jen na větev `mac`.
 
 ### 3. Vydání (Krystof klikne, Claude připraví)
-- [ ] App Store Connect: k appce BOMBOCUT přidat platformu macOS (stejný záznam, universal purchase)
-- [ ] podpis pro Mac + App Sandbox (přístup k vybraným souborům, Fotky, síť jen na stažení modelů)
-- [ ] `upload.sh` pro Mac: archive pro Mac Catalyst, nahrání do App Store Connect, TestFlight na Macu
-- [ ] Mac screenshoty (min. 1280x800), texty
-- [ ] Pozor: dokud Mac verze nevyjde, Macy s M čipem si můžou stáhnout iPad verzi ("Designed for iPad"), pokud to v App Store Connect není vypnuté. Mac verze ji pak nahradí.
+Kroky pro Krystofa, v tomhle pořadí:
+1. [ ] Rozhodnout cenu Macu (viz Otevřené otázky). Výchozí: jedna koupě 9.99 platí na iPhonu, iPadu i Macu.
+2. [ ] Xcode > Settings > Accounts > tvůj tým > Manage Certificates > + > **Mac Installer Distribution**. Nahrání na Mac je instalační balíček a ten potřebuje tenhle certifikát (pro iPhone stačí Apple Distribution, ten už máš).
+3. [ ] App Store Connect > BOMBOCUT > vlevo nahoře "+" u platforem > **macOS**. Stejný záznam appky, žádná nová appka.
+4. [ ] Napsat Claudovi "nahraj Mac do TestFlightu". Claude spustí `./upload.sh mac`. Při prvním nahrání si Xcode sám zaregistruje Mac Studio a vytvoří profil pro Mac, proto to Claude bez tebe nespouští.
+5. [ ] TestFlight na Macu: stáhnout appku TestFlight z Mac App Store, nainstalovat BOMBOCUT, projít seznam z fáze 1 (teď i s iCloudem a nákupem).
+6. [ ] Mac screenshoty (1280 x 800 nebo 2560 x 1600) a texty, pak odeslat k review.
+- Pozor: dokud Mac verze nevyjde, Macy s M čipem si můžou stáhnout iPad verzi ("Designed for iPad"), pokud to v App Store Connect (Pricing and Availability) není vypnuté. Mac verze ji pak nahradí.
+
+Texty do App Store (návrh):
+
+Promo EN: BOMBOCUT is now on the Mac. The same editor, the same projects, one purchase. Captions in 25 languages, speed curves and keyframes, all offline.
+
+Promo CS: BOMBOCUT je teď i na Macu. Stejná střižna, stejné projekty, jedna koupě. Titulky v 25 jazycích, rychlostní křivky a keyframy, všechno offline.
+
+NEW IN 1.4 (Mac, EN)
+- BOMBOCUT runs on Macs with Apple chips (macOS 26 and newer), one purchase for iPhone, iPad and Mac
+- Mouse and trackpad in the timeline, J / K / L, keyboard shortcuts and menus
+- Drag videos, pictures and music in from the Finder, save exports to any folder
+- Tool panels open next to the video, the timeline keeps the whole width
+
+NOVINKY V 1.4 (Mac, CS)
+- BOMBOCUT běží na Macu s čipem Apple (macOS 26 a novější), jedna koupě pro iPhone, iPad i Mac
+- Myš a trackpad v timeline, J / K / L, klávesové zkratky a menu
+- Videa, fotky a hudbu přetáhneš z Finderu, export uložíš do jakékoli složky
+- Panely nástrojů se otevírají vedle videa, timeline má celou šířku
 
 ## Otevřené otázky
 - Universal purchase (jedna koupě 9.99 pro všechna zařízení) je výchozí volba. Kdyby měl být Mac placený zvlášť, musí to být jiné bundle ID a zvlášť appka v App Store Connect. Rozhodnout před fází 3.

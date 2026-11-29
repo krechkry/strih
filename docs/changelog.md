@@ -4,7 +4,7 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## Mac (rozpracováno, větev `mac`)
+## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
 - BOMBOCUT běží na Macu s čipem M (macOS 26 a novější), zatím jen testovací build
 - Mouse and trackpad in the timeline: the wheel moves along it, pinch zooms, Cmd or Option + wheel zooms around the pointer. Resize arrows over trim handles, J / K / L to play backwards, stop and play faster, a File menu with New project, Import and Export, Cmd+, for Settings
