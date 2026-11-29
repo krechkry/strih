@@ -4356,10 +4356,11 @@ final class EditorModel: ObservableObject {
         return abs(d.x) <= size.width / 2 + pad && abs(d.y) <= size.height / 2 + pad
     }
 
-    /// Tap on the preview: a text under the finger opens with the keyboard up, ready to type.
-    /// Pictures, videos and captions are chosen in the timeline; a tap anywhere else plays / pauses.
+    /// Tap on the preview: the text selected in the timeline, tapped, opens with the keyboard up, ready to type.
+    /// A text that isn't selected doesn't catch the tap (Krystof: it opened the editor when he only wanted to
+    /// play); everything is chosen in the timeline, a tap anywhere else plays / pauses.
     func tapTitle(_ p: CGPoint, canvas: CGSize) -> Bool {
-        guard let id = textHit(p, canvas: canvas) else { return false }
+        guard let id = textHit(p, canvas: canvas), id == selectedOverlayID else { return false }
         pause()
         selectOverlay(id)
         focusNewText = true          // read when the panel opens
