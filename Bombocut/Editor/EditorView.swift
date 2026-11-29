@@ -469,7 +469,10 @@ struct EditorView: View {
         }
         .statusBarHidden(model.fullscreen)
         .persistentSystemOverlays(model.fullscreen ? .hidden : .automatic)
-        .onDisappear { model.tearDown() }
+        .onDisappear { model.tearDown(); MacWindow.title(nil) }
+        // Mac: the window's title is the project's name
+        .onAppear { MacWindow.title(model.project.name) }
+        .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
         .task { await demoSetup() }
         .sheet(item: exportBinding) { _ in
             ExportSheet(project: model.project).presentationDetents([.large])

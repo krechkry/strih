@@ -32,6 +32,8 @@ struct BombocutApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
                 .fontWeight(.medium)
+                // Mac: smallest and first window size, the title (App/MacWindow.swift)
+                .macWindow()
                 // a .bbc project opened from Files, AirDrop, Mail…
                 .onOpenURL { ProjectInbox.shared.receive($0) }
                 // projects on all devices with the same Apple ID (Settings > iCloud > Sync projects)
