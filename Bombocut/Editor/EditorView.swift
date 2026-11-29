@@ -291,7 +291,7 @@ struct EditorView: View {
     }
 
     var body: some View {
-        keyHandlers(audioHandlers(importDialogs(touchLayers(editor))))
+        macHandlers(keyHandlers(audioHandlers(importDialogs(touchLayers(editor)))))
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
@@ -309,6 +309,28 @@ struct EditorView: View {
             } else if let p = model.lengthPrompt {
                 LengthPopup(prompt: p) { model.lengthPrompt = nil }.id(p.id)
             }
+        }
+    }
+
+    /// Mac (and iPad for dropped files): the window's title, files dragged in from the Finder (kept apart so the
+    /// compiler can check the body quickly).
+    private func macHandlers<V: View>(_ v: V) -> some View {
+        v
+        // files from the Finder: clips go to the end, sound to the sound rows
+        .fileDrop("Drop to add to the project") { urls in dropped(urls) }
+        // Mac: the window's title is the project's name
+        .onAppear { MacWindow.title(model.project.name) }
+        .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
+        .onDisappear { MacWindow.title(nil) }
+    }
+
+    private func dropped(_ urls: [URL]) {
+        let files = urls.filter { !ProjectFile.isProjectFile($0) }
+        let sounds = files.filter(FileDrop.isSound)
+        let clips = files.filter { !FileDrop.isSound($0) }
+        Task {
+            if !clips.isEmpty { await addFiles(clips) }
+            for u in sounds { await model.addAudioFile(u) }
         }
     }
 
@@ -447,26 +469,31 @@ struct EditorView: View {
         if model.eyedropper != nil { model.finishEyedropper(nil) }
     }
 
+    /// The video, and on the Mac the open panel beside it.
+    private var previewRow: some View {
+        HStack(spacing: 0) {
+            PreviewArea(model: model)
+                .padding(.horizontal, 12)
+                .frame(maxHeight: .infinity)
+                .background { panelDismissArea }
+            if let s = sideSheet {
+                sidePanel(s)
+                    .frame(width: Self.sidePanelWidth)
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: sideSheet)
+    }
+
     private var editor: some View {
         ZStack {
             VStack(spacing: 0) {
                 // a panel open: no top bar, the picture gets that room
                 // (Mac, wide window: the panel is beside the video, so the top bar stays)
                 if sheet == nil || sheet == .export || sideLayout { topBar.transition(.move(edge: .top).combined(with: .opacity)) }
-                HStack(spacing: 0) {
-                    PreviewArea(model: model)
-                        .padding(.horizontal, 12)
-                        .frame(maxHeight: .infinity)
-                        .background { panelDismissArea }
-                    if let s = sideSheet {
-                        sidePanel(s)
-                            .frame(width: Self.sidePanelWidth)
-                            .padding(.trailing, 10)
-                            .padding(.bottom, 8)
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
-                    }
-                }
-                .animation(.easeOut(duration: 0.25), value: sideSheet)
+                previewRow
                 // an open panel covers the bottom: shrink the preview so it stays fully visible above it
                 Color.clear.frame(height: previewLift)
                 VStack(spacing: 0) {
@@ -524,20 +551,7 @@ struct EditorView: View {
         }
         .statusBarHidden(model.fullscreen)
         .persistentSystemOverlays(model.fullscreen ? .hidden : .automatic)
-        .onDisappear { model.tearDown(); MacWindow.title(nil) }
-        // Mac and iPad: files dragged in from the Finder: clips go to the end, sound to the sound rows
-        .fileDrop("Drop to add to the project") { urls in
-            let files = urls.filter { !ProjectFile.isProjectFile($0) }
-            let sounds = files.filter(FileDrop.isSound)
-            let clips = files.filter { !FileDrop.isSound($0) }
-            Task {
-                if !clips.isEmpty { await addFiles(clips) }
-                for u in sounds { await model.addAudioFile(u) }
-            }
-        }
-        // Mac: the window's title is the project's name
-        .onAppear { MacWindow.title(model.project.name) }
-        .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
+        .onDisappear { model.tearDown() }
         .task { await demoSetup() }
         .sheet(item: exportBinding) { _ in
             ExportSheet(project: model.project).presentationDetents([.large])
