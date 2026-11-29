@@ -208,6 +208,8 @@ final class OverlayRenderer: @unchecked Sendable {
     /// grain, glow...) on the whole frame, mixed with the untouched frame by its opacity and its fades.
     func adjusted(_ under: CIImage, _ o: Overlay, at t: Double, size: CGSize, preview: Bool = false) -> CIImage {
         if preview && LookStore.shared.bypassEffects { return under }
+        var o = o
+        o.effects = o.effects(at: t)
         let frame = CGRect(origin: .zero, size: size)
         let a = o.anim.fadesOnly.pose(local: t - o.start, length: o.duration)
         let k = min(max(o.pose(at: t).opacity * a.opacity, 0), 1)
@@ -225,6 +227,7 @@ final class OverlayRenderer: @unchecked Sendable {
     func layer(_ o: Overlay, at t: Double, size: CGSize, canvasAspect A: Double, preview: Bool = false,
                video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage? {
         var o = o
+        o.effects = o.effects(at: t)   // Adjust keyframed like a clip's look
         if preview && LookStore.shared.bypassEffects { o.effects = Effects(); o.filter = nil; o.fx = nil }
         var img: CIImage
         var natural = false   // text keeps its rendered pixel size; pictures fit the canvas

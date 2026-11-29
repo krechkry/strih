@@ -27,7 +27,7 @@ Kreslení:
 - [x] Effects (Camera Shake i s rozmazáním závěrky, Mosaic, VHS) pro video i obrázek nahoře (2026-11-29). VHS jde na obraz vrstvy, ne na celý snímek.
 - [x] Reverse (pozpátku) i s křivkou rychlosti, Forward vrátí původní (2026-11-29)
 - [x] Freeze: snímek jako 2s obrázek se vzhledem vrstvy mezi dvěma půlkami, zbytek té řady se posune (2026-11-29). Ostatní řady a hlavní stopa se nehýbou.
-- [ ] Keyframy i pro Adjust (u klipu keyframy nesou i efekty, u overlaye jen pozici a průhlednost)
+- [x] Keyframy i pro Adjust u vrstev (2026-11-29): když má vrstva keyframy, změna v Adjust jde do keyframu pod playheadem (nebo vytvoří nový), jako u klipu. Bez keyframů platí pevné hodnoty jako dřív.
 - [ ] Motion blur a smooth slow motion (potřebují sousední snímky, nejtěžší)
 
 Zvuk:
@@ -39,7 +39,7 @@ Přesun mezi stopami:
 - [x] "Do hlavní stopy" pro video nahoře, "Do vrstvy" pro klip (2026-11-29, test `TrackMoveTests`). Obrázek dolů zatím ne (v hlavní stopě je obrázek video ze snímku).
 - [ ] Později: přetažení klipu z hlavní stopy nahoru a zpět
 
-Mac:
+Mac (řeší samostatná Mac session, tady jen iPhone):
 - [ ] Horní stopy jako V1, V2... v širokém okně
 
 ## Pořadí práce

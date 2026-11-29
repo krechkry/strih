@@ -1053,7 +1053,7 @@ final class EditorModel: ObservableObject {
             still.opacity = pose.opacity
             still.aspect = cur.aspect
             still.desqueeze = cur.desqueeze
-            still.effects = cur.effects
+            still.effects = cur.effects(at: t)
             still.filter = cur.filter
             still.crop = cur.crop
             still.key = cur.key
@@ -1402,7 +1402,7 @@ final class EditorModel: ObservableObject {
         if let oi = selectedOverlayIndex {
             let o = project.overlays[oi]
             let pose = o.pose(at: currentTime)
-            return Look(transform: pose.transform, opacity: pose.opacity, effects: o.effects)
+            return Look(transform: pose.transform, opacity: pose.opacity, effects: o.effects(at: currentTime))
         }
         guard let i = selectedIndex else { return Look() }
         return lookAtPlayhead(i)
@@ -1411,9 +1411,10 @@ final class EditorModel: ObservableObject {
     /// Changes the selected overlay's effects and opacity as if they were a clip's look.
     private func applyOverlayLook(_ o: inout Overlay, at now: Double, _ change: (inout Look) -> Void) {
         let pose = o.pose(at: now)
-        var l = Look(transform: pose.transform, opacity: pose.opacity, effects: o.effects)
+        let before = o.effects(at: now)
+        var l = Look(transform: pose.transform, opacity: pose.opacity, effects: before)
         change(&l)
-        o.effects = l.effects
+        if l.effects != before { o.changeEffects(at: now) { $0 = l.effects } }
         if abs(l.opacity - pose.opacity) > 1e-9 {
             let v = l.opacity
             o.changePose(at: now) { _, op in op = v }
@@ -1479,7 +1480,10 @@ final class EditorModel: ObservableObject {
             return
         }
         if let oi = selectedOverlayIndex {
-            mutateLook { $0.overlays[oi].effects = Effects() }
+            mutateLook { p in
+                p.overlays[oi].effects = Effects()
+                for k in p.overlays[oi].keys.indices { p.overlays[oi].keys[k].effects = nil }
+            }
             return
         }
         guard let i = selectedIndex else { return }
@@ -1512,6 +1516,12 @@ final class EditorModel: ObservableObject {
                 var l = Look(transform: ClipTransform(), opacity: 1, effects: pr.overlays[oi].effects)
                 reset(&l)
                 pr.overlays[oi].effects = l.effects
+                for k in pr.overlays[oi].keys.indices {
+                    guard let e = pr.overlays[oi].keys[k].effects else { continue }
+                    var kl = Look(transform: ClipTransform(), opacity: 1, effects: e)
+                    reset(&kl)
+                    pr.overlays[oi].keys[k].effects = kl.effects
+                }
             }
             return
         }
@@ -4481,12 +4491,12 @@ final class EditorModel: ObservableObject {
                 if p.overlays[i].keys.isEmpty {
                     p.overlays[i].transform = removed.transform
                     p.overlays[i].opacity = removed.opacity
+                    if let e = removed.effects { p.overlays[i].effects = e }
                 }
             }
         } else {
-            let pose = o.pose(at: now)
             mutateLook { p in
-                p.overlays[i].keys.append(OverlayKey(t: min(max(now - o.start, 0), o.duration), transform: pose.transform, opacity: pose.opacity))
+                p.overlays[i].keys.append(o.keyHere(at: now, t: min(max(now - o.start, 0), o.duration)))
                 p.overlays[i].keys.sort { $0.t < $1.t }
             }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -5525,15 +5535,19 @@ extension EditorModel {
 
     /// The playhead is on a keyframe and `p` is animated by the keyframes: its value changes from one keyframe to
     /// another (with a single keyframe, when that keyframe holds it away from neutral, ready for the next one).
-    /// Shown as a lime value and slider handle. Overlays key only their opacity (their effects are whole-layer).
+    /// Shown as a lime value and slider handle. A layer keys its opacity, and its Adjust once a keyframe holds it.
     func isKeyed(_ p: LookParam) -> Bool {
         if let s = selectedStackIndex {
             guard let k = stackKeyAtPlayhead(s) else { return false }
             return Self.varies(project.stacks[s].keyframes.map { p.get($0.look) }, at: k, neutral: p.neutral)
         }
         if let oi = selectedOverlayIndex {
-            guard p == .opacity, let k = overlayKeyAtPlayhead else { return false }
-            return Self.varies(project.overlays[oi].keys.map(\.opacity), at: k, neutral: 1)
+            let o = project.overlays[oi]
+            guard let k = overlayKeyAtPlayhead else { return false }
+            if p == .opacity { return Self.varies(o.keys.map(\.opacity), at: k, neutral: 1) }
+            guard o.keysHaveEffects else { return false }
+            let looks = o.keys.map { Look(transform: $0.transform, opacity: $0.opacity, effects: $0.effects ?? o.effects) }
+            return Self.varies(looks.map { p.get($0) }, at: k, neutral: p.neutral)
         }
         guard let i = selectedIndex, let k = keyframeAtPlayhead(i) else { return false }
         return Self.varies(project.clips[i].keyframes.map { p.get($0.look) }, at: k, neutral: p.neutral)
@@ -6017,7 +6031,6 @@ extension EditorModel {
     static func overlayHalves(_ o: Overlay, at cut: Double) -> (Overlay, Overlay)? {
         guard cut > o.start + 0.1, cut < o.end - 0.1 else { return nil }
         let local = cut - o.start
-        let pose = o.pose(at: cut)
         var a = o, b = o
         b.id = UUID()
         a.duration = local
@@ -6028,8 +6041,8 @@ extension EditorModel {
         }
         if !o.keys.isEmpty {
             // each half keeps its keyframes, and both get one at the cut so nothing jumps
-            a.keys = o.keys.filter { $0.t < local - 0.001 } + [OverlayKey(t: local, transform: pose.transform, opacity: pose.opacity)]
-            b.keys = [OverlayKey(t: 0, transform: pose.transform, opacity: pose.opacity)]
+            a.keys = o.keys.filter { $0.t < local - 0.001 } + [o.keyHere(at: cut, t: local)]
+            b.keys = [o.keyHere(at: cut, t: 0)]
                 + o.keys.filter { $0.t > local + 0.001 }.map { var k = $0; k.t -= local; return k }
         }
         a.anim.outAnim = .none
@@ -6183,7 +6196,7 @@ extension EditorModel {
         if !o.keys.isEmpty {
             c.keyframes = o.keys.map { key in
                 Keyframe(t: o.sourceTime(at: o.start + key.t),
-                         look: Look(transform: placed(key.transform), opacity: key.opacity, effects: o.effects),
+                         look: Look(transform: placed(key.transform), opacity: key.opacity, effects: key.effects ?? o.effects),
                          ease: key.ease, easeDir: key.easeDir)
             }
             c.transform = c.keyframes[0].look.transform
@@ -6241,7 +6254,7 @@ extension EditorModel {
             let rt = c.retime
             o.keys = c.keyframes.map { kf in
                 OverlayKey(t: min(max(rt.local(atSource: kf.t), 0), len), transform: placed(kf.look.transform),
-                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir)
+                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir, effects: kf.look.effects)
             }
         }
         o.volume = c.volume

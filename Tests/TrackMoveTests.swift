@@ -212,4 +212,59 @@ final class TrackMoveTests: XCTestCase {
         XCTAssertTrue(list[2].kind.isVideo)
         XCTAssertEqual(list[0].duration + list[2].duration, 1.5, accuracy: 0.001)
     }
+
+    /// Adjust keyframed on a layer like a clip's look: eased between keyframes, kept through splits and trims.
+    func testLayerAdjustKeyframes() throws {
+        var o = Overlay(kind: .video(file: "b.mov", sourceDuration: 10, inPoint: 0), start: 1, duration: 4)
+        o.effects.exposure = 0.2
+        // no keyframes: Adjust stays the fixed value
+        o.changeEffects(at: 2) { $0.exposure = 0.3 }
+        XCTAssertEqual(o.effects.exposure, 0.3, accuracy: 1e-9)
+        XCTAssertTrue(o.keys.isEmpty)
+        // placement keyframes at 0 and 4 s: an Adjust change at 3 s adds a keyframe holding it
+        o.keys = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 1, ease: .linear),
+                  OverlayKey(t: 4, transform: ClipTransform(), opacity: 1, ease: .linear)]
+        o.changeEffects(at: 3) { $0.exposure = 1 }
+        XCTAssertEqual(o.keys.count, 3)
+        XCTAssertTrue(o.keysHaveEffects)
+        XCTAssertEqual(o.effects(at: 1).exposure, 0.3, accuracy: 1e-9)       // the first key: the layer's own
+        XCTAssertEqual(o.effects(at: 3).exposure, 1, accuracy: 1e-9)
+        XCTAssertGreaterThan(o.effects(at: 2.5).exposure, 0.3)
+        XCTAssertLessThan(o.effects(at: 2.5).exposure, 1)
+        // a split keeps what shows at the cut on both sides
+        let mid = o.effects(at: 2.5).exposure
+        let (a, b) = EditorModel.overlayHalves(o, at: 2.5)!
+        XCTAssertEqual(a.effects(at: 2.5).exposure, mid, accuracy: 1e-6)
+        XCTAssertEqual(b.effects(at: 2.5).exposure, mid, accuracy: 1e-6)
+        XCTAssertEqual(b.effects(at: 3).exposure, 1, accuracy: 1e-6)
+        // a trimmed start too
+        let cut = o.trimmed(head: 1, tail: 0)!
+        XCTAssertEqual(cut.effects(at: 2).exposure, o.effects(at: 2).exposure, accuracy: 1e-6)
+        // saved and opened again
+        let saved = try JSONDecoder().decode(Overlay.self, from: JSONEncoder().encode(o))
+        XCTAssertEqual(saved, o)
+    }
+
+    /// The Adjust panel on a layer with keyframes changes the look at the playhead only.
+    func testAdjustPanelKeysLayer() {
+        var p = Project(name: "Adjust")
+        p.clips = [clip("a.mov")]
+        var o = Overlay(kind: .video(file: "b.mov", sourceDuration: 10, inPoint: 0), start: 0, duration: 4)
+        o.keys = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 1),
+                  OverlayKey(t: 3, transform: ClipTransform(x: 0.2, y: 0, scale: 1, rotation: 0), opacity: 1)]
+        p.overlays = [o]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectOverlay(o.id)
+        model.scrub(to: 3)
+        model.lookEditBegan()
+        model.editLook { $0.effects.saturation = -0.5 }
+        model.lookEditEnded()
+        let n = model.project.overlays[0]
+        XCTAssertEqual(n.keys.count, 2, "the keyframe there took it")
+        XCTAssertEqual(n.effects(at: 3).saturation, -0.5, accuracy: 1e-9)
+        XCTAssertEqual(n.effects(at: 0).saturation, 0, accuracy: 1e-9)
+        XCTAssertEqual(model.adjustLook().effects.saturation, -0.5, accuracy: 1e-9)
+        XCTAssertTrue(model.isKeyed(.saturation))
+    }
 }
