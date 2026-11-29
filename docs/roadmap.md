@@ -93,7 +93,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 
 - [x] Fáze 0 (2026-11-29): Mac build projde a appka na Mac Studiu běží, CI "Build Mac app"
 - [ ] Fáze 1: Krystof projde appku na Macu (testovací build `BOMBOCUT/backups/mac-test/BOMBOCUT.app`)
-- [ ] Fáze 2 (noc 2026-11-29, sessions "Mac / 1.4 / 01" až "05"): myš a trackpad, menu, okno a texty, Finder a export do složky, široká střižna, příprava vydání
+- [ ] Fáze 2 (noc 2026-11-29, sessions "Mac / 1.4 / 01" až "05"): myš a trackpad, menu, okno a texty, Finder a export do složky, široká střižna, příprava vydání. Hotovo: 01 myš, trackpad, J/K/L a menu File
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)
 - [ ] Fáze 3: vydání v App Store (universal purchase, jedna koupě pro všechna zařízení)
 
