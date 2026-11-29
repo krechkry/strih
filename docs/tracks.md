@@ -66,7 +66,7 @@ Přidej video jako vrstvu (Overlay) nebo zvedni klip nahoru (Do vrstvy, nebo swi
 ## Noční plán (29./30. 11. 2026, Krystof spí, ráno v 8:30 hotovo)
 Session může přerušit limit (23:10), připomínka ji každou hodinu vrátí sem.
 - [x] CI zelené na `cee28f8`, sloučená poslední `v1.4` (jen docs)
-- [ ] `./upload.sh` doběhl, číslo buildu zapsané do `docs/release-1.4.md` a `docs/app-store.md` (log v `build/upload-*/`)
+- [x] `./upload.sh` doběhl: 1.4 (2611292005), zapsáno do `docs/release-1.4.md` a `docs/roadmap.md`
 - [x] Texty k vydání (promo EN + CS, NEW IN 1.4) v `docs/release-1.4.md`
 - [ ] Pushnout docs, CI zelené
 - [ ] Ranní souhrn pro Krystofa v 8:12

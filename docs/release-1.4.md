@@ -4,7 +4,7 @@ Připraveno v noci 29./30. 11. 2026 (session "iOS / 1.4 / 03 / Video v horních 
 
 ## Build
 
-- Verze 1.4, TestFlight build: viz "Stav" níže (nahraný z větve `v1.4-tracks`, obsahuje celou `v1.4` + video v horních stopách).
+- Verze 1.4, TestFlight build **2611292005** (nahraný 2026-11-29 ve 21:09 z větve `v1.4-tracks` @ `f30755d`, obsahuje celou `v1.4` + video v horních stopách).
 - CI "Build iPhone app" a "Tests" zelené na commitu `cee28f8` (kód buildu je stejný, potom přibyla jen dokumentace).
 
 ## Co má Krystof udělat
@@ -49,7 +49,7 @@ Celý podrobný seznam je v `docs/changelog.md` (sekce 1.4 a Video v horních st
 
 ## Stav (doplňuje Claude)
 
-- [ ] TestFlight build nahraný (číslo buildu doplnit)
+- [x] TestFlight build 2611292005 nahraný (2026-11-29 21:09)
 - [x] Promo text a What's New EN + CS
 - [x] CI zelené na kódu buildu
 - [ ] Krystof: test na iPhonu
