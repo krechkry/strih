@@ -89,4 +89,47 @@ final class StackLayerTests: XCTestCase {
         XCTAssertEqual(q.stacks[0].layerIDs, [a.id])
         XCTAssertEqual(q.stacks[0].clipIDs, p.stacks[0].clipIDs)
     }
+
+    /// Inbox 2026-11-29: trimming a Stack's edge cuts its layers with the footage, they stay on their frames.
+    func testTrimmedStackCutsItsLayers() {
+        var before = Project(name: "t")
+        before.clips = [Clip(mediaFile: "a.mp4", sourceDuration: 2), Clip(mediaFile: "b.mp4", sourceDuration: 3),
+                        Clip(mediaFile: "c.mp4", sourceDuration: 4), Clip(mediaFile: "d.mp4", sourceDuration: 1)]
+        before.stacks = [ClipStack(clipIDs: [before.clips[1].id, before.clips[2].id])]   // timeline 2...9
+        let early = text(2.5, 1)        // only over the first 1.5 s of b
+        let across = text(4, 2)         // b 2...3 and c 0...1
+        before.overlays = [early, across]
+        before.stacks[0].layerIDs = [early.id, across.id]
+        before.cleanStacks()
+
+        // the Stack's left edge trimmed in by 1.5 s
+        var after = before
+        after.clips[1].inPoint = 1.5
+        let gone = after.pinStackLayers(from: before)
+        XCTAssertEqual(gone, 1)
+        XCTAssertNil(after.overlays.first { $0.id == early.id })              // its footage is gone, so is it
+        let a = after.overlays.first { $0.id == across.id }!
+        XCTAssertEqual(a.start, 2.5, accuracy: 0.03)                           // still over b at 2 s
+        XCTAssertEqual(a.duration, 2, accuracy: 0.03)
+
+        // the right edge trimmed into the text: its end is cut
+        var cut = before
+        cut.clips[2].outPoint = 0.5
+        cut.pinStackLayers(from: before)
+        let c = cut.overlays.first { $0.id == across.id }!
+        XCTAssertEqual(c.start, 4, accuracy: 0.03)
+        XCTAssertEqual(c.duration, 1.5, accuracy: 0.03)
+    }
+
+    func testTrimmedLayerKeepsItsPicture() {
+        var o = Overlay(kind: .video(file: "v.mp4", sourceDuration: 10, inPoint: 1), start: 2, duration: 4)
+        o.keys = [OverlayKey(t: 0, transform: ClipTransform(), opacity: 0), OverlayKey(t: 4, transform: ClipTransform(), opacity: 1)]
+        let m = o.trimmed(head: 1, tail: 1)!
+        XCTAssertEqual(m.start, 3, accuracy: 1e-9)
+        XCTAssertEqual(m.duration, 2, accuracy: 1e-9)
+        if case .video(_, _, let inPoint) = m.kind { XCTAssertEqual(inPoint, 2, accuracy: 1e-9) } else { XCTFail() }
+        XCTAssertEqual(m.pose(at: 3).opacity, o.pose(at: 3).opacity, accuracy: 1e-6)   // the fade stays where it was
+        XCTAssertEqual(m.pose(at: 5).opacity, o.pose(at: 5).opacity, accuracy: 1e-6)
+        XCTAssertNil(o.trimmed(head: 2, tail: 2))
+    }
 }

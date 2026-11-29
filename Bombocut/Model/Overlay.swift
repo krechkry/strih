@@ -413,3 +413,38 @@ extension Project {
         normalizeOverlays()
     }
 }
+
+// MARK: Cutting a layer's ends
+
+extension Overlay {
+    /// The layer with `head` seconds cut off its start and `tail` off its end (timeline seconds), the way a split
+    /// cuts it: a video starts later in its file, keyframes keep the picture where it was (one is added at a cut
+    /// end so nothing jumps). nil when less than a few frames would be left.
+    func trimmed(head: Double, tail: Double) -> Overlay? {
+        let h = max(0, head), t = max(0, tail)
+        guard duration - h - t >= 0.05 else { return nil }
+        var m = self
+        if h > 0.0005 {
+            let cut = start + h
+            let pose = pose(at: cut)
+            if case .video(let file, let srcDur, let inPoint) = kind {
+                m.kind = .video(file: file, sourceDuration: srcDur, inPoint: isCurved ? sourceTime(at: cut) : inPoint + h * speed)
+            }
+            if !keys.isEmpty {
+                m.keys = [OverlayKey(t: 0, transform: pose.transform, opacity: pose.opacity)]
+                    + keys.filter { $0.t > h + 0.001 }.map { var k = $0; k.t -= h; return k }
+            }
+            m.start = cut
+            m.duration -= h
+        }
+        if t > 0.0005 {
+            let local = m.duration - t
+            if !m.keys.isEmpty {
+                let pose = self.pose(at: m.start + local)   // as the uncut layer shows it there
+                m.keys = m.keys.filter { $0.t < local - 0.001 } + [OverlayKey(t: local, transform: pose.transform, opacity: pose.opacity)]
+            }
+            m.duration = local
+        }
+        return m
+    }
+}

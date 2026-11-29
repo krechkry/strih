@@ -291,6 +291,46 @@ extension Project {
         }
     }
 
+    /// A trim (or roll) that made a Stack longer or shorter: its layers stay on the frames they sit over, like the
+    /// parts of a compound clip. A layer over footage that was trimmed away is cut with it (a video layer starts
+    /// later in its file, keyframes stay where they were on the picture), one that sat only over cut footage goes.
+    /// Krystof (inbox 2026-11-29): the texts moved with the trimmed edge instead of staying on their frames.
+    /// `old` is the project before the trim; returns how many layers went.
+    @discardableResult
+    mutating func pinStackLayers(from old: Project) -> Int {
+        guard stacks.contains(where: { !$0.layerIDs.isEmpty }) else { return 0 }
+        var was: [UUID: Overlay] = [:]
+        for o in old.overlays { was[o.id] = o }
+        var gone = Set<UUID>()
+        for s in stacks where !s.layerIDs.isEmpty {
+            guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
+                  let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) >= 1e-3 else { continue }
+            for id in s.layerIDs {
+                guard let o = was[id], let k = overlays.firstIndex(where: { $0.id == id }) else { continue }
+                // the part of the layer whose footage is still there (a trim cuts one stretch off an edge)
+                let n = min(2400, max(2, Int((o.duration * 60).rounded(.up))))
+                var first: (off: Double, at: Double)?
+                var last: Double?
+                for j in 0...n {
+                    let off = o.duration * Double(j) / Double(n)
+                    let t = min(max(o.start + off, o.start + 0.001), o.end - 0.001)
+                    guard let loc = old.locate(t),
+                          let m = timeline(id: loc.id, media: loc.media, src: loc.src, oldIndex: loc.index) else { continue }
+                    if first == nil { first = (off, m.time - (t - o.start - off)) }
+                    last = off
+                }
+                guard let f = first, let l = last, var m = o.trimmed(head: f.off, tail: o.duration - l) else {
+                    gone.insert(id)
+                    continue
+                }
+                m.start = max(0, f.at)
+                overlays[k] = m
+            }
+        }
+        if !gone.isEmpty { overlays.removeAll { gone.contains($0.id) } }
+        return gone.count
+    }
+
     /// A new clip made from one in a Stack (split, duplicate, freeze frame) belongs to the same Stack.
     mutating func joinStack(_ new: UUID, with old: UUID) {
         guard let k = stacks.firstIndex(where: { $0.clipIDs.contains(old) }), !stacks[k].clipIDs.contains(new) else { return }

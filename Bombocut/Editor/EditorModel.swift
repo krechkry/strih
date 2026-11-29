@@ -676,7 +676,8 @@ final class EditorModel: ObservableObject {
     }
 
     /// Captions and overlays stick to the footage they belong to.
-    private func followFootage(from before: Project) {
+    /// `trimmed`: a trim or roll of a clip's edge, a Stack's layers are cut with its footage (`pinStackLayers`).
+    private func followFootage(from before: Project, trimmed: Bool = false) {
         guard before.timingKey != project.timingKey else { return }
         project.captionTracks = project.captionTracks.map { $0.remapped(from: before, to: project) }
         if !project.overlays.isEmpty {
@@ -689,6 +690,8 @@ final class EditorModel: ObservableObject {
             project.overlays = project.overlays.compactMap { known.contains($0.id) ? moved[$0.id] : $0 }
             // a Stack's own layers keep their place against it when it only moved
             project.followStacks(from: before)
+            // trimmed: they stay on their frames, cut with the footage
+            if trimmed { project.pinStackLayers(from: before) }
         }
         if !project.audio.isEmpty {
             project.audio = Captions.remapAudio(project.audio, from: before, to: project)
@@ -3149,6 +3152,13 @@ final class EditorModel: ObservableObject {
         }
         if o.hasCurve && o.sticksCurve { c.speedCurve = c.stuckCurve(from: o) }
         project.clips[i] = c
+        // a Stack's layers ride on its footage while the edge moves (back to where they were, then pinned again)
+        if let s = trimSnapshot, project.stack(of: id)?.layerIDs.isEmpty == false {
+            var live = project
+            live.overlays = s.overlays
+            live.pinStackLayers(from: s)
+            project.overlays = live.overlays
+        }
         if hitLimit && trim?.atLimit == false {
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         }
@@ -3173,7 +3183,9 @@ final class EditorModel: ObservableObject {
         guard let tr = trim, tr.id == id else { return }
         if let s = trimSnapshot, s != project {
             pushUndo(s)
-            followFootage(from: s)
+            // the Stack's layers were moved live while dragging: the final remap starts from where they were
+            project.overlays = s.overlays
+            followFootage(from: s, trimmed: true)
         }
         trimSnapshot = nil
         trimOriginal = nil
@@ -3251,7 +3263,7 @@ final class EditorModel: ObservableObject {
         project = next
         if s != project {
             pushUndo(s)
-            followFootage(from: s)
+            followFootage(from: s, trimmed: true)
         }
         closePreciseTrim()
         trimView = nil
@@ -3388,7 +3400,7 @@ final class EditorModel: ObservableObject {
         let rightID = roll?.rightID
         if let s = trimSnapshot, s != project {
             pushUndo(s)
-            followFootage(from: s)
+            followFootage(from: s, trimmed: true)
         }
         trimSnapshot = nil
         rollOriginal = nil
