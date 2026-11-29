@@ -14,6 +14,10 @@ NEW IN 1.4 (zatím, EN)
 - Export your captions: share them as an .srt file or copy the words as plain text.
 - Stacks hold your texts, pictures and videos too: move, zoom and keyframe the whole thing in one piece.
 - See the sound of every clip: a waveform along the bottom of the clips in the timeline.
+- Stack a single clip with your texts and pictures, and a second tap on a Stack opens its quick menu.
+- Trimming a Stack keeps its texts on the frames they belong to.
+- Auto Mix in one tap: pick the platform and it's done. Effects sit under your voice, nothing jumps out, muted clips stay muted.
+- Voiceover always records with the iPhone's own mic, headphones just play the video in full quality.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -21,6 +25,10 @@ NOVINKY V 1.4 (zatím, CS)
 - Export titulků: sdílej je jako soubor .srt, nebo zkopíruj slova jako text.
 - Skupiny teď drží i texty, obrázky a videa: posuň, přibliž a animuj celek najednou.
 - Uvidíš zvuk každého klipu: křivka zvuku ve spodní části klipů v timeline.
+- Skupinu uděláš i z jednoho klipu s texty a obrázky, druhé klepnutí na skupinu otevře její rychlé menu.
+- Při zkracování skupiny zůstanou texty na snímcích, ke kterým patří.
+- Auto mix na jedno klepnutí: vyber síť a je hotovo. Efekty sedí pod hlasem, nic nevyskočí, ztlumené klipy zůstanou ztlumené.
+- Komentář se nahrává vždy mikrofonem iPhonu, sluchátka jen přehrávají video v plné kvalitě.
 
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 

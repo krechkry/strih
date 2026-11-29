@@ -3,6 +3,10 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-29
+- **Inbox: opravy, které se týkají i 1.3.2, jdou na `main`** a slučují se do `v1.4`. Opravy funkcí, které existují jen v 1.4 (Stack s vrstvami, Auto mix, voiceover), jdou rovnou na `v1.4`.
+- **Stack trim:** vrstvy ve Stacku drží svoje snímky. Co leží nad uříznutou částí, se uřízne s klipem, vrstva jen nad uříznutou částí zmizí (zpět přes Undo).
+- **Auto mix:** efekty se řídí nejhlasitějším momentem (ne průměrem) a nesmí se zesílit o víc než 3 dB. Každý druh zvuku má strop pro nejhlasitější moment. Ztlumené a vypnuté zvuky auto mix nikdy nezapne. Panel má jen předvolby, seznam "Co auto mix slyšel" zůstal sbalený kvůli opravě špatně poznané kategorie.
+- **Voiceover nahrává vždy mikrofonem iPhonu.** Bluetooth jen jako výstup v plné kvalitě (A2DP), výběr mikrofonu zmizel.
 - **AUD-03 křivka zvuku klipu je uvnitř spodního okraje klipu** (ne samostatný řádek), aby timeline nebyla vyšší. Jde snadno přesunout, Krystof rozhodne po testu.
 - **Testy v simulátoru jen když je to opravdu potřeba.** Když build projde a CI je zelené, build jde do TestFlightu a Krystof testuje na iPhonu (je to rychlejší).
 - **Plán 1.4 je v repu** (`docs/1.4-backlog.md`), převzatý z claude.ai Projektu. Rozhodnutí z 2026-11-27 a 28 k efektům, přechodům, Autotune a Bombo Library jsou zapsaná přímo u položek v backlogu.

@@ -29,6 +29,7 @@ Hotovo na větvi (CI zelené):
 - [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
 - [x] STK-02 Keyframe a Easing pro Stack v řádku přehrávání
 - [x] AUD-03 Křivka zvuku hlavních klipů ve spodním okraji klipu (2026-11-29, TestFlight build 2611291559)
+- [x] Inbox 2026-11-29: Stack (trim drží vrstvy na snímcích, Stack z jednoho klipu, rychlé menu), Auto mix (opravy hlasitosti, ztlumené zůstanou ztlumené, panel jen s předvolbami, nová ikona), voiceover vždy z mikrofonu iPhonu
 - [x] Opravy z 1.3.2 (`main`) sloučené do `v1.4` (2026-11-29)
 - [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
@@ -36,6 +37,7 @@ Hotovo na větvi (CI zelené):
 - [ ] Otestovat build z TestFlightu na iPhonu (seznamy "To check on device" v backlogu)
 - [ ] STK-01: potvrdit dva předpoklady (vrstva ve Stacku dostane všechno ze Stacku, jako složený klip; vrstvy se do Stacku přidávají klepnutím a nástrojem Vrstvy)
 - [ ] AUD-03: křivka je zatím uvnitř spodního okraje klipu. Sedí to, nebo radši tenký řádek pod klipy?
+- [ ] Auto mix: hudba zatím netestovaná. Otestovat znovu efekty a hlasitost exportu po opravě.
 - [ ] AUD-02: opakovaný záběr přes starý voiceover jde zatím do nového řádku (ne nahrazení). Stačí to?
 
 Další na řadě (pořadí podle plánu z 2026-11-29):
@@ -76,7 +78,11 @@ Viz [android.md](android.md).
 
 ## macOS
 
-- [ ] Zatím jen nápad, bez plánu v repu.
+- [ ] Zpětná vazba od uživatele (2026-11-29): appka na MacBooku. Nejrychlejší cesta: iPhone/iPad appka na Macu s Apple čipem ("Designed for iPad"). Krystof v App Store Connect (Pricing and Availability) zkontroluje, že je dostupnost na Macu zapnutá. Pak vyzkoušet na Macu: import z Fotek a Souborů, export, klávesové zkratky, velikost okna. Vlastní Mac verze zatím ne.
+
+## Nápady od uživatelů (nerozhodnuté)
+
+- [ ] LOG záznam (2026-11-29): Apple Log a natáčení v appce Blackmagic Camera. Načíst log video správně a nabídnout převod do normálních barev (LUT). Velká funkce, zatím nezařazená do verze. Otázka pro Krystofa: 1.4, nebo později?
 
 ## Firemní verze (BOMBOCUT pro firmy)
 
