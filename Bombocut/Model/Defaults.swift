@@ -53,10 +53,10 @@ enum Defaults {
 /// One tool of the clip toolbar, for the quick menu.
 enum QuickAction: String, CaseIterable, Identifiable {
     case split, adjust, filters, speed, slip, crop, autoZoom, captions, track, mask, stabilize, motionBlur
-    case transition, freeze, reverse, fill, duplicate, copyAsOverlay, soundFromVideo, speech, volume, delete, silence
+    case transition, freeze, reverse, fill, duplicate, copyAsOverlay, soundFromVideo, speech, volume, delete, silence, disable
 
     var id: String { rawValue }
-    static let standard: [QuickAction] = [.transition, .volume, .duplicate, .copyAsOverlay, .delete]
+    static let standard: [QuickAction] = [.transition, .volume, .duplicate, .disable, .delete]
     static let most = 5
 
     var icon: String {
@@ -84,6 +84,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
         case .volume: return "speaker.wave.2"
         case .delete: return "trash"
         case .silence: return "waveform.path.badge.minus"
+        case .disable: return "eye.slash"
         }
     }
 
@@ -112,6 +113,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
         case .volume: return "Volume"
         case .delete: return "Delete"
         case .silence: return "Remove silence"
+        case .disable: return "Disable"
         }
     }
 

@@ -361,17 +361,14 @@ struct EditorView: View {
                       matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
         .photosPicker(isPresented: $systemAddClips, selection: $addItems, maxSelectionCount: 50, selectionBehavior: .ordered,
                       matching: .any(of: [.videos, .images]), preferredItemEncoding: .current)
-        .confirmationDialog(model.tappedCaption != nil ? "Delete" : "Remove the captions?", isPresented: $confirmRemoveCaptions,
-                            titleVisibility: .visible) {
+        .confirmationDialog("Delete", isPresented: $confirmRemoveCaptions, titleVisibility: .visible) {
             if model.tappedCaption != nil {
-                Button("Delete this line", role: .destructive) { model.deleteTappedCue() }
+                Button("Delete one line", role: .destructive) { model.deleteTappedCue() }
             }
-            Button(model.tappedCaption != nil ? "Delete all captions" : "Remove captions", role: .destructive) {
+            Button("Delete the whole track", role: .destructive) {
                 model.captionsSelected = false
                 model.setCaptions(nil)
             }
-        } message: {
-            Text("Undo brings them back.")
         }
     }
 
@@ -903,10 +900,10 @@ struct EditorView: View {
                     ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
                         model.pause(); model.captionsGenerator = true; sheet = .captions
                     }
-                    disableButton
                     if model.captionsMoved {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
                     }
+                    disableButton
                 } else if let k = model.selectedStackIndex {
                     stackTools(model.project.stacks[k])
                 } else if let i = model.selectedIndex {
@@ -955,7 +952,6 @@ struct EditorView: View {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetTransform() }
                     }
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
-                    disableButton
                     if pro {
                         ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
                     }
@@ -970,6 +966,7 @@ struct EditorView: View {
                         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
                         ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
                     }
+                    disableButton
                 } else {
                     // nothing selected: everything under the playhead (not the captions).
                     // Adding clips lives on the timeline's big + only.
@@ -1088,7 +1085,6 @@ struct EditorView: View {
             ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetStackTransform() }
         }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateStack() }
-        disableButton
         if pro {
             ToolButton(icon: "waveform.badge.plus", label: "Sound from video") {
                 model.pause()
@@ -1098,6 +1094,7 @@ struct EditorView: View {
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+        disableButton
     }
 
     // MARK: Add island
@@ -1764,7 +1761,7 @@ private struct Panel<Content: View>: View {
                 // finish editing: the check closes the panel (changes are already applied)
                 .overlay(alignment: .topTrailing) {
                     if check {
-                        DoneCheck(size: 32, action: close)
+                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
                             .padding(.top, 8)
                             .padding(.trailing, 16)
                     }

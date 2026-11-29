@@ -2854,6 +2854,16 @@
         }
       }
     },
+    "Delete one line": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat jeden řádek"
+          }
+        }
+      }
+    },
     "Delete permanently": {
       "localizations": {
         "cs": {
@@ -2960,6 +2970,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat optimalizaci hlasového modelu?"
+          }
+        }
+      }
+    },
+    "Delete the whole track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat celou stopu"
           }
         }
       }

@@ -257,7 +257,7 @@ struct CaptionsSheet: View {
                 HStack {
                     Text("Captions").font(.headline.weight(.heavy))
                     Spacer()
-                    DoneCheck(size: 32) { focusedCue = nil }
+                    DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { focusedCue = nil }
                 }
             } else {
             HStack(spacing: 8) {

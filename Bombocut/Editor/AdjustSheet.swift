@@ -591,7 +591,7 @@ struct SaveFilterMenu: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(loc("Cancel"))
-            DoneCheck(size: 32, label: "Save") { save() }
+            DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, label: "Save") { save() }
                 .disabled(!canSave)
                 .opacity(canSave ? 1 : 0.35)
         }

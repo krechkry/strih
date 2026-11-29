@@ -1416,6 +1416,7 @@ final class EditorModel: ObservableObject {
     var selectionOff: Bool? {
         if let o = selectedOverlayIndex { return project.overlays[o].isOff }
         if let a = selectedAudioIndex { return project.audio[a].isOff }
+        if let cue = tappedCaption { return cue.disabled == true }
         if captionsSelected, project.captionTracks.indices.contains(project.activeCaption) {
             return project.captionTracks[project.activeCaption].isOff
         }
@@ -1436,6 +1437,12 @@ final class EditorModel: ObservableObject {
             mutate { $0.overlays[o].disabled = v }
         } else if let a = selectedAudioIndex {
             mutate { $0.audio[a].disabled = v }
+        } else if let cue = tappedCaption, project.captionTracks.indices.contains(project.activeCaption) {
+            // one caption line
+            let k = project.activeCaption
+            mutateLook { p in
+                if let j = p.captionTracks[k].cues.firstIndex(where: { $0.id == cue.id }) { p.captionTracks[k].cues[j].disabled = v }
+            }
         } else if captionsSelected, project.captionTracks.indices.contains(project.activeCaption) {
             let k = project.activeCaption
             mutateLook { $0.captionTracks[k].disabled = v }
@@ -1590,8 +1597,9 @@ final class EditorModel: ObservableObject {
         if let id, captionTrack(of: id) != nil {
             pause()
             showTrack(of: id)
-            captionScope = nil
-            captionClips = nil
+            // opened from one clip: Regenerate there is for this clip only (no All / Selected clips choice)
+            captionScope = id
+            captionClips = Set(selectedStack?.clipIDs ?? [id])
             captionsNewTrack = false
             captionsGenerator = false
             captionsSelected = true
@@ -3829,6 +3837,10 @@ final class EditorModel: ObservableObject {
             o.style.font = s.style.font
             o.style.fontName = s.style.fontName
             o.style.fontWeight = s.style.fontWeight
+            // the Font tab also holds size and spacing
+            o.style.size = s.style.size
+            o.style.tracking = s.style.tracking
+            o.style.lineSpacing = s.style.lineSpacing
             return
         case .overlayTransform:
             guard !o.isAdjustment else { return }
@@ -4886,19 +4898,17 @@ extension EditorModel {
 extension EditorModel {
     enum SnapKind { case overlay, audio, caption }
 
-    /// Edges a block can snap to: the playhead, the start and end, every clip's edges, and the edges of the other
-    /// blocks of its own kind (texts, pictures and videos together; sounds; captions).
+    /// Edges a block can snap to: the playhead, the start and end, every clip's edges, and the edges of every other
+    /// block on the timeline: texts, pictures, videos, sounds and caption lines all snap to each other (a text used
+    /// to snap only to texts and clips, never to the caption it goes with).
     func snapEdges(_ kind: SnapKind, excluding id: UUID?) -> [Double] {
         var t: [Double] = [currentTime, 0, duration]
         t += beatTimes(excluding: kind == .audio ? id : nil)
         let starts = project.clipStarts
         for (i, c) in project.clips.enumerated() { t.append(starts[i]); t.append(starts[i] + c.duration) }
-        switch kind {
-        case .overlay: for o in project.overlays where o.id != id { t.append(o.start); t.append(o.end) }
-        case .audio: for a in project.audio where a.id != id { t.append(a.start); t.append(a.end) }
-        case .caption:
-            for caps in project.captionTracks { for c in caps.cues where c.id != id { t.append(c.start); t.append(c.end) } }
-        }
+        for o in project.overlays where o.id != id { t.append(o.start); t.append(o.end) }
+        for a in project.audio where a.id != id { t.append(a.start); t.append(a.end) }
+        for caps in project.captionTracks { for c in caps.cues where c.id != id { t.append(c.start); t.append(c.end) } }
         return t
     }
 
@@ -5068,6 +5078,8 @@ extension EditorModel {
             var n = o
             p.placeNewOverlay(&n)
             p.overlays.append(n)
+            // the line it came from is switched off, so the words don't show twice (one undo step with the text)
+            if let j = p.captionTracks[k].cues.firstIndex(where: { $0.id == id }) { p.captionTracks[k].cues[j].disabled = true }
         }
         captionsSelected = false
         selectOverlay(o.id)
@@ -5969,6 +5981,7 @@ extension EditorModel {
         case .volume: pause(); openVolumePanel = true
         case .delete: deleteSelected()
         case .silence: panel(.silence)
+        case .disable: toggleDisabled()
         }
     }
 }

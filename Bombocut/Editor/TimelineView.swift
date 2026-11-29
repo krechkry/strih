@@ -301,7 +301,8 @@ struct TimelineView: View {
                     QuickMenu(pointer: mid - cx, actions: actions,
                               unstack: stacked ? { model.quickMenuClipID = nil; model.unstackSelected() } : nil,
                               perform: { model.performQuick($0) },
-                              off: { $0 == .slip && !model.canSlip })
+                              off: { $0 == .slip && !model.canSlip },
+                              clipOff: shown[k].disabled == true)
                         .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
                         .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                         .zIndex(5)
@@ -1318,6 +1319,7 @@ struct CaptionLane: View {
                     lift = max(0, dy)
                     if was != lifted { UISelectionFeedbackGenerator().selectionChanged() }
                 }))
+            .disabledLook(cue.disabled == true)
             .offset(x: CGFloat(cue.start) * px, y: moving ? lift : 0)
             .shadow(color: .black.opacity(moving ? 0.5 : 0), radius: 6, y: 3)
             .zIndex(moving ? 2 : (tapped ? 1 : 0))
@@ -2105,6 +2107,8 @@ struct QuickMenu: View {
     let perform: (QuickAction) -> Void
     /// Shown but dimmed (Slip on a clip that already plays all its footage: nothing to slide).
     var off: (QuickAction) -> Bool = { _ in false }
+    /// The clip is disabled: Disable reads Enable, lit.
+    var clipOff = false
 
     static let height: CGFloat = 54
     private static func item(_ n: Int) -> CGFloat { n > 5 ? 58 : 64 }
@@ -2116,7 +2120,11 @@ struct QuickMenu: View {
         HStack(spacing: 0) {
             if let unstack { button("square.stack.3d.up.slash", "Unstack", action: unstack) }
             ForEach(actions) { a in
-                button(a.icon, a.title, tint: a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white.opacity(off(a) ? 0.35 : 1)) { perform(a) }
+                if a == .disable && clipOff {
+                    button("eye", "Enable", tint: Theme.accent) { perform(a) }
+                } else {
+                    button(a.icon, a.title, tint: a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white.opacity(off(a) ? 0.35 : 1)) { perform(a) }
+                }
             }
         }
         .padding(.horizontal, 6)

@@ -37,7 +37,7 @@ struct CaptionTrackPicker: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
-                circleButton("checkmark", fill: Theme.accent, ink: .black, label: "OK") { model.confirmCaptionTrackPick() }
+                circleButton("checkmark", fill: Theme.check, ink: Theme.bg, label: "OK") { model.confirmCaptionTrackPick() }
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
