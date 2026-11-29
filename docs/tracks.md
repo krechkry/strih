@@ -62,3 +62,12 @@ Přidej video jako vrstvu (Overlay) nebo zvedni klip nahoru (Do vrstvy, nebo swi
 - [ ] Sound from video
 - [ ] Do hlavní stopy a zpět Do vrstvy: vypadá a zní stejně
 - [ ] export: všechno z výše uvedeného je i ve výsledném videu
+
+## Noční plán (29./30. 11. 2026, Krystof spí, ráno v 8:30 hotovo)
+Session může přerušit limit (23:10), připomínka ji každou hodinu vrátí sem.
+- [x] CI zelené na `cee28f8`, sloučená poslední `v1.4` (jen docs)
+- [ ] `./upload.sh` doběhl, číslo buildu zapsané do `docs/release-1.4.md` a `docs/app-store.md` (log v `build/upload-*/`)
+- [x] Texty k vydání (promo EN + CS, NEW IN 1.4) v `docs/release-1.4.md`
+- [ ] Pushnout docs, CI zelené
+- [ ] Ranní souhrn pro Krystofa v 8:12
+V noci žádné nové funkce: build je kandidát na vydání.
