@@ -6,12 +6,19 @@ Aktuální texty (popis, klíčová slova, promo text EN + CS) zatím žijí v c
 
 Pravidlo: s každou odeslanou verzí dodat App Store promo text EN + CS a krátký blok "NEW IN 1.x" (viz [changelog.md](changelog.md)).
 
+## Nahrání z Mac Studia (`upload.sh`)
+
+Ověřeno 2026-11-29 (1.3.2, build 2611291402): `./upload.sh` udělá archive, podepíše a nahraje bez klikání v Xcode.
+- Podepisuje certifikát "Apple Distribution: KRYSTOF KRECHLER" (bez Š), vytvořený 2026-11-29 v Xcode (Settings, Accounts, Manage Certificates, +).
+- Starý certifikát "KRYŠTOF" (s Š) Apple odmítne s "Invalid Signature". Kdyby se Xcode vrátil k němu, v Manage Certificates ho smazat.
+- Logy každého nahrání jsou v `build/upload-*/` (mimo git).
+
 ## Release checklist
 
 1. Na správné větvi zvednout `MARKETING_VERSION` v `project.yml` (commit "Version 1.x").
 2. CI "Build iPhone app" zelené (GitHub Actions).
 3. Zápis do [changelog.md](changelog.md): update log EN + CS, bez emoji, odrážky "-".
-4. `./update.sh`, pak v Xcode Archive a Distribute (podrobně níže, krok 3).
+4. `./upload.sh` na Mac Studiu: vyrobí build s novým číslem a pošle ho do App Store Connect (jde i přes Remote Control z iPhonu). Ručně přes Xcode: krok 3 níže.
 5. App Store Connect: "What's New", promo text EN + CS, screenshoty z `BOMBOCUT/assets/BOMBOCUT-store-art/`.
 6. Zápis do [decisions.md](decisions.md), pokud se něco rozhodlo.
 
