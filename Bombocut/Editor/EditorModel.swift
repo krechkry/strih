@@ -6749,8 +6749,13 @@ extension EditorModel {
 // MARK: Remove silence
 
 extension EditorModel {
-    /// The clips Remove silence works on: the selected clip, or every clip with sound.
+    /// The clips Remove silence works on: the selected clip, or every clip with sound. A selected video in an
+    /// upper track is worked on as the clip it would be (same id), and comes back as layers.
     func silenceTargets(all: Bool) -> [Clip] {
+        if !all, let oi = selectedVideoLayerIndex, var c = clip(from: project.overlays[oi]) {
+            c.id = project.overlays[oi].id
+            return [c]
+        }
         let list = all || selectedIndex == nil ? project.clips : selectedIndex.map { [project.clips[$0]] } ?? []
         return list.filter { !$0.still }
     }
@@ -6807,7 +6812,43 @@ extension EditorModel {
             return
         }
         Silence.Settings.saved = s
+        // videos in upper tracks: their pieces go back as layers, one after another from where it started, in its
+        // row; what comes later in that row moves up by what was cut (the other rows and the main track stay)
+        let layerIDs = Set(project.overlays.map(\.id))
+        var layerPlan: [UUID: [Overlay]] = [:]
+        for (id, pieces) in plan where layerIDs.contains(id) {
+            guard let o = project.overlays.first(where: { $0.id == id }) else { continue }
+            var at = o.start
+            var list: [Overlay] = []
+            for (k, c) in pieces.enumerated() {
+                guard var n = overlay(from: c, at: at) else { continue }
+                n.id = k == 0 ? o.id : UUID()
+                // what a clip has no place for comes back from the layer
+                n.blend = o.blend
+                n.behindSubject = o.behindSubject
+                n.pin = o.pin
+                n.track = o.track
+                n.key = o.key
+                n.disabled = o.disabled
+                n.asset = o.asset
+                if k > 0 { n.anim.inAnim = .none }
+                if k < pieces.count - 1 { n.anim.outAnim = .none }
+                list.append(n)
+                at += n.duration
+            }
+            layerPlan[id] = list
+        }
         mutate { p in
+            for (id, list) in layerPlan {
+                guard let i = p.overlays.firstIndex(where: { $0.id == id }), !list.isEmpty else { continue }
+                let o = p.overlays[i]
+                let shorter = o.duration - list.reduce(0) { $0 + $1.duration }
+                for j in p.overlays.indices where p.overlays[j].id != id && p.overlays[j].track == o.track
+                    && p.overlays[j].start >= o.end - 0.001 {
+                    p.overlays[j].start = max(0, p.overlays[j].start - shorter)
+                }
+                p.overlays.replaceSubrange(i...i, with: list)
+            }
             for i in p.clips.indices.reversed() {
                 let c = p.clips[i]
                 guard let pieces = plan[c.id] else { continue }
@@ -6816,6 +6857,7 @@ extension EditorModel {
             }
         }
         selectedClipID = nil
+        if layerPlan.isEmpty == false { selectedOverlayID = nil }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         showNote(String(format: loc("Cut pauses: %d, %@ shorter."), pauses, Fmt.duration(saved)))
     }

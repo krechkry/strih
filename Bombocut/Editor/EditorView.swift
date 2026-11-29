@@ -1124,6 +1124,7 @@ struct EditorView: View {
             ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
                 model.pause(); sheet = .volume
             }
+            ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
         }
         disableButton
     }

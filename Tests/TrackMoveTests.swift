@@ -267,4 +267,45 @@ final class TrackMoveTests: XCTestCase {
         XCTAssertEqual(model.adjustLook().effects.saturation, -0.5, accuracy: 1e-9)
         XCTAssertTrue(model.isKeyed(.saturation))
     }
+
+    /// Remove silence on a video in an upper track: the pauses go, the pieces stay layers in its row one after
+    /// another, and what comes later in that row moves up.
+    func testLayerRemoveSilence() {
+        var p = Project(name: "Silence")
+        p.clips = [clip("a.mov")]
+        var o = Overlay(kind: .video(file: "b.mov", sourceDuration: 10, inPoint: 0), start: 1, duration: 4)
+        o.aspect = 16.0 / 9
+        o.blend = .screen
+        o.track = 0
+        var later = Overlay(kind: .text("later"), start: 6, duration: 1)
+        later.track = 0
+        p.overlays = [o, later]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectOverlay(o.id)
+        let targets = model.silenceTargets(all: false)
+        XCTAssertEqual(targets.count, 1)
+        XCTAssertEqual(targets[0].id, o.id)
+        // loud for 1 s, quiet for 1.5 s, loud again (100 levels a second)
+        let levels: [Float] = Array(repeating: -10, count: 100) + Array(repeating: -70, count: 150) + Array(repeating: -10, count: 150)
+        model.silenceLevels[EditorModel.silenceKey(targets[0])] = levels
+        var s = Silence.Settings()
+        s.threshold = -40
+        s.fade = 0
+        model.removeSilence(targets, s)
+        let row = model.project.overlays.filter { $0.track == 0 }.sorted { $0.start < $1.start }
+        let videos = row.filter { $0.kind.isVideo }
+        XCTAssertEqual(videos.count, 2)
+        guard videos.count == 2 else { return }
+        XCTAssertEqual(videos[0].id, o.id)
+        XCTAssertEqual(videos[0].start, 1, accuracy: 0.01)
+        XCTAssertEqual(videos[0].duration, 1.15, accuracy: 0.02)
+        XCTAssertEqual(videos[1].start, videos[0].end, accuracy: 0.01)
+        XCTAssertEqual(videos[1].duration, 1.6, accuracy: 0.02)
+        XCTAssertEqual(videos[1].blend, .screen)
+        guard case .video(_, _, let in1) = videos[1].kind else { return XCTFail() }
+        XCTAssertEqual(in1, 2.4, accuracy: 0.02)
+        let text = model.project.overlays.first { $0.isText }!
+        XCTAssertEqual(text.start, 6 - 1.25, accuracy: 0.02)
+    }
 }

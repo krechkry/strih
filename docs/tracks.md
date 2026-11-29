@@ -33,7 +33,8 @@ Kreslení:
 Zvuk:
 - [x] Speech (úklid hlasu, Audio Mix, Enhance voice) a Keep pitch při změně rychlosti (2026-11-29)
 - [x] Fades zvuku (náběh / doznění) v panelu Volume (2026-11-29)
-- [ ] Remove silence, Sound from video, Captions z klipu
+- [x] Remove silence (2026-11-29): kousky zůstanou vrstvami v její řadě za sebou, zbytek řady se posune dřív
+- [ ] Sound from video, Captions z videa nahoře
 
 Přesun mezi stopami:
 - [x] "Do hlavní stopy" pro video nahoře, "Do vrstvy" pro klip (2026-11-29, test `TrackMoveTests`). Obrázek dolů zatím ne (v hlavní stopě je obrázek video ze snímku).
