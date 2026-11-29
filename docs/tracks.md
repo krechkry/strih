@@ -28,13 +28,14 @@ Kreslení:
 - [x] Reverse (pozpátku) i s křivkou rychlosti, Forward vrátí původní (2026-11-29)
 - [x] Freeze: snímek jako 2s obrázek se vzhledem vrstvy mezi dvěma půlkami, zbytek té řady se posune (2026-11-29). Ostatní řady a hlavní stopa se nehýbou.
 - [x] Keyframy i pro Adjust u vrstev (2026-11-29): když má vrstva keyframy, změna v Adjust jde do keyframu pod playheadem (nebo vytvoří nový), jako u klipu. Bez keyframů platí pevné hodnoty jako dřív.
-- [ ] Motion blur a smooth slow motion (potřebují sousední snímky, nejtěžší)
+- [ ] Motion blur a smooth slow motion (odloženo: potřebují pro každé video nahoře další dvě dekódované stopy se sousedními snímky, na iPhonu by to zpomalilo přehrávání; zatím jde video na chvíli dát Do hlavní stopy)
 
 Zvuk:
 - [x] Speech (úklid hlasu, Audio Mix, Enhance voice) a Keep pitch při změně rychlosti (2026-11-29)
 - [x] Fades zvuku (náběh / doznění) v panelu Volume (2026-11-29)
 - [x] Remove silence (2026-11-29): kousky zůstanou vrstvami v její řadě za sebou, zbytek řady se posune dřív
-- [ ] Sound from video, Captions z videa nahoře
+- [x] Sound from video (2026-11-29): zvuk videa nahoře do zvukové stopy na místo, kde vrstva začíná, vrstva se ztlumí
+- [ ] Captions z videa nahoře (generování titulků zatím poslouchá jen hlavní stopu)
 
 Přesun mezi stopami:
 - [x] "Do hlavní stopy" pro video nahoře, "Do vrstvy" pro klip (2026-11-29, test `TrackMoveTests`). Obrázek dolů zatím ne (v hlavní stopě je obrázek video ze snímku).

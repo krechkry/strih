@@ -1125,6 +1125,12 @@ struct EditorView: View {
                 model.pause(); sheet = .volume
             }
             ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
+            if pro {
+                ToolButton(icon: "waveform.badge.plus", label: "Sound from video") {
+                    model.pause()
+                    Task { await model.extractClipAudio() }
+                }
+            }
         }
         disableButton
     }

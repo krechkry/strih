@@ -3733,9 +3733,10 @@ final class EditorModel: ObservableObject {
 
     /// Takes the selected clip's sound out onto the audio lane, right under the clip, and mutes the clip.
     func extractClipAudio() async {
-        guard let i = selectedIndex else { return }
-        let c = project.clips[i]
-        let start = project.clipStarts[i]
+        // a video in an upper track: its sound the same way, as the clip it would be, where the layer starts
+        let layer = selectedVideoLayerIndex.map { project.overlays[$0] }
+        guard let c = layer.flatMap({ clip(from: $0) }) ?? selectedIndex.map({ project.clips[$0] }) else { return }
+        let start = layer?.start ?? selectedIndex.map { project.clipStarts[$0] } ?? 0
         audioBusy = true
         defer { audioBusy = false }
         do {
@@ -3747,10 +3748,11 @@ final class EditorModel: ObservableObject {
             a.speed = c.hasCurve ? 1 : c.rate
             a.duration = c.hasCurve ? min(d, c.duration) : c.duration
             a.volume = c.volume
-            let id = c.id
+            let id = layer?.id ?? c.id
             mutate { p in
                 p.audio.append(a)
                 if let j = p.clips.firstIndex(where: { $0.id == id }) { p.clips[j].volume = 0 }
+                if let j = p.overlays.firstIndex(where: { $0.id == id }) { p.overlays[j].volume = 0 }
             }
             selectedAudioID = a.id
             UINotificationFeedbackGenerator().notificationOccurred(.success)
