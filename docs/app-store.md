@@ -123,7 +123,7 @@ Where to share the link: your Instagram (PVP), BMX and filmmaker friends, Czech 
 
 ## 6. Later, for the App Store release (not needed for the beta)
 
-- In-app purchases: `cz.krechler.bombocut.trial` (non-consumable, price 0, "7-day Free Trial") and `cz.krechler.bombocut.full` (non-consumable, 149 Kč, Family Sharing on).
+- In-app purchases: `cz.krechler.bombocut.trial` (non-consumable, price 0, "7-day Free Trial") and `cz.krechler.bombocut.full` (non-consumable, 9.99 od 2026-11-29, dřív 149 Kč, Family Sharing on).
 - Screenshots (6.9" and 6.5"), description, keywords, age rating, EU trader status (DSA).
 - Support URL and the in-app Send feedback address.
 

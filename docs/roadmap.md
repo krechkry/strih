@@ -44,5 +44,5 @@ Viz [business/README.md](business/README.md).
 
 ## Otevřené otázky
 
-- [ ] Cena: pravidla říkají jednorázově 9.99, ale [app-store.md](app-store.md) (sekce 6) uvádí produkt `cz.krechler.bombocut.full` za 149 Kč. Ověřit, co platí v App Store Connect.
+- [ ] Cena je od 2026-11-29 9.99 (dřív 149 Kč). V kódu ještě zbývá: náhradní text ceny v `Bombocut/App/Purchases.swift` ("149 Kč", když se cena z App Store nenačte) a `Bombocut.storekit` (testovací cena 149).
 - [ ] Time Machine na Mac Studiu nemá zálohovací disk (2026-11-29), `BOMBOCUT/assets/` a `backups/` nejsou zálohované.
