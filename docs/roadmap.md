@@ -43,10 +43,13 @@ Hotovo na větvi (CI zelené):
 Další na řadě (pořadí podle plánu z 2026-11-29):
 - [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
+  - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
+  - [ ] Efekty na adjustment vrstvách a na Stacku
+  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS)
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
-  - [ ] EFF-02 Camera Shake
+  - [x] EFF-02 Camera Shake (2026-11-29)
   - [ ] EFF-03 VHS Overlay (plus VHS filtr do Filtrů)
-  - [ ] EFF-04 Mosaic Blur
+  - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
 - [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
   - [ ] TRANS-00 Předělat Zoom, Pop in a Swipe

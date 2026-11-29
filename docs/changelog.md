@@ -18,6 +18,7 @@ NEW IN 1.4 (zatím, EN)
 - Trimming a Stack keeps its texts on the frames they belong to.
 - Auto Mix in one tap: pick the platform and it's done. Effects sit under your voice, nothing jumps out, muted clips stay muted.
 - Voiceover always records with the iPhone's own mic, headphones just play the video in full quality.
+- Effects: Camera Shake (handheld, impact or earthquake, with real motion blur) and Mosaic Blur. One per clip, it remembers your last settings.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -29,6 +30,7 @@ NOVINKY V 1.4 (zatím, CS)
 - Při zkracování skupiny zůstanou texty na snímcích, ke kterým patří.
 - Auto mix na jedno klepnutí: vyber síť a je hotovo. Efekty sedí pod hlasem, nic nevyskočí, ztlumené klipy zůstanou ztlumené.
 - Komentář se nahrává vždy mikrofonem iPhonu, sluchátka jen přehrávají video v plné kvalitě.
+- Efekty: Třesení kamery (z ruky, náraz nebo zemětřesení, se skutečným rozmazáním pohybu) a Mozaika. Jeden na klip, pamatuje si tvoje poslední nastavení.
 
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 
