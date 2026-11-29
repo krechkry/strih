@@ -37,6 +37,6 @@ Mimo git, vedle repa v `BOMBOCUT/`: `assets/` (ikony, store art, promo, memes) a
 
 ## Jak buildit
 - Hlavní cesta je CI: každý push na iOS kód spustí "Build iPhone app" a vyrobí .ipa (artefakt `Bombocut-ipa`).
-- Lokálně (Mac Studio): potřeba Xcode a XcodeGen. `./update.sh` stáhne kód, nastaví číslo buildu a vygeneruje projekt, pak `open Bombocut.xcodeproj` a v Xcode Run. Kontrola bez podpisu:
+- Lokálně (Mac Studio): potřeba Xcode a XcodeGen. XcodeGen 2.49.0 je v `~/.local/bin/xcodegen` (bez Homebrew). Když `xcodegen` není v PATH, volej ho celou cestou. Ověřeno 2026-11-29: build bez podpisu prošel (Xcode s iOS SDK 27.2). `./update.sh` stáhne kód, nastaví číslo buildu a vygeneruje projekt, pak `open Bombocut.xcodeproj` a v Xcode Run. Kontrola bez podpisu:
   `xcodegen generate && xcodebuild -project Bombocut.xcodeproj -target Bombocut -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build`
 - Release postup: `docs/app-store.md`.
