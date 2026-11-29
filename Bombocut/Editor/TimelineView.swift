@@ -210,6 +210,7 @@ struct TimelineView: View {
                                         TransitionMark(selected: model.transitionCut == k - 1)
                                             .frame(width: max(span, 8), height: stripHeight)
                                             .contentShape(Rectangle())
+                                            .macPointer(.pointingHand)
                                             .onTapGesture { model.openTransition(cut: k - 1) }
                                             .allowsHitTesting(!busy && UIMode.isPro)   // Basic has no transitions
                                             .offset(x: slotX(shown, k) - CGFloat(sh.head) * model.pxPerSec)
@@ -452,6 +453,7 @@ struct TimelineView: View {
                     .shadow(color: .black.opacity(0.8), radius: 1.5)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
+                    .macPointer(.pointingHand)
                     .offset(x: x0 + CGFloat(kf.t) * model.pxPerSec - 11, y: stripHeight - 20)
                     .onTapGesture { model.jump(toStackKey: kf, in: st.id) }
             }
@@ -478,6 +480,7 @@ struct TimelineView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .macPointer(.pointingHand)
         .accessibilityLabel(loc(st.open ? "Close stack" : "Open stack"))
     }
 
@@ -993,6 +996,7 @@ struct ClipTile: View {
                     .shadow(color: .black.opacity(0.8), radius: 1.5)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
+                    .macPointer(.pointingHand)
                     .offset(x: CGFloat(rt.local(atSource: kf.t)) * pxPerSec - 11, y: -2)
                     .onTapGesture { onKeyframe(kf) }
             }
@@ -1191,6 +1195,7 @@ struct ClipTile: View {
             .offset(x: onCut ? (leading ? handleW / 2 : -handleW / 2) : 0)
             .opacity(otherEnd ? 0.3 : 1)
             .contentShape(OutsetX(dx: 12))   // wider sideways, never above or below the clip
+            .macPointer(.resizeLeftRight)
             .highPriorityGesture(handleGesture(leading: leading))
             .onChange(of: handleDown) { _, down in
                 // the touch was cancelled: end what it started, like letting go
@@ -1540,6 +1545,7 @@ struct LaneEdge: View {
             .frame(width: Self.width, height: height)
             .overlay(Capsule().fill(.black.opacity(0.7)).frame(width: 2, height: max(6, height * 0.42)))
             .contentShape(OutsetX(dx: 8))
+            .macPointer(.resizeLeftRight)
     }
 }
 

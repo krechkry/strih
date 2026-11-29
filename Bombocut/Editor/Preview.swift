@@ -851,6 +851,7 @@ struct PreviewArea: View {
                 }
                 .shadow(color: .black.opacity(0.4), radius: 3)
                 .contentShape(Rectangle().inset(by: -14))
+                .macPointer([.left, .right].contains(part) ? .resizeLeftRight : [.top, .bottom].contains(part) ? .resizeUpDown : nil)
                 .position(p)
                 .gesture(drag(part))
             }
