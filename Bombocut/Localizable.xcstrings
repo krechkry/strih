@@ -12967,6 +12967,126 @@
           }
         }
       }
+    },
+    "VHS Overlay": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VHS"
+          }
+        }
+      }
+    },
+    "Scanlines": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řádky"
+          }
+        }
+      }
+    },
+    "Noise": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šum"
+          }
+        }
+      }
+    },
+    "Jitter": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Třes"
+          }
+        }
+      }
+    },
+    "Color bleed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpité barvy"
+          }
+        }
+      }
+    },
+    "Tracking band": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruh trackingu"
+          }
+        }
+      }
+    },
+    "The noisy, torn strip near the bottom of the picture": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zašuměný, roztrhaný pruh dole v obraze"
+          }
+        }
+      }
+    },
+    "Screen text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text na obrazovce"
+          }
+        }
+      }
+    },
+    "PLAY": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAY"
+          }
+        }
+      }
+    },
+    "REC": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REC"
+          }
+        }
+      }
+    },
+    "Date stamp": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Today's date in the corner, like a camcorder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnešní datum v rohu, jako na kameře"
+          }
+        }
+      }
     }
   }
 }

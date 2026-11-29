@@ -6,7 +6,7 @@ import Foundation
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic
+    case cameraShake, mosaic, vhs
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .cameraShake: return "Camera Shake"
         case .mosaic: return "Mosaic Blur"
+        case .vhs: return "VHS Overlay"
         }
     }
 
@@ -21,6 +22,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .cameraShake: return "iphone.gen3.radiowaves.left.and.right"
         case .mosaic: return "square.grid.3x3.fill"
+        case .vhs: return "tv"
         }
     }
 }
@@ -74,11 +76,55 @@ struct MosaicFX: Codable, Hashable {
     }
 }
 
+/// What the VHS overlay writes on the screen, like a VCR or a camcorder.
+enum VHSText: String, Codable, CaseIterable {
+    case off, play, rec
+
+    var title: String {
+        switch self {
+        case .off: return "Off"
+        case .play: return "PLAY"
+        case .rec: return "REC"
+        }
+    }
+}
+
+/// EFF-03: the picture as if played from an old VHS tape: scanlines, tape noise, the rolling tracking band,
+/// a shaky picture, colors bleeding sideways, and the VCR's screen text.
+struct VHSFX: Codable, Hashable {
+    var intensity = 0.7      // 0...1 the whole look
+    var scanlines = 0.5      // 0...1 dark lines across
+    var noise = 0.4          // 0...1 tape static
+    var tracking = true      // the noisy band near the bottom
+    var trackingAmount = 0.5 // 0...1 how big and wild it is
+    var jitter = 0.4         // 0...1 the picture wobbles and tears sideways
+    var bleed = 0.5          // 0...1 colors smear past their edges
+    var text = VHSText.play  // PLAY / REC in the corner
+    var date = true          // a date stamp in the corner
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = VHSFX()
+        intensity = (try? c.decodeIfPresent(Double.self, forKey: .intensity)) ?? base.intensity
+        scanlines = (try? c.decodeIfPresent(Double.self, forKey: .scanlines)) ?? base.scanlines
+        noise = (try? c.decodeIfPresent(Double.self, forKey: .noise)) ?? base.noise
+        tracking = (try? c.decodeIfPresent(Bool.self, forKey: .tracking)) ?? base.tracking
+        trackingAmount = (try? c.decodeIfPresent(Double.self, forKey: .trackingAmount)) ?? base.trackingAmount
+        jitter = (try? c.decodeIfPresent(Double.self, forKey: .jitter)) ?? base.jitter
+        bleed = (try? c.decodeIfPresent(Double.self, forKey: .bleed)) ?? base.bleed
+        text = (try? c.decodeIfPresent(VHSText.self, forKey: .text)) ?? base.text
+        date = (try? c.decodeIfPresent(Bool.self, forKey: .date)) ?? base.date
+    }
+}
+
 /// The effect on a clip. Only `kind` plays; the settings of the other kinds are not kept.
 struct ClipFX: Codable, Hashable {
     var kind: FXKind
     var shake: CameraShakeFX?
     var mosaic: MosaicFX?
+    var vhs: VHSFX?
 
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
@@ -86,6 +132,7 @@ struct ClipFX: Codable, Hashable {
         switch kind {
         case .cameraShake: fx.shake = FXMemory.load(CameraShakeFX.self, kind) ?? CameraShakeFX()
         case .mosaic: fx.mosaic = FXMemory.load(MosaicFX.self, kind) ?? MosaicFX()
+        case .vhs: fx.vhs = FXMemory.load(VHSFX.self, kind) ?? VHSFX()
         }
         return fx
     }
@@ -95,18 +142,21 @@ struct ClipFX: Codable, Hashable {
         switch kind {
         case .cameraShake: return ClipFX(kind: kind, shake: CameraShakeFX())
         case .mosaic: return ClipFX(kind: kind, mosaic: MosaicFX())
+        case .vhs: return ClipFX(kind: kind, vhs: VHSFX())
         }
     }
 
     /// Settings that are always there (an old or broken save falls back to the factory ones).
     var shakeSettings: CameraShakeFX { shake ?? CameraShakeFX() }
     var mosaicSettings: MosaicFX { mosaic ?? MosaicFX() }
+    var vhsSettings: VHSFX { vhs ?? VHSFX() }
 
     /// Remembered as the settings to start with next time.
     func remember() {
         switch kind {
         case .cameraShake: FXMemory.save(shakeSettings, kind)
         case .mosaic: FXMemory.save(mosaicSettings, kind)
+        case .vhs: FXMemory.save(vhsSettings, kind)
         }
     }
 }

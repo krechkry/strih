@@ -71,6 +71,7 @@ struct FXSheet: View {
                         switch fx.kind {
                         case .cameraShake: shakeControls(fx.shakeSettings)
                         case .mosaic: mosaicControls(fx.mosaicSettings)
+                        case .vhs: vhsControls(fx.vhsSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))
@@ -138,6 +139,41 @@ struct FXSheet: View {
     @ViewBuilder
     private func mosaicControls(_ m: MosaicFX) -> some View {
         slider("Block size", m.blockSize, 0...1, percent: true) { v in model.editFX { $0.mosaic = { var n = m; n.blockSize = v; return n }() } }
+    }
+
+    // MARK: VHS
+
+    @ViewBuilder
+    private func vhsControls(_ v: VHSFX) -> some View {
+        slider("Intensity", v.intensity, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.intensity = x; return n }() } }
+        slider("Scanlines", v.scanlines, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.scanlines = x; return n }() } }
+        slider("Noise", v.noise, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.noise = x; return n }() } }
+        slider("Jitter", v.jitter, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.jitter = x; return n }() } }
+        slider("Color bleed", v.bleed, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.bleed = x; return n }() } }
+        OnOffRow(title: "Tracking band", subtitle: "The noisy, torn strip near the bottom of the picture", isOn: v.tracking) { on in
+            model.changeFX { $0.vhs = { var n = v; n.tracking = on; return n }() }
+        }
+        if v.tracking {
+            slider("Tracking", v.trackingAmount, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.trackingAmount = x; return n }() } }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Screen text")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                ForEach(VHSText.allCases, id: \.self) { tx in
+                    Button { model.changeFX { $0.vhs = { var n = v; n.text = tx; return n }() } } label: {
+                        Text(loc(tx.title)).font(.subheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(v.text == tx ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(v.text == tx ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        OnOffRow(title: "Date stamp", subtitle: "Today's date in the corner, like a camcorder", isOn: v.date) { on in
+            model.changeFX { $0.vhs = { var n = v; n.date = on; return n }() }
+        }
     }
 
     private func slider(_ title: String, _ value: Double, _ range: ClosedRange<Double>, percent: Bool,

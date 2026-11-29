@@ -63,4 +63,48 @@ final class ClipFXTests: XCTestCase {
         XCTAssertEqual(t.first!, 1 - 1.0 / 120, accuracy: 1e-9)
         XCTAssertEqual(t.last!, 1 + 1.0 / 120, accuracy: 1e-9)
     }
+
+    // MARK: VHS (EFF-03)
+
+    func testVHSSettingsFallBack() throws {
+        let fx = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"vhs","vhs":{"noise":0.9,"text":"rec"}}"#.utf8))
+        XCTAssertEqual(fx.vhsSettings.noise, 0.9)
+        XCTAssertEqual(fx.vhsSettings.text, .rec)
+        XCTAssertEqual(fx.vhsSettings.scanlines, VHSFX().scanlines)
+        XCTAssertTrue(fx.vhsSettings.tracking)
+        XCTAssertEqual(ClipFX.factory(.vhs).vhs, VHSFX())
+    }
+
+    /// The tape look keeps the frame, keeps the picture recognisable, and the same frame always looks the same
+    /// (preview = export); off (intensity 0) it leaves the picture alone.
+    func testVHSRenders() throws {
+        let size = CGSize(width: 320, height: 180)
+        let rect = CGRect(origin: .zero, size: size)
+        let gray = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: rect)
+        var v = VHSFX()
+        v.intensity = 1
+        let a = FXRenderer.vhs(gray, v, at: 1.5, size: size)
+        XCTAssertEqual(a.extent, rect)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        func mean(_ img: CIImage) -> Double {
+            let avg = img.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: rect)])
+            var px = [UInt8](repeating: 0, count: 4)
+            ctx.render(avg, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+            return (Double(px[0]) + Double(px[1]) + Double(px[2])) / 3 / 255
+        }
+        let m = mean(a)
+        XCTAssertGreaterThan(m, 0.25)
+        XCTAssertLessThan(m, 0.75)
+        XCTAssertEqual(mean(FXRenderer.vhs(gray, v, at: 1.5, size: size)), m, accuracy: 1e-6)
+        v.intensity = 0
+        XCTAssertEqual(mean(FXRenderer.vhs(gray, v, at: 1.5, size: size)), mean(gray), accuracy: 1e-6)
+    }
+
+    /// The VHS filter: blacks lifted to a dull gray, whites a bit dimmer.
+    func testVHSFilterWashesOut() {
+        let black = FilterLooks.apply("vhs", (0, 0, 0))
+        let white = FilterLooks.apply("vhs", (1, 1, 1))
+        XCTAssertGreaterThan(black.1, 0.04)
+        XCTAssertLessThan(white.1, 0.95)
+    }
 }

@@ -51,7 +51,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS)
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
   - [x] EFF-02 Camera Shake (2026-11-29)
-  - [ ] EFF-03 VHS Overlay (plus VHS filtr do Filtrů)
+  - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
   - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
