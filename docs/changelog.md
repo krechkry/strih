@@ -19,6 +19,7 @@ NEW IN 1.4 (zatím, EN)
 - Auto Mix in one tap: pick the platform and it's done. Effects sit under your voice, nothing jumps out, muted clips stay muted.
 - Voiceover always records with the iPhone's own mic, headphones just play the video in full quality.
 - Effects: Camera Shake (handheld, impact or earthquake, with real motion blur) and Mosaic Blur. One per clip, it remembers your last settings.
+- Shot in Apple Log (iPhone or Blackmagic Camera)? BOMBOCUT spots it on import and can turn it into normal colours right away. Or leave it flat and grade it yourself.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -31,6 +32,7 @@ NOVINKY V 1.4 (zatím, CS)
 - Auto mix na jedno klepnutí: vyber síť a je hotovo. Efekty sedí pod hlasem, nic nevyskočí, ztlumené klipy zůstanou ztlumené.
 - Komentář se nahrává vždy mikrofonem iPhonu, sluchátka jen přehrávají video v plné kvalitě.
 - Efekty: Třesení kamery (z ruky, náraz nebo zemětřesení, se skutečným rozmazáním pohybu) a Mozaika. Jeden na klip, pamatuje si tvoje poslední nastavení.
+- Natáčíš v Apple Log (iPhone nebo Blackmagic Camera)? BOMBOCUT to při importu pozná a hned převede na normální barvy. Nebo to nech ploché a nabarvi si to sám.
 
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 

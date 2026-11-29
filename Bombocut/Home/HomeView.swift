@@ -28,6 +28,7 @@ struct HomeView: View {
     @State private var renaming: Project?
     @State private var deleting: Project?
     @State private var renameText = ""
+    @StateObject private var logAsk = LogAsk()   // LOG clips picked: convert them or not
     @State private var naming: Project?        // just created: give it a name or keep the suggested one
     @State private var newName = ""
     @AppStorage("onboarded") private var onboarded = false
@@ -292,6 +293,7 @@ struct HomeView: View {
             StorageView().environmentObject(store)
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .logAsk(logAsk)
         .alert("Import failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(importError ?? "") }
@@ -548,6 +550,7 @@ struct HomeView: View {
         }
         // the waiting game is on: the ball goes into the card first
         await work?.waitForLanding()
+        let clips = await logAsk.treat(clips)
         var p = Project(name: store.nextName())
         p.clips = clips
         p.canvas = Media.canvas(for: firstSize)

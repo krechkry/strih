@@ -12847,6 +12847,126 @@
           }
         }
       }
+    },
+    "Ask on import": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se při importu"
+          }
+        }
+      }
+    },
+    "Convert to Rec.709": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Převést do Rec.709"
+          }
+        }
+      }
+    },
+    "Don't convert": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepřevádět"
+          }
+        }
+      }
+    },
+    "This clip was shot in LOG": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle klip je natočený v LOGu"
+          }
+        }
+      }
+    },
+    "%lld clips were shot in LOG": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy natočené v LOGu: %lld"
+          }
+        }
+      }
+    },
+    "Apple Log looks flat and grey until it's graded. BOMBOCUT can turn it into normal colours for you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Log je plochý a šedý, dokud ho nenabarvíš. BOMBOCUT ho může převést na normální barvy."
+          }
+        }
+      }
+    },
+    "The Log Neutral filter, you can change it in Filters": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtr Log Neutral, změníš ho ve Filtrech"
+          }
+        }
+      }
+    },
+    "Don't convert, I'll grade it myself": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepřevádět, nabarvím si sám"
+          }
+        }
+      }
+    },
+    "Don't ask me again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A už se mě neptej"
+          }
+        }
+      }
+    },
+    "You can change it in Settings, Defaults.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změníš to v Nastavení, Výchozí hodnoty."
+          }
+        }
+      }
+    },
+    "LOG footage": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOG záběry"
+          }
+        }
+      }
+    },
+    "Clips shot in Apple Log, also from the Blackmagic Camera app. Converting puts the Log Neutral filter on them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy natočené v Apple Log, i z appky Blackmagic Camera. Převod na ně dá filtr Log Neutral."
+          }
+        }
+      }
     }
   }
 }

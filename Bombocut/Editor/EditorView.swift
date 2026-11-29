@@ -33,6 +33,7 @@ struct EditorView: View {
     @State private var convertStatus: String?
     /// The import checklist while clips come in (one row per clip).
     @State private var work: WorkSteps?
+    @StateObject private var logAsk = LogAsk()   // LOG clips added: convert them or not
     @State private var importProblems: String?
     @State private var renaming = false
     @State private var confirmRemoveCaptions = false
@@ -474,6 +475,7 @@ struct EditorView: View {
             ExportSheet(project: model.project).presentationDetents([.large])
         }
         .overlay(alignment: .bottom) { panelLayer }
+        .logAsk(logAsk)
         .animation(.spring(duration: 0.32, bounce: 0.08), value: sheet)
         .onChange(of: sheet) { _, s in sheetChanged(s) }
         .onChange(of: model.openCaptions) { _, open in
@@ -1336,7 +1338,7 @@ struct EditorView: View {
         work = Media.importSteps(assets)
         defer { adding = false; work = nil }
         let (clips, _) = await Media.makeClips(from: assets, work: work)
-        model.addClips(clips)
+        model.addClips(await logAsk.treat(clips))
     }
 
     private func addOverlay(_ a: PHAsset) async {
@@ -1407,7 +1409,7 @@ struct EditorView: View {
         defer { adding = false; convertStatus = nil; work = nil }
         let r = await Media.importFiles(picked, work: work)
         let (clips, _) = await Media.makeClips(from: r.urls, work: work, rows: r.rows)
-        model.addClips(clips)
+        model.addClips(await logAsk.treat(clips))
         var problems = r.problems
         if clips.count < r.urls.count {
             problems.append(String(format: loc("%lld files couldn't be opened."), r.urls.count - clips.count))
@@ -1426,7 +1428,7 @@ struct EditorView: View {
             if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
-        model.addClips(clips)
+        model.addClips(await logAsk.treat(clips))
     }
 
     // MARK: Screenshot robot
