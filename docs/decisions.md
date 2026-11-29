@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-29
+- **Mac: panel nástroje vpravo, ne dole** (jen Mac, ne iPad). Proč: v širokém okně by panel přes spodní polovinu zakryl timeline i náhled, vpravo je místo. Výběr objektu zůstává dole. Přetahování z Finderu a "Uložit do složky…" platí i pro iPad (nic nerozbijí a hodí se tam taky).
 - **Mac: Cmd + kolečko zoomuje kolem kurzoru, ne kolem playheadu.** Playhead v BOMBOCUT stojí uprostřed, takže aby místo pod kurzorem zůstalo na místě, posune se při zoomu čas playheadu. Tak to dělají střižny na desktopu. Během přehrávání zůstává zoom kolem playheadu. Sevření prstů na trackpadu zoomuje dál kolem playheadu, stejně jako na iPhonu. J pozpátku jen tam, kde to náhled umí, jinak skok o sekundu zpět. Nový projekt z menu (Cmd+N) otevře galerii Fotek, Import (Cmd+I) ve střižně přidá klipy, na domovské obrazovce otevře soubory.
 - **Mac verze stojí na 1.4:** větev `mac` je sloučená s `v1.4` a dál se do ní `v1.4` slučuje. Proč: Mac vyjde spolu s 1.4 a rozložení střižny pro Mac by se jinak těžko spojovalo s novinkami 1.4. Mac práce běží v noci 2026-11-29 po blocích, každý ve vlastní session pod "Mac / 1.4 / Mac verze" (plán v `docs/mac.md`).
 - **Video v horních stopách bude plnohodnotný klip** (rychlost, efekty, maska, všechno), na iPhonu i na Macu. Overlay zůstane jen pro text a obrázky (a adjustment). Proč: na desktopu rozdíl omezuje funkce a projekty se musí mezi zařízeními shodovat. iPhone nechá kompaktní zobrazení, Mac ukáže stopy V1, V2... Zatím nestavěno, plán v `docs/mac.md` (fáze 2b).

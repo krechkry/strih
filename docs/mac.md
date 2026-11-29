@@ -53,7 +53,15 @@ Už hotové z iPadu (ověřeno v kódu 2026-11-29): klávesové zkratky a menu �
   - Export: na obrazovce "Hotovo" vedle Sdílet tlačítko "Uložit do složky…" (systémové okno Uložit, ukládá kopii).
   - Projekt `.bombocut` dvojklikem: appka je pro ten typ souboru zaregistrovaná už od fáze 0 (`Config/Info-mac.plist`), otevře ho stejná cesta jako na iPhonu.
   - Vyzkoušet na Macu: přetáhnout jedno i víc videí na domovskou obrazovku, do střižny video, fotku a mp3, přetáhnout `.bombocut`, "Uložit do složky…" po exportu, dvojklik na `.bombocut` ve Finderu. Přetahování jsem nemohl vyzkoušet sám (nemám přístup k myši na Macu), jen build.
-- [ ] **04 Široká střižna**: rozložení pro velké vodorovné okno: náhled nahoře uprostřed, panel nástroje vpravo (místo dole), timeline přes celou šířku dole. Na iPhonu beze změny.
+- [x] **04 Široká střižna** (hotovo 2026-11-29, jen Mac)
+  - Panel nástroje (Úpravy, Rychlost, Titulky...) se na Macu otevře jako sloupec vpravo vedle náhledu, vysoký jako místo nad timeline. Timeline zůstává dole přes celou šířku, horní lišta (zpět, Export) zůstává. Zpět / znovu a keyframe tlačítka jsou v horním řádku panelu. Výběr objektu (sledování) zůstává dole, protože překrývá klipy, po kterých se posouvá. iPhone a iPad beze změny (`sideLayout` v `Editor/EditorView.swift`).
+  - Ověřeno snímky z Mac buildu (Úpravy, Rychlost s křivkou, Titulky): panel vpravo, náhled vlevo, nic se nepřekrývá.
+  - Nejmenší okno je teď 1100 x 760 bodů appky (Mac ukazuje iPad rozložení na 77 %, na obrazovce je to asi 850 x 585).
+  - Vyzkoušet na Macu: otevřít různé panely (hlavně Text, Barvy a písma, které otevírají menu přes panel, Maska, Ořez, Přechody), psaní textu v panelu, zmenšené okno.
+  - Nápad na později: iPad na šířku by mohl mít panel vpravo taky. Zatím ne, iPad je otestovaný tak, jak je.
+
+Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build, `-demo <režim>` (např. `adjust`, `speed`, `captions`) a `BOMBO_SNAP=/cesta/snimek.png` (appka uloží snímek okna a skončí, `App/DebugSnap.swift`). Spouštět s `CFFIXED_USER_HOME` na testovací složku, jinak testovací build bez sandboxu píše do skutečných Dokumentů (`~/Documents/Media` a `Projects`, prázdné složky tam vytvořil test z fáze 0).
+
 - [ ] **05 Příprava vydání**: podpis a App Sandbox pro Mac (vybrané soubory, Fotky, síť jen na stažení modelů), `upload.sh` pro Mac (archive Mac Catalyst + nahrání), checklist a texty do App Store Connect. Nahrává se jen na Krystofův pokyn.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
 
