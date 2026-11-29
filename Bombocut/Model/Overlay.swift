@@ -109,6 +109,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     var pin: OverlayPin?
     /// Pictures and videos: an effect like a clip's (Camera Shake, Mosaic, VHS), one at most.
     var fx: ClipFX?
+    /// Video playing backwards: `kind` holds a reversed copy, this the original it was made from (like a clip's).
+    var reversed: ReverseOrigin?
 
     var end: Double { start + duration }
 
@@ -174,7 +176,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx
+        case asset, key, spinTrigger, desqueeze, disabled, fx, reversed
     }
 
     var isOff: Bool { disabled == true }
@@ -219,6 +221,53 @@ struct Overlay: Codable, Hashable, Identifiable {
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        reversed = try? c.decodeIfPresent(ReverseOrigin.self, forKey: .reversed)
+    }
+
+    /// Every file it needs: its picture or video, and the original of a reversed video.
+    var allMediaFiles: [String] {
+        (kind.mediaFile.map { [$0] } ?? []) + (reversed.map { [$0.mediaFile] } ?? [])
+    }
+
+    /// The source part a reversed copy has to cover: the whole speed curve (a split keeps playing along it),
+    /// or just the part it plays.
+    var reverseSpan: (from: Double, to: Double)? {
+        guard case .video(_, _, let inPoint) = kind else { return nil }
+        if isCurved, let a = curveIn, let l = curveSpan { return (a, a + l) }
+        return (inPoint, sourceTime(at: end))
+    }
+
+    /// The video playing backwards from `file`, a reversed copy of `reverseSpan` (`length` seconds long). Source
+    /// time s of the original is `span.to - s` in the copy, so its last frame now comes first.
+    func reversing(to file: String, length: Double) -> Overlay {
+        guard case .video(let f, let srcDur, _) = kind, let span = reverseSpan else { return self }
+        var m = self
+        m.reversed = ReverseOrigin(mediaFile: f, sourceDuration: srcDur, inPoint: span.from, outPoint: span.to)
+        m.kind = .video(file: file, sourceDuration: length, inPoint: min(max(0, span.to - sourceTime(at: end)), length))
+        if isCurved {
+            m.speedCurve = Clip.mirrored(speedCurve)
+            m.curveIn = 0
+            m.curveSpan = min(length, span.to - span.from)
+        }
+        // shake and tracking were measured on the forward footage
+        m.stabilization = nil
+        m.tracking = nil
+        return m
+    }
+
+    /// Forwards again, from the original file, keeping any trims and splits made while reversed.
+    func unreversed() -> Overlay {
+        guard let r = reversed, kind.isVideo else { return self }
+        var m = self
+        m.kind = .video(file: r.mediaFile, sourceDuration: r.sourceDuration,
+                        inPoint: min(max(0, r.outPoint - sourceTime(at: end)), r.sourceDuration))
+        if isCurved, let a = curveIn, let l = curveSpan {
+            m.speedCurve = Clip.mirrored(speedCurve)
+            m.curveIn = r.outPoint - (a + l)
+            m.curveSpan = l
+        }
+        m.reversed = nil
+        return m
     }
 
     /// The speed curve as timing (nil at a constant speed).

@@ -986,6 +986,113 @@ final class EditorModel: ObservableObject {
 
     func cancelReverse() { reverseTask?.cancel() }
 
+    /// Reverse for the selected video in an upper track: plays it backwards (its speed curve too), or forwards
+    /// again. Same reversed copy as a clip's.
+    func reverseOverlay() {
+        guard let oi = selectedOverlayIndex, reversing == nil else { return }
+        let o = project.overlays[oi]
+        guard case .video(let file, _, _) = o.kind, let span = o.reverseSpan else { return }
+        if o.reversed != nil {
+            mutate { $0.overlays[oi] = o.unreversed() }
+            return
+        }
+        pause()
+        reversing = 0
+        let url = Paths.mediaURL(file)
+        reverseTask = Task {
+            defer { reversing = nil; reverseTask = nil }
+            do {
+                let out = try await Reverser.reverse(url, from: span.from, to: span.to) { f in
+                    Task { @MainActor in if self.reversing != nil { self.reversing = f } }
+                }
+                let length = (try? await Media.probe(out).duration) ?? (span.to - span.from)
+                guard let k = project.overlays.firstIndex(where: { $0.id == o.id }) else { return }
+                mutate { $0.overlays[k] = $0.overlays[k].reversing(to: out.lastPathComponent, length: length) }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            } catch is CancellationError {
+            } catch {
+                buildError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Freeze frame for the selected video in an upper track: the frame under the playhead held for 2 seconds as a
+    /// picture in the same row, looking just like it (placement, Adjust, filter, crop, cut-out, blend), between the
+    /// two halves of the video. The rest of that row moves on by the held time; the other rows and the main
+    /// track stay where they are.
+    func freezeOverlay() {
+        guard !freezing, let oi = selectedOverlayIndex else { return }
+        let o = project.overlays[oi]
+        guard case .video(let file, _, _) = o.kind else { return }
+        let t = min(max(currentTime, o.start), o.end - 0.001)
+        let cut = onFrame(t)
+        let src = o.sourceTime(at: t)
+        pause()
+        freezing = true
+        Task {
+            defer { freezing = false }
+            let gen = AVAssetImageGenerator(asset: AVURLAsset(url: Paths.mediaURL(file)))
+            gen.appliesPreferredTrackTransform = true
+            gen.requestedTimeToleranceBefore = .zero
+            gen.requestedTimeToleranceAfter = .zero
+            guard let frame = try? await gen.image(at: CMTime(seconds: src, preferredTimescale: 600)).image,
+                  let data = UIImage(cgImage: frame).jpegData(compressionQuality: 0.95) else { return }
+            Paths.ensure()
+            let name = "freeze-" + UUID().uuidString + ".jpg"
+            guard (try? data.write(to: Paths.mediaURL(name))) != nil,
+                  let k = project.overlays.firstIndex(where: { $0.id == o.id }) else { return }
+            let cur = project.overlays[k]
+            let held = StillVideo.defaultDuration
+            var still = Overlay(kind: .image(file: name), start: cut, duration: held)
+            // it looks like the frame it came from
+            let pose = cur.pose(at: t)
+            still.transform = pose.transform
+            if let z = cur.autoZoom, cur.duration > 0.01 {
+                still.transform = z.apply(still.transform, at: (t - cur.start) / cur.duration)
+            }
+            still.opacity = pose.opacity
+            still.aspect = cur.aspect
+            still.desqueeze = cur.desqueeze
+            still.effects = cur.effects
+            still.filter = cur.filter
+            still.crop = cur.crop
+            still.key = cur.key
+            still.mask = cur.mask
+            still.blend = cur.blend
+            still.behindSubject = cur.behindSubject
+            still.pin = cur.pin
+            still.track = cur.track
+            let halves = Self.overlayHalves(cur, at: cut)
+            let atEnd = halves == nil && cut > cur.start + 0.05
+            mutate { p in
+                let row = cur.track
+                // the rest of this row moves on by the held time
+                for i in p.overlays.indices where p.overlays[i].id != cur.id && p.overlays[i].track == row
+                    && p.overlays[i].start >= cut - 0.001 {
+                    p.overlays[i].start += held
+                }
+                guard let j = p.overlays.firstIndex(where: { $0.id == cur.id }) else { return }
+                if let (a, b) = halves {
+                    var later = b
+                    later.start += held
+                    p.overlays[j] = a
+                    p.overlays.insert(later, at: j + 1)
+                    p.overlays.insert(still, at: j + 1)
+                } else if atEnd {
+                    still.start = cur.end
+                    p.overlays.insert(still, at: j + 1)
+                } else {
+                    // at its very start: the held frame comes first, the video after it
+                    p.overlays[j].start += held
+                    still.start = cur.start
+                    p.overlays.insert(still, at: j)
+                }
+            }
+            selectOverlay(still.id)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        }
+    }
+
     /// Freeze frame: the frame under the playhead held for 2 seconds, put in between the two halves of its clip.
     func freezeFrame() {
         let t = currentTime
@@ -6075,6 +6182,7 @@ extension EditorModel {
         c.key = o.key
         c.autoZoom = o.autoZoom
         c.fx = o.fx
+        c.reversed = o.reversed
         c.asset = o.asset
         c.disabled = o.disabled
         return c
@@ -6089,8 +6197,9 @@ extension EditorModel {
                         start: start, duration: len)
         o.aspect = c.aspect ?? A
         o.desqueeze = c.desqueeze
-        // the same file as the Photos item (not a reversed copy, not a held picture made into video)
-        o.asset = c.reversed == nil && !c.still ? c.asset : nil
+        // the Photos item of the file (a reversed copy keeps the original's, like the clip), not of a held picture
+        o.asset = c.still ? nil : c.asset
+        o.reversed = c.reversed
         o.speed = min(max((c.outPoint - c.inPoint) / len, 0.1), 10)
         if c.hasCurve {
             // the speed curve comes along (the composition plays it like the clip's)

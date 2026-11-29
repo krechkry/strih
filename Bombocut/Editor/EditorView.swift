@@ -1097,6 +1097,13 @@ struct EditorView: View {
         }
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
+        if video {
+            ToolButton(icon: "snowflake", label: "Freeze") { model.freezeOverlay() }
+                .opacity(model.freezing ? 0.4 : 1)
+            ToolButton(icon: o.reversed == nil ? "backward" : "backward.fill",
+                       label: o.reversed == nil ? "Reverse" : "Forward") { model.reverseOverlay() }
+                .opacity(model.reversing != nil ? 0.4 : 1)
+        }
         ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fitOverlay(fill: true) }
             .contextMenu {
                 Button("Fit", systemImage: "arrow.down.right.and.arrow.up.left") { model.fitOverlay(fill: false) }

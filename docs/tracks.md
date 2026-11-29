@@ -25,8 +25,8 @@ Lišta (panel už umí s overlayem pracovat, nebo jen chybí tlačítko):
 
 Kreslení:
 - [x] Effects (Camera Shake i s rozmazáním závěrky, Mosaic, VHS) pro video i obrázek nahoře (2026-11-29). VHS jde na obraz vrstvy, ne na celý snímek.
-- [ ] Reverse (pozpátku)
-- [ ] Freeze (zastavený snímek)
+- [x] Reverse (pozpátku) i s křivkou rychlosti, Forward vrátí původní (2026-11-29)
+- [x] Freeze: snímek jako 2s obrázek se vzhledem vrstvy mezi dvěma půlkami, zbytek té řady se posune (2026-11-29). Ostatní řady a hlavní stopa se nehýbou.
 - [ ] Keyframy i pro Adjust (u klipu keyframy nesou i efekty, u overlaye jen pozici a průhlednost)
 - [ ] Motion blur a smooth slow motion (potřebují sousední snímky, nejtěžší)
 

@@ -1,4 +1,5 @@
 import CoreImage
+import UIKit
 import XCTest
 @testable import Bombocut
 
@@ -122,5 +123,78 @@ final class TrackMoveTests: XCTestCase {
         mosaic.fx = ClipFX.factory(.mosaic)
         mosaic.fx?.mosaic?.blockSize = 1
         XCTAssertNotEqual(render(mosaic, at: 0.5), still, "Mosaic changes it")
+    }
+
+    /// Reverse on a layer: the reversed copy plays its part backwards, and Forward brings back the same part, also
+    /// after a trim made while reversed and with a speed curve.
+    func testLayerReverseMath() {
+        var o = Overlay(kind: .video(file: "f.mov", sourceDuration: 10, inPoint: 2), start: 1, duration: 2)
+        o.speed = 1.5
+        XCTAssertEqual(o.reverseSpan!.from, 2, accuracy: 1e-9)
+        XCTAssertEqual(o.reverseSpan!.to, 5, accuracy: 1e-9)
+        let r = o.reversing(to: "r.mov", length: 3)
+        XCTAssertEqual(r.reversed?.mediaFile, "f.mov")
+        XCTAssertEqual(Set(r.allMediaFiles), ["r.mov", "f.mov"])
+        guard case .video(let rf, let rd, let ri) = r.kind else { return XCTFail() }
+        XCTAssertEqual(rf, "r.mov"); XCTAssertEqual(rd, 3); XCTAssertEqual(ri, 0, accuracy: 1e-9)
+        XCTAssertEqual(r.sourceTime(at: r.end), 3, accuracy: 1e-9)
+        XCTAssertEqual(r.unreversed().kind, o.kind)
+        XCTAssertNil(r.unreversed().reversed)
+        // the first half second cut off while reversed: that is the original's last 0.75 s of source
+        let cut = r.trimmed(head: 0.5, tail: 0)!
+        guard case .video(_, _, let fin) = cut.unreversed().kind else { return XCTFail() }
+        XCTAssertEqual(fin, 2, accuracy: 1e-9)
+        XCTAssertEqual(cut.unreversed().sourceTime(at: cut.end), 4.25, accuracy: 1e-9)
+
+        // with a speed curve over 2...6 s, the layer playing from 3 s on
+        var c = Overlay(kind: .video(file: "f.mov", sourceDuration: 10, inPoint: 3), start: 0, duration: 1)
+        c.speedCurve = [SpeedPoint(t: 0, v: 0.5), SpeedPoint(t: 1, v: 2)]
+        c.curveIn = 2
+        c.curveSpan = 4
+        XCTAssertTrue(c.isCurved)
+        let cr = c.reversing(to: "r.mov", length: 4)
+        XCTAssertEqual(cr.curveIn, 0); XCTAssertEqual(cr.curveSpan, 4)
+        XCTAssertEqual(cr.speedCurve, Clip.mirrored(c.speedCurve))
+        let back = cr.unreversed()
+        guard case .video(_, _, let bi) = back.kind, case .video(_, _, let ci) = c.kind else { return XCTFail() }
+        XCTAssertEqual(bi, ci, accuracy: 1e-6)
+        XCTAssertEqual(back.curveIn!, 2, accuracy: 1e-9)
+        XCTAssertEqual(back.speedCurve, c.speedCurve)
+    }
+
+    /// Freeze on a layer: the frame becomes a 2 s picture between the two halves, the second half moves on.
+    func testLayerFreeze() async throws {
+        let size = CGSize(width: 320, height: 180)
+        let img = UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor.systemOrange.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+        }
+        let video = try await StillVideo.make(from: img.cgImage!)
+        let info = try await Media.probe(video)
+        var p = Project(name: "Freeze")
+        p.clips = [StillVideo.clip(video, size: info.size, duration: 6)]
+        var o = Overlay(kind: .video(file: video.lastPathComponent, sourceDuration: info.duration, inPoint: 0),
+                        start: 1, duration: 1.5)
+        o.aspect = 16.0 / 9
+        o.transform = ClipTransform(x: 0.2, y: 0, scale: 0.8, rotation: 0)
+        p.overlays = [o]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectOverlay(o.id)
+        model.scrub(to: 1.5)
+        model.freezeOverlay()
+        for _ in 0..<100 where model.freezing { try await Task.sleep(for: .milliseconds(50)) }
+        let list = model.project.overlays.sorted { $0.start < $1.start }
+        XCTAssertEqual(list.count, 3)
+        guard list.count == 3 else { return }
+        XCTAssertEqual(list[0].end, 1.5, accuracy: 0.05)
+        guard case .image(let file) = list[1].kind else { return XCTFail("no held picture") }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: Paths.mediaURL(file).path))
+        XCTAssertEqual(list[1].start, list[0].end, accuracy: 0.001)
+        XCTAssertEqual(list[1].duration, 2, accuracy: 0.001)
+        XCTAssertEqual(list[1].transform.x, 0.2, accuracy: 0.001)
+        XCTAssertEqual(list[2].start, list[1].end, accuracy: 0.001)
+        XCTAssertTrue(list[2].kind.isVideo)
+        XCTAssertEqual(list[0].duration + list[2].duration, 1.5, accuracy: 0.001)
     }
 }
