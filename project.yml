@@ -78,6 +78,13 @@ targets:
         "IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]": "26.0"
         # Apple Silicon Macs only (M1 and newer): the speech models need it, Intel Macs end with macOS 26
         "ARCHS[sdk=macosx*]": arm64
+        # Mac: the same bundle ID as iPhone and iPad, so one purchase covers all (universal purchase)
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        # Mac App Store category (the Mac needs it in the app itself)
+        "INFOPLIST_KEY_LSApplicationCategoryType[sdk=macosx*]": public.app-category.video
+        # Mac: App Sandbox (the Mac App Store needs it): network for the model downloads and the purchase check,
+        # files the user picks or drops, Photos, the mic for voiceovers; the same iCloud as on iPhone
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Bombocut-mac.entitlements
         CODE_SIGN_STYLE: Automatic
         MARKETING_VERSION: "1.4"
         ENABLE_USER_SCRIPT_SANDBOXING: NO

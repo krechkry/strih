@@ -1,15 +1,24 @@
 #!/bin/bash
 # Build the current branch and send it to App Store Connect (TestFlight), no Xcode clicking.
-# Usage:  ./upload.sh      (from the strih folder, on the Mac Studio)
+# Usage:  ./upload.sh       iPhone and iPad (from the strih folder, on the Mac Studio)
+#         ./upload.sh mac   the Mac app (Mac Catalyst, same app record and purchase), see docs/mac.md
 #
 # Needs: the "Apple Distribution: KRYSTOF KRECHLER" certificate on this Mac (the old one with the Š in the name
 # gets rejected, see docs/app-store.md), and one of:
 # - an App Store Connect API key (doesn't expire): ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 and
 #   ~/.appstoreconnect/bombocut.env with ASC_KEY_ID=... and ASC_ISSUER_ID=... (never in git)
 # - or Xcode signed in to the team KRYSTOF KRECHLER (Settings, Apple Accounts; this sign-in expires now and then)
+# The Mac also needs a "Mac Installer Distribution" certificate (the upload is a signed installer package).
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:$PATH"
+
+PLATFORM="${1:-ios}"
+case "$PLATFORM" in
+  ios) DEST='generic/platform=iOS'; INFO=Info.plist ;;
+  mac) DEST='generic/platform=macOS,variant=Mac Catalyst'; INFO=Contents/Info.plist ;;
+  *) echo "Usage: ./upload.sh [mac]"; exit 1 ;;
+esac
 
 AUTH=()
 ENV_FILE="$HOME/.appstoreconnect/bombocut.env"
@@ -30,17 +39,17 @@ fi
 echo "CURRENT_PROJECT_VERSION = $(date -u +%y%m%d%H%M)" > Config/BuildNumber.xcconfig
 xcodegen generate
 
-OUT="build/upload-$(date +%Y%m%d-%H%M%S)"
+OUT="build/upload-$PLATFORM-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
-echo "Archiving $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD)..."
+echo "Archiving $(git rev-parse --abbrev-ref HEAD) @ $(git rev-parse --short HEAD) for $PLATFORM..."
 xcodebuild archive -project Bombocut.xcodeproj -scheme Bombocut -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath "$OUT/Bombocut.xcarchive" \
+  -destination "$DEST" -archivePath "$OUT/Bombocut.xcarchive" \
   -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} > "$OUT/archive.log" 2>&1 || { grep -E ': error:' "$OUT/archive.log" | sort -u | head -20; echo "Archive failed, log: $OUT/archive.log"; exit 1; }
 
 APP="$OUT/Bombocut.xcarchive/Products/Applications/Bombocut.app"
-V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
-B=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
+V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/$INFO")
+B=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/$INFO")
 echo "Uploading $V ($B)..."
 xcodebuild -exportArchive -archivePath "$OUT/Bombocut.xcarchive" -exportOptionsPlist Config/ExportOptions.plist \
   -exportPath "$OUT/export" -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} > "$OUT/upload.log" 2>&1 || { grep -E 'error' "$OUT/upload.log" | tail -5; grep -q "Failed to Use Accounts" "$OUT/upload.log" && echo "Xcode lost the App Store Connect sign-in: open Xcode, Settings, Apple Accounts, your account (or set up the API key, docs/app-store.md)."; echo "Upload failed, log: $OUT/upload.log"; exit 1; }
-echo "Uploaded $V ($B). App Store Connect processes it for 5 to 20 minutes, then it shows in TestFlight."
+echo "Uploaded $PLATFORM $V ($B). App Store Connect processes it for 5 to 20 minutes, then it shows in TestFlight."
