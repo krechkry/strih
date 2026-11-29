@@ -714,7 +714,7 @@ struct EditorView: View {
             if pro {
                 keyframeButton.frame(width: 40)
                 // easing between keyframes: a slide-up panel
-                if model.selectedOverlayIndex != nil || model.selectedIndex != nil {
+                if model.selectedOverlayIndex != nil || model.selectedIndex != nil || model.selectedStackIndex != nil {
                     Button { model.pause(); sheet = .easing } label: {
                         Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
                             .font(.system(size: 16, weight: .bold))
@@ -764,6 +764,8 @@ struct EditorView: View {
     private var keyframeButton: some View {
         if model.selectedOverlayIndex != nil {
             KeyframeButton(here: model.overlayKeyAtPlayhead != nil) { model.toggleOverlayKey() }
+        } else if let k = model.selectedStackIndex {
+            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil) { model.toggleStackKey(k) }
         } else if let i = model.selectedIndex {
             KeyframeButton(here: model.keyframeAtPlayhead(i) != nil) { model.toggleKeyframe() }
         }
@@ -2025,7 +2027,7 @@ extension EditorView {
             canSplit: editing && (clip || overlay || nothing || model.selectedAudioIndex != nil) && !model.project.clips.isEmpty,
             canDuplicate: editing && (clip || overlay || model.selectedAudioIndex != nil),
             canDelete: pinnedDelete != nil,
-            canKeyframe: pro && (clip || overlay),
+            canKeyframe: pro && (clip || overlay || model.selectedStackIndex != nil),
             run: runKey)
     }
 
@@ -2083,7 +2085,7 @@ extension EditorView {
 
     private func keyframeKey() {
         if model.selectedOverlayIndex != nil { model.toggleOverlayKey() }
-        else if model.selectedIndex != nil { model.toggleKeyframe() }
+        else if model.selectedIndex != nil || model.selectedStackIndex != nil { model.toggleKeyframe() }
     }
 
     /// Return: keep what is open (slipping, picking), close the panel, or finish the selection.
