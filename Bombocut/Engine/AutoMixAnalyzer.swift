@@ -18,11 +18,12 @@ enum AutoMixAnalyzer {
         let volume: Double
     }
 
-    /// Every sound in the project that plays: the clips' own sound and the sound items (muted ones are left alone).
+    /// Every sound in the project that plays: the clips' own sound and the sound items (muted and switched off
+    /// ones are left alone).
     static func inputs(_ p: Project) -> [Input] {
         var out: [Input] = []
         let starts = p.clipStarts
-        for (i, c) in p.clips.enumerated() where c.volume > 0.001 && c.outPoint - c.inPoint > 0.05 {
+        for (i, c) in p.clips.enumerated() where c.volume > 0.001 && !c.isOff && !c.still && c.outPoint - c.inPoint > 0.05 {
             let url = SpeechCleanup.readyURL(c) ?? Paths.mediaURL(c.mediaFile)
             out.append(Input(id: c.id, isClip: true, name: String(format: loc("Clip %lld"), i + 1), url: url,
                              sourceStart: c.inPoint, sourceEnd: c.outPoint,
@@ -30,7 +31,7 @@ enum AutoMixAnalyzer {
                              voiceover: false, volume: c.volume))
         }
         let end = p.duration
-        for a in p.audio where a.volume > 0.001 && a.start < end {
+        for a in p.audio where a.volume > 0.001 && !a.isOff && a.start < end {
             let len = min(a.duration, end - a.start)
             guard len > 0.05 else { continue }
             let url = SpeechCleanup.readyURL(a) ?? Paths.mediaURL(a.file)
@@ -70,7 +71,7 @@ enum AutoMixAnalyzer {
                 speech.contains { t >= $0.start && t <= $0.end }
             })
             return AutoMixSource(id: inp.id, isClip: inp.isClip, name: inp.name, guessed: guess, category: guess,
-                                 lufs: heard.meter.integrated(), speechLUFS: speechLUFS,
+                                 lufs: heard.meter.integrated(), speechLUFS: speechLUFS, peakLUFS: heard.meter.momentaryMax(),
                                  span: TimeSpan(start: inp.timelineStart, end: inp.timelineEnd),
                                  speech: speechTL, before: inp.volume)
         }.value
@@ -154,7 +155,8 @@ enum AutoMixAnalyzer {
 
         func request(_ request: SNRequest, didProduce result: SNResult) {
             guard let r = result as? SNClassificationResult else { return }
-            let speech = (r.classification(forIdentifier: "speech")?.confidence ?? 0) > 0.5
+            // a little under half: speech over music or noise still counts (a video's own sound was heard as effects)
+            let speech = (r.classification(forIdentifier: "speech")?.confidence ?? 0) > 0.35
             let music = max(r.classification(forIdentifier: "music")?.confidence ?? 0,
                             r.classification(forIdentifier: "singing")?.confidence ?? 0) > 0.5
             let w = Window(start: r.timeRange.start.seconds, end: r.timeRange.end.seconds, speech: speech, music: music)

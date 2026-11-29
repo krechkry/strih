@@ -47,6 +47,29 @@ final class AutoMixTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(v[m.id]), pow(10, -24.0 / 20), accuracy: 1e-6)
     }
 
+    /// Inbox 2026-11-29: a short whoosh measured quiet on average was pushed far up. Effects go by their loudest
+    /// moment, just under the voice, and are never pushed up more than a little; a shout is capped.
+    func testEffectsByTheirLoudestMoment() throws {
+        var d = source(.dialogue, lufs: -20)
+        d.peakLUFS = -14
+        var e = source(.effects, lufs: -35)
+        e.peakLUFS = -20
+        var shout = source(.dialogue, lufs: -20)
+        shout.peakLUFS = -6
+        let v = AutoMixPlan.volumes([d, e, shout], AutoMixSettings())
+        // dialogue +4 dB, the whoosh +2 dB (its loudest moment to -18), the shout only -4 dB (its peak to -10)
+        XCTAssertEqual(try XCTUnwrap(v[d.id]), 1, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(v[e.id]), pow(10, -2.0 / 20), accuracy: 1e-6)
+        XCTAssertEqual(try XCTUnwrap(v[shout.id]), pow(10, -8.0 / 20), accuracy: 1e-6)
+    }
+
+    func testMomentaryMax() throws {
+        var m = LoudnessMeter(channels: 2)
+        m.add(sine(0.01, seconds: 3) + sine(0.1, seconds: 1) + sine(0.01, seconds: 3))
+        let peak = try XCTUnwrap(m.momentaryMax())
+        XCTAssertEqual(peak, -20, accuracy: 0.6)          // the loud second (-20 dBFS sine), not the quiet rest
+    }
+
     /// Music ducks under the other sounds' speech, close words joined into one dip.
     func testDucks() throws {
         let d = source(.dialogue, lufs: -20, speech: [TimeSpan(start: 2, end: 5), TimeSpan(start: 5.5, end: 8)])

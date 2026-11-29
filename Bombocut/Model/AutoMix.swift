@@ -95,6 +95,8 @@ struct AutoMixSource: Codable, Hashable, Identifiable {
     var lufs: Double?
     /// Loudness of just its speech (dialogue levels by this).
     var speechLUFS: Double?
+    /// Its loudest moment (momentary loudness, 400 ms): what sticks out of the mix. nil in mixes from before.
+    var peakLUFS: Double?
     /// Where it is on the timeline.
     var span: TimeSpan
     /// Where it has speech (timeline seconds).
@@ -122,6 +124,17 @@ enum AutoMixPlan {
     static let effects = -20.0
     static let ambience = -26.0
 
+    /// How loud the loudest moment of each kind may get (momentary LUFS, before the master stage). Krystof
+    /// (inbox 2026-11-29): a few moments jumped out of the mix, the platform then turned the whole video down and
+    /// the voiceover got lost; effects came out louder than before instead of under the voice.
+    static let dialoguePeak = dialogue + 6      // a shout stays at most 6 LU over the voice
+    static let effectsPeak = dialogue - 2       // an effect's loudest moment sits just under the voice
+    static let musicPeakUnder = dialogue - 1
+    static let musicPeakAlone = dialogue + 6
+    static let ambiencePeak = ambience + 4
+    /// Effects are never pushed up more than this (a quiet whoosh stays a whoosh).
+    static let effectsMaxBoost = 3.0
+
     /// Volume per source (0...1). Volumes can only turn things down, so the loudest wish is 100 % and everything
     /// else is relative to it; the master stage at export brings the whole mix up (or down) to the platform.
     static func volumes(_ sources: [AutoMixSource], _ s: AutoMixSettings) -> [UUID: Double] {
@@ -129,15 +142,30 @@ enum AutoMixPlan {
         var gain: [UUID: Double] = [:]
         for src in sources {
             guard let measured = src.category == .dialogue ? (src.speechLUFS ?? src.lufs) : src.lufs else { continue }
-            let target: Double?
+            var g: Double
+            var peakCap: Double?
             switch src.category {
-            case .dialogue: target = s.levelDialogue ? dialogue : nil
-            case .music: target = hasDialogue ? musicUnder : musicAlone
-            case .effects: target = s.balanceEffects ? effects : nil
-            case .ambience: target = ambience
+            case .dialogue:
+                g = s.levelDialogue ? dialogue - measured : 20 * log10(max(src.before, 0.001))
+                peakCap = s.levelDialogue ? dialoguePeak : nil
+            case .music:
+                g = (hasDialogue ? musicUnder : musicAlone) - measured
+                peakCap = hasDialogue ? musicPeakUnder : musicPeakAlone
+            case .effects:
+                if s.balanceEffects {
+                    // by its loudest moment (an effect is short: its average says little), never pushed up much
+                    g = min((src.peakLUFS.map { effectsPeak - $0 }) ?? (effects - measured), effectsMaxBoost)
+                    peakCap = effectsPeak
+                } else {
+                    g = 20 * log10(max(src.before, 0.001))
+                }
+            case .ambience:
+                g = ambience - measured
+                peakCap = ambiencePeak
             }
-            // not leveled: keeps its own loudness, relative to what it was
-            gain[src.id] = target.map { $0 - measured } ?? (20 * log10(max(src.before, 0.001)))
+            // its loudest moment stays under the cap
+            if let cap = peakCap, let peak = src.peakLUFS { g = min(g, cap - peak) }
+            gain[src.id] = g
         }
         guard let top = gain.values.max() else { return [:] }
         let shift = max(0, top)
@@ -285,6 +313,16 @@ struct LoudnessMeter {
 
     mutating func add(_ samples: [Float]) {
         samples.withUnsafeBufferPointer { add($0) }
+    }
+
+    /// The loudest 400 ms (momentary loudness, LUFS; a shorter sound: all of it). nil when silent.
+    func momentaryMax() -> Double? {
+        guard !steps.isEmpty else { return nil }
+        let w = min(4, steps.count)
+        var top = 0.0
+        for i in 0...(steps.count - w) { top = max(top, steps[i..<(i + w)].reduce(0, +) / Double(w)) }
+        let l = -0.691 + 10 * log10(max(top, 1e-12))
+        return l > -70 ? l : nil
     }
 
     /// LUFS of the 400 ms blocks (every 100 ms) whose middle passes `include` (seconds from the first sample).
