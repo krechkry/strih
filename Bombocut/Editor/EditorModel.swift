@@ -471,8 +471,14 @@ final class EditorModel: ObservableObject {
     /// Play button in the speed sheet: plays the selected clip on a loop (tap again to stop).
     @Published private(set) var loopSelected = false
 
+    /// What Play in a panel plays round and round: the selected picture / video in an upper track, or the
+    /// selected clip or Stack.
+    var loopSpan: (Double, Double)? {
+        selectedOverlayIndex.map { (project.overlays[$0].start, project.overlays[$0].end) } ?? selectedSpan
+    }
+
     func previewSelected() {
-        guard let (start, end) = selectedSpan else { return }
+        guard let (start, end) = loopSpan else { return }
         if isPlaying { pause(); return }
         if playerBroken { recoverPlayer(play: true); return }
         if currentTime < start || currentTime >= end - 0.05 { scrub(to: start) }
@@ -510,7 +516,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func loopIfNeeded() {
-        guard loopSelected, let (start, end) = selectedSpan else { return }
+        guard loopSelected, let (start, end) = loopSpan else { return }
         if currentTime >= end - 0.04 || currentTime < start - 0.1 {
             scrub(to: start)
             player.play()
@@ -1166,6 +1172,51 @@ final class EditorModel: ObservableObject {
             }
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    /// A picture or video in an upper track: fills the frame (Fill) or fits whole inside it (Fit), centered and
+    /// upright, like a clip. Set at the playhead (on its keyframe there, or a new one, when it has keyframes).
+    func fitOverlay(fill: Bool) {
+        guard let oi = selectedOverlayIndex, project.overlays[oi].isMedia else { return }
+        pause()
+        let o = project.overlays[oi]
+        if currentTime < o.start || currentTime >= o.end { scrub(to: o.start + 0.01) }
+        live = nil
+        let A = project.canvas.aspect
+        let base = o.baseFraction(canvasAspect: A)
+        let goal = Clip.baseFraction(aspect: o.aspect ?? A, fill: fill, canvasAspect: A)
+        let scale = goal.width / max(base.width, 1e-6)
+        let now = currentTime
+        mutateLook { p in
+            p.overlays[oi].changePose(at: now) { t, _ in t = ClipTransform(x: 0, y: 0, scale: scale, rotation: 0) }
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    /// Fill and Fit for every picture and video in the upper tracks at once.
+    func fitAllOverlays(fill: Bool) {
+        pause()
+        live = nil
+        let A = project.canvas.aspect
+        mutateLook { p in
+            for i in p.overlays.indices where p.overlays[i].isMedia {
+                let o = p.overlays[i]
+                let base = o.baseFraction(canvasAspect: A)
+                let goal = Clip.baseFraction(aspect: o.aspect ?? A, fill: fill, canvasAspect: A)
+                let t = ClipTransform(x: 0, y: 0, scale: goal.width / max(base.width, 1e-6), rotation: 0)
+                p.overlays[i].transform = t
+                for k in p.overlays[i].keys.indices { p.overlays[i].keys[k].transform = t }
+            }
+        }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    /// Back to where it was added: centered, upright, at its starting size.
+    func resetOverlayTransform() {
+        guard let oi = selectedOverlayIndex else { return }
+        live = nil
+        let now = currentTime
+        mutateLook { p in p.overlays[oi].changePose(at: now) { t, _ in t = ClipTransform() } }
     }
 
     func resetTransform() {
@@ -5373,6 +5424,11 @@ extension EditorModel {
     // MARK: AutoZoom
 
     func setAutoZoom(_ z: AutoZoom?) {
+        if let oi = selectedOverlayIndex {
+            guard project.overlays[oi].isMedia, project.overlays[oi].autoZoom != z else { return }
+            mutateLook { $0.overlays[oi].autoZoom = z }
+            return
+        }
         if let k = selectedStackIndex {
             guard project.stacks[k].autoZoom != z else { return }
             mutateLook { $0.stacks[k].autoZoom = z }
@@ -5386,7 +5442,7 @@ extension EditorModel {
     /// sits on that frame, so the preview shows the picture that framing is for.
     func selectAutoZoomFraming(end: Bool) {
         autoZoomEditsEnd = end
-        guard let (a, b) = selectedSpan else { return }
+        guard let (a, b) = loopSpan else { return }
         pause()
         scrub(to: end ? max(a, b - 1.0 / 30) : a + 0.001)
     }
@@ -5399,6 +5455,13 @@ extension EditorModel {
 
     /// Live change while a slider moves; pair with liveEditBegan / liveEditEnded.
     func editAutoZoom(_ change: (inout AutoZoom) -> Void) {
+        if let oi = selectedOverlayIndex {
+            guard var z = project.overlays[oi].autoZoom else { return }
+            change(&z)
+            project.overlays[oi].autoZoom = z
+            publishLook()
+            return
+        }
         if let k = selectedStackIndex, var z = project.stacks[k].autoZoom {
             change(&z)
             project.stacks[k].autoZoom = z
@@ -6090,6 +6153,9 @@ extension EditorModel {
     /// What the Crop, AutoZoom and Volume panels work on: the selected Stack, or the selected clip.
     var editsStackOrClip: Bool { selectedStackIndex != nil || selectedIndex != nil }
 
+    /// What the AutoZoom panel works on: the selected Stack, clip, or picture / video in an upper track.
+    var editsAutoZoom: Bool { editsStackOrClip || selectedOverlayIndex.map { project.overlays[$0].isMedia } == true }
+
     /// What the Crop panel works on: the selected Stack, clip, or picture / video overlay.
     /// What the Transform panel works on: everything with a Crop panel, and text layers (Transform and 3D only).
     var editsTransform: Bool {
@@ -6107,6 +6173,7 @@ extension EditorModel {
     }
 
     var editedAutoZoom: AutoZoom? {
+        if let oi = selectedOverlayIndex { return project.overlays[oi].autoZoom }
         if let st = selectedStack { return st.autoZoom }
         return selectedIndex.flatMap { project.clips[$0].autoZoom }
     }

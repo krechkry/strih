@@ -18,9 +18,10 @@ Hlavní stopa (magnetická, klipy za sebou, přechody mezi nimi) a horní stopy 
 ## Co videu v horní stopě chybí oproti klipu (stav 2026-11-29)
 
 Lišta (panel už umí s overlayem pracovat, nebo jen chybí tlačítko):
-- [ ] AutoZoom (pole i kreslení už jsou, chybí tlačítko a panel pro overlay)
-- [ ] Fill / Fit a Reset placement
-- [ ] Stabilize (pole i kreslení jsou, panel `.overlayTrack` umí tracking)
+- [x] AutoZoom (2026-11-29: tlačítko a panel; na náhledu zatím bez zeleného rámečku, jen posuvníky)
+- [x] Fill / Fit a Reset placement (2026-11-29; podržením Fill: Fit a pro všechny vrstvy)
+- [x] Lišta videa a obrázku nahoře ve stejném pořadí jako u klipu (2026-11-29)
+- [ ] Stabilize a sledování objektu (pole i kreslení jsou, ale analýza videa nahoře chybí; panel Track u vrstvy je přichycení k bodu klipu pod ní, ne sledování)
 
 Kreslení:
 - [ ] Effects (ClipFX: Camera Shake, Mosaic, VHS)

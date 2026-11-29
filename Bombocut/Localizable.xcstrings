@@ -4304,6 +4304,16 @@
         }
       }
     },
+    "Fill all layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyplnit všechny vrstvy"
+          }
+        }
+      }
+    },
     "Fill holes": {
       "localizations": {
         "cs": {
@@ -4500,6 +4510,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přizpůsobit všechny klipy"
+          }
+        }
+      }
+    },
+    "Fit all layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přizpůsobit všechny vrstvy"
           }
         }
       }
@@ -9394,6 +9414,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Začít 7 dní zdarma"
+          }
+        }
+      }
+    },
+    "Start and End: the preview shows that frame, zoomed as set. It zooms around where the layer sits.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek a Konec: náhled ukáže ten snímek s nastaveným zoomem. Zoomuje kolem místa, kde vrstva leží."
           }
         }
       }

@@ -877,6 +877,9 @@ struct EditorView: View {
                     soundTools(model.project.audio[ai])
                 } else if model.selectedOverlayIndex.map({ model.project.overlays[$0].isAdjustment }) == true {
                     adjustmentTools
+                } else if let oi = model.selectedOverlayIndex, model.project.overlays[oi].isMedia {
+                    // a picture or video in an upper track: the same tools, in the same order, as a clip
+                    layerMediaTools(model.project.overlays[oi])
                 } else if let oi = model.selectedOverlayIndex {
                     let o = model.project.overlays[oi]
                     ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
@@ -1059,6 +1062,50 @@ struct EditorView: View {
                    label: a.reverse == nil ? "Reverse" : "Forward") { model.reverseAudio() }
             .opacity(model.reversingAudio ? 0.4 : 1)
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateAudio() }
+        disableButton
+    }
+
+    /// A selected picture or video in an upper track. Video is video wherever it lies: the tools match a clip's
+    /// (same order), only what a layer can't do yet is missing (docs/tracks.md).
+    @ViewBuilder
+    private func layerMediaTools(_ o: Overlay) -> some View {
+        let video = o.kind.isVideo
+        ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
+        if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        if video {
+            ToolButton(icon: "speedometer", label: "Speed") { openOverlay(.speed) }
+            if model.canSlip {
+                ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
+            }
+        }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") {
+            model.pause(); model.playheadIntoSelected(); sheet = .crop
+        }
+        if pro {
+            ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom", tint: o.autoZoom == nil ? .white : Theme.accent) {
+                model.pause(); sheet = .autoZoom
+            }
+            ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
+            ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+        }
+        ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
+        ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
+        ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fitOverlay(fill: true) }
+            .contextMenu {
+                Button("Fit", systemImage: "arrow.down.right.and.arrow.up.left") { model.fitOverlay(fill: false) }
+                Button("Fill all layers", systemImage: "square.stack.3d.up.fill") { model.fitAllOverlays(fill: true) }
+                Button("Fit all layers", systemImage: "square.stack.3d.up") { model.fitAllOverlays(fill: false) }
+            }
+        if !o.transform.isIdentity || !o.keys.isEmpty {
+            ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetOverlayTransform() }
+        }
+        ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
+        if video {
+            ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
+                model.pause(); sheet = .volume
+            }
+        }
         disableButton
     }
 
