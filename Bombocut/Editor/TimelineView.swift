@@ -261,7 +261,9 @@ struct TimelineView: View {
                     .contentShape(Rectangle())
                     .onTapGesture {
                         if model.trackPick { return }
+                        // a tap on an empty spot lets go of whatever is selected, a Stack too
                         model.selectedClipID = nil; model.selectedOverlayID = nil; model.selectedAudioID = nil
+                        model.selectedStackID = nil
                         if model.mergePick != nil { model.mergePick = nil } else { model.captionsSelected = false }
                         // a lane drag whose block went away mid-touch (a caption's trim edge disappearing as the
                         // captions let go) never ended and kept the timeline from scrolling: a tap here ends it
