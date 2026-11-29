@@ -3,6 +3,8 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-29
+- **Opravy z 1.3.2 sloučené do `v1.4`.** Tam, kde obě větve měnily totéž (výběr "Apply to", řádky v timeline), zůstává obojí: Apply to pro zvuky a texty i vrstvy ve Stacku, místo pro živý voiceover i pro novou stopu titulků.
+- **První TestFlight build 1.4** z větve `v1.4`, aby šly novinky 1.4 vyzkoušet na iPhonu. Do App Store jde dál 1.3.2.
 - **Nahrávání do TestFlightu z Mac Studia** přes `./upload.sh` (xcodebuild, bez Xcode GUI). Nový distribuční certifikát bez Š, starý cloudový s Š Apple odmítal.
 - **Cena zvednutá na 9.99** (jednorázově, dřív 149 Kč). Krystof změnil v App Store Connect.
 - **Kontext žije v repu**, ne v next-chat dokumentech: `CLAUDE.md` + `docs/`. Aby se nic neztrácelo v chatech.

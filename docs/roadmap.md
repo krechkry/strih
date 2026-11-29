@@ -26,8 +26,12 @@ Hotovo na větvi:
 - Auto Mix, zvukový mix jedním klepnutím (AUD-05)
 - Stacks pro všechny stopy, keyframe a Easing v řádku přehrávání (STK-01, STK-02)
 
+- Opravy z 1.3.2 (`main`) sloučené do `v1.4` (2026-11-29)
+- První TestFlight build 1.4 (2026-11-29, build 2611291421), na test: voiceover, Auto Mix, Stacky s vrstvami, keyframe v řádku přehrávání, export titulků
+
 Otevřené:
-- [ ] Zbytek plánu 1.4 (podrobný seznam úkolů je v claude.ai Projektu, sem doplnit z `project-docs/`)
+- [ ] Krystof otestuje 1.4 build z TestFlightu na iPhonu (seznam výše)
+- [ ] Zbytek plánu 1.4: podrobný seznam úkolů (kódy jako AUD-02, STK-01, CAP-01) je jen v claude.ai Projektu. Krystof ho vloží do `BOMBOCUT/project-docs/` nebo do chatu, pak ho sem přepsat a pokračovat podle něj.
 - [ ] Do `v1.4` průběžně slučovat opravy z `main`
 
 ## Android
