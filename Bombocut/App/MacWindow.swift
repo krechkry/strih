@@ -5,9 +5,10 @@ import UIKit
 /// open project's name). iPhone and iPad: nothing changes.
 @MainActor
 enum MacWindow {
-    /// Smaller than this, the editor's panels and the timeline get cramped.
-    static let minimum = CGSize(width: 900, height: 620)
-    /// The first window: roomy, but never bigger than most of the screen.
+    /// Smaller than this, the editor's panels and the timeline get cramped. In the app's own points: the Mac shows
+    /// the iPad layout at 77 %, so this is about 850 x 585 on the Mac's screen.
+    static let minimum = CGSize(width: 1100, height: 760)
+    /// The first window: roomy, but never bigger than most of the screen. In the Mac's own screen points.
     static let first = CGSize(width: 1280, height: 860)
     private static let placedKey = "macWindowPlaced"
     private static weak var scene: UIWindowScene?

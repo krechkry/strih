@@ -42,6 +42,7 @@ struct BombocutApp: App {
                     if phase == .background { CloudBackup.shared.wentToBackground() }
                 }
                 .task {
+                    DebugSnap.startIfAsked()
                     if Demo.mode == nil { CloudBackup.shared.start(store) }
                     if Demo.mode == nil { SpeechEngine.warmUp() }
                     // a speech model download that was running (not paused) when the app closed carries on

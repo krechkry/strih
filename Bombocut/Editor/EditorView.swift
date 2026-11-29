@@ -47,6 +47,9 @@ struct EditorView: View {
     @State private var keyboard: CGFloat = 0
     /// The app window's height (on iPad windows resize: panels follow).
     @State private var windowHeight: CGFloat = 0
+    @State private var windowWidth: CGFloat = 0
+    /// The side panel's height (Mac), for the menus that open over it.
+    @State private var sideHeight: CGFloat = 400
     /// Typing in any text field: single-key shortcuts (space, arrows, delete) go to the text instead.
     @State private var textEditing = false
     /// Typing in a panel: it shrinks to the text field above the keyboard so the preview stays visible.
@@ -54,6 +57,21 @@ struct EditorView: View {
     private let compactPanel: CGFloat = 150
     @ObservedObject private var speechStatus = SpeechStatus.shared
     @ObservedObject private var clipboard = ClipboardWatch.shared
+
+    /// Mac, a wide window: panels open on the right next to the video instead of over the bottom half, and the
+    /// timeline keeps the whole width. iPhone and iPad: always the bottom panel.
+    private var sideLayout: Bool {
+        guard Device.mac else { return false }
+        let w = windowWidth > 0 ? windowWidth : Device.window.width
+        return w >= 860
+    }
+    static let sidePanelWidth: CGFloat = 420
+
+    /// The panel shown on the right (Mac). Picking a subject stays at the bottom: it covers the clips it scrubs.
+    private var sideSheet: EditorSheet? {
+        guard sideLayout, let s = sheet, s != .export, s != .trackPick else { return nil }
+        return s
+    }
 
     /// Half and half: a panel never takes more than about half the screen, so the video stays big
     /// while you edit (taller panels scroll).
@@ -146,7 +164,7 @@ struct EditorView: View {
 
     @ViewBuilder
     private var panelLayer: some View {
-        if let s = sheet, s != .export {
+        if let s = sheet, s != .export, sideSheet == nil {
             // Remove silence has its own Remove pill in the check's spot
             Panel(height: typing ? compactPanel : panelHeight(s) + Panel<EmptyView>.extra, check: !typing && s != .silence,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
@@ -182,6 +200,32 @@ struct EditorView: View {
             .ignoresSafeArea(Device.pad ? [.keyboard, .container] : [], edges: .bottom)
             .transition(.move(edge: .bottom))
         }
+    }
+
+    /// Mac: the open panel on the right of the video, as tall as the room above the timeline. Undo / redo and the
+    /// keyframe buttons sit in its top row instead of floating above it.
+    private func sidePanel(_ s: EditorSheet) -> some View {
+        Panel(height: 0, check: s != .silence, grabAbove: false, side: true, close: { sheet = nil }) {
+            if scrollsItself(s) {
+                panelContent(s)
+            } else {
+                ScrollView(.vertical) { panelContent(s) }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .panelMenuHost()
+        .overlay(alignment: .topLeading) {
+            HStack(spacing: 10) {
+                if s != .speed { PanelUndoBar(model: model) }
+                if pro, s == .adjust || s == .overlay || s == .crop, model.keysSelection { PanelKeyBar(model: model) }
+            }
+            .padding(.leading, 12)
+            .padding(.top, 4)
+        }
+        .id(s)
+        .environment(\.startEyedropper, startEyedropper)
+        .environment(\.panelHeight, sideHeight)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { sideHeight = $0 }
     }
 
     /// The keyframe diamond and previous / next keyframe, floating above panels that edit keyframed values
@@ -233,7 +277,7 @@ struct EditorView: View {
     }
 
     private var previewLift: CGFloat {
-        guard let s = sheet, s != .export else { return 0 }
+        guard let s = sheet, s != .export, sideSheet == nil else { return 0 }
         let extra = Panel<EmptyView>.extra
         if typing { return max(0, keyboard + compactPanel - 34 - bottomHeight + 6) }
         // iPad: a hardware keyboard's shortcut bar lifts the panel too
@@ -407,11 +451,22 @@ struct EditorView: View {
         ZStack {
             VStack(spacing: 0) {
                 // a panel open: no top bar, the picture gets that room
-                if sheet == nil || sheet == .export { topBar.transition(.move(edge: .top).combined(with: .opacity)) }
-                PreviewArea(model: model)
-                    .padding(.horizontal, 12)
-                    .frame(maxHeight: .infinity)
-                    .background { panelDismissArea }
+                // (Mac, wide window: the panel is beside the video, so the top bar stays)
+                if sheet == nil || sheet == .export || sideLayout { topBar.transition(.move(edge: .top).combined(with: .opacity)) }
+                HStack(spacing: 0) {
+                    PreviewArea(model: model)
+                        .padding(.horizontal, 12)
+                        .frame(maxHeight: .infinity)
+                        .background { panelDismissArea }
+                    if let s = sideSheet {
+                        sidePanel(s)
+                            .frame(width: Self.sidePanelWidth)
+                            .padding(.trailing, 10)
+                            .padding(.bottom, 8)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    }
+                }
+                .animation(.easeOut(duration: 0.25), value: sideSheet)
                 // an open panel covers the bottom: shrink the preview so it stays fully visible above it
                 Color.clear.frame(height: previewLift)
                 VStack(spacing: 0) {
@@ -1809,11 +1864,41 @@ private struct Panel<Content: View>: View {
     /// The extra grab strip just above the panel's edge. Off while handles on the preview sit right there
     /// (Crop, AutoZoom, Mask painting): the strip would take their touches.
     var grabAbove = true
+    /// Mac: beside the video, as tall as it gets, rounded all round, no handle to swipe it away.
+    var side = false
     let close: () -> Void
     @ViewBuilder let content: () -> Content
     @State private var drag: CGFloat = 0
 
     var body: some View {
+        if side { sideBody } else { bottomBody }
+    }
+
+    private var sideBody: some View {
+        VStack(spacing: 0) {
+            Color.clear
+                .frame(maxWidth: .infinity, minHeight: Self.header, maxHeight: Self.header)
+                .overlay(alignment: .topTrailing) {
+                    if check {
+                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
+                            .padding(.top, 8)
+                            .padding(.trailing, 12)
+                    }
+                }
+            content()
+                .environment(\.closePanel, close)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Theme.panel)
+                .shadow(color: .black.opacity(0.35), radius: 12)
+        )
+    }
+
+    private var bottomBody: some View {
         VStack(spacing: 0) {
             // a generous grab zone: the handle row, plus a strip just above the panel's edge
             Capsule().fill(.white.opacity(0.3)).frame(width: 38, height: 5)
@@ -2072,7 +2157,11 @@ extension EditorView {
         .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification)) { _ in textEditing = true }
         .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidEndEditingNotification)) { _ in textEditing = false }
         .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidEndEditingNotification)) { _ in textEditing = false }
-        .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in windowHeight = Device.window.height }
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { _ in
+            let w = Device.window
+            windowHeight = w.height
+            windowWidth = w.width
+        }
     }
 
     private var editorKeys: EditorKeys {
