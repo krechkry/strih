@@ -56,7 +56,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
   - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
 - [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
-  - [ ] TRANS-00 Předělat Zoom, Pop in a Swipe
+  - [x] TRANS-00 Předělat Zoom, Pop in a Swipe (2026-11-29)
   - [x] TRANS-01 Flash (2026-11-29)
   - [x] TRANS-02 Camera Shake (2026-11-29)
   - [x] TRANS-03 Film Light Leak (2026-11-29, 4 palety barev)

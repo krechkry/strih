@@ -13217,6 +13217,16 @@
           }
         }
       }
+    },
+    "Snappiness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostrost pohybu"
+          }
+        }
+      }
     }
   }
 }

@@ -197,6 +197,19 @@ enum CutMemory {
     }
 }
 
+/// The snappiness and motion blur last used for a zoom, slide or pop (app-wide, kept across restarts).
+enum CutMotionMemory {
+    static var snap: Double {
+        get { UserDefaults.standard.object(forKey: "cutLast.snap") as? Double ?? CutTransition.defaultSnap }
+        set { UserDefaults.standard.set(newValue, forKey: "cutLast.snap") }
+    }
+
+    static var shutter: Double {
+        get { UserDefaults.standard.object(forKey: "cutLast.shutter") as? Double ?? CutTransition.defaultShutter }
+        set { UserDefaults.standard.set(newValue, forKey: "cutLast.shutter") }
+    }
+}
+
 // MARK: Timing (pure, shared by the renderer and the tests)
 
 enum CutStyleCurve {

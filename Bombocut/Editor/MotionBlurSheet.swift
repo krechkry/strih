@@ -206,6 +206,31 @@ struct ClipAnimSheet: View {
         }
     }
 
+    /// A zoom / slide / pop setting: shows when it's let go (the transition plays again), double tap resets it.
+    private func motionSlider(_ title: String, value: Double, range: ClosedRange<Double>, text: String, reset: Double,
+                              set: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: text).font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { value }, set: set), in: range,
+                    onEditingChanged: { e in
+                        if !e {
+                            model.cutDurationEnded()
+                            model.previewCut()
+                        }
+                    })
+                .tint(Theme.accent)
+                .doubleTapReset {
+                    set(reset)
+                    model.cutDurationEnded()
+                    model.previewCut()
+                }
+        }
+    }
+
     /// The cut between clip k and k + 1: the clip after comes in over the clip before while both play.
     @ViewBuilder
     private func cutEditor(_ k: Int) -> some View {
@@ -274,6 +299,12 @@ struct ClipAnimSheet: View {
                 }
             if let style {
                 CutStyleControls(model: model, style: style)
+            }
+            if let cut, cut.moves {
+                motionSlider("Snappiness", value: cut.snapAmount, range: 0...1, text: "\(Int((cut.snapAmount * 100).rounded()))",
+                             reset: CutTransition.defaultSnap) { model.cutMotionChanged(snap: $0) }
+                motionSlider("Motion blur", value: cut.shutterAngle, range: 0...360, text: "\(Int(cut.shutterAngle.rounded()))°",
+                             reset: CutTransition.defaultShutter) { model.cutMotionChanged(shutter: $0.rounded()) }
             }
             if model.project.clips.count > 2 {
                 Button { model.applyCutToAll() } label: {

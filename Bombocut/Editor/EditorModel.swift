@@ -2194,10 +2194,31 @@ final class EditorModel: ObservableObject {
                 var d = old?.duration ?? Defaults.transitionLength
                 if kind == .smooth && old?.kind != .smooth { d = 0.2 }
                 if kind != .smooth && old?.kind == .smooth { d = Defaults.transitionLength }
-                p.clips[k + 1].cut = CutTransition(kind: kind, duration: d)
+                var c = CutTransition(kind: kind, duration: d)
+                // the moves start with the snappiness and blur used last
+                if c.moves {
+                    c.snap = old?.snap ?? CutMotionMemory.snap
+                    c.shutter = old?.shutter ?? CutMotionMemory.shutter
+                }
+                p.clips[k + 1].cut = c
             }
         }
         if let k2 = transitionCut { scrub(to: project.clipStarts[k2 + 1]) }
+    }
+
+    /// Snappiness or motion blur of a zoom, slide or pop (a slider moving: seen when it's let go,
+    /// `cutDurationEnded`), remembered for next time.
+    func cutMotionChanged(snap: Double? = nil, shutter: Double? = nil) {
+        guard let k = transitionCut, k + 1 < project.clips.count, project.clips[k + 1].cut?.moves == true else { return }
+        if cutEditBefore == nil { cutEditBefore = project }
+        if let snap {
+            project.clips[k + 1].cut?.snap = snap
+            CutMotionMemory.snap = snap
+        }
+        if let shutter {
+            project.clips[k + 1].cut?.shutter = shutter
+            CutMotionMemory.shutter = shutter
+        }
     }
 
     /// Puts a transition look (Flash, Shake, Light Leak, Glitch) on the cut being edited, with the settings it was

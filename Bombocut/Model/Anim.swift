@@ -118,6 +118,31 @@ struct CutTransition: Codable, Hashable {
     /// A transition look (Flash, Shake, Light Leak, Glitch: CutStyle.swift) drawn instead of `kind`, which stays
     /// a crossfade for apps that don't know it. Nil: just `kind`.
     var style: CutStyle? = nil
+    /// Zoom, slide and pop (TRANS-00): how snappy the move is, 0 (soft) ... 1 (very snappy). Nil: the default.
+    var snap: Double? = nil
+    /// Their motion blur as a shutter angle in degrees (0 = none, 180 = a normal camera). Nil: the default.
+    var shutter: Double? = nil
+
+    static let defaultSnap = 0.65
+    static let defaultShutter = 180.0
+
+    var snapAmount: Double { min(max(snap ?? Self.defaultSnap, 0), 1) }
+    var shutterAngle: Double { min(max(shutter ?? Self.defaultShutter, 0), 360) }
+
+    /// The kinds that move the picture (they get the snappy curve and the real motion blur).
+    var moves: Bool {
+        switch kind {
+        case .slideLeft, .slideRight, .slideUp, .slideDown, .zoomIn, .zoomOut, .pop: return style == nil
+        default: return false
+        }
+    }
+
+    /// The move's progress at p (0...1): a cubic bezier, symmetric, from soft (0) to very snappy (1).
+    static func snappy(_ p: Double, _ amount: Double) -> Double {
+        let a = min(max(amount, 0), 1)
+        let x1 = 0.42 + 0.43 * a
+        return CutStyleCurve.bezier(min(max(p, 0), 1), x1, 0, 1 - x1, 1)
+    }
 
     /// Offset (fractions of the canvas, + = right / down), scale and opacity of one clip in a transition.
     struct Pose: Equatable {
@@ -131,6 +156,8 @@ struct CutTransition: Codable, Hashable {
     func poses(_ t: Double, length: Double) -> (out: Pose, into: Pose) {
         let p = min(max(t / max(length, 1e-6), 0), 1)
         let e = p * p * (3 - 2 * p)
+        // the moves (TRANS-00): snappy, fastest in the middle where the switch and the most blur are
+        let m = Self.snappy(p, snapAmount)
         var o = Pose(), i = Pose()
         let zoom = 1.6
         switch kind {
@@ -139,30 +166,29 @@ struct CutTransition: Codable, Hashable {
         case .fade, .smooth:
             i.opacity = e
         case .slideLeft:
-            i.dx = 1 - e; o.dx = -e
+            i.dx = 1 - m; o.dx = -m
         case .slideRight:
-            i.dx = -(1 - e); o.dx = e
+            i.dx = -(1 - m); o.dx = m
         case .slideUp:
-            i.dy = 1 - e; o.dy = -e
+            i.dy = 1 - m; o.dy = -m
         case .slideDown:
-            i.dy = -(1 - e); o.dy = e
+            i.dy = -(1 - m); o.dy = m
         case .zoomIn, .zoomOut:
-            // speeding up into the switch, slowing down after it (on a log scale, so it feels even)
+            // into the clip going out and out of the one coming in, on a log scale (it feels even), switching
+            // in the middle where it moves fastest
             let dir = kind == .zoomIn ? 1.0 : -1.0
-            if p < 0.5 {
-                let q = p / 0.5
-                o.scale = pow(zoom, dir * q * q)
+            if m < 0.5 {
+                o.scale = pow(zoom, dir * m / 0.5)
                 i.opacity = 0
             } else {
-                let q = (p - 0.5) / 0.5
-                let left = 1 - q
-                i.scale = pow(zoom, -dir * left * left)
+                i.scale = pow(zoom, -dir * (1 - m) / 0.5)
                 o.opacity = 0
             }
         case .pop:
-            o.scale = 1 - 0.1 * e
-            i.scale = p < 0.7 ? 0.5 + 0.6 * (p / 0.7) : 1.1 - 0.1 * ((p - 0.7) / 0.3)
-            i.opacity = min(1, p * 3)
+            // the clip coming in pops up from small with a little overshoot, the one going out sinks back
+            o.scale = 1 - 0.12 * m
+            i.scale = 0.55 + 0.45 * m + 0.1 * sin(.pi * m)
+            i.opacity = min(1, m * 4)
         }
         return (o, i)
     }

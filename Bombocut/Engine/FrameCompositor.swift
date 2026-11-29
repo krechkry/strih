@@ -209,12 +209,23 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                   size: size, preview: preview, background: bg)
                 } else {
                     // both clips move together; the one coming in is drawn over the one going out
-                    let poses = cut.cut.poses(t - cut.start, length: cut.length)
-                    image = Self.posed(top, poses.into, size)
-                        .composited(over: Self.posed(image, poses.out, size))
-                        .composited(over: bg)
-                        .cropped(to: frame)
-                    image = Self.transitionBlur(image, cut.cut.motion(t - cut.start, length: cut.length), size: size)
+                    let out = image
+                    func both(_ u: Double) -> CIImage {
+                        let poses = cut.cut.poses(min(max(u, 0), cut.length), length: cut.length)
+                        return Self.posed(top, poses.into, size)
+                            .composited(over: Self.posed(out, poses.out, size))
+                            .composited(over: bg)
+                            .cropped(to: frame)
+                    }
+                    let local = t - cut.start
+                    if cut.cut.moves, cut.cut.shutterAngle > 1 {
+                        // real motion blur of the move (TRANS-00): the two clips at moments across the shutter,
+                        // averaged (no zoom blur)
+                        let times = FXRenderer.shutterTimes(local, shutter: cut.cut.shutterAngle, preview: preview)
+                        image = FXRenderer.average(times.map(both)).cropped(to: frame)
+                    } else {
+                        image = both(local)
+                    }
                 }
                 if let shared {
                     image = stackLayer(image, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,

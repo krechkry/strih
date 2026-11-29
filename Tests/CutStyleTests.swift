@@ -79,4 +79,32 @@ final class CutStyleTests: XCTestCase {
             }
         }
     }
+
+    // MARK: TRANS-00 zoom, slide, pop
+
+    func testMovesAreSnappyAndSymmetric() {
+        for a in [0.0, 0.65, 1.0] {
+            XCTAssertEqual(CutTransition.snappy(0.5, a), 0.5, accuracy: 1e-6)
+            XCTAssertEqual(CutTransition.snappy(0.25, a) + CutTransition.snappy(0.75, a), 1, accuracy: 1e-6)
+        }
+        // snappier = slower start
+        XCTAssertLessThan(CutTransition.snappy(0.2, 1), CutTransition.snappy(0.2, 0))
+        var c = CutTransition(kind: .zoomIn, duration: 0.5)
+        XCTAssertTrue(c.moves)
+        XCTAssertEqual(c.shutterAngle, 180)
+        c.style = CutStyle.factory(.flash)
+        XCTAssertFalse(c.moves, "a look draws itself")
+        XCTAssertFalse(CutTransition(kind: .fade, duration: 0.5).moves)
+    }
+
+    func testSnapAndShutterAreSaved() throws {
+        var c = CutTransition(kind: .pop, duration: 0.5)
+        c.snap = 0.9
+        c.shutter = 90
+        let back = try JSONDecoder().decode(CutTransition.self, from: JSONEncoder().encode(c))
+        XCTAssertEqual(back.snap, 0.9)
+        XCTAssertEqual(back.shutterAngle, 90)
+        let pop = back.poses(0.5, length: 0.5)
+        XCTAssertEqual(pop.into.scale, 1, accuracy: 1e-6, "lands at full size")
+    }
 }
