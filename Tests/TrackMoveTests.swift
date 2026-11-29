@@ -308,4 +308,25 @@ final class TrackMoveTests: XCTestCase {
         let text = model.project.overlays.first { $0.isText }!
         XCTAssertEqual(text.start, 6 - 1.25, accuracy: 0.02)
     }
+
+    /// The Stabilize panel's settings work on a video in an upper track.
+    func testLayerStabilizeSettings() {
+        var p = Project(name: "Stab")
+        p.clips = [clip("a.mov")]
+        var o = Overlay(kind: .video(file: "b.mov", sourceDuration: 10, inPoint: 0), start: 0, duration: 2)
+        o.aspect = 4.0 / 3
+        o.stabilization = Stabilization(strength: 0.6, path: [])
+        p.overlays = [o]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectOverlay(o.id)
+        XCTAssertEqual(model.editedAspect, 4.0 / 3, accuracy: 1e-9)
+        XCTAssertNotNil(model.editedStabilization)
+        model.liveEditBegan()
+        model.editStabilization { $0.strength = 0.9 }
+        model.liveEditEnded()
+        XCTAssertEqual(model.project.overlays[0].stabilization?.strength ?? 0, 0.9, accuracy: 1e-9)
+        model.removeStabilization()
+        XCTAssertNil(model.project.overlays[0].stabilization)
+    }
 }

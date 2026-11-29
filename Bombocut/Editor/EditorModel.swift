@@ -2532,6 +2532,7 @@ final class EditorModel: ObservableObject {
     }
 
     func analyzeStabilization() {
+        if let oi = selectedVideoLayerIndex { analyzeLayerStabilization(oi); return }
         if let k = selectedStackIndex { analyzeStackStabilization(k); return }
         guard let i = selectedIndex, analysis == nil else { return }
         pause()
@@ -2560,7 +2561,39 @@ final class EditorModel: ObservableObject {
         }
     }
 
+    /// Stabilize for a video in an upper track: the camera path of the part of its file it plays (the whole speed
+    /// curve, so its splits share one analysis), drawn like a clip's.
+    private func analyzeLayerStabilization(_ oi: Int) {
+        guard analysis == nil else { return }
+        let o = project.overlays[oi]
+        guard case .video(let file, _, _) = o.kind, let span = o.reverseSpan else { return }
+        pause()
+        let id = o.id
+        let strength = o.stabilization?.strength ?? 0.6
+        analysis = AnalysisState(title: "Analyzing shake", progress: 0)
+        analysisTask = Task {
+            let flag = CancelFlag()
+            await withTaskCancellationHandler {
+                do {
+                    let path = try await Task.detached(priority: .userInitiated) {
+                        try await Analyzer.cameraPath(file: file, from: span.from, to: span.to, progress: { f in
+                            Task { @MainActor in self.analysis?.progress = f }
+                        }, isCancelled: { flag.isSet })
+                    }.value
+                    guard let j = project.overlays.firstIndex(where: { $0.id == id }) else { return }
+                    mutateLook { $0.overlays[j].stabilization = Stabilization(strength: strength, path: path) }
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                } catch {
+                    if !(error is CancellationError) { showNote(error.localizedDescription) }
+                }
+            } onCancel: { flag.set() }
+            analysis = nil
+            analysisTask = nil
+        }
+    }
+
     func removeStabilization() {
+        if let oi = selectedVideoLayerIndex { mutateLook { $0.overlays[oi].stabilization = nil }; return }
         if let k = selectedStackIndex { mutateLook { $0.stacks[k].stabilization = nil }; return }
         guard let i = selectedIndex else { return }
         mutateLook { $0.clips[i].stabilization = nil }

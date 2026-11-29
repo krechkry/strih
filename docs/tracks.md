@@ -21,7 +21,8 @@ Lišta (panel už umí s overlayem pracovat, nebo jen chybí tlačítko):
 - [x] AutoZoom (2026-11-29: tlačítko a panel; na náhledu zatím bez zeleného rámečku, jen posuvníky)
 - [x] Fill / Fit a Reset placement (2026-11-29; podržením Fill: Fit a pro všechny vrstvy)
 - [x] Lišta videa a obrázku nahoře ve stejném pořadí jako u klipu (2026-11-29)
-- [ ] Stabilize a sledování objektu (pole i kreslení jsou, ale analýza videa nahoře chybí; panel Track u vrstvy je přichycení k bodu klipu pod ní, ne sledování)
+- [x] Stabilize pro video nahoře (2026-11-29): analýza jeho části souboru, stejný panel jako u klipu
+- [ ] Sledování objektu ve videu nahoře (panel Track u vrstvy je přichycení k bodu klipu pod ní, ne sledování)
 
 Kreslení:
 - [x] Effects (Camera Shake i s rozmazáním závěrky, Mosaic, VHS) pro video i obrázek nahoře (2026-11-29). VHS jde na obraz vrstvy, ne na celý snímek.

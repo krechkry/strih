@@ -874,7 +874,7 @@ struct StabilizeSheet: View {
         ScrollView {
         PanelStack(spacing: 16, span: 1) {
             Text("Stabilize").font(.title3.weight(.heavy))
-            if model.selectedIndex != nil || model.selectedStackIndex != nil {
+            if model.selectedIndex != nil || model.selectedStackIndex != nil || model.selectedVideoLayerIndex != nil {
                 let stack = model.selectedStackIndex != nil
                 if let st = model.editedStabilization {
                     HStack(spacing: 8) {

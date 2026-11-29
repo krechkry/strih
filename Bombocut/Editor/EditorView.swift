@@ -1094,6 +1094,11 @@ struct EditorView: View {
             }
             ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+            if video {
+                ToolButton(icon: "gyroscope", label: "Stabilize", tint: o.stabilization == nil ? .white : Theme.accent) {
+                    model.pause(); sheet = .stabilize
+                }
+            }
         }
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
