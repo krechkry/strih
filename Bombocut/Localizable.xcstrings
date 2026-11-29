@@ -3742,6 +3742,26 @@
         }
       }
     },
+    "Drop to add to the project": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť a přidá se do projektu"
+          }
+        }
+      }
+    },
+    "Drop to make a new project": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť a vznikne nový projekt"
+          }
+        }
+      }
+    },
     "Duck by": {
       "localizations": {
         "cs": {
@@ -8802,6 +8822,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uložit tuhle barvu"
+          }
+        }
+      }
+    },
+    "Save to folder…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit do složky…"
           }
         }
       }

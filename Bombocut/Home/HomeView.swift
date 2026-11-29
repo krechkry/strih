@@ -183,6 +183,11 @@ struct HomeView: View {
                 Task { await importFromFiles(urls) }
             }
         }
+        // Mac and iPad: videos and pictures dragged in from the Finder make a new project, projects are added
+        .fileDrop("Drop to make a new project") { urls in
+            guard work == nil, !importing else { return }
+            Task { await importFromFiles(urls) }
+        }
         // over the whole screen, the bar too (the waiting game uses all of it)
         .overlay {
             if let work {

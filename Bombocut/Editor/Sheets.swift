@@ -729,12 +729,25 @@ struct ExportSheet: View {
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
             }
-            ShareLink(item: url) {
-                Label(loc("Share"), systemImage: "square.and.arrow.up")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 18).frame(height: 40)
-                    .background(Theme.panel2, in: Capsule())
+            HStack(spacing: 10) {
+                ShareLink(item: url) {
+                    Label(loc("Share"), systemImage: "square.and.arrow.up")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18).frame(height: 40)
+                        .background(Theme.panel2, in: Capsule())
+                }
+                // Mac and iPad: a copy into any folder (the system's Save window)
+                if SaveAs.available {
+                    Button { SaveAs.present(url) } label: {
+                        Label(loc("Save to folder…"), systemImage: "folder")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 18).frame(height: 40)
+                            .background(Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             Spacer(minLength: 0)
             HStack(spacing: 12) {

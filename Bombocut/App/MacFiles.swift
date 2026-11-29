@@ -1,0 +1,126 @@
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+/// Mac and iPad: files dragged into the window from the Finder (or the Files app), and saving a file anywhere.
+/// iPhone: none of it shows.
+enum FileDrop {
+    /// What can be dropped: videos, pictures, sound, projects and old camera files.
+    static var types: [UTType] { [.movie, .image, .audio, .bombocutProject] + LegacyVideo.pickerTypes }
+
+    /// The dropped files, in the order they were dragged.
+    static func urls(from providers: [NSItemProvider]) async -> [URL] {
+        var out: [URL] = []
+        for p in providers {
+            if let u = await url(from: p) { out.append(u) }
+        }
+        return out
+    }
+
+    private static func url(from p: NSItemProvider) async -> URL? {
+        let known = p.registeredTypeIdentifiers.compactMap { UTType($0) }
+        if let t = known.first(where: { k in types.contains { k.conforms(to: $0) } }),
+           let u = await inPlace(p, t) {
+            return u
+        }
+        // just a file's address (the Finder offers it for every file)
+        guard p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return nil }
+        return await withCheckedContinuation { c in
+            _ = p.loadObject(ofClass: URL.self) { url, _ in
+                c.resume(returning: url.flatMap { $0.isFileURL ? $0 : nil })
+            }
+        }
+    }
+
+    /// The file itself where it lies, or (when the system only lends a copy that goes away) a copy of our own.
+    private static func inPlace(_ p: NSItemProvider, _ t: UTType) async -> URL? {
+        await withCheckedContinuation { c in
+            _ = p.loadInPlaceFileRepresentation(forTypeIdentifier: t.identifier) { url, isInPlace, _ in
+                guard let url else { c.resume(returning: nil); return }
+                if isInPlace { c.resume(returning: url); return }
+                let dir = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("Dropped", isDirectory: true)
+                    .appendingPathComponent(UUID().uuidString, isDirectory: true)
+                let dest = dir.appendingPathComponent(url.lastPathComponent)
+                do {
+                    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                    try FileManager.default.copyItem(at: url, to: dest)
+                    c.resume(returning: dest)
+                } catch {
+                    c.resume(returning: nil)
+                }
+            }
+        }
+    }
+
+    /// Sound files (music, a voice recording) go to the sound rows, not the clips.
+    static func isSound(_ url: URL) -> Bool {
+        guard let t = UTType(filenameExtension: url.pathExtension) else { return false }
+        return t.conforms(to: .audio) && !t.conforms(to: .movie)
+    }
+}
+
+extension View {
+    /// Mac and iPad: files dropped on this view (from the Finder or Files). A frame and `hint` show while
+    /// something is dragged over it. No effect on iPhone.
+    func fileDrop(_ hint: String, perform: @escaping ([URL]) -> Void) -> some View {
+        modifier(FileDropModifier(hint: hint, perform: perform))
+    }
+}
+
+private struct FileDropModifier: ViewModifier {
+    let hint: String
+    let perform: ([URL]) -> Void
+    @State private var over = false
+
+    func body(content: Content) -> some View {
+        if Device.pad {
+            content
+                .onDrop(of: FileDrop.types + [.fileURL], isTargeted: $over) { providers in
+                    Task {
+                        let urls = await FileDrop.urls(from: providers)
+                        await MainActor.run { if !urls.isEmpty { perform(urls) } }
+                    }
+                    return true
+                }
+                .overlay {
+                    if over {
+                        RoundedRectangle(cornerRadius: 18)
+                            .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+                            .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+                            .overlay {
+                                Label(loc(hint), systemImage: "plus.circle.fill")
+                                    .font(.headline.weight(.bold))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 18).frame(height: 44)
+                                    .background(Theme.accent, in: Capsule())
+                            }
+                            .padding(8)
+                            .allowsHitTesting(false)
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// Mac and iPad: saves a copy of a file into a folder the user picks (the system's Save window).
+@MainActor
+enum SaveAs {
+    static var available: Bool { Device.pad }
+
+    static func present(_ url: URL) {
+        let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+        top()?.present(picker, animated: true)
+    }
+
+    /// The view controller on top (an open sheet, if any), which presents the Save window.
+    private static func top() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        var vc = scene?.keyWindow?.rootViewController ?? scene?.windows.first?.rootViewController
+        while let next = vc?.presentedViewController, !next.isBeingDismissed { vc = next }
+        return vc
+    }
+}

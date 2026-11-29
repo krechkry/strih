@@ -470,6 +470,16 @@ struct EditorView: View {
         .statusBarHidden(model.fullscreen)
         .persistentSystemOverlays(model.fullscreen ? .hidden : .automatic)
         .onDisappear { model.tearDown(); MacWindow.title(nil) }
+        // Mac and iPad: files dragged in from the Finder: clips go to the end, sound to the sound rows
+        .fileDrop("Drop to add to the project") { urls in
+            let files = urls.filter { !ProjectFile.isProjectFile($0) }
+            let sounds = files.filter(FileDrop.isSound)
+            let clips = files.filter { !FileDrop.isSound($0) }
+            Task {
+                if !clips.isEmpty { await addFiles(clips) }
+                for u in sounds { await model.addAudioFile(u) }
+            }
+        }
         // Mac: the window's title is the project's name
         .onAppear { MacWindow.title(model.project.name) }
         .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
