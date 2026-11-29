@@ -56,7 +56,9 @@ Na co pozor:
 - Staré projekty s overlayi se musí otevřít (převod při načtení).
 - Je to práce na několik session. Rozdělit: 1) model a převod, 2) kompozitor a export, 3) Mac timeline se stopami, 4) iPhone zobrazení.
 
-Otázka pro Krystofa: má se plnohodnotné video v horní stopě objevit i na iPhonu (jen zobrazené kompaktně), nebo jen na Macu? Doporučení: i na iPhonu, jinak projekty mezi zařízeními nesedí.
+Rozhodnuto (Krystof 2026-11-29): **platí všude, i na iPhonu.** Video v jakékoli stopě je plnohodnotný klip. Overlay zůstává jen pro text a obrázky (a adjustment vrstvu). iPhone si nechá kompaktní zobrazení, Mac ukáže stopy V1, V2...
+
+Protože se to týká i iPhonu, patří to do další velké verze (s `v1.4` nebo po ní), ne jen na větev `mac`.
 
 ### 3. Vydání (Krystof klikne, Claude připraví)
 - [ ] App Store Connect: k appce BOMBOCUT přidat platformu macOS (stejný záznam, universal purchase)
