@@ -1,0 +1,45 @@
+# Video v horních stopách = plnohodnotný klip
+
+Větev `v1.4-tracks` (z `v1.4`). Začato 2026-11-29. Rozhodnutí: `docs/decisions.md` 2026-11-29.
+
+## Cíl
+
+Video je video, ať je v hlavní stopě, nebo v horní (dřív "overlay"). Umí totéž a má stejnou lištu nástrojů. Overlay zůstává jen pojem pro text, obrázek a adjustment vrstvu. Na Macu se horní stopy ukážou jako V1, V2..., na iPhonu zůstává kompaktní zobrazení.
+
+## Jak (rozhodnuto 2026-11-29)
+
+**Bez přepisu modelu.** Video v horní stopě zůstává uložené jako `Overlay` s `kind: .video`, ale dostane postupně všechno, co umí `Clip`. Proč:
+- `Overlay` už umí většinu: rychlost a křivky, Adjust, filtry, masku, chroma key, crop, stabilizaci, tracking, AutoZoom, Spin, 3D, keyframy pozice, in/out animaci, hlasitost. Chybí hlavně tlačítka v liště a pár věcí v kreslení a ve zvuku.
+- Přepis na jeden typ by znamenal přepsat přehrávač, export a timeline (desítky souborů) a riskovat staré projekty.
+- Projekty zůstanou kompatibilní: nové věci jsou volitelná pole, iPhone s 1.3 projekt pořád otevře.
+
+Hlavní stopa (magnetická, klipy za sebou, přechody mezi nimi) a horní stopy (volně na čase) zůstávají v kódu oddělené. Pro uživatele je rozdíl jen v tom, kde video leží.
+
+## Co videu v horní stopě chybí oproti klipu (stav 2026-11-29)
+
+Lišta (panel už umí s overlayem pracovat, nebo jen chybí tlačítko):
+- [ ] AutoZoom (pole i kreslení už jsou, chybí tlačítko a panel pro overlay)
+- [ ] Fill / Fit a Reset placement
+- [ ] Stabilize (pole i kreslení jsou, panel `.overlayTrack` umí tracking)
+
+Kreslení:
+- [ ] Effects (ClipFX: Camera Shake, Mosaic, VHS)
+- [ ] Reverse (pozpátku)
+- [ ] Freeze (zastavený snímek)
+- [ ] Keyframy i pro Adjust (u klipu keyframy nesou i efekty, u overlaye jen pozici a průhlednost)
+- [ ] Motion blur a smooth slow motion (potřebují sousední snímky, nejtěžší)
+
+Zvuk:
+- [ ] Speech (úklid hlasu), pitch correction při změně rychlosti
+- [ ] Fades zvuku (náběh / doznění)
+- [ ] Remove silence, Sound from video, Captions z klipu
+
+Přesun mezi stopami:
+- [ ] "Move to main track" pro video a obrázek nahoře, "Move up" pro klip (dnes jen "Copy as overlay")
+- [ ] Později: přetažení klipu z hlavní stopy nahoru a zpět
+
+Mac:
+- [ ] Horní stopy jako V1, V2... v širokém okně
+
+## Pořadí práce
+Každá položka = vlastní commit. Nejdřív tlačítka a přesun mezi stopami (rychlé a hned užitečné), pak kreslení, pak zvuk, nakonec Mac zobrazení.
