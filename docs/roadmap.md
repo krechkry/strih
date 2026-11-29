@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-29. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-11-29 (plán 1.4 převzatý z claude.ai Projektu). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.2 (větev `main`)
 
@@ -19,17 +19,67 @@ Otevřené:
 
 ## 1.4 (větev `v1.4`)
 
-Velké novinky: SUBS (titulky), TRANS (překlad), EFF (efekty), Bombo Library (hudba).
+Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
+Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.
+Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (sloučit `v1.4` do `main` až po vydání 1.3.2).
 
-Hotovo na větvi:
-- Export titulků (SRT soubor nebo text)
-- Live voiceover, nahrávání hlasu za běhu videa (AUD-02)
-- Auto Mix, zvukový mix jedním klepnutím (AUD-05)
-- Stacks pro všechny stopy, keyframe a Easing v řádku přehrávání (STK-01, STK-02)
+Hotovo na větvi (CI zelené):
+- [x] CAP-01 Export titulků (SRT soubor nebo text)
+- [x] AUD-02 Živý voiceover, nahrávání hlasu za běhu videa
+- [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
+- [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
+- [x] STK-02 Keyframe a Easing pro Stack v řádku přehrávání
+- [x] AUD-03 Křivka zvuku hlavních klipů ve spodním okraji klipu (2026-11-29, TestFlight build 2611291559)
+- [x] Inbox 2026-11-29: Stack (trim drží vrstvy na snímcích, Stack z jednoho klipu, rychlé menu), Auto mix (opravy hlasitosti, ztlumené zůstanou ztlumené, panel jen s předvolbami, nová ikona), voiceover vždy z mikrofonu iPhonu
+- [x] Opravy z 1.3.2 (`main`) sloučené do `v1.4` (2026-11-29)
+- [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
-Otevřené:
-- [ ] Zbytek plánu 1.4 (podrobný seznam úkolů je v claude.ai Projektu, sem doplnit z `project-docs/`)
-- [ ] Do `v1.4` průběžně slučovat opravy z `main`
+Čeká na Krystofa:
+- [ ] TestFlight build 2611291826 (2026-11-29, LOG záběry): importovat Apple Log klip (iPhone i Blackmagic Camera), zkusit obě volby, "A už se mě neptej" a řádek LOG záběry v Nastavení, Výchozí hodnoty
+- [ ] TestFlight build 2611291917 (2026-11-29): VHS efekt a filtr VHS, nové přechody Záblesk / Třes / Light leak / Glitch, předělaný Zoom / Posun / Pop (posuvníky Ostrost pohybu a Motion blur), Camera Shake s motion blurem už neztmavuje obraz
+- [ ] Otestovat build z TestFlightu na iPhonu (seznamy "To check on device" v backlogu)
+- [ ] STK-01: potvrdit dva předpoklady (vrstva ve Stacku dostane všechno ze Stacku, jako složený klip; vrstvy se do Stacku přidávají klepnutím a nástrojem Vrstvy)
+- [ ] AUD-03: křivka je zatím uvnitř spodního okraje klipu. Sedí to, nebo radši tenký řádek pod klipy?
+- [ ] Auto mix: hudba zatím netestovaná. Otestovat znovu efekty a hlasitost exportu po opravě.
+- [ ] AUD-02: opakovaný záběr přes starý voiceover jde zatím do nového řádku (ne nahrazení). Stačí to?
+
+Další na řadě (pořadí podle plánu z 2026-11-29):
+- [x] LOG záběry: rozpoznání Apple Log při importu, otázka s "A už se mě neptej", volba v Nastavení, Výchozí hodnoty (2026-11-29)
+  - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva
+- [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
+- [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
+  - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
+  - [ ] Efekty na adjustment vrstvách a na Stacku
+  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS)
+  - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
+  - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
+  - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
+  - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
+  - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
+  - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
+- [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
+  - [x] TRANS-00 Předělat Zoom, Pop in a Swipe (2026-11-29)
+  - [x] TRANS-01 Flash (2026-11-29)
+  - [x] TRANS-02 Camera Shake (2026-11-29)
+  - [x] TRANS-03 Film Light Leak (2026-11-29, 4 palety barev)
+  - [x] TRANS-04 Glitch Flash (2026-11-29)
+  - [ ] TRANS-05 Flash Mask
+  - [ ] TRANS-06 Paper Cutout
+  - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
+- [ ] Presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
+  - [ ] SUBS-01 Yellow Box
+  - [ ] SUBS-02 Stacked Emphasis
+  - [ ] SUBS-03 Box Karaoke
+  - [ ] SUBS-04 VHS Retro
+- [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat)
+- [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu)
+- [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?)
+- [ ] AUD-00 Záložka Effects v audio nástrojích
+- [ ] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama)
+
+Průběžně:
+- [ ] Do `v1.4` slučovat opravy z `main`
+- [ ] Android: novinky 1.4 zatím nejsou portované
 
 ## Android
 
@@ -39,11 +89,17 @@ Viz [android.md](android.md).
 
 Plán a stav: [mac.md](mac.md). Mac Catalyst, ta samá appka postavená pro Mac (Apple Silicon, macOS 26+).
 
-- [x] Fáze 0 (2026-11-29): Mac build projde a appka na Mac Studiu běží; CI "Build Mac app" čeká na právo "workflow" v gh
+Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
+
+- [x] Fáze 0 (2026-11-29): Mac build projde a appka na Mac Studiu běží, CI "Build Mac app"
 - [ ] Fáze 1: Krystof projde appku na Macu (testovací build `BOMBOCUT/backups/mac-test/BOMBOCUT.app`)
-- [ ] Fáze 2: klávesy, menu, myš, Finder, export do složky
+- [ ] Fáze 2 (noc 2026-11-29, sessions "Mac / 1.4 / 01" až "05"): myš a trackpad, menu, okno a texty, Finder a export do složky, široká střižna, příprava vydání
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)
 - [ ] Fáze 3: vydání v App Store (universal purchase, jedna koupě pro všechna zařízení)
+
+## Nápady od uživatelů (nerozhodnuté)
+
+- [x] LOG záznam (2026-11-29, uživatel, verze 1.4): hotové na `v1.4` (viz Další na řadě).
 
 ## Firemní verze (BOMBOCUT pro firmy)
 

@@ -830,6 +830,16 @@
         }
       }
     },
+    "Ambience": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atmosféra"
+          }
+        }
+      }
+    },
     "Amount": {
       "localizations": {
         "cs": {
@@ -1110,6 +1120,16 @@
         }
       }
     },
+    "Auto Mix": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto mix"
+          }
+        }
+      }
+    },
     "AutoZoom": {
       "localizations": {
         "cs": {
@@ -1166,6 +1186,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "BOMBOCUT nevidí tvoje fotky"
+          }
+        }
+      }
+    },
+    "BOMBOCUT can't use the microphone. Allow it in Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BOMBOCUT nemůže použít mikrofon. Povol ho v Nastavení."
           }
         }
       }
@@ -1360,6 +1390,36 @@
         }
       }
     },
+    "Balance only": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen vyvážit"
+          }
+        }
+      }
+    },
+    "Balance sound effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyvážit zvukové efekty"
+          }
+        }
+      }
+    },
+    "Balances the sounds, the overall loudness stays as it is.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyváží zvuky, celková hlasitost zůstane, jaká je."
+          }
+        }
+      }
+    },
     "Basic": {
       "localizations": {
         "cs": {
@@ -1456,6 +1516,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Best to use when the whole project is finished, right before export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejlepší je použít, až bude celý projekt hotový, těsně před exportem."
           }
         }
       }
@@ -2120,6 +2190,16 @@
         }
       }
     },
+    "Clip %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip %lld"
+          }
+        }
+      }
+    },
     "Clip missing": {
       "localizations": {
         "cs": {
@@ -2320,12 +2400,32 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkopírováno"
+          }
+        }
+      }
+    },
     "Copy as overlay": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Kopírovat jako překrytí"
+          }
+        }
+      }
+    },
+    "Copy as text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkopírovat jako text"
           }
         }
       }
@@ -2420,12 +2520,32 @@
         }
       }
     },
+    "Could not line up the recording with the video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávku se nepodařilo sladit s videem."
+          }
+        }
+      }
+    },
     "Could not listen to the sound.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Zvuk se nepodařilo poslechnout."
+          }
+        }
+      }
+    },
+    "Could not make the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor se nepodařilo vytvořit."
           }
         }
       }
@@ -2476,6 +2596,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video se nepodařilo načíst."
+          }
+        }
+      }
+    },
+    "Could not start the microphone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon se nepodařilo spustit."
           }
         }
       }
@@ -2546,6 +2676,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Převedené video se nepodařilo uložit."
+          }
+        }
+      }
+    },
+    "Countdown": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpočet"
           }
         }
       }
@@ -3084,6 +3224,16 @@
         }
       }
     },
+    "Dialogue": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialog"
+          }
+        }
+      }
+    },
     "Dials": {
       "localizations": {
         "cs": {
@@ -3484,6 +3634,26 @@
         }
       }
     },
+    "Duck by": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztišit o"
+          }
+        }
+      }
+    },
+    "Duck music under speech": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztišit hudbu pod řečí"
+          }
+        }
+      }
+    },
     "Duplicate": {
       "localizations": {
         "cs": {
@@ -3614,6 +3784,16 @@
         }
       }
     },
+    "Effects sit under the voice": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efekty budou pod hlasem"
+          }
+        }
+      }
+    },
     "Effects: whole layer · opacity: keyframes": {
       "localizations": {
         "cs": {
@@ -3680,6 +3860,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vylepšit hlas"
+          }
+        }
+      }
+    },
+    "Every voice at the same loudness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každý hlas stejně hlasitě"
           }
         }
       }
@@ -3864,6 +4054,16 @@
         }
       }
     },
+    "Export comes out at %lld LUFS, peaks under %lld dB.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export vyjde na %lld LUFS, špičky pod %lld dB."
+          }
+        }
+      }
+    },
     "Export failed": {
       "localizations": {
         "cs": {
@@ -3970,6 +4170,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Doplňky"
+          }
+        }
+      }
+    },
+    "Facebook": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facebook"
           }
         }
       }
@@ -4668,6 +4878,16 @@
         }
       }
     },
+    "Get ready…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Připrav se…"
+          }
+        }
+      }
+    },
     "Getting clips and sound ready": {
       "localizations": {
         "cs": {
@@ -5108,6 +5328,16 @@
         }
       }
     },
+    "Instagram": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram"
+          }
+        }
+      }
+    },
     "Interface": {
       "localizations": {
         "cs": {
@@ -5508,6 +5738,16 @@
         }
       }
     },
+    "Level dialogue": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyrovnat dialog"
+          }
+        }
+      }
+    },
     "Light": {
       "localizations": {
         "cs": {
@@ -5634,6 +5874,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poslouchám zvuk na časové ose…"
+          }
+        }
+      }
+    },
+    "Listening… %lld %%": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchám… %lld %%"
           }
         }
       }
@@ -5928,6 +6178,16 @@
         }
       }
     },
+    "Microphone": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon"
+          }
+        }
+      }
+    },
     "Mine": {
       "localizations": {
         "cs": {
@@ -5954,6 +6214,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chybí: %lld"
+          }
+        }
+      }
+    },
+    "Mix": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smíchat"
+          }
+        }
+      }
+    },
+    "Mix again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smíchat znovu"
+          }
+        }
+      }
+    },
+    "Mix for": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mix pro"
+          }
+        }
+      }
+    },
+    "Mixed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smícháno"
           }
         }
       }
@@ -6054,6 +6354,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Násobit"
+          }
+        }
+      }
+    },
+    "Music": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba"
+          }
+        }
+      }
+    },
+    "Music goes down while someone talks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba se ztiší, když někdo mluví"
+          }
+        }
+      }
+    },
+    "Mute project sound": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit zvuk projektu"
           }
         }
       }
@@ -6234,6 +6564,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pěkná trefa!"
+          }
+        }
+      }
+    },
+    "No caption lines to export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejsou tu žádné řádky titulků k exportu."
           }
         }
       }
@@ -6684,6 +7024,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otevře tuhle stopu, ať ji můžeš upravit."
+          }
+        }
+      }
+    },
+    "Options": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Možnosti"
           }
         }
       }
@@ -7228,6 +7578,16 @@
         }
       }
     },
+    "Podcast": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podcast"
+          }
+        }
+      }
+    },
     "Pop": {
       "localizations": {
         "cs": {
@@ -7528,12 +7888,32 @@
         }
       }
     },
+    "Record": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát"
+          }
+        }
+      }
+    },
     "Record keyframes": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nahrávat keyframy"
+          }
+        }
+      }
+    },
+    "Recording, tap to stop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrávám, klepnutím zastavíš"
           }
         }
       }
@@ -7604,6 +7984,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odstranit"
+          }
+        }
+      }
+    },
+    "Remove Auto Mix": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstranit Auto mix"
           }
         }
       }
@@ -8398,6 +8788,16 @@
         }
       }
     },
+    "Share file (SRT)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sdílet soubor (SRT)"
+          }
+        }
+      }
+    },
     "Share project": {
       "localizations": {
         "cs": {
@@ -8484,6 +8884,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ticho pod"
+          }
+        }
+      }
+    },
+    "Silent": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ticho"
           }
         }
       }
@@ -9308,6 +9718,16 @@
         }
       }
     },
+    "TV": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV"
+          }
+        }
+      }
+    },
     "Taking long (%@). Tap to restart": {
       "localizations": {
         "cs": {
@@ -9324,6 +9744,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klepni na Zachovat velikost a použije se velikost z tohoto snímku"
+          }
+        }
+      }
+    },
+    "Tap a category to fix what was heard wrong. Changed something in the edit? Mix again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na kategorii a oprav, co slyšel špatně. Změnil jsi něco ve střihu? Smíchej znovu."
           }
         }
       }
@@ -9454,6 +9884,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klepnutím přidáš bod, tažením ho posuneš, dvojitým klepnutím ho odebereš. Tažením uvnitř posuneš celý tvar."
+          }
+        }
+      }
+    },
+    "Tap to record your voice over the video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni a namluv svůj hlas k videu"
           }
         }
       }
@@ -9858,6 +10298,16 @@
         }
       }
     },
+    "There's no sound to mix yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím tu není žádný zvuk k mixování."
+          }
+        }
+      }
+    },
     "They can't be brought back. Their clips leave iCloud within a day.": {
       "localizations": {
         "cs": {
@@ -10164,6 +10614,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Náhledy, kopie 4K klipů pro přehrávání a systémová mezipaměť, podle potřeby se vytvoří znovu"
+          }
+        }
+      }
+    },
+    "TikTok": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TikTok"
           }
         }
       }
@@ -10858,6 +11318,16 @@
         }
       }
     },
+    "Voice %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlas %lld"
+          }
+        }
+      }
+    },
     "Voice model failed. Tap to retry": {
       "localizations": {
         "cs": {
@@ -10884,6 +11354,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hlasové modely"
+          }
+        }
+      }
+    },
+    "Voiceover": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahrát hlas"
           }
         }
       }
@@ -10934,6 +11414,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Připravuju model (poprvé to chvilku trvá)…"
+          }
+        }
+      }
+    },
+    "Was %lld LUFS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bylo %lld LUFS"
+          }
+        }
+      }
+    },
+    "What Auto Mix heard": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Co Auto mix slyšel"
           }
         }
       }
@@ -11134,6 +11634,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Už jsi je jednou nahrál. Přeskoč je, nebo je použij znovu: nic se nepřevádí ani nekopíruje dvakrát."
+          }
+        }
+      }
+    },
+    "YouTube": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YouTube"
           }
         }
       }
@@ -12134,6 +12644,586 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uklidit tady všechno?"
+          }
+        }
+      }
+    },
+    "Stack layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstvy skupiny"
+          }
+        }
+      }
+    },
+    "Layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstvy"
+          }
+        }
+      }
+    },
+    "Tap clips and layers to put together": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klipy a vrstvy, které chceš dát do skupiny"
+          }
+        }
+      }
+    },
+    "Tap the layers that belong to the Stack": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber vrstvy, které patří do skupiny"
+          }
+        }
+      }
+    },
+    "Only a layer over the Stack's clips can join it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do skupiny může jen vrstva, která leží nad jejími klipy."
+          }
+        }
+      }
+    },
+    "Loudness stays": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitost zůstane"
+          }
+        }
+      }
+    },
+    "%lld LUFS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld LUFS"
+          }
+        }
+      }
+    },
+    "Tap a category to fix what was heard wrong.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na kategorii, když auto mix něco slyšel špatně."
+          }
+        }
+      }
+    },
+    "Intensity": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Síla"
+          }
+        }
+      }
+    },
+    "Shuffle": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamíchat"
+          }
+        }
+      }
+    },
+    "Camera Shake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Třesení kamery"
+          }
+        }
+      }
+    },
+    "Mosaic Blur": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mozaika"
+          }
+        }
+      }
+    },
+    "Handheld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z ruky"
+          }
+        }
+      }
+    },
+    "Impact": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náraz"
+          }
+        }
+      }
+    },
+    "Earthquake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zemětřesení"
+          }
+        }
+      }
+    },
+    "Hide edges": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schovat okraje"
+          }
+        }
+      }
+    },
+    "Zooms in just enough that the frame's edges never show": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přiblíží jen tolik, aby nikdy nebyly vidět okraje záběru"
+          }
+        }
+      }
+    },
+    "Block size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost čtverců"
+          }
+        }
+      }
+    },
+    "Only one effect per clip, replacing the previous one": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na klipu může být jen jeden efekt, předchozí bude nahrazen"
+          }
+        }
+      }
+    },
+    "One effect per clip. It starts with the settings you used last.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na klipu je jeden efekt. Začne s nastavením, které jsi použil naposledy."
+          }
+        }
+      }
+    },
+    "Ask on import": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se při importu"
+          }
+        }
+      }
+    },
+    "Convert to Rec.709": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Převést do Rec.709"
+          }
+        }
+      }
+    },
+    "Don't convert": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepřevádět"
+          }
+        }
+      }
+    },
+    "This clip was shot in LOG": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle klip je natočený v LOGu"
+          }
+        }
+      }
+    },
+    "%lld clips were shot in LOG": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy natočené v LOGu: %lld"
+          }
+        }
+      }
+    },
+    "Apple Log looks flat and grey until it's graded. BOMBOCUT can turn it into normal colours for you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Log je plochý a šedý, dokud ho nenabarvíš. BOMBOCUT ho může převést na normální barvy."
+          }
+        }
+      }
+    },
+    "The Log Neutral filter, you can change it in Filters": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtr Log Neutral, změníš ho ve Filtrech"
+          }
+        }
+      }
+    },
+    "Don't convert, I'll grade it myself": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepřevádět, nabarvím si sám"
+          }
+        }
+      }
+    },
+    "Don't ask me again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A už se mě neptej"
+          }
+        }
+      }
+    },
+    "You can change it in Settings, Defaults.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změníš to v Nastavení, Výchozí hodnoty."
+          }
+        }
+      }
+    },
+    "LOG footage": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOG záběry"
+          }
+        }
+      }
+    },
+    "Clips shot in Apple Log, also from the Blackmagic Camera app. Converting puts the Log Neutral filter on them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy natočené v Apple Log, i z appky Blackmagic Camera. Převod na ně dá filtr Log Neutral."
+          }
+        }
+      }
+    },
+    "VHS Overlay": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VHS"
+          }
+        }
+      }
+    },
+    "Scanlines": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řádky"
+          }
+        }
+      }
+    },
+    "Noise": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šum"
+          }
+        }
+      }
+    },
+    "Jitter": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chvění"
+          }
+        }
+      }
+    },
+    "Color bleed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpité barvy"
+          }
+        }
+      }
+    },
+    "Tracking band": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruh trackingu"
+          }
+        }
+      }
+    },
+    "The noisy, torn strip near the bottom of the picture": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zašuměný, roztrhaný pruh dole v obraze"
+          }
+        }
+      }
+    },
+    "Screen text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text na obrazovce"
+          }
+        }
+      }
+    },
+    "PLAY": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PLAY"
+          }
+        }
+      }
+    },
+    "REC": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REC"
+          }
+        }
+      }
+    },
+    "Date stamp": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Today's date in the corner, like a camcorder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dnešní datum v rohu, jako na kameře"
+          }
+        }
+      }
+    },
+    "Flash": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záblesk"
+          }
+        }
+      }
+    },
+    "Shake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Třes"
+          }
+        }
+      }
+    },
+    "Light Leak": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light leak"
+          }
+        }
+      }
+    },
+    "Glitch": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glitch"
+          }
+        }
+      }
+    },
+    "Glow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záře"
+          }
+        }
+      }
+    },
+    "Peak": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrchol"
+          }
+        }
+      }
+    },
+    "Warm": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teplý"
+          }
+        }
+      }
+    },
+    "Gold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zlatý"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Růžový"
+          }
+        }
+      }
+    },
+    "Leaks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počet světel"
+          }
+        }
+      }
+    },
+    "Randomness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náhodnost"
+          }
+        }
+      }
+    },
+    "RGB split": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozdělení RGB"
+          }
+        }
+      }
+    },
+    "Flash at the switch": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záblesk při přepnutí"
+          }
+        }
+      }
+    },
+    "Snappiness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostrost pohybu"
           }
         }
       }

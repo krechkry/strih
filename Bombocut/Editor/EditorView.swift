@@ -33,6 +33,7 @@ struct EditorView: View {
     @State private var convertStatus: String?
     /// The import checklist while clips come in (one row per clip).
     @State private var work: WorkSteps?
+    @StateObject private var logAsk = LogAsk()   // LOG clips added: convert them or not
     @State private var importProblems: String?
     @State private var renaming = false
     @State private var confirmRemoveCaptions = false
@@ -106,6 +107,8 @@ struct EditorView: View {
         case .overlayTrack: return 330
         case .silence: return 600
         case .beats: return 250
+        case .autoMix: return 560
+        case .fx: return 560
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
         // once the subject is picked, the strip isn't needed: the panel covers the whole bottom (Fast / Precise)
@@ -218,6 +221,8 @@ struct EditorView: View {
         case .overlayTrack: OverlayTrackSheet(model: model)
         case .silence: SilenceSheet(model: model)
         case .beats: BeatsSheet(model: model)
+        case .autoMix: AutoMixSheet(model: model)
+        case .fx: FXSheet(model: model)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -414,7 +419,7 @@ struct EditorView: View {
                     transport
                         .opacity(model.trackPick ? 0.2 : 1)
                         .allowsHitTesting(!model.trackPick)
-                    let lanes = LaneLayout(model.project, pro: pro, newCaption: model.captionGhostLane)
+                    let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
                     TimelineView(model: model)
                         .frame(height: lanes.total)
                         .overlay(alignment: .topLeading) {
@@ -429,6 +434,22 @@ struct EditorView: View {
             .animation(.easeOut(duration: 0.25), value: previewLift)
             .background(Theme.bg.ignoresSafeArea())
             .ignoresSafeArea(.keyboard)
+
+            if let vo = model.voiceover, vo.busy {
+                VoiceoverStatusView(state: vo, now: model.currentTime)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 70)
+                    .transition(.opacity)
+                    .zIndex(9)
+            }
+
+            if let t = model.toast {
+                EditorToastView(toast: t)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 70)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                    .zIndex(9)
+            }
 
             if model.fullscreen {
                 FullscreenPlayer(model: model)
@@ -454,6 +475,7 @@ struct EditorView: View {
             ExportSheet(project: model.project).presentationDetents([.large])
         }
         .overlay(alignment: .bottom) { panelLayer }
+        .logAsk(logAsk)
         .animation(.spring(duration: 0.32, bounce: 0.08), value: sheet)
         .onChange(of: sheet) { _, s in sheetChanged(s) }
         .onChange(of: model.openCaptions) { _, open in
@@ -694,7 +716,7 @@ struct EditorView: View {
             if pro {
                 keyframeButton.frame(width: 40)
                 // easing between keyframes: a slide-up panel
-                if model.selectedOverlayIndex != nil || model.selectedIndex != nil {
+                if model.selectedOverlayIndex != nil || model.selectedIndex != nil || model.selectedStackIndex != nil {
                     Button { model.pause(); sheet = .easing } label: {
                         Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
                             .font(.system(size: 16, weight: .bold))
@@ -744,6 +766,8 @@ struct EditorView: View {
     private var keyframeButton: some View {
         if model.selectedOverlayIndex != nil {
             KeyframeButton(here: model.overlayKeyAtPlayhead != nil) { model.toggleOverlayKey() }
+        } else if let k = model.selectedStackIndex {
+            KeyframeButton(here: model.stackKeyAtPlayhead(k) != nil) { model.toggleStackKey(k) }
         } else if let i = model.selectedIndex {
             KeyframeButton(here: model.keyframeAtPlayhead(i) != nil) { model.toggleKeyframe() }
         }
@@ -753,7 +777,7 @@ struct EditorView: View {
 
     /// Something on the timeline is selected: the check on the right finishes editing it.
     private var finishSelection: (() -> Void)? {
-        if model.pick != nil || model.slip != nil { return nil }
+        if model.pick != nil || model.slip != nil || model.voiceover != nil { return nil }
         if model.selectedStackIndex != nil { return { model.selectStack(nil) } }
         if model.selectedAudioIndex != nil { return { model.selectAudio(nil) } }
         if model.selectedOverlayIndex != nil { return { model.selectOverlay(nil) } }
@@ -777,7 +801,7 @@ struct EditorView: View {
     private var toolbar: some View {
         HStack(spacing: 0) {
             toolScroller
-            if model.pick == nil, model.slip == nil, finishSelection == nil, clipboard.hasContent {
+            if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
                     .frame(width: 44, height: 44)
                     .padding(.leading, 6)
@@ -843,7 +867,9 @@ struct EditorView: View {
     private var toolScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
-                if model.slip != nil {
+                if let vo = model.voiceover {
+                    VoiceoverBar(model: model, state: vo)
+                } else if model.slip != nil {
                     slipBar
                 } else if let pk = model.pick {
                     pickBar(pk)
@@ -900,6 +926,7 @@ struct EditorView: View {
                     ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
                         model.pause(); model.captionsGenerator = true; sheet = .captions
                     }
+                    CaptionExportButton(model: model)
                     if model.captionsMoved {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
                     }
@@ -915,6 +942,9 @@ struct EditorView: View {
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
                     if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+                    ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
+                        model.pause(); model.playheadIntoSelected(); sheet = .fx
+                    }
                     if clip.stack != nil {
                         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
                     }
@@ -989,6 +1019,10 @@ struct EditorView: View {
                     } label: {
                         ToolLabel(icon: "music.note", label: "Audio")
                     }
+                    if !model.project.clips.isEmpty {
+                        ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
+                        ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
+                    }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
                         if model.project.captions == nil { sheet = .captions } else { model.startCaptionTrackPick() }
@@ -1053,7 +1087,12 @@ struct EditorView: View {
     private var toolbarKey: String {
         let ids: [UUID?] = [model.selectedClipID, model.selectedStackID, model.selectedOverlayID, model.selectedAudioID]
         let sel = ids.map { $0?.uuidString ?? "-" }.joined(separator: "|")
-        return sel + (model.captionsSelected ? "|cap" : "") + (model.slip != nil ? "|slip" : "") + (model.pick != nil ? "|pick" : "")
+        var flags: [String] = []
+        if model.captionsSelected { flags.append("cap") }
+        if model.slip != nil { flags.append("slip") }
+        if model.pick != nil { flags.append("pick") }
+        if model.voiceover != nil { flags.append("vo") }
+        return ([sel] + flags).joined(separator: "|")
     }
 
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
@@ -1061,6 +1100,8 @@ struct EditorView: View {
     private func stackTools(_ st: ClipStack) -> some View {
         ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
+        ToolButton(icon: "square.3.layers.3d", label: "Layers",
+                   tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
@@ -1219,7 +1260,8 @@ struct EditorView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(loc(pk.kind.title)).font(.subheadline.weight(.heavy))
                 Text(pk.kind == .captions ? "Tap the clips to listen to"
-                     : pk.kind == .stack ? "Tap the clips to put together"
+                     : pk.kind == .stack ? "Tap clips and layers to put together"
+                     : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to" : "Tap the clips to apply it to")
@@ -1232,14 +1274,14 @@ struct EditorView: View {
                     .padding(.horizontal, 12).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
-            let least = pk.kind == .stack ? 2 : 1
+            let enough = model.pickIsEnough(pk)
             Button { model.finishPick(apply: true) } label: {
                 Text(String(format: loc(pk.kind == .stack ? "Stack (%lld)" : "Apply (%lld)"), pk.picked.count))
                     .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
                     .padding(.horizontal, 14).frame(height: 40)
-                    .background(Theme.accent.opacity(pk.picked.count < least ? 0.4 : 1), in: Capsule())
+                    .background(Theme.accent.opacity(enough ? 1 : 0.4), in: Capsule())
             }
-            .disabled(pk.picked.count < least)
+            .disabled(!enough)
         }
         .buttonStyle(.plain)
         .containerRelativeFrame(.horizontal) { w, _ in w - 20 }
@@ -1296,7 +1338,7 @@ struct EditorView: View {
         work = Media.importSteps(assets)
         defer { adding = false; work = nil }
         let (clips, _) = await Media.makeClips(from: assets, work: work)
-        model.addClips(clips)
+        model.addClips(await logAsk.treat(clips))
     }
 
     private func addOverlay(_ a: PHAsset) async {
@@ -1367,7 +1409,7 @@ struct EditorView: View {
         defer { adding = false; convertStatus = nil; work = nil }
         let r = await Media.importFiles(picked, work: work)
         let (clips, _) = await Media.makeClips(from: r.urls, work: work, rows: r.rows)
-        model.addClips(clips)
+        model.addClips(await logAsk.treat(clips))
         var problems = r.problems
         if clips.count < r.urls.count {
             problems.append(String(format: loc("%lld files couldn't be opened."), r.urls.count - clips.count))
@@ -1386,7 +1428,7 @@ struct EditorView: View {
             if let url = await Media.load(item) { urls.append(url); rows.append(k) } else { w.failed(k, loc("Couldn't get it from Photos")) }
         }
         let (clips, _) = await Media.makeClips(from: urls, work: w, rows: rows)
-        model.addClips(clips)
+        model.addClips(await logAsk.treat(clips))
     }
 
     // MARK: Screenshot robot
@@ -1650,7 +1692,7 @@ extension EditorView {
 
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
-    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats
+    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx
     var id: String { rawValue }
 }
 
@@ -1676,6 +1718,8 @@ struct ToolLabel: View {
 
     /// Not an SF Symbol: the Adjust sliders between two clip edge handles (an adjustment layer).
     static let adjustmentLayer = "bombo.adjustmentLayer"
+    /// Not an SF Symbol: a note with sparkles (Auto Mix, it mixes by itself).
+    static let autoMix = "bombo.autoMix"
 
     var body: some View {
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
@@ -1683,6 +1727,11 @@ struct ToolLabel: View {
             Group {
                 if icon == Self.adjustmentLayer {
                     AdjustmentLayerIcon()
+                } else if icon == Self.autoMix {
+                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).offset(x: 9, y: -4)
+                        }
                 } else {
                     Image(systemName: icon).font(.system(size: 20, weight: .medium))
                 }
@@ -2028,7 +2077,7 @@ extension EditorView {
             canSplit: editing && (clip || overlay || nothing || model.selectedAudioIndex != nil) && !model.project.clips.isEmpty,
             canDuplicate: editing && (clip || overlay || model.selectedAudioIndex != nil),
             canDelete: pinnedDelete != nil,
-            canKeyframe: pro && (clip || overlay),
+            canKeyframe: pro && (clip || overlay || model.selectedStackIndex != nil),
             run: runKey)
     }
 
@@ -2086,14 +2135,14 @@ extension EditorView {
 
     private func keyframeKey() {
         if model.selectedOverlayIndex != nil { model.toggleOverlayKey() }
-        else if model.selectedIndex != nil { model.toggleKeyframe() }
+        else if model.selectedIndex != nil || model.selectedStackIndex != nil { model.toggleKeyframe() }
     }
 
     /// Return: keep what is open (slipping, picking), close the panel, or finish the selection.
     private func doneKey() {
         if model.slip != nil { model.finishSlip(apply: true); return }
         if let pk = model.pick {
-            if pk.picked.count >= (pk.kind == .stack ? 2 : 1) { model.finishPick(apply: true) }
+            if model.pickIsEnough(pk) { model.finishPick(apply: true) }
             return
         }
         if model.fullscreen { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = false }; return }

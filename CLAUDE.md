@@ -26,6 +26,7 @@ Střihač videa pro iPhone (SwiftUI, iOS 18+), offline titulky ve 25 jazycích, 
 - `.github/workflows/` CI: `build.yml` (iPhone build + .ipa), `tests.yml`, `android.yml`, `parity.yml` a další
 - `docs/index.html`, `docs/privacy.html` web podpory a privacy policy (GitHub Pages, nemazat)
 - `docs/roadmap.md` aktuální stav a otevřené úkoly (začni tady)
+- `docs/1.4-backlog.md` podrobné zadání funkcí 1.4 (kódy CAP-01, EFF-02...) a technické poznámky k hotovým
 - `docs/decisions.md` rozhodnutí s datem
 - `docs/changelog.md` update logy
 - `docs/app-store.md` listing, release checklist, TestFlight a nahrávání
@@ -40,5 +41,6 @@ Mimo git, vedle repa v `BOMBOCUT/`: `assets/` (ikony, store art, promo, memes) a
 - Hlavní cesta je CI: každý push na iOS kód spustí "Build iPhone app" a vyrobí .ipa (artefakt `Bombocut-ipa`).
 - Lokálně (Mac Studio): potřeba Xcode a XcodeGen. XcodeGen 2.49.0 je v `~/.local/bin/xcodegen` (bez Homebrew). Když `xcodegen` není v PATH, volej ho celou cestou. Ověřeno 2026-11-29: build bez podpisu prošel (Xcode s iOS SDK 27.2). `./update.sh` stáhne kód, nastaví číslo buildu a vygeneruje projekt, pak `open Bombocut.xcodeproj` a v Xcode Run. Kontrola bez podpisu:
   `xcodegen generate && xcodebuild -project Bombocut.xcodeproj -target Bombocut -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build`
+- GitHub CLI: `~/.local/bin/gh` (přihlášený jako krechkry). Výsledek CI: `gh run list --branch main --limit 5`.
 - Nahrání do TestFlightu: `./upload.sh` (archive + upload, nové číslo buildu). Nahrávej jen když o to Krystof požádá.
 - Release postup: `docs/app-store.md`.

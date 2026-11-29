@@ -57,6 +57,7 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "BOMBOCUT records your voice when you record a voiceover over your video."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "BOMBOCUT saves exported videos to your library."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "BOMBOCUT imports videos you pick to edit them."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -78,7 +79,7 @@ targets:
         # Apple Silicon Macs only (M1 and newer): the speech models need it, Intel Macs end with macOS 26
         "ARCHS[sdk=macosx*]": arm64
         CODE_SIGN_STYLE: Automatic
-        MARKETING_VERSION: "1.3.2"
+        MARKETING_VERSION: "1.4"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   BombocutTests:

@@ -29,9 +29,29 @@ final class OverlayStore: @unchecked Sendable {
         set { lock.lock(); hiddenID = newValue; lock.unlock() }
     }
 
+    /// Layers of a Stack that has a layer of its own: while the Stack plays they are drawn on its clips' picture,
+    /// under the Stack's layer, not on top with the others (see `OverlayRenderer.draw`).
+    struct Member { var stack: UUID; var start: Double; var end: Double }
+    private var members: [UUID: Member] = [:]
+
+    /// The Stack whose layer `id` sits under at timeline time t (nil: drawn on top like any layer).
+    func memberStack(_ id: UUID, at t: Double) -> UUID? {
+        lock.lock(); defer { lock.unlock() }
+        guard let m = members[id], t >= m.start - 1e-6, t < m.end else { return nil }
+        return m.stack
+    }
+
     /// Everything the overlays need from the project (call after `LookStore.update`: pins read the clips' looks).
     func update(_ project: Project) {
         update(project.overlays, canvasAspect: project.canvas.aspect)
+        var mem: [UUID: Member] = [:]
+        for s in project.stacks where !s.layerIDs.isEmpty && s.hasLayer {
+            guard let t = project.stackTime(s) else { continue }
+            for id in s.layerIDs { mem[id] = Member(stack: s.id, start: t.start, end: t.end) }
+        }
+        lock.lock()
+        members = mem
+        lock.unlock()
         let A = project.canvas.aspect
         lock.lock()
         let oldPins = pins
@@ -143,7 +163,11 @@ final class OverlayRenderer: @unchecked Sendable {
 
     /// Draws the overlays active at time t onto `base`.
     /// `video` gives the current frame of a video overlay (nil when not available).
+    /// `under`: the picture is a Stack's clips before its layer goes on: only that Stack's own layers are drawn
+    /// (nil: every layer except the ones a playing Stack draws under its layer). `alsoUnder`: draws that Stack's
+    /// layers as well as the usual ones (a clip's own subject cut-out inside the Stack).
     func draw(on base: CIImage, at t: Double, size: CGSize, behindOnly: Bool? = nil, preview: Bool = false,
+              under: UUID? = nil, alsoUnder: UUID? = nil,
               video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage {
         let (list, A) = OverlayStore.shared.current
         guard !list.isEmpty else { return base }
@@ -153,6 +177,12 @@ final class OverlayRenderer: @unchecked Sendable {
         for o in list where t >= o.start && t < o.end {
             if let b = behindOnly, o.behindSubject != b { continue }
             if o.isOff { continue }
+            let owner = OverlayStore.shared.memberStack(o.id, at: t)
+            if let u = under {
+                if owner != u { continue }
+            } else if let owner, owner != alsoUnder {
+                continue
+            }
             if o.id == hide { continue }
             if o.isAdjustment {
                 // no picture of its own: it changes everything drawn so far (the clips and the rows under it)
