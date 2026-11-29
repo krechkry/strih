@@ -9,3 +9,7 @@ bench/models/
 bench/parakeet/.build/
 Config/BuildNumber.xcconfig
 __pycache__/
+
+# App Store Connect API keys never go in git
+*.p8
+bombocut.env

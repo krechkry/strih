@@ -13,6 +13,20 @@ Ověřeno 2026-11-29 (1.3.2, build 2611291402): `./upload.sh` udělá archive, p
 - Starý certifikát "KRYŠTOF" (s Š) Apple odmítne s "Invalid Signature". Kdyby se Xcode vrátil k němu, v Manage Certificates ho smazat.
 - Logy každého nahrání jsou v `build/upload-*/` (mimo git).
 
+## API klíč místo přihlášení v Xcode (aby nahrávání nepadalo)
+
+Přihlášení Xcode k App Store Connect čas od času samo vyprší (2026-11-29: "Failed to Use Accounts"). API klíč nevyprší, `upload.sh` ho použije, když ho na Macu najde. Klíč a jeho čísla nikdy nepatří do gitu.
+
+Krystof jednou (asi 5 minut):
+1. https://appstoreconnect.apple.com, Users and Access, záložka Integrations, App Store Connect API, Team Keys, tlačítko +.
+2. Jméno např. "Mac Studio upload", role **App Manager**, Generate.
+3. **Download API Key** (soubor `AuthKey_XXXXXXXXXX.p8`, jde stáhnout jen jednou). Ulož ho do složky `~/.appstoreconnect/private_keys/` na Mac Studiu.
+4. Ze stejné stránky opiš **Key ID** (u klíče) a **Issuer ID** (nahoře nad seznamem klíčů) a napiš je Claudovi. Claude vytvoří `~/.appstoreconnect/bombocut.env` (mimo repo):
+   `ASC_KEY_ID=...` a `ASC_ISSUER_ID=...`
+5. Hotovo: `./upload.sh` vypíše "Signing in with the App Store Connect API key."
+
+Bez klíče `upload.sh` dál používá přihlášení z Xcode (Settings, Apple Accounts).
+
 ## Release checklist
 
 1. Na správné větvi zvednout `MARKETING_VERSION` v `project.yml` (commit "Version 1.x").
