@@ -49,6 +49,28 @@ struct HomeView: View {
     var body: some View {
         deleteDialogs(dialogs(stack))
             .modifier(ProjectTransferLayer(transfer: transfer, store: store) { openProject = $0 })
+            .focusedSceneValue(\.homeKeys, homeKeys)
+    }
+
+    /// The File menu and ⌘, (iPad and Mac menu bar).
+    private var homeKeys: HomeKeys {
+        let covered = showGallery || systemPicker || showFiles || importing || work != nil || exporting != nil
+            || showSettings || showStorage || showAbout || showSetup || naming != nil || renaming != nil
+            || confirmConvert != nil || alreadyPicked != nil
+        return HomeKeys(enabled: !covered, canCreate: !exportOnly,
+                        newProject: { fromHome { showGallery = true } },
+                        importFiles: { fromHome { showFiles = true } },
+                        settings: { showSettings = true })
+    }
+
+    /// Closes an open editor first (like its back button), then does `action` once home is showing again.
+    private func fromHome(_ action: @escaping () -> Void) {
+        guard openProject != nil else { action(); return }
+        openProject = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(600))
+            action()
+        }
     }
 
     private var stack: some View {

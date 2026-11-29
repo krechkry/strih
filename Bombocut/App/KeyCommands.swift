@@ -15,6 +15,7 @@ enum EditorKey {
     case close               // Escape: back out of it
     case zoom(Int)           // timeline in / out
     case export, fullscreen
+    case importClips         // the same as the timeline's add button
 }
 
 /// The open editor's keys, handed to the app's menus (iPad menu bar, the list that shows when ⌘ is held).
@@ -35,10 +36,31 @@ private struct EditorKeysKey: FocusedValueKey {
     typealias Value = EditorKeys
 }
 
+/// What the File menu and ⌘, do outside the editor (handed over by the home screen, which stays under the editor).
+struct HomeKeys {
+    /// Off while something covers home (a picker, an import, a sheet).
+    var enabled: Bool
+    /// The trial is over: nothing new gets made.
+    var canCreate: Bool
+    /// The Photos gallery for a new project (an open editor closes first, like its back button).
+    let newProject: () -> Void
+    /// The Files picker for a new project (videos, pictures, or a .bbc project).
+    let importFiles: () -> Void
+    let settings: () -> Void
+}
+
+private struct HomeKeysKey: FocusedValueKey {
+    typealias Value = HomeKeys
+}
+
 extension FocusedValues {
     var editorKeys: EditorKeys? {
         get { self[EditorKeysKey.self] }
         set { self[EditorKeysKey.self] = newValue }
+    }
+    var homeKeys: HomeKeys? {
+        get { self[HomeKeysKey.self] }
+        set { self[HomeKeysKey.self] = newValue }
     }
 }
 
@@ -46,8 +68,31 @@ extension FocusedValues {
 /// while ⌘ is held; the keys work on iPhone too with a keyboard connected.
 struct EditorCommands: Commands {
     @FocusedValue(\.editorKeys) private var keys
+    @FocusedValue(\.homeKeys) private var home
+
+    /// Home can act: nothing covers it, and an open editor isn't busy (typing, a picker or export on top).
+    private var homeFree: Bool { (home?.enabled ?? false) && (keys?.enabled ?? true) }
 
     var body: some Commands {
+        // the app's own Settings (on the Mac in the app menu, where Settings always is)
+        CommandGroup(replacing: .appSettings) {
+            Button(loc("Settings") + "\u{2026}") { home?.settings() }
+                .keyboardShortcut(",", modifiers: .command)
+                .disabled(!homeFree)
+        }
+        // File: a new project, import (into the open project, or a new one from Files), export
+        CommandGroup(replacing: .newItem) {
+            Button(loc("New project")) { home?.newProject() }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(!homeFree || !(home?.canCreate ?? false))
+            Button(loc("Import") + "\u{2026}") {
+                if keys != nil { keys?.run(.importClips) } else { home?.importFiles() }
+            }
+            .keyboardShortcut("i", modifiers: .command)
+            .disabled(keys.map { !$0.enabled } ?? (!homeFree || !(home?.canCreate ?? false)))
+            Divider()
+            item("Export", "e", .command, .export, keys?.hasClips)
+        }
         CommandGroup(replacing: .undoRedo) {
             item("Undo", "z", .command, .undo, keys?.canUndo)
             item("Redo", "z", [.command, .shift], .redo, keys?.canRedo)
@@ -58,9 +103,6 @@ struct EditorCommands: Commands {
             item("Duplicate", "d", .command, .duplicate, keys?.canDuplicate)
             item("Delete", .delete, [], .delete, keys?.canDelete)
             item("Add or delete keyframe", "k", .command, .keyframe, keys?.canKeyframe)
-        }
-        CommandGroup(after: .importExport) {
-            item("Export", "e", .command, .export, keys?.hasClips)
         }
         CommandMenu(loc("Playback")) {
             item("Play / Pause", .space, [], .play, keys?.hasClips)

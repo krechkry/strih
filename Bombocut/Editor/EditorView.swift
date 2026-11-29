@@ -2100,6 +2100,7 @@ extension EditorView {
         case .close: closeKey()
         case .zoom(let d): zoomKey(d)
         case .export: model.pause(); sheet = .export
+        case .importClips: model.requestAddClips()
         case .fullscreen: withAnimation(.easeOut(duration: 0.2)) { model.fullscreen.toggle() }
         }
     }
