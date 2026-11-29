@@ -35,7 +35,7 @@ Hotovo na větvi (CI zelené):
 - [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
 Rozpracováno ve vlastní větvi:
-- [ ] Video v horních stopách = plnohodnotný klip (větev `v1.4-tracks`, plán [tracks.md](tracks.md)). Hotovo 2026-11-29: stejná lišta jako u klipu, AutoZoom, Fill/Fit/Reset, Effects, Reverse, Freeze, Speech, fades, Keep pitch, "Do hlavní stopy" / "Do vrstvy". Zbývá: Remove silence, Sound from video, Captions, keyframy Adjust, motion blur, stabilizace, Mac stopy V1, V2.
+- [ ] Video v horních stopách = plnohodnotný klip (větev `v1.4-tracks`, plán [tracks.md](tracks.md)). Hotovo 2026-11-29: stejná lišta jako u klipu, AutoZoom, Fill/Fit/Reset, Effects, Reverse, Freeze, Stabilize, keyframy Adjust, Speech, fades, Keep pitch, Remove silence, Sound from video, "Do hlavní stopy" / "Do vrstvy". Zbývá: Captions z videa nahoře, sledování objektu, motion blur (odloženo kvůli výkonu). Mac stopy V1, V2 řeší Mac session.
 
 Čeká na Krystofa:
 - [ ] TestFlight build 2611291826 (2026-11-29, LOG záběry): importovat Apple Log klip (iPhone i Blackmagic Camera), zkusit obě volby, "A už se mě neptej" a řádek LOG záběry v Nastavení, Výchozí hodnoty
