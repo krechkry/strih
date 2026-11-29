@@ -43,6 +43,21 @@ Co Mac uživatel čeká a teď chybí:
 - [ ] minimální velikost okna, rozumná výchozí velikost
 - [ ] vodorovné (široké) rozložení střižny pro velké okno, teď je to iPad na výšku
 
+### 2b. Konec rozdílu Overlay vs. klip (Krystof 2026-11-29, velké, zatím nestavět)
+Krystof: na Macu nedává smysl rozlišovat Overlay a normální klip. Na mobilu to šetří místo a zjednodušuje zobrazení, na desktopu to omezuje funkce. Cíl: video stopy jako v klasické střižně (V1, V2, V3...), každý klip v jakékoli stopě umí všechno.
+
+Co je teď v kódu (2026-11-29):
+- `Clip` (`Model/Models.swift`) umí všechno: rychlost a křivky, efekty, filtry, keyframy, maska, chroma key, úklid hlasu, přechody, Stacks, zpětný chod, crop...
+- `Overlay` (`Model/Overlay.swift`) je chudší vrstva nad klipy: text, obrázek, video nebo adjustment, jen pozice, průhlednost, blend a keyframy. Video v overlayi tedy nemá rychlost, efekty, masku ani většinu dalšího.
+- "overlay" se objevuje v 56 souborech (model, kompozitor, export, timeline, projektové soubory).
+
+Na co pozor:
+- Projekty se sdílí mezi iPhonem a Macem (iCloud, soubory .bbc). Když Mac změní model a iPhone ne, projekty mezi nimi přestanou fungovat. Proto nejspíš: změnit **sdílený model** (video v horní stopě je plnohodnotný `Clip`), na Macu ukázat jako stopy V1, V2..., na iPhonu nechat kompaktní zobrazení, jaké je teď.
+- Staré projekty s overlayi se musí otevřít (převod při načtení).
+- Je to práce na několik session. Rozdělit: 1) model a převod, 2) kompozitor a export, 3) Mac timeline se stopami, 4) iPhone zobrazení.
+
+Otázka pro Krystofa: má se plnohodnotné video v horní stopě objevit i na iPhonu (jen zobrazené kompaktně), nebo jen na Macu? Doporučení: i na iPhonu, jinak projekty mezi zařízeními nesedí.
+
 ### 3. Vydání (Krystof klikne, Claude připraví)
 - [ ] App Store Connect: k appce BOMBOCUT přidat platformu macOS (stejný záznam, universal purchase)
 - [ ] podpis pro Mac + App Sandbox (přístup k vybraným souborům, Fotky, síť jen na stažení modelů)

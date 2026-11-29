@@ -42,6 +42,7 @@ Plán a stav: [mac.md](mac.md). Mac Catalyst, ta samá appka postavená pro Mac 
 - [x] Fáze 0 (2026-11-29): Mac build projde a appka na Mac Studiu běží; CI "Build Mac app" čeká na právo "workflow" v gh
 - [ ] Fáze 1: Krystof projde appku na Macu (testovací build `BOMBOCUT/backups/mac-test/BOMBOCUT.app`)
 - [ ] Fáze 2: klávesy, menu, myš, Finder, export do složky
+- [ ] Fáze 2b: zrušit rozdíl Overlay vs. klip, video stopy V1, V2... (nápad Krystofa 2026-11-29, velké, viz mac.md)
 - [ ] Fáze 3: vydání v App Store (universal purchase, jedna koupě pro všechna zařízení)
 
 ## Firemní verze (BOMBOCUT pro firmy)
