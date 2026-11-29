@@ -1079,6 +1079,8 @@ struct EditorView: View {
     private func stackTools(_ st: ClipStack) -> some View {
         ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
+        ToolButton(icon: "square.3.layers.3d", label: "Layers",
+                   tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
@@ -1236,7 +1238,8 @@ struct EditorView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(loc(pk.kind.title)).font(.subheadline.weight(.heavy))
                 Text(pk.kind == .captions ? "Tap the clips to listen to"
-                     : pk.kind == .stack ? "Tap the clips to put together"
+                     : pk.kind == .stack ? "Tap clips and layers to put together"
+                     : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to" : "Tap the clips to apply it to")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
@@ -1247,14 +1250,14 @@ struct EditorView: View {
                     .padding(.horizontal, 12).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
-            let least = pk.kind == .stack ? 2 : 1
+            let enough = model.pickIsEnough(pk)
             Button { model.finishPick(apply: true) } label: {
                 Text(String(format: loc(pk.kind == .stack ? "Stack (%lld)" : "Apply (%lld)"), pk.picked.count))
                     .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
                     .padding(.horizontal, 14).frame(height: 40)
-                    .background(Theme.accent.opacity(pk.picked.count < least ? 0.4 : 1), in: Capsule())
+                    .background(Theme.accent.opacity(enough ? 1 : 0.4), in: Capsule())
             }
-            .disabled(pk.picked.count < least)
+            .disabled(!enough)
         }
         .buttonStyle(.plain)
         .containerRelativeFrame(.horizontal) { w, _ in w - 20 }
@@ -2092,7 +2095,7 @@ extension EditorView {
     private func doneKey() {
         if model.slip != nil { model.finishSlip(apply: true); return }
         if let pk = model.pick {
-            if pk.picked.count >= (pk.kind == .stack ? 2 : 1) { model.finishPick(apply: true) }
+            if model.pickIsEnough(pk) { model.finishPick(apply: true) }
             return
         }
         if model.fullscreen { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = false }; return }

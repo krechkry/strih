@@ -381,7 +381,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
             if hasOverlays {
-                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview, video: video)
+                // (a clip inside a Stack: the Stack's own layers behind the subject go here too, under the Stack's layer)
+                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview,
+                                                   alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
             for caps in CaptionStore.shared.all where caps.style.behindSubject {
@@ -413,6 +415,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let s = l.stack
+        // the Stack's own texts, pictures and videos: on its clips' picture, so its layer goes over them too
+        // (the ones behind a clip's subject are already in, under that subject)
+        var img = img
+        if hasOverlays && !s.layerIDs.isEmpty {
+            img = OverlayRenderer.shared.draw(on: img, at: t, size: size, behindOnly: masked ? false : nil, preview: preview,
+                                              under: l.id, video: video)
+        }
         let bypass = preview && LookStore.shared.bypassEffects
         let local = t - l.start
         let length = max(l.duration, 0.01)

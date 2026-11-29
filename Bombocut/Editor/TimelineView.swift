@@ -162,7 +162,7 @@ struct TimelineView: View {
                                      onRoll: { leading, phase, delta, x in roll(clip.id, leading, phase, delta, x) },
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
-                                .overlay { if let pk = model.pick, !pk.kind.forOverlays { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
+                                .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
                                 .overlay(alignment: .topTrailing) {
                                     // a Stack: several clips in one
                                     if clip.stack != nil && width(clip) > 30 {
@@ -217,10 +217,10 @@ struct TimelineView: View {
                         if model.pick == nil && model.slip == nil { stackFrames(shown) }
                     }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
-                    .paintSelect(enabled: model.pick != nil && model.pick?.kind.forOverlays == false, ids: shown.map(\.id),
+                    .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
-                                 canSelect: { id in model.pick.map { !$0.kind.forOverlays && $0.source != id } ?? false }) { pt in
+                                 canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
                         // which clip is under x
                         var x: CGFloat = 0
                         for (k, c) in shown.enumerated() {
@@ -1641,7 +1641,11 @@ struct OverlayLane: View {
         let slipping = model.slip?.id == o.id
         let selected = o.id == model.selectedOverlayID && model.pick == nil && model.slip == nil
         let w = max(10, CGFloat(o.duration) * px)
+        // in a closed Stack: it moves with the Stack, not on its own
+        let owner = model.layerStack(o.id)
+        let locked = owner.map { !$0.open } ?? false
         return HStack(spacing: 4) {
+            if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: 8, weight: .bold)) }
             Image(systemName: o.icon).font(.system(size: 9, weight: .bold))
             // a text shows its words; the others their kind, in the app's language
             Text(o.isText ? o.title.replacingOccurrences(of: "\n", with: " ") : loc(o.title))
@@ -1683,7 +1687,16 @@ struct OverlayLane: View {
                 .offset(x: -LaneEdge.width)
             }
         }
-        .overlay { if let pk = model.pick, pk.kind.forOverlays { PickMark(source: pk.source == o.id, picked: pk.picked.contains(o.id)) } }
+        .overlay { if let pk = model.pick, pk.kind.picksLayers { PickMark(source: pk.source == o.id, picked: pk.picked.contains(o.id)) } }
+        .overlay {
+            // a layer of a Stack: framed like the Stack's clips (lime with the Stack selected, dashed when open)
+            if model.pick == nil, let st = owner {
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(model.selectedStackID == st.id ? Theme.accent : Color.white.opacity(0.9),
+                                  style: StrokeStyle(lineWidth: 2, dash: st.open ? [5, 4] : []))
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay {
             // a clip being swiped up: the overlay it will become, dashed until the finger lets go
             if model.clipLift?.overlayID == o.id {
@@ -1726,7 +1739,7 @@ struct OverlayLane: View {
                 lift = (o.id, dy)
                 if was != nil, was != target(dy, from: row, rows: rows) { UISelectionFeedbackGenerator().selectionChanged() }
             },
-            enabled: model.pick == nil))
+            enabled: model.pick == nil && !locked))
         .offset(x: CGFloat(o.start) * px, y: lift?.id == o.id ? lift!.dy : 0)
         .shadow(color: .black.opacity(lift?.id == o.id ? 0.5 : 0), radius: 6, y: 3)
         .zIndex(selected ? 1 : 0)

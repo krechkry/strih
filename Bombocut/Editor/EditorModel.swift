@@ -620,7 +620,15 @@ final class EditorModel: ObservableObject {
         guard before.timingKey != project.timingKey else { return }
         project.captionTracks = project.captionTracks.map { $0.remapped(from: before, to: project) }
         if !project.overlays.isEmpty {
-            project.overlays = Captions.remapOverlays(project.overlays, from: before, to: project)
+            // (one added in this same edit was placed on the new timeline already: it stays)
+            let known = Set(before.overlays.map(\.id))
+            var moved: [UUID: Overlay] = [:]
+            for o in Captions.remapOverlays(project.overlays.filter { known.contains($0.id) }, from: before, to: project) {
+                moved[o.id] = o
+            }
+            project.overlays = project.overlays.compactMap { known.contains($0.id) ? moved[$0.id] : $0 }
+            // a Stack's own layers keep their place against it when it only moved
+            project.followStacks(from: before)
         }
         if !project.audio.isEmpty {
             project.audio = Captions.remapAudio(project.audio, from: before, to: project)
@@ -3500,8 +3508,10 @@ final class EditorModel: ObservableObject {
     enum ApplyKind: String {
         case motionBlur, adjust, speed, volume, mask, overlayStyle, animation, speech
         case overlayAdjust, overlayMask, overlaySpeed, autoZoom
-        /// Not a copy: picks the clips to put into a Stack.
+        /// Not a copy: picks the clips (and texts, pictures, videos over them) to put into a Stack.
         case stack
+        /// Not a copy: picks the layers of the Stack `source` (texts, pictures, videos over its clips).
+        case stackLayers
         case crop
         /// Only the filter (and its strength and film effects), from the Filters panel.
         case filter, overlayFilter
@@ -3524,12 +3534,17 @@ final class EditorModel: ObservableObject {
             case .overlaySpeed: return "Speed"
             case .autoZoom: return "AutoZoom"
             case .stack: return "Stack settings"
+            case .stackLayers: return "Stack layers"
             case .crop: return "Crop"
             case .filter, .overlayFilter: return "Filters"
             }
         }
         /// Copies between overlays instead of clips.
         var forOverlays: Bool { [.overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter].contains(self) }
+        /// Clips can be picked (tapped or painted across).
+        var picksClips: Bool { !forOverlays && self != .stackLayers }
+        /// Texts, pictures and videos can be picked.
+        var picksLayers: Bool { forOverlays || self == .stack || self == .stackLayers }
         /// Changes clip lengths (captions and overlays follow, the video rebuilds).
         var retimes: Bool { self == .speed || self == .speech }
     }
@@ -3576,7 +3591,7 @@ final class EditorModel: ObservableObject {
             c.crop = s.crop
         case .filter:
             c.filter = s.filter
-        case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack:
+        case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers:
             break
         }
     }
@@ -3672,7 +3687,21 @@ final class EditorModel: ObservableObject {
     func togglePick(_ id: UUID) {
         guard var p = pick, id != p.source else { return }
         let isOverlay = project.overlays.contains { $0.id == id }
-        guard isOverlay == p.kind.forOverlays else { return }
+        switch p.kind {
+        case .stack:
+            break   // clips and layers both go in
+        case .stackLayers:
+            guard isOverlay else { return }
+            // only a layer over the Stack's clips can join it
+            if !p.picked.contains(id), let st = project.stacks.first(where: { $0.id == p.source }),
+               let o = project.overlays.first(where: { $0.id == id }), !project.layerFits(o, in: st) {
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                showNote(loc("Only a layer over the Stack's clips can join it."))
+                return
+            }
+        default:
+            guard isOverlay == p.kind.forOverlays else { return }
+        }
         if p.picked.contains(id) { p.picked.remove(id) } else { p.picked.insert(id) }
         pick = p
         UISelectionFeedbackGenerator().selectionChanged()
@@ -3681,14 +3710,35 @@ final class EditorModel: ObservableObject {
     /// Drag selection across the timeline.
     func setPicked(_ ids: Set<UUID>) {
         guard var p = pick else { return }
-        p.picked = ids.subtracting([p.source])
+        if p.kind == .stack {
+            // painting across the clips: the layers picked by tapping stay picked
+            let clipIDs = Set(project.clips.map(\.id))
+            p.picked = ids.intersection(clipIDs).union(p.picked.subtracting(clipIDs))
+        } else {
+            p.picked = ids.subtracting([p.source])
+        }
         pick = p
     }
 
     func pickAll() {
         guard var p = pick else { return }
+        if p.kind == .stackLayers {
+            guard let st = project.stacks.first(where: { $0.id == p.source }) else { return }
+            p.picked = Set(project.overlays.filter { project.layerFits($0, in: st) }.map(\.id))
+            pick = p
+            return
+        }
         p.picked = Set(p.kind.forOverlays ? project.overlays.map(\.id) : project.clips.map(\.id)).subtracting([p.source])
         pick = p
+    }
+
+    /// The pick can be applied: a Stack needs two clips, a Stack's layers may be none (all taken out), the rest one.
+    func pickIsEnough(_ p: PickSession) -> Bool {
+        switch p.kind {
+        case .stack: return project.clips.filter { p.picked.contains($0.id) }.count >= 2
+        case .stackLayers: return true
+        default: return p.picked.count >= 1
+        }
     }
 
     func finishPick(apply ok: Bool) {
@@ -3696,6 +3746,10 @@ final class EditorModel: ObservableObject {
         pick = nil
         if p.kind == .stack {
             if ok { stackClips(p.picked) }
+            return
+        }
+        if p.kind == .stackLayers {
+            if ok { setStackLayers(p.source, p.picked) }
             return
         }
         if p.kind == .captions {
@@ -3731,6 +3785,15 @@ final class EditorModel: ObservableObject {
     var selectedOverlayIndex: Int? { project.overlays.firstIndex { $0.id == selectedOverlayID } }
 
     func selectOverlay(_ id: UUID?) {
+        // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)
+        if let id, let st = project.stack(ofLayer: id), !st.open {
+            selectedOverlayID = nil
+            selectedClipID = nil
+            captionsSelected = false
+            selectedAudioID = nil
+            selectStack(st.id)
+            return
+        }
         selectedOverlayID = id
         if id != nil { selectedClipID = nil; selectedStackID = nil; captionsSelected = false; selectedAudioID = nil }
         // put the playhead on it so you see what you edit
@@ -4061,6 +4124,8 @@ final class EditorModel: ObservableObject {
     /// Pictures, videos and captions are chosen in the timeline; a tap anywhere else plays / pauses.
     func tapTitle(_ p: CGPoint, canvas: CGSize) -> Bool {
         guard let id = textHit(p, canvas: canvas) else { return false }
+        // a text of a closed Stack is part of the Stack's picture (open the Stack to edit it)
+        if let st = project.stack(ofLayer: id), !st.open { return false }
         pause()
         selectOverlay(id)
         focusNewText = true          // read when the panel opens
@@ -5174,20 +5239,39 @@ extension EditorModel {
         pick = PickSession(kind: .stack, source: UUID(), picked: [])
     }
 
+    /// Layers: pick the texts, pictures and videos over the selected Stack's clips that belong to it.
+    func startStackLayersPick() {
+        guard let st = selectedStack else { return }
+        pause()
+        pick = PickSession(kind: .stackLayers, source: st.id, picked: Set(st.layerIDs))
+    }
+
     var selectedIsStack: Bool { selectedIndex.map { project.clips[$0].stack != nil } ?? false }
 
     /// The picked clips (and any between them) become a Stack: nothing is rendered, they are held together and
     /// act as one clip (a clip already in another Stack moves over to this one).
+    /// Picked texts, pictures and videos join it too, when they sit over its clips (at least a frame).
     func stackClips(_ ids: Set<UUID>) {
         let idx = project.clips.indices.filter { ids.contains(project.clips[$0].id) }
         guard let a = idx.min(), let b = idx.max(), b > a else { return }
         let members = project.clips[a...b].map(\.id)
-        let st = ClipStack(clipIDs: members)
+        var st = ClipStack(clipIDs: members)
+        // the layers: the ones over the new Stack's clips, in the order they are drawn
+        var probe = project
+        probe.stacks.append(st)
+        let picked = project.overlays.filter { ids.contains($0.id) }
+        let fits = picked.filter { probe.layerFits($0, in: st) }
+        st.layerIDs = fits.map(\.id)
+        let layers = Set(st.layerIDs)
         mutateLook { p in
-            for k in p.stacks.indices { p.stacks[k].clipIDs.removeAll { members.contains($0) } }
+            for k in p.stacks.indices {
+                p.stacks[k].clipIDs.removeAll { members.contains($0) }
+                p.stacks[k].layerIDs.removeAll { layers.contains($0) }
+            }
             p.stacks.append(st)
         }
         selectStack(st.id)
+        if fits.count < picked.count { showNote(loc("Only a layer over the Stack's clips can join it.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
@@ -5339,6 +5423,8 @@ extension EditorModel {
         let change: (inout Project) -> Void = { p in
             p.overlays[i] = a
             p.overlays.insert(b, at: i + 1)
+            // a layer of a Stack: both halves stay in it (the one that no longer sits over its clips drops out)
+            if let k = p.stacks.firstIndex(where: { $0.layerIDs.contains(o.id) }) { p.stacks[k].layerIDs.append(b.id) }
         }
         if video { mutate(change) } else { mutateLook(change) }
         selectedOverlayID = b.id
@@ -5548,9 +5634,11 @@ extension EditorModel {
     func deleteSelectedStack() {
         guard let k = selectedStackIndex else { return }
         let ids = Set(project.stacks[k].clipIDs)
+        let layers = Set(project.stacks[k].layerIDs)
         let first = project.clips.firstIndex { ids.contains($0.id) } ?? 0
         mutate { p in
             p.clips.removeAll { ids.contains($0.id) }
+            p.overlays.removeAll { layers.contains($0.id) }
             p.stacks.remove(at: k)
         }
         selectedStackID = nil

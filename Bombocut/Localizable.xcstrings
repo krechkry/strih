@@ -12377,6 +12377,56 @@
           }
         }
       }
+    },
+    "Stack layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstvy skupiny"
+          }
+        }
+      }
+    },
+    "Layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstvy"
+          }
+        }
+      }
+    },
+    "Tap clips and layers to put together": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klipy a vrstvy, které chceš dát do skupiny"
+          }
+        }
+      }
+    },
+    "Tap the layers that belong to the Stack": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber vrstvy, které patří do skupiny"
+          }
+        }
+      }
+    },
+    "Only a layer over the Stack's clips can join it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do skupiny může jen vrstva, která leží nad jejími klipy."
+          }
+        }
+      }
     }
   }
 }
