@@ -769,7 +769,7 @@ enum PhotosMedia {
 
     /// The file is one remembered for a Photos video (so it may be in other projects).
     static func isShared(_ url: URL) -> Bool {
-        table.values.contains { $0.hasPrefix(url.lastPathComponent + "|") }
+        table.values.contains { $0.hasPrefix(url.lastPathComponent + "|") } || ImportedFiles.isKnown(url)
     }
 }
 

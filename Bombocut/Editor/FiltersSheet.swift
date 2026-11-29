@@ -547,7 +547,7 @@ struct FilterAdjustMenu: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(loc("Reset"))
-            DoneCheck(size: 32) { close() }
+            DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { close() }
         }
     }
 

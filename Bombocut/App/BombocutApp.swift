@@ -126,6 +126,9 @@ enum Theme {
     static let panel2 = Color(red: 0.12, green: 0.125, blue: 0.14)
     static let line = Color.white.opacity(0.09)
     static let muted = Color.white.opacity(0.5)
+    /// The done check at the top right of panels and menus: light grey, quieter than lime (lime stays for what's
+    /// on / picked; Krystof, 2026-11-29).
+    static let check = Color(white: 0.82)
     /// The system Photos picker draws white numbers on the tint color, so it gets iOS blue instead of lime.
     static let pickerTint = Color(red: 0.04, green: 0.52, blue: 1.0)
 }

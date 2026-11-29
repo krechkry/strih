@@ -206,6 +206,26 @@
         }
       }
     },
+    "%lld of %lld sounds left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zbývá %lld z %lld zvuků"
+          }
+        }
+      }
+    },
+    "%lld of these are already in BOMBOCUT": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld z nich už v BOMBOCUTu máš"
+          }
+        }
+      }
+    },
     "%lld projects, every clip stored once": {
       "localizations": {
         "cs": {
@@ -336,6 +356,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "4K, 10bitové (S-Log) a ProRes klipy se při střihu přehrávají z lehké HD kopie, která se jednou vytvoří na pozadí. Export vždycky použije originály."
+          }
+        }
+      }
+    },
+    "A lighter preview: 720p, and smooth slow motion and motion blur show only in the export. Less heat, longer battery. It also turns on by itself when the phone is hot or in Low Power Mode. Exports are always full quality.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lehčí náhled: 720p a plynulé zpomalení s motion blurem uvidíš až v exportu. Méně tepla, delší baterie. Zapne se i sám, když je telefon horký nebo v režimu nízké spotřeby. Export je vždycky v plné kvalitě."
           }
         }
       }
@@ -600,6 +630,16 @@
         }
       }
     },
+    "Adds this clip's captions to this track, in its style.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidá titulky tohohle klipu do téhle stopy, v jejím stylu."
+          }
+        }
+      }
+    },
     "Adjust": {
       "localizations": {
         "cs": {
@@ -696,6 +736,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Všechny fotky"
+          }
+        }
+      }
+    },
+    "All sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny zvuky"
+          }
+        }
+      }
+    },
+    "All texts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny texty"
           }
         }
       }
@@ -1366,6 +1426,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Základní"
+          }
+        }
+      }
+    },
+    "Battery saver": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úspora baterie"
           }
         }
       }
@@ -2924,6 +2994,16 @@
         }
       }
     },
+    "Delete one line": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat jeden řádek"
+          }
+        }
+      }
+    },
     "Delete permanently": {
       "localizations": {
         "cs": {
@@ -3030,6 +3110,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat optimalizaci hlasového modelu?"
+          }
+        }
+      }
+    },
+    "Delete the whole track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat celou stopu"
           }
         }
       }
@@ -3180,6 +3270,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ztmaví, co by ořez na ten tvar uřízl, vodítka se vejdou dovnitř. Vodítka vidíš jen ty, do exportu se nikdy nedostanou."
+          }
+        }
+      }
+    },
+    "Disable": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnout"
           }
         }
       }
@@ -3724,6 +3824,16 @@
         }
       }
     },
+    "Enable": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnout"
+          }
+        }
+      }
+    },
     "End": {
       "localizations": {
         "cs": {
@@ -4110,6 +4220,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybledlý mat"
+          }
+        }
+      }
+    },
+    "Fades": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástup a doznění"
           }
         }
       }
@@ -5318,6 +5438,16 @@
         }
       }
     },
+    "It runs right on your iPhone. Playback and editing wait until it's done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Běží přímo v iPhonu. Přehrávání a úpravy počkají, než to bude hotové."
+          }
+        }
+      }
+    },
     "Italic": {
       "localizations": {
         "cs": {
@@ -5914,6 +6044,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zprůhlední zelené nebo modré plátno, takže prosvitne to, co je pod ním: klipy, vrstva pod ním nebo pozadí. Jinou barvu vyber kapátkem."
+          }
+        }
+      }
+    },
+    "Makes a new captions track with its own style, for this clip only.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvoří novou stopu titulků s vlastním stylem, jen pro tenhle klip."
+          }
+        }
+      }
+    },
+    "Makes a new captions track with its own style. The other captions stay as they are.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vytvoří novou stopu titulků s vlastním stylem. Ostatní titulky zůstanou, jak jsou."
           }
         }
       }
@@ -6868,6 +7018,16 @@
         }
       }
     },
+    "Opens this track to edit it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevře tuhle stopu, ať ji můžeš upravit."
+          }
+        }
+      }
+    },
     "Options": {
       "localizations": {
         "cs": {
@@ -7178,6 +7338,16 @@
         }
       }
     },
+    "Pick a captions track or make a new one": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber stopu titulků, nebo vytvoř novou"
+          }
+        }
+      }
+    },
     "Pick a color from the video": {
       "localizations": {
         "cs": {
@@ -7234,6 +7404,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybrat překrytí"
+          }
+        }
+      }
+    },
+    "Pick sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrat zvuky"
+          }
+        }
+      }
+    },
+    "Pick texts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrat texty"
           }
         }
       }
@@ -7954,6 +8144,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nahradí titulky na vybraných klipech. Dá se to vrátit."
+          }
+        }
+      }
+    },
+    "Replaces this clip's lines on this track. Undo brings them back.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahradí řádky tohohle klipu v téhle stopě. Dá se to vrátit."
           }
         }
       }
@@ -8724,6 +8924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přeskočit"
+          }
+        }
+      }
+    },
+    "Skip them": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přeskočit je"
           }
         }
       }
@@ -9638,6 +9848,26 @@
         }
       }
     },
+    "Tap the sounds to apply it to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber zvuky, na které to chceš dát"
+          }
+        }
+      }
+    },
+    "Tap the texts to apply it to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber texty, na které to chceš dát"
+          }
+        }
+      }
+    },
     "Tap the video to add points around what you want to keep.": {
       "localizations": {
         "cs": {
@@ -9844,6 +10074,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konec videa: klip odejde do černé."
+          }
+        }
+      }
+    },
+    "The export got stuck at %@ and was stopped. Try again, and if it stops at the same spot, send this message to bombocut.support@gmail.com.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export se zasekl v %@ a byl zastaven. Zkus to znovu, a pokud se zastaví na stejném místě, pošli tuhle zprávu na bombocut.support@gmail.com."
           }
         }
       }
@@ -10988,6 +11228,16 @@
         }
       }
     },
+    "Use them again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít znovu"
+          }
+        }
+      }
+    },
     "Vertical": {
       "localizations": {
         "cs": {
@@ -11318,6 +11568,16 @@
         }
       }
     },
+    "Working on the voice": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pracuju na hlasu"
+          }
+        }
+      }
+    },
     "Writing failed.": {
       "localizations": {
         "cs": {
@@ -11364,6 +11624,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "U tohohle exportu ji můžeš vypnout. Plná verze si tvoji volbu zapamatuje."
+          }
+        }
+      }
+    },
+    "You imported them before. Skip them, or use them again: nothing gets converted or copied twice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už jsi je jednou nahrál. Přeskoč je, nebo je použij znovu: nic se nepřevádí ani nekopíruje dvakrát."
           }
         }
       }

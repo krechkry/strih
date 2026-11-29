@@ -147,6 +147,9 @@ final class OverlayStore: @unchecked Sendable {
 struct OverlayTrack {
     var trackID: CMPersistentTrackID
     var prefTransform: CGAffineTransform
+    /// Timeline seconds the layer shows (a part of the timeline only waits for the layers on it).
+    var start = 0.0
+    var end = Double.infinity
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.
@@ -173,6 +176,7 @@ final class OverlayRenderer: @unchecked Sendable {
         let hide = preview ? OverlayStore.shared.hidden : nil
         for o in list where t >= o.start && t < o.end {
             if let b = behindOnly, o.behindSubject != b { continue }
+            if o.isOff { continue }
             let owner = OverlayStore.shared.memberStack(o.id, at: t)
             if let u = under {
                 if owner != u { continue }

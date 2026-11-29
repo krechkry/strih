@@ -202,7 +202,8 @@ final class EditorModel: ObservableObject {
     /// back and stutter).
     private var deferredRebuild = false
 
-    let player = AVPlayer()
+    @Published private(set) var player = AVPlayer()
+    private var playerCancellables = Set<AnyCancellable>()
     private let store: ProjectStore
     private var undoStack: [Project] = []
     private var redoStack: [Project] = []
@@ -235,6 +236,43 @@ final class EditorModel: ObservableObject {
         self.store = store
         // iCloud sync never swaps or removes the project while it's open here
         CloudBackup.shared.editing = project.id
+        attachPlayer()
+        SpeechCleanup.shared.wanted = { [weak self] in self?.speechKeys ?? [] }
+        // media services reset: every player and decoder is gone, take a new player
+        NotificationCenter.default.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.replacePlayer(play: false) }
+            .store(in: &cancellables)
+        // the phone got hot / cooled down, or Low Power Mode switched: the preview picks its size again
+        Publishers.Merge(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification),
+                         NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange))
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.rebuild() }
+            .store(in: &cancellables)
+        // played to the end: show the true last frame (the player can stop on one rendered ahead of time)
+        NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] n in
+                guard let self, let item = n.object as? AVPlayerItem, item === self.player.currentItem,
+                      !self.loopSelected else { return }
+                PlaybackLog.add("played to end")
+                self.isPlaying = false
+                // the start of the last frame, the same spot scrubbing to the end lands on
+                self.scrub(to: self.lastFrameTime)
+            }
+            .store(in: &cancellables)
+
+        LookStore.shared.update(project.clips)
+        StackStore.shared.update(project)
+        CaptionStore.shared.update(project.captionTracks)
+        OverlayStore.shared.update(project)
+        if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
+        rebuild()
+        Task { await fillMissingAspects() }
+    }
+
+    /// The observers on the current player (time, play / pause, its item failing).
+    private func attachPlayer() {
         player.actionAtItemEnd = .pause
 
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] t in
@@ -265,6 +303,10 @@ final class EditorModel: ObservableObject {
                 if status == .paused, self.isPlaying, !self.pausing, Date().timeIntervalSince(self.playStarted) < 2 {
                     let why = self.playbackDiagnosis()
                     PlaybackLog.add("stopped by itself: " + why)
+                    if self.playerDead {
+                        self.replacePlayer(play: true)
+                        return
+                    }
                     if !self.retriedPlay {
                         self.retriedPlay = true
                         self.player.play()
@@ -276,7 +318,7 @@ final class EditorModel: ObservableObject {
                 if status == .playing { PlaybackLog.add("playing") }
                 self.isPlaying = status != .paused
             }
-            .store(in: &cancellables)
+            .store(in: &playerCancellables)
         // the player item broke (a decoder taken by something else, a frame that failed): build it again and carry
         // on, instead of a play button that does nothing
         player.publisher(for: \.currentItem?.status)
@@ -285,31 +327,46 @@ final class EditorModel: ObservableObject {
                 guard let self, status == .failed else { return }
                 self.recoverPlayer(play: self.isPlaying || self.playAfterBuild)
             }
-            .store(in: &cancellables)
-        // played to the end: show the true last frame (the player can stop on one rendered ahead of time)
-        NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] n in
-                guard let self, let item = n.object as? AVPlayerItem, item === self.player.currentItem,
-                      !self.loopSelected else { return }
-                PlaybackLog.add("played to end")
-                self.isPlaying = false
-                // the start of the last frame, the same spot scrubbing to the end lands on
-                self.scrub(to: self.lastFrameTime)
-            }
-            .store(in: &cancellables)
+            .store(in: &playerCancellables)
+    }
 
-        LookStore.shared.update(project.clips)
-        StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
-        OverlayStore.shared.update(project)
-        if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
+    /// iOS's media services reset (error -11819, often after many files decoded at once) or the player failed for
+    /// good: an AVPlayer that failed can't play again, only a new one can. Swap one in and build the preview for it,
+    /// so playback carries on without closing the project.
+    private func replacePlayer(play: Bool) {
+        // a player that dies again and again: stop trying and say so (at most 3 in 30 s, shared with item rebuilds)
+        recoveries = recoveries.filter { Date().timeIntervalSince($0) < 30 }
+        guard recoveries.count < 3 else {
+            buildError = loc("The preview couldn't play.")
+            playAfterBuild = false
+            return
+        }
+        recoveries.append(Date())
+        PlaybackLog.add("new player")
+        let old = player
+        old.pause()
+        if let timeObserver { old.removeTimeObserver(timeObserver) }
+        timeObserver = nil
+        playerCancellables.removeAll()
+        old.replaceCurrentItem(with: nil)
+        AudioMix.apply()
+        player = AVPlayer()
+        attachPlayer()
+        builtKey = nil
+        builtProject = nil
+        retriedPlay = false
+        playAfterBuild = play
         rebuild()
-        Task { await fillMissingAspects() }
+    }
+
+    /// The player itself is dead (not just its item).
+    private var playerDead: Bool {
+        player.status == .failed || (player.error as NSError?)?.code == -11819
     }
 
     func tearDown() {
         closeVoiceover()
+        SpeechCleanup.shared.wanted = nil
         if CloudBackup.shared.editing == project.id { CloudBackup.shared.editing = nil }
         LookStore.shared.clear()
         CaptionStore.shared.update([])
@@ -463,6 +520,7 @@ final class EditorModel: ObservableObject {
     /// No player item, or one that failed: playing it would do nothing.
     private var playerBroken: Bool {
         guard !building else { return false }
+        if playerDead { return true }
         return player.currentItem == nil ? !project.clips.isEmpty : player.currentItem?.status == .failed
     }
 
@@ -472,6 +530,7 @@ final class EditorModel: ObservableObject {
 
     /// Builds the player item again (at most 3 times in half a minute, then it says what went wrong).
     private func recoverPlayer(play: Bool) {
+        if playerDead { replacePlayer(play: play); return }
         recoveries = recoveries.filter { Date().timeIntervalSince($0) < 30 }
         guard recoveries.count < 3 else {
             buildError = player.currentItem?.error?.localizedDescription ?? loc("The preview couldn't play.")
@@ -485,8 +544,9 @@ final class EditorModel: ObservableObject {
 
     // MARK: Rebuilding the player item
 
-    /// Preview renders at 1080 on the short side (export picks its own size).
-    private var previewSize: CGSize { project.canvas.size(shortSide: 1080) }
+    /// Preview renders at 1080 on the short side, 720 when the phone is hot or in Low Power Mode (export picks its
+    /// own size).
+    private var previewSize: CGSize { project.canvas.size(shortSide: PowerSaver.previewShortSide) }
 
     /// Clips that were built with neighbouring-frame tracks (motion blur / smooth slow motion).
     private var builtNeighbours: Set<UUID> = []
@@ -1362,6 +1422,49 @@ final class EditorModel: ObservableObject {
         }
     }
 
+    /// Whether what's selected is disabled (a layer, a sound, the captions track, a Stack, a clip); nil: nothing to disable.
+    var selectionOff: Bool? {
+        if let o = selectedOverlayIndex { return project.overlays[o].isOff }
+        if let a = selectedAudioIndex { return project.audio[a].isOff }
+        if let cue = tappedCaption { return cue.disabled == true }
+        if captionsSelected, project.captionTracks.indices.contains(project.activeCaption) {
+            return project.captionTracks[project.activeCaption].isOff
+        }
+        if let k = selectedStackIndex {
+            let ids = Set(project.stacks[k].clipIDs)
+            return project.clips.filter { ids.contains($0.id) }.allSatisfy(\.isOff)
+        }
+        if let i = selectedIndex { return project.clips[i].isOff }
+        return nil
+    }
+
+    /// Disable / Enable: the selection keeps its place on the timeline (nothing moves, snaps or ripples) but shows
+    /// nothing and plays nothing. A Stack does it to all its clips. One undo step.
+    func toggleDisabled() {
+        guard let now = selectionOff else { return }
+        let v: Bool? = now ? nil : true
+        if let o = selectedOverlayIndex {
+            mutate { $0.overlays[o].disabled = v }
+        } else if let a = selectedAudioIndex {
+            mutate { $0.audio[a].disabled = v }
+        } else if let cue = tappedCaption, project.captionTracks.indices.contains(project.activeCaption) {
+            // one caption line
+            let k = project.activeCaption
+            mutateLook { p in
+                if let j = p.captionTracks[k].cues.firstIndex(where: { $0.id == cue.id }) { p.captionTracks[k].cues[j].disabled = v }
+            }
+        } else if captionsSelected, project.captionTracks.indices.contains(project.activeCaption) {
+            let k = project.activeCaption
+            mutateLook { $0.captionTracks[k].disabled = v }
+        } else if let k = selectedStackIndex {
+            let ids = Set(project.stacks[k].clipIDs)
+            mutate { p in for i in p.clips.indices where ids.contains(p.clips[i].id) { p.clips[i].disabled = v } }
+        } else if let i = selectedIndex {
+            mutate { $0.clips[i].disabled = v }
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
     /// Volume slider: remember the value before dragging so undo restores it.
     private var volumeSnapshot: Project?
     func volumeEditing(_ editing: Bool) {
@@ -1419,8 +1522,74 @@ final class EditorModel: ObservableObject {
     /// (the style still belongs to the whole track). Lines belong to the clip they sit on.
     @Published var captionScope: UUID?
 
-    /// The Captions button with captions already made: asks "Edit existing track" or "Create new track" first.
-    @Published var askCaptionsTrack = false
+    /// Picking where captions go, with captions already made: the Captions button (edit a track or make a new one),
+    /// or Captions on a clip with no lines yet (generate into a track or a new one). The picked track's lane lights
+    /// up on the timeline, a new track shows as a dashed lane, so you see where the captions will land.
+    struct CaptionTrackPick: Equatable {
+        /// The clip (or Stack) the captions are for; nil = the Captions button.
+        var clip: UUID?
+        /// The track picked; nil = a new track.
+        var choice: Int?
+    }
+    @Published var captionTrackPick: CaptionTrackPick?
+    /// Picking a new captions track: the timeline shows a dashed lane for it.
+    var captionGhostLane: Bool { captionTrackPick != nil && captionTrackPick?.choice == nil }
+
+    /// The Captions button with captions already made: pick a track or a new one first.
+    func startCaptionTrackPick() {
+        pause()
+        captionTrackPick = CaptionTrackPick(clip: nil, choice: project.activeCaption)
+    }
+
+    /// Timeline seconds the picked captions would cover: the clip's (or Stack's) range, else the whole video.
+    var captionTrackPickRange: ClosedRange<Double>? {
+        guard let p = captionTrackPick else { return nil }
+        if let id = p.clip { return clipRange(id) }
+        return 0...max(duration, 0.1)
+    }
+
+    /// The pick would replace lines already on that track (a clip with lines on the picked track).
+    var captionTrackPickReplaces: Bool {
+        guard let p = captionTrackPick, let k = p.choice, p.clip != nil, let r = captionTrackPickRange,
+              project.captionTracks.indices.contains(k) else { return false }
+        return project.captionTracks[k].cues.contains { r.contains(($0.start + $0.end) / 2) }
+    }
+
+    func confirmCaptionTrackPick() {
+        guard let p = captionTrackPick else { return }
+        captionTrackPick = nil
+        guard let id = p.clip else {
+            if let k = p.choice { openCaptionTrack(k) } else { newCaptionTrack() }
+            return
+        }
+        let ids = project.stacks.first { $0.id == id }?.clipIDs ?? [id]
+        if let k = p.choice, project.captionTracks.indices.contains(k) {
+            if project.activeCaption != k {
+                project.activeCaption = k
+                store.save(project)
+            }
+            captionsNewTrack = false
+        } else {
+            captionsNewTrack = true
+        }
+        captionScope = id
+        captionClips = Set(ids)
+        captionsGenerator = true
+        captionTab = 0
+        openCaptions = true
+    }
+
+    /// Generating now would replace lines already made: the active track (not a new one) has lines on the clips it
+    /// listens to. Nothing there yet: no "Generate again", no warning.
+    var captionsGenerateReplaces: Bool {
+        guard !captionsNewTrack, let caps = project.captions, !caps.cues.isEmpty else { return false }
+        guard let only = captionClipsLive else { return true }
+        let ranges = only.compactMap { clipRange($0) }
+        return caps.cues.contains { c in
+            let m = (c.start + c.end) / 2
+            return ranges.contains { $0.contains(m) }
+        }
+    }
 
     /// A short note over the picture ("Copied"), gone by itself after a moment (`showToast`).
     @Published var toast: EditorToast?
@@ -1445,11 +1614,18 @@ final class EditorModel: ObservableObject {
     /// everywhere, on the track those lines are on. Without: the generate page for this clip only.
     func openClipCaptions() {
         let id = selectedStack?.id ?? selectedClipID
+        // no lines on it yet, but captions elsewhere: pick the track they go onto (or a new one) first
+        if let id, captionTrack(of: id) == nil, !project.captionTracks.isEmpty {
+            pause()
+            captionTrackPick = CaptionTrackPick(clip: id, choice: project.activeCaption)
+            return
+        }
         if let id, captionTrack(of: id) != nil {
             pause()
             showTrack(of: id)
-            captionScope = nil
-            captionClips = nil
+            // opened from one clip: Regenerate there is for this clip only (no All / Selected clips choice)
+            captionScope = id
+            captionClips = Set(selectedStack?.clipIDs ?? [id])
             captionsNewTrack = false
             captionsGenerator = false
             captionsSelected = true
@@ -2857,13 +3033,57 @@ final class EditorModel: ObservableObject {
             let v: SpeechFX? = fx.isActive ? fx : nil
             let ids = Set(st.clipIDs)
             guard project.clips.contains(where: { ids.contains($0.id) && $0.speech != v }) else { return }
-            mutate { p in for j in p.clips.indices where ids.contains(p.clips[j].id) { p.clips[j].speech = v } }
+            speechChange { mutate { p in for j in p.clips.indices where ids.contains(p.clips[j].id) { p.clips[j].speech = v } } }
             return
         }
         guard let i = selectedIndex else { return }
         let v: SpeechFX? = fx.isActive ? fx : nil
         guard project.clips[i].speech != v else { return }
-        mutate { $0.clips[i].speech = v }
+        speechChange { mutate { $0.clips[i].speech = v } }
+    }
+
+    // MARK: Waiting for the voice
+
+    /// Cleaned sounds every clip and sound in the project plays now (by cache key).
+    var speechKeys: Set<String> {
+        Set((project.clips.map(\.speechSource) + project.audio.map(\.speechSource)).compactMap { SpeechCleanup.key($0) })
+    }
+
+    /// A voice change (Remove noise, Enhance voice, Audio Mix) that needs sound made: the editor waits for it with a
+    /// progress card (`SpeechWaitCard`), nothing else can be tapped, Stop undoes the change.
+    struct SpeechWait: Equatable {
+        var keys: Set<String>
+        var undoDepth: Int
+    }
+    @Published var speechWait: SpeechWait?
+
+    /// Runs a speech change and, if it needs new cleaned sound, waits for it.
+    private func speechChange(_ on: Bool = true, _ change: () -> Void) {
+        guard on else { change(); return }
+        pause()
+        let keysOf = { Set(SpeechCleanup.shared.missing(in: self.project).compactMap { SpeechCleanup.key($0) }) }
+        let before = keysOf()
+        change()
+        let new = keysOf().subtracting(before)
+        guard !new.isEmpty else { return }
+        speechWait = SpeechWait(keys: new, undoDepth: undoStack.count)
+    }
+
+    /// Every awaited sound is made (or failed, or isn't wanted any more).
+    func speechWaitDone(_ w: SpeechWait) -> Bool {
+        let cleanup = SpeechCleanup.shared
+        let wanted = speechKeys
+        return w.keys.allSatisfy { k in
+            cleanup.progress[k] == nil && (cleanup.failed.contains(k) || !wanted.contains(k)
+                || FileManager.default.fileExists(atPath: SpeechCleanup.url(forKey: k).path))
+        }
+    }
+
+    /// Stop: the change is undone (its work is dropped as nobody wants it any more).
+    func stopSpeechWait() {
+        guard let w = speechWait else { return }
+        speechWait = nil
+        if undoStack.count == w.undoDepth { undo() }
     }
 
     func setSmoothSlowMo(_ on: Bool) {
@@ -3403,7 +3623,7 @@ final class EditorModel: ObservableObject {
         guard let i = selectedAudioIndex else { return }
         let v: SpeechFX? = fx.isActive ? fx : nil
         guard project.audio[i].speech != v else { return }
-        mutate { $0.audio[i].speech = v }
+        speechChange { mutate { $0.audio[i].speech = v } }
     }
 
     /// Making the reversed copy of a sound.
@@ -3517,6 +3737,12 @@ final class EditorModel: ObservableObject {
         case filter, overlayFilter
         /// Not a copy: picks the clips the captions listen to.
         case captions
+        /// Layers: their placement (move, scale, rotation, 3D) and its keyframes. Texts only: the font.
+        case overlayTransform, textFont
+        /// Texts only: the whole text look (font, colors, outline, shadow, box, size), not where it sits.
+        case textStyle
+        /// Sounds: Remove noise / Enhance voice; their fade in and fade out.
+        case soundSpeech, soundFade
 
         var title: String {
             switch self {
@@ -3537,14 +3763,25 @@ final class EditorModel: ObservableObject {
             case .stackLayers: return "Stack layers"
             case .crop: return "Crop"
             case .filter, .overlayFilter: return "Filters"
+            case .overlayTransform: return "Transform"
+            case .textFont: return "Font"
+            case .textStyle: return "Style"
+            case .soundSpeech: return "Speech"
+            case .soundFade: return "Fades"
             }
         }
         /// Copies between overlays instead of clips.
-        var forOverlays: Bool { [.overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter].contains(self) }
+        var forOverlays: Bool {
+            [.overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .overlayTransform, .textFont, .textStyle].contains(self)
+        }
+        /// Copies between sounds instead of clips.
+        var forSounds: Bool { self == .soundSpeech || self == .soundFade }
         /// Clips can be picked (tapped or painted across).
-        var picksClips: Bool { !forOverlays && self != .stackLayers }
+        var picksClips: Bool { !forOverlays && !forSounds && self != .stackLayers }
         /// Texts, pictures and videos can be picked.
         var picksLayers: Bool { forOverlays || self == .stack || self == .stackLayers }
+        /// Only texts take it (from a text).
+        var textsOnly: Bool { self == .textFont || self == .textStyle }
         /// Changes clip lengths (captions and overlays follow, the video rebuilds).
         var retimes: Bool { self == .speed || self == .speech }
     }
@@ -3591,7 +3828,8 @@ final class EditorModel: ObservableObject {
             c.crop = s.crop
         case .filter:
             c.filter = s.filter
-        case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers:
+        case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
+             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade:
             break
         }
     }
@@ -3617,6 +3855,46 @@ final class EditorModel: ObservableObject {
             guard o.kind.isVideo else { return }
             Self.setSpeed(&o, s.speed, timeline: timeline)
             return
+        case .textStyle:
+            guard o.isText, s.isText else { return }
+            var st = s.style
+            st.x = o.style.x
+            st.y = o.style.y
+            st.rotation = o.style.rotation
+            o.style = st
+            return
+        case .textFont:
+            guard o.isText, s.isText else { return }
+            o.style.font = s.style.font
+            o.style.fontName = s.style.fontName
+            o.style.fontWeight = s.style.fontWeight
+            // the Font tab also holds size and spacing
+            o.style.size = s.style.size
+            o.style.tracking = s.style.tracking
+            o.style.lineSpacing = s.style.lineSpacing
+            return
+        case .overlayTransform:
+            guard !o.isAdjustment else { return }
+            // the placement as it is at the playhead; keyframed moves come along (same times from the layer's start),
+            // each keeping the target's own opacity
+            let now = s.pose(at: overlaySourceTime(s)).transform
+            o.transform = now
+            if s.keys.isEmpty {
+                for k in o.keys.indices { o.keys[k].transform = now }
+            } else {
+                let target = o
+                o.keys = s.keys.map { key in
+                    var k = key
+                    k.opacity = target.pose(at: target.start + key.t).opacity
+                    return k
+                }
+            }
+            if s.isText, o.isText {
+                o.style.x = s.style.x
+                o.style.y = s.style.y
+                o.style.rotation = s.style.rotation
+            }
+            return
         default:
             break
         }
@@ -3632,6 +3910,43 @@ final class EditorModel: ObservableObject {
         for k in o.keys.indices { o.keys[k].opacity = s.opacity }
         if !o.isAdjustment { o.behindSubject = s.behindSubject }
         o.anim = o.isAdjustment ? s.anim.fadesOnly : s.anim
+    }
+
+    /// Timeline time to read a source layer's placement at: the playhead when it's on the layer, else its start.
+    private func overlaySourceTime(_ o: Overlay) -> Double {
+        currentTime >= o.start && currentTime < o.end ? currentTime : o.start
+    }
+
+    /// Who can take settings of this kind: clips, layers (texts only for the font) or sounds.
+    /// What can be picked for it (`source`: the Stack, for Stack layers).
+    private func pickable(_ kind: ApplyKind, source: UUID? = nil) -> [UUID] {
+        if kind.forSounds { return project.audio.map(\.id) }
+        if kind == .stackLayers {
+            guard let st = project.stacks.first(where: { $0.id == source }) else { return [] }
+            return project.overlays.filter { project.layerFits($0, in: st) }.map(\.id)
+        }
+        if kind == .stack { return project.clips.map(\.id) + project.overlays.map(\.id) }
+        if kind.forOverlays {
+            return project.overlays.filter { kind.textsOnly ? $0.isText : !(kind == .overlayTransform && $0.isAdjustment) }.map(\.id)
+        }
+        return project.clips.map(\.id)
+    }
+
+    /// One sound's settings to others (Remove noise / Enhance voice: the cleaned sound is made for each, then played).
+    private func applySounds(_ kind: ApplyKind, from id: UUID, to ids: Set<UUID>) {
+        guard let s = project.audio.first(where: { $0.id == id }) else { return }
+        mutate { p in
+            for j in p.audio.indices where ids.contains(p.audio[j].id) && p.audio[j].id != id {
+                switch kind {
+                case .soundFade:
+                    // the same seconds (a short sound gets at most half its length each, as always)
+                    p.audio[j].fadeIn = s.fadeIn
+                    p.audio[j].fadeOut = s.fadeOut
+                default:
+                    p.audio[j].speech = s.speech
+                }
+            }
+        }
     }
 
     private func applyOverlays(_ kind: ApplyKind, from id: UUID, to ids: Set<UUID>) {
@@ -3666,42 +3981,40 @@ final class EditorModel: ObservableObject {
     }
 
     func applyToAll(_ kind: ApplyKind) {
+        if kind.forSounds {
+            guard let id = selectedAudioID else { return }
+            speechChange(kind == .soundSpeech) { applySounds(kind, from: id, to: Set(pickable(kind))) }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            return
+        }
         if kind.forOverlays {
             guard let id = selectedOverlayID else { return }
-            applyOverlays(kind, from: id, to: Set(project.overlays.map(\.id)))
+            applyOverlays(kind, from: id, to: Set(pickable(kind)))
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             return
         }
         guard let i = selectedIndex else { return }
-        apply(kind, from: i, to: Set(project.clips.map(\.id)))
+        speechChange(kind == .speech) { apply(kind, from: i, to: Set(project.clips.map(\.id))) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     /// Close the panel and pick clips in the timeline.
     func startPick(_ kind: ApplyKind) {
-        guard let id = kind.forOverlays ? selectedOverlayID : selectedClipID else { return }
+        guard let id = kind.forSounds ? selectedAudioID : kind.forOverlays ? selectedOverlayID : selectedClipID else { return }
         pause()
         pick = PickSession(kind: kind, source: id, picked: [])
     }
 
     func togglePick(_ id: UUID) {
         guard var p = pick, id != p.source else { return }
-        let isOverlay = project.overlays.contains { $0.id == id }
-        switch p.kind {
-        case .stack:
-            break   // clips and layers both go in
-        case .stackLayers:
-            guard isOverlay else { return }
-            // only a layer over the Stack's clips can join it
-            if !p.picked.contains(id), let st = project.stacks.first(where: { $0.id == p.source }),
-               let o = project.overlays.first(where: { $0.id == id }), !project.layerFits(o, in: st) {
-                UINotificationFeedbackGenerator().notificationOccurred(.warning)
-                showNote(loc("Only a layer over the Stack's clips can join it."))
-                return
-            }
-        default:
-            guard isOverlay == p.kind.forOverlays else { return }
+        // only a layer over the Stack's clips can join it
+        if p.kind == .stackLayers, !p.picked.contains(id), let st = project.stacks.first(where: { $0.id == p.source }),
+           let o = project.overlays.first(where: { $0.id == id }), !project.layerFits(o, in: st) {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            showNote(loc("Only a layer over the Stack's clips can join it."))
+            return
         }
+        guard p.picked.contains(id) || pickable(p.kind, source: p.source).contains(id) else { return }
         if p.picked.contains(id) { p.picked.remove(id) } else { p.picked.insert(id) }
         pick = p
         UISelectionFeedbackGenerator().selectionChanged()
@@ -3722,13 +4035,8 @@ final class EditorModel: ObservableObject {
 
     func pickAll() {
         guard var p = pick else { return }
-        if p.kind == .stackLayers {
-            guard let st = project.stacks.first(where: { $0.id == p.source }) else { return }
-            p.picked = Set(project.overlays.filter { project.layerFits($0, in: st) }.map(\.id))
-            pick = p
-            return
-        }
-        p.picked = Set(p.kind.forOverlays ? project.overlays.map(\.id) : project.clips.map(\.id)).subtracting([p.source])
+        // a Stack: all the clips (layers are tapped in one by one)
+        p.picked = Set(p.kind == .stack ? project.clips.map(\.id) : pickable(p.kind, source: p.source)).subtracting([p.source])
         pick = p
     }
 
@@ -3758,11 +4066,13 @@ final class EditorModel: ObservableObject {
             return
         }
         guard ok, !p.picked.isEmpty else { return }
-        if p.kind.forOverlays {
+        if p.kind.forSounds {
+            speechChange(p.kind == .soundSpeech) { applySounds(p.kind, from: p.source, to: p.picked) }
+        } else if p.kind.forOverlays {
             applyOverlays(p.kind, from: p.source, to: p.picked)
         } else {
             guard let i = project.clips.firstIndex(where: { $0.id == p.source }) else { return }
-            apply(p.kind, from: i, to: p.picked)
+            speechChange(p.kind == .speech) { apply(p.kind, from: i, to: p.picked) }
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
@@ -4664,19 +4974,17 @@ extension EditorModel {
 extension EditorModel {
     enum SnapKind { case overlay, audio, caption }
 
-    /// Edges a block can snap to: the playhead, the start and end, every clip's edges, and the edges of the other
-    /// blocks of its own kind (texts, pictures and videos together; sounds; captions).
+    /// Edges a block can snap to: the playhead, the start and end, every clip's edges, and the edges of every other
+    /// block on the timeline: texts, pictures, videos, sounds and caption lines all snap to each other (a text used
+    /// to snap only to texts and clips, never to the caption it goes with).
     func snapEdges(_ kind: SnapKind, excluding id: UUID?) -> [Double] {
         var t: [Double] = [currentTime, 0, duration]
         t += beatTimes(excluding: kind == .audio ? id : nil)
         let starts = project.clipStarts
         for (i, c) in project.clips.enumerated() { t.append(starts[i]); t.append(starts[i] + c.duration) }
-        switch kind {
-        case .overlay: for o in project.overlays where o.id != id { t.append(o.start); t.append(o.end) }
-        case .audio: for a in project.audio where a.id != id { t.append(a.start); t.append(a.end) }
-        case .caption:
-            for caps in project.captionTracks { for c in caps.cues where c.id != id { t.append(c.start); t.append(c.end) } }
-        }
+        for o in project.overlays where o.id != id { t.append(o.start); t.append(o.end) }
+        for a in project.audio where a.id != id { t.append(a.start); t.append(a.end) }
+        for caps in project.captionTracks { for c in caps.cues where c.id != id { t.append(c.start); t.append(c.end) } }
         return t
     }
 
@@ -4846,6 +5154,8 @@ extension EditorModel {
             var n = o
             p.placeNewOverlay(&n)
             p.overlays.append(n)
+            // the line it came from is switched off, so the words don't show twice (one undo step with the text)
+            if let j = p.captionTracks[k].cues.firstIndex(where: { $0.id == id }) { p.captionTracks[k].cues[j].disabled = true }
         }
         captionsSelected = false
         selectOverlay(o.id)
@@ -5770,6 +6080,7 @@ extension EditorModel {
         case .volume: pause(); openVolumePanel = true
         case .delete: deleteSelected()
         case .silence: panel(.silence)
+        case .disable: toggleDisabled()
         }
     }
 }

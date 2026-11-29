@@ -37,7 +37,7 @@ final class CaptionRenderer: @unchecked Sendable {
 
     /// The caption layer for time t, already positioned on a canvas of `size` (Core Image, y-up).
     func overlay(_ caps: Captions, at t: Double, canvas size: CGSize) -> CIImage? {
-        guard let cue = caps.cue(at: t) else { return nil }
+        guard let cue = caps.cue(at: t), cue.disabled != true else { return nil }
         let style = caps.style
         let local = t - cue.start
         let dur = max(cue.end - cue.start, 0.01)

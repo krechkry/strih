@@ -64,7 +64,7 @@ struct OverlaySheet: View {
                 HStack(spacing: 6) {
                     if compact {
                         Spacer()
-                        DoneCheck(size: 32) { typing = false }
+                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { typing = false }
                     } else {
                         if tabs(o).count == 1 {
                             Text(loc(title(shown, o))).font(.title3.weight(.heavy))
@@ -95,10 +95,12 @@ struct OverlaySheet: View {
                         // landscape iPad: two columns
                         PanelStack(spacing: 18) {
                             switch shown {
-                            case .text: textLook(o.style)
+                            case .text: EmptyView()   // just the text field above (size and spacing are in Font)
                             case .font: fontTab(o)
                             case .style: styleTab(o.style)
-                            case .presets: TextPresetsTab(model: model, style: o.style)
+                            case .presets:
+                                TextPresetsTab(model: model, style: o.style)
+                                ApplyRow(model: model, kind: .textStyle)
                             case .animation: animationTab(o)
                             case .blend: blendTab(o)
                             case .speed: speedTab(o)
@@ -179,6 +181,10 @@ struct OverlaySheet: View {
                      began: { model.liveEditBegan() },
                      live: { c in model.editOverlay { c.apply(&$0.style) } },
                      ended: { model.liveEditEnded() })
+            // size and spacing live with the font (Krystof, 2026-11-29; they were on the Text tab)
+            PanelBreak()
+            textLook(o.style)
+            ApplyRow(model: model, kind: .textFont)
         }
     }
 
@@ -207,6 +213,7 @@ struct OverlaySheet: View {
             slider("Box opacity", value: s.boxOpacity, def: Overlay.defaultTextStyle.boxOpacity, in: 0.1...1) { v in model.editOverlay { $0.style.boxOpacity = v } }
         }
         OnOffRow(title: "Capital letters", isOn: s.caps) { v in model.setOverlay { $0.style.caps = v } }
+        ApplyRow(model: model, kind: .textStyle)
     }
 
     // MARK: Animation

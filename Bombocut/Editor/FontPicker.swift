@@ -228,7 +228,7 @@ struct FontBrowser: View {
             HStack(spacing: 10) {
                 Text("Fonts").font(.title3.weight(.heavy))
                 Spacer()
-                DoneCheck(size: 36) { if let closeMenu { closeMenu() } else { dismiss() } }
+                DoneCheck(size: 36, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {

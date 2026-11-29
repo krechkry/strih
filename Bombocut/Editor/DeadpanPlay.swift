@@ -20,7 +20,8 @@ struct DeadpanPlayground: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        SwiftUI.TimelineView(.animation) { ctx in
+        // 60 fps is plenty for him (ProMotion would draw 120 while the export already works the phone hard)
+        SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 60)) { ctx in
             field(ctx.date)
         }
         .accessibilityHidden(true)

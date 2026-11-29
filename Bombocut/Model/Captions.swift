@@ -14,6 +14,8 @@ struct CaptionCue: Codable, Hashable, Identifiable {
     var end: Double
     var text: String            // may contain "\n" line breaks
     var words: [CaptionWord]    // timing per word (used by highlight / word-by-word animations)
+    /// Disabled: the line keeps its place on the timeline but isn't drawn (e.g. made into a text).
+    var disabled: Bool? = nil
 
     /// Replaces the text and spreads the words evenly over the cue (after a manual edit).
     mutating func setText(_ t: String) {
@@ -225,6 +227,9 @@ struct Captions: Codable, Hashable {
     var templateID: UUID?
     /// Where you split lines by hand (timeline seconds): a new cut keeps them.
     var cuts: [Double]? = nil
+    /// Disabled: the track keeps its lines and place, but nothing of it shows in the video.
+    var disabled: Bool? = nil
+    var isOff: Bool { disabled == true }
 
     func cue(at t: Double) -> CaptionCue? {
         var lo = 0, hi = cues.count - 1
@@ -240,7 +245,14 @@ struct Captions: Codable, Hashable {
     /// back into the words first, so the new cues are cut from what you corrected.
     mutating func recut() {
         absorbEdits()
+        // disabled lines stay disabled: a new line whose middle falls inside one is off too
+        let off = cues.filter { $0.disabled == true }.map { ($0.start, $0.end) }
         cues = CaptionCutter.cues(from: words, style: style, cuts: cuts ?? [])
+        guard !off.isEmpty else { return }
+        for i in cues.indices {
+            let m = (cues[i].start + cues[i].end) / 2
+            if off.contains(where: { m >= $0.0 - 0.001 && m <= $0.1 + 0.001 }) { cues[i].disabled = true }
+        }
     }
 
     /// Splits a line in the gap between the two words nearest to `t` (a word is never cut in half). Both parts

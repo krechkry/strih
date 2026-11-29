@@ -106,7 +106,7 @@ struct TimelineView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: LaneLayout.gap) {
-                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true)
+                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
                     // desktop order, top to bottom: captions, layers (texts, pictures, videos), clips, sound.
                     // While clips are reordered the other lanes only fade, so the strip stays where it is.
                     if !model.project.captionTracks.isEmpty {
@@ -116,6 +116,11 @@ struct TimelineView: View {
                                 CaptionLane(model: model, track: k, layersHeight: lanes.captionToLayers(k))
                                     .frame(height: CaptionLane.height, alignment: .top)
                                     .zIndex(model.captionsSelected && model.project.activeCaption == k ? 1 : 0)
+                            }
+                            // picking where captions go: the new track, where it will be
+                            if model.captionGhostLane, let r = model.captionTrackPickRange {
+                                CaptionPickMark(range: r, px: model.pxPerSec, label: loc("New track"))
+                                    .frame(height: CaptionLane.height, alignment: .topLeading)
                             }
                         }
                         // picking a subject: the lanes above the strip fold away, the strip moves up
@@ -296,8 +301,9 @@ struct TimelineView: View {
                     QuickMenu(pointer: mid - cx, actions: actions,
                               unstack: stacked ? { model.quickMenuClipID = nil; model.unstackSelected() } : nil,
                               perform: { model.performQuick($0) },
-                              off: { $0 == .slip && !model.canSlip })
-                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro).aboveStrip - 8 - QuickMenu.height / 2)
+                              off: { $0 == .slip && !model.canSlip },
+                              clipOff: shown[k].disabled == true)
+                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
                         .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                         .zIndex(5)
                 }
@@ -1010,6 +1016,7 @@ struct ClipTile: View {
         .overlay {
             if lifted { RoundedRectangle(cornerRadius: 6).strokeBorder(.white, lineWidth: 2) }
         }
+        .disabledLook(clip.isOff)
         .scaleEffect(lifted ? 1.06 : 1)
         .shadow(color: .black.opacity(lifted ? 0.7 : 0), radius: 8, y: 4)
     }
@@ -1221,7 +1228,12 @@ struct CaptionLane: View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(width: CGFloat(total) * px, height: Self.height)
             ForEach(cues) { cue in block(cue, px: px) }
+            // picking where captions go: this track, over the part they will cover
+            if model.captionTrackPick?.choice == track, model.captionTrackPick != nil, let r = model.captionTrackPickRange {
+                CaptionPickMark(range: r, px: px)
+            }
         }
+        .opacity(captions?.isOff == true ? 0.35 : 1)
         .onChange(of: model.laneAuto) { apply() }
         // the captions let go while a line's edge or the line was held: end that drag (its view went away and never
         // told us, which froze the timeline's scrolling)
@@ -1307,6 +1319,7 @@ struct CaptionLane: View {
                     lift = max(0, dy)
                     if was != lifted { UISelectionFeedbackGenerator().selectionChanged() }
                 }))
+            .disabledLook(cue.disabled == true)
             .offset(x: CGFloat(cue.start) * px, y: moving ? lift : 0)
             .shadow(color: .black.opacity(moving ? 0.5 : 0), radius: 6, y: 3)
             .zIndex(moving ? 2 : (tapped ? 1 : 0))
@@ -1687,7 +1700,7 @@ struct OverlayLane: View {
                 .offset(x: -LaneEdge.width)
             }
         }
-        .overlay { if let pk = model.pick, pk.kind.picksLayers { PickMark(source: pk.source == o.id, picked: pk.picked.contains(o.id)) } }
+        .overlay { if let pk = model.pick, pk.kind.picksLayers, !pk.kind.textsOnly || o.isText { PickMark(source: pk.source == o.id, picked: pk.picked.contains(o.id)) } }
         .overlay {
             // a layer of a Stack: framed like the Stack's clips (lime with the Stack selected, dashed when open)
             if model.pick == nil, let st = owner {
@@ -1740,6 +1753,7 @@ struct OverlayLane: View {
                 if was != nil, was != target(dy, from: row, rows: rows) { UISelectionFeedbackGenerator().selectionChanged() }
             },
             enabled: model.pick == nil && !locked))
+        .disabledLook(o.isOff)
         .offset(x: CGFloat(o.start) * px, y: lift?.id == o.id ? lift!.dy : 0)
         .shadow(color: .black.opacity(lift?.id == o.id ? 0.5 : 0), radius: 6, y: 3)
         .zIndex(selected ? 1 : 0)
@@ -1924,8 +1938,10 @@ struct AudioLane: View {
                 .offset(x: -LaneEdge.width)
             }
         }
+        .overlay { if let pk = model.pick, pk.kind.forSounds { PickMark(source: pk.source == a.id, picked: pk.picked.contains(a.id)) } }
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
         .onTapGesture {
+            if model.pick != nil { model.togglePick(a.id); return }
             // tap 1 selects, tap 2 deselects
             if selected { model.selectAudio(nil) } else { model.selectAudio(a.id) }
         }
@@ -1945,6 +1961,7 @@ struct AudioLane: View {
             },
             onEnded: { finish(a.id) },
             enabled: model.pick == nil))
+        .disabledLook(a.isOff)
         .offset(x: CGFloat(a.start) * px)
         .zIndex(selected ? 1 : 0)
     }
@@ -2072,7 +2089,8 @@ struct LaneLayout {
     let showOverlay: Bool
 
     /// `liveTake`: a voiceover is recording, its block gets a sound row of its own.
-    init(_ p: Project, pro: Bool, liveTake: Bool = false) {
+    /// `newCaption`: a dashed lane for a captions track about to be made (picking where captions go).
+    init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false) {
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
         let least = showOverlay ? Self.empty * 2 + Self.gap : Self.empty
@@ -2081,7 +2099,7 @@ struct LaneLayout {
         let gap: CGFloat = rows > 0 ? 3 : 0
         let live: CGFloat = rows + gap + AudioLane.rowHeight
         music = liveTake ? live : (p.audio.isEmpty ? Self.empty : rows)
-        let n = CGFloat(p.captionTracks.count)
+        let n = CGFloat(p.captionTracks.count + (newCaption && !p.captionTracks.isEmpty ? 1 : 0))
         captions = n == 0 ? 0 : n * CaptionLane.height + (n - 1) * 3
     }
 
@@ -2110,6 +2128,8 @@ struct QuickMenu: View {
     let perform: (QuickAction) -> Void
     /// Shown but dimmed (Slip on a clip that already plays all its footage: nothing to slide).
     var off: (QuickAction) -> Bool = { _ in false }
+    /// The clip is disabled: Disable reads Enable, lit.
+    var clipOff = false
 
     static let height: CGFloat = 54
     private static func item(_ n: Int) -> CGFloat { n > 5 ? 58 : 64 }
@@ -2121,7 +2141,11 @@ struct QuickMenu: View {
         HStack(spacing: 0) {
             if let unstack { button("square.stack.3d.up.slash", "Unstack", action: unstack) }
             ForEach(actions) { a in
-                button(a.icon, a.title, tint: a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white.opacity(off(a) ? 0.35 : 1)) { perform(a) }
+                if a == .disable && clipOff {
+                    button("eye", "Enable", tint: Theme.accent) { perform(a) }
+                } else {
+                    button(a.icon, a.title, tint: a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white.opacity(off(a) ? 0.35 : 1)) { perform(a) }
+                }
             }
         }
         .padding(.horizontal, 6)
@@ -2321,4 +2345,27 @@ struct BeatTicks: Shape {
         }
         return p
     }
+}
+
+/// A disabled clip, layer or sound on the timeline: faded, with a crossed-out eye, still in its place.
+private struct DisabledLook: ViewModifier {
+    let off: Bool
+    func body(content: Content) -> some View {
+        content
+            .opacity(off ? 0.35 : 1)
+            .overlay(alignment: .topTrailing) {
+                if off {
+                    Image(systemName: "eye.slash.fill")
+                        .font(.system(size: 8, weight: .heavy)).foregroundStyle(.white)
+                        .padding(3)
+                        .background(.black.opacity(0.7), in: Circle())
+                        .padding(2)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+}
+
+extension View {
+    func disabledLook(_ off: Bool) -> some View { modifier(DisabledLook(off: off)) }
 }

@@ -1,0 +1,6 @@
+# docs/ is also the GitHub Pages site (index.html = support, privacy.html = privacy policy).
+# Keep the internal notes off the site.
+exclude:
+  - "*.md"
+  - archive
+  - business

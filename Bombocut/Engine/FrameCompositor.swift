@@ -68,6 +68,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             return
         }
         let t = request.compositionTime.seconds
+        RenderProbe.shared.mark(t, instr.layers.count > 1 ? "transition" : "clip")
         prepare(first, request, t) { a in
             if instr.layers.count > 1 {
                 self.prepare(instr.layers[1], request, t) { b in
@@ -111,6 +112,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // the frame engine works at (about) the output size, not the source's 4K: much faster, same look
         let work = SmoothFrames.workSize(source: CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src)),
                                          render: request.renderContext.size, preview: info.preview)
+        // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
+        // shows plain frames (the export still gets smooth slow motion and motion blur)
+        if info.off || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
         let blurPrev = state.blurDirection == .forward ? nil : prev
         let blurNext = state.blurDirection == .backward ? nil : next
 
@@ -125,6 +129,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     ready(img)
                     return
                 }
+                RenderProbe.shared.mark("smooth slow motion")
                 SmoothFrames.shared.interpolate(cur: src, next: next, phase: phase, time: srcTime, work: work,
                                                 preview: info.preview) { img in
                     var image = img
@@ -143,6 +148,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 ready(SmoothFrames.average(src, blurPrev, blurNext, state.motionBlur))
                 return
             }
+            RenderProbe.shared.mark("motion blur")
             SmoothFrames.shared.motionBlur(cur: src, prev: blurPrev, next: blurNext, strength: state.motionBlur,
                                            time: srcTime, work: work, preview: info.preview) { img in ready(img) }
             return
@@ -227,16 +233,20 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let frame = CGRect(origin: .zero, size: size)
             var image = base
             if hasOverlays {
+                RenderProbe.shared.mark("layers")
                 image = OverlayRenderer.shared.draw(on: image, at: t, size: size, behindOnly: masked ? false : nil,
                                                     preview: preview, video: video)
             }
+            RenderProbe.shared.mark("captions")
             // (captions behind the subject were already drawn under it, when this frame has a subject mask)
-            for caps in CaptionStore.shared.all where !bare && !(masked && caps.style.behindSubject) {
+            for caps in CaptionStore.shared.all where !bare && !caps.isOff && !(masked && caps.style.behindSubject) {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
                     image = text.composited(over: image).cropped(to: frame)
                 }
             }
+            RenderProbe.shared.mark("drawing")
             context.render(image, to: out, bounds: frame, colorSpace: outSpace)
+            RenderProbe.shared.mark("waiting for the next frame")
             request.finish(withComposedVideoFrame: out)
         }
     }
@@ -327,6 +337,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                            withStack: Bool = true) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let info = p.layer.info, state = p.state, srcT = p.srcT
+        // disabled: its place on the timeline shows the background, nothing of the clip
+        if info.off { return CIImage(color: StackStore.shared.background).cropped(to: frame) }
         var look = p.look
         if info.preview && LookStore.shared.bypassEffects { look.effects = Effects() }
         // AutoZoom: from the clip's first frame to its last, on top of its own placement
@@ -386,7 +398,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                    alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
-            for caps in CaptionStore.shared.all where caps.style.behindSubject {
+            for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
                     back = text.composited(over: back).cropped(to: frame)
                 }
@@ -476,7 +488,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if hasOverlays {
                 back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: preview, video: video)
             }
-            for caps in CaptionStore.shared.all where caps.style.behindSubject {
+            for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
                     back = text.composited(over: back).cropped(to: frame)
                 }
@@ -820,4 +832,24 @@ extension CIImage {
 /// The compositor of an HDR export.
 final class HDRFrameCompositor: FrameCompositor, @unchecked Sendable {
     override class var hdr: Bool { true }
+}
+
+/// What the renderer did last (timeline time and step), so a stuck export can say where it stopped.
+final class RenderProbe: @unchecked Sendable {
+    static let shared = RenderProbe()
+    private let lock = NSLock()
+    private var time = 0.0
+    private var step = "start"
+
+    var last: (time: Double, step: String) { lock.lock(); defer { lock.unlock() }; return (time, step) }
+
+    func reset() { mark(0, "start") }
+
+    func mark(_ t: Double, _ s: String) {
+        lock.lock(); time = t; step = s; lock.unlock()
+    }
+
+    func mark(_ s: String) {
+        lock.lock(); step = s; lock.unlock()
+    }
 }

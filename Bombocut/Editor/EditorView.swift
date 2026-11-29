@@ -28,6 +28,8 @@ struct EditorView: View {
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
+    /// Picked files imported before: waiting for "skip them / use them again".
+    @State private var alreadyPicked: AlreadyPicked?
     @State private var convertStatus: String?
     /// The import checklist while clips come in (one row per clip).
     @State private var work: WorkSteps?
@@ -253,28 +255,27 @@ struct EditorView: View {
         .overlay {
             if let p = model.preciseTrim {
                 PreciseTrimPopup(model: model, state: p)
+            } else if model.captionTrackPick != nil {
+                CaptionTrackPicker(model: model)
+            } else if let w = model.speechWait {
+                SpeechWaitCard(model: model, wait: w)
             } else if let p = model.lengthPrompt {
                 LengthPopup(prompt: p) { model.lengthPrompt = nil }.id(p.id)
             }
-        }
-        // Captions with captions already made: edit a track or make a new one
-        .confirmationDialog("Captions", isPresented: $model.askCaptionsTrack, titleVisibility: .visible) {
-            let n = model.project.captionTracks.count
-            if n == 1 {
-                Button("Edit existing track") { model.openCaptionTrack(0) }
-            } else {
-                ForEach(0..<n, id: \.self) { k in
-                    Button(String(format: loc("Edit track %lld"), k + 1)) { model.openCaptionTrack(k) }
-                }
-            }
-            Button("Create new track") { model.newCaptionTrack() }
-            Button("Cancel", role: .cancel) {}
         }
     }
 
     /// Converting old camera files: the question first, then what didn't make it (kept apart so the compiler can check the body quickly).
     private func importDialogs<V: View>(_ v: V) -> some View {
         v
+        .alert(String(format: loc("%lld of these are already in BOMBOCUT"), alreadyPicked?.already.count ?? 0),
+               isPresented: Binding(get: { alreadyPicked != nil }, set: { if !$0 { alreadyPicked = nil } })) {
+            Button("Skip them") { continueAfterAlready(skip: true) }
+            Button("Use them again") { continueAfterAlready(skip: false) }
+            Button("Cancel", role: .cancel) { alreadyPicked = nil }
+        } message: {
+            Text("You imported them before. Skip them, or use them again: nothing gets converted or copied twice.")
+        }
         .alert("BOMBOCUT needs to convert your old ass files to a usable format, proceed?",
                isPresented: Binding(get: { confirmConvert != nil }, set: { if !$0 { confirmConvert = nil } })) {
             Button("Proceed") {
@@ -362,17 +363,14 @@ struct EditorView: View {
                       matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
         .photosPicker(isPresented: $systemAddClips, selection: $addItems, maxSelectionCount: 50, selectionBehavior: .ordered,
                       matching: .any(of: [.videos, .images]), preferredItemEncoding: .current)
-        .confirmationDialog(model.tappedCaption != nil ? "Delete" : "Remove the captions?", isPresented: $confirmRemoveCaptions,
-                            titleVisibility: .visible) {
+        .confirmationDialog("Delete", isPresented: $confirmRemoveCaptions, titleVisibility: .visible) {
             if model.tappedCaption != nil {
-                Button("Delete this line", role: .destructive) { model.deleteTappedCue() }
+                Button("Delete one line", role: .destructive) { model.deleteTappedCue() }
             }
-            Button(model.tappedCaption != nil ? "Delete all captions" : "Remove captions", role: .destructive) {
+            Button("Delete the whole track", role: .destructive) {
                 model.captionsSelected = false
                 model.setCaptions(nil)
             }
-        } message: {
-            Text("Undo brings them back.")
         }
     }
 
@@ -418,7 +416,7 @@ struct EditorView: View {
                     transport
                         .opacity(model.trackPick ? 0.2 : 1)
                         .allowsHitTesting(!model.trackPick)
-                    let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true)
+                    let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
                     TimelineView(model: model)
                         .frame(height: lanes.total)
                         .overlay(alignment: .topLeading) {
@@ -908,6 +906,7 @@ struct EditorView: View {
                         ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
                     }
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
+                    disableButton
                 } else if model.captionsSelected, model.project.captions != nil {
                     ToolButton(icon: "scissors", label: "Split") { model.splitCaption() }
                         .disabled(!model.canSplitCaption)
@@ -927,6 +926,7 @@ struct EditorView: View {
                     if model.captionsMoved {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
                     }
+                    disableButton
                 } else if let k = model.selectedStackIndex {
                     stackTools(model.project.stacks[k])
                 } else if let i = model.selectedIndex {
@@ -989,6 +989,7 @@ struct EditorView: View {
                         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
                         ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
                     }
+                    disableButton
                 } else {
                     // nothing selected: everything under the playhead (not the captions).
                     // Adding clips lives on the timeline's big + only.
@@ -1017,7 +1018,7 @@ struct EditorView: View {
                     }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
-                        if model.project.captions == nil { sheet = .captions } else { model.askCaptionsTrack = true }
+                        if model.project.captions == nil { sheet = .captions } else { model.startCaptionTrackPick() }
                     }
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
@@ -1037,6 +1038,8 @@ struct EditorView: View {
     private func soundTools(_ a: AudioItem) -> some View {
         ToolButton(icon: "scissors", label: "Split") { model.splitAudio() }
         ToolButton(icon: "speaker.wave.2", label: "Volume") { model.pause(); sheet = .audio }
+        ToolButton(icon: "waveform.path", label: "Fades",
+                   tint: (a.fadeIn ?? 0) > 0 || (a.fadeOut ?? 0) > 0 ? Theme.accent : .white) { model.pause(); sheet = .audio }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .audio }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
         ToolButton(icon: "metronome", label: "Beats", tint: a.beatsOn == true ? Theme.accent : .white) {
@@ -1049,6 +1052,7 @@ struct EditorView: View {
                    label: a.reverse == nil ? "Reverse" : "Forward") { model.reverseAudio() }
             .opacity(model.reversingAudio ? 0.4 : 1)
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateAudio() }
+        disableButton
     }
 
     /// A selected adjustment layer: what it does to everything under it, and the layer itself.
@@ -1060,6 +1064,16 @@ struct EditorView: View {
         ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
         ToolButton(icon: "circle.lefthalf.filled", label: "Opacity") { openOverlay(.blend) }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
+        disableButton
+    }
+
+    /// Disable / Enable what's selected: it keeps its place on the timeline but shows nothing and plays nothing.
+    @ViewBuilder
+    private var disableButton: some View {
+        if let off = model.selectionOff {
+            ToolButton(icon: off ? "eye" : "eye.slash", label: off ? "Enable" : "Disable",
+                       tint: off ? Theme.accent : .white) { model.toggleDisabled() }
+        }
     }
 
     /// What the bottom bar is showing tools for.
@@ -1114,6 +1128,7 @@ struct EditorView: View {
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+        disableButton
     }
 
     // MARK: Add island
@@ -1240,6 +1255,8 @@ struct EditorView: View {
                 Text(pk.kind == .captions ? "Tap the clips to listen to"
                      : pk.kind == .stack ? "Tap clips and layers to put together"
                      : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
+                     : pk.kind.forSounds ? "Tap the sounds to apply it to"
+                     : pk.kind.textsOnly ? "Tap the texts to apply it to"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to" : "Tap the clips to apply it to")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
@@ -1356,10 +1373,26 @@ struct EditorView: View {
         adding = true
         let check = await Media.checkPicked(picked)
         adding = false
-        if check.convert > 0 {
+        if !check.already.isEmpty {
+            alreadyPicked = AlreadyPicked(all: picked, already: check.already, convert: check.convert)
+        } else if check.convert > 0 {
             confirmConvert = picked
         } else {
             await importPickedFiles(picked)
+        }
+    }
+
+    /// Files from the Files app that were imported before: skip them, or use their copies again.
+    private func continueAfterAlready(skip: Bool) {
+        guard let a = alreadyPicked else { return }
+        alreadyPicked = nil
+        let known = Set(a.already)
+        let files = skip ? a.all.filter { !known.contains($0) } : a.all
+        guard !files.isEmpty else { return }
+        if a.convert > 0 {
+            confirmConvert = files
+        } else {
+            Task { await importPickedFiles(files) }
         }
     }
 
@@ -1763,7 +1796,7 @@ private struct Panel<Content: View>: View {
                 // finish editing: the check closes the panel (changes are already applied)
                 .overlay(alignment: .topTrailing) {
                     if check {
-                        DoneCheck(size: 32, action: close)
+                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
                             .padding(.top, 8)
                             .padding(.trailing, 16)
                     }
