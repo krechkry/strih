@@ -33,6 +33,12 @@
                   "value": "%@ překládá offline, přímo v iPadu."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ překládá offline, přímo v Macu."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -49,6 +55,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%@ translates offline, on your iPad."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@ translates offline, on your Mac."
                 }
               },
               "other": {
@@ -85,9 +97,39 @@
     "%@: its video (%@) can't be played on iPhone.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: jeho video (%@) iPhone neumí přehrát."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: jeho video (%@) Mac neumí přehrát."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: jeho video (%@) iPhone neumí přehrát."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: its video (%@) can't be played on a Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: its video (%@) can't be played on iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -105,9 +147,39 @@
     "%@: this iPhone can't decode its video (%@).": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@: tenhle iPhone neumí dekódovat jeho video (%@)."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: tenhle Mac neumí dekódovat jeho video (%@)."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: tenhle iPhone neumí dekódovat jeho video (%@)."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: this Mac can't decode its video (%@)."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%@: this iPhone can't decode its video (%@)."
+                }
+              }
+            }
           }
         }
       }
@@ -1001,6 +1073,12 @@
                   "value": "Překladač od Applu: rychlý, v iPadu."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Překladač od Applu: rychlý, v Macu."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -1017,6 +1095,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Apple's translator: quick, on your iPad."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Apple's translator: quick, on your Mac."
                 }
               },
               "other": {
@@ -1491,6 +1575,12 @@
                   "value": "Nejlepší kvalita, v iPadu, offline."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nejlepší kvalita, v Macu, offline."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -1507,6 +1597,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Best quality, on your iPad, offline."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Best quality, on your Mac, offline."
                 }
               },
               "other": {
@@ -1791,6 +1887,12 @@
                   "value": "Kup si BOMBOCUT jednou a stříhej dál. Projekty ti v iPadu zůstanou a exportovat je můžeš pořád, tak jak jsou."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kup si BOMBOCUT jednou a stříhej dál. Projekty ti v Macu zůstanou a exportovat je můžeš pořád, tak jak jsou."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -1807,6 +1909,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Buy BOMBOCUT once to keep editing. Your projects are safe on your iPad, and you can still export them as they are."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Buy BOMBOCUT once to keep editing. Your projects are safe on your Mac, and you can still export them as they are."
                 }
               },
               "other": {
@@ -3905,6 +4013,12 @@
                   "value": "Všechno běží offline v iPadu, na jeho baterku a čip. Žádné servery, žádný účet, žádná analytika, žádné sbírání dat. Videa, titulky a projekty z iPadu nikam neodejdou, dokud je nesdílíš nebo nezálohuješ na svůj iCloud. Internet je potřeba jen na jednorázové stažení hlasového modelu (z Hugging Face), na modely pro překlad titulků do jazyků, které si vybereš (od Mozilly), a na ověření nákupu v App Storu. Synchronizované presety a nastavení jdou jen do tvého vlastního iCloudu."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Všechno běží offline v Macu, na jeho čip. Žádné servery, žádný účet, žádná analytika, žádné sbírání dat. Videa, titulky a projekty z Macu nikam neodejdou, dokud je nesdílíš nebo nezálohuješ na svůj iCloud. Internet je potřeba jen na jednorázové stažení hlasového modelu (z Hugging Face), na modely pro překlad titulků do jazyků, které si vybereš (od Mozilly), a na ověření nákupu v App Storu. Synchronizované presety a nastavení jdou jen do tvého vlastního iCloudu."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -3921,6 +4035,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Everything runs offline on your iPad, using its battery and chip. No servers, no account, no analytics, no data collection. Your videos, captions and projects never leave your iPad, unless you share them or back them up to your own iCloud. The internet is used only to download the speech model once (from Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with the App Store. Synced presets and settings go only to your own iCloud."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Everything runs offline on your Mac, using its chip. No servers, no account, no analytics, no data collection. Your videos, captions and projects never leave your Mac, unless you share them or back them up to your own iCloud. The internet is used only to download the speech model once (from Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with the App Store. Synced presets and settings go only to your own iCloud."
                 }
               },
               "other": {
@@ -3945,6 +4065,12 @@
                   "value": "Všechno běží offline, přímo v iPadu. Žádné servery, žádný účet, žádné sbírání dat."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Všechno běží offline, přímo v Macu. Žádné servery, žádný účet, žádné sbírání dat."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -3961,6 +4087,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Everything runs offline, on your iPad. No servers, no account, no data collection."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Everything runs offline, on your Mac. No servers, no account, no data collection."
                 }
               },
               "other": {
@@ -3985,6 +4117,12 @@
                   "value": "Všechno běží v iPadu. Vyčištěný zvuk se spočítá jednou a uloží, takže ho přehrávání i export hned použijí."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Všechno běží v Macu. Vyčištěný zvuk se spočítá jednou a uloží, takže ho přehrávání i export hned použijí."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -4001,6 +4139,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Everything runs on your iPad. The cleaned sound is made once and kept, so playback and export use it right away."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Everything runs on your Mac. The cleaned sound is made once and kept, so playback and export use it right away."
                 }
               },
               "other": {
@@ -4385,6 +4529,12 @@
                   "value": "Najde v každém snímku lidi (rychle) nebo hlavní objekt, přímo v iPadu. Zbytek pak můžeš rozmazat, ztmavit nebo odbarvit, nebo dát text za objekt."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Najde v každém snímku lidi (rychle) nebo hlavní objekt, přímo v Macu. Zbytek pak můžeš rozmazat, ztmavit nebo odbarvit, nebo dát text za objekt."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -4401,6 +4551,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Finds people (fast) or any main subject in every frame, on your iPad. Then blur, darken or drain the color from everything else, or put text behind the subject."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Finds people (fast) or any main subject in every frame, on your Mac. Then blur, darken or drain the color from everything else, or put text behind the subject."
                 }
               },
               "other": {
@@ -4425,6 +4581,12 @@
                   "value": "Najde v každém snímku lidi (rychle) nebo hlavní objekt, přímo v iPadu. Zbytek pak můžeš rozmazat, ztmavit nebo odbarvit, dát text za objekt nebo si výřez uložit jako průhledné video."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Najde v každém snímku lidi (rychle) nebo hlavní objekt, přímo v Macu. Zbytek pak můžeš rozmazat, ztmavit nebo odbarvit, dát text za objekt nebo si výřez uložit jako průhledné video."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -4441,6 +4603,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Finds people (fast) or the main subject in every frame, on your iPad. Then blur, darken or drain the color from everything else, put text behind the subject, or save the cut-out as a transparent video."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Finds people (fast) or the main subject in every frame, on your Mac. Then blur, darken or drain the color from everything else, put text behind the subject, or save the cut-out as a transparent video."
                 }
               },
               "other": {
@@ -4515,6 +4683,12 @@
                   "value": "FluidInference. Spouští hlasový model v iPadu. Licence: Apache 2.0."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "FluidInference. Spouští hlasový model v Macu. Licence: Apache 2.0."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -4531,6 +4705,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "FluidInference. Runs the speech model on the iPad. License: Apache 2.0."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "FluidInference. Runs the speech model on the Mac. License: Apache 2.0."
                 }
               },
               "other": {
@@ -5471,9 +5651,39 @@
     "Its video (%@) can't be played on iPhone.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jeho video (%@) iPhone neumí přehrát."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeho video (%@) Mac neumí přehrát."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeho video (%@) iPhone neumí přehrát."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its video (%@) can't be played on a Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Its video (%@) can't be played on iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -5981,9 +6191,39 @@
     "MPEG-1/MPEG-2 video (DVD and hard disk camcorders) can't be played on iPhone.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Video MPEG-1/MPEG-2 (DVD a kamery s pevným diskem) iPhone neumí přehrát."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Video MPEG-1/MPEG-2 (DVD a kamery s pevným diskem) Mac neumí přehrát."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Video MPEG-1/MPEG-2 (DVD a kamery s pevným diskem) iPhone neumí přehrát."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "MPEG-1/MPEG-2 video (DVD and hard disk camcorders) can't be played on a Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "MPEG-1/MPEG-2 video (DVD and hard disk camcorders) can't be played on iPhone."
+                }
+              }
+            }
           }
         }
       }
@@ -6309,6 +6549,12 @@
                   "value": "Motion blur nebo plynulé zpomalení v téhle délce a velikosti potřebuje víc paměti, než má tvůj iPad volné, a tak se export zastavil, než by aplikace spadla. Lehčí verze prolíná snímky jednodušeji a paměti potřebuje mnohem míň."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Motion blur nebo plynulé zpomalení v téhle délce a velikosti potřebuje víc paměti, než má tvůj Mac volné, a tak se export zastavil, než by aplikace spadla. Lehčí verze prolíná snímky jednodušeji a paměti potřebuje mnohem míň."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -6325,6 +6571,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Motion blur or smooth slow motion at this length and size needs more memory than your iPad has free, so the export stopped before the app could crash. The lighter version blends frames in a simpler way and uses far less memory."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Motion blur or smooth slow motion at this length and size needs more memory than your Mac has free, so the export stopped before the app could crash. The lighter version blends frames in a simpler way and uses far less memory."
                 }
               },
               "other": {
@@ -6919,6 +7171,12 @@
                   "value": "Staženo v iPadu"
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Staženo v Macu"
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -6935,6 +7193,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "On your iPad"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "On your Mac"
                 }
               },
               "other": {
@@ -7439,6 +7703,12 @@
                   "value": "Vyber jazyky, kterými ve videích mluvíš. Je to jen preference: při tvorbě titulků budou nahoře a dál můžeš použít kterýkoli z 25. Jeden hlasový model zvládne všechny, offline v iPadu."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber jazyky, kterými ve videích mluvíš. Je to jen preference: při tvorbě titulků budou nahoře a dál můžeš použít kterýkoli z 25. Jeden hlasový model zvládne všechny, offline v Macu."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -7455,6 +7725,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your iPad."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your Mac."
                 }
               },
               "other": {
@@ -8359,6 +8635,12 @@
                   "value": "Běží přímo v iPadu, offline."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Běží přímo v Macu, offline."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -8375,6 +8657,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Runs on your iPad, offline."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Runs on your Mac, offline."
                 }
               },
               "other": {
@@ -9029,6 +9317,12 @@
                   "value": "Rozmaže všechno, co se hýbe, jako dlouhý čas závěrky. Počítá se přímo v iPadu. Editor přehrává lehčí verzi, aby stíhal, export ho vykreslí v plné kvalitě."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Rozmaže všechno, co se hýbe, jako dlouhý čas závěrky. Počítá se přímo v Macu. Editor přehrává lehčí verzi, aby stíhal, export ho vykreslí v plné kvalitě."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -9045,6 +9339,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Smears whatever moves, like a slow camera shutter. Made on your iPad by Apple's frame engine. The editor plays a lighter version so it keeps up; the export renders it in full quality."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Smears whatever moves, like a slow camera shutter. Made on your Mac by Apple's frame engine. The editor plays a lighter version so it keeps up; the export renders it in full quality."
                 }
               },
               "other": {
@@ -10429,6 +10729,12 @@
                   "value": "Tenhle export potřebuje víc paměti, než má tvůj iPad volné, a tak se zastavil, než by aplikace spadla. S nižším rozlišením nebo snímkovou frekvencí potřebuje míň."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tenhle export potřebuje víc paměti, než má tvůj Mac volné, a tak se zastavil, než by aplikace spadla. S nižším rozlišením nebo snímkovou frekvencí potřebuje míň."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -10445,6 +10751,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "This export needs more memory than your iPad has free, so it stopped before the app could crash. A lower resolution or frame rate uses less."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This export needs more memory than your Mac has free, so it stopped before the app could crash. A lower resolution or frame rate uses less."
                 }
               },
               "other": {
@@ -10559,6 +10871,12 @@
                   "value": "S tímhle nastavením video paměť iPadu neutáhne, a tak se export zastavil, než by aplikace spadla."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "S tímhle nastavením video paměť Macu neutáhne, a tak se export zastavil, než by aplikace spadla."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -10575,6 +10893,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "This video is too heavy for your iPad's memory with these settings, so the export was stopped before the app could crash."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This video is too heavy for your Mac's memory with these settings, so the export was stopped before the app could crash."
                 }
               },
               "other": {
@@ -10811,9 +11135,39 @@
     "Tip: with Optimize iPhone Storage on, your videos live in iCloud and each one downloads first. Settings > Photos > Download and Keep Originals makes importing quick.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tip: se zapnutým Optimalizovat úložiště iPhonu jsou videa v iCloudu a každé se musí nejdřív stáhnout. Nastavení > Fotky > Stáhnout a uchovat originály a import bude rychlý."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: se zapnutým Optimalizovat úložiště Macu jsou videa v iCloudu a každé se musí nejdřív stáhnout. Fotky > Nastavení > iCloud > Stahovat originály do tohoto Macu a import bude rychlý."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: se zapnutým Optimalizovat úložiště iPhonu jsou videa v iCloudu a každé se musí nejdřív stáhnout. Nastavení > Fotky > Stáhnout a uchovat originály a import bude rychlý."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: with Optimize Mac Storage on, your videos live in iCloud and each one downloads first. Photos > Settings > iCloud > Download Originals to this Mac makes importing quick."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: with Optimize iPhone Storage on, your videos live in iCloud and each one downloads first. Settings > Photos > Download and Keep Originals makes importing quick."
+                }
+              }
+            }
           }
         }
       }
@@ -10839,6 +11193,12 @@
                   "value": "Tohle iPad neutáhne"
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tohle Mac neutáhne"
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -10855,6 +11215,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Too heavy for this iPad"
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Too heavy for this Mac"
                 }
               },
               "other": {
@@ -11449,6 +11815,12 @@
                   "value": "Jakými jazyky ve videích mluvíš? Jeden hlasový model zvládne všech 25. Titulky pak běží v iPadu, offline."
                 }
               },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jakými jazyky ve videích mluvíš? Jeden hlasový model zvládne všech 25. Titulky pak běží v Macu, offline."
+                }
+              },
               "other": {
                 "stringUnit": {
                   "state": "translated",
@@ -11465,6 +11837,12 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Which languages do you speak in your videos? One speech model covers all 25. Captions then run on your iPad, offline."
+                }
+              },
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Which languages do you speak in your videos? One speech model covers all 25. Captions then run on your Mac, offline."
                 }
               },
               "other": {
@@ -12201,9 +12579,39 @@
     "Tip: shaky footage? Stabilize smooths it right on your phone.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tip: roztřesený záběr? Stabilizace ho uhladí přímo v telefonu."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: roztřesený záběr? Stabilizace ho uhladí přímo v Macu."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: roztřesený záběr? Stabilizace ho uhladí přímo v telefonu."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: shaky footage? Stabilize smooths it right on your Mac."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: shaky footage? Stabilize smooths it right on your phone."
+                }
+              }
+            }
           }
         }
       }
@@ -12291,9 +12699,39 @@
     "Tip: turn on iCloud sync in Settings and your projects show up on your iPad too, clips included.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tip: zapni v Nastavení synchronizaci přes iCloud a projekty máš i na iPadu, i s klipy."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: zapni v Nastavení synchronizaci přes iCloud a projekty máš i na iPhonu, i s klipy."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: zapni v Nastavení synchronizaci přes iCloud a projekty máš i na iPadu, i s klipy."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: turn on iCloud sync in Settings and your projects show up on your iPhone too, clips included."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: turn on iCloud sync in Settings and your projects show up on your iPad too, clips included."
+                }
+              }
+            }
           }
         }
       }
@@ -12301,9 +12739,39 @@
     "Tip: on iPad, Cmd+B splits a clip, just like on a computer.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tip: na iPadu klip rozstřihneš zkratkou Cmd+B, stejně jako na počítači."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: Cmd+B rozstřihne klip, mezerník přehraje a zastaví, J K L přehrává dozadu a dopředu."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: na iPadu klip rozstřihneš zkratkou Cmd+B, stejně jako na počítači."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: Cmd+B splits a clip, Space plays and pauses, J K L shuttle."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: on iPad, Cmd+B splits a clip, just like on a computer."
+                }
+              }
+            }
           }
         }
       }
