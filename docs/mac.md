@@ -115,7 +115,8 @@ Kroky pro Krystofa, v tomhle pořadí:
 3. [ ] App Store Connect > BOMBOCUT > vlevo nahoře "+" u platforem > **macOS**. Stejný záznam appky, žádná nová appka.
 4. [ ] Napsat Claudovi "nahraj Mac do TestFlightu". Claude spustí `./upload.sh mac`. Při prvním nahrání si Xcode sám zaregistruje Mac Studio a vytvoří profil pro Mac, proto to Claude bez tebe nespouští.
 5. [ ] TestFlight na Macu: stáhnout appku TestFlight z Mac App Store, nainstalovat BOMBOCUT, projít seznam z fáze 1 (teď i s iCloudem a nákupem).
-6. [ ] Mac screenshoty (1280 x 800 nebo 2560 x 1600) a texty, pak odeslat k review.
+6. [ ] Mac screenshoty a texty, pak odeslat k review. Hrubá sada je hotová (2026-11-29): `BOMBOCUT/assets/BOMBOCUT-store-art-mac/`, 6 obrazovek EN + CS, 2560 x 1600 (titulky, rychlostní křivka, úpravy, maska, přechod, vybraný klip). Jsou to holé snímky okna, bez nadpisů a rámečku jako u iPhone screenshotů. Vybrat, případně doplnit nadpisy. U "úpravy" zkontrolovat, jestli obraz sedí s rámečkem klipu.
+   Jak se dělají: Debug build, `-demo <režim> -AppleLanguages "(cs)"`, `BOMBO_SNAP_SIZE=1280x800`, `BOMBO_SNAP_PX=2560`, záběry z `art/store/footage/` (viz "Jak se Claude dívá na Mac rozložení" výš).
 - Pozor: dokud Mac verze nevyjde, Macy s M čipem si můžou stáhnout iPad verzi ("Designed for iPad"), pokud to v App Store Connect (Pricing and Availability) není vypnuté. Mac verze ji pak nahradí.
 
 Texty do App Store (návrh):
