@@ -48,7 +48,11 @@ Už hotové z iPadu (ověřeno v kódu 2026-11-29): klávesové zkratky a menu �
   - Texty: Mac si bere vlastní verzi textu ("mac"), a když chybí, ukáže iPad text (ověřeno). Všech 19 textů, které mají iPad verzi, má teď i Mac verzi ("on your Mac", "v Macu"), EN i CS. U soukromí na Macu chybí "baterka". Navíc Mac verze tipů při importu (Optimalizovat úložiště Macu, Cmd+B a J K L místo "na iPadu") a hlášek "iPhone neumí přehrát" ("Mac neumí přehrát").
   - Otáčení, vibrace: na Macu se nic nemění (Mac se chová jako iPad, otáčení tam nic nedělá, vibrace se ignorují). "Needs an iPhone 15 Pro" se v appce nikde nepoužívá.
   - Vyzkoušet na Macu: první spuštění (smaž `defaults delete cz.krechler.bombocut macWindowPlaced`, pak otevřít), zmenšení okna na minimum (je střižna ještě použitelná?), titulek okna v projektu, texty v Nastavení > O aplikaci, u titulků a překladu.
-- [ ] **03 Soubory**: přetažení videí, fotek a hudby z Finderu do okna (domovská obrazovka i střižna), export "Uložit jako..." do libovolné složky, otevření projektu `.bombocut` dvojklikem
+- [x] **03 Soubory** (hotovo 2026-11-29, platí pro Mac i iPad)
+  - Přetažení z Finderu: na domovskou obrazovku = nový projekt z videí a fotek (projekty `.bombocut` se přidají), do střižny = klipy na konec (stejně jako + a Soubory), hudba a zvuky do zvukových řádků. Při tažení se ukáže rámeček s nápisem. (`App/MacFiles.swift`)
+  - Export: na obrazovce "Hotovo" vedle Sdílet tlačítko "Uložit do složky…" (systémové okno Uložit, ukládá kopii).
+  - Projekt `.bombocut` dvojklikem: appka je pro ten typ souboru zaregistrovaná už od fáze 0 (`Config/Info-mac.plist`), otevře ho stejná cesta jako na iPhonu.
+  - Vyzkoušet na Macu: přetáhnout jedno i víc videí na domovskou obrazovku, do střižny video, fotku a mp3, přetáhnout `.bombocut`, "Uložit do složky…" po exportu, dvojklik na `.bombocut` ve Finderu. Přetahování jsem nemohl vyzkoušet sám (nemám přístup k myši na Macu), jen build.
 - [ ] **04 Široká střižna**: rozložení pro velké vodorovné okno: náhled nahoře uprostřed, panel nástroje vpravo (místo dole), timeline přes celou šířku dole. Na iPhonu beze změny.
 - [ ] **05 Příprava vydání**: podpis a App Sandbox pro Mac (vybrané soubory, Fotky, síť jen na stažení modelů), `upload.sh` pro Mac (archive Mac Catalyst + nahrání), checklist a texty do App Store Connect. Nahrává se jen na Krystofův pokyn.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
