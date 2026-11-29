@@ -30,11 +30,10 @@ enum FXRenderer {
         guard let first = images.first else { return CIImage.empty() }
         guard images.count > 1 else { return first }
         let w = CGFloat(1) / CGFloat(images.count)
+        // Core Image's color matrix works on un-premultiplied color and premultiplies after it: scaling only the
+        // alpha scales the whole pixel by w (scaling the color too made it w * w, the picture 1/n as bright)
         func part(_ i: CIImage) -> CIImage {
             i.applyingFilter("CIColorMatrix", parameters: [
-                "inputRVector": CIVector(x: w, y: 0, z: 0, w: 0),
-                "inputGVector": CIVector(x: 0, y: w, z: 0, w: 0),
-                "inputBVector": CIVector(x: 0, y: 0, z: w, w: 0),
                 "inputAVector": CIVector(x: 0, y: 0, z: 0, w: w),
             ])
         }

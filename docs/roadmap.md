@@ -52,7 +52,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Efekty na adjustment vrstvách a na Stacku
   - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS)
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
-  - [x] EFF-02 Camera Shake (2026-11-29)
+  - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty

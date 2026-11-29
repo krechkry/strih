@@ -107,4 +107,18 @@ final class ClipFXTests: XCTestCase {
         XCTAssertGreaterThan(black.1, 0.04)
         XCTAssertLessThan(white.1, 0.95)
     }
+
+    /// Averaging sub-frames for motion blur keeps the brightness (it once came out 1/n as bright).
+    func testAverageKeepsBrightness() {
+        let rect = CGRect(x: 0, y: 0, width: 8, height: 8)
+        let red = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: rect)
+        let blue = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(to: rect)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        var px = [UInt8](repeating: 0, count: 4)
+        let avg = FXRenderer.average([red, red, red, blue, blue, blue, red])
+        ctx.render(avg, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        XCTAssertEqual(Double(px[0]), 255 * 4 / 7, accuracy: 3)
+        XCTAssertEqual(Double(px[2]), 255 * 3 / 7, accuracy: 3)
+        XCTAssertEqual(Double(px[3]), 255, accuracy: 1)
+    }
 }
