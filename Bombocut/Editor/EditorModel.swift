@@ -4052,10 +4052,13 @@ final class EditorModel: ObservableObject {
         pick = p
     }
 
-    /// The pick can be applied: a Stack needs two clips, a Stack's layers may be none (all taken out), the rest one.
+    /// The pick can be applied: a Stack needs two clips, or one clip and a layer (inbox 2026-11-29), a Stack's
+    /// layers may be none (all taken out), the rest one.
     func pickIsEnough(_ p: PickSession) -> Bool {
         switch p.kind {
-        case .stack: return project.clips.filter { p.picked.contains($0.id) }.count >= 2
+        case .stack:
+            let clips = project.clips.filter { p.picked.contains($0.id) }.count
+            return clips >= 2 || (clips == 1 && project.overlays.contains { p.picked.contains($0.id) })
         case .stackLayers: return true
         default: return p.picked.count >= 1
         }
@@ -5576,7 +5579,7 @@ extension EditorModel {
     /// Picked texts, pictures and videos join it too, when they sit over its clips (at least a frame).
     func stackClips(_ ids: Set<UUID>) {
         let idx = project.clips.indices.filter { ids.contains(project.clips[$0].id) }
-        guard let a = idx.min(), let b = idx.max(), b > a else { return }
+        guard let a = idx.min(), let b = idx.max() else { return }
         let members = project.clips[a...b].map(\.id)
         var st = ClipStack(clipIDs: members)
         // the layers: the ones over the new Stack's clips, in the order they are drawn
@@ -5584,6 +5587,11 @@ extension EditorModel {
         probe.stacks.append(st)
         let picked = project.overlays.filter { ids.contains($0.id) }
         let fits = picked.filter { probe.layerFits($0, in: st) }
+        // one clip makes a Stack only with a layer over it
+        guard b > a || !fits.isEmpty else {
+            showNote(loc("Only a layer over the Stack's clips can join it."))
+            return
+        }
         st.layerIDs = fits.map(\.id)
         let layers = Set(st.layerIDs)
         mutateLook { p in
