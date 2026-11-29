@@ -62,7 +62,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         # one window only (Config/Info.plist): two editors on the same projects would overwrite each other
         INFOPLIST_FILE: Config/Info.plist
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        # iPhone: portrait, landscape only for full screen playback of a horizontal video (Orientation.allowLandscape)
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         # iPad: every orientation (iPad windows can be any shape); the layout is made for portrait first
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"

@@ -1654,6 +1654,12 @@ struct FullscreenPlayer: View {
         }
         // hold: before / after (effects off until the finger lifts)
         .gesture(HoldToCompare { on in model.setEffectsBypassed(on) })
+        // a horizontal video: turn the phone and it fills the screen sideways
+        .onAppear {
+            let s = model.project.canvas.size(shortSide: 1080)
+            Orientation.allowLandscape(s.width > s.height)
+        }
+        .onDisappear { Orientation.allowLandscape(false) }
         // swipe up (or down) to leave fullscreen
         .simultaneousGesture(
             DragGesture(minimumDistance: 30)

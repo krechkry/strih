@@ -224,3 +224,20 @@ struct PanelBreak: View {
 private struct PanelBreakKey: LayoutValueKey {
     static let defaultValue = false
 }
+
+/// iPhone stays in portrait; full screen playback of a horizontal video may turn sideways with the phone, and
+/// leaving full screen turns it back. iPad: every orientation, always.
+@MainActor
+enum Orientation {
+    static private(set) var mask: UIInterfaceOrientationMask = Device.pad ? .all : .portrait
+
+    static func allowLandscape(_ on: Bool) {
+        guard !Device.pad else { return }
+        let new: UIInterfaceOrientationMask = on ? [.portrait, .landscapeLeft, .landscapeRight] : .portrait
+        guard new != mask else { return }
+        mask = new
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        scene?.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        if !on { scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in } }
+    }
+}
