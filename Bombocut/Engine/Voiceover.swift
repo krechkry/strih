@@ -159,12 +159,22 @@ enum VoiceoverTiming {
 
 /// The audio session for recording, and back.
 enum VoiceoverSession {
-    /// Play the video and record at once; the speaker stays the loud one (not the earpiece), AirPods can be used.
+    /// Play the video and record at once; the speaker stays the loud one (not the earpiece). Always the iPhone's
+    /// own mic (Krystof, inbox 2026-11-29): a Bluetooth speaker without a mic (JBL Go) was picked and the mic
+    /// failed to start, and headphones switched to the low quality headset mode. Headphones and Bluetooth only
+    /// play the video, in full quality (A2DP, no headset mode).
     static func activate() throws {
         let s = AVAudioSession.sharedInstance()
-        try s.setCategory(.playAndRecord, mode: .default,
-                          options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP])
+        try s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
         try s.setActive(true)
+        useBuiltInMic()
+    }
+
+    /// The iPhone's microphone, whatever else is plugged in or connected.
+    static func useBuiltInMic() {
+        let s = AVAudioSession.sharedInstance()
+        guard let mic = (s.availableInputs ?? []).first(where: { $0.portType == .builtInMic }) else { return }
+        try? s.setPreferredInput(mic)
     }
 
     /// The editor's normal playback session again.
@@ -185,12 +195,6 @@ enum VoiceoverSession {
 
     static var currentInput: String? {
         AVAudioSession.sharedInstance().currentRoute.inputs.first?.uid
-    }
-
-    static func choose(_ uid: String) {
-        let s = AVAudioSession.sharedInstance()
-        guard let port = (s.availableInputs ?? []).first(where: { $0.uid == uid }) else { return }
-        try? s.setPreferredInput(port)
     }
 
     /// Asks once; true when the mic may be used.

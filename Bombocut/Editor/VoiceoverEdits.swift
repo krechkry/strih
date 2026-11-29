@@ -82,14 +82,6 @@ extension EditorModel {
         UserDefaults.standard.set(on, forKey: Self.voiceoverCountdownKey)
     }
 
-    func setVoiceoverInput(_ uid: String) {
-        guard voiceover?.busy == false else { return }
-        VoiceoverSession.choose(uid)
-        voiceover?.input = VoiceoverSession.currentInput ?? uid
-        // AirPods in or out changes whether the speaker would leak into the mic
-        voiceover?.muteSound = !VoiceoverSession.headphones
-    }
-
     private func beginVoiceover() {
         guard var v = voiceover, v.phase == .ready, !project.clips.isEmpty else { return }
         let rec = VoiceoverRecorder()
@@ -102,6 +94,8 @@ extension EditorModel {
             guard let self, self.voiceover?.busy == true else { return }
             self.stopVoiceover(keep: true)
         }
+        // headphones or a speaker may have connected since the mode opened: the iPhone's mic still records
+        VoiceoverSession.useBuiltInMic()
         do {
             try rec.start()
         } catch {
@@ -256,12 +250,6 @@ struct VoiceoverBar: View {
         Menu {
             Toggle(loc("Mute project sound"), isOn: Binding(get: { state.muteSound }, set: { model.setVoiceoverMute($0) }))
             Toggle(loc("Countdown"), isOn: Binding(get: { state.countdownOn }, set: { model.setVoiceoverCountdown($0) }))
-            let inputs = VoiceoverSession.inputs
-            if inputs.count > 1 && !state.busy {
-                Picker(loc("Microphone"), selection: Binding(get: { state.input ?? "" }, set: { model.setVoiceoverInput($0) })) {
-                    ForEach(inputs, id: \.uid) { p in Text(p.portName).tag(p.uid) }
-                }
-            }
         } label: {
             Image(systemName: "slider.horizontal.3").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
