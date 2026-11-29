@@ -284,7 +284,7 @@ struct VoiceoverLiveRow: View {
             Color.clear.frame(width: totalWidth, height: AudioLane.rowHeight)
             ZStack(alignment: .leading) {
                 Color.red.opacity(0.85)
-                Canvas { ctx, size in
+                SwiftUI.Canvas { ctx, size in
                     guard !levels.isEmpty else { return }
                     let col: CGFloat = 1.5
                     let cols = max(1, Int(size.width / col))
