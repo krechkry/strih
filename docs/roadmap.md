@@ -35,9 +35,14 @@ Otevřené:
 
 Viz [android.md](android.md).
 
-## macOS
+## macOS (větev `mac`)
 
-- [ ] Zatím jen nápad, bez plánu v repu.
+Plán a stav: [mac.md](mac.md). Mac Catalyst, ta samá appka postavená pro Mac (Apple Silicon, macOS 26+).
+
+- [x] Fáze 0 (2026-11-29): Mac build projde a appka na Mac Studiu běží; CI "Build Mac app" čeká na právo "workflow" v gh
+- [ ] Fáze 1: Krystof projde appku na Macu (testovací build `BOMBOCUT/backups/mac-test/BOMBOCUT.app`)
+- [ ] Fáze 2: klávesy, menu, myš, Finder, export do složky
+- [ ] Fáze 3: vydání v App Store (universal purchase, jedna koupě pro všechna zařízení)
 
 ## Firemní verze (BOMBOCUT pro firmy)
 

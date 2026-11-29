@@ -30,6 +30,7 @@ Střihač videa pro iPhone (SwiftUI, iOS 18+), offline titulky ve 25 jazycích, 
 - `docs/changelog.md` update logy
 - `docs/app-store.md` listing, release checklist, TestFlight a nahrávání
 - `docs/android.md` stav Androidu (podrobně `android/PORTING.md`)
+- `docs/mac.md` Mac verze (Mac Catalyst, větev `mac`)
 - `docs/business/` firemní licence, marketing
 - `docs/archive/` staré handoffy, jen historie
 

@@ -4,6 +4,10 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Mac (rozpracováno, větev `mac`)
+
+- BOMBOCUT běží na Macu s čipem M (macOS 26 a novější), zatím jen testovací build
+
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 
 NEW IN 1.3.2 (návrh, EN)

@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-29
+- **Mac verze přes Mac Catalyst** (stejná appka a kód jako iPhone, větev `mac`), ne zvlášť appka pro Mac. Jen Apple Silicon a macOS 26+ (modely na Intelu nejedou, překlad titulků na Macu potřebuje macOS 26). Stejné bundle ID = jedna koupě pro iPhone, iPad i Mac, konečné rozhodnutí před vydáním. Podrobně `docs/mac.md`.
 - **Nahrávání do TestFlightu přes App Store Connect API klíč** (role App Manager), ne přes přihlášení v Xcode, které samo vyprší. Klíč a jeho čísla jsou jen na Mac Studiu v `~/.appstoreconnect/`, nikdy v gitu.
 - **Nahrávání do TestFlightu z Mac Studia** přes `./upload.sh` (xcodebuild, bez Xcode GUI). Nový distribuční certifikát bez Š, starý cloudový s Š Apple odmítal.
 - **Cena zvednutá na 9.99** (jednorázově, dřív 149 Kč). Krystof změnil v App Store Connect.
