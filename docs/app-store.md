@@ -28,6 +28,8 @@ Krystof jednou (asi 5 minut):
 
 Bez klíče `upload.sh` dál používá přihlášení z Xcode (Settings, Apple Accounts).
 
+Stav: klíč je na Mac Studiu nastavený a ověřený (2026-11-29, podpis exportu přes klíč prošel). Když se klíč v App Store Connect zruší nebo vymění, zopakovat kroky 1 až 4.
+
 ## Release checklist
 
 1. Na správné větvi zvednout `MARKETING_VERSION` v `project.yml` (commit "Version 1.x").
