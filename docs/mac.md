@@ -68,6 +68,29 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
   - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect (stejně jako `./upload.sh` pro iPhone). Zatím nespuštěné.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
 
+### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
+Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
+
+Co by Claude mohl (návrh, Krystof upřesní):
+- číst: seznam projektů, timeline (klipy, délky, rychlost, efekty), texty a titulky, přepis řeči
+- dělat: otevřít projekt, střih v čase, zkrátit, smazat, rychlost, text, vytvořit a opravit titulky, přeložit, Auto mix, Remove silence, export
+- možná: snímek z videa v daném čase (aby Claude viděl, co stříhá)
+
+Jak to postavit (návrh):
+1. **Příkazová vrstva v appce**: každý nástroj jako příkaz se jménem, parametry a popisem nad `EditorModel` a `ProjectStore`. Udělat jednou a použít pro MCP, klávesy a menu (`App/KeyCommands.swift` už je malý začátek), Zkratky (App Intents) i zaparkovaného AI asistenta. Každý příkaz od Clauda = jeden krok zpět (Cmd+Z ho vrátí).
+2. **Spojení**: malý pomocný program `bombocut-mcp` přibalený v appce. Claude Desktop ho spustí (MCP přes stdio), on mluví s běžící appkou přes místní socket ve sdílené složce (App Group). Nic nejde přes internet, Bombocut sám nic neposílá. Instalace do Clauda jedním klikem (Desktop Extension `.mcpb`) nebo tlačítkem v Nastavení appky.
+   Varianta: MCP server přímo v appce na `localhost` (sandbox právo `network.server`), jednodušší, rozhodne se při stavbě.
+   K ověření při stavbě: podle zpráv chystá Apple v macOS 26.x MCP přímo pro App Intents. Jestli to vyjde, stačily by App Intents a pomocný program by nebyl potřeba. Nejisté.
+3. **Soukromí**: v základu vypnuté, zapíná se v Nastavení. Text v Nastavení a v privacy policy: co appka Claudovi pošle (názvy, titulky, případně snímky), jde do Clauda, tedy k Anthropicu. Bombocut sám dál nic nesbírá ani neposílá. Pravidlo "žádné AI filtry" platí dál: MCP je ovládání appky zvenku, ne AI uvnitř appky.
+
+Co to znamená pro dnešní Mac práci: nic z bloků 01 až 05 tomu nepřekáží. Při stavbě přibude do `Config/Bombocut-mac.entitlements` App Group (nebo `network.server`) a do `project.yml` druhý target `bombocut-mcp`. Universal purchase beze změny.
+
+Otázky na Krystofa (než se začne):
+- Jen Mac, nebo i iPhone? (iPhone nemá místní MCP, šlo by jen přes Zkratky / App Intents.)
+- Co má Claude umět jako první? Návrh: číst projekt a titulky, opravit titulky, střih podle přepisu, export.
+- Má Claude vidět snímky z videa?
+- Kdy: s Mac 1.4, nebo hned po ní?
+
 ### 2b. Konec rozdílu Overlay vs. klip (Krystof 2026-11-29, velké, zatím nestavět)
 Krystof: na Macu nedává smysl rozlišovat Overlay a normální klip. Na mobilu to šetří místo a zjednodušuje zobrazení, na desktopu to omezuje funkce. Cíl: video stopy jako v klasické střižně (V1, V2, V3...), každý klip v jakékoli stopě umí všechno.
 
