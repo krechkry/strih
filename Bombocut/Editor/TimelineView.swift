@@ -288,6 +288,7 @@ struct TimelineView: View {
                     let user = new == .interacting || new == .decelerating
                     if user && !model.isScrubbing && model.isPlaying { model.pause() }
                     if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
+                    if user && model.quickMenuStackID != nil { model.quickMenuStackID = nil }
                     model.isScrubbing = user && reorder == nil
                 }
 
@@ -305,6 +306,23 @@ struct TimelineView: View {
                               perform: { model.performQuick($0) },
                               off: { $0 == .slip && !model.canSlip },
                               clipOff: shown[k].disabled == true)
+                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
+                        .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
+                        .zIndex(5)
+                }
+
+                if let sid = model.quickMenuStackID, reorder == nil, !model.edgeEditing, model.pick == nil,
+                   let st = model.project.stacks.first(where: { $0.id == sid }),
+                   let k0 = shown.firstIndex(where: { st.clipIDs.contains($0.id) }),
+                   let k1 = shown.lastIndex(where: { st.clipIDs.contains($0.id) }) {
+                    // the Stack's own quick menu, over the visible part of the Stack
+                    let x0 = half + shift + slotX(shown, k0) - offsetX
+                    let x1 = half + shift + slotX(shown, k1) + width(shown[k1]) - offsetX
+                    let mid = (max(x0, 0) + min(x1, geo.size.width)) / 2
+                    let items = stackQuickItems(st)
+                    let w = QuickMenu.width(count: items.count)
+                    let cx = min(max(mid, w / 2 + 8), geo.size.width - w / 2 - 8)
+                    QuickMenu(pointer: mid - cx, actions: [], perform: { _ in }, items: items)
                         .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
                         .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                         .zIndex(5)
@@ -346,6 +364,7 @@ struct TimelineView: View {
             .onChange(of: geo.size.width) { _, w in screenW = w }
         }
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuClipID)
+        .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
         .onAppear { zoomBase = model.pxPerSec; follow() }
         .onChange(of: model.currentTime) { follow() }
         .onChange(of: model.pxPerSec) {
@@ -2141,7 +2160,32 @@ struct LaneLayout {
 }
 
 /// Tap the selected clip again: its most used tools float above it.
+extension TimelineView {
+    /// The quick menu of a selected Stack (its second tap): the things only a Stack does, plus Duplicate and Delete.
+    func stackQuickItems(_ st: ClipStack) -> [QuickMenu.Item] {
+        func run(_ f: @escaping () -> Void) -> () -> Void { { model.quickMenuStackID = nil; f() } }
+        return [
+            .init(icon: "square.stack.3d.up", label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
+            .init(icon: "scissors", label: "Split", action: run { model.splitStack() }),
+            .init(icon: "square.3.layers.3d", label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
+                  action: run { model.startStackLayersPick() }),
+            .init(icon: "plus.square.on.square", label: "Duplicate", action: run { model.duplicateStack() }),
+            .init(icon: "square.stack.3d.up.slash", label: "Unstack", action: run { model.unstackSelected() }),
+            .init(icon: "trash", label: "Delete", tint: Color(red: 1, green: 0.38, blue: 0.36),
+                  action: run { model.deleteSelectedStack() }),
+        ]
+    }
+}
+
 struct QuickMenu: View {
+    /// A button of its own (a Stack's menu), shown after the actions.
+    struct Item: Identifiable {
+        let id = UUID()
+        let icon: String
+        let label: String
+        var tint: Color = .white
+        let action: () -> Void
+    }
     /// Where the clip is, relative to the menu's middle (the little pointer aims there).
     let pointer: CGFloat
     /// The actions picked in Settings > Quick menu that fit this clip.
@@ -2153,11 +2197,12 @@ struct QuickMenu: View {
     var off: (QuickAction) -> Bool = { _ in false }
     /// The clip is disabled: Disable reads Enable, lit.
     var clipOff = false
+    var items: [Item] = []
 
     static let height: CGFloat = 54
     private static func item(_ n: Int) -> CGFloat { n > 5 ? 58 : 64 }
     static func width(count n: Int) -> CGFloat { CGFloat(max(n, 1)) * item(n) + 12 }
-    private var n: Int { actions.count + (unstack == nil ? 0 : 1) }
+    private var n: Int { actions.count + (unstack == nil ? 0 : 1) + items.count }
     private var w: CGFloat { Self.width(count: n) }
 
     var body: some View {
@@ -2170,6 +2215,7 @@ struct QuickMenu: View {
                     button(a.icon, a.title, tint: a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white.opacity(off(a) ? 0.35 : 1)) { perform(a) }
                 }
             }
+            ForEach(items) { it in button(it.icon, it.label, tint: it.tint, action: it.action) }
         }
         .padding(.horizontal, 6)
         .frame(width: w, height: Self.height)

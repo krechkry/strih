@@ -1101,7 +1101,12 @@ final class EditorModel: ObservableObject {
         selectedAudioID = nil
         guard let i = project.clips.firstIndex(where: { $0.id == id }) else { return }
         if let st = project.stack(of: id), !st.open {
-            selectStack(selectedStackID == st.id ? nil : st.id)
+            // like a clip: tap 1 selects the Stack, tap 2 opens its quick menu, tap 3 deselects (inbox 2026-11-29)
+            if selectedStackID == st.id {
+                if quickMenuStackID == st.id { selectStack(nil) } else { pause(); quickMenuStackID = st.id }
+            } else {
+                selectStack(st.id)
+            }
             return
         }
         // tap 1 selects, tap 2 opens its quick tools, tap 3 deselects
@@ -2924,9 +2929,12 @@ final class EditorModel: ObservableObject {
     /// keeps its normal form instead of folding into its typing form.
     @Published var textMenuOpen = false
     /// The selected Stack (a closed Stack is selected as one; see ClipStack).
+    /// The selected Stack's quick menu is up (its second tap).
+    @Published var quickMenuStackID: UUID?
     @Published var selectedStackID: UUID? {
         didSet {
             guard selectedStackID != oldValue else { return }
+            if quickMenuStackID != nil && quickMenuStackID != selectedStackID { quickMenuStackID = nil }
             if selectedStackID != nil {
                 if selectedClipID != nil { selectedClipID = nil }
                 if selectedOverlayID != nil { selectedOverlayID = nil }
