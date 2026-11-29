@@ -2084,6 +2084,7 @@ extension EditorView {
     private func runKey(_ k: EditorKey) {
         switch k {
         case .play: model.togglePlay()
+        case .shuttle(let d): model.shuttle(d)
         case .frame(let d): stepTime(Double(d) / EditorModel.fps)
         case .second(let d): stepTime(Double(d))
         case .cut(let d): jumpToCut(d)

@@ -3,6 +3,7 @@ import SwiftUI
 /// What a key on a hardware keyboard (iPad Magic Keyboard, any Bluetooth keyboard) does in the editor.
 enum EditorKey {
     case play
+    case shuttle(Int)        // J back, K stop, L forward (pressed again: faster)
     case frame(Int)          // one frame back / forward
     case second(Int)         // one second back / forward
     case cut(Int)            // to the previous / next cut
@@ -63,6 +64,9 @@ struct EditorCommands: Commands {
         }
         CommandMenu(loc("Playback")) {
             item("Play / Pause", .space, [], .play, keys?.hasClips)
+            item("Play backwards", "j", [], .shuttle(-1), keys?.hasClips)
+            item("Stop", "k", [], .shuttle(0), keys?.hasClips)
+            item("Play forward", "l", [], .shuttle(1), keys?.hasClips)
             Divider()
             item("Previous frame", .leftArrow, [], .frame(-1), keys?.hasClips)
             item("Next frame", .rightArrow, [], .frame(1), keys?.hasClips)

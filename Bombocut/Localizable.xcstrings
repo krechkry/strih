@@ -13227,6 +13227,26 @@
           }
         }
       }
+    },
+    "Play backwards": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát pozpátku"
+          }
+        }
+      }
+    },
+    "Play forward": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát dopředu"
+          }
+        }
+      }
     }
   }
 }

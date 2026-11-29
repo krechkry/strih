@@ -257,6 +257,12 @@ final class EditorModel: ObservableObject {
                       !self.loopSelected else { return }
                 PlaybackLog.add("played to end")
                 self.isPlaying = false
+                // played backwards (J) to the very start: rest on the first frame
+                if self.playingBackwards {
+                    self.playingBackwards = false
+                    self.scrub(to: 0)
+                    return
+                }
                 // the start of the last frame, the same spot scrubbing to the end lands on
                 self.scrub(to: self.lastFrameTime)
             }
@@ -395,6 +401,7 @@ final class EditorModel: ObservableObject {
         let wasPlaying = isPlaying
         pausing = true
         defer { pausing = false }
+        playingBackwards = false
         player.pause()
         isPlaying = false
         // stopped mid-play: rest on the frame that is showing
@@ -485,10 +492,49 @@ final class EditorModel: ObservableObject {
     private var pausing = false
     private var playStarted = Date.distantPast
     private var retriedPlay = false
+    /// J is playing the video backwards (the player stops by itself at the start).
+    private var playingBackwards = false
+
+    /// J / K / L, like other editors: L plays, and pressed again plays faster (2x, then 4x). J does the same
+    /// backwards, or goes a second back where the preview can't play backwards. K stops.
+    func shuttle(_ dir: Int) {
+        if dir == 0 { pause(); return }
+        let item = player.currentItem
+        if dir > 0 {
+            if isPlaying && !playingBackwards {
+                let next = min(max(player.rate, 1) * 2, 4)
+                if item?.canPlayFastForward == true { player.rate = next }
+                return
+            }
+            if isPlaying { pause() }
+            togglePlay()
+            return
+        }
+        if isPlaying && playingBackwards {
+            let next = max(min(player.rate, -1) * 2, -4)
+            if item?.canPlayFastReverse == true { player.rate = next }
+            return
+        }
+        if isPlaying { pause() }
+        guard !building, !playerBroken, item?.canPlayReverse == true else {
+            scrub(to: frameTime(currentTime - 1))
+            return
+        }
+        guard currentTime > 0.5 / Self.fps else { return }
+        quickMenuClipID = nil
+        loopSelected = false
+        // reaching the start stops it, which isn't "stopped by itself right after Play"
+        playStarted = .distantPast
+        retriedPlay = true
+        playingBackwards = true
+        player.rate = -1
+        isPlaying = true
+    }
 
     private func startPlayer() {
         playStarted = Date()
         retriedPlay = false
+        playingBackwards = false
         PlaybackLog.add("play at \(String(format: "%.2f", currentTime)), item \(player.currentItem?.status.rawValue ?? -1), building \(building), seeking \(seeking)")
         player.play()
     }
