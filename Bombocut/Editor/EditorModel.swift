@@ -3253,6 +3253,12 @@ final class EditorModel: ObservableObject {
 
     /// Speech settings of the selected clip (the cleaned sound is made in the background).
     func setSpeech(_ fx: SpeechFX) {
+        if let oi = selectedVideoLayerIndex {
+            let v: SpeechFX? = fx.isActive ? fx : nil
+            guard project.overlays[oi].speech != v else { return }
+            speechChange { mutate { $0.overlays[oi].speech = v } }
+            return
+        }
         if let st = selectedStack {
             // a Stack: every clip in it
             let v: SpeechFX? = fx.isActive ? fx : nil
@@ -3271,7 +3277,8 @@ final class EditorModel: ObservableObject {
 
     /// Cleaned sounds every clip and sound in the project plays now (by cache key).
     var speechKeys: Set<String> {
-        Set((project.clips.map(\.speechSource) + project.audio.map(\.speechSource)).compactMap { SpeechCleanup.key($0) })
+        Set((project.clips.map(\.speechSource) + project.audio.map(\.speechSource) + project.overlays.map(\.speechSource))
+            .compactMap { SpeechCleanup.key($0) })
     }
 
     /// A voice change (Remove noise, Enhance voice, Audio Mix) that needs sound made: the editor waits for it with a
@@ -3319,6 +3326,11 @@ final class EditorModel: ObservableObject {
     /// Also remembered for new clips (Settings > Defaults).
     func setPitch(_ on: Bool) {
         Defaults.keepPitch = on
+        if let oi = selectedVideoLayerIndex {
+            guard project.overlays[oi].keepsPitch != on else { return }
+            mutate { $0.overlays[oi].pitchCorrect = on ? nil : false }
+            return
+        }
         guard let i = selectedIndex, project.clips[i].pitchCorrect != on else { return }
         mutate { $0.clips[i].pitchCorrect = on }
     }
@@ -3842,6 +3854,11 @@ final class EditorModel: ObservableObject {
 
     /// Fade in / out of the selected clip's sound (live while a slider moves; pair with volumeEditing).
     func setClipFade(in fin: Double? = nil, out fout: Double? = nil) {
+        if let oi = selectedVideoLayerIndex {
+            if let fin { project.overlays[oi].fadeIn = fin < 0.05 ? nil : fin }
+            if let fout { project.overlays[oi].fadeOut = fout < 0.05 ? nil : fout }
+            return
+        }
         if let k = selectedStackIndex {
             if let fin { project.stacks[k].fadeIn = fin < 0.05 ? 0 : fin }
             if let fout { project.stacks[k].fadeOut = fout < 0.05 ? 0 : fout }
@@ -6183,6 +6200,10 @@ extension EditorModel {
         c.autoZoom = o.autoZoom
         c.fx = o.fx
         c.reversed = o.reversed
+        c.speech = o.speech
+        c.fadeIn = o.fadeIn ?? 0
+        c.fadeOut = o.fadeOut ?? 0
+        c.pitchCorrect = o.keepsPitch
         c.asset = o.asset
         c.disabled = o.disabled
         return c
@@ -6236,6 +6257,10 @@ extension EditorModel {
         o.filter = c.filter
         o.autoZoom = c.autoZoom
         o.fx = c.fx
+        o.speech = c.speech
+        o.fadeIn = c.fadeIn > 0.001 ? c.fadeIn : nil
+        o.fadeOut = c.fadeOut > 0.001 ? c.fadeOut : nil
+        o.pitchCorrect = c.pitchCorrect ? nil : false
         return o
     }
 }

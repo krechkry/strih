@@ -24,6 +24,12 @@ final class TrackMoveTests: XCTestCase {
         mid.effects.exposure = 0.4
         mid.volume = 0.5
         mid.fx = ClipFX.factory(.mosaic)
+        var sp = SpeechFX()
+        sp.denoise = 0.7
+        mid.speech = sp
+        mid.fadeIn = 0.5
+        mid.fadeOut = 0.3
+        mid.pitchCorrect = false
         p.clips = [clip("a.mov"), mid, clip("c.mov")]
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
@@ -36,6 +42,11 @@ final class TrackMoveTests: XCTestCase {
         XCTAssertTrue(o.kind.isVideo)
         XCTAssertEqual(o.duration, 2, accuracy: 0.01)
 
+        XCTAssertEqual(o.speech?.denoise ?? 0, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(o.fades.in, 0.5, accuracy: 1e-9)
+        XCTAssertFalse(o.keepsPitch)
+        let saved = try! JSONDecoder().decode(Overlay.self, from: JSONEncoder().encode(o))
+        XCTAssertEqual(saved, o)
         model.selectOverlay(o.id)
         XCTAssertTrue(model.canMoveToMainTrack)
         model.moveOverlayToMainTrack()
@@ -55,6 +66,10 @@ final class TrackMoveTests: XCTestCase {
         XCTAssertEqual(back.effects.exposure, 0.4, accuracy: 0.001)
         XCTAssertEqual(back.volume, 0.5, accuracy: 0.001)
         XCTAssertEqual(back.fx?.kind, .mosaic)
+        XCTAssertEqual(back.speech, sp)
+        XCTAssertEqual(back.fadeIn, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(back.fadeOut, 0.3, accuracy: 1e-9)
+        XCTAssertFalse(back.pitchCorrect)
         XCTAssertEqual(model.selectedClipID, back.id)
     }
 

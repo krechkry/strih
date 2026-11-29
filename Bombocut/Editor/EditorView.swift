@@ -1118,6 +1118,9 @@ struct EditorView: View {
             ToolButton(icon: "arrow.down.to.line", label: "To main track") { model.moveOverlayToMainTrack() }
         }
         if video {
+            ToolButton(icon: "person.wave.2", label: "Speech", tint: o.speech == nil ? .white : Theme.accent) {
+                model.pause(); sheet = .speech
+            }
             ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
                 model.pause(); sheet = .volume
             }

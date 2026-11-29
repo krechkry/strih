@@ -111,6 +111,11 @@ struct Overlay: Codable, Hashable, Identifiable {
     var fx: ClipFX?
     /// Video playing backwards: `kind` holds a reversed copy, this the original it was made from (like a clip's).
     var reversed: ReverseOrigin?
+    /// Video: its sound like a clip's: speech cleanup, fades (seconds), pitch kept when sped up (nil: kept).
+    var speech: SpeechFX?
+    var fadeIn: Double?
+    var fadeOut: Double?
+    var pitchCorrect: Bool?
 
     var end: Double { start + duration }
 
@@ -176,7 +181,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, reversed
+        case asset, key, spinTrigger, desqueeze, disabled, fx, reversed, speech, fadeIn, fadeOut, pitchCorrect
     }
 
     var isOff: Bool { disabled == true }
@@ -222,6 +227,22 @@ struct Overlay: Codable, Hashable, Identifiable {
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
         reversed = try? c.decodeIfPresent(ReverseOrigin.self, forKey: .reversed)
+        speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
+        fadeIn = try? c.decodeIfPresent(Double.self, forKey: .fadeIn)
+        fadeOut = try? c.decodeIfPresent(Double.self, forKey: .fadeOut)
+        pitchCorrect = try? c.decodeIfPresent(Bool.self, forKey: .pitchCorrect)
+    }
+
+    /// The sound fades as they play: never longer than half the layer.
+    var fades: (in: Double, out: Double) { Fade.fit(fadeIn ?? 0, fadeOut ?? 0, length: duration) }
+
+    /// Pitch stays when the video is sped up or slowed down (off: it shifts like tape).
+    var keepsPitch: Bool { pitchCorrect ?? true }
+
+    /// What speech cleanup works on: the video's file (a reversed copy is already backwards, like a clip's).
+    var speechSource: SpeechSource? {
+        guard let fx = speech, fx.renders, let file = kind.mediaFile, kind.isVideo else { return nil }
+        return SpeechSource(file: file, fx: fx)
     }
 
     /// Every file it needs: its picture or video, and the original of a reversed video.

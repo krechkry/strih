@@ -31,8 +31,8 @@ Kreslení:
 - [ ] Motion blur a smooth slow motion (potřebují sousední snímky, nejtěžší)
 
 Zvuk:
-- [ ] Speech (úklid hlasu), pitch correction při změně rychlosti
-- [ ] Fades zvuku (náběh / doznění)
+- [x] Speech (úklid hlasu, Audio Mix, Enhance voice) a Keep pitch při změně rychlosti (2026-11-29)
+- [x] Fades zvuku (náběh / doznění) v panelu Volume (2026-11-29)
 - [ ] Remove silence, Sound from video, Captions z klipu
 
 Přesun mezi stopami:

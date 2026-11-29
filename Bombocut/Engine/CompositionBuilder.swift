@@ -364,11 +364,14 @@ enum CompositionBuilder {
                   let track = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
             else { continue }
             let (pref, range) = loaded
+            // its sound like a clip's: cleaned-up speech (once made) instead of the video's own, same timing
+            let soundAsset: AVAsset = SpeechCleanup.readyURL(o).map { AVURLAsset(url: $0) } ?? asset
+            let pitch: AVAudioTimePitchAlgorithm = o.keepsPitch ? .spectral : .varispeed
             if let rt = o.curveRetime {
                 // a speed curve (copied from a clip): the same segments as the clip, from the overlay's in point
                 var audioSrc: AVAssetTrack?
                 var audioRange: CMTimeRange?
-                if o.volume > 0.001, let a = await AudioPick.track(asset) {
+                if o.volume > 0.001, let a = await AudioPick.track(soundAsset) {
                     audioSrc = a
                     audioRange = try? await a.load(.timeRange)
                 }
@@ -415,8 +418,8 @@ enum CompositionBuilder {
                 if let aTrack {
                     if any && anyAudio {
                         let p = AVMutableAudioMixInputParameters(track: aTrack)
-                        p.audioTimePitchAlgorithm = .spectral
-                        p.setVolume(Float(o.volume), at: .zero)
+                        p.audioTimePitchAlgorithm = pitch
+                        Self.layerVolume(p, o, from: time(o.start), to: cursor)
                         overlayAudio.append(p)
                     } else {
                         comp.removeTrack(aTrack)
@@ -438,7 +441,7 @@ enum CompositionBuilder {
                 continue
             }
             // its sound, on its own track so its volume is separate (pitch kept when sped up or slowed down)
-            if o.volume > 0.001, let a = await AudioPick.track(asset),
+            if o.volume > 0.001, let a = await AudioPick.track(soundAsset),
                let ar = try? await a.load(.timeRange),
                let at = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
                 let rr = r.intersection(ar)
@@ -448,8 +451,8 @@ enum CompositionBuilder {
                         at.scaleTimeRange(CMTimeRange(start: startAt, duration: rr.duration), toDuration: time(rr.duration.seconds / speed))
                     }
                     let p = AVMutableAudioMixInputParameters(track: at)
-                    p.audioTimePitchAlgorithm = .spectral
-                    p.setVolume(Float(o.volume), at: .zero)
+                    p.audioTimePitchAlgorithm = pitch
+                    Self.layerVolume(p, o, from: time(o.start), to: time(o.start) + outLen)
                     overlayAudio.append(p)
                 } else {
                     comp.removeTrack(at)
@@ -569,6 +572,24 @@ enum CompositionBuilder {
     }
 
     /// Breakpoints (time, volume) as volume ramps between neighbours; flat stretches need nothing.
+    /// A video layer's sound: its volume, with its fades in from `start` and out to `end` (where it stops playing).
+    static func layerVolume(_ p: AVMutableAudioMixInputParameters, _ o: Overlay, from start: CMTime, to end: CMTime) {
+        let vol = Float(o.volume)
+        let f = o.fades
+        var rampEnd = start
+        if f.in > 0.01, end > start {
+            rampEnd = min(start + CMTime(seconds: f.in, preferredTimescale: 600), end)
+            p.setVolume(0, at: .zero)
+            p.setVolumeRamp(fromStartVolume: 0, toEndVolume: vol, timeRange: CMTimeRange(start: start, end: rampEnd))
+        } else {
+            p.setVolume(vol, at: .zero)
+        }
+        if f.out > 0.01 {
+            let from = max(end - CMTime(seconds: f.out, preferredTimescale: 600), rampEnd)
+            if end > from { p.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: end)) }
+        }
+    }
+
     static func applyEnvelope(_ pts: [(t: Double, v: Double)], to p: AVMutableAudioMixInputParameters) {
         guard let first = pts.first else { return }
         p.setVolume(Float(first.v), at: .zero)

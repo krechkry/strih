@@ -503,6 +503,8 @@ struct SpeechSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if forSound {
                         ApplyRow(model: model, kind: .soundSpeech)
+                    } else if model.selectedVideoLayerIndex != nil {
+                        EmptyView()
                     } else if model.selectedStackIndex == nil {
                         ApplyRow(model: model, kind: .speech)
                     } else {
@@ -514,8 +516,12 @@ struct SpeechSheet: View {
             .padding(20)
         }
         .scrollIndicators(.hidden)
-        .task(id: model.selectedClipID) {
+        .task(id: model.selectedClipID ?? model.selectedOverlayID) {
             spatial = false
+            if let oi = model.selectedVideoLayerIndex, let f = model.project.overlays[oi].kind.mediaFile {
+                spatial = await SpeechCleanup.hasSpatialAudio(Paths.mediaURL(f))
+                return
+            }
             guard !forSound, let i = model.selectedIndex else { return }
             spatial = await SpeechCleanup.hasSpatialAudio(Paths.mediaURL(model.project.clips[i].mediaFile))
         }
@@ -615,6 +621,7 @@ struct SpeechSheet: View {
     /// The settings shown: the selected sound's, or the selected clip's (a Stack: its first clip's).
     private var currentFX: SpeechFX? {
         if let ai = model.selectedAudioIndex { return model.project.audio[ai].speech ?? SpeechFX() }
+        if let oi = model.selectedVideoLayerIndex { return model.project.overlays[oi].speech ?? SpeechFX() }
         guard let i = model.selectedIndex ?? model.stackFirstIndex else { return nil }
         return model.project.clips[i].speech ?? SpeechFX()
     }
@@ -628,6 +635,9 @@ struct SpeechSheet: View {
         if let ai = model.selectedAudioIndex {
             let a = model.project.audio[ai]
             status(working: cleanup.isWorking(a), key: SpeechCleanup.key(a), ready: SpeechCleanup.readyURL(a) != nil)
+        } else if let oi = model.selectedVideoLayerIndex {
+            let o = model.project.overlays[oi]
+            status(working: cleanup.isWorking(o), key: SpeechCleanup.key(o), ready: SpeechCleanup.readyURL(o) != nil)
         } else if let i = model.selectedIndex ?? model.stackFirstIndex {
             let c = model.project.clips[i]
             status(working: cleanup.isWorking(c), key: SpeechCleanup.key(c), ready: SpeechCleanup.readyURL(c) != nil)
