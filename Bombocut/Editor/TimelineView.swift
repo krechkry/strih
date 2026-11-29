@@ -878,6 +878,7 @@ struct ClipTile: View {
     }
 
     @ObservedObject private var thumbs = ThumbnailCache.shared
+    @ObservedObject private var waves = WaveformCache.shared
     @State private var dragging: Bool? = nil   // which edge is being dragged (true = leading)
     @State private var holding = false
     @State private var rolling = false
@@ -934,6 +935,7 @@ struct ClipTile: View {
                 .padding(4)
             }
         }
+        .overlay(alignment: .bottomLeading) { clipWave(w) }
         .overlay(alignment: .bottomLeading) {
             if clip.volume < 0.999 && w > 30 {
                 Image(systemName: clip.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.1.fill")
@@ -1066,6 +1068,25 @@ struct ClipTile: View {
             // on while it is going: switching it off mid-hold cancelled it without an end, and the move stayed stuck
             // (tester, 1.3: the clip went white, wouldn't move, and the editor froze until the project was reopened)
             enabled: selected || holding)
+    }
+
+    /// The clip's own sound as a waveform along its bottom edge (AUD-03), like the sound rows draw theirs: it
+    /// follows trims, speed (curves too) and fades; dim when the clip is muted. Nothing for a clip without sound.
+    @ViewBuilder
+    private func clipWave(_ w: CGFloat) -> some View {
+        if showFrames, !clip.still, w > 12, let peaks = waves.peaks(clip.mediaFile), !peaks.isEmpty {
+            let f = clip.fades
+            let len = max(clip.duration, 0.01)
+            let full = CGFloat(clip.duration) * pxPerSec
+            let band = max(12, (height * 0.3).rounded())
+            WaveformShape(peaks: peaks, from: 0, length: 0, fadeIn: f.in / len, fadeOut: f.out / len, retime: clip.retime)
+                .fill(Color.white.opacity(clip.volume < 0.01 ? 0.3 : 0.85))
+                .frame(width: full, height: band)
+                .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+                .frame(width: w, height: band, alignment: .leading)
+                .clipped()
+                .allowsHitTesting(false)
+        }
     }
 
     /// The clip's sound fades as ramps at its ends (none on a muted clip).
@@ -1972,7 +1993,7 @@ struct AudioLane: View {
         let len: Double = max(a.duration, 0.01)
         return ZStack {
             Theme.accent.opacity(selected ? 1 : 0.78)
-            if let peaks = waves.peaks(a.file) {
+            if let peaks = waves.peaks(a.file), !peaks.isEmpty {
                 WaveformShape(peaks: peaks, from: a.inPoint, length: a.duration * a.speed,
                               fadeIn: f.in / len, fadeOut: f.out / len)
                     .fill(Self.ink)
