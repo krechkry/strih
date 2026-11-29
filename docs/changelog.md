@@ -9,18 +9,16 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29).
 
 NEW IN 1.4 (zatím, EN)
-- Live voiceover: record your voice while the video plays
-- Auto Mix: one tap sets the levels of music, voice and sounds
-- Stacks hold texts, pictures and videos too, not just clips
-- Keyframe and Easing right in the play row
-- Captions export: save an SRT file or copy them as text
+- Auto Mix: one tap balances your voice, music and sound effects, and makes the export just right for Instagram, TikTok, YouTube and more.
+- Record a voiceover live while your video plays, with a 3-2-1 countdown.
+- Export your captions: share them as an .srt file or copy the words as plain text.
+- Stacks hold your texts, pictures and videos too: move, zoom and keyframe the whole thing in one piece.
 
 NOVINKY V 1.4 (zatím, CS)
-- Živý voiceover: nahraješ hlas, zatímco video běží
-- Auto Mix: jedno klepnutí srovná hlasitost hudby, hlasu a zvuků
-- Stacky pojmou i texty, obrázky a videa, nejen klipy
-- Keyframe a Easing přímo v řádku přehrávání
-- Export titulků: soubor SRT nebo zkopírování jako text
+- Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
+- Namluv komentář živě, zatímco se video přehrává, s odpočtem 3-2-1.
+- Export titulků: sdílej je jako soubor .srt, nebo zkopíruj slova jako text.
+- Skupiny teď drží i texty, obrázky a videa: posuň, přibliž a animuj celek najednou.
 
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 

@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-29. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-11-29 (plán 1.4 převzatý z claude.ai Projektu). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.2 (větev `main`)
 
@@ -18,21 +18,56 @@ Otevřené:
 
 ## 1.4 (větev `v1.4`)
 
-Velké novinky: SUBS (titulky), TRANS (překlad), EFF (efekty), Bombo Library (hudba).
+Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
+Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.
+Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (sloučit `v1.4` do `main` až po vydání 1.3.2).
 
-Hotovo na větvi:
-- Export titulků (SRT soubor nebo text)
-- Live voiceover, nahrávání hlasu za běhu videa (AUD-02)
-- Auto Mix, zvukový mix jedním klepnutím (AUD-05)
-- Stacks pro všechny stopy, keyframe a Easing v řádku přehrávání (STK-01, STK-02)
+Hotovo na větvi (CI zelené):
+- [x] CAP-01 Export titulků (SRT soubor nebo text)
+- [x] AUD-02 Živý voiceover, nahrávání hlasu za běhu videa
+- [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
+- [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
+- [x] STK-02 Keyframe a Easing pro Stack v řádku přehrávání
+- [x] Opravy z 1.3.2 (`main`) sloučené do `v1.4` (2026-11-29)
+- [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
-- Opravy z 1.3.2 (`main`) sloučené do `v1.4` (2026-11-29)
-- První TestFlight build 1.4 (2026-11-29, build 2611291421), na test: voiceover, Auto Mix, Stacky s vrstvami, keyframe v řádku přehrávání, export titulků
+Čeká na Krystofa:
+- [ ] Otestovat build z TestFlightu na iPhonu (seznamy "To check on device" v backlogu)
+- [ ] STK-01: potvrdit dva předpoklady (vrstva ve Stacku dostane všechno ze Stacku, jako složený klip; vrstvy se do Stacku přidávají klepnutím a nástrojem Vrstvy)
+- [ ] AUD-02: opakovaný záběr přes starý voiceover jde zatím do nového řádku (ne nahrazení). Stačí to?
 
-Otevřené:
-- [ ] Krystof otestuje 1.4 build z TestFlightu na iPhonu (seznam výše)
-- [ ] Zbytek plánu 1.4: podrobný seznam úkolů (kódy jako AUD-02, STK-01, CAP-01) je jen v claude.ai Projektu. Krystof ho vloží do `BOMBOCUT/project-docs/` nebo do chatu, pak ho sem přepsat a pokračovat podle něj.
-- [ ] Do `v1.4` průběžně slučovat opravy z `main`
+Další na řadě (pořadí podle plánu z 2026-11-29):
+- [ ] AUD-03 Křivka zvuku hlavních klipů v timeline (otázka: tenký řádek pod klipy, nebo uvnitř spodního okraje klipu)
+- [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
+- [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
+  - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
+  - [ ] EFF-02 Camera Shake
+  - [ ] EFF-03 VHS Overlay (plus VHS filtr do Filtrů)
+  - [ ] EFF-04 Mosaic Blur
+  - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
+- [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
+  - [ ] TRANS-00 Předělat Zoom, Pop in a Swipe
+  - [ ] TRANS-01 Flash
+  - [ ] TRANS-02 Camera Shake
+  - [ ] TRANS-03 Film Light Leak
+  - [ ] TRANS-04 Glitch Flash
+  - [ ] TRANS-05 Flash Mask
+  - [ ] TRANS-06 Paper Cutout
+  - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
+- [ ] Presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
+  - [ ] SUBS-01 Yellow Box
+  - [ ] SUBS-02 Stacked Emphasis
+  - [ ] SUBS-03 Box Karaoke
+  - [ ] SUBS-04 VHS Retro
+- [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat)
+- [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu)
+- [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?)
+- [ ] AUD-00 Záložka Effects v audio nástrojích
+- [ ] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama)
+
+Průběžně:
+- [ ] Do `v1.4` slučovat opravy z `main`
+- [ ] Android: novinky 1.4 zatím nejsou portované
 
 ## Android
 
