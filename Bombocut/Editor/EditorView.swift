@@ -107,6 +107,7 @@ struct EditorView: View {
         case .silence: return 600
         case .beats: return 250
         case .autoMix: return 560
+        case .fx: return 560
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
         // (the lanes above the strip fold away while picking, so the strip moves up and the panel gets taller)
         // once the subject is picked, the strip isn't needed: the panel covers the whole bottom (Fast / Precise)
@@ -220,6 +221,7 @@ struct EditorView: View {
         case .silence: SilenceSheet(model: model)
         case .beats: BeatsSheet(model: model)
         case .autoMix: AutoMixSheet(model: model)
+        case .fx: FXSheet(model: model)
         case .trackPick: TrackPickPanel(model: model) {
             let back: EditorSheet? = model.pinPickOverlay != nil ? .overlayTrack : model.stabilizeOnSubject ? .stabilize
                 : model.editedTracking != nil ? .track : nil
@@ -938,6 +940,9 @@ struct EditorView: View {
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
                     if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+                    ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
+                        model.pause(); model.playheadIntoSelected(); sheet = .fx
+                    }
                     if clip.stack != nil {
                         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
                     }
@@ -1685,7 +1690,7 @@ extension EditorView {
 
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
-    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix
+    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx
     var id: String { rawValue }
 }
 

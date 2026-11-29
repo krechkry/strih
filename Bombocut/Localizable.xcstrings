@@ -12727,6 +12727,126 @@
           }
         }
       }
+    },
+    "Intensity": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Síla"
+          }
+        }
+      }
+    },
+    "Shuffle": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamíchat"
+          }
+        }
+      }
+    },
+    "Camera Shake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Třesení kamery"
+          }
+        }
+      }
+    },
+    "Mosaic Blur": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mozaika"
+          }
+        }
+      }
+    },
+    "Handheld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z ruky"
+          }
+        }
+      }
+    },
+    "Impact": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náraz"
+          }
+        }
+      }
+    },
+    "Earthquake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zemětřesení"
+          }
+        }
+      }
+    },
+    "Hide edges": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schovat okraje"
+          }
+        }
+      }
+    },
+    "Zooms in just enough that the frame's edges never show": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přiblíží jen tolik, aby nikdy nebyly vidět okraje záběru"
+          }
+        }
+      }
+    },
+    "Block size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost čtverců"
+          }
+        }
+      }
+    },
+    "Only one effect per clip, replacing the previous one": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na klipu může být jen jeden efekt, předchozí bude nahrazen"
+          }
+        }
+      }
+    },
+    "One effect per clip. It starts with the settings you used last.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na klipu je jeden efekt. Začne s nastavením, které jsi použil naposledy."
+          }
+        }
+      }
     }
   }
 }

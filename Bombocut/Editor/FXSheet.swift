@@ -1,0 +1,156 @@
+import SwiftUI
+import UIKit
+
+// MARK: Model actions
+
+extension EditorModel {
+    /// The selected clip's effect.
+    var selectedFX: ClipFX? { selectedIndex.flatMap { project.clips[$0].fx } }
+
+    /// Puts an effect on the selected clip (nil: none). One per clip: another one replaces it, with a short note.
+    func setFX(_ kind: FXKind?) {
+        guard let i = selectedIndex else { return }
+        let old = project.clips[i].fx
+        guard old?.kind != kind else { return }
+        if let kind {
+            if old != nil { showToast(loc("Only one effect per clip, replacing the previous one")) }
+            mutateLook { $0.clips[i].fx = ClipFX.remembered(kind) }
+        } else {
+            mutateLook { $0.clips[i].fx = nil }
+        }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
+
+    /// A slider moving (wrap in liveEditBegan / liveEditEnded): seen right away, remembered for next time.
+    func editFX(_ change: (inout ClipFX) -> Void) {
+        guard let i = selectedIndex, var fx = project.clips[i].fx else { return }
+        change(&fx)
+        project.clips[i].fx = fx
+        publishLook()
+        fx.remember()
+    }
+
+    /// A tap (a style, a switch, a new seed): one undo step, remembered for next time.
+    func changeFX(_ change: (inout ClipFX) -> Void) {
+        guard let i = selectedIndex, var fx = project.clips[i].fx else { return }
+        change(&fx)
+        guard fx != project.clips[i].fx else { return }
+        mutateLook { $0.clips[i].fx = fx }
+        fx.remember()
+    }
+
+    /// The effect's factory settings (also what it starts with next time).
+    func resetFX() {
+        guard let i = selectedIndex, let fx = project.clips[i].fx else { return }
+        let fresh = ClipFX.factory(fx.kind)
+        mutateLook { $0.clips[i].fx = fresh }
+        fresh.remember()
+    }
+}
+
+// MARK: Panel
+
+/// Effects: pick one for the clip (or none), then its settings.
+struct FXSheet: View {
+    @ObservedObject var model: EditorModel
+
+    var body: some View {
+        ScrollView {
+            PanelStack(spacing: 16, span: 1) {
+                Text("Effects").font(.title3.weight(.heavy))
+                if model.selectedIndex != nil {
+                    let fx = model.selectedFX
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8),
+                                        GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        tile(icon: "circle.slash", title: "None", on: fx == nil) { model.setFX(nil) }
+                        ForEach(FXKind.allCases) { k in
+                            tile(icon: k.icon, title: k.title, on: fx?.kind == k) { model.setFX(k) }
+                        }
+                    }
+                    if let fx {
+                        switch fx.kind {
+                        case .cameraShake: shakeControls(fx.shakeSettings)
+                        case .mosaic: mosaicControls(fx.mosaicSettings)
+                        }
+                        Button { model.resetFX() } label: {
+                            Text("Reset").font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity).frame(height: 40)
+                                .background(Theme.panel2, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text("One effect per clip. It starts with the settings you used last.")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    private func tile(icon: String, title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
+                Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(on ? .black : .white)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Camera Shake
+
+    @ViewBuilder
+    private func shakeControls(_ s: CameraShakeFX) -> some View {
+        HStack(spacing: 8) {
+            ForEach(ShakeStyle.allCases, id: \.self) { st in
+                Button { model.changeFX { $0.shake = { var n = s; n.style = st; return n }() } } label: {
+                    Text(loc(st.title)).font(.subheadline.weight(.bold))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(s.style == st ? .black : .white)
+                        .frame(maxWidth: .infinity).frame(height: 36)
+                        .background(s.style == st ? Theme.accent : Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        slider("Intensity", s.intensity, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.intensity = v; return n }() } }
+        slider("Speed", s.frequency, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.frequency = v; return n }() } }
+        slider("Rotation", s.rotation, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.rotation = v; return n }() } }
+        slider("Motion blur", s.shutter, 0...360, percent: false) { v in model.editFX { $0.shake = { var n = s; n.shutter = v.rounded(); return n }() } }
+        OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
+            model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
+        }
+        Button { model.changeFX { $0.shake = { var n = s; n.seed += 1; return n }() } } label: {
+            Label(loc("Shuffle"), systemImage: "dice").font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity).frame(height: 40)
+                .background(Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Mosaic
+
+    @ViewBuilder
+    private func mosaicControls(_ m: MosaicFX) -> some View {
+        slider("Block size", m.blockSize, 0...1, percent: true) { v in model.editFX { $0.mosaic = { var n = m; n.blockSize = v; return n }() } }
+    }
+
+    private func slider(_ title: String, _ value: Double, _ range: ClosedRange<Double>, percent: Bool,
+                        set: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: percent ? "\(Int((value * 100).rounded()))" : "\(Int(value.rounded()))°")
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { value }, set: set), in: range,
+                    onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+        }
+    }
+}

@@ -381,6 +381,7 @@ struct Clip: Identifiable, Codable, Hashable {
     var key: ChromaKey?            // chroma key: a green / blue screen made see-through
     var spinTrigger: SpinTrigger?  // Spin-That-Shit trigger: spins where the phrase is said (source seconds)
     var desqueeze: Double?         // anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it
+    var fx: ClipFX?                // the clip's video effect (one at most, see ClipFX.swift)
     var fadeIn = 0.0               // seconds its sound rises from silence at the start
     var fadeOut = 0.0              // seconds its sound sinks to silence at the end
     /// The sound fades as they play (each at most half the clip).
@@ -408,7 +409,7 @@ struct Clip: Identifiable, Codable, Hashable {
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
                   filter: filter, key: key,
-                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1))
+                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fx: fx)
     }
 
     /// The Spin-That-Shit spins in seconds from the clip's start (they are kept in source seconds).
@@ -462,7 +463,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx
     }
 
     var isOff: Bool { disabled == true }
@@ -506,6 +507,7 @@ struct Clip: Identifiable, Codable, Hashable {
         key = try? c.decodeIfPresent(ChromaKey.self, forKey: .key)
         spinTrigger = try? c.decodeIfPresent(SpinTrigger.self, forKey: .spinTrigger)
         desqueeze = try? c.decodeIfPresent(Double.self, forKey: .desqueeze)
+        fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects

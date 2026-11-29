@@ -351,12 +351,18 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // Spin-That-Shit: a second of whole turns where the phrase was heard
         if let sp = state.spin { look.transform = sp.apply(look.transform, at: local) }
+        // Effects (one per clip): Camera Shake moves the picture like a shaken camera; off while comparing
+        let fx: ClipFX? = (info.preview && LookStore.shared.bypassEffects) ? nil : state.fx
+        let shake: CameraShakeFX? = fx?.kind == .cameraShake ? fx?.shakeSettings : nil
+        let unshaken = look.transform
+        if let sh = shake { look.transform = FXRenderer.shaken(unshaken, sh, at: local, size: size) }
         // where the picture goes: placement, then the clip's own in / out animation (a custom mask goes the same way)
         let anim = state.anim.isNone ? nil : state.anim.pose(local: local, length: length)
         let editingCrop = info.preview && LookStore.shared.cropEditClip == info.clipID
-        func geometry(_ img: CIImage, upright: Bool) -> CIImage {
+        func geometry(_ img: CIImage, upright: Bool) -> CIImage { placed(img, upright: upright, look.transform) }
+        func placed(_ img: CIImage, upright: Bool, _ tr: ClipTransform) -> CIImage {
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
-                                 transform: editingCrop ? look.transform.flat : look.transform,
+                                 transform: editingCrop ? tr.flat : tr,
                                  stab: state.stab.map { $0.pose(at: srcT) },
                                  follow: state.track.map { $0.follow(at: srcT) },
                                  crop: upright ? nil : (state.crop ?? (editingCrop ? CropRect() : nil)),
@@ -378,8 +384,18 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(state.key, preview: info.preview)
         let showMatte = info.preview && key != nil && LookStore.shared.keyMatte == info.clipID
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
-        let colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
-        var image = geometry(colored, upright: false)
+        var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
+        if fx?.kind == .mosaic, !showMatte { colored = FXRenderer.mosaic(colored, fx!.mosaicSettings) }
+        var image: CIImage
+        if let sh = shake, sh.shutter > 1, sh.intensity > 0.001 {
+            // the shake's own motion blur: the picture drawn at moments across the shutter and averaged
+            let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: info.preview)
+            image = FXRenderer.average(times.map { u in
+                placed(colored, upright: false, FXRenderer.shaken(unshaken, sh, at: u, size: size))
+            })
+        } else {
+            image = geometry(colored, upright: false)
+        }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
         if opacity < 0.999 {
