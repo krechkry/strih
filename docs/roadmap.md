@@ -28,16 +28,17 @@ Hotovo na větvi (CI zelené):
 - [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
 - [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
 - [x] STK-02 Keyframe a Easing pro Stack v řádku přehrávání
+- [x] AUD-03 Křivka zvuku hlavních klipů ve spodním okraji klipu (2026-11-29, TestFlight build 2611291559)
 - [x] Opravy z 1.3.2 (`main`) sloučené do `v1.4` (2026-11-29)
 - [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
 Čeká na Krystofa:
 - [ ] Otestovat build z TestFlightu na iPhonu (seznamy "To check on device" v backlogu)
 - [ ] STK-01: potvrdit dva předpoklady (vrstva ve Stacku dostane všechno ze Stacku, jako složený klip; vrstvy se do Stacku přidávají klepnutím a nástrojem Vrstvy)
+- [ ] AUD-03: křivka je zatím uvnitř spodního okraje klipu. Sedí to, nebo radši tenký řádek pod klipy?
 - [ ] AUD-02: opakovaný záběr přes starý voiceover jde zatím do nového řádku (ne nahrazení). Stačí to?
 
 Další na řadě (pořadí podle plánu z 2026-11-29):
-- [ ] AUD-03 Křivka zvuku hlavních klipů v timeline (otázka: tenký řádek pod klipy, nebo uvnitř spodního okraje klipu)
 - [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)

@@ -13,12 +13,14 @@ NEW IN 1.4 (zatím, EN)
 - Record a voiceover live while your video plays, with a 3-2-1 countdown.
 - Export your captions: share them as an .srt file or copy the words as plain text.
 - Stacks hold your texts, pictures and videos too: move, zoom and keyframe the whole thing in one piece.
+- See the sound of every clip: a waveform along the bottom of the clips in the timeline.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
 - Namluv komentář živě, zatímco se video přehrává, s odpočtem 3-2-1.
 - Export titulků: sdílej je jako soubor .srt, nebo zkopíruj slova jako text.
 - Skupiny teď drží i texty, obrázky a videa: posuň, přibliž a animuj celek najednou.
+- Uvidíš zvuk každého klipu: křivka zvuku ve spodní části klipů v timeline.
 
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 
