@@ -358,8 +358,11 @@ struct TimelineView: View {
                         zoomAnchor = nil
                     }
             )
-            // mouse wheel / trackpad (iPad): scrolling up and down scrubs, with ⌘ it zooms
-            .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, zoom in wheel(dy, zoom: zoom) })
+            // mouse wheel / trackpad (iPad, Mac): scrolling up and down moves along the timeline like sideways does,
+            // with ⌘ or ⌥ it zooms around the pointer
+            .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, zoom, x in
+                wheel(dy, zoom: zoom, at: x - half)
+            })
             .onAppear { screenW = geo.size.width }
             .onChange(of: geo.size.width) { _, w in screenW = w }
         }
@@ -502,13 +505,22 @@ struct TimelineView: View {
             .onEnded { v in model.slipDrag(v.translation.width, done: true) }
     }
 
-    /// A mouse wheel or trackpad scroll over the timeline: down moves forward in time, ⌘ zooms around the playhead.
-    private func wheel(_ dy: CGFloat, zoom: Bool) {
+    /// A mouse wheel or trackpad scroll over the timeline: down moves forward in time. With ⌘ or ⌥ it zooms, and
+    /// the spot under the pointer stays under the pointer (`fromHead`: how far the pointer is from the playhead).
+    /// The playhead stays in the middle, so that moves the playhead. While playing it zooms around the playhead.
+    private func wheel(_ dy: CGFloat, zoom: Bool, at fromHead: CGFloat) {
         if zoom {
             let k: CGFloat = exp(-dy / 200)
-            let px: CGFloat = model.pxPerSec * k
-            model.pxPerSec = min(max(px, 6), 800)
-            zoomBase = model.pxPerSec
+            let old = model.pxPerSec
+            let px = min(max(old * k, 6), 800)
+            guard px != old else { return }
+            if !model.isPlaying && abs(fromHead) > 2 {
+                let under = model.currentTime + Double(fromHead / old)
+                let t = under - Double(fromHead / px)
+                model.scrubFrame(to: min(max(0, t), model.duration))
+            }
+            model.pxPerSec = px
+            zoomBase = px
             return
         }
         if model.isPlaying { model.pause() }
@@ -2260,14 +2272,24 @@ struct QuickMenu: View {
 
 
 /// Scroll events from a mouse wheel or trackpad over the timeline (no touches). Reports the vertical
-/// movement since the last event, and whether ⌘ is held. Sideways trackpad scrolling stays with the strip itself.
+/// movement since the last event, whether ⌘ or ⌥ is held (zoom), and where the pointer is across the view.
+/// Sideways trackpad scrolling stays with the strip itself.
 struct WheelScrub: UIGestureRecognizerRepresentable {
     var enabled = true
-    let changed: (CGFloat, Bool) -> Void
+    let changed: (_ dy: CGFloat, _ zoom: Bool, _ x: CGFloat) -> Void
 
-    final class Coordinator {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var last: CGFloat = 0
         var vertical: Bool?          // decided by the first movement of each scroll
+
+        /// A scroll that starts clearly sideways is left to the strip (it scrolls it itself); a held ⌘ or ⌥ zooms
+        /// whichever way the scroll goes.
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let p = g as? UIPanGestureRecognizer else { return true }
+            if !p.modifierFlags.intersection([.command, .alternate]).isEmpty { return true }
+            let v = p.velocity(in: p.view)
+            return !(abs(v.x) > abs(v.y) * 1.5)
+        }
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
@@ -2277,6 +2299,7 @@ struct WheelScrub: UIGestureRecognizerRepresentable {
         g.allowedScrollTypesMask = .all
         g.allowedTouchTypes = []          // fingers keep the strip's own scrolling
         g.cancelsTouchesInView = false
+        g.delegate = context.coordinator
         return g
     }
 
@@ -2290,11 +2313,14 @@ struct WheelScrub: UIGestureRecognizerRepresentable {
         switch g.state {
         case .began, .changed:
             if g.state == .began { c.last = 0; c.vertical = nil }
+            let zoom = !g.modifierFlags.intersection([.command, .alternate]).isEmpty
             if c.vertical == nil && (t.x != 0 || t.y != 0) { c.vertical = abs(t.y) >= abs(t.x) }
-            guard c.vertical == true else { return }
-            let dy: CGFloat = t.y - c.last
-            c.last = t.y
-            if dy != 0 { changed(dy, g.modifierFlags.contains(.command)) }
+            // zooming: a sideways scroll counts too (some mice only scroll sideways with a modifier held)
+            guard c.vertical == true || zoom else { return }
+            let along: CGFloat = c.vertical == true ? t.y : t.x
+            let dy: CGFloat = along - c.last
+            c.last = along
+            if dy != 0 { changed(dy, zoom, context.converter.localLocation.x) }
         default:
             c.last = 0
             c.vertical = nil
