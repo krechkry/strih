@@ -36,7 +36,7 @@ Zvuk:
 - [ ] Remove silence, Sound from video, Captions z klipu
 
 Přesun mezi stopami:
-- [ ] "Move to main track" pro video a obrázek nahoře, "Move up" pro klip (dnes jen "Copy as overlay")
+- [x] "Do hlavní stopy" pro video nahoře, "Do vrstvy" pro klip (2026-11-29, test `TrackMoveTests`). Obrázek dolů zatím ne (v hlavní stopě je obrázek video ze snímku).
 - [ ] Později: přetažení klipu z hlavní stopy nahoru a zpět
 
 Mac:

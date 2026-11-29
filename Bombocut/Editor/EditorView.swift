@@ -987,6 +987,9 @@ struct EditorView: View {
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
                     if pro {
                         ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
+                        if model.project.clips.count > 1 {
+                            ToolButton(icon: "arrow.up.to.line", label: "To layer") { model.moveClipToLayer() }
+                        }
                     }
                     if pro && !clip.still {
                         ToolButton(icon: "waveform.badge.plus", label: "Sound from video") {
@@ -1101,6 +1104,9 @@ struct EditorView: View {
             ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetOverlayTransform() }
         }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
+        if model.canMoveToMainTrack {
+            ToolButton(icon: "arrow.down.to.line", label: "To main track") { model.moveOverlayToMainTrack() }
+        }
         if video {
             ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
                 model.pause(); sheet = .volume

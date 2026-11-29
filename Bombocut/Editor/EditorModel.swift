@@ -5994,6 +5994,91 @@ extension EditorModel {
         project = p
     }
 
+    /// The selected video in an upper track goes down into the main track, at the cut nearest to where it starts
+    /// (the clips after it move on, the layers and sounds follow their footage). It keeps what a clip can take:
+    /// same file and part, speed (a curve when it still covers the whole part), placement and opacity with their
+    /// keyframes, Adjust, filter, crop, chroma key, AutoZoom, stabilization, tracking, sound, in / out animation.
+    /// Blend mode, pin and "behind the subject" have no meaning in the main track and are left behind.
+    func moveOverlayToMainTrack() {
+        guard let oi = selectedOverlayIndex, let c = clip(from: project.overlays[oi]) else { return }
+        pause()
+        let o = project.overlays[oi]
+        let base = project
+        // the cut nearest to its start (the end of the last clip counts too)
+        let cuts = project.clipStarts + [project.duration]
+        let at = cuts.indices.min { abs(cuts[$0] - o.start) < abs(cuts[$1] - o.start) } ?? project.clips.count
+        project.overlays.remove(at: oi)
+        for k in project.stacks.indices { project.stacks[k].layerIDs.removeAll { $0 == o.id } }
+        project.clips.insert(c, at: min(at, project.clips.count))
+        followFootage(from: base)
+        pushUndo(base)
+        commit()
+        selectedOverlayID = nil
+        selectedClipID = c.id
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    /// The selected clip goes up into a layer right where it is (the same as swiping it up): the clips after it
+    /// close the gap.
+    func moveClipToLayer() {
+        guard let id = selectedClipID, liftBegin(id) else { return }
+        liftEnd(keep: true)
+    }
+
+    /// Whether the selected layer can go down into the main track: a video, not part of a Stack.
+    var canMoveToMainTrack: Bool {
+        guard let oi = selectedOverlayIndex else { return false }
+        return project.overlays[oi].kind.isVideo && project.stack(ofLayer: project.overlays[oi].id) == nil
+    }
+
+    /// A video layer as a main track clip (the other way of `overlay(from:at:)`).
+    private func clip(from o: Overlay) -> Clip? {
+        guard case .video(let file, let srcDur, let inPoint) = o.kind, o.duration > 0.05 else { return nil }
+        let A = project.canvas.aspect
+        var c = Clip(mediaFile: file, sourceDuration: srcDur)
+        c.inPoint = inPoint
+        c.aspect = o.aspect ?? A
+        c.desqueeze = o.desqueeze
+        let srcEnd = o.sourceTime(at: o.end)
+        c.outPoint = min(max(srcEnd, inPoint + 0.05), srcDur)
+        if let pts = o.speedCurve, o.isCurved, let a = o.curveIn, let l = o.curveSpan,
+           abs(a - inPoint) < 0.01, abs(a + l - c.outPoint) < 0.02 {
+            // the curve still covers exactly this part: it comes along as it is
+            c.speedCurve = pts
+        } else {
+            c.speed = min(max((c.outPoint - c.inPoint) / o.duration, 0.1), 10)
+        }
+        // the same size on the canvas: a layer starts at 70 % of the canvas, a clip fits it
+        let clipW = c.baseFraction(canvasAspect: A).width
+        let overW = o.baseFraction(canvasAspect: A).width
+        let k = Double(overW / max(clipW, 1e-6))
+        func placed(_ t: ClipTransform) -> ClipTransform { var n = t; n.scale = t.scale * k; return n }
+        c.transform = placed(o.transform)
+        c.opacity = o.opacity
+        c.effects = o.effects
+        if !o.keys.isEmpty {
+            c.keyframes = o.keys.map { key in
+                Keyframe(t: o.sourceTime(at: o.start + key.t),
+                         look: Look(transform: placed(key.transform), opacity: key.opacity, effects: o.effects),
+                         ease: key.ease, easeDir: key.easeDir)
+            }
+            c.transform = c.keyframes[0].look.transform
+            c.opacity = c.keyframes[0].look.opacity
+        }
+        c.volume = o.volume
+        c.anim = o.anim
+        c.mask = o.mask
+        c.stabilization = o.stabilization
+        c.tracking = o.tracking
+        c.crop = o.crop
+        c.filter = o.filter
+        c.key = o.key
+        c.autoZoom = o.autoZoom
+        c.asset = o.asset
+        c.disabled = o.disabled
+        return c
+    }
+
     /// The clip as a video overlay: same file and part (not rendered), placement, look, speed, sound, mask.
     private func overlay(from c: Clip, at start: Double) -> Overlay? {
         let A = project.canvas.aspect

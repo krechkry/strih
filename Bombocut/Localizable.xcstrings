@@ -10858,6 +10858,26 @@
         }
       }
     },
+    "To layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do vrstvy"
+          }
+        }
+      }
+    },
+    "To main track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do hlavní stopy"
+          }
+        }
+      }
+    },
     "Too heavy for this iPhone": {
       "localizations": {
         "cs": {
