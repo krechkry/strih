@@ -1014,7 +1014,7 @@ struct EditorView: View {
                     }
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
-                        ToolButton(icon: "slider.vertical.3", label: "Auto Mix") { model.pause(); sheet = .autoMix }
+                        ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
                     }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
@@ -1711,6 +1711,8 @@ struct ToolLabel: View {
 
     /// Not an SF Symbol: the Adjust sliders between two clip edge handles (an adjustment layer).
     static let adjustmentLayer = "bombo.adjustmentLayer"
+    /// Not an SF Symbol: a note with sparkles (Auto Mix, it mixes by itself).
+    static let autoMix = "bombo.autoMix"
 
     var body: some View {
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
@@ -1718,6 +1720,11 @@ struct ToolLabel: View {
             Group {
                 if icon == Self.adjustmentLayer {
                     AdjustmentLayerIcon()
+                } else if icon == Self.autoMix {
+                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).offset(x: 9, y: -4)
+                        }
                 } else {
                     Image(systemName: icon).font(.system(size: 20, weight: .medium))
                 }

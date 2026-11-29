@@ -12697,6 +12697,36 @@
           }
         }
       }
+    },
+    "Loudness stays": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitost zůstane"
+          }
+        }
+      }
+    },
+    "%lld LUFS": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld LUFS"
+          }
+        }
+      }
+    },
+    "Tap a category to fix what was heard wrong.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na kategorii, když auto mix něco slyšel špatně."
+          }
+        }
+      }
     }
   }
 }

@@ -7,11 +7,40 @@ extension EditorModel {
     private static let autoMixSettingsKey = "autoMixSettings"
 
     /// The settings shown in the panel: the project's (after a run), else the last ones used anywhere.
+    /// Only the platform is picked (inbox 2026-11-29: presets only, one tap); the rest is always the standard mix.
     var autoMixSettings: AutoMixSettings {
-        if let s = project.autoMix?.settings { return s }
-        guard let d = UserDefaults.standard.data(forKey: Self.autoMixSettingsKey),
-              let s = try? JSONDecoder().decode(AutoMixSettings.self, from: d) else { return AutoMixSettings() }
-        return s
+        var out = AutoMixSettings()
+        if let s = project.autoMix?.settings {
+            out.target = s.target
+        } else if let d = UserDefaults.standard.data(forKey: Self.autoMixSettingsKey),
+                  let s = try? JSONDecoder().decode(AutoMixSettings.self, from: d) {
+            out.target = s.target
+        }
+        return out
+    }
+
+    /// One tap on a platform: mixed for it. Listens first unless the sounds are the same as at the last listening
+    /// (then only the master target changes, right away).
+    func autoMix(for target: LoudnessTarget) {
+        var s = autoMixSettings
+        s.target = target
+        if let st = project.autoMix, Self.sameSounds(st, project) {
+            setAutoMixSettings(s)
+            showToast(loc("Mixed"))
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            return
+        }
+        if let d = try? JSONEncoder().encode(s) { UserDefaults.standard.set(d, forKey: Self.autoMixSettingsKey) }
+        runAutoMix()
+    }
+
+    /// The sounds Auto Mix listened to are still the ones that play, where they were.
+    private static func sameSounds(_ st: AutoMixState, _ p: Project) -> Bool {
+        let now = AutoMixAnalyzer.inputs(p)
+        guard now.count == st.sources.count else { return false }
+        return now.allSatisfy { i in
+            st.sources.contains { $0.id == i.id && abs($0.span.start - i.timelineStart) < 0.01 && abs($0.span.end - i.timelineEnd) < 0.01 }
+        }
     }
 
     /// A setting changed: remembered for next time; a project already mixed is mixed again with it right away
@@ -76,8 +105,9 @@ extension EditorModel {
         guard let st = project.autoMix else { return }
         mutate { p in
             for s in st.sources {
-                if let i = p.clips.firstIndex(where: { $0.id == s.id }) { p.clips[i].volume = s.before }
-                if let i = p.audio.firstIndex(where: { $0.id == s.id }) { p.audio[i].volume = s.before }
+                // muted since: stays muted
+                if let i = p.clips.firstIndex(where: { $0.id == s.id }), p.clips[i].volume > 0.001 { p.clips[i].volume = s.before }
+                if let i = p.audio.firstIndex(where: { $0.id == s.id }), p.audio[i].volume > 0.001 { p.audio[i].volume = s.before }
             }
             p.autoMix = nil
         }
@@ -87,9 +117,10 @@ extension EditorModel {
     static func applyAutoMix(_ state: AutoMixState, into p: inout Project) {
         var st = state
         let volumes = AutoMixPlan.volumes(st.sources, st.settings)
+        // a sound muted or switched off since the listening stays that way (Krystof: muted clips came back loud)
         for (id, v) in volumes {
-            if let i = p.clips.firstIndex(where: { $0.id == id }) { p.clips[i].volume = v }
-            if let i = p.audio.firstIndex(where: { $0.id == id }) { p.audio[i].volume = v }
+            if let i = p.clips.firstIndex(where: { $0.id == id }), p.clips[i].volume > 0.001, !p.clips[i].isOff { p.clips[i].volume = v }
+            if let i = p.audio.firstIndex(where: { $0.id == id }), p.audio[i].volume > 0.001, !p.audio[i].isOff { p.audio[i].volume = v }
         }
         st.ducks = AutoMixPlan.ducks(st.sources, st.settings)
         p.autoMix = st
@@ -98,33 +129,25 @@ extension EditorModel {
 
 // MARK: Panel
 
-/// Auto Mix: where the video goes, what to do, Mix, then what was heard (fixable).
+/// Auto Mix: pick where the video goes, one tap mixes for it. What was heard is folded away under Details.
 struct AutoMixSheet: View {
     @ObservedObject var model: EditorModel
-    @State private var duck: Double?
+    @State private var details = false
 
     var body: some View {
-        let s = model.autoMixSettings
+        let st = model.project.autoMix
         VStack(alignment: .leading, spacing: 16) {
             Text("Auto Mix").font(.title3.weight(.heavy))
             tip
-            Text("Mix for").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            ChipRow(items: LoudnessTarget.allCases.map { (loc($0.title), $0) }, selected: s.target) { t in
-                var n = s; n.target = t; model.setAutoMixSettings(n)
+            if let w = model.autoMixWorking { working(w) }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(LoudnessTarget.allCases, id: \.self) { t in
+                    tile(t, on: st?.settings.target == t)
+                }
             }
-            Text(targetLine(s.target)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-            OnOffRow(title: "Level dialogue", subtitle: "Every voice at the same loudness", isOn: s.levelDialogue) { on in
-                var n = s; n.levelDialogue = on; model.setAutoMixSettings(n)
-            }
-            OnOffRow(title: "Duck music under speech", subtitle: "Music goes down while someone talks", isOn: s.duckMusic) { on in
-                var n = s; n.duckMusic = on; model.setAutoMixSettings(n)
-            }
-            if s.duckMusic { duckSlider(s) }
-            OnOffRow(title: "Balance sound effects", subtitle: "Effects sit under the voice", isOn: s.balanceEffects) { on in
-                var n = s; n.balanceEffects = on; model.setAutoMixSettings(n)
-            }
-            mixButton
-            if let st = model.project.autoMix, !st.sources.isEmpty { found(st) }
+            .disabled(model.autoMixWorking != nil)
+            .opacity(model.autoMixWorking != nil ? 0.5 : 1)
+            if let st, !st.sources.isEmpty, model.autoMixWorking == nil { mixed(st) }
         }
         .padding(20)
         .presentationBackground(Theme.panel)
@@ -142,60 +165,65 @@ struct AutoMixSheet: View {
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    private func targetLine(_ t: LoudnessTarget) -> String {
-        guard let l = t.lufs else { return loc("Balances the sounds, the overall loudness stays as it is.") }
-        return String(format: loc("Export comes out at %lld LUFS, peaks under %lld dB."), Int(l), Int(t.ceiling))
+    private func detail(_ t: LoudnessTarget) -> String {
+        guard let l = t.lufs else { return loc("Loudness stays") }
+        return String(format: loc("%lld LUFS"), Int(l))
     }
 
-    private func duckSlider(_ s: AutoMixSettings) -> some View {
-        let v = duck ?? s.duckDB
-        return HStack(spacing: 12) {
-            Text("Duck by").font(.subheadline.weight(.semibold))
-            BSlider(value: Binding(get: { v }, set: { duck = $0.rounded() }), in: 4...20) { editing in
-                if !editing, let d = duck {
-                    var n = s; n.duckDB = d; model.setAutoMixSettings(n)
-                    duck = nil
-                }
-            }
-            Text("\(Int(v)) dB").font(.subheadline.monospacedDigit()).foregroundStyle(Theme.muted).frame(width: 48, alignment: .trailing)
-        }
-    }
-
-    @ViewBuilder
-    private var mixButton: some View {
-        if let w = model.autoMixWorking {
-            HStack(spacing: 12) {
-                ProgressView().tint(.black)
-                Text(String(format: loc("Listening… %lld %%"), Int(w * 100)))
-                    .font(.headline).foregroundStyle(.black).monospacedDigit()
-                Spacer()
-                Button { model.cancelAutoMix() } label: {
-                    Image(systemName: "xmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.black)
-                }
-                .accessibilityLabel(loc("Cancel"))
-            }
-            .padding(.horizontal, 18)
-            .frame(height: 52)
-            .background(Theme.accent.opacity(0.7), in: Capsule())
-        } else {
-            Button { model.runAutoMix() } label: {
-                Label(loc(model.project.autoMix == nil ? "Mix" : "Mix again"), systemImage: "wand.and.stars")
-                    .font(.headline).foregroundStyle(.black)
+    /// Like the export presets: lime when the project is mixed for it.
+    private func tile(_ t: LoudnessTarget, on: Bool) -> some View {
+        Button { model.autoMix(for: t) } label: {
+            VStack(spacing: 2) {
+                Text(loc(t.title)).font(.subheadline.weight(.bold))
                     .lineLimit(1).minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity).frame(height: 52)
-                    .background(Theme.accent, in: Capsule())
+                Text(verbatim: detail(t))
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .opacity(0.65)
             }
-            .buttonStyle(.plain)
+            .foregroundStyle(on ? .black : .white)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
         }
+        .buttonStyle(.plain)
+    }
+
+    private func working(_ w: Double) -> some View {
+        HStack(spacing: 12) {
+            ProgressView().tint(.black)
+            Text(String(format: loc("Listening… %lld %%"), Int(w * 100)))
+                .font(.headline).foregroundStyle(.black).monospacedDigit()
+            Spacer()
+            Button { model.cancelAutoMix() } label: {
+                Image(systemName: "xmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.black)
+            }
+            .accessibilityLabel(loc("Cancel"))
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 52)
+        .background(Theme.accent.opacity(0.7), in: Capsule())
     }
 
     @ViewBuilder
-    private func found(_ st: AutoMixState) -> some View {
-        Text("What Auto Mix heard").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-        ForEach(st.sources) { src in row(src) }
-        Text("Tap a category to fix what was heard wrong. Changed something in the edit? Mix again.")
-            .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
+    private func mixed(_ st: AutoMixState) -> some View {
+        Button { withAnimation(.easeOut(duration: 0.2)) { details.toggle() } } label: {
+            HStack {
+                Text("What Auto Mix heard").font(.subheadline.weight(.bold))
+                Spacer()
+                Image(systemName: details ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .bold))
+            }
+            .foregroundStyle(Theme.muted)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        if details {
+            ForEach(st.sources) { src in row(src) }
+            Text("Tap a category to fix what was heard wrong.")
+                .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         Button(role: .destructive) { model.removeAutoMix() } label: {
             Text("Remove Auto Mix").font(.subheadline.weight(.semibold))
                 .lineLimit(1).minimumScaleFactor(0.7)
@@ -231,9 +259,9 @@ struct AutoMixSheet: View {
                     Image(systemName: src.category.icon).font(.system(size: 12, weight: .bold))
                     Text(loc(src.category.title)).font(.subheadline.weight(.bold)).lineLimit(1)
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 32)
-                .background(Theme.accent, in: Capsule())
+                .background(Theme.panel2, in: Capsule())
             }
         }
     }
