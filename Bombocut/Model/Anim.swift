@@ -115,6 +115,9 @@ struct CutTransition: Codable, Hashable {
     /// Uses the footage past the clips' ends. Nil in projects made before this (they keep overlapping, so
     /// nothing in them moves); set again whenever the transition is changed.
     var handles: Bool? = true
+    /// A transition look (Flash, Shake, Light Leak, Glitch: CutStyle.swift) drawn instead of `kind`, which stays
+    /// a crossfade for apps that don't know it. Nil: just `kind`.
+    var style: CutStyle? = nil
 
     /// Offset (fractions of the canvas, + = right / down), scale and opacity of one clip in a transition.
     struct Pose: Equatable {

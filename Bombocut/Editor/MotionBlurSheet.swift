@@ -211,6 +211,7 @@ struct ClipAnimSheet: View {
     private func cutEditor(_ k: Int) -> some View {
         let cut = model.cutTransition(k)
         let current = cut?.kind ?? .none
+        let style = cut?.style
         let maxLen = model.maxCutDuration(k)
         let length = min(cut?.duration ?? 0.5, maxLen)
         ScrollView(.horizontal, showsIndicators: false) {
@@ -225,9 +226,26 @@ struct ClipAnimSheet: View {
                                 .font(.system(size: 17, weight: .semibold))
                             Text(loc(m == .fade ? "Crossfade" : m.title)).font(.caption2.weight(.bold)).lineLimit(1)
                         }
-                        .foregroundStyle(current == m ? .black : .white)
+                        .foregroundStyle(current == m && style == nil ? .black : .white)
                         .frame(width: 76, height: 58)
-                        .background(current == m ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+                        .background(current == m && style == nil ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+                // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
+                ForEach(CutStyleKind.allCases) { s in
+                    let on = style?.kind == s
+                    Button {
+                        model.setCutStyle(s)
+                        model.previewCut()
+                    } label: {
+                        VStack(spacing: 5) {
+                            Image(systemName: s.icon).font(.system(size: 17, weight: .semibold))
+                            Text(loc(s.title)).font(.caption2.weight(.bold)).lineLimit(1)
+                        }
+                        .foregroundStyle(on ? .black : .white)
+                        .frame(width: 76, height: 58)
+                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 }
@@ -254,6 +272,9 @@ struct ClipAnimSheet: View {
                     model.cutDurationEnded()
                     model.previewCut()
                 }
+            if let style {
+                CutStyleControls(model: model, style: style)
+            }
             if model.project.clips.count > 2 {
                 Button { model.applyCutToAll() } label: {
                     Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")

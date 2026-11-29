@@ -57,10 +57,10 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
 - [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
   - [ ] TRANS-00 Předělat Zoom, Pop in a Swipe
-  - [ ] TRANS-01 Flash
-  - [ ] TRANS-02 Camera Shake
-  - [ ] TRANS-03 Film Light Leak
-  - [ ] TRANS-04 Glitch Flash
+  - [x] TRANS-01 Flash (2026-11-29)
+  - [x] TRANS-02 Camera Shake (2026-11-29)
+  - [x] TRANS-03 Film Light Leak (2026-11-29, 4 palety barev)
+  - [x] TRANS-04 Glitch Flash (2026-11-29)
   - [ ] TRANS-05 Flash Mask
   - [ ] TRANS-06 Paper Cutout
   - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)

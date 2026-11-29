@@ -13003,7 +13003,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Třes"
+            "value": "Chvění"
           }
         }
       }
@@ -13084,6 +13084,136 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dnešní datum v rohu, jako na kameře"
+          }
+        }
+      }
+    },
+    "Flash": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záblesk"
+          }
+        }
+      }
+    },
+    "Shake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Třes"
+          }
+        }
+      }
+    },
+    "Light Leak": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light leak"
+          }
+        }
+      }
+    },
+    "Glitch": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glitch"
+          }
+        }
+      }
+    },
+    "Glow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záře"
+          }
+        }
+      }
+    },
+    "Peak": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrchol"
+          }
+        }
+      }
+    },
+    "Warm": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teplý"
+          }
+        }
+      }
+    },
+    "Gold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zlatý"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Růžový"
+          }
+        }
+      }
+    },
+    "Leaks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Počet světel"
+          }
+        }
+      }
+    },
+    "Randomness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náhodnost"
+          }
+        }
+      }
+    },
+    "RGB split": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozdělení RGB"
+          }
+        }
+      }
+    },
+    "Flash at the switch": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záblesk při přepnutí"
           }
         }
       }

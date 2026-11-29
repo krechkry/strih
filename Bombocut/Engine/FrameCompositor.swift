@@ -202,14 +202,20 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     }
                     return
                 }
-                // both clips move together; the one coming in is drawn over the one going out
-                let poses = cut.cut.poses(t - cut.start, length: cut.length)
                 let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
-                image = Self.posed(top, poses.into, size)
-                    .composited(over: Self.posed(image, poses.out, size))
-                    .composited(over: bg)
-                    .cropped(to: frame)
-                image = Self.transitionBlur(image, cut.cut.motion(t - cut.start, length: cut.length), size: size)
+                if let style = cut.cut.style {
+                    // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
+                    image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
+                                                  size: size, preview: preview, background: bg)
+                } else {
+                    // both clips move together; the one coming in is drawn over the one going out
+                    let poses = cut.cut.poses(t - cut.start, length: cut.length)
+                    image = Self.posed(top, poses.into, size)
+                        .composited(over: Self.posed(image, poses.out, size))
+                        .composited(over: bg)
+                        .cropped(to: frame)
+                    image = Self.transitionBlur(image, cut.cut.motion(t - cut.start, length: cut.length), size: size)
+                }
                 if let shared {
                     image = stackLayer(image, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,
                                        video: videoFrame, masked: &masked)

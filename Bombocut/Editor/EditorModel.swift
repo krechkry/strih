@@ -2200,6 +2200,41 @@ final class EditorModel: ObservableObject {
         if let k2 = transitionCut { scrub(to: project.clipStarts[k2 + 1]) }
     }
 
+    /// Puts a transition look (Flash, Shake, Light Leak, Glitch) on the cut being edited, with the settings it was
+    /// last used with. Underneath it stays a crossfade (what apps that don't know the look play).
+    func setCutStyle(_ kind: CutStyleKind) {
+        guard let k = transitionCut, k + 1 < project.clips.count else { return }
+        cutDurationEnded()
+        let old = project.clips[k + 1].cut
+        guard old?.style?.kind != kind else { return }
+        mutate { p in
+            var d = old?.duration ?? Defaults.transitionLength
+            if old?.kind == .smooth { d = Defaults.transitionLength }
+            var c = CutTransition(kind: .fade, duration: d)
+            c.style = CutStyle.remembered(kind)
+            p.clips[k + 1].cut = c
+        }
+        if let k2 = transitionCut { scrub(to: project.clipStarts[k2 + 1]) }
+    }
+
+    /// The look's settings changing (a slider moving: seen when it's let go, `cutDurationEnded`), remembered for
+    /// next time.
+    func cutStyleChanged(_ change: (inout CutStyle) -> Void) {
+        guard let k = transitionCut, k + 1 < project.clips.count, var st = project.clips[k + 1].cut?.style else { return }
+        if cutEditBefore == nil { cutEditBefore = project }
+        change(&st)
+        project.clips[k + 1].cut?.style = st
+        st.remember()
+    }
+
+    /// The look's factory settings (also what it starts with next time).
+    func resetCutStyle() {
+        guard let k = transitionCut, k + 1 < project.clips.count, let st = project.clips[k + 1].cut?.style else { return }
+        let fresh = CutStyle.factory(st.kind)
+        cutStyleChanged { $0 = fresh }
+        cutDurationEnded()
+    }
+
     /// Length of the transition at the cut being edited (on release: the clips move).
     /// Length slider moving: the overlap (and the diagonal in the timeline) follows the finger.
     /// `cutDurationEnded` makes it one undo step, moves captions / overlays along and rebuilds the video.
