@@ -20,7 +20,7 @@ Nastavení (v `project.yml`):
 ### 0. Postavit a spustit (hotovo 2026-11-29)
 - [x] Mac build projde (Debug, bez podpisu, Xcode 27.2)
 - [x] Appka se na Mac Studiu spustí: úvod, výběr jazyka, iCloud krok, stažení modelů "Později", domovská obrazovka, okno pro výběr souborů (nativní Mac okno)
-- [ ] CI: workflow "Build Mac app" (`.github/workflows/mac.yml`) je připravený lokálně, ale GitHub ho nepustil: přihlášení `gh` na Mac Studiu nemá právo "workflow". Po `gh auth refresh -s workflow` ho Claude pushne.
+- [x] CI: workflow "Build Mac app" (`.github/workflows/mac.yml`), pushnutý 2026-11-29 (gh už má právo "workflow")
 
 ### 1. Projít appku na Macu (další krok, Krystof)
 Testovací build: `BOMBOCUT/backups/mac-test/BOMBOCUT.app` (dvojklik). Je bez podpisu, takže **iCloud a nákup v něm nefungují**, to je v pořádku. Vyzkoušet:
@@ -32,16 +32,17 @@ Testovací build: `BOMBOCUT/backups/mac-test/BOMBOCUT.app` (dvojklik). Je bez po
 - [ ] export: do Fotek a do souboru
 - [ ] co je rozbité nebo divné: screenshot do `inbox/` s poznámkou "mac"
 
-### 2. Zmacovat (Claude, po fázi 1)
-Co Mac uživatel čeká a teď chybí:
-- [ ] klávesy: mezerník = play/pause, Cmd+Z / Shift+Cmd+Z, šipky = po snímcích, Cmd+B nebo S = střih, Delete = smazat, J/K/L
-- [ ] menu nahoře: File > New Project / Import / Export, Edit > Undo, View > zoom timeline
-- [ ] kolečko myši a trackpad v timeline (posun, zoom), kurzor nad úchyty klipů
-- [ ] přetažení videí z Finderu rovnou do okna
-- [ ] export "Uložit jako..." do libovolné složky
-- [ ] texty: "on your iPad" / "on your iPhone" na Macu jako "on your Mac"
-- [ ] minimální velikost okna, rozumná výchozí velikost
-- [ ] vodorovné (široké) rozložení střižny pro velké okno, teď je to iPad na výšku
+### 2. Zmacovat (Claude, noc 2026-11-29)
+Krystof: "jedeme celou noc". Každý blok = vlastní session vnořená pod "Mac / 1.4 / Mac verze" (koordinace), jedna po druhé, ať si nelezou do stejných souborů. Práce jde do větve `mac`, která od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
+
+Už hotové z iPadu (ověřeno v kódu 2026-11-29): klávesové zkratky a menu Úpravy / Přehrávání (`App/KeyCommands.swift`): mezerník, Cmd+Z, šipky, Cmd+B střih, Cmd+D, Delete, Cmd+K keyframe, Cmd+E export, Cmd+= / Cmd+- zoom, F celá obrazovka, Return, Escape.
+
+- [ ] **01 Myš, trackpad a menu**: kolečko a trackpad v timeline (posun, zoom sevřením i Cmd+kolečko), kurzor nad úchyty klipů (šipky vlevo vpravo), J/K/L, menu File: New Project, Import, Export; Cmd+, Nastavení
+- [ ] **02 Okno a texty**: minimální a výchozí velikost okna, titulek okna, texty "on your iPhone / iPad" na Macu jako "on your Mac" (EN i CS), věci, které na Macu nedávají smysl (otáčení, vibrace, "Needs an iPhone 15 Pro")
+- [ ] **03 Soubory**: přetažení videí, fotek a hudby z Finderu do okna (domovská obrazovka i střižna), export "Uložit jako..." do libovolné složky, otevření projektu `.bombocut` dvojklikem
+- [ ] **04 Široká střižna**: rozložení pro velké vodorovné okno: náhled nahoře uprostřed, panel nástroje vpravo (místo dole), timeline přes celou šířku dole. Na iPhonu beze změny.
+- [ ] **05 Příprava vydání**: podpis a App Sandbox pro Mac (vybrané soubory, Fotky, síť jen na stažení modelů), `upload.sh` pro Mac (archive Mac Catalyst + nahrání), checklist a texty do App Store Connect. Nahrává se jen na Krystofův pokyn.
+- [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
 
 ### 2b. Konec rozdílu Overlay vs. klip (Krystof 2026-11-29, velké, zatím nestavět)
 Krystof: na Macu nedává smysl rozlišovat Overlay a normální klip. Na mobilu to šetří místo a zjednodušuje zobrazení, na desktopu to omezuje funkce. Cíl: video stopy jako v klasické střižně (V1, V2, V3...), každý klip v jakékoli stopě umí všechno.

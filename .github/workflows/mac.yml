@@ -1,0 +1,54 @@
+name: Build Mac app
+
+# The same app built for the Mac (Mac Catalyst), see docs/mac.md
+on:
+  push:
+    paths-ignore: ['android/**', 'shared/**', '.github/workflows/android.yml', '.github/workflows/parity.yml', 'Tests/ParityFixtures.swift']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pick newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for Mac (unsigned)
+        run: |
+          echo "::notice::$(xcodebuild -version | tr '\n' ' ')"
+          FAILED=0
+          xcodebuild -project Bombocut.xcodeproj -scheme Bombocut -configuration Release \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath "$PWD/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1 || FAILED=1
+          ERR=$(grep -E ": error:" build.log | sed "s#$PWD/##" | sort -u | head -60 | awk '{printf "%s%%0A", $0}')
+          [ -n "$ERR" ] && echo "::error title=Compile errors::$ERR"
+          tail -3 build.log
+          APP=dd/Build/Products/Release-maccatalyst/Bombocut.app
+          if [ "$FAILED" = 1 ] || [ ! -f $APP/Contents/MacOS/Bombocut ]; then
+            [ -z "$ERR" ] && echo "::error title=Build failed::$(tail -30 build.log | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+          MIN=$(/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" $APP/Contents/Info.plist 2>/dev/null || echo missing)
+          ARCH=$(lipo -archs $APP/Contents/MacOS/Bombocut)
+          echo "::notice title=Mac build::macOS $MIN+ · $ARCH"
+          ditto -c -k --keepParent $APP Bombocut-mac.zip
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Bombocut-mac
+          path: Bombocut-mac.zip
+          retention-days: 14
