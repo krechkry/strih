@@ -1,3 +1,24 @@
+# App Store a TestFlight
+
+## Listing a promo texty
+
+Aktuální texty (popis, klíčová slova, promo text EN + CS) zatím žijí v claude.ai Projektu Bombocut. Až se zkopírují do `BOMBOCUT/project-docs/`, patří sem.
+
+Pravidlo: s každou odeslanou verzí dodat App Store promo text EN + CS a krátký blok "NEW IN 1.x" (viz [changelog.md](changelog.md)).
+
+## Release checklist
+
+1. Na správné větvi zvednout `MARKETING_VERSION` v `project.yml` (commit "Version 1.x").
+2. CI "Build iPhone app" zelené (GitHub Actions).
+3. Zápis do [changelog.md](changelog.md): update log EN + CS, bez emoji, odrážky "-".
+4. `./update.sh`, pak v Xcode Archive a Distribute (podrobně níže, krok 3).
+5. App Store Connect: "What's New", promo text EN + CS, screenshoty z `BOMBOCUT/assets/BOMBOCUT-store-art/`.
+6. Zápis do [decisions.md](decisions.md), pokud se něco rozhodlo.
+
+---
+
+Původní návod z `BETA.md` (beta a první nahrání do App Store Connect):
+
 # Bombocut open beta (TestFlight)
 
 Everything in the app is ready for an open beta: TestFlight builds go through the same trial and paywall as the App Store (App Review runs in the same sandbox, so a free beta would hide the purchases from the reviewer); purchases in TestFlight cost nothing, so testers just start the trial or tap Buy, the privacy manifest is in, encryption is declared as "none", and every archive gets a new build number automatically.
