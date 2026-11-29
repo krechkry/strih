@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Video v horních stopách (rozpracováno, větev `v1.4-tracks`, půjde do 1.4)
+
+NEW (návrh, EN)
+- Video is video wherever it sits: a video in an upper track gets the same tools as a clip, in the same order.
+- AutoZoom, Fill / Fit, Effects (Camera Shake, Mosaic, VHS), Reverse and Freeze for videos and pictures in upper tracks.
+- Speech cleanup, sound fades and Keep pitch for videos in upper tracks.
+- Move a video down into the main track, or a clip up into a layer, with one tap.
+
+NOVĚ (návrh, CS)
+- Video je video, ať leží kdekoli: video v horní stopě má stejné nástroje jako klip, ve stejném pořadí.
+- AutoZoom, Vyplnit / Přizpůsobit, Efekty (Camera Shake, Mosaic, VHS), Pozpátku a Freeze pro videa a obrázky v horních stopách.
+- Úklid hlasu, náběh a doznění zvuku a Zachovat výšku tónu pro videa v horních stopách.
+- Video jedním klepnutím dolů do hlavní stopy, klip nahoru do vrstvy.
+
 ## 1.4 (rozpracováno, větev `v1.4`)
 
 Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29).
