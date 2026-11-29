@@ -20,7 +20,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "149",
+      "displayPrice" : "9.99",
       "familyShareable" : true,
       "internalID" : "6740000002",
       "localizations" : [
@@ -38,7 +38,7 @@
   "settings" : {
     "_failTransactionsEnabled" : false,
     "_locale" : "cs_CZ",
-    "_storefront" : "CZE",
+    "_storefront" : "USA",
     "_storeKitErrors" : [
 
     ]

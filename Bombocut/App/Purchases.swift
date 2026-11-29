@@ -79,8 +79,8 @@ final class Purchases: ObservableObject {
         return max(0, Int(ceil(ends.timeIntervalSinceNow / 86400)))
     }
 
-    /// 149 Kč (from the App Store, in the buyer's currency).
-    var price: String { full?.displayPrice ?? "149 Kč" }
+    /// 9.99 (from the App Store, in the buyer's currency). The fallback shows only when the App Store did not answer.
+    var price: String { full?.displayPrice ?? "$9.99" }
 
     func load() async {
         do {

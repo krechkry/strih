@@ -44,5 +44,5 @@ Viz [business/README.md](business/README.md).
 
 ## Otevřené otázky
 
-- [ ] Cena je od 2026-11-29 9.99 (dřív 149 Kč). V kódu ještě zbývá: náhradní text ceny v `Bombocut/App/Purchases.swift` ("149 Kč", když se cena z App Store nenačte) a `Bombocut.storekit` (testovací cena 149).
+- [x] Cena je od 2026-11-29 9.99 (dřív 149 Kč), v docs i v kódu (náhradní text v `Purchases.swift` a `Purchases.kt`, testovací `Bombocut.storekit`).
 - [ ] Time Machine na Mac Studiu nemá zálohovací disk (2026-11-29), `BOMBOCUT/assets/` a `backups/` nejsou zálohované.

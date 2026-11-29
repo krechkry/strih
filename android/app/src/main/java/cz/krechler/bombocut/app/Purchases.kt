@@ -58,7 +58,7 @@ object Purchases {
         return maxOf(1, ((a.endsMs - System.currentTimeMillis() + dayMs - 1) / dayMs).toInt())
     }
 
-    fun priceText(): String = _price.value ?: "149 Kč"
+    fun priceText(): String = _price.value ?: "\$9.99"
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("purchases", Context.MODE_PRIVATE)
