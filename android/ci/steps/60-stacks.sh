@@ -1,6 +1,7 @@
 # Stacks: a project from the iPhone with a closed Stack over its first two clips (its layer: smaller, turned, black
-# and white), the Stack opened and closed with its chip, its toolbar, Speed 2x, Transform, Adjust, Unstack and
-# undo, then a new Stack made from picked clips. The test projects are put back at the end.
+# and white) and a text in it (iOS 1.4: turned with it), the Stack opened and closed with its chip, its toolbar,
+# Layers (the text out and back), Speed 2x, Transform, Adjust, Unstack and undo, then a new Stack made from picked
+# clips. The test projects are put back at the end.
 # swipe the toolbar left (its row is where the "Split" button is) to reach the tools past the screen's edge
 toolbar_left() {
   python3 - <<'PY'
@@ -28,6 +29,11 @@ shot s60-open
 tap "Close stack"
 sleep 2
 shot s60-selected
+tap "Layers"
+sleep 2
+shot s60-layers-pick
+tap "Cancel"
+sleep 1
 tap "Speed"
 sleep 2
 shot s60-speed

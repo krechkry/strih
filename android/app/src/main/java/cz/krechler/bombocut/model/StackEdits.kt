@@ -6,16 +6,40 @@ package cz.krechler.bombocut.model
 import java.util.UUID
 import kotlin.math.abs
 
-/** iOS stackClips: the picked clips (and any between them) become a Stack; a clip in another Stack moves over. */
+/**
+ * iOS stackClips: the picked clips (and any between them) become a Stack; a clip in another Stack moves over.
+ * Picked layers (texts, pictures, videos) join it when they sit over its clips (iOS 1.4, STK-01); the others are
+ * left out (`leftOut` counts them).
+ */
 fun Project.stackingClips(ids: Set<UUID>): Pair<Project, UUID>? {
     val idx = clips.indices.filter { clips[it].id in ids }
     val a = idx.minOrNull() ?: return null
     val b = idx.max()
-    if (b <= a) return null
     val members = clips.subList(a, b + 1).map { it.id }
-    val st = ClipStack(clipIDs = members)
-    val others = stacks.map { s -> s.copy(clipIDs = s.clipIDs.filter { it !in members }) }
+    var st = ClipStack(clipIDs = members)
+    val layers = overlays.filter { it.id in ids && layerFits(it, st) }.map { it.id }
+    // one clip makes a Stack only with a layer over it
+    if (b <= a && layers.isEmpty()) return null
+    st = st.copy(layerIDs = layers)
+    val others = stacks.map { s -> s.copy(clipIDs = s.clipIDs.filter { it !in members }, layerIDs = s.layerIDs.filter { it !in layers }) }
     return copy(stacks = others + st).syncStackSpeeds() to st.id
+}
+
+/** How many picked layers can't join a Stack made of the picked clips (they aren't over its clips). */
+fun Project.layersLeftOut(ids: Set<UUID>): Int {
+    val idx = clips.indices.filter { clips[it].id in ids }
+    val a = idx.minOrNull() ?: return 0
+    val st = ClipStack(clipIDs = clips.subList(a, idx.max() + 1).map { it.id })
+    return overlays.count { it.id in ids && !layerFits(it, st) }
+}
+
+/** iOS setStackLayers: the Stack's layers become exactly `ids` (those over its clips; taken out of any other Stack). */
+fun Project.settingStackLayers(id: UUID, ids: Set<UUID>): Project {
+    val st = stacks.firstOrNull { it.id == id } ?: return this
+    val list = overlays.filter { it.id in ids && layerFits(it, st) }.map { it.id }
+    if (list == st.layerIDs) return this
+    val set = list.toSet()
+    return copy(stacks = stacks.map { s -> if (s.id == id) s.copy(layerIDs = list) else s.copy(layerIDs = s.layerIDs.filter { it !in set }) })
 }
 
 /** iOS unstackSelected: the Stack goes, its clips stay exactly as they are (its speed leaves them). */
@@ -42,7 +66,8 @@ fun Project.togglingStackOpen(id: UUID): Project =
 fun Project.deletingStack(id: UUID): Project {
     val st = stacks.firstOrNull { it.id == id } ?: return this
     val ids = st.clipIDs.toSet()
-    return copy(clips = clips.filter { it.id !in ids }, stacks = stacks.filter { it.id != id })
+    val layers = st.layerIDs.toSet()
+    return copy(clips = clips.filter { it.id !in ids }, overlays = overlays.filter { it.id !in layers }, stacks = stacks.filter { it.id != id })
 }
 
 /** iOS duplicateStack: a copy of its clips and its layer right after it (closed). Returns the copy's id. */
@@ -51,8 +76,12 @@ fun Project.duplicatingStack(id: UUID): Pair<Project, UUID>? {
     if (k < 0) return null
     val r = stackRange(stacks[k]) ?: return null
     val copies = clips.subList(r.first, r.last + 1).mapIndexed { j, c -> c.copy(id = UUID.randomUUID(), cut = if (j == 0) null else c.cut) }
-    val st = stacks[k].copy(id = UUID.randomUUID(), open = false, clipIDs = copies.map { it.id })
-    val p = copy(clips = clips.toMutableList().also { it.addAll(r.last + 1, copies) },
+    val length = stackTime(stacks[k])?.let { it.second - it.first } ?: 0.0
+    // its layers come along, as far after the originals as the copy is after the Stack
+    val layers = stacks[k].layerIDs.toSet()
+    val copiedLayers = overlays.filter { it.id in layers }.map { it.copy(id = UUID.randomUUID(), start = it.start + length) }
+    val st = stacks[k].copy(id = UUID.randomUUID(), open = false, clipIDs = copies.map { it.id }, layerIDs = copiedLayers.map { it.id })
+    val p = copy(clips = clips.toMutableList().also { it.addAll(r.last + 1, copies) }, overlays = overlays + copiedLayers,
                  stacks = stacks.toMutableList().also { it.add(k + 1, st) })
     return p.syncStackSpeeds() to st.id
 }
@@ -130,7 +159,11 @@ fun Project.splittingStack(id: UUID, now: Double, halves: (Clip, Double) -> Pair
     val first = list.subList(r.first, last + 1).map { it.id }
     val second = list.subList(last + 1, end + 1).map { it.id }
     if (first.isEmpty() || second.isEmpty()) return null
-    val (sa, sb) = st.halves(local, length, first, second)
+    val (sa0, sb0) = st.halves(local, length, first, second)
+    // its layers: each goes with the half it starts in
+    val starts = overlays.associate { it.id to it.start }
+    val sa = sa0.copy(layerIDs = st.layerIDs.filter { (starts[it] ?: 0.0) < now })
+    val sb = sb0.copy(layerIDs = st.layerIDs.filter { (starts[it] ?: 0.0) >= now })
     val p = copy(clips = list, stacks = stacks.toMutableList().also { it[k] = sa; it.add(k + 1, sb) })
     return p.syncStackSpeeds() to sb.id
 }

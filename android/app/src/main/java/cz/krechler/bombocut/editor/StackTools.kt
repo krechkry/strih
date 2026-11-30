@@ -60,6 +60,8 @@ import cz.krechler.bombocut.model.stackingClips
 import cz.krechler.bombocut.model.togglingStackOpen
 import cz.krechler.bombocut.model.unstacking
 import cz.krechler.bombocut.model.unstackingInner
+import cz.krechler.bombocut.model.layersLeftOut
+import cz.krechler.bombocut.model.settingStackLayers
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.log10
@@ -108,6 +110,7 @@ fun EditorModel.toggleStackOpen(id: UUID, scrub: (Double) -> Unit = { currentTim
 
 /** A clip tapped in the timeline: picking clips for a Stack, a closed Stack picked as one, else the clip (iOS tapClip). */
 fun EditorModel.tapTimelineClip(id: UUID, scrub: (Double) -> Unit) {
+    if (stackLayersOf != null) return
     stackPick?.let { picked -> stackPick = if (id in picked) picked - id else picked + id; return }
     val st = project.stack(id)
     if (st != null && !st.open) {
@@ -116,6 +119,44 @@ fun EditorModel.tapTimelineClip(id: UUID, scrub: (Double) -> Unit) {
     }
     selectClip(if (selectedClipID == id) null else id)
 }
+
+/** The note a layer that can't join gets (iOS showNote). */
+const val layerCantJoin = "Only a layer over the Stack's clips can join it."
+
+/**
+ * A layer tapped in the timeline while picking: for a new Stack (any layer), or for the picked Stack's layers
+ * (only one over its clips; another gets the note). Returns false when nothing is being picked.
+ */
+fun EditorModel.tapPickLayer(id: UUID): Boolean {
+    stackLayersOf?.let { sid ->
+        val picked = stackPick ?: emptySet()
+        if (id in picked) { stackPick = picked - id; return true }
+        val st = project.stacks.firstOrNull { it.id == sid } ?: return true
+        val o = project.overlays.firstOrNull { it.id == id } ?: return true
+        if (!project.layerFits(o, st)) { layerUi.note = loc(layerCantJoin); return true }
+        stackPick = picked + id
+        return true
+    }
+    val picked = stackPick ?: return false
+    stackPick = if (id in picked) picked - id else picked + id
+    return true
+}
+
+/** iOS startStackLayersPick: the Layers tool, pick the texts, pictures and videos over the Stack's clips that belong to it. */
+fun EditorModel.startStackLayersPick() {
+    val st = selectedStack ?: return
+    stackLayersOf = st.id
+    stackPick = st.layerIDs.toSet()
+}
+
+/** The pick bar's Stack / Apply is on (iOS pickIsEnough): two clips, or one clip and a layer; any choice of layers. */
+val EditorModel.stackPickEnough: Boolean
+    get() {
+        if (stackLayersOf != null) return true
+        val picked = stackPick ?: return false
+        val clips = project.clips.count { it.id in picked }
+        return clips >= 2 || (clips == 1 && project.overlays.any { it.id in picked })
+    }
 
 // MARK: Making and ending Stacks
 
@@ -127,16 +168,36 @@ fun EditorModel.startStackPick() {
 }
 
 /** The pick bar's All. */
-fun EditorModel.stackPickAll() { stackPick = project.clips.map { it.id }.toSet() }
+fun EditorModel.stackPickAll() {
+    val sid = stackLayersOf
+    if (sid != null) {
+        // every layer over the Stack
+        val st = project.stacks.firstOrNull { it.id == sid } ?: return
+        stackPick = project.overlays.filter { project.layerFits(it, st) }.map { it.id }.toSet()
+        return
+    }
+    stackPick = (project.clips.map { it.id } + project.overlays.map { it.id }).toSet()
+}
 
 /** The pick bar's Cancel (false) or Stack (true): the picked clips and any between them become a Stack. */
 fun EditorModel.finishStackPick(apply: Boolean, scrub: (Double) -> Unit) {
     val picked = stackPick ?: return
+    val sid = stackLayersOf
     stackPick = null
+    stackLayersOf = null
+    if (sid != null) {
+        // the Stack's layers become exactly the picked ones
+        if (apply && project.settingStackLayers(sid, picked) != project) mutate { it.settingStackLayers(sid, picked) }
+        selectStack(sid, scrub)
+        return
+    }
     if (!apply) return
-    var made: UUID? = null
-    mutate { p -> p.stackingClips(picked)?.let { (n, id) -> made = id; n } ?: p }
-    made?.let { selectStack(it, scrub) }
+    val made = project.stackingClips(picked)?.second
+    if (made == null) { layerUi.note = loc(layerCantJoin); return }
+    val left = project.layersLeftOut(picked)
+    mutate { p -> p.stackingClips(picked)?.first ?: p }
+    selectStack(made, scrub)
+    if (left > 0) layerUi.note = loc(layerCantJoin)
 }
 
 /** iOS unstackSelected: the Stack's clips come back exactly as they were (or an old clip with clips inside it). */
@@ -216,6 +277,7 @@ fun EditorModel.resetStackTransform() {
 fun StackTools(model: EditorModel, act: ToolActions, st: ClipStack) {
     ToolButton(Icons.Filled.Layers, "Open stack") { model.toggleStackOpen(st.id, act.scrub) }
     ToolButton(Icons.Filled.ContentCut, "Split") { act.pause(); model.splitStack(act.scrub) }
+    ToolButton(Icons.Filled.Layers, "Layers", if (st.layerIDs.isEmpty()) Color.White else Theme.accent) { act.open(""); model.startStackLayersPick() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); model.playheadIntoSelected(act.scrub); act.open("adjust") }
     ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("stackSpeed") }
@@ -238,13 +300,15 @@ fun StackPickBar(model: EditorModel, scrub: (Double) -> Unit) {
     Row(Modifier.fillMaxWidth().height(72.dp).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Pill("Cancel", Theme.panel2, Color.White.copy(alpha = 0.8f)) { model.finishStackPick(false, scrub) }
+        val layers = model.stackLayersOf != null
         Column(Modifier.weight(1f)) {
-            Text(loc("Stack settings"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1)
-            Text(loc("Tap the clips to put together"), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
+            Text(loc(if (layers) "Stack layers" else "Stack settings"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 14.sp, maxLines = 1)
+            Text(loc(if (layers) "Tap the layers that belong to the Stack" else "Tap the clips to put together"),
+                 color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1)
         }
         Pill("All", Theme.panel2, Color.White) { model.stackPickAll() }
-        val ok = picked.size >= 2
-        Pill(locf("Stack (%lld)", picked.size), Theme.accent.copy(alpha = if (ok) 1f else 0.4f), Color.Black, translate = false) {
+        val ok = model.stackPickEnough
+        Pill(locf(if (layers) "Apply (%lld)" else "Stack (%lld)", picked.size), Theme.accent.copy(alpha = if (ok) 1f else 0.4f), Color.Black, translate = false) {
             if (ok) model.finishStackPick(true, scrub)
         }
     }

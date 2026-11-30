@@ -1,15 +1,23 @@
-// Ported from Bombocut/Model/Stack.swift (iOS ad3827a).
+// Ported from Bombocut/Model/Stack.swift (iOS 1.4, layerIDs).
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.Serializable
 import java.util.UUID
 import kotlin.math.abs
 
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 /** A Stack: neighbouring clips held together and treated as one, with a layer of its own on top (Stack time). */
 @Serializable
 data class ClipStack(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val clipIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
+    /**
+     * iOS 1.4: texts, pictures, videos and adjustment layers that belong to the Stack (each over its clips by at
+     * least a frame). They move, duplicate and delete with it and sit under its layer. Written only when there are
+     * some (like iOS). Captions never join.
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val layerIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
     val open: Boolean = false,
     val transform: ClipTransform = ClipTransform(),
     val opacity: Double = 1.0,

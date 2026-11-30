@@ -59,8 +59,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             stackPicked = v
             if (v != null) { clipPick = null; overlayPick = null; audioPick = null; cuePick = null }
         }
-    /** Clips being picked to become a Stack (the pick bar is up), or null. */
+    /** Clips and layers being picked to become a Stack (the pick bar is up), or null. */
     var stackPick by mutableStateOf<Set<UUID>?>(null)
+    /** Picking the layers of this Stack (iOS PickSession .stackLayers: the pick bar is up), or null. */
+    var stackLayersOf by mutableStateOf<UUID?>(null)
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)

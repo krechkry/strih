@@ -3,7 +3,8 @@
 // order (captions, layers, clips, sound) showing what is where.
 // Layers and sounds: tap to pick, slide to move, drag the lime ends to trim. Clips: hold and slide to reorder.
 // Stacks: a white frame around their clips (dashed when open) with a chip that opens / closes them; a closed Stack
-// is picked as one and moves as one block. Not yet: snapping lines, a Stack's outer trim handles and its keyframes.
+// is picked as one and moves as one block, its keyframes are white diamonds on it, its layers have a frame too.
+// Not yet: snapping lines, a Stack's outer trim handles.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
@@ -152,12 +153,28 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         layerRows.forEachIndexed { r, row ->
             val y = LaneLayout.top + withGap(capH) + (LaneLayout.layer + LaneLayout.rowGap.dp) * r
             row.forEach { o -> androidx.compose.runtime.key(o.id) {
+                val picking = model.stackPick
+                // a layer of a Stack (iOS 1.4): a frame like its Stack's, lime with the Stack picked, dashed when open;
+                // in a closed Stack it isn't dragged on its own
+                val st = p.stackOfLayer(o.id)
+                val locked = st != null && !st.open
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id, px = px, off = o.isOff,
-                          drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
+                          selected = if (picking != null) o.id in picking else model.selectedOverlayID == o.id, px = px, off = o.isOff,
+                          drag = if (locked || picking != null) null else LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
+                    if (model.tapPickLayer(o.id)) return@LaneBlock
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
+                }
+                if (st != null && picking == null) {
+                    val color = if (model.selectedStackID == st.id) Theme.accent else Color.White.copy(alpha = 0.9f)
+                    Canvas(Modifier.offset(x = x0 + (o.start * px).dp, y = y).size(maxOf(4f, (o.duration * px).toFloat() - 1).dp, LaneLayout.layer)) {
+                        val w = 2 * density
+                        drawRoundRect(color, topLeft = Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                                      cornerRadius = androidx.compose.ui.geometry.CornerRadius(4 * density),
+                                      style = androidx.compose.ui.graphics.drawscope.Stroke(w,
+                                          pathEffect = if (st.open) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5 * density, 4 * density)) else null))
+                    }
                 }
             } }
         }
@@ -398,6 +415,14 @@ private fun StackFrames(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scree
                           cornerRadius = androidx.compose.ui.geometry.CornerRadius(7 * density),
                           style = androidx.compose.ui.graphics.drawscope.Stroke(stroke,
                               pathEffect = if (st.open) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5 * density, 4 * density)) else null))
+        }
+        // the Stack's own keyframes along its bottom edge, white (iOS jump(toStackKey:)): tap goes there
+        if (model.stackPick == null) for (kf in st.keyframes) {
+            Box(Modifier.offset(x = x0 + ((a + kf.t) * px).dp - 11.dp, y = stripY + LaneLayout.strip - 20.dp).size(22.dp)
+                .pointerInput(st.id, kf.id) { detectTapGestures { if (!st.open) model.selectStack(st.id, scrub); scrub(a + kf.t) } },
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(8.dp).graphicsLayer { rotationZ = 45f }.background(Color.White).border(0.5.dp, Color.Black.copy(alpha = 0.6f)))
+            }
         }
         if (w > 34 && model.stackPick == null) {
             val label = loc(if (st.open) "Close stack" else "Open stack")

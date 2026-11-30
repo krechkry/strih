@@ -340,7 +340,32 @@
   "layerRows": true,
   "modified": 785000300,
   "name": "Skupina",
-  "overlays": [],
+  "overlays": [
+    {
+      "id": "00000000-0000-0000-0000-00000000F001",
+      "kind": {
+        "text": {
+          "_0": "VE STACKU"
+        }
+      },
+      "start": 0.0,
+      "duration": 4.0,
+      "transform": {
+        "x": 0,
+        "y": -0.2,
+        "scale": 1,
+        "rotation": 0
+      },
+      "opacity": 1,
+      "track": 0,
+      "anim": {
+        "inAnim": "none",
+        "inDur": 0.4,
+        "outAnim": "none",
+        "outDur": 0.4
+      }
+    }
+  ],
   "stacks": [
     {
       "id": "00000000-0000-0000-0000-00000000E001",
@@ -367,7 +392,10 @@
         "outAnim": "none",
         "outDur": 0.4
       },
-      "speed": 1
+      "speed": 1,
+      "layerIDs": [
+        "00000000-0000-0000-0000-00000000F001"
+      ]
     }
   ]
 }

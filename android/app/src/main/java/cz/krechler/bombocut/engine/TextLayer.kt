@@ -38,8 +38,13 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null)
 
     /** What shows at timeline time t, top layer last. */
+    /** Layers of Stacks (iOS 1.4), worked out again when the project changes. */
+    private var membersOf: Project? = null
+    private var members: Map<java.util.UUID, StackSpan> = emptyMap()
+
     private fun pieces(t: Double): List<Piece> {
         val project = this.project
+        if (membersOf !== project) { members = StackSpan.members(project); membersOf = project }
         val out = mutableListOf<Piece>()
         // captions under the text layers (iOS draws them first)
         project.captionTracks.forEachIndexed { k, caps ->
@@ -88,8 +93,12 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val a = o.anim.pose(t - o.start, o.duration)
             val alpha = opacity * a.opacity
             if (alpha <= 0.004) continue
-            out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx) * w).toFloat(), (h / 2 + (tr.y + a.dy) * h).toFloat(),
-                          (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
+            // a layer of a Stack: under the Stack's placement and opacity
+            val q = StackSpan.moved(members[o.id], t, w.toDouble(), h.toDouble(), w / 2 + (tr.x + a.dx) * w, h / 2 + (tr.y + a.dy) * h,
+                                    tr.scale * a.scale, Math.toDegrees(tr.rotation), alpha)
+            if (q[4] <= 0.004) continue
+            out.add(Piece("o${o.id}", text ?: "", o.style, true, q[0].toFloat(), q[1].toFloat(),
+                          q[2].toFloat(), q[3].toFloat(), q[4].toFloat(),
                           file = pic?.file,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
         }

@@ -1,9 +1,11 @@
-// A Stack's own layer on the finished picture of its clips (iOS FrameCompositor.stackLayer): the canvas, after
-// the clips' transitions, treated like a clip of its own whose source is that picture. Its Adjust colors and
+// A Stack's own layer on the picture of its clips (iOS FrameCompositor.stackLayer): the canvas treated like a clip
+// of its own whose source is that picture. Its Adjust colors and
 // filter (the LUTs of ClipColor, following its keyframes on Stack time), placement with keyframes, crop
 // (rectangle / ellipse, the shapes of ClipPicture), in / out animation and opacity, over the project's background.
-// One GL pass over the whole composition, after the compositor and before the texts and captions. Frames outside
-// any Stack pass through unchanged.
+// One GL pass on each of its clips (after the clip's own placement, before the compositor mixes the transitions and
+// the video layers: iOS puts it after a transition between two clips of the same Stack, here each side gets it).
+// Its layers (iOS 1.4: texts, pictures, videos that belong to it) get its placement and opacity in TextLayer and
+// the compositor's layout (StackSpan.place); its colors don't reach them yet.
 // Not yet (iOS has them): AutoZoom, Spin, stabilization, tracking, chroma key, subject mask, motion blur of its own
 // moves, film effects (grain, vignette...).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -31,7 +33,37 @@ class StackSpan(val stack: ClipStack, val start: Double, val end: Double) {
     val colors = ColorTimeline(stack.keyframes, stack.effects, { t -> (t - start).coerceIn(0.0, end - start) })
     val changesColor: Boolean = !colors.isStatic || LookColor.changes(colors.fixed, filter)
 
+    /**
+     * The Stack's placement at timeline time `t` on a `cw` x `ch` canvas (canvas pixels, y down, to canvas pixels)
+     * and its opacity, or null outside the Stack.
+     */
+    fun place(t: Double, cw: Double, ch: Double): Pair<cz.krechler.bombocut.model.Affine, Double>? {
+        if (t < start - 1e-4 || t >= end - 1e-4) return null
+        val local = (t - start).coerceIn(0.0, end - start)
+        val look = stack.look(local)
+        val anim = if (stack.anim.isNone) null else stack.anim.pose(local, length)
+        val crop = stack.crop
+        val m = ClipPlacement.animated(
+            ClipPlacement.sourceToCanvas(cw, ch, false, look.transform, crop?.flipX == true, crop?.flipY == true, 1.0, cw, ch), anim, cw, ch)
+        return m to look.opacity * (anim?.opacity ?: 1.0)
+    }
+
     companion object {
+        /** Layer id -> the Stack it belongs to, for Stacks that draw something (iOS OverlayStore.members). */
+        fun members(project: Project): Map<java.util.UUID, StackSpan> =
+            of(project).flatMap { sp -> sp.stack.layerIDs.map { it to sp } }.toMap()
+
+        /**
+         * A layer's center (canvas pixels), scale, turn (degrees, clockwise) and opacity under its Stack's
+         * placement at time t (unchanged outside the Stack).
+         */
+        fun moved(sp: StackSpan?, t: Double, cw: Double, ch: Double, cx: Double, cy: Double, scale: Double, deg: Double, alpha: Double): DoubleArray {
+            val (m, op) = sp?.place(t, cw, ch) ?: return doubleArrayOf(cx, cy, scale, deg, alpha)
+            val c = m.apply(cz.krechler.bombocut.model.Pt(cx, cy))
+            val s = kotlin.math.sqrt(kotlin.math.abs(m.a * m.d - m.b * m.c))
+            return doubleArrayOf(c.x, c.y, scale * s, deg + Math.toDegrees(kotlin.math.atan2(m.b, m.a)), alpha * op)
+        }
+
         /** The project's Stacks that draw something (closed or open: the layer stays on while it is edited). */
         fun of(project: Project): List<StackSpan> = project.stacks.filter { it.hasLayer }.mapNotNull { s ->
             project.stackTime(s)?.let { StackSpan(s, it.first, it.second) }
@@ -39,7 +71,9 @@ class StackSpan(val stack: ClipStack, val start: Double, val end: Double) {
     }
 }
 
-class StackLayer(val spans: List<StackSpan>, val width: Int, val height: Int, val background: List<Double>) : GlEffect {
+/** `always`: on one clip of the Stack, every frame of it gets the layer (its transition's handles too). */
+class StackLayer(val spans: List<StackSpan>, val width: Int, val height: Int, val background: List<Double>,
+                 val always: Boolean = false) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
         ClipColor.attach(context)
         for (s in spans) if (s.changesColor) ClipColor.prefetch(s.colors.all(), s.filter)
@@ -47,11 +81,10 @@ class StackLayer(val spans: List<StackSpan>, val width: Int, val height: Int, va
     }
 
     companion object {
-        /** The Stacks' layers as one effect over the whole picture, or null when no Stack draws anything. */
-        fun effect(project: Project, width: Int, height: Int): StackLayer? {
-            val spans = StackSpan.of(project)
-            if (spans.isEmpty()) return null
-            return StackLayer(spans, width, height, project.background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0))
+        /** Clip id -> its Stack's layer as an effect on that clip (only Stacks that draw something). */
+        fun forClips(project: Project, width: Int, height: Int): Map<java.util.UUID, StackLayer> {
+            val bg = project.background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0)
+            return StackSpan.of(project).flatMap { sp -> sp.stack.clipIDs.map { it to StackLayer(listOf(sp), width, height, bg, always = true) } }.toMap()
         }
 
         // Media3's LUT lookup (as in ClipColor's LutMixProgram), then the placement and crop of ClipPicture
@@ -123,7 +156,7 @@ void main() {
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val t = presentationTimeUs / 1_000_000.0
             val cw = srcW; val ch = srcH
-            val span = fx.spans.firstOrNull { t >= it.start - 1e-4 && t < it.end - 1e-4 }
+            val span = if (fx.always) fx.spans.firstOrNull() else fx.spans.firstOrNull { t >= it.start - 1e-4 && t < it.end - 1e-4 }
             try {
                 program.use()
                 program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)

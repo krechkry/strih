@@ -19,6 +19,11 @@ import cz.krechler.bombocut.model.togglingStackOpen
 import cz.krechler.bombocut.model.unstacking
 import cz.krechler.bombocut.model.unstackingInner
 import cz.krechler.bombocut.model.withStackSound
+import cz.krechler.bombocut.model.BomboJson
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.OverlayKind
+import cz.krechler.bombocut.model.followFootage
+import cz.krechler.bombocut.model.settingStackLayers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -194,5 +199,66 @@ class StackEditsTest {
         val keyed = st.applyLook(0.0) { it.copy(opacity = 0.5) }
         assertTrue(keyed.hasLayer)
         assertEquals(0.5, keyed.look(3.0).opacity, e)
+    }
+
+    // MARK: iOS 1.4 STK-01: layers in a Stack
+
+    private fun withText(start: Double, duration: Double = 1.0): Pair<Project, Overlay> {
+        val o = Overlay(kind = OverlayKind.Text("Hi"), start = start, duration = duration)
+        return project().copy(overlays = listOf(o)) to o
+    }
+
+    @Test fun aLayerOverTheClipsJoins() {
+        val (p, o) = withText(1.0)
+        val (s, id) = p.stackingClips(setOf(p.clips[0].id, p.clips[1].id, o.id))!!
+        assertEquals(listOf(o.id), s.stacks.single().layerIDs)
+        assertEquals(o.id, s.stackOfLayer(o.id)?.let { o.id })
+        // one clip and a layer make a Stack too
+        assertNotNull(p.stackingClips(setOf(p.clips[0].id, o.id)))
+        // a layer outside the Stack's clips stays out
+        val (far, f) = withText(6.5)
+        assertTrue(far.stackingClips(setOf(far.clips[0].id, far.clips[1].id, f.id))!!.first.stacks.single().layerIDs.isEmpty())
+        assertNull(far.stackingClips(setOf(far.clips[0].id, f.id)))
+        // the Layers pick: exactly the picked ones that fit
+        assertTrue(s.settingStackLayers(id, emptySet()).stacks.single().layerIDs.isEmpty())
+    }
+
+    @Test fun layersGoWithTheStack() {
+        val (p, o) = withText(1.0)
+        val (s, id) = p.stackingClips(setOf(p.clips[0].id, p.clips[1].id, o.id))!!
+        // delete: the layer goes too
+        assertTrue(s.deletingStack(id).overlays.isEmpty())
+        // duplicate: a copy of the layer, as far after as the copy is
+        val (d, copy) = s.duplicatingStack(id)!!
+        assertEquals(2, d.overlays.size)
+        val c = d.overlays.last()
+        assertEquals(5.0, c.start, e)
+        assertEquals(listOf(c.id), d.stacks.first { it.id == copy }.layerIDs)
+        // split: each layer with the half it starts in
+        val (n, second) = s.splittingStack(id, 0.5, halves)!!
+        assertEquals(listOf(o.id), n.stacks.first { it.id == second }.layerIDs)
+        assertTrue(n.stacks.first { it.id == id }.layerIDs.isEmpty())
+    }
+
+    @Test fun movedStackTakesItsLayers() {
+        val (p, o) = withText(1.0)
+        val (s, _) = p.stackingClips(setOf(p.clips[0].id, p.clips[1].id, o.id))!!
+        // the Stack's two clips moved to the end
+        val moved = s.copy(clips = s.clips.drop(2) + s.clips.take(2))
+        val after = moved.followFootage(s).cleanStacks()
+        assertEquals(5.0, after.overlays.single().start, 1e-6)
+        assertEquals(listOf(o.id), after.stacks.single().layerIDs)
+        // a layer no longer over the clips drops out
+        val off = s.copy(overlays = s.overlays.map { it.copy(start = 7.0) }).cleanStacks()
+        assertTrue(off.stacks.single().layerIDs.isEmpty())
+    }
+
+    @Test fun layerIDsWrittenOnlyWhenThere() {
+        val plain = BomboJson.encodeToString(ClipStack.serializer(), ClipStack(clipIDs = emptyList()))
+        assertFalse(plain.contains("layerIDs"))
+        val id = java.util.UUID.randomUUID()
+        val with = BomboJson.encodeToString(ClipStack.serializer(), ClipStack(clipIDs = emptyList(), layerIDs = listOf(id)))
+        assertTrue(with.contains("layerIDs"))
+        assertEquals(listOf(id), BomboJson.decodeFromString(ClipStack.serializer(), with).layerIDs)
     }
 }
