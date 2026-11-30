@@ -487,6 +487,10 @@ struct EditorView: View {
         .animation(.easeOut(duration: 0.25), value: sideSheet)
     }
 
+    /// Mac: the tool bar sits above the timeline (not at the window's bottom edge). While picking a subject it goes
+    /// back to the bottom, because that panel covers everything below the clip strip.
+    private var toolbarAbove: Bool { Device.mac && sheet != .trackPick }
+
     private var editor: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -501,6 +505,8 @@ struct EditorView: View {
                     transport
                         .opacity(model.trackPick ? 0.2 : 1)
                         .allowsHitTesting(!model.trackPick)
+                    // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
+                    if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
                     let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
                     TimelineView(model: model)
                         .frame(height: lanes.total)
@@ -509,7 +515,8 @@ struct EditorView: View {
                                 .opacity(model.trackPick ? 0 : 1)
                                 .allowsHitTesting(!model.trackPick)
                         }
-                    toolbar
+                        .padding(.bottom, toolbarAbove ? 8 : 0)
+                    if !toolbarAbove { toolbar }
                 }
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { bottomHeight = $0 }
             }

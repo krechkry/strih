@@ -12,6 +12,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Drag videos, pictures and music from the Finder into the window: on the home screen they make a new project, in the editor they're added. Save an export to any folder
 - The editor uses the wide window: tool panels open on the right next to the video, the timeline keeps the whole width
 - Its own one-time purchase for the Mac, no subscription, nothing locked: 7 free days on the Mac (a trial used on iPhone doesn't count), then 24.99, or 14.99 if you already own BOMBOCUT on iPhone. Buying the Mac version unlocks iPhone and iPad too
+- The tool bar (Split, Filters, Effects...) sits between the player and the timeline, the timeline reaches the bottom of the window
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

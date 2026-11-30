@@ -83,7 +83,7 @@ Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / M
 - [ ] **08 MCP 1: příkazová vrstva** v appce (příkazy nad projektem a střižnou, každý = jeden krok zpět), čtení projektu a titulků.
 - [ ] **09 MCP 2: spojení** (pomocný program `bombocut-mcp`, Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí.
 - [ ] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, zkrátit, smazat, rychlost, export, snímek z videa).
-- [ ] **11 Lišta nástrojů mezi náhledem a timeline** (inbox: Split, Filters, Effects... nemají být úplně dole, ale mezi přehrávačem a timeline). Jen Mac.
+- [x] **11 Lišta nástrojů mezi náhledem a timeline** (inbox: Split, Filters, Effects... nemají být úplně dole, ale mezi přehrávačem a timeline). Jen Mac. Hotovo 2026-11-30 (`toolbarAbove` v `Editor/EditorView.swift`). Při výběru objektu ke sledování (trackPick) se lišta vrátí dolů, protože ten panel kryje všechno pod pásem klipů.
 - [ ] **12 Workspace vlevo nahoře** (inbox): prázdné místo vlevo od náhledu dostane panel, nad ním řada ikonek: 1) Média (vlastní složky, barvy klipů), 2) Efekty, 3) Přechody, 4) Assety (zatím prázdné, pro budoucí knihovnu). Jen Mac. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci.
 - [ ] **06 Stopy V1, V2 na Macu** (s funkcemi stop z inboxu: zamknout, vypnout video, u zvuku Solo a Mute, hlasitost stopy, ve stylu BOMBOCUT) na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
 
