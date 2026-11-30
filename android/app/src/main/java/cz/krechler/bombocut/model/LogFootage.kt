@@ -6,6 +6,8 @@
 // How the file is read differs: the iPhone asks AVFoundation for the Apple Log transfer function. Android's
 // MediaExtractor only knows the transfers it can play (SDR, HLG, PQ, linear) and says nothing about log, so the
 // file's own boxes are read here (QuickTime / MP4: the video track's sample description). See MovColor.
+// A real iPhone 16 Pro Apple Log clip (ProRes 422 HQ, iOS 27) has colr nclc 9 / 2 / 9 and a "logs" box with
+// "com.apple.rec2020.apple-log" in its sample entry; both are checked (LogFootageTest.realIPhoneSampleEntry).
 package cz.krechler.bombocut.model
 
 import java.util.UUID
@@ -72,7 +74,10 @@ object MovColor {
         val primaries: Int?,
         val transfer: Int?,
         val matrix: Int?,
-        /** "AppleLog" (the CoreMedia name of the curve) written in the sample description. */
+        /**
+         * The Apple Log name written in the sample description: the iPhone puts a "logs" box there holding
+         * "com.apple.rec2020.apple-log" (CoreMedia's own name is "AppleLog").
+         */
         val appleLogName: Boolean,
         /** "AppleLog2" written there: the newer curve, not treated yet (as on iOS). */
         val appleLog2Name: Boolean = false,
@@ -140,8 +145,9 @@ object MovColor {
             val all = src.read(entry.body, len)
             // Apple Log 2 ("AppleLog2") is another curve: the Log Neutral filter isn't made for it
             val text = String(all, Charsets.ISO_8859_1)
-            val named = Regex("Apple ?Log(?!\\s?2)").containsMatchIn(text)
-            val named2 = Regex("Apple ?Log\\s?2").containsMatchIn(text)
+            // the iPhone writes a "logs" box holding "com.apple.rec2020.apple-log" (iPhone 16 Pro, iOS 27)
+            val named = Regex("apple[ -]?log(?![ -]?2)", RegexOption.IGNORE_CASE).containsMatchIn(text)
+            val named2 = Regex("apple[ -]?log[ -]?2", RegexOption.IGNORE_CASE).containsMatchIn(text)
             var p: Int? = null; var t: Int? = null; var m: Int? = null
             for (b in boxes(src, entry.body + 78, entry.end)) {
                 if (b.type != "colr") continue
