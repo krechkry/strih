@@ -197,7 +197,7 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
 }
 
 /**
- * A caption line (iOS captionTools): Split, Merge, Edit text, Style, Presets, Regenerate, Reset (when the captions
+ * A caption line (iOS captionTools): Split, Merge, Edit text, Style, Presets, Regenerate, Export (SRT / text), Reset (when the captions
  * were moved), Delete (one line or the whole track, iOS's pinned delete), Disable at the end. Translate is not on
  * Android (it needs Apple's Translation framework).
  */
@@ -222,6 +222,7 @@ fun CaptionTools(model: EditorModel, act: ToolActions, track: Int, id: java.util
     ToolButton(Icons.Filled.Brush, "Style") { act.pause(); ui.tab = 1; act.open("captions") }
     ToolButton(Icons.Filled.GridView, "Presets") { act.pause(); ui.tab = 4; act.open("captions") }
     ToolButton(Icons.Filled.Refresh, "Regenerate") { act.pause(); ui.generator = true; act.open("captions") }
+    CaptionExportButton(model) { act.pause() }
     if (model.captionsMoved) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement() }
     ToolButton(Icons.Filled.Delete, "Delete", Red) { act.open("captionDelete") }
     model.captionLineOff?.let { off ->

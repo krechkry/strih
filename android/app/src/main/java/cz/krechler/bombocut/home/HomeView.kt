@@ -109,6 +109,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     var alreadyPicked by remember { mutableStateOf<Pair<List<MediaImport.Picked>, List<MediaImport.Picked>>?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val logAsk = remember { LogAsk() }   // LOG clips picked: convert them or not
 
     /** Opens a project once its photos' pictures are there (an iPhone's stills get theirs from the video). */
     fun openPrepared(p: Project) {
@@ -128,7 +129,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 importing = loc("None of the picked files could be opened as video or picture.")
                 return@launch
             }
-            val p = Project(name = store.nextName(), canvas = Media.canvas(made.firstW, made.firstH), clips = made.clips)
+            val clips = logAsk.treat(made.clips)
+            val p = Project(name = store.nextName(), canvas = Media.canvas(made.firstW, made.firstH), clips = clips)
             store.save(p)
             open(p.id)
         }
@@ -212,6 +214,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 
     if (showStorage) StorageView(store) { showStorage = false }
     if (showSettings) SettingsView { showSettings = false }
+    LogAskLayer(logAsk)
     if (showAbout) AboutView { showAbout = false }
     alreadyPicked?.let { (all, already) ->
         AlertDialog(
