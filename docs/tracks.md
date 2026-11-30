@@ -69,5 +69,5 @@ Session může přerušit limit (23:10), připomínka ji každou hodinu vrátí 
 - [x] `./upload.sh` doběhl: 1.4 (2611292005), zapsáno do `docs/release-1.4.md` a `docs/roadmap.md`
 - [x] Texty k vydání (promo EN + CS, NEW IN 1.4) v `docs/release-1.4.md`
 - [x] Pushnout docs, CI zelené (`ce1a735`, 2026-11-29 22:51)
-- [ ] Ranní souhrn pro Krystofa v 8:12
+- [x] Ranní souhrn pro Krystofa (2026-11-30 8:12)
 V noci žádné nové funkce: build je kandidát na vydání.
