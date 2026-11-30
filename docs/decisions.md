@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-11-30
+- **Malé iPhony (SE, mini, šířka 375 bodů): písmo v appce nepřeroste standardní velikost**, i když má uživatel v Nastavení zvětšené písmo. Jinak se nevejde horní lišta, popisky nástrojů ani záložky panelů (feedback uživatele s iPhonem SE 3. gen). Menší písmo z Nastavení platí dál. Větší iPhony a iPad respektují velikost písma jako dřív.
+
 ## 2026-11-29
 - **Nahrávání do TestFlightu přes App Store Connect API klíč** (role App Manager), ne přes přihlášení v Xcode, které samo vyprší. Klíč a jeho čísla jsou jen na Mac Studiu v `~/.appstoreconnect/`, nikdy v gitu.
 - **Nahrávání do TestFlightu z Mac Studia** přes `./upload.sh` (xcodebuild, bez Xcode GUI). Nový distribuční certifikát bez Š, starý cloudový s Š Apple odmítal.

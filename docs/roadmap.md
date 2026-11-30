@@ -1,18 +1,19 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-29. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-11-30. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.2 (větev `main`)
 
 Opravy a drobnosti po 1.3.1. `MARKETING_VERSION` je 1.3.2.
 
-Hotovo (2026-11-28 a 29):
+Hotovo (2026-11-28 až 30):
 - přichytávání k titulkům, vypnutí jednoho řádku titulků, Disable na konci lišty a v Quick menu
 - import ze Souborů si pamatuje, co už přišlo (žádný klip ze záznamu dvakrát)
 - celá obrazovka: vodorovné video se otočí s iPhonem
 - úklid hlasu (Voice cleanup), šetřič baterie, synchronizace s iCloudem nejvýš jednou za 5 minut
 - opravy: pád titulků na iPhonech se 4 GB RAM, zaseklý export, mrtvé přehrávání po resetu médií
 - inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr skupiny, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
+- inbox 2026-11-30: iPhone SE a mini, editor se vejde i se zvětšeným písmem
 
 Otevřené:
 - [ ] Otestovat na iPhonu a odeslat do App Store (promo text EN + CS, "NEW IN 1.3.2")
