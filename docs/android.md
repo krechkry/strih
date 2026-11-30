@@ -43,7 +43,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [ ] 02 / Stacky
 - [ ] 03 / Maska, sledování, stabilizace, AutoZoom
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
-- [ ] 05 / Vrstvy: blend módy, filtry a ořez na obrázcích, fonty, předvolby textů
+- [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
 - [ ] 06 / Efekty a přechody 1.4 (FX, CutStyle, motion blur)
 - [ ] 07 / Zvuk 1.4: Auto Mix, živý voiceover, křivka zvuku (navazuje 04)
 - [ ] 08 / LOG záběry a export titulků
@@ -55,6 +55,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - EQ / komprese / de-esser na Androidu navíc (iOS je zrušil): chceš?
 - Odstranění šumu: model DPDFNet (Apache 2.0, 10,6 MB) přibalený v Android appce: v pořádku?
 
-- Blend módy vrstev: řádek v panelu nechat s poznámkou "Android zatím kreslí jako Normal", nebo schovat?
-- Mají LUTy cestovat uvnitř .bbc souboru projektu?
+- Mají importované LUTy a fonty cestovat uvnitř .bbc souboru projektu?
+- Fonty Avenir a Futura Android nemá: v nabídce chybí, text s nimi se kreslí systémovým fontem. OK?
+- APK je o 14 MB větší kvůli fontům z iPhonu. OK, nebo stahovat až na požádání?
 - Parity test filtrů čeká na fixture z iPhonu (`Tests/ParityFixtures.swift`, `testWriteFilters`): spustit na Macu.
