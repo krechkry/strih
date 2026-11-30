@@ -1,4 +1,5 @@
-# Effects and the 1.4 transition looks (project "Efekty"): VHS on clip 1, Camera Shake on clip 2, Mosaic on clip 5;
+# Effects and the 1.4 transition looks (project "Efekty"): VHS on clip 1, Camera Shake on clip 2, Mosaic on clip 5,
+# a picture layer with VHS (REC) top right over the whole project;
 # clips of 1 s, cuts of 0.4 s: Glitch (0.6-1.0 s), Flash (1.2-1.6), Light Leak (1.8-2.2), Zoom in with motion blur (2.4-2.8).
 # Short on purpose: the whole emulator job has to fit in 60 minutes.
 # The panels in the editor, then an export and frames from it (what the shaders really draw).

@@ -83,8 +83,16 @@ uniform float uRow4;
 uniform vec4 uLook;
 varying vec2 vPx;
 
+// 1: the input is a picture layer's bitmap (row 0 on top, premultiplied), 0: a frame
+uniform float uPicture;
+
+vec2 uvOf(vec2 p) {
+  vec2 u = clamp(p / uSize, 0.0, 1.0);
+  return vec2(u.x, uPicture > 0.5 ? u.y : 1.0 - u.y);
+}
+
 vec3 at(vec2 p) {
-  vec2 uv = vec2(clamp(p.x / uSize.x, 0.0, 1.0), 1.0 - clamp(p.y / uSize.y, 0.0, 1.0));
+  vec2 uv = uvOf(p);
   return texture2D(uTexSampler, uv).rgb;
 }
 
@@ -159,34 +167,56 @@ void main() {
     c = c * (1.0 - t.a) + t.rgb;
   }
   // keeps what's see-through (a roll around its moved frame, a layer around its picture)
-  gl_FragColor = vec4(clamp(c, 0.0, 1.0), texture2D(uTexSampler, vec2(p.x / uSize.x, 1.0 - p.y / uSize.y)).a);
+  float a = texture2D(uTexSampler, uvOf(p)).a;
+  // a picture stays premultiplied: no light where it is see-through
+  if (uPicture > 0.5) c = min(c, vec3(a));
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), a);
 }
 """
 
     private class VhsProgram(private val fx: Vhs, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
-        private val program: GlProgram = try {
-            GlProgram(VERTEX, FRAGMENT)
-        } catch (e: GlUtil.GlException) {
-            throw VideoFrameProcessingException(e)
+        private val draw = try { VhsDraw() } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e) }
+        private var w = 1
+        private var h = 1
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            w = maxOf(1, inputWidth)
+            h = maxOf(1, inputHeight)
+            return Size(inputWidth, inputHeight)
         }
+
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            try {
+                draw.draw(fx.v, maxOf(0.0, presentationTimeUs / 1_000_000.0 - fx.ownStart), inputTexId, w, h, picture = false)
+            } catch (e: GlUtil.GlException) {
+                throw VideoFrameProcessingException(e, presentationTimeUs)
+            }
+        }
+
+        override fun release() {
+            super.release()
+            try { draw.release() } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e) }
+        }
+    }
+
+    /**
+     * One VHS pass into the framebuffer bound now (its viewport set), from a texture of `w` x `h`: a clip's frame,
+     * or a picture layer's bitmap (`picture`: row 0 on top, premultiplied). `t`: seconds into its own part.
+     */
+    class VhsDraw {
+        private val program = GlProgram(VERTEX, FRAGMENT)
         private var w = 1.0
         private var h = 1.0
-        /** The screen text pictures by their words (REC blinks: two of them). */
+        /** The screen text pictures by their words and size (REC blinks: two of them). */
         private val osd = HashMap<String, Int>()
 
         init {
             program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         }
 
-        override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            w = maxOf(1, inputWidth).toDouble()
-            h = maxOf(1, inputHeight).toDouble()
-            return Size(inputWidth, inputHeight)
-        }
-
-        /** PLAY / REC top left, the date bottom right, on a transparent canvas-size picture. */
+        /** PLAY / REC top left, the date bottom right, on a transparent picture of this size. */
         private fun osdTexture(label: String?, date: String?): Int {
-            val key = "$label|$date"
+            val key = "$label|$date|${w.toInt()}x${h.toInt()}"
             osd[key]?.let { return it }
             val bmp = Bitmap.createBitmap(w.toInt(), h.toInt(), Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
@@ -212,9 +242,9 @@ void main() {
             return id
         }
 
-        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            val v = fx.v
-            val t = maxOf(0.0, presentationTimeUs / 1_000_000.0 - fx.ownStart)
+        fun draw(v: VHSFX, t: Double, inputTexId: Int, width: Int, height: Int, picture: Boolean) {
+            w = maxOf(1, width).toDouble()
+            h = maxOf(1, height).toDouble()
             val k = v.intensity.coerceIn(0.0, 1.0)
             val frame = floor(t * 30).toInt()
             fun unit(x: Double) = x.coerceIn(0.0, 1.0)
@@ -235,9 +265,10 @@ void main() {
                 else -> "  REC"
             }
             val date = if (k > 0.001 && v.date) dateStamp() else null
-            try {
+            run {
                 program.use()
                 program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+                program.setFloatUniform("uPicture", if (picture) 1f else 0f)
                 val osdOn = label != null || date != null
                 program.setSamplerTexIdUniform("uOsd", if (osdOn) osdTexture(label, date) else inputTexId, 1)
                 program.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
@@ -257,20 +288,13 @@ void main() {
                                                                if (osdOn) 1f else 0f, 0f))
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            } catch (e: GlUtil.GlException) {
-                throw VideoFrameProcessingException(e, presentationTimeUs)
             }
         }
 
-        override fun release() {
-            super.release()
-            try {
-                osd.values.forEach { GlUtil.deleteTexture(it) }
-                osd.clear()
-                program.delete()
-            } catch (e: GlUtil.GlException) {
-                throw VideoFrameProcessingException(e)
-            }
+        fun release() {
+            osd.values.forEach { GlUtil.deleteTexture(it) }
+            osd.clear()
+            program.delete()
         }
     }
 

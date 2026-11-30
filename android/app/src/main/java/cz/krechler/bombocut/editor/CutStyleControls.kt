@@ -44,6 +44,7 @@ import cz.krechler.bombocut.model.Defaults
 import cz.krechler.bombocut.model.FlashCut
 import cz.krechler.bombocut.model.GlitchCut
 import cz.krechler.bombocut.model.LayerEdits
+import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.LeakCut
 import cz.krechler.bombocut.model.LeakPalette
 import cz.krechler.bombocut.model.RGBA
@@ -53,7 +54,28 @@ import kotlin.math.roundToInt
 // MARK: Model actions
 
 private fun EditorModel.replaceCut(k: Int, c: CutTransition) {
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = c) }) }
+    editLive { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = c) }) }
+}
+
+/** A slider's finger is down (CutSlider): changes are seen live and the drag becomes one undo step when it lifts. */
+internal object SliderDrag {
+    var down = false
+    var model: EditorModel? = null
+    fun lifted() {
+        down = false
+        model?.liveEnded()
+        model = null
+    }
+}
+
+/** A change from a panel: live while a slider is dragged (EditorModel.liveChange), else one undo step. */
+fun EditorModel.editLive(change: (Project) -> Project) {
+    if (SliderDrag.down) { SliderDrag.model = this; liveChange(change) } else mutate(change)
+}
+
+/** Shows the cut's middle, not while a slider is dragged (the preview is being built again then). */
+private fun EditorModel.showCut(k: Int, scrub: (Double) -> Unit) {
+    if (!SliderDrag.down) scrub(LayerEdits.cutMiddle(project, k + 1).coerceIn(0.0, duration))
 }
 
 /**
@@ -77,7 +99,7 @@ fun EditorModel.changeCutStyle(scrub: (Double) -> Unit, change: (CutStyle) -> Cu
     n.remember()
     if (n == st) return
     replaceCut(k, c.copy(style = n))
-    scrub(LayerEdits.cutMiddle(project, k + 1).coerceIn(0.0, duration))
+    showCut(k, scrub)
 }
 
 /** The look's factory settings (also what it starts with next time). */
@@ -96,7 +118,7 @@ fun EditorModel.cutMotionChanged(scrub: (Double) -> Unit, snap: Double? = null, 
     val n = c.copy(snap = snap ?: c.snap, shutter = shutter ?: c.shutter)
     if (n == c) return
     replaceCut(k, n)
-    scrub(LayerEdits.cutMiddle(project, k + 1).coerceIn(0.0, duration))
+    showCut(k, scrub)
 }
 
 // MARK: Panel parts
@@ -170,7 +192,10 @@ fun CutMotionControls(model: EditorModel, cut: CutTransition, scrub: (Double) ->
 
 private fun RGBA.ui() = Color(r.toFloat().coerceIn(0f, 1f), g.toFloat().coerceIn(0f, 1f), b.toFloat().coerceIn(0f, 1f))
 
-/** A titled slider with its value (percent, degrees or a whole number), set when the finger lifts. */
+/**
+ * A titled slider with its value (percent, degrees or a whole number), live like on iPhone: each move is set
+ * (EditorModel.editLive), the whole drag is one undo step when the finger lifts.
+ */
 @Composable
 fun CutSlider(title: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, degrees: Boolean = false,
               whole: Boolean = false, set: (Double) -> Unit) {
@@ -185,7 +210,13 @@ fun CutSlider(title: String, value: Double, range: ClosedFloatingPointRange<Doub
                 else -> "${(v * 100).roundToInt()}"
             }, color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(v.coerceIn(range), range, { v = if (whole) it.roundToInt().toDouble() else it }, { set(v) })
+        BSlider(v.coerceIn(range), range, {
+            val n = if (whole) it.roundToInt().toDouble() else it
+            if (n != v) { v = n; SliderDrag.down = true; set(n) }
+        }, {
+            if (!SliderDrag.down) set(v)
+            SliderDrag.lifted()
+        })
     }
 }
 

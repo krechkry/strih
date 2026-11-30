@@ -4,6 +4,9 @@
 // one bitmap, a layer with its own blend mode or look gets its own. Video layers are a tile of the compositor's frame
 // (CompositionBuilder). LayerCompositor then mixes the steps onto the clips on the GPU. A bitmap is drawn again
 // only when what shows on it changes (a new line, a layer coming in, a keyframe or an animation moving).
+// A picture's Effects (iOS 1.4 OverlayRenderer): Mosaic on its own pixels, VHS in one GL pass on its own picture
+// (PictureFX, read back to a bitmap), Camera Shake moves where it sits and its motion blur is the picture drawn at
+// a few moments of the shutter (a running average, like a clip's samples).
 // Not yet: per-word animations of texts, pinned (tracked) layers, subject masks (Mask), adjustment layers.
 package cz.krechler.bombocut.engine
 
@@ -17,16 +20,21 @@ import cz.krechler.bombocut.model.Affine
 import cz.krechler.bombocut.model.BlendMode
 import cz.krechler.bombocut.model.CaptionAnim
 import cz.krechler.bombocut.model.CaptionStyle
+import cz.krechler.bombocut.model.ClipFX
 import cz.krechler.bombocut.model.ClipTransform
 import cz.krechler.bombocut.model.CropRect
 import cz.krechler.bombocut.model.CropShape
 import cz.krechler.bombocut.model.Effects
+import cz.krechler.bombocut.model.FXKind
 import cz.krechler.bombocut.model.LayerPlacement
 import cz.krechler.bombocut.model.LookFilter
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.ShakeMotion
+import cz.krechler.bombocut.model.shutterTimes
 import java.util.UUID
+import kotlin.math.floor
 import kotlin.math.pow
 
 /** The project the preview's layers read, so editing a text or a caption doesn't rebuild the composition. */
@@ -49,15 +57,24 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
                      /** Captions' per-word state: spoken word, words shown, letters typed (iOS CaptionRenderer). */
                      val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
                      /** A layer of a Stack (iOS 1.4): the Stack's placement on top of its own (canvas pixels). */
-                     val stack: cz.krechler.bombocut.model.Affine? = null) {
+                     val stack: cz.krechler.bombocut.model.Affine? = null,
+                     /** A layer: seconds into it (a picture's Effects move with it). */
+                     val own: Double = 0.0) {
         val file: String? get() = (overlay?.kind as? OverlayKind.Image)?.file
+        /** A picture's effect (iOS 1.4: pictures and videos take one, texts don't). */
+        val fx: ClipFX? get() = overlay?.takeIf { it.kind is OverlayKind.Image }?.fx
         /** What makes the bitmap different, rounded so a still layer doesn't redraw every frame. */
         val sig: String get() {
             val t = tr
             val place = if (t != null) "${r(t.x, 2000)}|${r(t.y, 2000)}|${r(t.scale, 1000)}|${r(t.rotation, 1000)}|${r(t.stretchX, 1000)}|${r(t.stretchY, 1000)}|${r(t.anchorX, 1000)}|${r(t.anchorY, 1000)}|${overlay?.crop.hashCode()}|${overlay?.desqueeze}"
                         else "${(cx * 2).toInt()}|${(cy * 2).toInt()}|${(scale * 500).toInt()}|${(rotation * 10).toInt()}"
             val st = stack?.let { "${r(it.a, 1000)}|${r(it.b, 1000)}|${r(it.tx, 2)}|${r(it.ty, 2)}" } ?: ""
-            return "$key|${text.hashCode()}|${style.hashCode()}|$active|$visibleWords|$typed|$place|$st|${(alpha * 255).toInt()}"
+            // an effect that moves (VHS, a shake) draws again every frame (30 a second, like the shaders)
+            val e = fx?.let { f ->
+                val moves = f.kind == FXKind.vhs || (f.kind == FXKind.cameraShake && f.shakeSettings.intensity > 0.001)
+                "${f.hashCode()}|${if (moves) floor(own * 30).toInt() else 0}|${LiveEdit.dragging}"
+            } ?: ""
+            return "$key|${text.hashCode()}|${style.hashCode()}|$active|$visibleWords|$typed|$place|$st|${(alpha * 255).toInt()}|$e"
         }
         private fun r(v: Double, k: Int) = Math.round(v * k)
     }
@@ -98,7 +115,8 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
                 continue
             }
             val text = (o.kind as? OverlayKind.Text)?.text ?: ""
-            val p = Piece("o${o.id}", text, o.style, true, opacity.toFloat(), overlay = o, tr = tr, stack = stacked?.first)
+            val p = Piece("o${o.id}", text, o.style, true, opacity.toFloat(), overlay = o, tr = tr, stack = stacked?.first,
+                          own = maxOf(0.0, t - o.start))
             // its own colors (iOS OverlayRenderer.look: Adjust on texts and pictures, a filter on pictures)
             val look = LookColor.colorPart(o.effects) to (if (o.kind is OverlayKind.Image) LookColor.colorFilter(o.filter) else null)
             val looked = LookColor.changes(look.first, look.second)
@@ -207,12 +225,40 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
             val o = p.overlay
             val tr = p.tr
             if (o != null && tr != null) {
-                // iOS OverlayRenderer.layer: a picture fits its share of the canvas, a text keeps its drawn size
-                val a0: Affine = LayerPlacement.sourceToCanvas(o, tr, b.width.toDouble(), b.height.toDouble(), w.toDouble(), h.toDouble(),
-                                                              natural = o.kind is OverlayKind.Text)
-                val a = p.stack?.let { a0.then(it) } ?: a0
-                m.setValues(floatArrayOf(a.a.toFloat(), a.c.toFloat(), a.tx.toFloat(), a.b.toFloat(), a.d.toFloat(), a.ty.toFloat(), 0f, 0f, 1f))
-                c.drawBitmap(b, m, paint)
+                val fx = p.fx
+                // Mosaic and VHS on the picture's own pixels (VHS comes back upside down: drawn flipped)
+                val (pic, flipped) = fx?.let { pictureFX.apply(p.file ?: "", o.crop, b, it, p.own) } ?: (b to false)
+                val shake = fx?.takeIf { it.kind == FXKind.cameraShake }?.shakeSettings
+                val bw = b.width.toDouble(); val bh = b.height.toDouble()
+                fun place(u: Double) {
+                    val q = if (shake == null) tr else ShakeMotion.offset(shake, u).let { s ->
+                        tr.copy(x = tr.x + s.x, y = tr.y + s.y, rotation = tr.rotation + s.rotation,
+                                scale = tr.scale * ShakeMotion.zoom(shake, w.toDouble() / h))
+                    }
+                    // iOS OverlayRenderer.layer: a picture fits its share of the canvas, a text keeps its drawn size
+                    val a0: Affine = LayerPlacement.sourceToCanvas(o, q, bw, bh, w.toDouble(), h.toDouble(),
+                                                                  natural = o.kind is OverlayKind.Text)
+                    val a = p.stack?.let { a0.then(it) } ?: a0
+                    m.setValues(floatArrayOf(a.a.toFloat(), a.c.toFloat(), a.tx.toFloat(), a.b.toFloat(), a.d.toFloat(), a.ty.toFloat(), 0f, 0f, 1f))
+                    if (pic !== b) m.preScale((bw / pic.width).toFloat(), (bh / pic.height).toFloat())
+                    if (flipped) { m.preTranslate(0f, pic.height.toFloat()); m.preScale(1f, -1f) }
+                }
+                val times = if (shake != null && shake.shutter > 1 && shake.intensity > 0.001)
+                    shutterTimes(p.own, shake.shutter, if (live) LiveEdit.previewSamples(3) else ClipPicture.MAX_SAMPLES) else listOf(p.own)
+                if (times.size > 1) {
+                    // the shutter's moments averaged (each one over the ones before at 1 / k), then the layer's opacity
+                    c.saveLayerAlpha(null, paint.alpha)
+                    val each = Paint(paint)
+                    for ((k, u) in times.withIndex()) {
+                        each.alpha = (255.0 / (k + 1)).toInt().coerceIn(1, 255)
+                        place(u)
+                        c.drawBitmap(pic, m, each)
+                    }
+                    c.restore()
+                } else {
+                    place(times[0])
+                    c.drawBitmap(pic, m, paint)
+                }
             } else {
                 c.save()
                 c.translate(p.cx, p.cy)
@@ -223,6 +269,12 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
             }
         }
     }
+
+    /** Mosaic and VHS of pictures (made on the GL thread, where paint runs). */
+    private val pictureFX = PictureFX()
+
+    /** Lets go of the GL things the pictures' Effects made (on the GL thread). */
+    fun release() = pictureFX.release()
 
     companion object {
         /** Whether the project has anything drawn over the clips (texts, pictures, captions). */

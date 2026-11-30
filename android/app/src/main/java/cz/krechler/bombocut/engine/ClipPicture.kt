@@ -122,7 +122,7 @@ object ClipPicture {
             val r = roll?.invoke(t)
             val frame = r?.let { frameOf(it) }
             // motion blur: the shake's and the move's moments across their shutters, paired by order
-            val n = if (preview) 3 else MAX_SAMPLES
+            val n = if (preview) LiveEdit.previewSamples(3) else MAX_SAMPLES
             val shakeOpen = if (shake != null && shake.intensity > 0.001) shake.shutter else 0.0
             val moveOpen = r?.shutter ?: 0.0
             val moments = if (shakeOpen <= 1 && moveOpen <= 1) emptyList() else {
@@ -164,7 +164,7 @@ object ClipPicture {
             }
             val own = maxOf(0.0, t - o.start)
             val moments = if (shake != null && shake.shutter > 1 && shake.intensity > 0.001)
-                shutterTimes(own, shake.shutter, if (live) 3 else MAX_SAMPLES).map { at(it) to null } else emptyList()
+                shutterTimes(own, shake.shutter, if (live) LiveEdit.previewSamples(3) else MAX_SAMPLES).map { at(it) to null } else emptyList()
             // opacity and the blend mode: LayerCompositor
             return Shot(at(own), 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null, null, moments, mosaicBlock(o.fx, srcW))
         }

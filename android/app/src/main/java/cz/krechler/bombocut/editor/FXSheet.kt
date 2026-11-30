@@ -1,6 +1,6 @@
 // Ported from Bombocut/Editor/FXSheet.swift (iOS 1.4): Effects, one per clip (Camera Shake, Mosaic Blur, VHS
 // Overlay), each starting with the settings it was last used with; Reset goes back to the factory ones. Android:
-// a slider's change is set (one undo step) when the finger lifts, like Adjust; for clips and video layers.
+// sliders are live (CutSlider, LiveEdit), a drag is one undo step; for clips, video layers and picture layers.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
@@ -37,7 +37,6 @@ import cz.krechler.bombocut.model.CameraShakeFX
 import cz.krechler.bombocut.model.ClipFX
 import cz.krechler.bombocut.model.FXKind
 import cz.krechler.bombocut.model.MosaicFX
-import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ShakeStyle
 import cz.krechler.bombocut.model.VHSFX
@@ -45,7 +44,7 @@ import cz.krechler.bombocut.model.VHSText
 
 // MARK: Model actions
 
-/** The selected video layer (video is video wherever it lies), else the selected clip; null: nothing takes an effect. */
+/** The selected picture or video layer (iOS isMedia), else the selected clip; null: nothing takes an effect. */
 private sealed class FXTarget {
     data class ClipAt(val i: Int) : FXTarget()
     data class Layer(val id: java.util.UUID) : FXTarget()
@@ -54,7 +53,7 @@ private sealed class FXTarget {
 private val EditorModel.fxTarget: FXTarget?
     get() {
         val o = selectedOverlay
-        if (o != null) return if (o.kind is OverlayKind.Video) FXTarget.Layer(o.id) else null
+        if (o != null) return if (o.isMedia) FXTarget.Layer(o.id) else null
         return selectedIndex?.let { FXTarget.ClipAt(it) }
     }
 
@@ -71,8 +70,8 @@ val EditorModel.selectedFX: ClipFX?
 
 private fun EditorModel.putFX(fx: ClipFX?) {
     when (val t = fxTarget) {
-        is FXTarget.ClipAt -> mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[t.i] = it[t.i].copy(fx = fx) }) }
-        is FXTarget.Layer -> mutate { p: Project -> p.copy(overlays = p.overlays.map { if (it.id == t.id) it.copy(fx = fx) else it }) }
+        is FXTarget.ClipAt -> editLive { p -> p.copy(clips = p.clips.toMutableList().also { it[t.i] = it[t.i].copy(fx = fx) }) }
+        is FXTarget.Layer -> editLive { p: Project -> p.copy(overlays = p.overlays.map { if (it.id == t.id) it.copy(fx = fx) else it }) }
         null -> {}
     }
 }

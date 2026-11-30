@@ -223,7 +223,7 @@ ${many(STRIPS) { "  if (uRowCount > $it.5 && yUp >= uR$it.x && yUp < uR$it.x + u
         private fun draw(s: Side, local: Double): Float {
             val len = maxOf(s.length, 1e-3)
             val p = (local / len).coerceIn(0.0, 1.0)
-            val samples = if (fx.preview) 3 else SAMPLES
+            val samples = if (fx.preview) LiveEdit.previewSamples(3) else SAMPLES
             val style = s.cut.style
             if (style == null) return 0f
             return when (style.kind) {

@@ -215,10 +215,18 @@ fun TextTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.mode
 fun PictureTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
     LayerLookTools(act)
-    LayerPictureTools(act, media = true)
+    LayerPictureTools(act, media = true) { LayerEffectsButton(model, act, o) }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
+}
+
+/** Effects of a picture or a video in an upper track, right after Filters (iOS layerMediaTools). */
+@Composable
+private fun LayerEffectsButton(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
+    ToolButton(Icons.Filled.AutoFixHigh, "Effects", if (o.fx == null) Color.White else Theme.accent) {
+        act.pause(); model.layerUi.note = null; act.open("fx")
+    }
 }
 
 /** A video in an upper track (iOS overlayTools for a video layer). */
@@ -229,10 +237,7 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
     ToolButton(if (o.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
-    LayerPictureTools(act, media = true)
-    ToolButton(Icons.Filled.AutoFixHigh, "Effects", if (o.fx == null) Color.White else Theme.accent) {
-        act.pause(); model.layerUi.note = null; act.open("fx")
-    }
+    LayerPictureTools(act, media = true) { LayerEffectsButton(model, act, o) }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
@@ -318,11 +323,12 @@ private fun LayerLookTools(act: ToolActions) {
     ToolButton(Icons.Filled.Layers, "Composite") { act.pause(); act.open("composite") }
 }
 
-/** A layer's Adjust, Filters (pictures and videos) and Transform, in iOS overlayTools' order (Mask, Track: not yet). */
+/** A layer's Adjust, Filters and Effects (pictures and videos) and Transform, in iOS overlayTools' order (Mask, Track: not yet). */
 @Composable
-private fun LayerPictureTools(act: ToolActions, media: Boolean) {
+private fun LayerPictureTools(act: ToolActions, media: Boolean, effects: @Composable () -> Unit = {}) {
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     if (media) ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    effects()
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
 }
 

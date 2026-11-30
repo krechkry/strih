@@ -644,5 +644,185 @@
   "id": "00000000-0000-0000-0000-00000000A0F1",
   "modified": 785000000,
   "name": "Efekty",
-  "overlays": []
+  "overlays": [
+    {
+      "anim": {
+        "inAnim": "none",
+        "inDur": 0.3,
+        "outAnim": "none",
+        "outDur": 0.3
+      },
+      "aspect": 0.5625,
+      "behindSubject": false,
+      "blend": "normal",
+      "crop": {
+        "ellipse": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "rx": 0.45,
+          "ry": 0.45
+        },
+        "feather": 0.3,
+        "kind": "ellipse"
+      },
+      "duration": 3.4,
+      "effects": {
+        "aberration": 0,
+        "bloom": 0,
+        "bloomSize": 0.4,
+        "bloomThreshold": 0,
+        "clarity": 0,
+        "contrast": 0,
+        "curve": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure": 0,
+        "grain": 0,
+        "grainSize": 0.4,
+        "halation": 0,
+        "halationSize": 0.4,
+        "halationThreshold": 0.5,
+        "highlights": 0,
+        "hslHue": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur": 0,
+        "saturation": 0,
+        "shadows": 0,
+        "temperature": 0,
+        "texture": 0,
+        "tint": 0,
+        "vignette": 0
+      },
+      "fx": {
+        "kind": "vhs",
+        "vhs": {
+          "bleed": 0.8,
+          "date": true,
+          "intensity": 1,
+          "jitter": 0.6,
+          "noise": 0.5,
+          "scanlines": 0.6,
+          "text": "rec",
+          "tracking": true,
+          "trackingAmount": 0.8
+        }
+      },
+      "id": "00000000-0000-0000-0000-00000000AF21",
+      "keys": [],
+      "kind": {
+        "image": {
+          "file": "photo.png"
+        }
+      },
+      "opacity": 1,
+      "speed": 1,
+      "start": 0.0,
+      "style": {
+        "anim": "none",
+        "behindSubject": false,
+        "box": false,
+        "boxColor": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "boxOpacity": 0.7,
+        "caps": false,
+        "font": "heavy",
+        "highlight": {
+          "a": 1,
+          "b": 0.353,
+          "g": 1,
+          "r": 0.894
+        },
+        "lineSpacing": 1,
+        "lines": 3,
+        "maxChars": 32,
+        "naturalBreaks": true,
+        "punctuation": true,
+        "rotation": 0,
+        "shadow": false,
+        "shadowAngle": 90,
+        "shadowBlur": 0.18,
+        "shadowDistance": 0.05,
+        "shadowOpacity": 0.75,
+        "size": 0.075,
+        "stroke": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "strokeOutside": true,
+        "strokeWidth": 0,
+        "text": {
+          "a": 1,
+          "b": 1,
+          "g": 1,
+          "r": 1
+        },
+        "tracking": 0,
+        "x": 0,
+        "y": 0.72
+      },
+      "track": 0,
+      "transform": {
+        "rotation": 0,
+        "scale": 0.45,
+        "x": 0.2,
+        "y": -0.25
+      },
+      "volume": 0
+    }
+  ]
 }
