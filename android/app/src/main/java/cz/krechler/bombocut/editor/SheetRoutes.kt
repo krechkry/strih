@@ -26,4 +26,10 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "adjust" to SheetRoute(520.dp, clipPicked) { m, _ -> AdjustSheet(m) },
     "speed" to SheetRoute(560.dp, clipPicked) { m, s -> SpeedSheet(m, s) },
     "volume" to SheetRoute(380.dp, clipPicked) { m, _ -> VolumeSheet(m) },
+    "transition" to SheetRoute(460.dp, clipPicked) { m, s -> TransitionSheet(m, s) },
+    "layerAnim" to SheetRoute(420.dp, { it.selectedOverlay != null }) { m, s -> LayerAnimSheet(m, s) },
+    "composite" to SheetRoute(400.dp, { it.selectedOverlay != null }) { m, _ -> CompositeSheet(m) },
+    "layerSpeed" to SheetRoute(420.dp, { it.selectedOverlay?.kind is OverlayKind.Video }) { m, _ -> LayerSpeedSheet(m) },
+    "layerVolume" to SheetRoute(260.dp, { it.selectedOverlay?.kind is OverlayKind.Video }) { m, _ -> LayerVolumeSheet(m) },
+    "beats" to SheetRoute(300.dp, { it.selectedAudio != null }) { m, _ -> BeatsSheet(m) },
 )

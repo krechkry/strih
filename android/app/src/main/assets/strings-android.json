@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Android draws this layer as Normal for now. The iPhone app shows the blend.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Android tuhle vrstvu zatím kreslí jako Normální. Aplikace v iPhonu prolnutí ukáže."
+          }
+        }
+      }
+    },
+    "Sound from video doesn't work on clips with a speed curve yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk z videa zatím nejde u klipů s rychlostní křivkou."
+          }
+        }
+      }
+    },
     "Importing %lld of %lld": {
       "localizations": {
         "cs": {

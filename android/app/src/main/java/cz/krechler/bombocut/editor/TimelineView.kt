@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -31,6 +32,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -112,6 +114,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         model.project.clips.forEachIndexed { i, c ->
             ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY)
         }
+        // the cuts: a transition's diagonal across it, or a small mark on a plain cut; tap to pick the transition
+        if (model.layerUi.slip == null) CutMarks(model, x0, px, stripY, scrub, pick)
         // captions on top, one lane per track
         p.captionTracks.forEachIndexed { k, caps ->
             val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
@@ -130,7 +134,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             row.forEach { o -> androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id, px = px,
+                          selected = model.selectedOverlayID == o.id, px = px, off = o.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -142,7 +146,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             val y = stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * r
             row.forEach { a -> androidx.compose.runtime.key(a.id) {
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
-                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px,
+                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px, off = a.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
@@ -155,6 +159,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         }
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
+        // Slip: a drag anywhere on the timeline slides the footage under the picked block (iOS slipGesture)
+        if (model.layerUi.slip != null) SlipArea(model, px)
     }
 }
 
@@ -177,12 +183,13 @@ private fun Ruler(x0: Dp, px: Float, duration: Double) {
 
 @Composable
 private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, label: String, ink: Color,
-                      selected: Boolean = false, px: Float = 60f, drag: LaneDragHandler? = null, tap: (() -> Unit)? = null) {
+                      selected: Boolean = false, px: Float = 60f, off: Boolean = false, drag: LaneDragHandler? = null, tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
         Modifier
             .offset(x = x, y = y)
             .size(w, height)
+            .disabledLook(off)
             .clip(RoundedCornerShape(4.dp))
             .background(fill)
             .border(if (selected) 2.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, RoundedCornerShape(4.dp))
@@ -239,6 +246,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
         Modifier
             .offset(x = x, y = stripY)
             .size(widthDp.dp, LaneLayout.strip)
+            .disabledLook(c.isOff)
             .clip(shape)
             .background(Theme.panel2)
             .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
@@ -292,4 +300,65 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
             },
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(3.dp, 22.dp).background(Color.Black, RoundedCornerShape(2.dp))) }
+}
+
+/** A disabled block (iOS DisabledLook): faded. */
+private fun Modifier.disabledLook(off: Boolean): Modifier = if (off) this.alpha(0.35f) else this
+
+/**
+ * The cuts between clips (iOS TransitionMark): a transition's diagonal over its whole span (the clip before's handle,
+ * the overlap and the next clip's handle), a small mark on a plain cut. Tap: the Transition panel for that cut. Not
+ * while one of its two clips is picked (their trim handles are there; the Transition tool opens it then).
+ */
+@Composable
+private fun CutMarks(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scrub: (Double) -> Unit, pick: (String) -> Unit) {
+    val p = model.project
+    val starts = p.clipStarts
+    for (k in 1 until p.clips.size) {
+        val busy = model.selectedClipID == p.clips[k].id || model.selectedClipID == p.clips[k - 1].id
+        if (busy) continue
+        val sh = p.cutShape(k)
+        val span = (sh.head + sh.shrink + sh.tail).toFloat() * px
+        val on = model.layerUi.transitionCut == k - 1 && p.clips[k].cut != null
+        val open = { model.openTransition(k - 1, scrub); pick("transition") }
+        if (span > 0.5f) {
+            val w = maxOf(span, 8f).dp
+            Canvas(
+                Modifier.offset(x = x0 + (starts[k] * px).dp - (sh.head.toFloat() * px).dp, y = stripY)
+                    .size(w, LaneLayout.strip).clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.35f))
+                    .pointerInput(k) { detectTapGestures { open() } },
+            ) {
+                drawLine(if (on) Theme.accent else Color.White, Offset(0f, size.height), Offset(size.width, 0f),
+                         strokeWidth = 2 * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        } else {
+            // a plain cut: a small white square on it, like other phone editors
+            val m = 18.dp
+            Box(
+                Modifier.offset(x = x0 + (starts[k] * px).dp - m / 2, y = stripY + (LaneLayout.strip - m) / 2).size(m)
+                    .background(Color.White, RoundedCornerShape(4.dp)).border(1.dp, Color.Black.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
+                    .pointerInput(k) { detectTapGestures { open() } },
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.size(2.dp, 10.dp).background(Color.Black)) }
+        }
+    }
+}
+
+/** Slip: a sideways drag anywhere on the timeline slides the picked block's footage (seconds = points / zoom). */
+@Composable
+private fun SlipArea(model: EditorModel, px: Float) {
+    val scale by rememberUpdatedState(px)
+    // taps are swallowed too: nothing gets picked or let go while slipping
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.pointerInput(Unit) {
+        var dx = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { dx = 0f },
+            onDragEnd = { model.slipDrag((dx / scale).toDouble(), done = true) },
+            onDragCancel = { model.slipDrag((dx / scale).toDouble(), done = true) },
+        ) { change, amount ->
+            change.consume()
+            dx += amount / density
+            model.slipDrag((dx / scale).toDouble(), done = false)
+        }
+    })
 }
