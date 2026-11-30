@@ -478,6 +478,19 @@ fun CaptionLineSheet(model: EditorModel) {
         }
         TextButton({ model.deleteCue(k, id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
     }
+    // iOS: Import SRT in the caption track's tools, replace this track's lines with the file or add the file's lines
+    val srt = rememberSrtPicker(model)
+    Text(loc("Import SRT"), color = Color.White, fontWeight = FontWeight.Black)
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        TextButton({ srt(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
+                   modifier = Modifier.weight(1f).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
+            Text(loc("Replace the captions in this track"), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        TextButton({ srt(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) },
+                   modifier = Modifier.weight(1f).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
+            Text(loc("Add to this track"), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+    }
     CaptionStyleControls(model, k)
 }
 

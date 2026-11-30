@@ -1,7 +1,8 @@
 // Ported from Bombocut/Editor/CaptionsSheet.swift (iOS a28b16c), the generate page: the language, the speech model
 // note (downloaded once), Generate captions / New captions track, what the run is doing, what went wrong.
 // The model download is the app's one SpeechDownload: Pause / Resume here, asked first on mobile data (iOS alert).
-// Regenerate one line is in the line's own panel (CaptionLineSheet). Typed names (SpellCheck.applyNames). Not yet: picking clips, translation.
+// Regenerate one line is in the line's own panel (CaptionLineSheet). Typed names (SpellCheck.applyNames). Import SRT
+// (CaptionImportActions.kt). Not yet: picking clips, translation.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.SpeechDownload
 import cz.krechler.bombocut.engine.SpeechModel
 import cz.krechler.bombocut.engine.Transcriber
+import cz.krechler.bombocut.model.CaptionImport
 import cz.krechler.bombocut.model.CaptionLanguage
 
 @androidx.compose.runtime.Composable
@@ -56,6 +58,9 @@ fun CaptionsSheet(model: EditorModel) {
     val job = model.captionJob
     val running = job != null && job.error == null
     val hasTracks = model.project.captionTracks.isNotEmpty()
+    // Import SRT with captions already there: the choice of where the lines go is showing
+    var importChoice by remember { mutableStateOf(false) }
+    val srt = rememberSrtPicker(model)
 
     Text(loc("Captions"), color = Color.White, fontWeight = FontWeight.Black)
     // your usual languages first, the rest behind "more"
@@ -157,6 +162,25 @@ fun CaptionsSheet(model: EditorModel) {
         if (hasTracks && askCellular != true) TextButton({ if (!cellularOK()) return@TextButton; confirm = false; model.startCaptions(context, language, newTrack = true, names = names) },
                                   modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
             Text(loc("New captions track"), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        // subtitles made elsewhere (iOS: Import SRT under Generate captions). With captions already there it asks
+        // where the lines go: in place of the active track's lines, added to them, or a track of their own.
+        if (askCellular != true) {
+            if (!importChoice) TextButton({ if (hasTracks) importChoice = true else srt(CaptionImport.Mode.NewTrack) },
+                                          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
+                Text(loc("Import SRT"), color = Color.White, fontWeight = FontWeight.Bold)
+            } else {
+                val k = model.project.activeCaption.coerceIn(0, maxOf(0, model.project.captionTracks.size - 1))
+                for ((label, mode) in listOf("Replace the captions in this track" to CaptionImport.Mode.Replace(k),
+                                             "Add to this track" to CaptionImport.Mode.Add(k),
+                                             "New captions track" to CaptionImport.Mode.NewTrack)) {
+                    TextButton({ importChoice = false; srt(mode) },
+                               modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
+                        Text(loc("Import SRT") + ": " + loc(label), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+                TextButton({ importChoice = false }) { Text(loc("Cancel"), color = Theme.muted, fontWeight = FontWeight.Bold) }
+            }
         }
     }
     Text(loc("Automatic subtitles in 25 languages"), color = Theme.muted)
