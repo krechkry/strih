@@ -1,0 +1,8 @@
+11-30 19:47:28.726 I/Bombocut(21993): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 19:47:28.734 I/Bombocut(21993): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 19:47:28.739 I/Bombocut(21993): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 19:47:28.860 I/Bombocut(21993): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 19:47:31.824 I/Bombocut(21993): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 19:47:32.835 I/Bombocut(21993): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 19:47:33.450 I/Bombocut(21993): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 19:47:36.146 I/Bombocut(21993): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
