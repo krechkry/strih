@@ -53,7 +53,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 ## Rozhodnuto
 
-- 2026-11-30 Krystof: živé posuvníky efektů bez motion bluru během tahu stačí (nižší rozlišení není potřeba). Auto Mix: porovnat Android a iPhone na stejných nahrávkách testem na Macu (připravuje session 04+07).
+- 2026-11-30 Krystof: živé posuvníky efektů bez motion bluru během tahu stačí (nižší rozlišení není potřeba). Auto Mix: porovnání s iPhonem na Macu Krystof nechce, stačí test 31/31 na Androidu (skript `bench/automix-android/run-mac.sh` je na větvi `claude/android-audio-14`, kdyby se hodil).
 - 2026-11-30 Krystof: efekty i na obrázkových vrstvách hned; posuvníky efektů živě jako na iPhonu; velikost appky (+6 MB Auto Mix, +10,6 MB odstranění šumu) nevadí.
 - 2026-11-30 Krystof: Auto Mix musí fungovat na jedno klepnutí, nanejvýš s minimálními úpravami po použití. Oprava kategorií je jen doplněk, nesmí být potřeba: rozpoznání řeči a hudby na Androidu se ladí, aby se chovalo jako iPhone.
 - 2026-11-30 Krystof: ořez Stacku zatím nevadí; přechod uvnitř Stacku má jít pod celý Stack (hotovo).
