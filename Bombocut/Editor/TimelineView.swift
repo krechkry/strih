@@ -106,7 +106,7 @@ struct TimelineView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: LaneLayout.gap) {
-                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane)
+                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
                     // desktop order, top to bottom: captions, layers (texts, pictures, videos), clips, sound.
                     // While clips are reordered the other lanes only fade, so the strip stays where it is.
                     if !model.project.captionTracks.isEmpty {
@@ -167,7 +167,7 @@ struct TimelineView: View {
                                      onRoll: { leading, phase, delta, x in roll(clip.id, leading, phase, delta, x) },
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
-                                .overlay { if let pk = model.pick, pk.kind.forClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
+                                .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
                                 .overlay(alignment: .topTrailing) {
                                     // a Stack: several clips in one
                                     if clip.stack != nil && width(clip) > 30 {
@@ -222,10 +222,10 @@ struct TimelineView: View {
                         if model.pick == nil && model.slip == nil { stackFrames(shown) }
                     }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
-                    .paintSelect(enabled: model.pick != nil && model.pick?.kind.forClips == true, ids: shown.map(\.id),
+                    .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
-                                 canSelect: { id in model.pick.map { $0.kind.forClips && $0.source != id } ?? false }) { pt in
+                                 canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
                         // which clip is under x
                         var x: CGFloat = 0
                         for (k, c) in shown.enumerated() {
@@ -235,7 +235,7 @@ struct TimelineView: View {
                         }
                         return shown.isEmpty ? nil : shown.count - 1
                     }
-                    lane(lanes.music, empty: model.project.audio.isEmpty) {
+                    lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
                     }
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : 0.3) : 0)
@@ -288,6 +288,7 @@ struct TimelineView: View {
                     let user = new == .interacting || new == .decelerating
                     if user && !model.isScrubbing && model.isPlaying { model.pause() }
                     if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
+                    if user && model.quickMenuStackID != nil { model.quickMenuStackID = nil }
                     model.isScrubbing = user && reorder == nil
                 }
 
@@ -305,6 +306,23 @@ struct TimelineView: View {
                               perform: { model.performQuick($0) },
                               off: { $0 == .slip && !model.canSlip },
                               clipOff: shown[k].disabled == true)
+                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
+                        .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
+                        .zIndex(5)
+                }
+
+                if let sid = model.quickMenuStackID, reorder == nil, !model.edgeEditing, model.pick == nil,
+                   let st = model.project.stacks.first(where: { $0.id == sid }),
+                   let k0 = shown.firstIndex(where: { st.clipIDs.contains($0.id) }),
+                   let k1 = shown.lastIndex(where: { st.clipIDs.contains($0.id) }) {
+                    // the Stack's own quick menu, over the visible part of the Stack
+                    let x0 = half + shift + slotX(shown, k0) - offsetX
+                    let x1 = half + shift + slotX(shown, k1) + width(shown[k1]) - offsetX
+                    let mid = (max(x0, 0) + min(x1, geo.size.width)) / 2
+                    let items = stackQuickItems(st)
+                    let w = QuickMenu.width(count: items.count)
+                    let cx = min(max(mid, w / 2 + 8), geo.size.width - w / 2 - 8)
+                    QuickMenu(pointer: mid - cx, actions: [], perform: { _ in }, items: items)
                         .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
                         .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                         .zIndex(5)
@@ -346,6 +364,7 @@ struct TimelineView: View {
             .onChange(of: geo.size.width) { _, w in screenW = w }
         }
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuClipID)
+        .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
         .onAppear { zoomBase = model.pxPerSec; follow() }
         .onChange(of: model.currentTime) { follow() }
         .onChange(of: model.pxPerSec) {
@@ -880,6 +899,7 @@ struct ClipTile: View {
     }
 
     @ObservedObject private var thumbs = ThumbnailCache.shared
+    @ObservedObject private var waves = WaveformCache.shared
     @State private var dragging: Bool? = nil   // which edge is being dragged (true = leading)
     @State private var holding = false
     @State private var rolling = false
@@ -936,6 +956,7 @@ struct ClipTile: View {
                 .padding(4)
             }
         }
+        .overlay(alignment: .bottomLeading) { clipWave(w) }
         .overlay(alignment: .bottomLeading) {
             if clip.volume < 0.999 && w > 30 {
                 Image(systemName: clip.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.1.fill")
@@ -1068,6 +1089,25 @@ struct ClipTile: View {
             // on while it is going: switching it off mid-hold cancelled it without an end, and the move stayed stuck
             // (tester, 1.3: the clip went white, wouldn't move, and the editor froze until the project was reopened)
             enabled: selected || holding)
+    }
+
+    /// The clip's own sound as a waveform along its bottom edge (AUD-03), like the sound rows draw theirs: it
+    /// follows trims, speed (curves too) and fades; dim when the clip is muted. Nothing for a clip without sound.
+    @ViewBuilder
+    private func clipWave(_ w: CGFloat) -> some View {
+        if showFrames, !clip.still, w > 12, let peaks = waves.peaks(clip.mediaFile), !peaks.isEmpty {
+            let f = clip.fades
+            let len = max(clip.duration, 0.01)
+            let full = CGFloat(clip.duration) * pxPerSec
+            let band = max(12, (height * 0.3).rounded())
+            WaveformShape(peaks: peaks, from: 0, length: 0, fadeIn: f.in / len, fadeOut: f.out / len, retime: clip.retime)
+                .fill(Color.white.opacity(clip.volume < 0.01 ? 0.3 : 0.85))
+                .frame(width: full, height: band)
+                .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+                .frame(width: w, height: band, alignment: .leading)
+                .clipped()
+                .allowsHitTesting(false)
+        }
     }
 
     /// The clip's sound fades as ramps at its ends (none on a muted clip).
@@ -1656,7 +1696,11 @@ struct OverlayLane: View {
         let slipping = model.slip?.id == o.id
         let selected = o.id == model.selectedOverlayID && model.pick == nil && model.slip == nil
         let w = max(10, CGFloat(o.duration) * px)
+        // in a closed Stack: it moves with the Stack, not on its own
+        let owner = model.layerStack(o.id)
+        let locked = owner.map { !$0.open } ?? false
         return HStack(spacing: 4) {
+            if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: 8, weight: .bold)) }
             Image(systemName: o.icon).font(.system(size: 9, weight: .bold))
             // a text shows its words; the others their kind, in the app's language
             Text(o.isText ? o.title.replacingOccurrences(of: "\n", with: " ") : loc(o.title))
@@ -1698,7 +1742,16 @@ struct OverlayLane: View {
                 .offset(x: -LaneEdge.width)
             }
         }
-        .overlay { if let pk = model.pick, pk.kind.forOverlays, !pk.kind.textsOnly || o.isText { PickMark(source: pk.source == o.id, picked: pk.picked.contains(o.id)) } }
+        .overlay { if let pk = model.pick, pk.kind.picksLayers, !pk.kind.textsOnly || o.isText { PickMark(source: pk.source == o.id, picked: pk.picked.contains(o.id)) } }
+        .overlay {
+            // a layer of a Stack: framed like the Stack's clips (lime with the Stack selected, dashed when open)
+            if model.pick == nil, let st = owner {
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(model.selectedStackID == st.id ? Theme.accent : Color.white.opacity(0.9),
+                                  style: StrokeStyle(lineWidth: 2, dash: st.open ? [5, 4] : []))
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay {
             // a clip being swiped up: the overlay it will become, dashed until the finger lets go
             if model.clipLift?.overlayID == o.id {
@@ -1741,7 +1794,7 @@ struct OverlayLane: View {
                 lift = (o.id, dy)
                 if was != nil, was != target(dy, from: row, rows: rows) { UISelectionFeedbackGenerator().selectionChanged() }
             },
-            enabled: model.pick == nil))
+            enabled: model.pick == nil && !locked))
         .disabledLook(o.isOff)
         .offset(x: CGFloat(o.start) * px, y: lift?.id == o.id ? lift!.dy : 0)
         .shadow(color: .black.opacity(lift?.id == o.id ? 0.5 : 0), radius: 6, y: 3)
@@ -1884,6 +1937,10 @@ struct AudioLane: View {
                     ForEach(row) { a in block(a, px: px) }
                 }
             }
+            if let v = model.voiceover, v.recording {
+                VoiceoverLiveRow(from: v.from, now: model.currentTime, levels: model.voiceLevels, px: px,
+                                 totalWidth: CGFloat(model.duration) * px)
+            }
         }
         .onChange(of: model.laneAuto) { apply() }
         .onDisappear { if let a = active { finish(a.id) } }
@@ -1957,7 +2014,7 @@ struct AudioLane: View {
         let len: Double = max(a.duration, 0.01)
         return ZStack {
             Theme.accent.opacity(selected ? 1 : 0.78)
-            if let peaks = waves.peaks(a.file) {
+            if let peaks = waves.peaks(a.file), !peaks.isEmpty {
                 WaveformShape(peaks: peaks, from: a.inPoint, length: a.duration * a.speed,
                               fadeIn: f.in / len, fadeOut: f.out / len)
                     .fill(Self.ink)
@@ -2073,13 +2130,17 @@ struct LaneLayout {
     /// Basic mode has no picture / video overlays (unless the project already has some): no + for them.
     let showOverlay: Bool
 
+    /// `liveTake`: a voiceover is recording, its block gets a sound row of its own.
     /// `newCaption`: a dashed lane for a captions track about to be made (picking where captions go).
-    init(_ p: Project, pro: Bool, newCaption: Bool = false) {
+    init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false) {
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
         let least = showOverlay ? Self.empty * 2 + Self.gap : Self.empty
         layers = max(least, OverlayLane.height(p.overlays))
-        music = p.audio.isEmpty ? Self.empty : AudioLane.height(p.audio)
+        let rows: CGFloat = p.audio.isEmpty ? 0 : AudioLane.height(p.audio)
+        let gap: CGFloat = rows > 0 ? 3 : 0
+        let live: CGFloat = rows + gap + AudioLane.rowHeight
+        music = liveTake ? live : (p.audio.isEmpty ? Self.empty : rows)
         let n = CGFloat(p.captionTracks.count + (newCaption && !p.captionTracks.isEmpty ? 1 : 0))
         captions = n == 0 ? 0 : n * CaptionLane.height + (n - 1) * 3
     }
@@ -2099,7 +2160,32 @@ struct LaneLayout {
 }
 
 /// Tap the selected clip again: its most used tools float above it.
+extension TimelineView {
+    /// The quick menu of a selected Stack (its second tap): the things only a Stack does, plus Duplicate and Delete.
+    func stackQuickItems(_ st: ClipStack) -> [QuickMenu.Item] {
+        func run(_ f: @escaping () -> Void) -> () -> Void { { model.quickMenuStackID = nil; f() } }
+        return [
+            .init(icon: "square.stack.3d.up", label: "Open stack", action: run { model.toggleStackOpen(st.id) }),
+            .init(icon: "scissors", label: "Split", action: run { model.splitStack() }),
+            .init(icon: "square.3.layers.3d", label: "Layers", tint: st.layerIDs.isEmpty ? .white : Theme.accent,
+                  action: run { model.startStackLayersPick() }),
+            .init(icon: "plus.square.on.square", label: "Duplicate", action: run { model.duplicateStack() }),
+            .init(icon: "square.stack.3d.up.slash", label: "Unstack", action: run { model.unstackSelected() }),
+            .init(icon: "trash", label: "Delete", tint: Color(red: 1, green: 0.38, blue: 0.36),
+                  action: run { model.deleteSelectedStack() }),
+        ]
+    }
+}
+
 struct QuickMenu: View {
+    /// A button of its own (a Stack's menu), shown after the actions.
+    struct Item: Identifiable {
+        let id = UUID()
+        let icon: String
+        let label: String
+        var tint: Color = .white
+        let action: () -> Void
+    }
     /// Where the clip is, relative to the menu's middle (the little pointer aims there).
     let pointer: CGFloat
     /// The actions picked in Settings > Quick menu that fit this clip.
@@ -2111,11 +2197,12 @@ struct QuickMenu: View {
     var off: (QuickAction) -> Bool = { _ in false }
     /// The clip is disabled: Disable reads Enable, lit.
     var clipOff = false
+    var items: [Item] = []
 
     static let height: CGFloat = 54
     private static func item(_ n: Int) -> CGFloat { n > 5 ? 58 : 64 }
     static func width(count n: Int) -> CGFloat { CGFloat(max(n, 1)) * item(n) + 12 }
-    private var n: Int { actions.count + (unstack == nil ? 0 : 1) }
+    private var n: Int { actions.count + (unstack == nil ? 0 : 1) + items.count }
     private var w: CGFloat { Self.width(count: n) }
 
     var body: some View {
@@ -2128,6 +2215,7 @@ struct QuickMenu: View {
                     button(a.icon, a.title, tint: a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white.opacity(off(a) ? 0.35 : 1)) { perform(a) }
                 }
             }
+            ForEach(items) { it in button(it.icon, it.label, tint: it.tint, action: it.action) }
         }
         .padding(.horizontal, 6)
         .frame(width: w, height: Self.height)

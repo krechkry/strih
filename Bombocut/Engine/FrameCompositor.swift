@@ -202,14 +202,31 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     }
                     return
                 }
-                // both clips move together; the one coming in is drawn over the one going out
-                let poses = cut.cut.poses(t - cut.start, length: cut.length)
                 let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
-                image = Self.posed(top, poses.into, size)
-                    .composited(over: Self.posed(image, poses.out, size))
-                    .composited(over: bg)
-                    .cropped(to: frame)
-                image = Self.transitionBlur(image, cut.cut.motion(t - cut.start, length: cut.length), size: size)
+                if let style = cut.cut.style {
+                    // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
+                    image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
+                                                  size: size, preview: preview, background: bg)
+                } else {
+                    // both clips move together; the one coming in is drawn over the one going out
+                    let out = image
+                    func both(_ u: Double) -> CIImage {
+                        let poses = cut.cut.poses(min(max(u, 0), cut.length), length: cut.length)
+                        return Self.posed(top, poses.into, size)
+                            .composited(over: Self.posed(out, poses.out, size))
+                            .composited(over: bg)
+                            .cropped(to: frame)
+                    }
+                    let local = t - cut.start
+                    if cut.cut.moves, cut.cut.shutterAngle > 1 {
+                        // real motion blur of the move (TRANS-00): the two clips at moments across the shutter,
+                        // averaged (no zoom blur)
+                        let times = FXRenderer.shutterTimes(local, shutter: cut.cut.shutterAngle, preview: preview)
+                        image = FXRenderer.average(times.map(both)).cropped(to: frame)
+                    } else {
+                        image = both(local)
+                    }
+                }
                 if let shared {
                     image = stackLayer(image, shared, t: t, size: size, preview: preview, hasOverlays: hasOverlays,
                                        video: videoFrame, masked: &masked)
@@ -351,12 +368,18 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // Spin-That-Shit: a second of whole turns where the phrase was heard
         if let sp = state.spin { look.transform = sp.apply(look.transform, at: local) }
+        // Effects (one per clip): Camera Shake moves the picture like a shaken camera; off while comparing
+        let fx: ClipFX? = (info.preview && LookStore.shared.bypassEffects) ? nil : state.fx
+        let shake: CameraShakeFX? = fx?.kind == .cameraShake ? fx?.shakeSettings : nil
+        let unshaken = look.transform
+        if let sh = shake { look.transform = FXRenderer.shaken(unshaken, sh, at: local, size: size) }
         // where the picture goes: placement, then the clip's own in / out animation (a custom mask goes the same way)
         let anim = state.anim.isNone ? nil : state.anim.pose(local: local, length: length)
         let editingCrop = info.preview && LookStore.shared.cropEditClip == info.clipID
-        func geometry(_ img: CIImage, upright: Bool) -> CIImage {
+        func geometry(_ img: CIImage, upright: Bool) -> CIImage { placed(img, upright: upright, look.transform) }
+        func placed(_ img: CIImage, upright: Bool, _ tr: ClipTransform) -> CIImage {
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
-                                 transform: editingCrop ? look.transform.flat : look.transform,
+                                 transform: editingCrop ? tr.flat : tr,
                                  stab: state.stab.map { $0.pose(at: srcT) },
                                  follow: state.track.map { $0.follow(at: srcT) },
                                  crop: upright ? nil : (state.crop ?? (editingCrop ? CropRect() : nil)),
@@ -378,8 +401,18 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(state.key, preview: info.preview)
         let showMatte = info.preview && key != nil && LookStore.shared.keyMatte == info.clipID
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
-        let colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
-        var image = geometry(colored, upright: false)
+        var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
+        if fx?.kind == .mosaic, !showMatte { colored = FXRenderer.mosaic(colored, fx!.mosaicSettings) }
+        var image: CIImage
+        if let sh = shake, sh.shutter > 1, sh.intensity > 0.001 {
+            // the shake's own motion blur: the picture drawn at moments across the shutter and averaged
+            let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: info.preview)
+            image = FXRenderer.average(times.map { u in
+                placed(colored, upright: false, FXRenderer.shaken(unshaken, sh, at: u, size: size))
+            })
+        } else {
+            image = geometry(colored, upright: false)
+        }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
         if opacity < 0.999 {
@@ -393,7 +426,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
             if hasOverlays {
-                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview, video: video)
+                // (a clip inside a Stack: the Stack's own layers behind the subject go here too, under the Stack's layer)
+                back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview,
+                                                   alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
             for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
@@ -409,6 +444,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             }
         }
         image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
+        // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame
+        if fx?.kind == .vhs, !showMatte { image = FXRenderer.vhs(image, fx!.vhsSettings, at: local, size: size) }
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {
             image = stackLayer(image, st, t: t, size: size, preview: info.preview, hasOverlays: hasOverlays, video: video,
@@ -425,6 +462,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let s = l.stack
+        // the Stack's own texts, pictures and videos: on its clips' picture, so its layer goes over them too
+        // (the ones behind a clip's subject are already in, under that subject)
+        var img = img
+        if hasOverlays && !s.layerIDs.isEmpty {
+            img = OverlayRenderer.shared.draw(on: img, at: t, size: size, behindOnly: masked ? false : nil, preview: preview,
+                                              under: l.id, video: video)
+        }
         let bypass = preview && LookStore.shared.bypassEffects
         let local = t - l.start
         let length = max(l.duration, 0.01)

@@ -154,7 +154,7 @@ enum ProjectFile {
         }
         p.clips.forEach(walk)
         for o in p.overlays {
-            guard let a = o.asset, let file = o.kind.mediaFile else { continue }
+            guard let a = o.asset, let file = o.reversed?.mediaFile ?? o.kind.mediaFile else { continue }
             pairs.append((file, a, true))
         }
         guard !pairs.isEmpty else { return [:] }
@@ -230,7 +230,9 @@ enum ProjectFile {
         }
         for i in p.clips.indices { walk(&p.clips[i]) }
         for i in p.overlays.indices {
-            if let f = p.overlays[i].kind.mediaFile, let id = back.found[f] { p.overlays[i].asset = id }
+            if let f = p.overlays[i].reversed?.mediaFile ?? p.overlays[i].kind.mediaFile, let id = back.found[f] {
+                p.overlays[i].asset = id
+            }
         }
         let used = p.mediaFiles
         var waiting: [String: PhotosRef] = [:]
