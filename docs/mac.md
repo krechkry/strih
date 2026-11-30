@@ -68,7 +68,7 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
   - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect (stejně jako `./upload.sh` pro iPhone). Zatím nespuštěné.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
 - [ ] **07 Nákup pro Mac** (rozhodnuto 2026-11-30, Krystof: "Mac zvlášť", zatím nestavět): iPhone a iPad zůstávají za 9.99, Mac má vlastní jednorázový nákup, kdo má iPhone verzi, dostane Mac levněji. Pořád žádné předplatné a žádné zamčené funkce: na Macu se po zkoušce odemkne celá appka jedním nákupem.
-  - Ceny jsou návrh, Krystof potvrdí: Mac 24.99, Mac pro majitele iPhone verze 14.99.
+  - Ceny (Krystof potvrdil 2026-11-30): Mac 24.99, Mac pro majitele iPhone verze 14.99.
   - Nové nákupy (non-consumable, Family Sharing on): `cz.krechler.bombocut.mac` (plná cena), `cz.krechler.bombocut.mac.upgrade` (sleva, appka ho nabídne jen tomu, kdo má `cz.krechler.bombocut.full`), `cz.krechler.bombocut.mac.trial` (cena 0, vlastních 7 dní na Macu, aby zkouška z iPhonu nespotřebovala tu na Macu).
   - V kódu (`App/Purchases.swift`): na Macu odemyká `mac` nebo `mac.upgrade`, na iPhonu a iPadu `full` jako teď. Návrh: koupě pro Mac odemkne i iPhone (kdo zaplatil víc, má všechno).
   - Paywall na Macu ukáže správnou cenu a u majitelů iPhone verze slevu. Testovací `Bombocut.storekit` dostane nové nákupy.
@@ -119,7 +119,7 @@ Protože se to týká i iPhonu, patří to do další velké verze (s `v1.4` neb
 
 ### 3. Vydání (Krystof klikne, Claude připraví)
 Kroky pro Krystofa, v tomhle pořadí:
-1. [ ] Potvrdit ceny Macu (návrh 24.99, pro majitele iPhone verze 14.99) a v App Store Connect založit nákupy z bloku 07. Rozhodnuto 2026-11-30: Mac zvlášť.
+1. [ ] V App Store Connect založit nákupy z bloku 07: Mac 24.99, pro majitele iPhone verze 14.99, zkouška na Macu 0 (ceny potvrzené 2026-11-30).
 2. [ ] Xcode > Settings > Accounts > tvůj tým > Manage Certificates > + > **Mac Installer Distribution**. Nahrání na Mac je instalační balíček a ten potřebuje tenhle certifikát (pro iPhone stačí Apple Distribution, ten už máš).
 3. [ ] App Store Connect > BOMBOCUT > vlevo nahoře "+" u platforem > **macOS**. Stejný záznam appky, žádná nová appka.
 4. [ ] Napsat Claudovi "nahraj Mac do TestFlightu". Claude spustí `./upload.sh mac`. Při prvním nahrání si Xcode sám zaregistruje Mac Studio a vytvoří profil pro Mac, proto to Claude bez tebe nespouští.
@@ -147,5 +147,5 @@ NOVINKY V 1.4 (Mac, CS)
 - Panely nástrojů se otevírají vedle videa, timeline má celou šířku
 
 ## Otevřené otázky
-- ~~Cena Macu~~ Rozhodnuto 2026-11-30: Mac zvlášť, ve stejné appce vlastním nákupem (blok 07). Zbývá potvrdit částky a ověřit u Applu, že to v jednom záznamu appky projde.
+- ~~Cena Macu~~ Rozhodnuto 2026-11-30: Mac zvlášť, ve stejné appce vlastním nákupem (blok 07). Ceny 24.99 a 14.99 potvrzené. Zbývá ověřit u Applu, že to v jednom záznamu appky projde.
 - Kdy sloučit `mac` do `main`: až fáze 1 projde. Změny pro Mac nijak nemění iPhone build.

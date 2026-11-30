@@ -99,7 +99,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [ ] **MCP pro Clauda v Mac verzi** (Krystof 2026-11-29, velmi důležité, zatím nestavět): Claude se připojí k běžící appce a ovládá střižnu. Jen Mac (rozhodnuto 2026-11-30). Plán a otázky v [mac.md](mac.md) (2c).
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)
 - [ ] Fáze 3: vydání v App Store (stejná appka, Mac s vlastním nákupem)
-- [ ] Blok 07 nákup pro Mac (rozhodnuto 2026-11-30: Mac zvlášť, návrh 24.99, majitelé iPhone verze 14.99, zatím nestavět, ověřit u Applu), viz [mac.md](mac.md)
+- [ ] Blok 07 nákup pro Mac (rozhodnuto 2026-11-30: Mac zvlášť, 24.99, majitelé iPhone verze 14.99 (potvrzeno), zatím nestavět, ověřit u Applu), viz [mac.md](mac.md)
 
 ## Nápady od uživatelů (nerozhodnuté)
 
