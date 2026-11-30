@@ -480,6 +480,13 @@ struct EditorView: View {
     /// The video, and on the Mac the open panel beside it.
     private var previewRow: some View {
         HStack(spacing: 0) {
+            if showWorkspace {
+                Workspace(model: model)
+                    .frame(width: Self.workspaceWidth)
+                    .padding(.leading, 10)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
             PreviewArea(model: model)
                 .padding(.horizontal, 12)
                 .frame(maxHeight: .infinity)
@@ -497,6 +504,10 @@ struct EditorView: View {
 
     /// Mac: the tool bar sits above the timeline (not at the window's bottom edge). While picking a subject it goes
     /// back to the bottom, because that panel covers everything below the clip strip.
+    /// Mac, wide window: the workspace (media, effects, transitions, assets) left of the video.
+    private var showWorkspace: Bool { sideLayout && windowWidth >= 1300 }
+    static let workspaceWidth: CGFloat = 300
+
     private var toolbarAbove: Bool { Device.mac && sheet != .trackPick }
 
     private var editor: some View {

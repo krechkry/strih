@@ -84,7 +84,12 @@ Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / M
 - [x] **09 MCP 2: spojení** (Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí. Hotovo 2026-11-30, bez pomocného programu (viz 2c).
 - [x] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, smazat, přesunout, rychlost, hlasitost, text, snímek z videa, otevřít export). Hotovo 2026-11-30. Export spustí uživatel sám na obrazovce exportu.
 - [x] **11 Lišta nástrojů mezi náhledem a timeline** (inbox: Split, Filters, Effects... nemají být úplně dole, ale mezi přehrávačem a timeline). Jen Mac. Hotovo 2026-11-30 (`toolbarAbove` v `Editor/EditorView.swift`). Při výběru objektu ke sledování (trackPick) se lišta vrátí dolů, protože ten panel kryje všechno pod pásem klipů.
-- [ ] **12 Workspace vlevo nahoře** (inbox): prázdné místo vlevo od náhledu dostane panel, nad ním řada ikonek: 1) Média (vlastní složky, barvy klipů), 2) Efekty, 3) Přechody, 4) Assety (zatím prázdné, pro budoucí knihovnu). Jen Mac. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci.
+- [x] **12 Workspace vlevo nahoře** (inbox): prázdné místo vlevo od náhledu dostane panel, nad ním řada ikonek: 1) Média (vlastní složky, barvy klipů), 2) Efekty, 3) Přechody, 4) Assety (zatím prázdné, pro budoucí knihovnu). Jen Mac. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci. Hotovo 2026-11-30 (`Editor/Workspace.swift`, `Model/MediaBin.swift`):
+  - Ukáže se, když je okno dost široké (od zhruba 1000 bodů na obrazovce Macu), jinak zůstane jen náhled a panel vpravo.
+  - Média: všechny soubory projektu s náhledem, délkou a kolikrát jsou použité. Klik = playhead na první použití a výběr. Pravé tlačítko: Barva, Přesunout do složky, Přidat na konec. Tlačítko Nová složka, složky jde sbalit, přejmenovat, smazat (soubory zůstanou), soubor jde do složky i přetáhnout. Barva se ukáže i jako proužek na klipech v timeline.
+  - Složky a barvy se ukládají do projektu (`mediaBin`), takže přežijí cestu na iPhone a zpět (iPhone 1.4 je nese, jen je neukazuje).
+  - Efekty: klik dá efekt na vybraný klip (druhý klik ho sundá). Přechody: klik dá přechod na střih nejblíž playheadu. Assety: zatím jen "chystá se".
+  - Vyzkoušet na Macu: barva a složky na pravé tlačítko, přetažení souboru do složky, klik na efekt a přechod, Cmd+Z.
 - [ ] **06 Stopy V1, V2 na Macu** (s funkcemi stop z inboxu: zamknout, vypnout video, u zvuku Solo a Mute, hlasitost stopy, ve stylu BOMBOCUT) na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
 
 Pořadí: 07, 11, 08, 09, 10, 12, 06. Na konci dne nový testovací build `BOMBOCUT/backups/mac-test/` pro Krystofa a seznam, co zkusit.

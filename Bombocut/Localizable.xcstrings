@@ -248,6 +248,16 @@
         }
       }
     },
+    "%lld files": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Souborů: %lld"
+          }
+        }
+      }
+    },
     "%lld files couldn't be opened.": {
       "localizations": {
         "cs": {
@@ -482,6 +492,16 @@
         }
       }
     },
+    "A transition needs a cut between two clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přechod potřebuje střih mezi dvěma klipy"
+          }
+        }
+      }
+    },
     "AI Models": {
       "localizations": {
         "cs": {
@@ -658,6 +678,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přidat nebo smazat keyframe"
+          }
+        }
+      }
+    },
+    "Add to the end": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat na konec"
           }
         }
       }
@@ -1170,6 +1200,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poměr stran"
+          }
+        }
+      }
+    },
+    "Assets": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assety"
           }
         }
       }
@@ -2348,6 +2388,26 @@
         }
       }
     },
+    "Click a transition to put it on the cut nearest the playhead.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na přechod a dá se na střih nejblíž playheadu."
+          }
+        }
+      }
+    },
+    "Click an effect to put it on the selected clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na efekt a dá se na vybraný klip."
+          }
+        }
+      }
+    },
     "Clip %lld": {
       "localizations": {
         "cs": {
@@ -2414,6 +2474,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klipy, které na tomhle zařízení ještě nejsou ve Fotkách na iCloudu: %lld."
+          }
+        }
+      }
+    },
+    "Clips, pictures and sounds you add show up here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy, obrázky a zvuky, které přidáš, se ukážou tady."
           }
         }
       }
@@ -3148,6 +3218,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat filtr"
+          }
+        }
+      }
+    },
+    "Delete folder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat složku"
           }
         }
       }
@@ -4810,6 +4890,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Folder %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Složka %lld"
+          }
+        }
+      }
+    },
+    "Folder name": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Název složky"
           }
         }
       }
@@ -6488,6 +6588,16 @@
         }
       }
     },
+    "Media": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Média"
+          }
+        }
+      }
+    },
     "Medium": {
       "localizations": {
         "cs": {
@@ -6690,6 +6800,16 @@
         }
       }
     },
+    "Move to folder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přesunout do složky"
+          }
+        }
+      }
+    },
     "Move, turn or scale the overlay on the preview any time: it keeps sticking to the point.": {
       "localizations": {
         "cs": {
@@ -6860,6 +6980,16 @@
         }
       }
     },
+    "New folder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nová složka"
+          }
+        }
+      }
+    },
     "New project": {
       "localizations": {
         "cs": {
@@ -6936,6 +7066,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Žádné klipy se zvukem."
+          }
+        }
+      }
+    },
+    "No color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez barvy"
           }
         }
       }
@@ -7442,6 +7582,16 @@
         }
       }
     },
+    "Out of the folder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ven ze složky"
+          }
+        }
+      }
+    },
     "Outline": {
       "localizations": {
         "cs": {
@@ -7880,6 +8030,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obrázek"
+          }
+        }
+      }
+    },
+    "Picture %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázek %lld"
           }
         }
       }
@@ -8484,6 +8644,16 @@
         }
       }
     },
+    "Rename…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejmenovat…"
+          }
+        }
+      }
+    },
     "Rendering the video": {
       "localizations": {
         "cs": {
@@ -8982,6 +9152,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybrat"
+          }
+        }
+      }
+    },
+    "Select a clip first": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber klip"
           }
         }
       }
@@ -9604,6 +9784,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zvuk z videa"
+          }
+        }
+      }
+    },
+    "Sounds, pictures and looks you use again and again will live here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Budou tu zvuky, obrázky a looky, které používáš pořád dokola."
           }
         }
       }
@@ -11434,6 +11624,16 @@
         }
       }
     },
+    "Transitions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přechody"
+          }
+        }
+      }
+    },
     "Translate": {
       "localizations": {
         "cs": {
@@ -11730,6 +11930,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video"
+          }
+        }
+      }
+    },
+    "Video %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video %lld"
           }
         }
       }
@@ -12186,6 +12396,16 @@
         }
       }
     },
+    "Your own library is coming": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje vlastní knihovna se chystá"
+          }
+        }
+      }
+    },
     "Your preferred languages": {
       "localizations": {
         "cs": {
@@ -12372,6 +12592,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "speech-swift"
+          }
+        }
+      }
+    },
+    "used %lld times": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použito %lldx"
+          }
+        }
+      }
+    },
+    "used once": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použito jednou"
           }
         }
       }

@@ -1,0 +1,403 @@
+import SwiftUI
+import UIKit
+
+/// Mac: the workspace left of the video (docs/mac.md block 12). A row of icons on top switches what it shows:
+/// the project's media (with your own folders and colors), effects, transitions, and assets (a library to come).
+/// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
+struct Workspace: View {
+    @ObservedObject var model: EditorModel
+
+    enum Tab: String, CaseIterable, Identifiable {
+        case media, effects, transitions, assets
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .media: return "Media"
+            case .effects: return "Effects"
+            case .transitions: return "Transitions"
+            case .assets: return "Assets"
+            }
+        }
+        var icon: String {
+            switch self {
+            case .media: return "photo.on.rectangle.angled"
+            case .effects: return "sparkles"
+            case .transitions: return "square.split.diagonal.2x2"
+            case .assets: return "shippingbox"
+            }
+        }
+    }
+
+    @AppStorage("macWorkspaceTab") private var tabRaw = Tab.media.rawValue
+    private var tab: Tab { Tab(rawValue: tabRaw) ?? .media }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            tabs
+            Rectangle().fill(Theme.line).frame(height: 1)
+            Group {
+                switch tab {
+                case .media: WorkspaceMedia(model: model)
+                case .effects: effects
+                case .transitions: transitions
+                case .assets: assets
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var tabs: some View {
+        HStack(spacing: 6) {
+            ForEach(Tab.allCases) { t in
+                let on = t == tab
+                Button { tabRaw = t.rawValue } label: {
+                    Image(systemName: t.icon).font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(on ? .black : .white)
+                        .frame(width: 40, height: 34)
+                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .help(loc(t.title))
+            }
+            Spacer(minLength: 0)
+            Text(loc(tab.title)).font(.subheadline.weight(.bold)).lineLimit(1)
+        }
+        .padding(10)
+    }
+
+    // MARK: Effects
+
+    private var effects: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                hint("Click an effect to put it on the selected clip.")
+                LazyVGrid(columns: grid, spacing: 8) {
+                    ForEach(FXKind.allCases) { k in
+                        tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { putEffect(k) }
+                    }
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    private func putEffect(_ k: FXKind) {
+        guard model.selectedIndex != nil else { model.showToast(loc("Select a clip first")); return }
+        model.setFX(model.pickedClip?.fx?.kind == k ? nil : k)
+    }
+
+    // MARK: Transitions
+
+    private var transitions: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                hint("Click a transition to put it on the cut nearest the playhead.")
+                LazyVGrid(columns: grid, spacing: 8) {
+                    ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
+                        tile(k.title, k.icon, on: false) { putTransition { model.setCutTransition(k) } }
+                    }
+                    ForEach(CutStyleKind.allCases) { k in
+                        tile(k.title, k.icon, on: false) { putTransition { model.setCutStyle(k) } }
+                    }
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    private func putTransition(_ apply: () -> Void) {
+        let k = model.nearestCut(to: model.currentTime)
+        guard k >= 1, k < model.project.clips.count else { model.showToast(loc("A transition needs a cut between two clips")); return }
+        model.pause()
+        let before = model.transitionCut
+        model.transitionCut = k - 1
+        apply()
+        model.transitionCut = before
+    }
+
+    // MARK: Assets
+
+    private var assets: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "shippingbox").font(.system(size: 34, weight: .bold)).foregroundStyle(Theme.accent)
+            Text("Your own library is coming").font(.headline.weight(.bold))
+            Text("Sounds, pictures and looks you use again and again will live here.")
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .multilineTextAlignment(.center)
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    // MARK: Pieces
+
+    private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
+
+    private func hint(_ s: String) -> some View {
+        Text(loc(s)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func tile(_ title: String, _ icon: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(on ? .black : Theme.accent)
+                Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(on ? .black : .white)
+            }
+            .frame(maxWidth: .infinity, minHeight: 74)
+            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The Media tab: every file the project uses, in your folders, each with a color if you gave it one.
+private struct WorkspaceMedia: View {
+    @ObservedObject var model: EditorModel
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+    @State private var closed: Set<UUID> = []
+    @State private var renaming: MediaFolder?
+    @State private var newName = ""
+    @State private var pictures: [String: UIImage] = [:]
+
+    private var bin: MediaBin { model.project.mediaBin ?? MediaBin() }
+
+    var body: some View {
+        let items = model.project.mediaItems
+        let byFile = Dictionary(items.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a })
+        let inFolders = Set(bin.folders.flatMap(\.files))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(String(format: loc("%lld files"), items.count))
+                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Spacer()
+                    Button { newFolder() } label: {
+                        Label(loc("New folder"), systemImage: "folder.badge.plus").font(.caption.weight(.bold))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Theme.accent)
+                }
+                .padding(.bottom, 4)
+                ForEach(bin.folders) { f in
+                    folderRow(f)
+                    if !closed.contains(f.id) {
+                        ForEach(f.files.compactMap { byFile[$0] }) { item in
+                            row(item).padding(.leading, 14)
+                        }
+                    }
+                }
+                ForEach(items.filter { !inFolders.contains($0.file) }) { item in row(item) }
+                if items.isEmpty {
+                    Text("Clips, pictures and sounds you add show up here.")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .padding(.top, 20)
+                }
+            }
+            .padding(10)
+        }
+        .alert(loc("Folder name"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(loc("Folder name"), text: $newName)
+            Button(loc("Cancel"), role: .cancel) { renaming = nil }
+            Button(loc("Rename")) {
+                let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let f = renaming, !name.isEmpty { edit { b in
+                    if let i = b.folders.firstIndex(where: { $0.id == f.id }) { b.folders[i].name = name }
+                } }
+                renaming = nil
+            }
+        }
+    }
+
+    private func folderRow(_ f: MediaFolder) -> some View {
+        let open = !closed.contains(f.id)
+        return Button {
+            if open { closed.insert(f.id) } else { closed.remove(f.id) }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Theme.muted).frame(width: 12)
+                Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
+                Text(verbatim: f.name).font(.subheadline.weight(.bold)).lineLimit(1)
+                Spacer()
+                Text(verbatim: "\(f.files.count)").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .padding(.vertical, 7).padding(.horizontal, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .dropDestination(for: String.self) { files, _ in
+            for file in files { edit { $0.move(file, to: f.id) } }
+            return !files.isEmpty
+        }
+        .contextMenu {
+            Button(loc("Rename…")) { newName = f.name; renaming = f }
+            Button(loc("Delete folder"), role: .destructive) {
+                // the files stay in the project, only the folder goes
+                edit { b in b.folders.removeAll { $0.id == f.id } }
+            }
+        }
+    }
+
+    private func row(_ item: MediaItem) -> some View {
+        let color = bin.color(of: item.file)
+        return Button { show(item) } label: {
+            HStack(spacing: 10) {
+                thumb(item)
+                    .frame(width: 54, height: 36)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(alignment: .bottom) {
+                        if let color { Rectangle().fill(color.color).frame(height: 4) }
+                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(verbatim: detail(item)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if let color { Circle().fill(color.color).frame(width: 9, height: 9) }
+            }
+            .padding(6)
+            .background(isSelected(item) ? Theme.panel2 : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .draggable(item.file)
+        .contextMenu { menu(item) }
+    }
+
+    @ViewBuilder
+    private func menu(_ item: MediaItem) -> some View {
+        Menu(loc("Color")) {
+            ForEach(MediaColor.allCases) { c in
+                Button(loc(c.title)) { edit { $0.colors[item.file] = c.rawValue } }
+            }
+            Divider()
+            Button(loc("No color")) { edit { $0.colors[item.file] = nil } }
+        }
+        Menu(loc("Move to folder")) {
+            ForEach(bin.folders) { f in
+                Button(f.name) { edit { $0.move(item.file, to: f.id) } }
+            }
+            Button(loc("New folder")) { newFolder(with: item.file) }
+            if bin.folder(of: item.file) != nil {
+                Divider()
+                Button(loc("Out of the folder")) { edit { $0.move(item.file, to: nil) } }
+            }
+        }
+        if item.kind != .sound, let c = model.project.clips.first(where: { $0.mediaFile == item.file }) {
+            Button(loc("Add to the end")) { addToEnd(c) }
+        }
+    }
+
+    @ViewBuilder
+    private func thumb(_ item: MediaItem) -> some View {
+        switch item.kind {
+        case .sound:
+            ZStack { Theme.panel2; Image(systemName: "waveform").foregroundStyle(Theme.accent) }
+        case .picture where model.project.clips.contains(where: { $0.mediaFile == item.file }) == false:
+            ZStack {
+                Theme.panel2
+                if let img = pictures[item.file] {
+                    Image(uiImage: img).resizable().scaledToFill()
+                } else {
+                    Image(systemName: "photo").foregroundStyle(Theme.muted)
+                        .task { loadPicture(item.file) }
+                }
+            }
+        default:
+            ZStack {
+                ClipTile.tint(item.file)
+                if let img = thumbs.image(file: item.file, at: min(1, item.length / 2)) {
+                    Image(uiImage: img).resizable().scaledToFill()
+                }
+            }
+        }
+    }
+
+    private func detail(_ item: MediaItem) -> String {
+        var parts: [String] = []
+        if item.kind != .picture { parts.append(Self.clock(item.length)) }
+        parts.append(String(format: loc(item.uses == 1 ? "used once" : "used %lld times"), item.uses))
+        return parts.joined(separator: " · ")
+    }
+
+    private static func clock(_ s: Double) -> String {
+        let t = Int(s.rounded())
+        return String(format: "%d:%02d", t / 60, t % 60)
+    }
+
+    private func isSelected(_ item: MediaItem) -> Bool {
+        if let c = model.pickedClip { return c.mediaFile == item.file }
+        return false
+    }
+
+    /// Click: the playhead goes to where it is first used and that clip, layer or sound is selected.
+    private func show(_ item: MediaItem) {
+        model.pause()
+        let p = model.project
+        let starts = p.clipStarts
+        if let i = p.clips.firstIndex(where: { $0.mediaFile == item.file }) {
+            model.scrub(to: starts[i])
+            model.selectedClipID = p.clips[i].id
+        } else if let o = p.overlays.first(where: { $0.kind.mediaFile == item.file }) {
+            model.scrub(to: o.start)
+            model.selectOverlay(o.id)
+        } else if let a = p.audio.first(where: { $0.file == item.file }) {
+            model.scrub(to: a.start)
+            model.selectedAudioID = a.id
+        }
+    }
+
+    private func addToEnd(_ from: Clip) {
+        var c = Clip(mediaFile: from.mediaFile, sourceDuration: from.sourceDuration)
+        c.aspect = from.aspect
+        c.still = from.still
+        c.asset = from.asset
+        c.desqueeze = from.desqueeze
+        model.pause()
+        model.mutate { $0.clips.append(c) }
+        model.selectedClipID = c.id
+        model.scrub(to: model.project.clipStarts.last ?? 0)
+    }
+
+    private func newFolder(with file: String? = nil) {
+        let n = bin.folders.count + 1
+        let f = MediaFolder(name: String(format: loc("Folder %lld"), n), files: [])
+        edit { b in
+            b.folders.append(f)
+            if let file { b.move(file, to: f.id) }
+        }
+        newName = f.name
+        renaming = f
+    }
+
+    /// One undo step, saved with the project.
+    private func edit(_ change: @escaping (inout MediaBin) -> Void) {
+        model.mutateLook { p in
+            var b = p.mediaBin ?? MediaBin()
+            change(&b)
+            // folders and colors of files the project no longer uses go away
+            let used = p.mediaFiles.union(p.audio.map(\.file))
+            b.colors = b.colors.filter { used.contains($0.key) }
+            p.mediaBin = b.isEmpty ? nil : b
+        }
+    }
+
+    private func loadPicture(_ file: String) {
+        let url = Paths.mediaURL(file)
+        Task.detached(priority: .utility) {
+            let img = UIImage(contentsOfFile: url.path)?.preparingThumbnail(of: CGSize(width: 120, height: 80))
+            await MainActor.run { if let img { pictures[file] = img } }
+        }
+    }
+}
+
+private extension EditorModel {
+    /// The selected clip, if a clip is selected.
+    var pickedClip: Clip? { selectedIndex.map { project.clips[$0] } }
+}

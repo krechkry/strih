@@ -82,6 +82,17 @@ struct TimelineView: View {
     /// Which clips are on screen or near it (a screen and a half either side of the playhead): only those draw
     /// filmstrip frames. With every clip drawing (and asking for) its frames on every playback tick, a project
     /// with 50 clips stuttered. nil: draw them all (the order on screen differs from the project's).
+    /// Mac workspace: the color given to this clip's media file, as a thin bar on top of the clip.
+    @ViewBuilder
+    private func mediaColorBar(_ clip: Clip, inset: CGFloat) -> some View {
+        if let c = model.project.mediaBin?.color(of: clip.mediaFile) {
+            RoundedRectangle(cornerRadius: 2).fill(c.color)
+                .frame(height: 4)
+                .padding(.leading, 4).padding(.trailing, inset + 4).padding(.top, 2)
+                .allowsHitTesting(false)
+        }
+    }
+
     private func clipsOnScreen(_ shown: [Clip], half: CGFloat) -> [Bool]? {
         let clips = model.project.clips
         guard shown.count == clips.count, zip(shown, clips).allSatisfy({ $0.id == $1.id }) else { return nil }
@@ -168,6 +179,7 @@ struct TimelineView: View {
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
                                 .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
+                                .overlay(alignment: .top) { mediaColorBar(clip, inset: gap) }
                                 .overlay(alignment: .topTrailing) {
                                     // a Stack: several clips in one
                                     if clip.stack != nil && width(clip) > 30 {
