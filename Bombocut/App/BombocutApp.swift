@@ -44,6 +44,7 @@ struct BombocutApp: App {
                 .task {
                     DebugSnap.startIfAsked()
                     // Mac: Claude's connection, when it is switched on in Settings
+                    BomboLink.store = store
                     MCPListener.shared.startIfOn()
                     if Demo.mode == nil { CloudBackup.shared.start(store) }
                     if Demo.mode == nil { SpeechEngine.warmUp() }

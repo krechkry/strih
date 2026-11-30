@@ -23,6 +23,13 @@ Nastavení (v `project.yml`):
 - [x] CI: workflow "Build Mac app" (`.github/workflows/mac.yml`), pushnutý 2026-11-29 (gh už má právo "workflow")
 
 ### 1. Projít appku na Macu (další krok, Krystof)
+**Nový testovací build 2026-11-30: `BOMBOCUT/backups/mac-test/BOMBOCUT-den.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Má všechno z bloků 01 až 05 a navíc 07, 08 až 10, 11 a 12. Stejný sandbox a testovací ID jako noční build, iCloud a nákup v něm nefungují, paywall se neukáže. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Navíc vyzkoušet:
+- [ ] lišta nástrojů je mezi náhledem a timeline, timeline sahá až dolů
+- [ ] workspace vlevo (v širokém okně): Média (klik, pravé tlačítko > Barva, Přesunout do složky, Nová složka, přetažení do složky, barevný proužek na klipu v timeline), Efekty a Přechody (klik), Assety
+- [ ] Claude: Nastavení > Claude > zapnout, zkopírovat text do Claude Desktop (Nastavení > Developer > Edit Config), Clauda restartovat, otevřít projekt a napsat "co je v mém projektu v BOMBOCUT?", "vystřihni první dvě sekundy", "zpomal druhý klip na polovinu", pak Cmd+Z v BOMBOCUT
+- [ ] (nákup pro Mac jde vyzkoušet jen z Xcode, postup u bloku 07)
+
+Předchozí build z noci:
 Testovací build: **`BOMBOCUT/backups/mac-test/BOMBOCUT-noc.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Je z noci 2026-11-29 a má všechno z bloků 01 až 05. Běží ve vlastním sandboxu jako skutečná Mac appka (vlastní testovací ID `cz.krechler.bombocut.mactest`, takže se neplete s budoucí opravdovou appkou a nic nepíše do Dokumentů). Není podepsaný Apple účtem, takže **iCloud a nákup v něm nefungují**, to je v pořádku. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Starý `BOMBOCUT.app` (fáze 0) je bez sandboxu a vytvořil prázdné složky `Media` a `Projects` v tvých Dokumentech, můžeš je smazat. Vyzkoušet:
 - [ ] import z Fotek a ze Souborů (Finder)
 - [ ] přehrávání, střih, timeline (myš, trackpad: zoom dvěma prsty, posun)
@@ -91,6 +98,7 @@ Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / M
   - Efekty: klik dá efekt na vybraný klip (druhý klik ho sundá). Přechody: klik dá přechod na střih nejblíž playheadu. Assety: zatím jen "chystá se".
   - Vyzkoušet na Macu: barva a složky na pravé tlačítko, přetažení souboru do složky, klik na efekt a přechod, Cmd+Z.
 - [ ] **06 Stopy V1, V2 na Macu** (s funkcemi stop z inboxu: zamknout, vypnout video, u zvuku Solo a Mute, hlasitost stopy, ve stylu BOMBOCUT) na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
+  - Nestihlo se 2026-11-30, nechané na čerstvou session (zasahuje do přehrávání, exportu a zvuku). Návrh postupu: větev `mac-tracks` z `mac` + sloučit `origin/v1.4-tracks`. Na Macu vlevo u timeline sloupec s hlavičkami řad: V1 (hlavní stopa), V2, V3... (řady vrstev podle `Overlay.track`), A1, A2... (zvukové řady), titulky. U video řad zámek a oko (skrýt video), u zvukových zámek, M (Mute), S (Solo) a hlasitost řady. Model: `Project.trackStates` (volitelné, klíč "v2", "a1"...) se zamčeno / skryto / ztlumeno / solo / hlasitost. Engine: skrytá video řada se nekreslí v náhledu ani v exportu, Mute / Solo / hlasitost řady jdou do mixu zvuku, zamčená řada nereaguje na klik ani tažení. iPhone si nechá kompaktní zobrazení, ale stavy řad platí i tam (uložené v projektu).
 
 Pořadí: 07, 11, 08, 09, 10, 12, 06. Na konci dne nový testovací build `BOMBOCUT/backups/mac-test/` pro Krystofa a seznam, co zkusit.
 
