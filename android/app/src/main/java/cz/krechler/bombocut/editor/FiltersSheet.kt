@@ -94,18 +94,27 @@ import kotlin.math.roundToInt
 
 // MARK: The filter setters (EditorModel.swift "Filters")
 
-/** Filters work on the selected clip or video layer (pictures and adjustment layers: not drawn on Android yet). */
+/** Filters work on the selected clip, video layer or picture (adjustment layers: not drawn on Android yet). */
 val EditorModel.filterTarget: Boolean
     get() {
         val o = selectedOverlay
+<<<<<<< HEAD
         if (selectedOverlayID != null) return o?.kind is OverlayKind.Video
         return selectedIndex != null || selectedStack != null
+=======
+        if (selectedOverlayID != null) return o?.kind is OverlayKind.Video || o?.kind is OverlayKind.Image
+        return selectedIndex != null
+>>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
     }
 
 val EditorModel.editedFilter: LookFilter?
     get() {
+<<<<<<< HEAD
         if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video }?.filter
         selectedStack?.let { return it.filter }
+=======
+        if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video || it.kind is OverlayKind.Image }?.filter
+>>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
         return selectedIndex?.let { project.clips[it].filter }
     }
 
@@ -156,6 +165,7 @@ fun EditorModel.applyFilterToAll() {
 fun EditorModel.filterSource(): Pair<String, Double>? {
     if (selectedOverlayID != null) {
         val o = selectedOverlay ?: return null
+        (o.kind as? OverlayKind.Image)?.let { return it.file to 0.0 }
         val v = o.kind as? OverlayKind.Video ?: return null
         return v.file to o.sourceTime(currentTime)
     }

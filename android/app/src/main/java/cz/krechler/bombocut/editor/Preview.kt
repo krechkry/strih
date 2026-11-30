@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import cz.krechler.bombocut.engine.LiveLayers
-import cz.krechler.bombocut.engine.TextLayer
+import cz.krechler.bombocut.engine.LayerCompositor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,7 +69,11 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
     // (and when a cleaned speech sound is ready: it plays instead of the file's own sound)
+<<<<<<< HEAD
     LaunchedEffect(project.clips, project.canvas, project.background, project.audio, project.stacks.map { it.copy(open = false) }, TextLayer.hasAny(project), blends,
+=======
+    LaunchedEffect(project.clips, project.canvas, project.background, project.audio, LayerCompositor.needed(project), blends,
+>>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
                    cz.krechler.bombocut.engine.SpeechCleanup.made) {
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project

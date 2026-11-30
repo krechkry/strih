@@ -261,49 +261,97 @@ object SoundImport {
     }
 }
 
+/** The text panel's tabs (iOS OverlaySheet: Text, Font, Style, Presets), the one used last while the app runs. */
+private var lastTextTab = "Text"
+
+/**
+ * A text layer (iOS OverlaySheet for a text): Text (the words), Font (the font, its thickness and italic, size,
+ * spacing), Style (colors, outline, shadow, box, capitals), Presets (TextPresetsTab). Each change is one undo step.
+ */
 @Composable
 fun TextSheet(model: EditorModel) {
     val o = model.selectedOverlay ?: return
     val k = o.kind as? OverlayKind.Text ?: return
-    var text by remember(o.id) { mutableStateOf(k.text) }
-    TypingStep(model, text)
-    OutlinedTextField(
-        text, { t ->
-            text = t
-            // typing is one undo step (it ends a moment after the last key, or when the panel closes)
-            model.laneDragBegan()
-            model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
-        },
-        Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                                                  focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-    )
-    var size by remember(o.id, o.style.size) { mutableStateOf(o.style.size) }
-    Row {
-        Text(loc("Size"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(size * 1000).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
+    var tab by remember { mutableStateOf(lastTextTab) }
+    var browsing by remember(o.id) { mutableStateOf(false) }
+    fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+        model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
+    if (!browsing) {
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            for (t in listOf("Text", "Font", "Style", "Presets")) {
+                val on = t == tab
+                Text(loc(t), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                         .clickable { tab = t; lastTextTab = t }.padding(horizontal = 14.dp, vertical = 8.dp))
+            }
+        }
     }
-    BSlider(size, 0.03..0.28, { size = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(size = size)) } })
-    FontPills(o.style.font) { f -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(font = f, fontName = null)) } }
-    Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Swatches(o.style.text) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(text = c)) } }
-    var outline by remember(o.id, o.style.strokeWidth) { mutableStateOf(o.style.strokeWidth) }
-    Row {
-        Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(outline * 100).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
+    when (tab) {
+        "Text" -> {
+            var text by remember(o.id) { mutableStateOf(k.text) }
+            TypingStep(model, text)
+            OutlinedTextField(
+                text, { t ->
+                    text = t
+                    // typing is one undo step (it ends a moment after the last key, or when the panel closes)
+                    model.laneDragBegan()
+                    model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+                },
+                Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                                          focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
+            )
+        }
+        "Font" -> {
+            FontMenu(o.style, k.text, browsing, { browsing = it }) { c -> style { c.apply(it) } }
+            if (!browsing) {
+                // size and spacing live with the font (iOS: Krystof, 2026-11-29)
+                StyleRow("Size", o.id, o.style.size, 0.03..0.28, { "${(it * 1000).toInt()}" }) { v -> style { it.copy(size = v) } }
+                StyleRow("Letter spacing", o.id, o.style.tracking, -0.2..1.0, { Fmt.cFixed(it, 2) }) { v -> style { it.copy(tracking = v) } }
+                StyleRow("Line spacing", o.id, o.style.lineSpacing, 0.2..4.0, { Fmt.cFixed(it, 1) }) { v -> style { it.copy(lineSpacing = v) } }
+            }
+        }
+        "Style" -> {
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(o.style.text) { c -> style { it.copy(text = c) } }
+            StyleRow("Outline width", o.id, o.style.strokeWidth, 0.0..2.0, { "${(it * 100).toInt()}" }) { v -> style { it.copy(strokeWidth = v) } }
+            if (o.style.strokeWidth > 0.001) {
+                Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
+                Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
+                OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
+            }
+            OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
+            if (o.style.shadow) {
+                StyleRow("Shadow opacity", o.id, o.style.shadowOpacity, 0.05..1.0, { "${(it * 100).toInt()} %" }) { v -> style { it.copy(shadowOpacity = v) } }
+                StyleRow("Shadow blur", o.id, o.style.shadowBlur, 0.0..1.2, { Fmt.cFixed(it, 2) }) { v -> style { it.copy(shadowBlur = v) } }
+            }
+            OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
+            if (o.style.box) {
+                Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+                Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
+                StyleRow("Box opacity", o.id, o.style.boxOpacity, 0.1..1.0, { "${(it * 100).toInt()} %" }) { v -> style { it.copy(boxOpacity = v) } }
+            }
+            OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
+        }
+        else -> TextPresetsTab(o.style) { st -> style { st } }
     }
-    BSlider(outline, 0.0..1.0, { outline = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(strokeWidth = outline)) } })
-    OnOffRow("Shadow", isOn = o.style.shadow) { on -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(shadow = on)) } }
-    OnOffRow("Box", isOn = o.style.box) { on -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(box = on)) } }
-    if (o.style.box) Swatches(o.style.boxColor) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(boxColor = c)) } }
-    if (o.style.strokeWidth > 0.001) {
-        Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(o.style.stroke) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(stroke = c)) } }
-    }
-    Row {
+    if (!browsing) Row {
         TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
     }
+}
+
+/** A named slider of the text's look: moves freely, saved when the finger lifts (one undo step). */
+@Composable
+private fun StyleRow(title: String, id: UUID, value: Double, range: ClosedFloatingPointRange<Double>, shown: (Double) -> String,
+                     set: (Double) -> Unit) {
+    var v by remember(id, value) { mutableStateOf(value) }
+    Row {
+        Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(shown(v), color = Color.White, fontWeight = FontWeight.Bold)
+    }
+    BSlider(v, range, { v = it }, { set(v) })
 }
 
 /** The picked sound (iOS AudioSheet): volume, fades (Apply to all sounds), speed. Volume, Fades and Speed open it. */

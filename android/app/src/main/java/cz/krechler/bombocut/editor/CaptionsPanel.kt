@@ -1,7 +1,7 @@
 // Ported from Bombocut/Editor/CaptionsSheet.swift (iOS 1.3.2), the captions editor: one panel everywhere, tabs
 // Text (every line: type, hear it again, delete), Style (Layout, Font, Color, Outline, Shadow, Box, Animation) and
 // Presets (CaptionTemplate: tap one, Save, hold one to update or delete it), Regenerate on the right, a chip per track
-// when there are two or more. Not on Android: Translate (Apple's Translation framework), app fonts (FontCatalog),
+// when there are two or more; Font uses the app fonts (FontMenu). Not on Android: Translate (Apple's Translation framework),
 // the eyedropper and spectrum of ColorControl (the palette is here), the animation tiles' live loop (CaptionAnimTile).
 package cz.krechler.bombocut.editor
 
@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
-import cz.krechler.bombocut.engine.TextRenderer
 import cz.krechler.bombocut.model.CaptionAnim
 import cz.krechler.bombocut.model.CaptionCue
 import cz.krechler.bombocut.model.CaptionFont
@@ -336,25 +335,13 @@ private fun LayoutSection(model: EditorModel, k: Int, s: CaptionStyle) {
     }
 }
 
-/** The phone's own fonts (iOS FontPicker.builtIn, named for what they are on Android). */
-private val captionFonts = listOf(
-    CaptionFont.heavy to "System", CaptionFont.rounded to "Rounded", CaptionFont.condensed to "Condensed",
-    CaptionFont.serif to "Serif", CaptionFont.typewriter to "Typewriter", CaptionFont.mono to "Mono",
-)
-
-/** The font and how the letters sit: size, spacing, capitals. */
+/** The font (FontMenu: the app's fonts, thickness, italic) and how the letters sit: size, spacing, capitals. */
 @Composable
 private fun FontSection(model: EditorModel, k: Int, s: CaptionStyle) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((f, name) in captionFonts) {
-            val on = f == s.font && s.fontName == null
-            Text(loc(name), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 fontFamily = FontFamily(TextRenderer.typeface(f)),
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
-                     .clickable { setStyle(model, k) { it.copy(font = f, fontName = null, fontWeight = null) } }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
+    var browsing by remember(k) { mutableStateOf(false) }
+    val sample = model.project.captionTracks.getOrNull(k)?.let { c -> c.cue(model.currentTime)?.text ?: c.cues.firstOrNull()?.text } ?: ""
+    FontMenu(s, sample, browsing, { browsing = it }) { c -> setStyle(model, k) { c.apply(it) } }
+    if (browsing) return
     StyleSlider(model, k, "Size", s.size, 0.03..0.28) { st, v -> st.copy(size = v) }
     StyleSlider(model, k, "Letter spacing", s.tracking, -0.2..1.0) { st, v -> st.copy(tracking = v) }
     StyleSlider(model, k, "Line spacing", s.lineSpacing, 0.2..4.0) { st, v -> st.copy(lineSpacing = v) }
@@ -385,10 +372,10 @@ private fun AnimTile(a: CaptionAnim, s: CaptionStyle, selected: Boolean, tap: ()
     ) {
         val hi = a == CaptionAnim.highlight
         Row {
-            Text(if (s.caps) "AHOJ " else "Ahoj ", color = s.text.compose(), fontFamily = FontFamily(TextRenderer.typeface(s.font)),
+            Text(if (s.caps) "AHOJ " else "Ahoj ", color = s.text.compose(), fontFamily = FontFamily(cz.krechler.bombocut.engine.Fonts.typeface(s)),
                  fontSize = 18.sp, fontWeight = FontWeight.Black)
             Text(if (s.caps) "LIDI" else "lidi", color = if (hi) s.highlight.compose() else s.text.compose().copy(alpha = if (a == CaptionAnim.words || a == CaptionAnim.typewriter) 0.3f else 1f),
-                 fontFamily = FontFamily(TextRenderer.typeface(s.font)), fontSize = 18.sp, fontWeight = FontWeight.Black)
+                 fontFamily = FontFamily(cz.krechler.bombocut.engine.Fonts.typeface(s)), fontSize = 18.sp, fontWeight = FontWeight.Black)
         }
         Text(loc(a.title), color = if (selected) Theme.accent else Color.White.copy(alpha = 0.75f), fontSize = 12.sp,
              fontWeight = FontWeight.Bold, maxLines = 1)
@@ -504,7 +491,7 @@ private fun TemplateCard(t: CaptionTemplate, selected: Boolean, apply: () -> Uni
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(if (st.caps) "AA" else "Aa", color = st.text.compose(), fontFamily = FontFamily(TextRenderer.typeface(st.font)),
+            Text(if (st.caps) "AA" else "Aa", color = st.text.compose(), fontFamily = FontFamily(cz.krechler.bombocut.engine.Fonts.typeface(st)),
                  fontWeight = FontWeight.Black, fontSize = 22.sp,
                  modifier = Modifier.background(if (st.box) st.boxColor.compose().copy(alpha = st.boxOpacity.toFloat()) else Color.Transparent,
                                                 RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
