@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,7 +78,7 @@ fun PanelHeader(close: () -> Unit, check: Boolean = true) {
         Modifier.fillMaxWidth().height(if (check) 48.dp else 30.dp)
             .pointerInput(Unit) {
                 var dy = 0f
-                androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                detectVerticalDragGestures(
                     onDragStart = { dy = 0f },
                     onDragEnd = { if (dy > 60.dp.toPx()) onClose() },
                 ) { ch, d -> ch.consume(); dy += d }
