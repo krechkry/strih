@@ -6,7 +6,8 @@ Poslední aktualizace: 2026-11-30. Tady je vždy aktuální stav a otevřené ú
 
 1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. `MARKETING_VERSION` je 1.3.3.
 
-Hotovo (2026-11-30):
+Hotovo (2026-11-29 a 30, po buildu vydané 1.3.2):
+- inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr Stacku, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
 - inbox 2026-11-30: iPhone SE a mini, editor se vejde i se zvětšeným písmem
 - pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
 
@@ -16,7 +17,7 @@ Otevřené:
 
 ## 1.3.2 (vydaná)
 
-Vydaná v App Store 2026-11-30. Co v ní je: [changelog.md](changelog.md).
+Vydaná v App Store 2026-11-30, build 2611290909 (kód do commitu 9e7ed7b, 29. 11. ráno). Co v ní je: [changelog.md](changelog.md).
 
 ## 1.4 (větev `v1.4`)
 
