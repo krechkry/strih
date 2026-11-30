@@ -164,6 +164,14 @@ fi
 open_project() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.app.MainActivity > /dev/null; sleep 4; python3 android/ci/tap.py "$1"; sleep 4; }
 shot() { adb exec-out screencap -p > $OUT/$1.png; }
 tap() { python3 android/ci/tap.py "$1"; }
+# waits (up to 20 s) until the preview has its paused frame again after an edit: the player reports ready once
+# more (a stuck one is replaced by a new player first, which takes the emulator several seconds)
+ready_count() { adb logcat -d | grep -c "preview state 3"; }
+settle() {
+  local n=${1:-$(ready_count)}
+  for i in $(seq 1 20); do sleep 1; [ "$(ready_count)" -gt "$n" ] && break; done
+  sleep 1
+}
 # closes the export sheet after an export: OK when it was saved, its close button (✕) when it failed
 close_export() {
   python3 android/ci/tap.py "OK" || python3 android/ci/tap.py "✕"

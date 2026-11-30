@@ -132,12 +132,16 @@ object CompositionBuilder {
             .build()
         // a disabled clip keeps its place but is silent (ClipOff)
         val cleanedElsewhere = soundOnly == null && cleanedSpeech(c) != null
-        val audio = listOfNotNull(gain(if (cleanedElsewhere) 0.0 else ClipOff.volume(c), fades ?: c.fades, length))
+        // a file without sound (a reversed copy) says so: its row then plays silence there (the export stopped on
+        // it otherwise, SequenceAssetLoader finding no sound to go on with)
+        val silent = soundOnly == null && !removeVideo && !hasSound(c.mediaFile)
+        val audio = if (silent) emptyList() else listOfNotNull(gain(if (cleanedElsewhere) 0.0 else ClipOff.volume(c), fades ?: c.fades, length))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video))
             .setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
         if (removeVideo || soundOnly != null) b.setRemoveVideo(true)
+        if (silent) b.setRemoveAudio(true)
         return b.build()
     }
 

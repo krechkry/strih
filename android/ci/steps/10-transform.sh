@@ -20,8 +20,7 @@ sleep 2
 tap "Transform"
 sleep 3
 shot s10-transform-panel
-tap "Horizontal"
-sleep 4
+n=$(ready_count); tap "Horizontal"; settle $n
 shot s10-mirrored
 tap "Add keyframe"
 sleep 2
@@ -30,8 +29,7 @@ tap "Delete keyframe"
 sleep 1
 tap "Crop"
 sleep 1
-tap "Ellipse"
-sleep 4
+n=$(ready_count); tap "Ellipse"; settle $n
 shot s10-crop-ellipse
 tap "Done"
 sleep 1
@@ -56,11 +54,9 @@ fi
 close_export
 shot s10-after-export
 # Fill is the clip's tool: when the clip isn't picked any more, pick it first
-tap "Fill" || { adb shell input tap 620 1950; sleep 2; tap "Fill"; }
-sleep 4
+n=$(ready_count); tap "Fill" || { adb shell input tap 620 1950; sleep 2; tap "Fill"; }; settle $n
 shot s10-fill
-tap "Reset"
-sleep 4
+n=$(ready_count); tap "Reset"; settle $n
 shot s10-reset
 # nothing picked: Aspect and Background
 open_project "Z iPhonu"
@@ -68,8 +64,7 @@ toolbar_left
 tap "Aspect"
 sleep 2
 shot s10-aspect-panel
-tap "1:1"
-sleep 5
+n=$(ready_count); tap "1:1"; settle $n
 shot s10-aspect-1x1
 tap "Done"
 sleep 1

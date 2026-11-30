@@ -63,9 +63,12 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
             override fun onPlaybackStateChanged(playbackState: Int) {
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
+                if (playbackState == Player.STATE_READY && state.player === p) state.error = null
             }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 android.util.Log.e("Bombocut", "preview error ${error.errorCodeName}", error)
+                // a player being let go (a stuck one replaced) can time out releasing: not the user's business
+                if (state.player !== p) return
                 state.error = error.message
             }
         })
@@ -124,7 +127,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 else if (p.playbackState == Player.STATE_BUFFERING && !p.playWhenReady) {
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (since == 0L) since = now
-                    else if (now - since > (if (readyOnce) 3_000L else 15_000L)) {
+                    else if (now - since > (if (readyOnce) 2_500L else 15_000L)) {
                         android.util.Log.w("Bombocut", "preview stuck buffering at ${state.time} s: a new player")
                         since = 0L
                         generation++
