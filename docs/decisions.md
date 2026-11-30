@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-11-30
+- **Mac se platí zvlášť** (Krystof: 9.99 neodpovídá desktopové verzi). iPhone a iPad dál 9.99, Mac vlastní jednorázový nákup, majitelé iPhone verze levněji. Návrh cen 24.99 a 14.99, potvrdí Krystof. Pořád bez předplatného a bez zamčených funkcí. Zůstává jedna appka se stejným bundle ID (stejné projekty, iCloud), Mac jen odemyká jiný nákup. Před stavbou ověřit u Applu, záloha je samostatný Mac záznam. Plán v `docs/mac.md` (blok 07).
+- **MCP pro Clauda jen na Macu.** iPhone nemá místní MCP, akce pro Zkratky na iPhonu zatím ne.
+
 ## 2026-11-29
 - **Mac verze bude mít MCP pro Clauda** (Krystof, "velmi důležité"). Zatím se nestaví, ale s MCP se počítá v každém rozhodnutí o Mac verzi. Návrh: příkazová vrstva v appce (stejná pro MCP, menu, Zkratky), přibalený pomocný program `bombocut-mcp`, v základu vypnuté. Bombocut sám dál nic neposílá, pravidlo "žádné AI filtry" platí. Plán v `docs/mac.md` (2c).
 - **Mac v App Sandboxu se stejným bundle ID** (jedna koupě pro všechna zařízení, dokud Krystof nerozhodne jinak). Testovací buildy pro Krystofa mají vlastní ID `cz.krechler.bombocut.mactest`, ať nepíšou do Dokumentů ani do kontejneru budoucí skutečné appky. První nahrání na Mac (`./upload.sh mac`) jen na Krystofův pokyn, protože zaregistruje Mac Studio a vytvoří profil v jeho Apple účtu.

@@ -13,7 +13,7 @@ Nastavení (v `project.yml`):
 - jen Apple Silicon (M1 a novější): modely na titulky a úklid hlasu na Intelu nejedou (Float16), Intel Macy navíc končí s macOS 26
 - macOS 26 a novější: překlad titulků (Apple Translation) na Macu potřebuje macOS 26
 - `Config/Info-mac.plist`: stejné jako `Info.plist`, jen macOS chce, aby appka otevírala soubory projektů "na místě" (appka je jen čte, nic nepřepisuje)
-- stejné bundle ID jako iPhone = **jedna koupě platí na iPhonu, iPadu i Macu** (universal purchase)
+- stejné bundle ID jako iPhone: jedna appka a jeden záznam v App Store Connect, stejné projekty přes iCloud. **Mac má ale vlastní nákup** (rozhodnuto 2026-11-30, viz blok 07)
 
 ## Fáze
 
@@ -67,6 +67,13 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
   - Stejné bundle ID jako iPhone (`cz.krechler.bombocut`), kategorie Video, macOS 26+, ikona se pro Mac vyrobí sama z iPhone ikony.
   - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect (stejně jako `./upload.sh` pro iPhone). Zatím nespuštěné.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
+- [ ] **07 Nákup pro Mac** (rozhodnuto 2026-11-30, Krystof: "Mac zvlášť", zatím nestavět): iPhone a iPad zůstávají za 9.99, Mac má vlastní jednorázový nákup, kdo má iPhone verzi, dostane Mac levněji. Pořád žádné předplatné a žádné zamčené funkce: na Macu se po zkoušce odemkne celá appka jedním nákupem.
+  - Ceny jsou návrh, Krystof potvrdí: Mac 24.99, Mac pro majitele iPhone verze 14.99.
+  - Nové nákupy (non-consumable, Family Sharing on): `cz.krechler.bombocut.mac` (plná cena), `cz.krechler.bombocut.mac.upgrade` (sleva, appka ho nabídne jen tomu, kdo má `cz.krechler.bombocut.full`), `cz.krechler.bombocut.mac.trial` (cena 0, vlastních 7 dní na Macu, aby zkouška z iPhonu nespotřebovala tu na Macu).
+  - V kódu (`App/Purchases.swift`): na Macu odemyká `mac` nebo `mac.upgrade`, na iPhonu a iPadu `full` jako teď. Návrh: koupě pro Mac odemkne i iPhone (kdo zaplatil víc, má všechno).
+  - Paywall na Macu ukáže správnou cenu a u majitelů iPhone verze slevu. Testovací `Bombocut.storekit` dostane nové nákupy.
+  - K ověření před stavbou: Apple v dokumentaci nepíše výslovně, že jeden záznam appky smí mít nákup platný jen na Macu. Technicky to jde (appka sama rozhoduje, který nákup co odemyká), ale riziko je v review. Ověřit dotazem na Apple Developer Support. Když by to neprošlo, záloha je samostatný záznam pro Mac (jiné bundle ID, Mac jako placená appka), projekty přes iCloud by šly sdílet dál přes společný iCloud kontejner.
+  - Krystof v App Store Connect: založit tři nové nákupy, nastavit ceny.
 
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
@@ -86,10 +93,12 @@ Jak to postavit (návrh):
 Co to znamená pro dnešní Mac práci: nic z bloků 01 až 05 tomu nepřekáží. Při stavbě přibude do `Config/Bombocut-mac.entitlements` App Group (nebo `network.server`) a do `project.yml` druhý target `bombocut-mcp`. Universal purchase beze změny.
 
 Otázky na Krystofa (než se začne):
-- Jen Mac, nebo i iPhone? (iPhone nemá místní MCP, šlo by jen přes Zkratky / App Intents.)
+- ~~Jen Mac, nebo i iPhone?~~ Jen Mac (2026-11-30).
 - Co má Claude umět jako první? Návrh: číst projekt a titulky, opravit titulky, střih podle přepisu, export.
 - Má Claude vidět snímky z videa?
 - Kdy: s Mac 1.4, nebo hned po ní?
+
+Rozhodnuto (Krystof 2026-11-30): **MCP jen na Macu.** iPhone nic nedostane (nemá místní MCP). Akce pro Zkratky na iPhonu zatím ne.
 
 ### 2b. Konec rozdílu Overlay vs. klip (Krystof 2026-11-29, velké, zatím nestavět)
 Krystof: na Macu nedává smysl rozlišovat Overlay a normální klip. Na mobilu to šetří místo a zjednodušuje zobrazení, na desktopu to omezuje funkce. Cíl: video stopy jako v klasické střižně (V1, V2, V3...), každý klip v jakékoli stopě umí všechno.
@@ -110,7 +119,7 @@ Protože se to týká i iPhonu, patří to do další velké verze (s `v1.4` neb
 
 ### 3. Vydání (Krystof klikne, Claude připraví)
 Kroky pro Krystofa, v tomhle pořadí:
-1. [ ] Rozhodnout cenu Macu (viz Otevřené otázky). Výchozí: jedna koupě 9.99 platí na iPhonu, iPadu i Macu.
+1. [ ] Potvrdit ceny Macu (návrh 24.99, pro majitele iPhone verze 14.99) a v App Store Connect založit nákupy z bloku 07. Rozhodnuto 2026-11-30: Mac zvlášť.
 2. [ ] Xcode > Settings > Accounts > tvůj tým > Manage Certificates > + > **Mac Installer Distribution**. Nahrání na Mac je instalační balíček a ten potřebuje tenhle certifikát (pro iPhone stačí Apple Distribution, ten už máš).
 3. [ ] App Store Connect > BOMBOCUT > vlevo nahoře "+" u platforem > **macOS**. Stejný záznam appky, žádná nová appka.
 4. [ ] Napsat Claudovi "nahraj Mac do TestFlightu". Claude spustí `./upload.sh mac`. Při prvním nahrání si Xcode sám zaregistruje Mac Studio a vytvoří profil pro Mac, proto to Claude bez tebe nespouští.
@@ -121,22 +130,22 @@ Kroky pro Krystofa, v tomhle pořadí:
 
 Texty do App Store (návrh):
 
-Promo EN: BOMBOCUT is now on the Mac. The same editor, the same projects, one purchase. Captions in 25 languages, speed curves and keyframes, all offline.
+Promo EN: BOMBOCUT is now on the Mac. The same editor, the same projects, no subscription. Captions in 25 languages, speed curves and keyframes, all offline.
 
-Promo CS: BOMBOCUT je teď i na Macu. Stejná střižna, stejné projekty, jedna koupě. Titulky v 25 jazycích, rychlostní křivky a keyframy, všechno offline.
+Promo CS: BOMBOCUT je teď i na Macu. Stejná střižna, stejné projekty, bez předplatného. Titulky v 25 jazycích, rychlostní křivky a keyframy, všechno offline.
 
 NEW IN 1.4 (Mac, EN)
-- BOMBOCUT runs on Macs with Apple chips (macOS 26 and newer), one purchase for iPhone, iPad and Mac
+- BOMBOCUT runs on Macs with Apple chips (macOS 26 and newer), one-time purchase, cheaper if you already own BOMBOCUT on iPhone
 - Mouse and trackpad in the timeline, J / K / L, keyboard shortcuts and menus
 - Drag videos, pictures and music in from the Finder, save exports to any folder
 - Tool panels open next to the video, the timeline keeps the whole width
 
 NOVINKY V 1.4 (Mac, CS)
-- BOMBOCUT běží na Macu s čipem Apple (macOS 26 a novější), jedna koupě pro iPhone, iPad i Mac
+- BOMBOCUT běží na Macu s čipem Apple (macOS 26 a novější), jednorázová koupě, levněji pro ty, kdo už mají BOMBOCUT na iPhonu
 - Myš a trackpad v timeline, J / K / L, klávesové zkratky a menu
 - Videa, fotky a hudbu přetáhneš z Finderu, export uložíš do jakékoli složky
 - Panely nástrojů se otevírají vedle videa, timeline má celou šířku
 
 ## Otevřené otázky
-- Universal purchase (jedna koupě 9.99 pro všechna zařízení) je výchozí volba. Kdyby měl být Mac placený zvlášť, musí to být jiné bundle ID a zvlášť appka v App Store Connect. Rozhodnout před fází 3.
+- ~~Cena Macu~~ Rozhodnuto 2026-11-30: Mac zvlášť, ve stejné appce vlastním nákupem (blok 07). Zbývá potvrdit částky a ověřit u Applu, že to v jednom záznamu appky projde.
 - Kdy sloučit `mac` do `main`: až fáze 1 projde. Změny pro Mac nijak nemění iPhone build.
