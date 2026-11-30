@@ -87,7 +87,7 @@ stub = placeholder. - = not started.
 | Engine/Silence.swift | engine/Silence.kt | ad3827a | 1:1 math + MediaCodec loudness, silence.json parity |
 | Engine/Beats.swift BeatDetector, BeatCache | engine/BeatDetector.kt | ad3827a | 1:1 (plain FFT), beats.json parity |
 | Engine/Beats.swift BeatGrid, AudioItem.timelineBeats | model/LayerEdits.kt (BeatGrid) + engine/BeatDetector.kt | 1.3.2 | 1:1 (1/1 to 1/16 marks, tested) |
-| Model/ProjectFile.swift (.bbc) | model/ProjectFile.kt | ad3827a | open + share (format 1, everything inside); fonts / LUTs / light files not yet |
+| Model/ProjectFile.swift (.bbc) | model/ProjectFile.kt | 1.3.2 | open + share (format 1, everything inside), the imported fonts and LUTs the project uses travel with it (Fonts/, LUTs/, found by name in its JSON like iOS; files already there are kept; ProjectFileTest); light files: not yet |
 | App/Purchases.swift + PaywallView | app/Purchases.kt + home/Paywall.kt | ad3827a | rework on Play Billing 8.3: trial kept on the phone (Play trials are subscription-only), one-time product cz.krechler.bombocut.full |
 
 ## Notes for the JSON contract
