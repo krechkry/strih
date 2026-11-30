@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-30
+- **Maska na Androidu přes LiteRT a modely přibalené v appce**, ne přes ML Kit (ten posílá Googlu statistiky použití, proti pravidlu bez sběru dat). Appka asi o 5 MB větší.
 - **Android bere za vzor iOS 1.4 s horními stopami** (větev `v1.4-tracks`, Krystof: změnil zásadní funkce a nechce, aby se Android dělal dvakrát). Android větev má `v1.4-tracks` sloučenou, sessions se jmenují "Android / 1.4 / NN / ...".
 - **Android dohání iPhone 1.3.2 po blocích** ve vnořených sessions "Android / 1.4 / NN / téma", rodič "Android / 1.4 / Android verze" slučuje a hlídá CI. 
 - **Android se staví a testuje jen v CI** (cloud nemá Android SDK). Screenshoty z emulátoru a chyby kompilace jdou do větve `screenshots/<větev>`.

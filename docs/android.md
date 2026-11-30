@@ -53,11 +53,11 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 ## Rozhodnuto
 
+- 2026-11-30 Krystof: maska přes LiteRT + přibalené modely (bez ML Kit, ten posílá statistiky Googlu): ano.
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
 
-- Maska (lidé / hlavní objekt): ML Kit od Googlu posílá statistiky (proti pravidlu bez sběru dat). Návrh: LiteRT + přibalené modely (Selfie Segmenter ~250 kB, u2netp ~4,7 MB), appka +5 MB, v náhledu může na slabších telefonech trhat. Ano / ne?
 - AutoZoom: stačí posuvníky Vodorovně / Svisle, nebo tažení zeleného rámečku po náhledu jako na iPhonu?
 
 - Stack na Androidu zatím neumí ořez (crop). Stačí zatím, nebo je důležitý hned?
