@@ -103,6 +103,8 @@ struct ApplyRow: View {
 /// between the two (they blend). At the start or end of the video: the clip's own way in from black or out to black.
 struct ClipAnimSheet: View {
     @ObservedObject var model: EditorModel
+    /// Mac: every transition in view, a grid across the panel instead of a sideways strip.
+    @Environment(\.panelSide) private var side
 
     var body: some View {
         ScrollView {
@@ -231,6 +233,22 @@ struct ClipAnimSheet: View {
         }
     }
 
+    /// A transition to pick: 76 wide in the iPhone's strip, a grid cell on the Mac.
+    private func cutTile(_ icon: String, _ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 17, weight: .semibold))
+                Text(loc(title)).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(side ? 0.7 : 1)
+            }
+            .foregroundStyle(on ? .black : .white)
+            .frame(width: side ? nil : 76, height: 58)
+            .frame(maxWidth: side ? .infinity : nil)
+            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+
     /// The cut between clip k and k + 1: the clip after comes in over the clip before while both play.
     @ViewBuilder
     private func cutEditor(_ k: Int) -> some View {
@@ -239,41 +257,27 @@ struct ClipAnimSheet: View {
         let style = cut?.style
         let maxLen = model.maxCutDuration(k)
         let length = min(cut?.duration ?? 0.5, maxLen)
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(MotionAnim.transitions, id: \.self) { m in
-                    Button {
-                        model.setCutTransition(m)
-                        if m != .none { model.previewCut() }
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: m == .fade ? "square.on.square.intersection.dashed" : m.icon)
-                                .font(.system(size: 17, weight: .semibold))
-                            Text(loc(m == .fade ? "Crossfade" : m.title)).font(.caption2.weight(.bold)).lineLimit(1)
-                        }
-                        .foregroundStyle(current == m && style == nil ? .black : .white)
-                        .frame(width: 76, height: 58)
-                        .background(current == m && style == nil ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
+        let tiles = Group {
+            ForEach(MotionAnim.transitions, id: \.self) { m in
+                cutTile(m == .fade ? "square.on.square.intersection.dashed" : m.icon, m == .fade ? "Crossfade" : m.title,
+                        on: current == m && style == nil) {
+                    model.setCutTransition(m)
+                    if m != .none { model.previewCut() }
                 }
-                // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
-                ForEach(CutStyleKind.allCases) { s in
-                    let on = style?.kind == s
-                    Button {
-                        model.setCutStyle(s)
-                        model.previewCut()
-                    } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: s.icon).font(.system(size: 17, weight: .semibold))
-                            Text(loc(s.title)).font(.caption2.weight(.bold)).lineLimit(1)
-                        }
-                        .foregroundStyle(on ? .black : .white)
-                        .frame(width: 76, height: 58)
-                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
+            }
+            // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
+            ForEach(CutStyleKind.allCases) { s in
+                cutTile(s.icon, s.title, on: style?.kind == s) {
+                    model.setCutStyle(s)
+                    model.previewCut()
                 }
+            }
+        }
+        if side {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) { tiles }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) { tiles }
             }
         }
         PanelBreak()

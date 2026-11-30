@@ -111,7 +111,15 @@ Výchozí volby k MCP, které Claude zvolil sám (Krystof může změnit): prvn�
 ### 2e. Večer 2026-11-30 (Krystof po screenshotech)
 
 - [x] **12b Záložky workspace v horní liště s názvy** (Krystof: ikonky vlevo nahoře jsou moc kryptické). Média, Efekty, Přechody, Assety jsou teď tlačítka s ikonou a názvem v horní liště střižny hned za šipkou zpět (`WorkspaceTabs` v `Editor/Workspace.swift`). Panel pod nimi začíná rovnou obsahem. Hotovo 2026-11-30.
-- [ ] **16 Panely na Macu využijí místo** (Krystof: na iPhonu je v menu hodně záložek, Text, Captions, všude kde jsou presety; na Macu nemá být půlka panelu prázdná a zbytek nacpaný záložkami). Jen Mac, iPhone beze změny. Panel vpravo je na Macu vysoký: místo přepínání záložek ukázat víc najednou (sekce pod sebou, presety jako mřížka přes celou šířku), aby panel nebyl poloprázdný.
+- [x] **16 Panely na Macu využijí místo** (Krystof: na iPhonu je v menu hodně záložek, Text, Captions, všude kde jsou presety; na Macu nemá být půlka panelu prázdná a zbytek nacpaný záložkami). Jen Mac, iPhone a iPad beze změny. Hotovo 2026-11-30: panel vpravo dostane `panelSide` (`App/Pad.swift`), každý panel si podle něj na Macu přeskládá ten samý obsah, nic se nekopíruje.
+  - Text: bez záložek. Nahoře slova, pod nimi Presety (mřížka 4 vedle sebe), Písmo, Styl (v režimu Pokročilý), každé s nadpisem a tenkou čárou.
+  - Titulky: záložky jen Text, Styl, Přeložit. Styl = Presety (mřížka 4) a pod nimi Animace (mřížka 3), Layout, Písmo, Barva, Obrys, Stín, Pozadí, bez malých záložek sekcí. Layout je pořád vidět, takže titulky jdou v náhledu rovnou táhnout.
+  - Úpravy: Základní a Efekty ukážou všechny posuvníky najednou (ikona, název, hodnota), změněné mají limetkovou ikonku. Extra posuvníky efektu (Bloom, Halation, Grain) se ukážou pod ním, až je efekt zapnutý. Pokročilý ukáže Křivky i HSL pod sebou.
+  - Filtry: kategorie se zalamují (všechny vidět, na každou jde pustit filtr), dlaždice 3 vedle sebe.
+  - Přechod a Animace (text, vrstva, klip): volby jako mřížka místo pásu do strany.
+  - Prolnutí, Maska (druh, chroma key), Vodítka a menu Písmo: pilulky se zalamují, Vodítka 2 vedle sebe.
+  - Nové demo režimy pro snímky: `filters`, `fx`, `volume`, `textanim`, `textblend`.
+  - Zůstává (pro další session): Rychlost (Stálá / Křivka je přepínač režimu, ne záložky, nechal jsem), oblíbené barvy v `ColorControl` (pás do strany), Řeč, Pozadí, Zvuk, Auto mix a Ticho jsem prošel jen v kódu (nemají záložky ani presety). Panel Text nemá zatím žádné vestavěné presety, takže u nového uživatele je v mřížce jen Uložit (návrh: přidat pár startovních jako u titulků).
 - [ ] **17 Asset browser** (Krystof: "ikonka nahoře vlevo + kategorie pak jako side panel v menu/okně samotném"). Záložka Assety v horní liště otevře prohlížeč: vlevo uvnitř něj sloupec kategorií, vpravo mřížka. Kategorie: styly textu, styly titulků, filtry, efekty, přechody, Stacks, hudba a zvuky, vlastní obrázky a loga. Klik nebo přetažení dá věc do projektu. Vlastní knihovna napříč projekty (loga, zvuky, uložené filtry) je druhá část.
 
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)

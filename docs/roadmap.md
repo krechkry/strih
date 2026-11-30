@@ -99,7 +99,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [x] Inbox 2026-11-30: stavový pruh dole (Dock) a velký přehrávač vlevo pro vertikální video (bloky 13 a 14 v [mac.md](mac.md)). Funkce stop (zámek, oko, Solo, Mute, hlasitost) zůstávají v bloku 06, čeká na rozhodnutí
 - [x] Blok 15 (2026-11-30): lišta akcí na střed, skupiny s jemnými oddělovači, barvy skupin (čeká na Krystofovu volbu barvy ano / ne), viz [mac.md](mac.md)
 - [ ] Den 2026-11-30 (Claude samostatně): bloky 07 (hotovo), 08, 09, 10 a 06, plán v [mac.md](mac.md) (2d)
-- [ ] Večer 2026-11-30: záložky workspace v horní liště s názvy (hotovo), další bloky 06 stopy, 16 panely využijí místo, 17 Asset browser, každý ve vlastní session, viz [mac.md](mac.md) (2e)
+- [ ] Večer 2026-11-30: záložky workspace v horní liště s názvy (hotovo), 16 panely využijí místo (hotovo, zbytek v mac.md), další bloky 06 stopy, 17 Asset browser, každý ve vlastní session, viz [mac.md](mac.md) (2e)
 - [x] MCP pro Clauda hotové 2026-11-30 (bloky 08 až 10, `Bombocut/MCP/`), čeká na vyzkoušení s Claude Desktop
 - [ ] **MCP pro Clauda v Mac verzi** (původní zadání) (Krystof 2026-11-29, velmi důležité, zatím nestavět): Claude se připojí k běžící appce a ovládá střižnu. Jen Mac (rozhodnuto 2026-11-30). Plán a otázky v [mac.md](mac.md) (2c).
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)

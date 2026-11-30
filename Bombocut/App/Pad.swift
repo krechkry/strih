@@ -249,3 +249,99 @@ enum Orientation {
         if !on { scene?.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in } }
     }
 }
+
+// MARK: The Mac's tall side panel
+
+private struct PanelSideKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Mac: the panel is the tall one beside the video. Panels show more at once there (what were tabs as headed
+    /// sections one under the other, presets as a grid across the width, pills wrapping instead of a sideways
+    /// strip). Always false on iPhone and iPad.
+    var panelSide: Bool {
+        get { self[PanelSideKey.self] }
+        set { self[PanelSideKey.self] = newValue }
+    }
+}
+
+extension Device {
+    /// Grid columns in a panel: `sideCount` across the Mac's side panel, else the usual `grid`.
+    static func panelGrid(_ count: Int, spacing: CGFloat, padMin: CGFloat, side: Bool, sideCount: Int) -> [GridItem] {
+        if side { return Array(repeating: GridItem(.flexible(), spacing: spacing), count: sideCount) }
+        return grid(count, spacing: spacing, padMin: padMin)
+    }
+}
+
+/// One headed part of the Mac's side panel (what was a tab), with a quiet line above it.
+struct SideSection<Content: View>: View {
+    let title: String
+    var line = true
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if line { Rectangle().fill(Theme.line).frame(height: 1).padding(.bottom, 4) }
+            Text(loc(title)).font(.headline.weight(.heavy))
+            content()
+        }
+    }
+}
+
+/// Pills or tiles in a row: a sideways strip on iPhone and iPad, wrapping onto more lines on the Mac's side panel
+/// so all of them are in view.
+struct PillRow<Content: View>: View {
+    var spacing: CGFloat = 8
+    /// Room above and below the pills inside the strip (for a pill that grows a little).
+    var inset: CGFloat = 0
+    @ViewBuilder let content: () -> Content
+    @Environment(\.panelSide) private var side
+
+    var body: some View {
+        if side {
+            WrapStack(spacing: spacing) { content() }.padding(.vertical, inset)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: spacing) { content() }.padding(.vertical, inset)
+            }
+        }
+    }
+}
+
+/// Views left to right, onto the next line when the width runs out (leading).
+struct WrapStack: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(proposal.width ?? 360, subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let a = arrange(bounds.width, subviews)
+        for (i, p) in a.points.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), anchor: .topLeading,
+                              proposal: .unspecified)
+        }
+    }
+
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], size: CGSize) {
+        var points: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, lineH: CGFloat = 0, widest: CGFloat = 0
+        let gapY: CGFloat = lineSpacing ?? spacing
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > width {
+                x = 0
+                y += lineH + gapY
+                lineH = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += s.width + spacing
+            lineH = max(lineH, s.height)
+            widest = max(widest, x - spacing)
+        }
+        return (points, CGSize(width: min(widest, width), height: subviews.isEmpty ? 0 : y + lineH))
+    }
+}

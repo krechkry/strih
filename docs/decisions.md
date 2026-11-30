@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-30
+- **Mac: panely vpravo ukazují víc najednou** (blok 16). Co bylo na iPhonu v záložkách, je na Macu pod sebou s nadpisy (Text, Styl titulků, Pokročilé úpravy), presety a volby jsou mřížka přes celou šířku, pilulky se zalamují. Záložky zůstaly jen tam, kde jde o jinou práci (Titulky: Text, Styl, Přeložit; Úpravy: Základní, Pokročilý, Efekty), aby panel nebyl jedna dlouhá stěna ovládání. Rychlost má dál Stálá / Křivka, to je volba režimu, ne záložky. iPhone a iPad beze změny.
 - **Mac: lišta akcí seřazená do skupin podle toho, s čím souvisí** (blok 15). Na Macu se kvůli tomu mění pořadí oproti iPhonu (Speed je u Střihu, Captions u Textu), uvnitř skupiny zůstává pořadí jako na iPhonu. iPhone beze změny, tam je lišta úzká a pořadí podle častosti. Barvy skupin: postavené a zapnuté, konečné rozhodnutí podle Krystofovy volby ze snímků.
 - **Mac: u spodní hrany okna jen tichý stavový pruh** (inbox). Proč: schovaný Dock vyjíždí zespodu, takže časté klikání tam překáží. Úložiště a Nastavení jsou v rohu, protože se otevírají jen občas. Vytížení ukazuje celý Mac (procesor, paměť), ne jen BOMBOCUT, aby bylo vidět, proč se něco seká.
 - **Mac: velký přehrávač vlevo je volba, ne výchozí stav** (inbox). Nabízí se jen u videa na výšku a v dost širokém okně, zapíná se tlačítkem v horní liště a pamatuje se. Proč: u videa na šířku by video na celou výšku zabralo skoro celé okno.

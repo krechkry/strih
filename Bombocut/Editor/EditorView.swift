@@ -234,6 +234,8 @@ struct EditorView: View {
         .id(s)
         .environment(\.startEyedropper, startEyedropper)
         .environment(\.panelHeight, sideHeight)
+        // tall: panels show more at once (sections instead of tabs, presets as a grid across the width)
+        .environment(\.panelSide, true)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { sideHeight = $0 }
     }
 
@@ -1871,6 +1873,17 @@ struct EditorView: View {
             sheet = .export
         case "canvas":
             sheet = .canvas
+        case "filters", "fx", "volume":
+            // a panel on the first clip (the Mac's side panel snapshots)
+            guard let first = clips.first else { break }
+            model.selectedClipID = first.id
+            try? await Task.sleep(for: .seconds(0.6))
+            sheet = mode == "filters" ? .filters : mode == "fx" ? .fx : .volume
+        case "textanim", "textblend":
+            model.scrub(to: 1.0)
+            model.addText()
+            model.editOverlay { $0.kind = .text("BIG UP!") }
+            model.overlayTab = mode == "textanim" ? "animation" : "blend"
         default:
             break
         }

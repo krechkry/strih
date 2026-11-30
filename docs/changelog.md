@@ -18,6 +18,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - A quiet strip along the bottom of the editor (where a hidden Dock slides up): the project's name, how busy the Mac is, memory and free disk, with Storage and Settings in the corner
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
+- Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
