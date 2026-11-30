@@ -113,8 +113,9 @@ struct AutoZoomSheet: View {
 
     var body: some View {
         PanelStack(spacing: 18, span: 1) {
-            if model.editsStackOrClip {
+            if model.editsAutoZoom {
                 let z = model.editedAutoZoom
+                let layer = model.selectedOverlayIndex != nil
                 HStack(spacing: 10) {
                     Text("AutoZoom").font(.title3.weight(.heavy))
                     Spacer()
@@ -175,10 +176,12 @@ struct AutoZoomSheet: View {
                         n.easeDir = d == .both ? nil : d
                         model.setAutoZoom(n)
                     }
-                    Text("Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed.")
+                    Text(layer
+                         ? "Start and End: the preview shows that frame, zoomed as set. It zooms around where the layer sits."
+                         : "Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed.")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
-                    if model.selectedStackIndex == nil { ApplyRow(model: model, kind: .autoZoom) }
+                    if model.selectedStackIndex == nil && !layer { ApplyRow(model: model, kind: .autoZoom) }
                 } else {
                     Text("A slow push in or pull out over the whole clip, like a camera move. Switch it on to set it up.")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)

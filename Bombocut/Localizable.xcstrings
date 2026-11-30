@@ -4618,6 +4618,16 @@
         }
       }
     },
+    "Fill all layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyplnit všechny vrstvy"
+          }
+        }
+      }
+    },
     "Fill holes": {
       "localizations": {
         "cs": {
@@ -4838,6 +4848,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přizpůsobit všechny klipy"
+          }
+        }
+      }
+    },
+    "Fit all layers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přizpůsobit všechny vrstvy"
           }
         }
       }
@@ -9998,6 +10018,16 @@
         }
       }
     },
+    "Start and End: the preview shows that frame, zoomed as set. It zooms around where the layer sits.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek a Konec: náhled ukáže ten snímek s nastaveným zoomem. Zoomuje kolem místa, kde vrstva leží."
+          }
+        }
+      }
+    },
     "Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed.": {
       "localizations": {
         "cs": {
@@ -11478,6 +11508,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Do černé"
+          }
+        }
+      }
+    },
+    "To layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do vrstvy"
+          }
+        }
+      }
+    },
+    "To main track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do hlavní stopy"
           }
         }
       }

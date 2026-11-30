@@ -19,6 +19,22 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
 
+## Video v horních stopách (rozpracováno, větev `v1.4-tracks`, půjde do 1.4)
+
+NEW (návrh, EN)
+- Video is video wherever it sits: a video in an upper track gets the same tools as a clip, in the same order.
+- AutoZoom, Fill / Fit, Effects (Camera Shake, Mosaic, VHS), Reverse, Freeze and Stabilize for videos and pictures in upper tracks.
+- Keyframe Adjust on layers, like on clips: color and effects change over time.
+- Speech cleanup, sound fades, Keep pitch, Remove silence and Sound from video for videos in upper tracks.
+- Move a video down into the main track, or a clip up into a layer, with one tap.
+
+NOVĚ (návrh, CS)
+- Video je video, ať leží kdekoli: video v horní stopě má stejné nástroje jako klip, ve stejném pořadí.
+- AutoZoom, Vyplnit / Přizpůsobit, Efekty (Camera Shake, Mosaic, VHS), Pozpátku, Freeze a Stabilizace pro videa a obrázky v horních stopách.
+- Keyframy pro Adjust u vrstev jako u klipů: barvy a efekty se mění v čase.
+- Úklid hlasu, náběh a doznění zvuku, Zachovat výšku tónu, Odstranit ticho a Zvuk z videa pro videa v horních stopách.
+- Video jedním klepnutím dolů do hlavní stopy, klip nahoru do vrstvy.
+
 ## 1.4 (rozpracováno, větev `v1.4`)
 
 Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29).

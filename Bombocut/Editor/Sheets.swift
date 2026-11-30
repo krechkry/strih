@@ -105,8 +105,13 @@ struct VolumeSheet: View {
                            onEditingChanged: { editing in model.volumeEditing(editing) })
                         .doubleTapReset { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) }
                 }
-                if model.selectedVideoLayerIndex != nil {
-                    EmptyView()   // a video layer: just its volume
+                if let oi = model.selectedVideoLayerIndex {
+                    // a video in an upper track: its sound fades like a clip's
+                    let o = model.project.overlays[oi]
+                    FadeSliders(fadeIn: o.fadeIn ?? 0, fadeOut: o.fadeOut ?? 0, length: o.duration,
+                                set: { fin, fout in model.setClipFade(in: fin, out: fout) },
+                                done: { model.volumeEditing(false) },
+                                began: { model.volumeEditing(true) })
                 } else if let st = model.selectedStack, let t = model.project.stackTime(st) {
                     FadeSliders(fadeIn: st.fadeIn, fadeOut: st.fadeOut, length: t.end - t.start,
                                 set: { fin, fout in model.setClipFade(in: fin, out: fout) },
@@ -882,7 +887,7 @@ struct StabilizeSheet: View {
         ScrollView {
         PanelStack(spacing: 16, span: 1) {
             Text("Stabilize").font(.title3.weight(.heavy))
-            if model.selectedIndex != nil || model.selectedStackIndex != nil {
+            if model.selectedIndex != nil || model.selectedStackIndex != nil || model.selectedVideoLayerIndex != nil {
                 let stack = model.selectedStackIndex != nil
                 if let st = model.editedStabilization {
                     HStack(spacing: 8) {

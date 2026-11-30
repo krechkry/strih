@@ -43,6 +43,8 @@ struct OverlayKey: Codable, Hashable, Identifiable {
     var opacity: Double
     var ease: Ease = .smooth
     var easeDir: EaseDir?      // nil = both
+    /// Adjust at this keyframe, like a clip's keyframe look (nil: the layer's own Adjust).
+    var effects: Effects?
 }
 
 /// What an overlay shows.
@@ -107,6 +109,15 @@ struct Overlay: Codable, Hashable, Identifiable {
     var curveSpan: Double?
     /// Track: stuck to a point of the clip under it (texts, pictures and videos).
     var pin: OverlayPin?
+    /// Pictures and videos: an effect like a clip's (Camera Shake, Mosaic, VHS), one at most.
+    var fx: ClipFX?
+    /// Video playing backwards: `kind` holds a reversed copy, this the original it was made from (like a clip's).
+    var reversed: ReverseOrigin?
+    /// Video: its sound like a clip's: speech cleanup, fades (seconds), pitch kept when sped up (nil: kept).
+    var speech: SpeechFX?
+    var fadeIn: Double?
+    var fadeOut: Double?
+    var pitchCorrect: Bool?
 
     var end: Double { start + duration }
 
@@ -172,7 +183,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled
+        case asset, key, spinTrigger, desqueeze, disabled, fx, reversed, speech, fadeIn, fadeOut, pitchCorrect
     }
 
     var isOff: Bool { disabled == true }
@@ -216,6 +227,70 @@ struct Overlay: Codable, Hashable, Identifiable {
         curveSpan = try? c.decodeIfPresent(Double.self, forKey: .curveSpan)
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
+        fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        reversed = try? c.decodeIfPresent(ReverseOrigin.self, forKey: .reversed)
+        speech = try? c.decodeIfPresent(SpeechFX.self, forKey: .speech)
+        fadeIn = try? c.decodeIfPresent(Double.self, forKey: .fadeIn)
+        fadeOut = try? c.decodeIfPresent(Double.self, forKey: .fadeOut)
+        pitchCorrect = try? c.decodeIfPresent(Bool.self, forKey: .pitchCorrect)
+    }
+
+    /// The sound fades as they play: never longer than half the layer.
+    var fades: (in: Double, out: Double) { Fade.fit(fadeIn ?? 0, fadeOut ?? 0, length: duration) }
+
+    /// Pitch stays when the video is sped up or slowed down (off: it shifts like tape).
+    var keepsPitch: Bool { pitchCorrect ?? true }
+
+    /// What speech cleanup works on: the video's file (a reversed copy is already backwards, like a clip's).
+    var speechSource: SpeechSource? {
+        guard let fx = speech, fx.renders, let file = kind.mediaFile, kind.isVideo else { return nil }
+        return SpeechSource(file: file, fx: fx)
+    }
+
+    /// Every file it needs: its picture or video, and the original of a reversed video.
+    var allMediaFiles: [String] {
+        (kind.mediaFile.map { [$0] } ?? []) + (reversed.map { [$0.mediaFile] } ?? [])
+    }
+
+    /// The source part a reversed copy has to cover: the whole speed curve (a split keeps playing along it),
+    /// or just the part it plays.
+    var reverseSpan: (from: Double, to: Double)? {
+        guard case .video(_, _, let inPoint) = kind else { return nil }
+        if isCurved, let a = curveIn, let l = curveSpan { return (a, a + l) }
+        return (inPoint, sourceTime(at: end))
+    }
+
+    /// The video playing backwards from `file`, a reversed copy of `reverseSpan` (`length` seconds long). Source
+    /// time s of the original is `span.to - s` in the copy, so its last frame now comes first.
+    func reversing(to file: String, length: Double) -> Overlay {
+        guard case .video(let f, let srcDur, _) = kind, let span = reverseSpan else { return self }
+        var m = self
+        m.reversed = ReverseOrigin(mediaFile: f, sourceDuration: srcDur, inPoint: span.from, outPoint: span.to)
+        m.kind = .video(file: file, sourceDuration: length, inPoint: min(max(0, span.to - sourceTime(at: end)), length))
+        if isCurved {
+            m.speedCurve = Clip.mirrored(speedCurve)
+            m.curveIn = 0
+            m.curveSpan = min(length, span.to - span.from)
+        }
+        // shake and tracking were measured on the forward footage
+        m.stabilization = nil
+        m.tracking = nil
+        return m
+    }
+
+    /// Forwards again, from the original file, keeping any trims and splits made while reversed.
+    func unreversed() -> Overlay {
+        guard let r = reversed, kind.isVideo else { return self }
+        var m = self
+        m.kind = .video(file: r.mediaFile, sourceDuration: r.sourceDuration,
+                        inPoint: min(max(0, r.outPoint - sourceTime(at: end)), r.sourceDuration))
+        if isCurved, let a = curveIn, let l = curveSpan {
+            m.speedCurve = Clip.mirrored(speedCurve)
+            m.curveIn = r.outPoint - (a + l)
+            m.curveSpan = l
+        }
+        m.reversed = nil
+        return m
     }
 
     /// The speed curve as timing (nil at a constant speed).
@@ -245,6 +320,53 @@ struct Overlay: Codable, Hashable, Identifiable {
         return (l.transform, l.opacity)
     }
 
+    /// Some keyframe carries its own Adjust values (then Adjust changes over time, like on a clip).
+    var keysHaveEffects: Bool { keys.contains { $0.effects != nil } }
+
+    /// Adjust at timeline time `now`: between keyframes that carry it, eased like the placement; the fixed
+    /// values otherwise.
+    func effects(at now: Double) -> Effects {
+        guard keysHaveEffects, let first = keys.first else { return effects }
+        func e(_ k: OverlayKey) -> Effects { k.effects ?? effects }
+        let s = now - start
+        if keys.count == 1 || s <= first.t { return e(first) }
+        let last = keys[keys.count - 1]
+        if s >= last.t { return e(last) }
+        var i = 0
+        while i < keys.count - 2 && s > keys[i + 1].t { i += 1 }
+        let a = keys[i], b = keys[i + 1]
+        var f = min(max((s - a.t) / max(b.t - a.t, 1e-9), 0), 1)
+        f = a.ease.apply(f, a.easeDir ?? .both)
+        return Effects.lerp(e(a), e(b), f)
+    }
+
+    /// A keyframe `t` seconds into the layer holding what it shows at timeline time `now` (placement, opacity,
+    /// and Adjust when its keyframes carry it), so adding it changes nothing on screen.
+    func keyHere(at now: Double, t: Double) -> OverlayKey {
+        let p = pose(at: now)
+        var k = OverlayKey(t: t, transform: p.transform, opacity: p.opacity)
+        if keysHaveEffects { k.effects = effects(at: now) }
+        return k
+    }
+
+    /// Changes Adjust at `now`: the fixed values without keyframes, else the keyframe there (or a new one there).
+    mutating func changeEffects(at now: Double, _ change: (inout Effects) -> Void) {
+        if keys.isEmpty {
+            change(&effects)
+            return
+        }
+        var e = effects(at: now)
+        change(&e)
+        if let k = key(at: now) {
+            keys[k].effects = e
+        } else {
+            var k = keyHere(at: now, t: min(max(now - start, 0), duration))
+            k.effects = e
+            keys.append(k)
+            keys.sort { $0.t < $1.t }
+        }
+    }
+
     /// Index of the keyframe at timeline time `now` (within about a frame).
     func key(at now: Double) -> Int? {
         keys.firstIndex { abs($0.t - (now - start)) < 0.025 }
@@ -264,8 +386,7 @@ struct Overlay: Codable, Hashable, Identifiable {
             change(&kk.transform, &kk.opacity)
             keys[k] = kk
         } else {
-            let p = pose(at: now)
-            var k = OverlayKey(t: min(max(now - start, 0), duration), transform: p.transform, opacity: p.opacity)
+            var k = keyHere(at: now, t: min(max(now - start, 0), duration))
             change(&k.transform, &k.opacity)
             keys.append(k)
             keys.sort { $0.t < $1.t }
@@ -426,12 +547,11 @@ extension Overlay {
         var m = self
         if h > 0.0005 {
             let cut = start + h
-            let pose = pose(at: cut)
             if case .video(let file, let srcDur, let inPoint) = kind {
                 m.kind = .video(file: file, sourceDuration: srcDur, inPoint: isCurved ? sourceTime(at: cut) : inPoint + h * speed)
             }
             if !keys.isEmpty {
-                m.keys = [OverlayKey(t: 0, transform: pose.transform, opacity: pose.opacity)]
+                m.keys = [keyHere(at: cut, t: 0)]
                     + keys.filter { $0.t > h + 0.001 }.map { var k = $0; k.t -= h; return k }
             }
             m.start = cut
@@ -440,8 +560,8 @@ extension Overlay {
         if t > 0.0005 {
             let local = m.duration - t
             if !m.keys.isEmpty {
-                let pose = self.pose(at: m.start + local)   // as the uncut layer shows it there
-                m.keys = m.keys.filter { $0.t < local - 0.001 } + [OverlayKey(t: local, transform: pose.transform, opacity: pose.opacity)]
+                // as the uncut layer shows it there
+                m.keys = m.keys.filter { $0.t < local - 0.001 } + [self.keyHere(at: m.start + local, t: local)]
             }
             m.duration = local
         }

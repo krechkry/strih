@@ -210,6 +210,7 @@ extension EditorModel {
 
     /// What the Stabilize / Track panels work on: the selected Stack's, or the selected clip's.
     var editedStabilization: Stabilization? {
+        if let oi = selectedVideoLayerIndex { return project.overlays[oi].stabilization }
         if let st = selectedStack { return st.stabilization }
         return selectedIndex.flatMap { project.clips[$0].stabilization }
     }
@@ -221,12 +222,20 @@ extension EditorModel {
 
     /// Frame width / height of what is stabilized (the canvas for a Stack).
     var editedAspect: Double {
+        if let oi = selectedVideoLayerIndex { return project.overlays[oi].aspect ?? 16.0 / 9 }
         if selectedStackIndex != nil { return project.canvas.aspect }
         return selectedIndex.flatMap { project.clips[$0].aspect } ?? 16.0 / 9
     }
 
     /// Live change (sliders); pair with liveEditBegan / liveEditEnded.
     func editStabilization(_ change: (inout Stabilization) -> Void) {
+        if let oi = selectedVideoLayerIndex {
+            guard var v = project.overlays[oi].stabilization else { return }
+            change(&v)
+            project.overlays[oi].stabilization = v
+            publishLook()
+            return
+        }
         if let k = selectedStackIndex {
             guard var v = project.stacks[k].stabilization else { return }
             change(&v)

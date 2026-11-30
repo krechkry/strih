@@ -120,6 +120,7 @@ final class SpeechCleanup: ObservableObject {
     /// its model is on the phone, so downloading it makes the sound again).
     nonisolated static func key(_ c: Clip) -> String? { key(c.speechSource) }
     nonisolated static func key(_ a: AudioItem) -> String? { key(a.speechSource) }
+    nonisolated static func key(_ o: Overlay) -> String? { key(o.speechSource) }
 
     nonisolated static func key(_ src: SpeechSource?) -> String? {
         guard let src else { return nil }
@@ -138,6 +139,7 @@ final class SpeechCleanup: ObservableObject {
     nonisolated static func readyURL(_ c: Clip) -> URL? { readyURL(c.speechSource) }
     /// The cleaned sound for this sound item, if it has been made.
     nonisolated static func readyURL(_ a: AudioItem) -> URL? { readyURL(a.speechSource) }
+    nonisolated static func readyURL(_ o: Overlay) -> URL? { readyURL(o.speechSource) }
 
     nonisolated static func readyURL(_ src: SpeechSource?) -> URL? {
         guard let k = key(src) else { return nil }
@@ -155,10 +157,12 @@ final class SpeechCleanup: ObservableObject {
 
     func isWorking(_ c: Clip) -> Double? { Self.key(c).flatMap { progress[$0] } }
     func isWorking(_ a: AudioItem) -> Double? { Self.key(a).flatMap { progress[$0] } }
+    func isWorking(_ o: Overlay) -> Double? { Self.key(o).flatMap { progress[$0] } }
 
     /// Everything in the project that still has to be made: clips and sound items.
     func missing(in p: Project) -> [SpeechSource] {
-        (p.clips.map(\.speechSource) + p.audio.map(\.speechSource)).compactMap { $0 }.filter { needsWork($0) }
+        (p.clips.map(\.speechSource) + p.audio.map(\.speechSource) + p.overlays.map(\.speechSource))
+            .compactMap { $0 }.filter { needsWork($0) }
     }
 
     // MARK: Work

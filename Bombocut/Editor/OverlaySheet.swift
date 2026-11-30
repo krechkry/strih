@@ -315,9 +315,13 @@ struct OverlaySheet: View {
             }
         }
         PanelBreak()
-        Text("The video overlay plays faster or slower; its sound keeps its pitch.")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
+        HStack {
+            Image(systemName: "waveform").font(.body.weight(.semibold)).frame(width: 24)
+            Text("Keep pitch").font(.body.weight(.semibold))
+            Spacer()
+            Toggle("", isOn: Binding(get: { o.keepsPitch }, set: { model.setPitch($0) }))
+                .labelsHidden()
+        }
         if UIMode.isPro && model.project.overlays.filter({ $0.kind.isVideo }).count > 1 {
             ApplyRow(model: model, kind: .overlaySpeed)
         }
