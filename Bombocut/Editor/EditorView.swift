@@ -877,7 +877,9 @@ struct EditorView: View {
 
     private var toolScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
+            // Mac: tools sorted into groups with a faint line between (`ToolGroups.swift`), not in the
+            // voiceover, slip and pick bars, which are their own small rows
+            ToolRow(grouped: Device.mac && model.voiceover == nil && model.slip == nil && model.pick == nil) {
                 if let vo = model.voiceover {
                     VoiceoverBar(model: model, state: vo)
                 } else if model.slip != nil {
@@ -1031,6 +1033,7 @@ struct EditorView: View {
                     } label: {
                         ToolLabel(icon: "music.note", label: "Audio")
                     }
+                    .toolGroup("Audio")
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
@@ -1726,6 +1729,8 @@ struct ToolButton: View {
             .buttonStyle(.plain)
             // iPad pointer: the tool lights up under it
             .hoverEffect(.highlight)
+            // Mac: which group of the tool bar it sits in
+            .toolGroup(label)
     }
 }
 
