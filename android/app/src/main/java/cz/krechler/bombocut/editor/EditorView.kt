@@ -80,6 +80,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (PictureImport.add(context, uri, model)) sheet = "picture"
         }
     }
+    // Speech: what the project plays now is wanted, older work is dropped; whatever is missing gets made (iOS rebuild)
+    LaunchedEffect(model.project) {
+        cz.krechler.bombocut.engine.SpeechCleanup.wanted = { cz.krechler.bombocut.engine.SpeechCleanup.keys(model.project) }
+        val missing = cz.krechler.bombocut.engine.SpeechCleanup.missing(model.project)
+        if (missing.isNotEmpty()) cz.krechler.bombocut.engine.SpeechCleanup.process(missing)
+    }
+    // a voice change is being made: playback waits too
+    LaunchedEffect(model.speechUi.wait) { if (model.speechUi.wait != null) preview.player?.pause() }
     // while playing the playhead follows the player
     LaunchedEffect(preview.time, preview.playing) { if (preview.playing) model.currentTime = preview.time }
 
@@ -127,6 +135,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                          scrub = ::scrub))
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
         ReverseJob.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
+        model.speechUi.audioError?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
@@ -136,6 +145,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             Panel(route.height, close = { sheet = null }) { route.content(model, ::scrub) }
         }
     }
+    // a voice change being made covers everything (Stop undoes it)
+    SpeechWaitCard(model)
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
 }
