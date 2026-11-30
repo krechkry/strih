@@ -1,0 +1,19 @@
+11-30 11:42:13.314 I/Bombocut(19024): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:42:13.322 I/Bombocut(19024): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+11-30 11:42:13.376 I/Bombocut(19024): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+11-30 11:42:16.043 I/Bombocut(19024): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:16.691 I/Bombocut(19024): preview state 3, player duration 3000 ms, project 3.0 s, at 0 ms
+11-30 11:42:16.836 I/Bombocut(19024): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:21.726 I/Bombocut(19024): layers at 66666 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:21.909 I/Bombocut(19024): layers at 100000 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:35.651 I/Bombocut(19024): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:42:38.211 I/Bombocut(19024): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:39.232 I/Bombocut(19024): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:39.705 I/Bombocut(19024): layers at 66666 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:42:40.201 I/Bombocut(19024): layers at 100000 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:43:31.290 I/Bombocut(19534): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:43:31.302 I/Bombocut(19534): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+11-30 11:43:31.379 I/Bombocut(19534): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+11-30 11:43:34.020 I/Bombocut(19534): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+11-30 11:43:34.678 I/Bombocut(19534): preview state 3, player duration 3000 ms, project 3.0 s, at 0 ms
+11-30 11:43:34.805 I/Bombocut(19534): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference

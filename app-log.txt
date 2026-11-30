@@ -1,0 +1,800 @@
+11-30 11:25:40.098  5118  5118 W echler.bombocut: Unexpected CPU variant for x86: x86_64.
+11-30 11:25:40.098  5118  5118 W echler.bombocut: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+11-30 11:25:40.610  5118  5118 W ziparchive: Unable to open '/data/app/~~Jt1C2157sP4E5cq8ACoYBw==/cz.krechler.bombocut-PfMaAt7n42OrH6nWxlIUkg==/base.dm': No such file or directory
+11-30 11:25:40.610  5118  5118 W ziparchive: Unable to open '/data/app/~~Jt1C2157sP4E5cq8ACoYBw==/cz.krechler.bombocut-PfMaAt7n42OrH6nWxlIUkg==/base.dm': No such file or directory
+11-30 11:25:41.385  5118  5163 W BillingClient: There was an exception while unbinding service!
+11-30 11:25:41.385  5118  5163 W BillingClient: java.lang.IllegalArgumentException: Service not registered: com.android.billingclient.api.zzbw@32d15a5
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at android.app.LoadedApk.forgetServiceDispatcher(LoadedApk.java:2001)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at android.app.ContextImpl.unbindService(ContextImpl.java:2168)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at android.content.ContextWrapper.unbindService(ContextWrapper.java:923)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbj(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbi(com.android.billingclient:billing@@8.3.0:10)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzr(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.zzad.zza(Unknown Source:4)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.google.android.gms.internal.play_billing.zzu.zza(com.android.billingclient:billing@@8.3.0:4)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzaz(com.android.billingclient:billing@@8.3.0:2)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbl(com.android.billingclient:billing@@8.3.0:5)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzap(Unknown Source:2)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at com.android.billingclient.api.zzbm.call(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-30 11:25:41.385  5118  5163 W BillingClient: 	at java.lang.Thread.run(Thread.java:1012)
+11-30 11:25:41.392  5118  5163 W BillingClient: Reconnection failed with result: 3
+11-30 11:25:41.395  5118  5118 W OpenGLRenderer: Unknown dataspace 0
+11-30 11:25:41.760  5118  5118 W echler.bombocut: Accessing hidden method Landroid/os/SystemProperties;->addChangeCallback(Ljava/lang/Runnable;)V (unsupported, reflection, allowed)
+11-30 11:25:42.120  5118  5136 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 11:25:42.394  5118  5163 W BillingClient: There was an exception while unbinding service!
+11-30 11:25:42.394  5118  5163 W BillingClient: java.lang.IllegalArgumentException: Service not registered: com.android.billingclient.api.zzbw@97287d
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at android.app.LoadedApk.forgetServiceDispatcher(LoadedApk.java:2001)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at android.app.ContextImpl.unbindService(ContextImpl.java:2168)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at android.content.ContextWrapper.unbindService(ContextWrapper.java:923)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbj(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbi(com.android.billingclient:billing@@8.3.0:10)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzr(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.zzad.zza(Unknown Source:4)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.google.android.gms.internal.play_billing.zzu.zza(com.android.billingclient:billing@@8.3.0:4)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzaz(com.android.billingclient:billing@@8.3.0:2)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbl(com.android.billingclient:billing@@8.3.0:5)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzap(Unknown Source:2)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at com.android.billingclient.api.zzbm.call(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-30 11:25:42.394  5118  5163 W BillingClient: 	at java.lang.Thread.run(Thread.java:1012)
+11-30 11:25:42.403  5118  5163 W BillingClient: Reconnection failed with result: 3
+11-30 11:25:44.408  5118  5163 W BillingClient: There was an exception while unbinding service!
+11-30 11:25:44.408  5118  5163 W BillingClient: java.lang.IllegalArgumentException: Service not registered: com.android.billingclient.api.zzbw@437401b
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at android.app.LoadedApk.forgetServiceDispatcher(LoadedApk.java:2001)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at android.app.ContextImpl.unbindService(ContextImpl.java:2168)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at android.content.ContextWrapper.unbindService(ContextWrapper.java:923)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbj(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbi(com.android.billingclient:billing@@8.3.0:10)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzr(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.zzad.zza(Unknown Source:4)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.google.android.gms.internal.play_billing.zzu.zza(com.android.billingclient:billing@@8.3.0:4)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzaz(com.android.billingclient:billing@@8.3.0:2)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzbl(com.android.billingclient:billing@@8.3.0:5)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.BillingClientImpl.zzap(Unknown Source:2)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at com.android.billingclient.api.zzbm.call(com.android.billingclient:billing@@8.3.0:1)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+11-30 11:25:44.408  5118  5163 W BillingClient: 	at java.lang.Thread.run(Thread.java:1012)
+11-30 11:25:44.415  5118  5163 W BillingClient: Reconnection failed with result: 3
+11-30 11:25:44.415  5118  5163 W BillingClient: Max retries reached.
+11-30 11:25:50.723  5118  5118 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+11-30 11:25:50.723  5118  5118 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+11-30 11:25:51.333  5118  5832 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:51.333  5118  5832 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:51.340  5118  5832 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:51.340  5118  5832 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:51.340  5118  5832 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:51.652  5118  5844 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:51.652  5118  5844 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:51.673  5118  5844 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:51.673  5118  5844 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:51.673  5118  5844 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:51.910  5118  5875 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:51.910  5118  5875 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:51.915  5118  5875 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:51.915  5118  5875 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:51.915  5118  5875 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.043  5118  5886 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:52.043  5118  5886 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:52.049  5118  5886 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:52.049  5118  5886 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:52.049  5118  5886 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.086  5118  5891 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:52.086  5118  5891 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:52.088  5118  5891 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:52.088  5118  5891 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:52.088  5118  5891 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.146  5118  5895 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:52.146  5118  5895 E EGL_emulation: tid 5895: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:52.151  5118  5895 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:52.151  5118  5895 E EGL_emulation: tid 5895: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:52.161  5118  5898 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:25:52.163  5118  5898 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:52.163  5118  5898 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:52.164  5118  5898 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:52.164  5118  5898 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:52.164  5118  5898 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.164  5118  5898 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:25:52.226  5118  5895 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:52.226  5118  5895 E EGL_emulation: tid 5895: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:52.246  5118  5903 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:25:52.250  5118  5903 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:52.250  5118  5903 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:52.251  5118  5903 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:52.251  5118  5903 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:52.251  5118  5903 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.251  5118  5903 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:25:52.263  5118  5895 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:52.264  5118  5895 E EGL_emulation: tid 5895: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:52.287  5118  5909 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:25:52.294  5118  5909 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:52.294  5118  5909 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:52.299  5118  5909 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:52.299  5118  5909 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:52.299  5118  5909 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.300  5118  5909 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:25:52.645  5118  5915 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:52.645  5118  5915 E EGL_emulation: tid 5915: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:52.721  5118  5917 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:25:52.747  5118  5917 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:52.747  5118  5917 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:52.748  5118  5917 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:52.748  5118  5917 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:52.748  5118  5917 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:52.748  5118  5917 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:25:52.967  5118  5923 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:52.967  5118  5923 E EGL_emulation: tid 5923: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:53.030  5118  5925 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:25:53.061  5118  5925 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:53.061  5118  5925 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:53.062  5118  5925 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:53.062  5118  5925 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:53.062  5118  5925 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:53.062  5118  5925 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:25:53.236  5118  5929 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:25:53.236  5118  5929 E EGL_emulation: tid 5929: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:25:53.253  5118  5931 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:25:53.268  5118  5931 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:53.268  5118  5931 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:53.269  5118  5931 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:53.269  5118  5931 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:53.269  5118  5931 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:53.269  5118  5931 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:25:53.936  5118  5810 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:25:54.246  5118  5810 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:25:54.571  5118  5810 W echler.bombocut: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+11-30 11:25:58.519  5118  5816 W MediaCodec: no metrics handle found
+11-30 11:25:58.560  5118  5832 W MediaCodec: no metrics handle found
+11-30 11:25:59.107  5118  5964 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:25:59.107  5118  5964 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:25:59.111  5118  5964 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:25:59.111  5118  5964 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:25:59.111  5118  5964 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:25:59.647  5118  5810 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:26:00.518  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:00.573  5118  6010 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:00.573  5118  6010 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:00.584  5118  6010 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:00.584  5118  6010 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:00.584  5118  6010 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:01.953  5118  5895 W echler.bombocut: Verification of kotlin.Pair cz.krechler.bombocut.model.LayerPlacement.shown(cz.krechler.bombocut.model.Overlay, double) took 104.485ms (1129.35 bytecodes/s) (3136B approximate peak alloc)
+11-30 11:26:03.791  5118  5875 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:03.792  5118  5875 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:03.792  5118  5875 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:03.814  5118  5810 W AudioTrack: restartIfDisabled(15): releaseBuffer() track 0x7ee53c0cc9a0 disabled due to previous underrun, restarting
+11-30 11:26:04.328  5118  5897 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:04.328  5118  5897 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:04.329  5118  5897 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:04.450  5118  6022 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:04.453  5118  6022 E EGL_emulation: tid 6022: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:04.502  5118  5897 W MediaCodec: no metrics handle found
+11-30 11:26:04.525  5118  6028 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:04.531  5118  6028 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:04.531  5118  6028 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:04.532  5118  6028 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:04.532  5118  6028 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:04.532  5118  6028 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:04.534  5118  6028 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:07.184  5118  5810 W AudioTrack: restartIfDisabled(15): releaseBuffer() track 0x7ee53c0cc9a0 disabled due to previous underrun, restarting
+11-30 11:26:07.229  5118  6010 W MediaCodec: no metrics handle found
+11-30 11:26:07.245  5118  6049 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:07.245  5118  6049 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:07.257  5118  6049 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:07.257  5118  6049 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:07.257  5118  6049 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:08.387  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:08.419  5118  6066 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:08.419  5118  6066 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:08.421  5118  6066 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:08.421  5118  6066 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:08.421  5118  6066 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:08.984  5118  6049 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:08.984  5118  6049 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:08.984  5118  6049 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:08.986  5118  6027 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:08.986  5118  6027 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:08.986  5118  6027 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:08.987  5118  5916 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:08.987  5118  5916 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:08.987  5118  5916 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.033  5118  5916 W MediaCodec: no metrics handle found
+11-30 11:26:09.093  5118  6066 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.093  5118  6066 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.093  5118  6066 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.095  5118  5908 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.095  5118  5908 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.095  5118  5908 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.135  5118  6085 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:09.135  5118  6085 E EGL_emulation: tid 6085: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:09.143  5118  5930 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.143  5118  5930 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.143  5118  5930 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.169  5118  5875 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.169  5118  5875 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.169  5118  5875 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.216  5118  5902 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.216  5118  5902 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.216  5118  5902 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.253  5118  5930 W MediaCodec: no metrics handle found
+11-30 11:26:09.372  5118  6096 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:09.372  5118  6096 E EGL_emulation: tid 6096: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:09.395  5118  5924 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.395  5118  5924 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.395  5118  5924 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.442  5118  5924 W MediaCodec: no metrics handle found
+11-30 11:26:09.443  5118  5964 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.443  5118  5964 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.443  5118  5964 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.447  5118  6049 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.447  5118  6049 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.447  5118  6049 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.459  5118  6027 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.459  5118  6027 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.459  5118  6027 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.500  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:09.505  5118  6099 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:09.505  5118  6099 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:09.506  5118  6099 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.506  5118  6099 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.506  5118  6099 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.515  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:09.524  5118  6105 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:09.526  5118  6105 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:09.526  5118  6105 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:09.527  5118  6105 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.527  5118  6105 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.527  5118  6105 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.527  5118  6105 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:09.622  5118  6066 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.622  5118  6066 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.622  5118  6066 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.651  5118  5908 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.651  5118  5908 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.651  5118  5908 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.740  5118  6049 W MediaCodec: no metrics handle found
+11-30 11:26:09.751  5118  6113 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:09.751  5118  6113 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:09.754  5118  6113 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.754  5118  6113 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.754  5118  6113 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.765  5118  6027 W MediaCodec: no metrics handle found
+11-30 11:26:09.769  5118  6119 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:09.772  5118  6119 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:09.772  5118  6119 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:09.775  5118  6119 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.775  5118  6119 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.775  5118  6119 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.775  5118  6119 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:09.832  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:09.844  5118  6126 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:09.844  5118  6126 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:09.847  5118  6126 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.847  5118  6126 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.847  5118  6126 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:09.935  5118  6066 W MediaCodec: no metrics handle found
+11-30 11:26:09.942  5118  6132 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:09.942  5118  6132 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:09.943  5118  6132 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:09.943  5118  6132 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:09.943  5118  6132 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:10.267  5118  6137 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:10.373  5118  6137 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:10.373  5118  6137 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:10.373  5118  6137 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:10.373  5118  6137 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:10.373  5118  6137 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:10.373  5118  6137 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:10.466  5118  6142 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:10.473  5118  6142 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:10.473  5118  6142 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:10.475  5118  6142 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:10.475  5118  6142 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:10.475  5118  6142 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:10.475  5118  6142 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:10.632  5118  6147 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:10.676  5118  6147 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:10.676  5118  6147 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:10.679  5118  6147 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:10.679  5118  6147 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:10.679  5118  6147 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:10.680  5118  6147 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:10.982  5118  6126 E MediaCodec: Released by resource manager
+11-30 11:26:10.985  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:11.156  5118  6153 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:11.156  5118  6153 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:11.164  5118  6153 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:11.164  5118  6153 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:11.164  5118  6153 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:11.525  5118  5118 W Bombocut: preview stuck buffering at 2.2769841104745865 s: a new player
+11-30 11:26:11.649  5118  6113 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:11.649  5118  6113 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:11.649  5118  6113 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:11.656  5118  6118 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:11.656  5118  6118 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:11.656  5118  6118 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:11.696  5118  5841 W Codec2-OutputBufferQueue: receiving stale buffer: generation 5240865 , diff 6 : slot 1
+11-30 11:26:11.705  5118  6136 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:11.705  5118  6136 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:11.705  5118  6136 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:11.711  5118  5841 E BufferQueueProducer: [SurfaceTexture-2-5118-1](id:13fe00000003,api:0,p:-1,c:5118) cancelBuffer: BufferQueue has no connected producer
+11-30 11:26:11.719  5118  5841 W Codec2-OutputBufferQueue: receiving stale buffer: generation 5240865 , diff 6 : slot 2
+11-30 11:26:11.784  5118  5841 W Codec2-OutputBufferQueue: receiving stale buffer: generation 5240865 , diff 6 : slot 3
+11-30 11:26:11.874  5118  6136 W MediaCodec: no metrics handle found
+11-30 11:26:11.883  5118  6118 W MediaCodec: no metrics handle found
+11-30 11:26:11.885  5118  5841 W AMessage: failed to post message as target looper for handler 59 is gone.
+11-30 11:26:11.927  5118  6113 W MediaCodec: no metrics handle found
+11-30 11:26:12.055  5118  6132 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.055  5118  6132 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.055  5118  6132 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.116  5118  5908 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.116  5118  5908 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.116  5118  5908 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.121  5118  6141 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.121  5118  6141 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.121  5118  6141 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.133  5118  6141 W MediaCodec: no metrics handle found
+11-30 11:26:12.133  5118  6132 W MediaCodec: no metrics handle found
+11-30 11:26:12.143  5118  5810 W MediaCodec: no metrics handle found
+11-30 11:26:12.234  5118  6153 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.234  5118  6153 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.234  5118  6153 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.280  5118  6104 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.280  5118  6104 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.280  5118  6104 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.282  5118  6146 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.282  5118  6146 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.282  5118  6146 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.349  5118  6146 W MediaCodec: no metrics handle found
+11-30 11:26:12.349  5118  6153 W MediaCodec: no metrics handle found
+11-30 11:26:12.352  5118  6104 W MediaCodec: no metrics handle found
+11-30 11:26:12.353  5118  5964 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.353  5118  5964 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.353  5118  5964 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.355  5118  5964 W MediaCodec: no metrics handle found
+11-30 11:26:12.510  5118  6180 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.510  5118  6180 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.512  5118  6180 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.512  5118  6180 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.512  5118  6180 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.617  5118  6186 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.617  5118  6186 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.617  5118  6186 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.617  5118  6186 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.617  5118  6186 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.638  5118  6191 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:12.639  5118  6191 E EGL_emulation: tid 6191: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:12.641  5118  6191 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:12.641  5118  6191 E EGL_emulation: tid 6191: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:12.647  5118  6193 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:12.652  5118  6193 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.652  5118  6193 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.654  5118  6193 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.654  5118  6193 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.654  5118  6193 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.654  5118  6193 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:12.686  5118  6197 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.686  5118  6197 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.687  5118  6197 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.687  5118  6197 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.687  5118  6197 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.712  5118  6204 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.712  5118  6204 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.713  5118  6204 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.713  5118  6204 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.713  5118  6204 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.734  5118  6191 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:12.735  5118  6191 E EGL_emulation: tid 6191: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:12.744  5118  6221 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:12.747  5118  6221 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.747  5118  6221 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.749  5118  6221 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.749  5118  6221 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.749  5118  6221 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.751  5118  6221 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:12.773  5118  6191 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:12.773  5118  6191 E EGL_emulation: tid 6191: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:12.898  5118  6226 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:12.956  5118  6226 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:12.956  5118  6226 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:12.960  5118  6226 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:12.960  5118  6226 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:12.960  5118  6226 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:12.960  5118  6226 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:12.996  5118  6230 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:12.996  5118  6230 E EGL_emulation: tid 6230: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:13.003  5118  6232 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:13.010  5118  6232 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:13.010  5118  6232 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:13.010  5118  6232 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:13.010  5118  6232 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:13.010  5118  6232 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:13.011  5118  6232 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:13.144  5118  6236 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:13.144  5118  6236 E EGL_emulation: tid 6236: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:13.192  5118  6240 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:13.236  5118  6240 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:13.236  5118  6240 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:13.237  5118  6240 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:13.237  5118  6240 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:13.237  5118  6240 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:13.238  5118  6240 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:13.421  5118  6173 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:26:13.465  5118  6244 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:13.465  5118  6244 E EGL_emulation: tid 6244: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:13.506  5118  6246 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:13.508  5118  6246 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:13.508  5118  6246 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:13.509  5118  6246 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:13.509  5118  6246 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:13.509  5118  6246 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:13.509  5118  6246 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:13.639  5118  6173 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:26:14.011  5118  6173 W MediaCodec: no metrics handle found
+11-30 11:26:14.177  5118  6251 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:14.177  5118  6251 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:14.186  5118  6251 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:14.186  5118  6251 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:14.186  5118  6251 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:16.094  5118  6186 W MediaCodec: no metrics handle found
+11-30 11:26:16.141  5118  6270 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:16.141  5118  6270 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:16.142  5118  6270 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:16.142  5118  6270 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:16.142  5118  6270 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:16.778  5118  6270 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:16.778  5118  6270 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:16.778  5118  6270 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:16.788  5118  6192 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:16.788  5118  6192 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:16.788  5118  6192 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:16.929  5118  6275 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:16.930  5118  6275 E EGL_emulation: tid 6275: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:16.945  5118  6238 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:16.945  5118  6238 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:16.945  5118  6238 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.009  5118  6238 W MediaCodec: no metrics handle found
+11-30 11:26:17.031  5118  6270 W MediaCodec: no metrics handle found
+11-30 11:26:17.051  5118  6192 W MediaCodec: no metrics handle found
+11-30 11:26:17.054  5118  6173 W MediaCodec: no metrics handle found
+11-30 11:26:17.061  5118  6280 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:17.061  5118  6280 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:17.062  5118  6280 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.062  5118  6280 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.062  5118  6280 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.066  5118  6218 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.066  5118  6218 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.066  5118  6218 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.083  5118  6285 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:17.083  5118  6285 E EGL_emulation: tid 6285: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:17.090  5118  6245 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.090  5118  6245 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.090  5118  6245 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.144  5118  6245 W MediaCodec: no metrics handle found
+11-30 11:26:17.155  5118  6218 W MediaCodec: no metrics handle found
+11-30 11:26:17.158  5118  6280 W MediaCodec: no metrics handle found
+11-30 11:26:17.159  5118  6251 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.159  5118  6251 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.159  5118  6251 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.164  5118  6225 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.164  5118  6225 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.164  5118  6225 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.174  5118  6289 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:17.174  5118  6289 E EGL_emulation: tid 6289: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:17.179  5118  6231 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.179  5118  6231 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.179  5118  6231 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.185  5118  6251 W MediaCodec: no metrics handle found
+11-30 11:26:17.232  5118  6231 W MediaCodec: no metrics handle found
+11-30 11:26:17.234  5118  6225 W MediaCodec: no metrics handle found
+11-30 11:26:17.241  5118  6197 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:17.241  5118  6197 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:17.241  5118  6197 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:17.247  5118  6197 W MediaCodec: no metrics handle found
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0: playerFailed [eventTime=0.88, mediaPos=2.28, window=0, period=1, errorCode=ERROR_CODE_TIMEOUT
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$4$1.invokeSuspend(Preview.kt:112)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0:       ... 25 more
+11-30 11:26:18.135  5118  5118 E CompositionPlayer-0: ]
+11-30 11:26:18.157  5118  5118 E CompositionPlayer: playerFailed [eventTime=5.77, mediaPos=2.28, window=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:   androidx.media3.common.PlaybackException: error from player 0
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$4$1.invokeSuspend(Preview.kt:112)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:   Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       ... 25 more
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 11:26:18.157  5118  5118 E CompositionPlayer:       ... 25 more
+11-30 11:26:18.157  5118  5118 E CompositionPlayer: ]
+11-30 11:26:18.161  5118  5118 E Bombocut: preview error ERROR_CODE_TIMEOUT
+11-30 11:26:18.161  5118  5118 E Bombocut: androidx.media3.common.PlaybackException: error from player 0
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at cz.krechler.bombocut.editor.PreviewKt$PreviewView$4$1.invokeSuspend(Preview.kt:112)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:18.161  5118  5118 E Bombocut: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	... 25 more
+11-30 11:26:18.161  5118  5118 E Bombocut: Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 11:26:18.161  5118  5118 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 11:26:18.161  5118  5118 E Bombocut: 	... 25 more
+11-30 11:26:18.859  5118  5118 W MessageQueue: Handler (android.os.Handler) {6bfed2f} sending message to a Handler on a dead thread
+11-30 11:26:18.859  5118  5118 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {6bfed2f} sending message to a Handler on a dead thread
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessage(Handler.java:643)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Message.sendToTarget(Message.java:468)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.common.util.SystemHandlerWrapper$SystemMessage.sendToTarget(SystemHandlerWrapper.java:165)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.setAudioSessionId(ExoPlayerImplInternal.java:565)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.onAudioSessionIdChanged(ExoPlayerImpl.java:3241)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.$r8$lambda$wwX5uklx0ubPHQal6205ie1nrh8(Unknown Source:0)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda20.onStateChanged(D8$$SyntheticClass:0)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.updateStateInForeground(BackgroundThreadStateHandler.java:181)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.lambda$setStateInBackground$2$androidx-media3-common-util-BackgroundThreadStateHandler(BackgroundThreadStateHandler.java:145)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.859  5118  5118 W MessageQueue: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:18.860  5118  5118 W MessageQueue: Handler (android.os.Handler) {300a4c5} sending message to a Handler on a dead thread
+11-30 11:26:18.860  5118  5118 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {300a4c5} sending message to a Handler on a dead thread
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessage(Handler.java:643)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Message.sendToTarget(Message.java:468)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.common.util.SystemHandlerWrapper$SystemMessage.sendToTarget(SystemHandlerWrapper.java:165)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.setAudioSessionId(ExoPlayerImplInternal.java:565)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.onAudioSessionIdChanged(ExoPlayerImpl.java:3241)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.$r8$lambda$wwX5uklx0ubPHQal6205ie1nrh8(Unknown Source:0)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda20.onStateChanged(D8$$SyntheticClass:0)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.updateStateInForeground(BackgroundThreadStateHandler.java:181)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.lambda$setStateInBackground$2$androidx-media3-common-util-BackgroundThreadStateHandler(BackgroundThreadStateHandler.java:145)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.860  5118  5118 W MessageQueue: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:18.862  5118  5118 W MessageQueue: Handler (android.os.Handler) {e82d4b} sending message to a Handler on a dead thread
+11-30 11:26:18.862  5118  5118 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {e82d4b} sending message to a Handler on a dead thread
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessage(Handler.java:643)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Message.sendToTarget(Message.java:468)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.common.util.SystemHandlerWrapper$SystemMessage.sendToTarget(SystemHandlerWrapper.java:165)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.setAudioSessionId(ExoPlayerImplInternal.java:565)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.onAudioSessionIdChanged(ExoPlayerImpl.java:3241)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.$r8$lambda$wwX5uklx0ubPHQal6205ie1nrh8(Unknown Source:0)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda20.onStateChanged(D8$$SyntheticClass:0)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.updateStateInForeground(BackgroundThreadStateHandler.java:181)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.lambda$setStateInBackground$2$androidx-media3-common-util-BackgroundThreadStateHandler(BackgroundThreadStateHandler.java:145)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.862  5118  5118 W MessageQueue: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:18.865  5118  5118 W MessageQueue: Handler (android.os.Handler) {dcbc841} sending message to a Handler on a dead thread
+11-30 11:26:18.865  5118  5118 W MessageQueue: java.lang.IllegalStateException: Handler (android.os.Handler) {dcbc841} sending message to a Handler on a dead thread
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.MessageQueue.enqueueMessage(MessageQueue.java:560)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Handler.enqueueMessage(Handler.java:786)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageAtTime(Handler.java:735)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessageDelayed(Handler.java:705)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Handler.sendMessage(Handler.java:643)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Message.sendToTarget(Message.java:468)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.common.util.SystemHandlerWrapper$SystemMessage.sendToTarget(SystemHandlerWrapper.java:165)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.setAudioSessionId(ExoPlayerImplInternal.java:565)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.onAudioSessionIdChanged(ExoPlayerImpl.java:3241)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl.$r8$lambda$wwX5uklx0ubPHQal6205ie1nrh8(Unknown Source:0)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda20.onStateChanged(D8$$SyntheticClass:0)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.updateStateInForeground(BackgroundThreadStateHandler.java:181)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler.lambda$setStateInBackground$2$androidx-media3-common-util-BackgroundThreadStateHandler(BackgroundThreadStateHandler.java:145)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at androidx.media3.common.util.BackgroundThreadStateHandler$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.os.Looper.loop(Looper.java:294)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 11:26:18.865  5118  5118 W MessageQueue: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 11:26:19.169  5118  6377 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.169  5118  6377 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.170  5118  6377 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.170  5118  6377 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.170  5118  6377 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.257  5118  6397 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.257  5118  6397 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.273  5118  6397 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.273  5118  6397 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.273  5118  6397 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.340  5118  6406 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.340  5118  6406 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.341  5118  6406 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.341  5118  6406 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.341  5118  6406 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.363  5118  6411 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:19.363  5118  6411 E EGL_emulation: tid 6411: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:19.371  5118  6411 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:19.372  5118  6411 E EGL_emulation: tid 6411: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:19.393  5118  6414 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:19.404  5118  6414 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.404  5118  6414 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.407  5118  6414 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.407  5118  6414 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.407  5118  6414 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.408  5118  6414 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:19.444  5118  6411 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:19.444  5118  6411 E EGL_emulation: tid 6411: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:19.461  5118  6420 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:19.463  5118  6420 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.463  5118  6420 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.464  5118  6420 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.464  5118  6420 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.464  5118  6420 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.464  5118  6420 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:19.653  5118  6426 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:19.653  5118  6426 E EGL_emulation: tid 6426: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:19.659  5118  6430 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:19.665  5118  6430 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.666  5118  6430 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.667  5118  6430 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.667  5118  6430 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.667  5118  6430 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.667  5118  6430 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:19.677  5118  6411 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:19.677  5118  6411 E EGL_emulation: tid 6411: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:19.684  5118  6435 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:19.698  5118  6435 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.698  5118  6435 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.699  5118  6435 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.699  5118  6435 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.699  5118  6435 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.700  5118  6435 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:19.714  5118  6440 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:19.715  5118  6440 E EGL_emulation: tid 6440: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:19.722  5118  6442 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:19.724  5118  6442 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:19.724  5118  6442 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:19.725  5118  6442 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:19.725  5118  6442 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:19.725  5118  6442 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:19.725  5118  6442 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:20.014  5118  6446 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:20.014  5118  6446 E EGL_emulation: tid 6446: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:20.079  5118  6448 W ColorUtils: expected specified color aspects (2:0:0:0)
+11-30 11:26:20.094  5118  6448 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:20.094  5118  6448 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:20.094  5118  6448 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:20.094  5118  6448 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:20.094  5118  6448 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:20.095  5118  6448 W Codec2Client: query -- param skipped: index = 2684356609.
+11-30 11:26:20.117  5118  6452 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:20.117  5118  6452 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:20.137  5118  6452 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:20.137  5118  6452 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:20.137  5118  6452 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:20.374  5118  6456 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:20.374  5118  6456 E EGL_emulation: tid 6456: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:20.657  5118  6434 W MediaCodec: no metrics handle found
+11-30 11:26:21.190  5118  6368 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:26:21.273  5118  6368 W SpeakerLayoutUtil: Built-in speaker's getSpeakerLayoutChannelMask not usable, defaulting to stereo.
+11-30 11:26:22.652  5118  6397 E MediaCodec: Released by resource manager
+11-30 11:26:22.653  5118  6368 W MediaCodec: no metrics handle found
+11-30 11:26:22.665  5118  6487 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:22.665  5118  6487 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:22.669  5118  6487 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:22.669  5118  6487 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:22.669  5118  6487 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:22.836  5118  6413 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:22.836  5118  6413 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 11:26:22.836  5118  6413 W Codec2Client: query -- param skipped: index = 1610614798.
+11-30 11:26:23.087  5118  6492 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE
+11-30 11:26:23.088  5118  6492 E EGL_emulation: tid 6492: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 11:26:23.156  5118  6368 W MediaCodec: no metrics handle found
+11-30 11:26:23.171  5118  6413 W MediaCodec: no metrics handle found
+11-30 11:26:23.283  5118  6509 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 11:26:23.283  5118  6509 W CCodec  : This behavior is subject to change. It is recommended that app developers double check whether the requested max input size is in reasonable range.
+11-30 11:26:23.445  5118  6509 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 11:26:23.445  5118  6509 W Codec2Client: query -- param skipped: index = 2415921170.

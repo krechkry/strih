@@ -1,0 +1,82 @@
+11-30 11:40:21.849 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:40:21.855 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 11:40:21.860 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 11:40:21.983 I/Bombocut(17463): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 11:40:27.849 I/Bombocut(17463): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 11:40:44.644 I/Bombocut(17463): preview state 2, player duration 3750 ms, project 3.75 s, at 1000 ms
+11-30 11:40:45.173 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:40:45.173 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 11:40:47.189 W/Bombocut(17463): preview stuck buffering at 1.0 s: a new player
+11-30 11:40:48.297 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:40:48.298 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 11:40:48.298 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 1.0 s
+11-30 11:40:48.323 I/Bombocut(17463): preview state 2, player duration 3750 ms, project 3.75 s, at 1000 ms
+11-30 11:40:53.219 I/Bombocut(17463): layers at 1000000 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:40:53.878 I/Bombocut(17463): preview state 3, player duration 3750 ms, project 3.75 s, at 1000 ms
+11-30 11:40:53.989 I/Bombocut(17463): layers at 1033333 us: 1 on a bitmap normal, tile 1 normal, 1 on a bitmap normal
+11-30 11:41:01.529 I/Bombocut(17463): preview state 2, player duration 3750 ms, project 3.75 s, at 2750 ms
+11-30 11:41:04.105 W/Bombocut(17463): preview stuck buffering at 2.75 s: a new player
+11-30 11:41:04.178 I/Bombocut(17463): blend input 1 at 2766666 us: alpha 0.4500760651855411
+11-30 11:41:04.214 I/Bombocut(17463): blend input 1 at 2800000 us: alpha 0.3520000000000004
+11-30 11:41:04.348 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:04.348 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 11:41:04.349 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:04.370 I/Bombocut(17463): preview state 2, player duration 3750 ms, project 3.75 s, at 2750 ms
+11-30 11:41:07.466 I/Bombocut(17463): blend input 1 at 2766666 us: alpha 0.4500760651855411
+11-30 11:41:07.522 I/Bombocut(17463): blend input 1 at 2800000 us: alpha 0.3520000000000004
+11-30 11:41:07.617 I/Bombocut(17463): blend input 1 at 2833333 us: alpha 0.25926014814859233
+11-30 11:41:07.766 I/Bombocut(17463): layers at 2766666 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:07.795 I/Bombocut(17463): preview state 3, player duration 3750 ms, project 3.75 s, at 2750 ms
+11-30 11:41:08.380 I/Bombocut(17463): blend input 1 at 2866666 us: alpha 0.1754089718543409
+11-30 11:41:08.388 I/Bombocut(17463): layers at 2800000 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:08.537 I/Bombocut(17463): blend input 1 at 2900000 us: alpha 0.1040000000000002
+11-30 11:41:08.605 I/Bombocut(17463): blend input 1 at 2933333 us: alpha 0.04859305481579235
+11-30 11:41:15.457 I/Bombocut(17463): preview state 2, player duration 3750 ms, project 3.75 s, at 2750 ms
+11-30 11:41:15.506 I/Bombocut(17463): preview state 3, player duration 3750 ms, project 3.75 s, at 2750 ms
+11-30 11:41:15.507 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:15.508 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:15.509 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:15.676 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:15.929 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:15.930 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:18.004 W/Bombocut(17463): preview stuck buffering at 2.75 s: a new player
+11-30 11:41:18.727 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:18.727 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:18.728 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:18.753 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:22.285 I/Bombocut(17463): layers at 2766666 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:22.319 I/Bombocut(17463): preview state 3, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:22.900 I/Bombocut(17463): layers at 2800000 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:38.804 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:38.804 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:38.805 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:38.988 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:41.515 W/Bombocut(17463): preview stuck buffering at 2.75 s: a new player
+11-30 11:41:41.942 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:41.942 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:41.943 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:41.968 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:45.488 I/Bombocut(17463): layers at 2766666 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:45.545 I/Bombocut(17463): preview state 3, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:46.180 I/Bombocut(17463): layers at 2800000 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:47.443 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:47.444 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:47.444 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:47.619 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:50.186 W/Bombocut(17463): preview stuck buffering at 2.75 s: a new player
+11-30 11:41:50.557 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:41:50.557 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:41:50.558 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:41:50.582 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:54.177 I/Bombocut(17463): layers at 2766666 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:41:54.218 I/Bombocut(17463): preview state 3, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:41:54.758 I/Bombocut(17463): layers at 2800000 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 11:42:01.046 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:42:01.047 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:42:01.048 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:42:01.266 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms
+11-30 11:42:03.782 W/Bombocut(17463): preview stuck buffering at 2.75 s: a new player
+11-30 11:42:04.253 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:42:04.254 I/Bombocut(17463): clip 00000000-0000-0000-0000-00000000b002: source 0.0..3.0, plays 1.5 s (head 0.0, tail 0.0)
+11-30 11:42:04.254 I/Bombocut(17463): preview rebuild: 2 clips, canvas 720x1280, at 2.75 s
+11-30 11:42:04.274 I/Bombocut(17463): preview state 2, player duration 4000 ms, project 4.0 s, at 2750 ms

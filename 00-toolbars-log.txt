@@ -1,0 +1,5 @@
+11-30 11:29:56.061 I/Bombocut( 9301): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 11:29:56.069 I/Bombocut( 9301): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 11:29:56.073 I/Bombocut( 9301): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 11:29:56.133 I/Bombocut( 9301): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 11:30:02.693 I/Bombocut( 9301): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
