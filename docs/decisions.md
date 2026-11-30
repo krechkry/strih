@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-01
+- **Masky (ořez: obdélník, elipsa, křivka) se keyframují s klipem a Stackem** (inbox, Krystof: "vypadá to že dají, ale nic to nedělá"). Každý keyframe si pamatuje svůj ořez, mezi keyframy se plynule přelije se stejným easingem jako vzhled. Keyframy bez vlastního ořezu (starší projekty) berou pevný ořez klipu. Druh tvaru, Invert a zrcadlení se přepnou až na dalším keyframu, křivka se hýbe jen se stejným počtem bodů. Úprava ořezu s keyframy mění keyframe pod playheadem (nebo přidá nový), jako u vzhledu. Vrstvy (overlay) mají vlastní keyframy a zatím zůstávají s pevným ořezem. Android projekty se starým formátem dál otevře (neznámé klíče ignoruje), přenést na Android později.
+
 ## 2026-11-30
 - **1.3.2 je venku, `main` je teď 1.3.3** (Krystof). Drobné opravy jdou na `main` do další podverze (1.3.3), novinky dál do 1.4 na `v1.4`. Opravy z `main` se slučují do `v1.4`. Sessions pro `main` se jmenují "iOS / 1.3.3 / NN / ...".
 - **Malé iPhony (SE, mini, šířka 375 bodů): písmo v appce nepřeroste standardní velikost**, i když má uživatel v Nastavení zvětšené písmo. Jinak se nevejde horní lišta, popisky nástrojů ani záložky panelů (feedback uživatele s iPhonem SE 3. gen). Menší písmo z Nastavení platí dál. Větší iPhony a iPad respektují velikost písma jako dřív.

@@ -354,14 +354,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // where the picture goes: placement, then the clip's own in / out animation (a custom mask goes the same way)
         let anim = state.anim.isNone ? nil : state.anim.pose(local: local, length: length)
         let editingCrop = info.preview && LookStore.shared.cropEditClip == info.clipID
+        let cropNow = state.crop(atSource: srcT)
         func geometry(_ img: CIImage, upright: Bool) -> CIImage {
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
                                  transform: editingCrop ? look.transform.flat : look.transform,
                                  stab: state.stab.map { $0.pose(at: srcT) },
                                  follow: state.track.map { $0.follow(at: srcT) },
-                                 crop: upright ? nil : (state.crop ?? (editingCrop ? CropRect() : nil)),
+                                 crop: upright ? nil : (cropNow ?? (editingCrop ? CropRect() : nil)),
                                  cropEditing: !upright && editingCrop,
-                                 flip: state.crop.flipScale,
+                                 flip: cropNow.flipScale,
                                  desqueeze: state.desqueeze,
                                  in: size)
             if let a = anim, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
@@ -441,12 +442,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         let tr = transform(at: local)
         let anim = s.anim.isNone ? nil : s.anim.pose(local: local, length: length)
+        let cropNow = s.crop(at: local)
         func geometry(_ src: CIImage) -> CIImage {
             var out = Self.place(src, prefTransform: .identity, fill: false, transform: editingCrop ? tr.flat : tr,
                                  stab: l.stab.map { $0.pose(at: local) },
                                  follow: l.track.map { $0.follow(at: local) },
-                                 crop: s.crop ?? (editingCrop ? CropRect() : nil), cropEditing: editingCrop,
-                                 flip: s.crop.flipScale, in: size)
+                                 crop: cropNow ?? (editingCrop ? CropRect() : nil), cropEditing: editingCrop,
+                                 flip: cropNow.flipScale, in: size)
             if let a = anim, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
                 let cx = size.width / 2, cy = size.height / 2
                 out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)

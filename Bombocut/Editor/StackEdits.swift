@@ -37,13 +37,18 @@ extension EditorModel {
         if let j = stackKeyAtPlayhead(k) {
             mutateLook { p in
                 let removed = p.stacks[k].keyframes.remove(at: j)
-                // last one gone: keep the picture as it was
-                if p.stacks[k].keyframes.isEmpty { p.stacks[k].look = removed.look }
+                // last one gone: keep the picture as it was (its crop too)
+                if p.stacks[k].keyframes.isEmpty {
+                    p.stacks[k].look = removed.look
+                    if let c = removed.crop { p.stacks[k].crop = c.isEmpty ? nil : c }
+                }
             }
         } else {
             let look = project.stacks[k].look(at: here)
+            var key = Keyframe(t: here, look: look)
+            key.crop = project.stacks[k].crop(at: here)
             mutateLook { p in
-                p.stacks[k].keyframes.append(Keyframe(t: here, look: look))
+                p.stacks[k].keyframes.append(key)
                 p.stacks[k].keyframes.sort { $0.t < $1.t }
             }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()

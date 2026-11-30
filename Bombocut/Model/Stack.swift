@@ -45,6 +45,23 @@ struct ClipStack: Codable, Hashable, Identifiable {
         LookState(fill: false, look: look, keyframes: keyframes).look(atSource: local)
     }
 
+    /// The crop at Stack time `local` (the fixed one, or the keyframes' crops).
+    func crop(at local: Double) -> CropRect? {
+        LookState(fill: false, look: look, keyframes: keyframes, crop: crop).crop(atSource: local)
+    }
+
+    /// A crop change at Stack time `local`: the fixed crop, or with keyframes the keyframe there (a new one if none).
+    mutating func editCrop(at local: Double, _ change: (inout CropRect) -> Void) {
+        guard !keyframes.isEmpty else {
+            var r = crop ?? CropRect()
+            change(&r)
+            crop = r
+            return
+        }
+        CropRect.edit(&keyframes, now: crop(at: local), at: local, look: look(at: local),
+                      isHere: { abs($0.t - local) < 0.025 }, change)
+    }
+
     var blurAmount: Double { motionBlurOn ? motionBlur : 0 }
 
     /// Anything of its own on top of the clips (or just a group).
@@ -99,7 +116,10 @@ struct ClipStack: Codable, Hashable, Identifiable {
         } else {
             var l = s.look(at: local)
             change(&l)
-            s.keyframes.append(Keyframe(t: local, look: l))
+            var kf = Keyframe(t: local, look: l)
+            // a keyframe added for the look keeps the crop showing there (no jump when crops have keys)
+            if s.keyframes.contains(where: { $0.crop != nil }) { kf.crop = s.crop(at: local) }
+            s.keyframes.append(kf)
             s.keyframes.sort { $0.t < $1.t }
         }
     }
@@ -151,10 +171,12 @@ struct ClipStack: Codable, Hashable, Identifiable {
         a.clipIDs = firstIDs
         b.clipIDs = secondIDs
         if !keyframes.isEmpty {
-            let here = look(at: local)
-            a.keyframes = keyframes.filter { $0.t < local - 0.001 } + [Keyframe(t: local, look: here)]
+            var cut = Keyframe(t: local, look: look(at: local))
+            if keyframes.contains(where: { $0.crop != nil }) { cut.crop = crop(at: local) }
+            a.keyframes = keyframes.filter { $0.t < local - 0.001 } + [cut]
             // (still on this Stack's time: shiftTime below moves the second half's to its own start)
-            b.keyframes = [Keyframe(t: local, look: here)] + keyframes.filter { $0.t > local + 0.001 }
+            cut.id = UUID()
+            b.keyframes = [cut] + keyframes.filter { $0.t > local + 0.001 }
         }
         if let z = autoZoom, length > 0.01 {
             let f = min(max(local / length, 0), 1)

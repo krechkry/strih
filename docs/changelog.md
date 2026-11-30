@@ -9,11 +9,13 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.
 
 NEW IN 1.3.3 (návrh, EN)
+- Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners move between keyframes, in the preview and the export
 - A tap on an empty spot in the timeline deselects everything, a tap on the preview plays even over a text
 - iPhone SE and mini: the editor fits the small screen even with a larger text size
 - Fixes: captions and big projects on iPhones with 4 GB of memory end with a clear message instead of closing the app
 
 NOVINKY V 1.3.3 (návrh, CS)
+- Masky (tvary ořezu) se teď mění v čase s keyframy: poloha, velikost, měkký okraj a rohy se mezi keyframy plynule přelijí, v náhledu i v exportu
 - Klepnutí do prázdné timeline zruší výběr, klepnutí do náhledu pustí video, i když je pod prstem text
 - iPhone SE a mini: editor se vejde na malý displej i se zvětšeným písmem
 - Opravy: titulky a velké projekty na iPhonech se 4 GB paměti skončí jasnou hláškou místo zavření appky

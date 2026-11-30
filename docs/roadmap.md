@@ -9,6 +9,7 @@ Poslední aktualizace: 2026-11-30. Tady je vždy aktuální stav a otevřené ú
 Hotovo (2026-11-29 a 30, po buildu vydané 1.3.2):
 - inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr Stacku, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
 - inbox 2026-11-30: iPhone SE a mini, editor se vejde i se zvětšeným písmem
+- inbox 2026-12-01: masky (ořez) se keyframují, u klipu i Stacku (vrstvy zatím ne, Android později)
 - pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
 
 Otevřené:
