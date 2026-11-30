@@ -38,6 +38,10 @@ for attempt in range(5):
             subprocess.run(["adb", "shell", "input", "swipe", str(x0 + (x1 - x0) * 85 // 100), str(y), str(x0 + (x1 - x0) * 15 // 100), str(y), "400"])
             rows += 1
         if rows: print(f"looking for {want!r}: swiped {rows} row(s) left")
+        # Home: the project list goes on below the screen's edge
+        if "Open a project file (.bbc)" in xml and attempt >= 2:
+            subprocess.run(["adb", "shell", "input", "swipe", "540", "1900", "540", "1000", "500"])
+            print(f"looking for {want!r}: scrolled the project list")
     time.sleep(1)
 print(f"not found: {want!r}")
 sys.exit(1)

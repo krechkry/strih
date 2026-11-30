@@ -52,7 +52,9 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
 
     // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
     val blends = CompositionBuilder.blends(project)
-    DisposableEffect(blends) {
+    // a new player when the old one got stuck (see the watch below)
+    var generation by remember { mutableStateOf(0) }
+    DisposableEffect(blends, generation) {
         val b = CompositionPlayer.Builder(context)
         if (blends) b.setVideoGraphFactory(androidx.media3.effect.MultipleInputVideoGraph.Factory())
         val p = b.build()
@@ -81,7 +83,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
     // (and when a cleaned speech sound is ready: it plays instead of the file's own sound)
     LaunchedEffect(project.clips, project.canvas, project.background, project.audio, TextLayer.hasAny(project), blends,
-                   cz.krechler.bombocut.engine.SpeechCleanup.made) {
+                   cz.krechler.bombocut.engine.SpeechCleanup.made, generation) {
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
@@ -105,9 +107,30 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()
     }
+    // The watch: a paused player with more than one sequence (a layer, a sound, a transition) sometimes stays
+    // buffering for good after a seek or a new composition, so the paused frame never comes (seen on the emulator,
+    // Media3 1.11). A fresh player at the same moment gets ready, so after a while a stuck one is replaced. A first
+    // load is given longer (the emulator takes up to 8 s).
     LaunchedEffect(Unit) {
+        var watched: Any? = null
+        var readyOnce = false
+        var since = 0L
         while (true) {
-            state.player?.let { if (it.isPlaying) state.time = minOf(it.currentPosition / 1000.0, state.length) }
+            val p = state.player
+            p?.let { if (it.isPlaying) state.time = minOf(it.currentPosition / 1000.0, state.length) }
+            if (p !== watched) { watched = p; readyOnce = false; since = 0L }
+            if (p != null) {
+                if (p.playbackState == Player.STATE_READY) { readyOnce = true; since = 0L }
+                else if (p.playbackState == Player.STATE_BUFFERING && !p.playWhenReady) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (since == 0L) since = now
+                    else if (now - since > (if (readyOnce) 3_000L else 15_000L)) {
+                        android.util.Log.w("Bombocut", "preview stuck buffering at ${state.time} s: a new player")
+                        since = 0L
+                        generation++
+                    }
+                } else since = 0L
+            }
             delay(33)
         }
     }
