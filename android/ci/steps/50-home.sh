@@ -57,11 +57,11 @@ else
   echo "no export file" > $OUT/s50-still-export.txt
 fi
 
-# Freeze frame: play a second, pick the clip under the playhead, Freeze (a still clip goes in), then Undo
+# Freeze frame: a second in, pick the clip under the playhead, Freeze (a still clip goes in), then Undo
 open_project "Z iPhonu"
-tap "Play"; sleep 1
-tap "Pause" || true
-sleep 1
+# the playhead about a second in (a swipe on the timeline; playing ran to the end on the slow emulator)
+adb shell input swipe 540 1960 380 1960 600
+sleep 2
 adb shell input tap 620 1950
 sleep 2
 shot s50-clip-tools
