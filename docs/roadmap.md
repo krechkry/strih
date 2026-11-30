@@ -2,23 +2,21 @@
 
 Poslední aktualizace: 2026-11-30. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
-## 1.3.2 (větev `main`)
+## 1.3.3 (větev `main`)
 
-Opravy a drobnosti po 1.3.1. `MARKETING_VERSION` je 1.3.2.
+1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. `MARKETING_VERSION` je 1.3.3.
 
-Hotovo (2026-11-28 až 30):
-- přichytávání k titulkům, vypnutí jednoho řádku titulků, Disable na konci lišty a v Quick menu
-- import ze Souborů si pamatuje, co už přišlo (žádný klip ze záznamu dvakrát)
-- celá obrazovka: vodorovné video se otočí s iPhonem
-- úklid hlasu (Voice cleanup), šetřič baterie, synchronizace s iCloudem nejvýš jednou za 5 minut
-- opravy: pád titulků na iPhonech se 4 GB RAM, zaseklý export, mrtvé přehrávání po resetu médií
-- inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr skupiny, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
+Hotovo (2026-11-30):
 - inbox 2026-11-30: iPhone SE a mini, editor se vejde i se zvětšeným písmem
-- 2026-11-30: pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
+- pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
 
 Otevřené:
 - [ ] Otestovat titulky a velký projekt na iPhonu se 4 GB (XS, 11, 12, 13), ideálně TestFlight u uživatele s XS
-- [ ] Otestovat na iPhonu a odeslat do App Store (promo text EN + CS, "NEW IN 1.3.2")
+- [ ] Rozhodnout, jestli 1.3.3 vydat samostatně, nebo opravy pustit až s 1.4 (opravy z `main` se v každém případě sloučí do `v1.4`)
+
+## 1.3.2 (vydaná)
+
+Vydaná v App Store 2026-11-30. Co v ní je: [changelog.md](changelog.md).
 
 ## 1.4 (větev `v1.4`)
 
