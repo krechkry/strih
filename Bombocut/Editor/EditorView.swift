@@ -28,6 +28,8 @@ struct EditorView: View {
     @State private var showAudioVideo = false
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
+    /// Mac: width of the tool bar's scroll area, so a short row of tools sits in the middle.
+    @State private var toolRowWidth: CGFloat = 0
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
     /// Picked files imported before: waiting for "skip them / use them again".
     @State private var alreadyPicked: AlreadyPicked?
@@ -1267,7 +1269,10 @@ struct EditorView: View {
                 }
             }
             .padding(.horizontal, 10)
+            // Mac: a row shorter than the bar sits in the middle (a longer one still scrolls from the left)
+            .frame(minWidth: Device.mac ? toolRowWidth : 0)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if Device.mac { toolRowWidth = $0 } }
         // a new selection starts the bar from its left end, never where the last one was scrolled to
         .id(toolbarKey)
     }
