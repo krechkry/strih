@@ -489,6 +489,7 @@ private fun SaveTile(tap: () -> Unit) {
 }
 
 /** "Aa" in the preset's font and colors (on its box), its name under it; hold it to update or delete it. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun TemplateCard(t: CaptionTemplate, selected: Boolean, apply: () -> Unit, update: () -> Unit, delete: () -> Unit) {
     val st = t.style
