@@ -55,7 +55,6 @@ import cz.krechler.bombocut.app.loc
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.model.OverlayKind
 import kotlinx.coroutines.launch
 
@@ -131,8 +130,8 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
     if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
     ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }
-    val clip = model.project.clips.getOrNull(i)
-    if (clip != null && !clip.still) {
+    val held = model.project.clips.getOrNull(i)
+    if (held != null && !held.still) {
         // FreezeFrame.kt; dimmed while the held frame is being made
         val context = androidx.compose.ui.platform.LocalContext.current
         ToolButton(Icons.Filled.AcUnit, "Freeze", if (Freezing.busy) cz.krechler.bombocut.app.Theme.muted else Color.White) {
