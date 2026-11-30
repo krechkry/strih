@@ -46,7 +46,12 @@ import java.io.File
 import java.util.UUID
 
 fun EditorModel.selectClip(id: UUID?) { selectedClipID = id; if (id != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null } }
-fun EditorModel.selectOverlay(id: UUID?) { selectedOverlayID = id; if (id != null) { selectedClipID = null; selectedAudioID = null; selectedCue = null } }
+fun EditorModel.selectOverlay(id: UUID?) {
+    // a layer of a closed Stack picks the Stack (open it to edit the layer on its own, iOS 1.4)
+    val st = id?.let { project.stackOfLayer(it) }
+    if (st != null && !st.open) { selectedStackID = if (selectedStackID == st.id) null else st.id; return }
+    selectedOverlayID = id; if (id != null) { selectedClipID = null; selectedAudioID = null; selectedCue = null }
+}
 fun EditorModel.selectAudio(id: UUID?) { selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
     selectedCue = id?.let { track to it }
@@ -154,7 +159,9 @@ fun EditorModel.splitOverlay(): Boolean {
     val id = selectedOverlayID ?: return false
     val i = project.overlays.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return false
     val (a, b) = overlayHalves(project.overlays[i], currentTime) ?: return false
-    mutate { p -> p.copy(overlays = p.overlays.toMutableList().also { it[i] = a; it.add(i + 1, b) }) }
+    // a layer of a Stack: both halves stay in it (iOS 1.4)
+    mutate { p -> p.copy(overlays = p.overlays.toMutableList().also { it[i] = a; it.add(i + 1, b) },
+                         stacks = p.stacks.map { st -> if (id in st.layerIDs) st.copy(layerIDs = st.layerIDs + b.id) else st }) }
     selectedOverlayID = b.id
     return true
 }

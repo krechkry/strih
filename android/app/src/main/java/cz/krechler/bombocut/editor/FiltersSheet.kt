@@ -99,18 +99,20 @@ val EditorModel.filterTarget: Boolean
     get() {
         val o = selectedOverlay
         if (selectedOverlayID != null) return o?.kind is OverlayKind.Video || o?.kind is OverlayKind.Image
-        return selectedIndex != null
+        return selectedIndex != null || selectedStack != null
     }
 
 val EditorModel.editedFilter: LookFilter?
     get() {
         if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video || it.kind is OverlayKind.Image }?.filter
+        selectedStack?.let { return it.filter }
         return selectedIndex?.let { project.clips[it].filter }
     }
 
 private fun EditorModel.storeFilter(f: LookFilter?, p: Project): Project {
     val oid = selectedOverlayID
     if (oid != null) return p.copy(overlays = p.overlays.map { if (it.id == oid && it.takesFilter) it.copy(filter = f) else it })
+    selectedStackID?.let { sid -> return p.copy(stacks = p.stacks.map { if (it.id == sid) it.copy(filter = f) else it }) }
     val i = selectedIndex ?: return p
     return p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(filter = f) })
 }
@@ -138,6 +140,8 @@ val EditorModel.filterApplyAll: String?
     get() {
         if (editedFilter == null) return null
         if (selectedOverlayID != null) return if (project.overlays.count { it.takesFilter } > 1) "All overlays" else null
+        // Stacks have no Apply to (iOS)
+        if (selectedStackID != null) return null
         return if (selectedIndex != null && project.clips.size > 1) "All clips" else null
     }
 
@@ -156,7 +160,8 @@ fun EditorModel.filterSource(): Pair<String, Double>? {
         val v = o.kind as? OverlayKind.Video ?: return null
         return v.file to o.sourceTime(currentTime)
     }
-    val i = selectedIndex ?: return null
+    // a Stack: the clip under the playhead in it
+    val i = selectedIndex ?: (if (selectedStack != null) project.clipIndex(currentTime)?.first else null) ?: return null
     val c = project.clips[i]
     val local = (currentTime - project.clipStarts[i]).coerceIn(0.0, c.duration)
     return c.mediaFile to c.retime.source(local)

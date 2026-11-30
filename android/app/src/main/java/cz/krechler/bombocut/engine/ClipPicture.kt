@@ -38,8 +38,9 @@ object ClipPicture {
      * how much of the clip is a transition's handle. Output: the whole `width` x `height` canvas, opaque.
      */
     fun effect(c: Clip, width: Int, height: Int, at: Double, head: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
-               background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null): GlEffect =
-        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll)
+               background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null,
+               stack: StackSpan? = null): GlEffect =
+        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, stack)
 
     /**
      * `roll`: the clip is on an A / B roll; its pose at each timeline second (the move of a slide or a zoom, the
@@ -47,7 +48,9 @@ object ClipPicture {
      */
     class Placement(val clip: Clip, val width: Int, val height: Int, val at: Double, val head: Double,
                     val lead: Double, val trail: Double, val background: List<Double>,
-                    val roll: ((Double) -> CompositionBuilder.RollPose)? = null) : GlEffect {
+                    val roll: ((Double) -> CompositionBuilder.RollPose)? = null,
+                    /** The clip is in a Stack that draws something: its placement and opacity go on top (StackLayer.kt). */
+                    val stack: StackSpan? = null) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
 
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
@@ -57,27 +60,32 @@ object ClipPicture {
             val local = (head + t - at).coerceIn(0.0, maxOf(0.0, c.duration))
             val pose = ClipPlacement.at(c, local, lead, trail)
             val crop = c.crop
-            val m = ClipPlacement.animated(
+            var m = ClipPlacement.animated(
                 ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, pose.transform, crop?.flipX == true, crop?.flipY == true,
                                              c.desqueeze ?: 1.0, cw, ch),
                 pose.anim, cw, ch)
+            var opacity = pose.opacity
+            // its Stack's layer over the clip's picture (a transition's handles too)
+            stack?.place(t, cw, ch, clamp = true)?.let { (sm, op) -> m = m.then(sm); opacity *= op }
             val r = roll?.invoke(t)
             val frame = r?.let { ClipPlacement.animated(Affine(), Pose(it.dx, it.dy, it.scale), cw, ch) }
-            return Shot(m, pose.opacity, crop, if (r == null) Out.opaque else Out.roll, background, frame)
+            return Shot(m, opacity, crop, if (r == null) Out.opaque else Out.roll, background, frame)
         }
     }
 
     /** A video layer's picture on a see-through canvas: crop, mirror, de-squeeze, placement (iOS OverlayRenderer.layer). */
-    fun layer(o: Overlay, width: Int, height: Int, live: Boolean): GlEffect = Layer(o, width, height, live)
+    fun layer(o: Overlay, width: Int, height: Int, live: Boolean, stack: StackSpan? = null): GlEffect = Layer(o, width, height, live, stack)
 
-    class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean) : GlEffect {
+    /** `stack`: the layer belongs to a Stack (iOS 1.4): the Stack's placement goes on top while it plays. */
+    class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean, val stack: StackSpan? = null) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
 
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
             // the preview follows edits without a rebuild (the layer as it is now)
             val o = (if (live) LiveLayers.project?.overlays?.firstOrNull { it.id == overlay.id } else null) ?: overlay
             val (tr, _) = LayerPlacement.shown(o, t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3)))
-            val m = LayerPlacement.sourceToCanvas(o, tr, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
+            var m = LayerPlacement.sourceToCanvas(o, tr, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
+            stack?.place(t, width.toDouble(), height.toDouble())?.let { m = m.then(it.first) }
             // opacity and the blend mode: LayerCompositor
             return Shot(m, 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null)
         }

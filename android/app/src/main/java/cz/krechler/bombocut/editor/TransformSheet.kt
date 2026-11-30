@@ -76,9 +76,9 @@ private fun num(v: Double): String = Fmt.swiftRounded(v).let { r -> if (abs(v - 
 
 @Composable
 fun TransformSheet(model: EditorModel, scrub: (Double) -> Unit) {
-    if (model.transformLayer == null && (model.selectedOverlayID != null || model.selectedIndex == null)) return
+    if (model.selectedStack == null && model.transformLayer == null && (model.selectedOverlayID != null || model.selectedIndex == null)) return
     // the preview shows what the panel works on
-    LaunchedEffect(model.selectedClipID, model.selectedOverlayID) { model.playheadIntoSelected(scrub) }
+    LaunchedEffect(model.selectedClipID, model.selectedOverlayID, model.selectedStackID) { model.playheadIntoSelected(scrub) }
     val crops = model.cropsSelected
     var tab by remember { mutableStateOf(lastTransformTab) }
     val c = model.editedCrop ?: CropRect()

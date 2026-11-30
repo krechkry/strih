@@ -182,7 +182,53 @@ data class Project(
             taken.addAll(run)
             s.copy(clipIDs = run.map { clips[it].id })
         }
-        return copy(stacks = kept).syncStackSpeeds()
+        return copy(stacks = kept).pruneStackLayers().syncStackSpeeds()
+    }
+
+    /** The layer overlaps the Stack's clips by at least a frame (iOS layerFits, stackJoinOverlap 1/30 s). */
+    fun layerFits(o: Overlay, s: ClipStack): Boolean {
+        val t = stackTime(s) ?: return false
+        return minOf(o.end, t.second) - maxOf(o.start, t.first) >= 1.0 / 30 - 1e-6
+    }
+
+    /** The Stack a text, picture, video or adjustment layer belongs to. */
+    fun stackOfLayer(id: UUID): ClipStack? = stacks.firstOrNull { id in it.layerIDs }
+
+    /** Layers stay in a Stack only while they exist, overlap its clips by a frame and aren't in another Stack. */
+    fun pruneStackLayers(): Project {
+        if (stacks.none { it.layerIDs.isNotEmpty() }) return this
+        val byID = overlays.associateBy { it.id }
+        val taken = HashSet<UUID>()
+        val n = stacks.map { s ->
+            if (s.layerIDs.isEmpty()) return@map s
+            val kept = s.layerIDs.filter { id ->
+                val o = byID[id]
+                if (id in taken || o == null || !layerFits(o, s)) false else { taken.add(id); true }
+            }
+            if (kept != s.layerIDs) s.copy(layerIDs = kept) else s
+        }
+        return if (n != stacks) copy(stacks = n) else this
+    }
+
+    /**
+     * iOS followStacks: a Stack that only moved (same length) keeps its layers at their offset from its start;
+     * called after the usual footage remap, with the project before the edit.
+     */
+    fun followStacks(old: Project): Project {
+        if (stacks.none { it.layerIDs.isNotEmpty() }) return this
+        val oldStart = old.overlays.associate { it.id to it.start }
+        var list = overlays
+        for (s in stacks) {
+            if (s.layerIDs.isEmpty()) continue
+            val before = old.stacks.firstOrNull { it.id == s.id } ?: continue
+            val a = old.stackTime(before) ?: continue
+            val b = stackTime(s) ?: continue
+            if (kotlin.math.abs((a.second - a.first) - (b.second - b.first)) >= 1e-3) continue
+            val dt = b.first - a.first
+            val ids = s.layerIDs.toSet()
+            list = list.map { o -> val was = oldStart[o.id]; if (o.id in ids && was != null) o.copy(start = maxOf(0.0, was + dt)) else o }
+        }
+        return copy(overlays = list)
     }
 
     fun joinStack(new: UUID, old: UUID): Project {
