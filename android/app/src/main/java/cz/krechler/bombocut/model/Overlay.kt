@@ -38,6 +38,8 @@ data class OverlayKey(
     val opacity: Double,
     val ease: Ease = Ease.smooth,
     val easeDir: EaseDir? = null,
+    /** iOS 1.4: Adjust at this keyframe (nil: the layer's fixed effects). */
+    val effects: Effects? = null,
 )
 
 /** What an overlay shows. Stored the way Swift stores an enum with values: `{"text": {"_0": "Hi"}}`. */
@@ -116,6 +118,15 @@ data class Overlay(
     val pin: OverlayPin? = null,
     /** Pictures and videos: anamorphic de-squeeze (`aspect` already includes it). */
     val desqueeze: Double? = null,
+    /** iOS 1.4: a video playing backwards (the file is a reversed copy; this is where it came from). */
+    val reversed: ReverseOrigin? = null,
+    /** iOS 1.4: speech cleanup on a video's sound. */
+    val speech: SpeechFX? = null,
+    /** iOS 1.4: a video's sound fades in / out (seconds). */
+    val fadeIn: Double? = null,
+    val fadeOut: Double? = null,
+    /** iOS 1.4: false = the pitch follows the speed (nil: kept). */
+    val pitchCorrect: Boolean? = null,
     /** Disabled: keeps its place on the timeline, but isn't drawn and plays no sound. */
     /** Pictures and videos: an effect like a clip's (Camera Shake, Mosaic, VHS), one at most (iOS 1.4). */
     val fx: ClipFX? = null,
@@ -210,4 +221,80 @@ fun Overlay.togglingKey(now: Double): Overlay {
     }
     val (t, o) = pose(now)
     return copy(keys = (keys + OverlayKey(t = (now - start).coerceIn(0.0, duration), transform = t, opacity = o)).sortedBy { it.t })
+}
+
+// MARK: iOS 1.4: a video in an upper track does what a clip does
+
+/** Whether the pitch stays when the speed changes (iOS keepsPitch). */
+val Overlay.keepsPitch: Boolean get() = pitchCorrect ?: true
+
+/** The sound's fades, fitted into the layer's length. */
+val Overlay.soundFades: Pair<Double, Double> get() = Fade.fit(fadeIn ?: 0.0, fadeOut ?: 0.0, duration)
+
+/** Every file it needs: its picture or video, and the original of a reversed video. */
+val Overlay.allMediaFiles: List<String> get() = listOfNotNull(kind.mediaFile, reversed?.mediaFile)
+
+/** Some keyframe has its own Adjust. */
+val Overlay.keysHaveEffects: Boolean get() = keys.any { it.effects != null }
+
+/** Adjust at timeline time `now` (iOS effects(at:)): between the keyframes when they have their own, else fixed. */
+fun Overlay.effectsAt(now: Double): Effects {
+    val first = keys.firstOrNull()
+    if (!keysHaveEffects || first == null) return effects
+    fun e(k: OverlayKey) = k.effects ?: effects
+    val s = now - start
+    if (keys.size == 1 || s <= first.t) return e(first)
+    val last = keys[keys.size - 1]
+    if (s >= last.t) return e(last)
+    var i = 0
+    while (i < keys.size - 2 && s > keys[i + 1].t) i += 1
+    val a = keys[i]; val b = keys[i + 1]
+    var f = ((s - a.t) / maxOf(b.t - a.t, 1e-9)).coerceIn(0.0, 1.0)
+    f = a.ease.apply(f, a.easeDir ?: EaseDir.both)
+    return Effects.lerp(e(a), e(b), f)
+}
+
+/** A keyframe holding what the layer shows at `now` (iOS keyHere), `t` seconds after its start. */
+fun Overlay.keyHere(now: Double, t: Double): OverlayKey {
+    val (tr, op) = pose(now)
+    return OverlayKey(t = t, transform = tr, opacity = op, effects = if (keysHaveEffects) effectsAt(now) else null)
+}
+
+/** Changes Adjust at `now` (iOS changeEffects): fixed without keyframes, else the keyframe there (or a new one). */
+fun Overlay.changingEffects(now: Double, change: (Effects) -> Effects): Overlay {
+    if (keys.isEmpty()) return copy(effects = change(effects))
+    val here = effectsAt(now)
+    keyIndex(now)?.let { k -> return copy(keys = keys.toMutableList().also { it[k] = it[k].copy(effects = change(here)) }) }
+    return copy(keys = (keys + keyHere(now, (now - start).coerceIn(0.0, duration)).copy(effects = change(here))).sortedBy { it.t })
+}
+
+/** The part of the file a video plays (what Reverse makes a backwards copy of). */
+val Overlay.reverseSpan: Pair<Double, Double>?
+    get() {
+        val v = kind as? OverlayKind.Video ?: return null
+        if (isCurved && curveIn != null && curveSpan != null) return curveIn to curveIn + curveSpan
+        return v.inPoint to sourceTime(end)
+    }
+
+/** Backwards from `file`, a reversed copy of reverseSpan (`length` long): source s is `span.to - s` in the copy. */
+fun Overlay.reversing(file: String, length: Double): Overlay {
+    val v = kind as? OverlayKind.Video ?: return this
+    val (from, to) = reverseSpan ?: return this
+    var m = copy(reversed = ReverseOrigin(v.file, v.sourceDuration, from, to),
+                 kind = OverlayKind.Video(file, length, (to - sourceTime(end)).coerceIn(0.0, length)),
+                 // shake and tracking were measured on the forward footage
+                 stabilization = null, tracking = null)
+    if (isCurved) m = m.copy(speedCurve = Clip.mirrored(speedCurve), curveIn = 0.0, curveSpan = minOf(length, to - from))
+    return m
+}
+
+/** Forwards again, from the original file, keeping any trims and splits made while reversed. */
+fun Overlay.unreversed(): Overlay {
+    val r = reversed ?: return this
+    if (kind !is OverlayKind.Video) return this
+    var m = copy(kind = OverlayKind.Video(r.mediaFile, r.sourceDuration, (r.outPoint - sourceTime(end)).coerceIn(0.0, r.sourceDuration)),
+                 reversed = null)
+    if (isCurved && curveIn != null && curveSpan != null)
+        m = m.copy(speedCurve = Clip.mirrored(speedCurve), curveIn = r.outPoint - (curveIn + curveSpan), curveSpan = curveSpan)
+    return m
 }

@@ -33,6 +33,8 @@ import cz.krechler.bombocut.model.FXKind
 import cz.krechler.bombocut.model.Fade
 import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.keepsPitch
+import cz.krechler.bombocut.model.soundFades
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.Project
@@ -454,14 +456,16 @@ object CompositionBuilder {
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
-        val audio = listOfNotNull(gain(volume, 0.0 to 0.0, length))
+        // its volume and (iOS 1.4) its sound's fades
+        val audio = listOfNotNull(gain(volume, o.soundFades, length))
         // the layer's Adjust and filter on its own picture first (ClipColor), then cropped and placed on a
         // see-through canvas (ClipPicture.layer); its opacity and blend mode: LayerCompositor
         // its effect: VHS on its own picture first (Camera Shake and Mosaic: ClipPicture.layer)
         val vhs = o.fx?.takeIf { it.kind == FXKind.vhs }?.let { ClipFXShader.vhs(it.vhsSettings, o.start) }
         val video = listOfNotNull(color, vhs, ClipPicture.layer(o, lw, lh, live, stack))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
-        speed?.let { b.setSpeed(SpeedParameters(it, true)) }
+        // Keep pitch off (iOS 1.4): the pitch follows the speed
+        speed?.let { b.setSpeed(SpeedParameters(it, o.keepsPitch)) }
         return b.build()
     }
 
@@ -485,12 +489,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o), live, stack))
+            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o, width.toDouble() / height), live, stack))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o), live, stack))
+            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o, width.toDouble() / height), live, stack))
         }
         t += length + lead
         fill(b, total - t, lw, lh, clear = true)

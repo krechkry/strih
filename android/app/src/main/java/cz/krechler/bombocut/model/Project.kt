@@ -85,7 +85,7 @@ data class Project(
 
     /** Every imported file the project needs. */
     val mediaFiles: Set<String>
-        get() = clips.flatMap { it.allMediaFiles }.toSet() + overlays.mapNotNull { it.kind.mediaFile } +
+        get() = clips.flatMap { it.allMediaFiles }.toSet() + overlays.flatMap { it.allMediaFiles } +
             audio.flatMap { listOf(it.file) + (it.reverse?.let { r -> listOf(r.file) } ?: emptyList()) }
 
     /** Earlier versions faded out and in through black: those become real transitions. */

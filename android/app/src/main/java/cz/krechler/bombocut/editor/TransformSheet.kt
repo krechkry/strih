@@ -417,3 +417,25 @@ fun BackgroundSheet(model: EditorModel) {
     Text(loc("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions."),
          color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
+
+/** A picture or video in an upper track: Fill; hold for Fit and the same for every layer (iOS 1.4 layerMediaTools). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun LayerFillTool(model: EditorModel, act: ToolActions) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        Column(
+            Modifier.width(66.dp).height(64.dp).combinedClickable(onClick = { act.pause(); model.fitOverlay(true, act.scrub) }, onLongClick = { menu = true }),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(Icons.Filled.OpenInFull, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(6.dp))
+            Text(loc("Fill"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(text = { Text(loc("Fit")) }, onClick = { menu = false; act.pause(); model.fitOverlay(false, act.scrub) })
+            DropdownMenuItem(text = { Text(loc("Fill all layers")) }, onClick = { menu = false; act.pause(); model.fitAllOverlays(true) })
+            DropdownMenuItem(text = { Text(loc("Fit all layers")) }, onClick = { menu = false; act.pause(); model.fitAllOverlays(false) })
+        }
+    }
+}

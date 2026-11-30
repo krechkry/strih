@@ -16,12 +16,15 @@ import androidx.compose.ui.text.font.FontWeight
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.model.Look
+import cz.krechler.bombocut.model.changingEffects
+import cz.krechler.bombocut.model.effectsAt
 import cz.krechler.bombocut.model.LookParam
 
 /** The look the panel shows: the picked layer's (its colors) or the clip's. */
 val EditorModel.adjustedLook: Look?
     get() {
-        if (selectedOverlayID != null) return transformLayer?.let { Look(it.transform, it.opacity, it.effects) }
+        // a layer with keyframes: its Adjust at the playhead (iOS 1.4: Adjust is keyframed like a clip's)
+        if (selectedOverlayID != null) return transformLayer?.let { Look(it.transform, it.opacity, it.effectsAt(currentTime)) }
         // a Stack: its own look at the playhead
         selectedStackIndex?.let { k -> return project.stacks[k].look(stackLocal(k)) }
         return selectedIndex?.let { project.clips[it].staticLook }
@@ -35,8 +38,8 @@ fun EditorModel.setLook(p: LookParam, v: Double) {
         return
     }
     transformLayer?.let { o ->
-        val e = p.set(Look(o.transform, o.opacity, o.effects), v).effects
-        changeOverlay(o.id) { it.copy(effects = e) }
+        val now = currentTime
+        changeOverlay(o.id) { it.changingEffects(now) { e -> p.set(Look(o.transform, o.opacity, e), v).effects } }
         return
     }
     if (selectedOverlayID != null) return

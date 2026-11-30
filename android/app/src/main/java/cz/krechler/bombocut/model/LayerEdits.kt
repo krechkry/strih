@@ -213,14 +213,88 @@ object LayerEdits {
             val rt = c.retime
             o = o.copy(keys = c.keyframes.map { kf ->
                 OverlayKey(t = rt.local(kf.t).coerceIn(0.0, len), transform = placed(kf.look.transform),
-                           opacity = kf.look.opacity, ease = kf.ease, easeDir = kf.easeDir)
+                           opacity = kf.look.opacity, ease = kf.ease, easeDir = kf.easeDir, effects = kf.look.effects)
             })
         }
         return o.copy(volume = c.volume, anim = c.anim,
                       // an overlay's mask is a cut-out: no background to treat
                       mask = c.mask?.copy(blur = 0.0, dim = 0.0, desaturate = 0.0),
                       stabilization = c.stabilization, tracking = c.tracking, crop = c.crop, filter = c.filter, fx = c.fx,
-                      autoZoom = c.autoZoom)
+                      autoZoom = c.autoZoom, key = c.key, desqueeze = c.desqueeze,
+                      // iOS 1.4: a video is a video wherever it lies
+                      reversed = c.reversed, speech = c.speech,
+                      fadeIn = c.fadeIn.takeIf { it > 0.001 }, fadeOut = c.fadeOut.takeIf { it > 0.001 },
+                      pitchCorrect = if (c.pitchCorrect) null else false)
+    }
+
+    /**
+     * A video layer as a main track clip (iOS clip(from:), the other way of overlayFromClip): same file and part,
+     * speed (a curve when it still covers the whole part), placement and opacity with their keyframes, Adjust,
+     * filter, crop, chroma key, AutoZoom, stabilization, tracking, sound, in / out animation. Blend mode, pin and
+     * "behind the subject" have no meaning in the main track and stay behind.
+     */
+    fun clipFromOverlay(o: Overlay, canvasAspect: Double): Clip? {
+        val v = o.kind as? OverlayKind.Video ?: return null
+        if (o.duration <= 0.05) return null
+        val a = canvasAspect
+        val out = o.sourceTime(o.end).coerceIn(v.inPoint + 0.05, v.sourceDuration)
+        var c = Clip(mediaFile = v.file, sourceDuration = v.sourceDuration, inPoint = v.inPoint, outPoint = out,
+                     aspect = o.aspect ?: a, desqueeze = o.desqueeze)
+        val pts = o.speedCurve; val ci = o.curveIn; val cs = o.curveSpan
+        c = if (o.isCurved && pts != null && ci != null && cs != null && kotlin.math.abs(ci - v.inPoint) < 0.01 && kotlin.math.abs(ci + cs - out) < 0.02)
+            c.copy(speedCurve = pts)      // the curve still covers exactly this part: it comes along as it is
+        else c.copy(speed = ((out - v.inPoint) / o.duration).coerceIn(0.1, 10.0))
+        // the same size on the canvas: a layer starts at 70 % of the canvas, a clip fits it
+        val k = o.baseFraction(a).first / maxOf(c.baseFraction(a).first, 1e-6)
+        fun placed(t: ClipTransform) = t.copy(scale = t.scale * k)
+        c = c.copy(transform = placed(o.transform), opacity = o.opacity, effects = o.effects)
+        if (o.keys.isNotEmpty()) {
+            val kfs = o.keys.map { key ->
+                Keyframe(t = o.sourceTime(o.start + key.t),
+                         look = Look(placed(key.transform), key.opacity, key.effects ?: o.effects), ease = key.ease, easeDir = key.easeDir)
+            }
+            c = c.copy(keyframes = kfs, transform = kfs[0].look.transform, opacity = kfs[0].look.opacity)
+        }
+        return c.copy(volume = o.volume, anim = o.anim, mask = o.mask, stabilization = o.stabilization, tracking = o.tracking,
+                      crop = o.crop, filter = o.filter, fx = o.fx, key = o.key, autoZoom = o.autoZoom, reversed = o.reversed,
+                      speech = o.speech, fadeIn = o.fadeIn ?: 0.0, fadeOut = o.fadeOut ?: 0.0, pitchCorrect = o.keepsPitch,
+                      asset = o.asset, disabled = o.disabled)
+    }
+
+    /**
+     * iOS moveOverlayToMainTrack: the video layer goes down into the main track, at the cut nearest to where it
+     * starts (the clips after it move on). Returns the project and the new clip's id (null: it can't).
+     */
+    fun toMainTrack(p: Project, id: UUID): Pair<Project, UUID>? {
+        val oi = p.overlays.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return null
+        val o = p.overlays[oi]
+        if (p.stackOfLayer(o.id) != null) return null
+        val c = clipFromOverlay(o, p.canvas.aspect) ?: return null
+        val cuts = p.clipStarts + p.duration
+        val at = cuts.indices.minByOrNull { kotlin.math.abs(cuts[it] - o.start) } ?: p.clips.size
+        val clips = p.clips.toMutableList().also { it.add(minOf(at, it.size), c) }
+        return p.copy(overlays = p.overlays.filter { it.id != id }, clips = clips) to c.id
+    }
+
+    /**
+     * iOS moveClipToLayer (lift and let go where it is): the clip goes up into a layer right where it starts, the
+     * clips after it close the gap. Returns the project and the new layer's id.
+     */
+    fun toLayer(p: Project, clipID: UUID): Pair<Project, UUID>? {
+        if (p.clips.size < 2) return null
+        val i = p.clips.indexOfFirst { it.id == clipID }.takeIf { it >= 0 } ?: return null
+        val o = overlayFromClip(p.clips[i], p.clipStarts[i], p.canvas.aspect) ?: return null
+        val shorter = p.copy(clips = p.clips.filter { it.id != clipID },
+                             stacks = p.stacks.map { it.copy(clipIDs = it.clipIDs.filter { c -> c != clipID }) }).cleanStacks()
+        val (q, n) = shorter.placeNewOverlay(o.copy(start = minOf(o.start, maxOf(0.0, shorter.duration - 0.2))))
+        return q.copy(overlays = q.overlays + n) to n.id
+    }
+
+    /** iOS fitOverlay: a picture or video fills (or fits whole in) the frame, centered, upright, at its starting size. */
+    fun fitTransform(o: Overlay, fill: Boolean, canvasAspect: Double): ClipTransform {
+        val base = o.baseFraction(canvasAspect)
+        val goal = Clip.baseFraction(o.aspect ?: canvasAspect, fill, canvasAspect)
+        return ClipTransform(scale = goal.first / maxOf(base.first, 1e-6))
     }
 
     // MARK: Fades to every sound
@@ -250,4 +324,50 @@ fun Project.placeNewOverlay(o: Overlay): Pair<Project, Overlay> {
         track = 0
     }
     return p to o.copy(track = track)
+}
+
+// MARK: Freeze frame of a video layer (iOS 1.4 freezeOverlay)
+
+object LayerFreeze {
+    /** How long the held frame shows (iOS StillVideo.defaultDuration). */
+    const val held = 2.0
+
+    /** The held frame as a picture layer that looks just like the video at `t` (placement, Adjust, filter, crop, blend). */
+    fun still(cur: Overlay, t: Double, cut: Double, file: String): Overlay {
+        val (tr0, op) = cur.pose(t)
+        var tr = tr0
+        cur.autoZoom?.let { z -> if (cur.duration > 0.01) tr = z.apply(tr, ((t - cur.start) / cur.duration).coerceIn(0.0, 1.0)) }
+        return Overlay(kind = OverlayKind.Image(file), start = cut, duration = held, transform = tr, opacity = op,
+                       aspect = cur.aspect, desqueeze = cur.desqueeze, effects = cur.effectsAt(t), filter = cur.filter,
+                       crop = cur.crop, key = cur.key, mask = cur.mask, blend = cur.blend, behindSubject = cur.behindSubject,
+                       pin = cur.pin, track = cur.track)
+    }
+
+    /**
+     * The held frame between the two halves of the video (or before / after it at its very ends); the rest of
+     * that row moves on by the held time, the other rows and the main track stay. `halves`: the video cut at `cut`.
+     */
+    fun place(p: Project, id: UUID, cut: Double, still: Overlay, halves: Pair<Overlay, Overlay>?): Project {
+        val cur = p.overlays.firstOrNull { it.id == id } ?: return p
+        val row = cur.track
+        var list = p.overlays.map {
+            if (it.id != cur.id && it.track == row && it.start >= cut - 0.001) it.copy(start = it.start + held) else it
+        }.toMutableList()
+        val j = list.indexOfFirst { it.id == cur.id }
+        val atEnd = halves == null && cut > cur.start + 0.05
+        when {
+            halves != null -> {
+                list[j] = halves.first
+                list.add(j + 1, halves.second.copy(start = halves.second.start + held))
+                list.add(j + 1, still)
+            }
+            atEnd -> list.add(j + 1, still.copy(start = cur.end))
+            else -> {
+                // at its very start: the held frame comes first, the video after it
+                list[j] = list[j].copy(start = list[j].start + held)
+                list.add(j, still.copy(start = cur.start))
+            }
+        }
+        return p.copy(overlays = list)
+    }
 }

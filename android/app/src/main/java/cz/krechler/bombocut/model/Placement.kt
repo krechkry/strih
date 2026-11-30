@@ -315,7 +315,9 @@ fun Clip.fitted(fill: Boolean, atSource: Double, canvasAspect: Double): Clip {
 object LayerPlacement {
     /** Transform and opacity at timeline time t, the animation in / out included. */
     fun shown(o: Overlay, t: Double): Pair<ClipTransform, Double> {
-        val (tr, opacity) = o.pose(t)
+        var (tr, opacity) = o.pose(t)
+        // AutoZoom on the keyframed placement, then the way in / out (iOS OverlayRenderer.layer)
+        o.autoZoom?.let { z -> if (o.duration > 0.01) tr = z.apply(tr, ((t - o.start) / o.duration).coerceIn(0.0, 1.0)) }
         val a = o.anim.pose(t - o.start, o.duration)
         return tr.copy(x = tr.x + a.dx, y = tr.y + a.dy, scale = tr.scale * a.scale) to opacity * a.opacity
     }

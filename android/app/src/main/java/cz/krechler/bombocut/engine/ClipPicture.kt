@@ -146,27 +146,41 @@ object ClipPicture {
     class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean, val stack: StackSpan? = null) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
 
+        /** The stabilization's curve, made again only when the layer's stabilization changes. */
+        private var curvesOf: cz.krechler.bombocut.model.Stabilization? = null
+        private var curves = ClipPlacement.Curves(null, null)
+
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
             // the preview follows edits without a rebuild (the layer as it is now)
             val o = (if (live) LiveLayers.project?.overlays?.firstOrNull { it.id == overlay.id } else null) ?: overlay
-            val (tr, _) = LayerPlacement.shown(o, t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3)))
-            val sp = stack?.place(t, width.toDouble(), height.toDouble())
+            val now = t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3))
+            val (tr, _) = LayerPlacement.shown(o, now)
+            val cw = width.toDouble(); val ch = height.toDouble()
+            val sp = stack?.place(t, cw, ch)
+            // stabilization at the frame's source time, like a clip (iOS OverlayRenderer.layer: FrameCompositor.motion)
+            if (o.stabilization != curvesOf) { curvesOf = o.stabilization; curves = ClipPlacement.Curves(o.stabilization?.curve(o.aspect ?: (16.0 / 9)), null) }
+            val src = o.sourceTime(now)
             // Camera Shake moves where it sits (with its motion blur), Mosaic on its own picture
             val shake = o.fx?.takeIf { it.kind == FXKind.cameraShake }?.shakeSettings
+            var stab: Affine? = null
             fun at(u: Double): Affine {
                 val q = if (shake == null) tr else ShakeMotion.offset(shake, u).let { s ->
                     tr.copy(x = tr.x + s.x, y = tr.y + s.y, rotation = tr.rotation + s.rotation,
-                            scale = tr.scale * ShakeMotion.zoom(shake, width.toDouble() / height))
+                            scale = tr.scale * ShakeMotion.zoom(shake, cw / ch))
                 }
-                var m = LayerPlacement.sourceToCanvas(o, q, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
+                val placed = LayerPlacement.sourceToCanvas(o, q, srcW, srcH, cw, ch, natural = false)
+                val (st, followed) = ClipPlacement.motion(curves, src, srcW, srcH, placed, cw, ch)
+                stab = st
+                var m = followed
                 sp?.let { m = m.then(it.first) }
                 return m
             }
             val own = maxOf(0.0, t - o.start)
             val moments = if (shake != null && shake.shutter > 1 && shake.intensity > 0.001)
                 shutterTimes(own, shake.shutter, if (live) LiveEdit.previewSamples(3) else MAX_SAMPLES).map { at(it) to null } else emptyList()
+            val m = at(own)
             // opacity and the blend mode: LayerCompositor
-            return Shot(at(own), 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null, null, moments, mosaicBlock(o.fx, srcW))
+            return Shot(m, 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null, stab, moments, mosaicBlock(o.fx, srcW))
         }
     }
 

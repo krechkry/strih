@@ -68,6 +68,7 @@ import cz.krechler.bombocut.engine.BeatCache
 import cz.krechler.bombocut.model.AnimPair
 import cz.krechler.bombocut.model.BeatGrid
 import cz.krechler.bombocut.model.BlendMode
+import cz.krechler.bombocut.model.keepsPitch
 import cz.krechler.bombocut.model.LayerEdits
 import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.OverlayKind
@@ -240,8 +241,8 @@ fun LayerSpeedSheet(model: EditorModel) {
             speed = null; model.setOverlaySpeed(t)
         }
     }
-    Text(loc("The video overlay plays faster or slower; its sound keeps its pitch."), color = Theme.muted,
-         fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    // iOS 1.4: Keep pitch off lets the voice go high or low with the speed
+    OnOffRow("Keep pitch", isOn = o.keepsPitch) { on -> model.changeOverlay(o.id) { it.copy(pitchCorrect = if (on) null else false) } }
 }
 
 /** iOS VolumeSheet for a video layer: just its volume. */
@@ -259,6 +260,10 @@ fun LayerVolumeSheet(model: EditorModel) {
                  val n = if (vol < 0.01) 1.0 else 0.0; vol = n; model.setOverlayVolume(n)
              }.padding(end = 12.dp))
         Box(Modifier.weight(1f)) { BSlider(vol, 0.0..1.0, { vol = it }, { model.setOverlayVolume(vol) }) }
+    }
+    // iOS 1.4: the sound fades in / out like a clip's
+    FadeSliders(o.fadeIn ?: 0.0, o.fadeOut ?: 0.0, o.duration, o.id) { fi, fo ->
+        model.changeOverlay(o.id) { it.copy(fadeIn = fi.takeIf { v -> v > 0.001 }, fadeOut = fo.takeIf { v -> v > 0.001 }) }
     }
 }
 
