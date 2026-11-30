@@ -148,9 +148,14 @@ private fun EditorModel.beginVoiceover(preview: PreviewState) {
             delay(1000)
         }
         if (ui.state == null || ui.recorder !== rec) return@launch
+        val p = preview.player ?: return@launch
+        // the preview may still be building (a change just before): the take starts once it can play
+        var waited = 0
+        while (p.playbackState == androidx.media3.common.Player.STATE_BUFFERING && waited < 15_000) { delay(50); waited += 50 }
+        if (waited > 0) android.util.Log.i("Bombocut", "voiceover: waited $waited ms for the player (state ${p.playbackState})")
+        if (ui.state == null || ui.recorder !== rec) return@launch
         // the mic writes from a moment before the picture moves; the pre-roll is skipped with the in point
         rec.arm()
-        val p = preview.player ?: return@launch
         p.volume = if (ui.state?.muteSound == true) 0f else 1f
         // at the end it starts from 0, like Play does
         if (currentTime >= duration - 0.05) { preview.seek(0.0); currentTime = 0.0 }
