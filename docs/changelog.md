@@ -18,6 +18,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - A quiet strip along the bottom of the editor (where a hidden Dock slides up): the project's name, how busy the Mac is, memory and free disk, with Storage and Settings in the corner
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
+- Track headers left of the timeline (branch `mac-tracks`, comes with video in upper tracks): V1 for the clips, V2, V3... for the layers, A1, A2... for sound, C1... for captions. Hide a video row or captions with the eye, lock any row, Mute, Solo and a volume bar for each sound row. The preview and the export follow, and so does the iPhone
 
 ## Video v horních stopách (rozpracováno, větev `v1.4-tracks`, půjde do 1.4)
 
