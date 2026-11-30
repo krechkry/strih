@@ -41,5 +41,8 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "beats" to SheetRoute(300.dp, { it.selectedAudio != null }) { m, _ -> BeatsSheet(m) },
     "stackSpeed" to SheetRoute(320.dp, { it.selectedStack != null }) { m, _ -> StackSpeedSheet(m) },
     "filters" to SheetRoute(560.dp, { it.filterTarget }) { m, _ -> FiltersSheet(m) },
+    "autoZoom" to SheetRoute(560.dp, { it.motionTarget != null }) { m, s -> AutoZoomSheet(m, s) },
+    "stabilize" to SheetRoute(460.dp, { it.motionTarget != null && it.motionUi.analysis == null }) { m, _ -> StabilizeSheet(m) },
+    "track" to SheetRoute(460.dp, { clipPicked(it) && it.motionUi.analysis == null && !it.motionUi.picking }) { m, s -> TrackSheet(m, s) },
     "speech" to SheetRoute(470.dp, { it.selectedAudio != null || it.selectedIndex?.let { i -> !it.project.clips[i].still } == true }) { m, _ -> SpeechSheet(m) },
 )

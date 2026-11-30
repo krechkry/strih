@@ -43,7 +43,7 @@ Chybí (podrobně v PORTING.md):
 Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android větve 2026-11-30). Rodič: "Android / 1.4 / Android verze" (slučuje bloky do své větve, hlídá CI, píše sem stav). Bloky:
 - [x] 01 / Ověření v emulátoru: opravené zaseknutý náhled po úpravách, náhled po změně poměru stran, pád přehrávače po filtru, export s otočeným klipem; ověřené časy keyframů, orientace, fotky, Freeze (sloučeno 2026-11-30)
 - [x] 02 / Stacky podle 1.4: Stack z výběru (i s vrstvami, STK-01), otevřít / zavřít, lišta Stacku, rychlost, Transform, Adjust, Filtry, hlasitost, keyframy (STK-02); chybí ořez Stacku, barvy Stacku na jeho textech (sloučeno 2026-11-30)
-- [ ] 03 / Maska, sledování, stabilizace, AutoZoom
+- [x] 03 / AutoZoom, stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker) (sloučeno 2026-11-30); maska zatím ne
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
 - [ ] 06 / Efekty a přechody 1.4 (FX, CutStyle, motion blur)
@@ -56,6 +56,9 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
+
+- Maska (lidé / hlavní objekt): ML Kit od Googlu posílá statistiky (proti pravidlu bez sběru dat). Návrh: LiteRT + přibalené modely (Selfie Segmenter ~250 kB, u2netp ~4,7 MB), appka +5 MB, v náhledu může na slabších telefonech trhat. Ano / ne?
+- AutoZoom: stačí posuvníky Vodorovně / Svisle, nebo tažení zeleného rámečku po náhledu jako na iPhonu?
 
 - Stack na Androidu zatím neumí ořez (crop). Stačí zatím, nebo je důležitý hned?
 - Přechod mezi dvěma klipy uvnitř jednoho Stacku: iOS ho kreslí pod Stackem, Android dává Stack každému klipu zvlášť. U prolínačky stejné, u posunu (slide) se to může lehce lišit. Vadí to?
