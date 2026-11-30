@@ -1986,6 +1986,8 @@ struct ToolLabel: View {
                 }
             }
             .frame(height: 24)
+            // Mac: a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
+            .foregroundStyle((tint == .white ? ToolGroup.of(label).tint ?? tint : tint).opacity(enabled ? 1 : 0.3))
             Text(loc(label)).font(.caption2.weight(.semibold))
                 .multilineTextAlignment(.center)
         }
