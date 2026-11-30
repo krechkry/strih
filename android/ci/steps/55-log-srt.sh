@@ -67,5 +67,5 @@ python3 android/ci/tap.py "Export" last; sleep 1
 tap "Share file (SRT)"; sleep 3
 shot s55-export-share
 adb shell "run-as $APP sh -c 'cat cache/share/captions/*/*.srt'" > $OUT/s55-captions.srt 2>&1 || true
-adb shell "run-as $APP sh -c 'ls cache/share/captions/*'" > $OUT/s55-captions-files.txt 2>&1 || true
+adb shell "run-as $APP sh -c 'pwd; ls -laR cache'" > $OUT/s55-captions-files.txt 2>&1 || true
 adb shell input keyevent 4; sleep 1
