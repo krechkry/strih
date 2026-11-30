@@ -34,6 +34,7 @@ sleep 2
 shot s60-layers-pick
 tap "Cancel"
 sleep 1
+toolbar_left
 tap "Speed"
 sleep 2
 shot s60-speed
@@ -42,6 +43,12 @@ sleep 4
 shot s60-speed-2x
 tap "Done"
 sleep 1
+# back to the start of the toolbar: open the project again and pick the Stack with its chip
+open_project "Skupina"
+tap "Open stack"
+sleep 1
+tap "Close stack"
+sleep 2
 tap "Adjust"
 sleep 2
 shot s60-adjust
