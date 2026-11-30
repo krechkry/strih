@@ -113,7 +113,7 @@ class FilterTest {
     }
 
     @Test fun libraryIdsMatchIOS() {
-        assertEquals(listOf("bw", "bwPunch", "bwVintage", "orangeTeal", "retro", "warmFilm", "coolNight", "bleach", "matte", "vivid"),
+        assertEquals(listOf("bw", "bwPunch", "bwVintage", "orangeTeal", "retro", "warmFilm", "coolNight", "bleach", "matte", "vivid", "vhs"),
                      FilterLibrary.builtIn.map { it.id })
         assertEquals(listOf("logNeutral", "logCinematic", "logFilm"), FilterLibrary.appleLog.map { it.id })
         assertNull(FilterLibrary.def("lut:gone.cube"))

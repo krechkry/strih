@@ -21,7 +21,7 @@ class FilterParityTest {
     @Serializable data class FilterFixture(val input: List<List<Int>>, val cases: List<FilterCase>)
 
     /** iOS 1.4 filters Android doesn't have yet (VHS: EFF-03, block "06 / Efekty a přechody" removes it from here). */
-    private val notYet = setOf("vhs")
+    private val notYet = emptySet<String>()
 
     @Test fun filtersLikeTheIPhone() {
         val f = File("../../shared/parity/filters.json")

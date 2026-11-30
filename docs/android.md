@@ -9,7 +9,7 @@ Kód je ve složce `android/` (Kotlin, Jetpack Compose, Media3), sdílené testo
 
 ## Stav (2026-11-30)
 
-Poslední zelené CI rodičovy větve: `866b62e` (iOS 1.4 + bloky 01, 02, 03, 04, 05, 07 s doladěným Auto Mixem, 08; všechny kroky v emulátoru 00 až 60, export bez chyby). Debug APK je v Actions jako artefakt `bombocut-android-debug-apk`.
+Poslední zelené CI rodičovy větve: `11fd7b2` (Android, Build iPhone app i Tests zelené; iOS 1.4 + bloky 01 až 08; všechny kroky v emulátoru, žádný pád appky). Debug APK je v Actions jako artefakt `bombocut-android-debug-apk`.
 
 Hotovo a v CI (větev `claude/wizardly-rubin-e3tl0l`, session "Android / 1.4 / Android verze"):
 - Projekty: seznam, řazení, přejmenování, mazání, otevření a sdílení .bbc, fotky jako klipy (uložené stejně jako na iOS), import si pamatuje soubory, trial pill, Nastavení (Výchozí hodnoty, jazyk, šetřič baterie), O aplikaci, první spuštění, Úložiště s "Uklidit vše".
@@ -46,7 +46,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 03 / AutoZoom, stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker) (sloučeno 2026-11-30); maska zatím ne
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
-- [ ] 06 / Efekty a přechody 1.4: hotové na větvi `claude/android-fx-transitions` (Camera Shake, Mosaic, VHS, filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem), čeká na sloučení s bloky 02 a 03
+- [x] 06 / Efekty a přechody 1.4: Camera Shake, Mosaic, VHS (i na obrázkových vrstvách), filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem, živé posuvníky (sloučeno 2026-11-30)
 - [x] 07 / Zvuk 1.4: Auto Mix (model CED tiny, doladěný na skutečných nahrávkách: 31 z 31 správně, `bench/automix-android`), živý komentář, vlna zvuku u klipů (sloučeno 2026-11-30)
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
@@ -62,6 +62,8 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
+
+- Živé posuvníky efektů: během tahu je náhled bez motion bluru (po puštění plná kvalita). Stačí to, nebo i nižší rozlišení náhledu během tahu?
 
 - Na skutečném Androidu (až bude telefon): v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
 - LOG z dalších kamer (Blackmagic Camera, Sony, Canon, Fuji a další): vyzkoušet později, až budou ukázkové klipy. Apple Log z iPhonu je ověřený.

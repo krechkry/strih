@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import cz.krechler.bombocut.engine.LiveEdit
 import cz.krechler.bombocut.engine.LiveLayers
 import cz.krechler.bombocut.engine.LayerCompositor
 import androidx.compose.runtime.getValue
@@ -84,13 +85,18 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         p?.setVideoSurfaceView(surface)
         onDispose { p?.clearVideoSurfaceView(surface) }
     }
+    // when the preview was last built (a slider drag builds it again a few times a second, not on every move)
+    val built = remember { longArrayOf(0L) }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
     // (and when a cleaned speech sound is ready: it plays instead of the file's own sound)
     LaunchedEffect(project.clips, project.canvas, project.background, project.audio, project.stacks.map { it.copy(open = false) }, LayerCompositor.needed(project), blends,
-                   cz.krechler.bombocut.engine.SpeechCleanup.made, generation) {
+                   cz.krechler.bombocut.engine.SpeechCleanup.made, generation, LiveEdit.settled) {
+        // a slider being dragged (LiveEdit): built again at most every LIVE_MS, the newest values win
+        if (LiveEdit.dragging) delay(liveWait(built))
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
+        built[0] = android.os.SystemClock.elapsedRealtime()
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         android.util.Log.i("Bombocut", "preview rebuild: ${project.clips.size} clips, canvas ${w}x$h, at ${state.time} s")
         state.length = project.duration
@@ -107,7 +113,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
         if (p.isPlaying) return@LaunchedEffect
-        delay(250)
+        delay(if (LiveEdit.dragging) liveWait(built) else 250)
+        built[0] = android.os.SystemClock.elapsedRealtime()
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()
@@ -147,3 +154,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         }
     }
 }
+
+/** How long a slider drag waits before the preview is built again: LIVE_MS after the last time (the newest wins). */
+private const val LIVE_MS = 200L
+private fun liveWait(built: LongArray): Long = maxOf(0L, built[0] + LIVE_MS - android.os.SystemClock.elapsedRealtime())

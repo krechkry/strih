@@ -221,6 +221,31 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         commit()
     }
 
+    /** The project before a slider drag started (iOS liveEditBegan), null when no drag is going on. */
+    private var liveBefore: Project? = null
+
+    /** A slider moving: seen right away, not saved and no undo step yet (liveEnded makes the whole drag one). */
+    fun liveChange(change: (Project) -> Project) {
+        if (locked) return
+        if (liveBefore == null) {
+            liveBefore = project
+            cz.krechler.bombocut.engine.LiveEdit.dragging = true
+        }
+        project = change(project)
+    }
+
+    /** The finger lifted (iOS liveEditEnded): the drag becomes one undo step and the preview draws at full quality. */
+    fun liveEnded() {
+        val before = liveBefore ?: return
+        liveBefore = null
+        cz.krechler.bombocut.engine.LiveEdit.dragging = false
+        cz.krechler.bombocut.engine.LiveEdit.settled++
+        if (project == before) return
+        pushUndo(before)
+        project = project.followFootage(before)
+        commit()
+    }
+
     private fun pushUndo(p: Project) {
         undoStack.addLast(p)
         if (undoStack.size > 200) undoStack.removeFirst()

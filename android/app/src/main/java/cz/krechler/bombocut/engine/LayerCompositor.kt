@@ -266,6 +266,7 @@ void main() {
         override fun release() {
             super.release()
             try {
+                painter.release()
                 program.delete()
                 for (i in 0..1) {
                     if (pingFbo[i] != -1) GlUtil.deleteFbo(pingFbo[i])

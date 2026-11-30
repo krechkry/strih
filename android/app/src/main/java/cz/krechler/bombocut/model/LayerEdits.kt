@@ -127,12 +127,27 @@ object LayerEdits {
      * The transition a cut gets when a kind is picked: none takes it away; a smooth cut is a few frames, the others
      * start at the default length (Settings), and a kept length stays.
      */
-    fun cutWithKind(old: CutTransition?, kind: MotionAnim, defaultLength: Double): CutTransition? {
+    fun cutWithKind(old: CutTransition?, kind: MotionAnim, defaultLength: Double,
+                    lastSnap: Double? = null, lastShutter: Double? = null): CutTransition? {
         if (kind == MotionAnim.none) return null
         var d = old?.duration ?: defaultLength
         if (kind == MotionAnim.smooth && old?.kind != MotionAnim.smooth) d = 0.2
         if (kind != MotionAnim.smooth && old?.kind == MotionAnim.smooth) d = defaultLength
-        return CutTransition(kind = kind, duration = d)
+        val c = CutTransition(kind = kind, duration = d)
+        // the moves start with the snappiness and blur used last
+        return if (c.moves && (lastSnap != null || lastShutter != null))
+            c.copy(snap = old?.snap ?: lastSnap, shutter = old?.shutter ?: lastShutter) else c
+    }
+
+    /**
+     * A transition look (Flash, Shake, Light Leak, Glitch) on a cut, with `style`'s settings. Underneath it stays a
+     * crossfade (what apps that don't know the look play). Null when the cut already has this look.
+     */
+    fun cutWithStyle(old: CutTransition?, style: CutStyle, defaultLength: Double): CutTransition? {
+        if (old?.style?.kind == style.kind) return null
+        var d = old?.duration ?: defaultLength
+        if (old?.kind == MotionAnim.smooth) d = defaultLength
+        return CutTransition(kind = MotionAnim.fade, duration = d, style = style)
     }
 
     /** The longest the transition at cut k can be: 45 % of the shorter clip plus what their footage past the cut adds. */
@@ -204,7 +219,7 @@ object LayerEdits {
         return o.copy(volume = c.volume, anim = c.anim,
                       // an overlay's mask is a cut-out: no background to treat
                       mask = c.mask?.copy(blur = 0.0, dim = 0.0, desaturate = 0.0),
-                      stabilization = c.stabilization, tracking = c.tracking, crop = c.crop, filter = c.filter,
+                      stabilization = c.stabilization, tracking = c.tracking, crop = c.crop, filter = c.filter, fx = c.fx,
                       autoZoom = c.autoZoom, key = c.key, desqueeze = c.desqueeze,
                       // iOS 1.4: a video is a video wherever it lies
                       reversed = c.reversed, speech = c.speech,
@@ -241,7 +256,7 @@ object LayerEdits {
             c = c.copy(keyframes = kfs, transform = kfs[0].look.transform, opacity = kfs[0].look.opacity)
         }
         return c.copy(volume = o.volume, anim = o.anim, mask = o.mask, stabilization = o.stabilization, tracking = o.tracking,
-                      crop = o.crop, filter = o.filter, key = o.key, autoZoom = o.autoZoom, reversed = o.reversed,
+                      crop = o.crop, filter = o.filter, fx = o.fx, key = o.key, autoZoom = o.autoZoom, reversed = o.reversed,
                       speech = o.speech, fadeIn = o.fadeIn ?: 0.0, fadeOut = o.fadeOut ?: 0.0, pitchCorrect = o.keepsPitch,
                       asset = o.asset, disabled = o.disabled)
     }

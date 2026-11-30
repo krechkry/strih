@@ -315,6 +315,8 @@ data class Clip(
     val desqueeze: Double? = null,
     /** Disabled: keeps its place on the timeline, but shows nothing and plays nothing (iOS 1.3.x). */
     val disabled: Boolean? = null,
+    /** The clip's video effect (one at most, see ClipFX.kt; iOS 1.4). */
+    val fx: ClipFX? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,

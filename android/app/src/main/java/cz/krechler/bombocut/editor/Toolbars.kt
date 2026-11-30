@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
@@ -153,6 +154,9 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    ToolButton(Icons.Filled.AutoFixHigh, "Effects", if (model.project.clips[i].fx == null) Color.White else Theme.accent) {
+        act.pause(); model.layerUi.note = null; act.open("fx")
+    }
     // an old project's clip with clips inside it
     if (model.project.clips[i].stack != null) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
@@ -214,13 +218,21 @@ fun TextTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.mode
 @Composable
 fun PictureTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) = LayerMediaTools(model, act, o)
 
+/** Effects of a picture or a video in an upper track, right after Filters (iOS layerMediaTools). */
+@Composable
+private fun LayerEffectsButton(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
+    ToolButton(Icons.Filled.AutoFixHigh, "Effects", if (o.fx == null) Color.White else Theme.accent) {
+        act.pause(); model.layerUi.note = null; act.open("fx")
+    }
+}
+
 /** A video in an upper track: the same tools as a video in an upper track (iOS 1.4 layerMediaTools). */
 @Composable
 fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) = LayerMediaTools(model, act, o)
 
 /**
  * A picture or video in an upper track (iOS 1.4 layerMediaTools): video is video wherever it lies, so the tools match
- * a clip's, in the same order. Not on Android yet: Effects, Track, Mask, Speech, Remove silence for a layer.
+ * a clip's, in the same order. Not on Android yet: Track, Mask, Speech, Remove silence for a layer.
  */
 @Composable
 fun LayerMediaTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
@@ -229,6 +241,7 @@ fun LayerMediaTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
     ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    LayerEffectsButton(model, act, o)
     if (video) {
         ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
         if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
@@ -340,11 +353,12 @@ private fun LayerLookTools(act: ToolActions) {
     ToolButton(Icons.Filled.Layers, "Composite") { act.pause(); act.open("composite") }
 }
 
-/** A layer's Adjust, Filters (pictures and videos) and Transform, in iOS overlayTools' order (Mask, Track: not yet). */
+/** A layer's Adjust, Filters and Effects (pictures and videos) and Transform, in iOS overlayTools' order (Mask, Track: not yet). */
 @Composable
-private fun LayerPictureTools(act: ToolActions, media: Boolean) {
+private fun LayerPictureTools(act: ToolActions, media: Boolean, effects: @Composable () -> Unit = {}) {
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     if (media) ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    effects()
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
 }
 

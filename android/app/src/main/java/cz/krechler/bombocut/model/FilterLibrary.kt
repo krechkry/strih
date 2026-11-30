@@ -46,6 +46,7 @@ object FilterLibrary {
         FilterDef("bleach", "Bleach Bypass", FilterColors.BuiltIn("bleach")),
         FilterDef("matte", "Faded Matte", FilterColors.BuiltIn("matte")),
         FilterDef("vivid", "Vivid Pop", FilterColors.BuiltIn("vivid")),
+        FilterDef("vhs", "VHS", FilterColors.BuiltIn("vhs"), FilterFX(grain = 0.15, grainSize = 0.6)),
     )
 
     /** Grading for iPhone ProRes Log (Apple Log) footage: the flat log picture to a finished Rec. 709 one. */
@@ -330,6 +331,12 @@ object FilterLooks {
             map(saturate(c, 0.45)) { s(it, 7.5) * 0.85 + gray }
         }
         "matte" -> saturate(map(c) { lifted(it, 0.12, 0.8, 2.0) }, 0.85)
+        "vhs" -> {
+            // a tape copy: washed out, blacks lifted to a dull gray, whites dimmed, colors a bit thin and warm-magenta
+            val o = map(c) { lifted(it, 0.07, 0.84, 2.2) }
+            val red = maxOf(0.0, o[0] - maxOf(o[1], o[2]))
+            saturate(add(o, 0.012 + red * 0.08, -0.012, 0.01), 0.78)
+        }
         "vivid" -> {
             // more color where there is little, contrast
             val o = map(c) { s(it, 5.0) }

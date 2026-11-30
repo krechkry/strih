@@ -1,4 +1,4 @@
-// Ported from Bombocut/Model/Anim.swift (iOS ad3827a).
+// Ported from Bombocut/Model/Anim.swift (iOS 1.4: snappy moves, style, snap, shutter).
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
@@ -6,6 +6,8 @@ import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.pow
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** Basic in / out animations for text, overlays and clips. */
 @Serializable
@@ -87,40 +89,76 @@ data class CutTransition(
     val duration: Double = 0.5,
     /** Uses the footage past the clips' ends. Nil in projects made before this. */
     val handles: Boolean? = true,
+    /** A transition look (Flash, Shake, Light Leak, Glitch: CutStyle.kt) drawn instead of `kind`, which stays a
+     *  crossfade for apps that don't know it. Null: just `kind`. */
+    val style: CutStyle? = null,
+    /** Zoom, slide and pop (TRANS-00): how snappy the move is, 0 (soft) ... 1 (very snappy). Null: the default. */
+    val snap: Double? = null,
+    /** Their motion blur as a shutter angle in degrees (0 = none, 180 = a normal camera). Null: the default. */
+    val shutter: Double? = null,
 ) {
+    val snapAmount: Double get() = (snap ?: DEFAULT_SNAP).coerceIn(0.0, 1.0)
+    val shutterAngle: Double get() = (shutter ?: DEFAULT_SHUTTER).coerceIn(0.0, 360.0)
+
+    /** The kinds that move the picture (they get the snappy curve and the motion blur). */
+    val moves: Boolean
+        get() = when (kind) {
+            MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown,
+            MotionAnim.zoomIn, MotionAnim.zoomOut, MotionAnim.pop -> style == null
+            else -> false
+        }
+
     /** Both clips `t` seconds into an overlap of `length` seconds: going out, coming in (drawn on top). */
     fun poses(t: Double, length: Double): Pair<Pose, Pose> {
         val p = (t / maxOf(length, 1e-6)).coerceIn(0.0, 1.0)
         val e = p * p * (3 - 2 * p)
+        // the moves (TRANS-00): snappy, fastest in the middle where the switch and the most blur are
+        val m = snappy(p, snapAmount)
         var o = Pose()
         var i = Pose()
         val zoom = 1.6
         when (kind) {
             MotionAnim.none -> i = i.copy(opacity = if (p < 0.5) 0.0 else 1.0)
             MotionAnim.fade, MotionAnim.smooth -> i = i.copy(opacity = e)
-            MotionAnim.slideLeft -> { i = i.copy(dx = 1 - e); o = o.copy(dx = -e) }
-            MotionAnim.slideRight -> { i = i.copy(dx = -(1 - e)); o = o.copy(dx = e) }
-            MotionAnim.slideUp -> { i = i.copy(dy = 1 - e); o = o.copy(dy = -e) }
-            MotionAnim.slideDown -> { i = i.copy(dy = -(1 - e)); o = o.copy(dy = e) }
+            MotionAnim.slideLeft -> { i = i.copy(dx = 1 - m); o = o.copy(dx = -m) }
+            MotionAnim.slideRight -> { i = i.copy(dx = -(1 - m)); o = o.copy(dx = m) }
+            MotionAnim.slideUp -> { i = i.copy(dy = 1 - m); o = o.copy(dy = -m) }
+            MotionAnim.slideDown -> { i = i.copy(dy = -(1 - m)); o = o.copy(dy = m) }
             MotionAnim.zoomIn, MotionAnim.zoomOut -> {
+                // into the clip going out and out of the one coming in, on a log scale, switching in the middle
                 val dir = if (kind == MotionAnim.zoomIn) 1.0 else -1.0
-                if (p < 0.5) {
-                    val q = p / 0.5
-                    o = o.copy(scale = zoom.pow(dir * q * q))
+                if (m < 0.5) {
+                    o = o.copy(scale = zoom.pow(dir * m / 0.5))
                     i = i.copy(opacity = 0.0)
                 } else {
-                    val left = 1 - (p - 0.5) / 0.5
-                    i = i.copy(scale = zoom.pow(-dir * left * left))
+                    i = i.copy(scale = zoom.pow(-dir * (1 - m) / 0.5))
                     o = o.copy(opacity = 0.0)
                 }
             }
             MotionAnim.pop -> {
-                o = o.copy(scale = 1 - 0.1 * e)
-                i = i.copy(scale = if (p < 0.7) 0.5 + 0.6 * (p / 0.7) else 1.1 - 0.1 * ((p - 0.7) / 0.3),
-                           opacity = minOf(1.0, p * 3))
+                // the clip coming in pops up from small with a little overshoot, the one going out sinks back
+                o = o.copy(scale = 1 - 0.12 * m)
+                i = i.copy(scale = 0.55 + 0.45 * m + 0.1 * sin(PI * m), opacity = minOf(1.0, m * 4))
             }
         }
         return o to i
+    }
+
+    /**
+     * What Android's compositor shows of each clip (the A / B rolls): the moves' poses; for a look the switch at its
+     * brightest or hardest moment, the clips' own pictures carry the look (engine/CutStyleShader.kt). A glitch shows
+     * both in full: each clip draws only the rows that show it.
+     */
+    fun rollPoses(t: Double, length: Double): Pair<Pose, Pose> {
+        val st = style ?: return poses(t, length)
+        val p = (t / maxOf(length, 1e-6)).coerceIn(0.0, 1.0)
+        val into = when (st.kind) {
+            CutStyleKind.flash -> if (p >= st.flashSettings.peak.coerceIn(0.1, 0.9)) 1.0 else 0.0
+            CutStyleKind.shake -> if (t >= length / 2) 1.0 else 0.0
+            CutStyleKind.lightLeak -> CutStyleMath.smooth((p - 0.44) / 0.12)
+            CutStyleKind.glitch -> 1.0
+        }
+        return Pose() to Pose(opacity = into)
     }
 
     /** How fast the picture moves at time t (for motion blur): dx, dy per second and the zoom speed. */
@@ -139,6 +177,18 @@ data class CutTransition(
         var dz = (ln(b.scale) - ln(a.scale)) / dt
         if (abs(dz) > 50) dz = 0.0
         return Triple((b.dx - a.dx) / dt, (b.dy - a.dy) / dt, dz)
+    }
+
+    companion object {
+        const val DEFAULT_SNAP = 0.65
+        const val DEFAULT_SHUTTER = 180.0
+
+        /** The move's progress at p (0...1): a cubic bezier, symmetric, from soft (0) to very snappy (1). */
+        fun snappy(p: Double, amount: Double): Double {
+            val a = amount.coerceIn(0.0, 1.0)
+            val x1 = 0.42 + 0.43 * a
+            return CutStyleCurve.bezier(p.coerceIn(0.0, 1.0), x1, 0.0, 1 - x1, 1.0)
+        }
     }
 }
 
