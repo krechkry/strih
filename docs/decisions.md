@@ -3,6 +3,9 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-30
+- **Mac: u spodní hrany okna jen tichý stavový pruh** (inbox). Proč: schovaný Dock vyjíždí zespodu, takže časté klikání tam překáží. Úložiště a Nastavení jsou v rohu, protože se otevírají jen občas. Vytížení ukazuje celý Mac (procesor, paměť), ne jen BOMBOCUT, aby bylo vidět, proč se něco seká.
+- **Mac: velký přehrávač vlevo je volba, ne výchozí stav** (inbox). Nabízí se jen u videa na výšku a v dost širokém okně, zapíná se tlačítkem v horní liště a pamatuje se. Proč: u videa na šířku by video na celou výšku zabralo skoro celé okno.
+- **Funkce stop jako v DaVinci (blok 06) se v inbox dávce nestavěly.** Zabraly by celou session a zasahují do přehrávání, exportu a zvuku, navíc čekají na větev `v1.4-tracks`. Zůstávají v plánu (mac.md, blok 06), čeká se na Krystofovo "jedem".
 - **Mac se platí zvlášť** (Krystof: 9.99 neodpovídá desktopové verzi). iPhone a iPad dál 9.99, Mac vlastní jednorázový nákup, majitelé iPhone verze levněji. Ceny 24.99 a 14.99 (Krystof potvrdil). Pořád bez předplatného a bez zamčených funkcí. Zůstává jedna appka se stejným bundle ID (stejné projekty, iCloud), Mac jen odemyká jiný nákup. Před stavbou ověřit u Applu, záloha je samostatný Mac záznam. Plán v `docs/mac.md` (blok 07).
 - **Nákup pro Mac postaven (blok 07):** koupě pro Mac (24.99 i 14.99) odemyká i iPhone a iPad (kdo zaplatil víc, má všechno), koupě na iPhonu (9.99) Mac neodemkne, jen ho zlevní. Každá platforma má vlastních 7 dní zdarma. Mac verze se pozná při buildu (Mac Catalyst), takže iPad verze spuštěná na Macu ("Designed for iPad") se chová jako iPad. Na iPhonu a iPadu se pro uživatele nic nemění.
 - **Mac workspace: barva patří souboru, ne jednomu klipu** (jako v DaVinci: všechny klipy z jednoho záběru mají stejnou barvu). Složky a barvy se ukládají do projektu, ať se neztratí přes iPhone. Workspace se ukáže jen v širokém okně, v úzkém by zmáčkl video.
