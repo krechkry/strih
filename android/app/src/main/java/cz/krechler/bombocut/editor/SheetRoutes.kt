@@ -26,4 +26,5 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "adjust" to SheetRoute(520.dp, clipPicked) { m, _ -> AdjustSheet(m) },
     "speed" to SheetRoute(560.dp, clipPicked) { m, s -> SpeedSheet(m, s) },
     "volume" to SheetRoute(380.dp, clipPicked) { m, _ -> VolumeSheet(m) },
+    "filters" to SheetRoute(560.dp, { it.filterTarget }) { m, _ -> FiltersSheet(m) },
 )
