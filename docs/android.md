@@ -45,7 +45,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 02 / Stacky podle 1.4: Stack z výběru (i s vrstvami, STK-01), otevřít / zavřít, lišta Stacku, rychlost, Transform, Adjust, Filtry, hlasitost, keyframy (STK-02); chybí ořez Stacku, barvy Stacku na jeho textech (sloučeno 2026-11-30)
 - [x] 03 / AutoZoom (rámeček v náhledu), stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker), maska Lidé / Hlavní objekt (LiteRT + přibalené modely) (sloučeno 2026-11-30); chybí vlastní maska prstem, "Za objektem" pro texty
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
-- [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
+- [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů, video a obrázek v horní stopě jako plnohodnotný klip podle 1.4 (lišta jako klip, Do hlavní stopy / Do vrstvy, AutoZoom, stabilizace, efekty) (sloučeno 2026-11-30); chybí maska na vrstvách
 - [x] 06 / Efekty a přechody 1.4: Camera Shake, Mosaic, VHS (i na obrázkových vrstvách), filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem, živé posuvníky (sloučeno 2026-11-30)
 - [x] 07 / Zvuk 1.4: Auto Mix (model CED tiny, doladěný na skutečných nahrávkách: 31 z 31 správně, `bench/automix-android`), živý komentář, vlna zvuku u klipů (sloučeno 2026-11-30)
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
