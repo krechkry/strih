@@ -3,6 +3,7 @@
 # Speech + music: librosa's example data (LibriVox public domain readings; CC music), github.com/librosa/data.
 # Ambience + effects: ESC-50 (CC BY-NC, test only, never shipped), github.com/karolpiczak/ESC-50.
 set -e
+cd "$(dirname "$0")"
 for k in 5703-47212-0000 3436-172162-0000 198-209-0000 Kevin_MacLeod_-_Vibe_Ace admiralbob77_-_Choice_-_Drum-bass \
   Kevin_MacLeod_-_P_I_Tchaikovsky_Dance_of_the_Sugar_Plum_Fairy "Hungarian_Dance_number_5_-_Allegro_in_F_sharp_minor_(string_orchestra)" \
   Karissa_Hobbs_-_Lets_Go_Fishin sorohanro_-_solo-trumpet-06; do

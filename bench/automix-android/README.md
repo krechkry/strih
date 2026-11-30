@@ -5,7 +5,29 @@ This checks the Android side on real recordings, with the same 1 s windows (half
 rules (`AutoMixPlan.guess`, shared with iOS). Apple's classifier can't run here, so the expected answer is what
 the sound is (and what iOS is meant to answer).
 
-Run: `./fetch.sh` then `pip install sherpa-onnx librosa numpy` and `python3 run.py`.
+## Návod pro Mac (iPhone vs Android na stejných nahrávkách)
+
+Na Macu otevři Terminál, přejdi do složky `strih` a spusť:
+
+```
+git fetch && git checkout claude/android-audio-14 && git pull
+bench/automix-android/run-mac.sh
+```
+
+Co se stane (poprvé pár minut, potřebuje internet, Xcode se simulátorem iPhonu a Python 3, který je na Macu):
+1. Do `bench/automix-android/.venv` se nainstalují pomocné nástroje v Pythonu (jen poprvé).
+2. Stáhnou se testovací nahrávky a Android model (jen poprvé, nic z toho nejde do gitu ani do appky).
+3. Android: vypíše řádek pro každou nahrávku (`OK` = zařadil správně, `XX` = špatně) a nakonec `Android: 31/31 right`.
+4. iPhone: v simulátoru se spustí test `AutoMixCompareTests`. Ten pustí na stejné nahrávky skutečný Auto Mix z appky
+   (Apple SoundAnalysis). Vypíše to samé a `iPhone: N/31 right`.
+5. Porovnání: tabulka s kategorií od iPhonu a od Androidu pro každou nahrávku a souhrn:
+   `Same category on both phones`, `Right on iPhone`, `Right on Android`.
+
+Výsledek se uloží do `bench/automix-android/cases/compare.txt`: ten soubor pošli Claudovi.
+Když test na iPhonu spadne, skript ukáže konec logu (celý je v `cases/ios-test.log`).
+
+Bez Macu (jen Android): `./fetch.sh`, `pip install sherpa-onnx librosa soundfile numpy`, `python3 make_cases.py`,
+`python3 run.py`.
 
 ## Results (2026-11-30)
 

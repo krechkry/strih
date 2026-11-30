@@ -1,0 +1,6 @@
+.venv/
+cases/
+esc/
+esc50.csv
+*.ogg
+sherpa-onnx-ced-tiny-audio-tagging-2024-04-19/
