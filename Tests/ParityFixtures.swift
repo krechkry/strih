@@ -300,6 +300,37 @@ final class ParityFixtures: XCTestCase {
         try write(ColorFixture(input: colors, cases: cases.map { ColorCase(name: $0.0, effects: $0.1, output: render($0.1)) }), "colors.json")
     }
 
+    // MARK: Filters: FilterRenderer.apply after EffectsRenderer.color (the compositor's order), same setup as colors
+
+    struct FilterCase: Codable { var name: String; var effects: Effects; var filter: LookFilter; var output: [[Int]] }
+    struct FilterFixture: Codable { var input: [[Int]]; var cases: [FilterCase] }
+
+    func testWriteFilters() throws {
+        let steps: [Int] = [0, 64, 128, 192, 255]
+        var colors: [[Int]] = []
+        for r in steps { for g in steps { for b in steps { colors.append([r, g, b]) } } }
+        let n = colors.count
+        let space = FrameCompositor.videoSpace
+        let ctx = CIContext(options: [.workingColorSpace: space, .cacheIntermediates: false])
+        func render(_ e: Effects, _ f: LookFilter) -> [[Int]] {
+            let bytes: [UInt8] = colors.flatMap { c -> [UInt8] in c.map { UInt8($0) } + [255] }
+            let img = CIImage(bitmapData: Data(bytes), bytesPerRow: n * 4, size: CGSize(width: n, height: 1), format: .RGBA8, colorSpace: space)
+            let out = FilterRenderer.apply(EffectsRenderer.color(img, e), f)
+            var buf = [UInt8](repeating: 0, count: n * 4)
+            ctx.render(out, toBitmap: &buf, rowBytes: n * 4, bounds: CGRect(x: 0, y: 0, width: n, height: 1), format: .RGBA8, colorSpace: space)
+            return (0..<n).map { [Int(buf[$0 * 4]), Int(buf[$0 * 4 + 1]), Int(buf[$0 * 4 + 2])] }
+        }
+        var cases: [(String, Effects, LookFilter)] = (FilterLibrary.builtIn + FilterLibrary.appleLog).map { ($0.id, Effects(), LookFilter(id: $0.id)) }
+        cases.append(("bw at half", Effects(), LookFilter(id: "bw", strength: 0.5)))
+        cases.append(("orangeTeal at 0.3", Effects(), LookFilter(id: "orangeTeal", strength: 0.3)))
+        var e = Effects()
+        e.exposure = 0.3
+        e.contrast = 0.2
+        cases.append(("vivid after adjust", e, LookFilter(id: "vivid")))
+        try write(FilterFixture(input: colors, cases: cases.map { FilterCase(name: $0.0, effects: $0.1, filter: $0.2, output: render($0.1, $0.2)) }),
+                  "filters.json")
+    }
+
     // MARK: Captions: CaptionCutter (lines from timed words) and restyle after an edit
 
     struct CutCase: Codable {
