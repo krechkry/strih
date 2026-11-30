@@ -133,12 +133,16 @@ object CompositionBuilder {
             .build()
         // a disabled clip keeps its place but is silent (ClipOff)
         val cleanedElsewhere = soundOnly == null && cleanedSpeech(c) != null
-        val audio = listOfNotNull(gain(if (cleanedElsewhere) 0.0 else ClipOff.volume(c), fades ?: c.fades, length))
+        // a file without sound (a reversed copy) says so: its row then plays silence there (the export stopped on
+        // it otherwise, SequenceAssetLoader finding no sound to go on with)
+        val silent = soundOnly == null && !removeVideo && !hasSound(c.mediaFile)
+        val audio = if (silent) emptyList() else listOfNotNull(gain(if (cleanedElsewhere) 0.0 else ClipOff.volume(c), fades ?: c.fades, length))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video))
             .setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
         if (removeVideo || soundOnly != null) b.setRemoveVideo(true)
+        if (silent) b.setRemoveAudio(true)
         return b.build()
     }
 
@@ -194,6 +198,21 @@ object CompositionBuilder {
                                       if (clear) ClipPicture.clear() else null)
             b.addItem(EditedMediaItem.Builder(media).setEffects(Effects(emptyList(), video)).setDurationUs(us(2.0)).build())
             left -= len
+        }
+    }
+
+    private val sound = HashMap<String, Boolean>()
+
+    /** Whether the media file has a sound track (a reversed copy has none), asked once per file. */
+    fun hasSound(file: String): Boolean = synchronized(sound) {
+        sound.getOrPut(file) {
+            runCatching {
+                val x = android.media.MediaExtractor()
+                try {
+                    x.setDataSource(Paths.mediaFile(file).path)
+                    (0 until x.trackCount).any { x.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+                } finally { x.release() }
+            }.getOrDefault(true)
         }
     }
 
@@ -472,8 +491,8 @@ object CompositionBuilder {
             val head = project.overlap(k) / 2
             val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
             val length = playedLength(c, head, tail)
-            // photos and freeze frames have no sound: silence for as long as they show
-            if (c.still) b.addGap(us(maxOf(0.01, c.duration - head - tail)))
+            // photos, freeze frames and files without sound (a reversed copy): silence for as long as they show
+            if (c.still || !hasSound(c.mediaFile)) b.addGap(us(maxOf(0.01, c.duration - head - tail)))
             else b.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true))
             cleanedSpeech(c)?.let { f -> speech.add(SpeechPiece(at, length, item(c, 16, 16, head = head, tail = tail, soundOnly = f))) }
             at += length
@@ -528,10 +547,10 @@ object CompositionBuilder {
                 one
             }
             speech = pieces
-            // a photo has no sound: with one in the row, the row says it carries both (silence where a photo is)
-            video = listOf(if (project.clips.any { it.still })
-                EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build()
-            else EditedMediaItemSequence.Builder(items).build())
+            // the row always says it carries picture and sound: silence where a clip has none (a photo, a reversed
+            // copy, footage without sound). Without it the export stopped at a silent first clip
+            // (SequenceAssetLoader: the sound of a later clip had nowhere to go).
+            video = listOf(EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build())
         }
         val b = Composition.Builder(video + speechSequences(speech) + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }

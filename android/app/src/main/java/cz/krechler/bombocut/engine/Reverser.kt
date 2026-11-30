@@ -1,7 +1,8 @@
 // Port of Bombocut/Engine/Reverser.swift: plays a clip backwards. Media3 can't run video in reverse, so the used
 // part of the clip is written out once as a new file, frame order flipped. Frames are read in short stretches from
 // the end towards the start (MediaMetadataRetriever.getFramesAtIndex, only a few in memory at a time), drawn into
-// the encoder's input surface and written with the picture's rotation. The reversed copy is silent (like iOS).
+// the encoder's input surface and written with the picture's rotation. The reversed copy is silent (like iOS):
+// a silent sound track, so the export handles it like any clip.
 package cz.krechler.bombocut.engine
 
 import android.graphics.Bitmap
@@ -86,9 +87,15 @@ object Reverser {
                             val info = MediaCodec.BufferInfo()
                             var track = -1
                             var n = 0L
+                            var quiet: Silence? = null
                             while (true) {
                                 val i = enc.dequeueOutputBuffer(info, 10_000)
-                                if (i == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { track = mux.addTrack(enc.outputFormat); mux.start(); continue }
+                                if (i == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                                    track = mux.addTrack(enc.outputFormat)
+                                    quiet = Silence.add(mux)
+                                    mux.start()
+                                    continue
+                                }
                                 if (i < 0) continue
                                 val buf = enc.getOutputBuffer(i)!!
                                 val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
@@ -101,6 +108,8 @@ object Reverser {
                                 enc.releaseOutputBuffer(i, false)
                                 if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
                             }
+                            // silence as long as the picture
+                            quiet?.write(mux, (n * frameUs).toLong())
                         } catch (e: Throwable) { drainError = e }
                     }.also { it.start() }
                 }
@@ -142,6 +151,57 @@ object Reverser {
             if (!ok) out.delete()
         }
         out
+    }
+
+    /**
+     * A silent sound track (the bundled filler clip's), so the reversed copy carries sound like other clips: Media3's
+     * export stops on a row whose first clip has no sound when later ones have (SequenceAssetLoader).
+     */
+    private class Silence(val track: Int, val samples: List<Triple<java.nio.ByteBuffer, Long, Int>>, val length: Long) {
+        fun write(mux: MediaMuxer, until: Long) {
+            val info = MediaCodec.BufferInfo()
+            var offset = 0L
+            while (offset < until && length > 0) {
+                for ((buf, pts, flags) in samples) {
+                    val t = offset + pts
+                    if (t >= until) return
+                    buf.position(0)
+                    info.set(0, buf.remaining(), t, flags)
+                    mux.writeSampleData(track, buf, info)
+                }
+                offset += length
+            }
+        }
+
+        companion object {
+            fun add(mux: MediaMuxer): Silence? = runCatching {
+                val f = Paths.filler ?: return null
+                val x = android.media.MediaExtractor()
+                try {
+                    x.setDataSource(f.path)
+                    val k = (0 until x.trackCount).first { x.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+                    x.selectTrack(k)
+                    val fmt = x.getTrackFormat(k)
+                    val list = mutableListOf<Triple<java.nio.ByteBuffer, Long, Int>>()
+                    val buf = java.nio.ByteBuffer.allocate(64 * 1024)
+                    var last = 0L
+                    while (true) {
+                        buf.clear()
+                        val size = x.readSampleData(buf, 0)
+                        if (size < 0) break
+                        val copy = java.nio.ByteBuffer.allocate(size)
+                        buf.limit(size); copy.put(buf); copy.flip()
+                        last = x.sampleTime
+                        list.add(Triple(copy, last, if (x.sampleFlags and android.media.MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0))
+                        x.advance()
+                    }
+                    if (list.isEmpty()) return null
+                    // one AAC frame after the last one's start
+                    val step = if (list.size > 1) list[1].second - list[0].second else 23_220L
+                    Silence(mux.addTrack(fmt), list, last + step)
+                } finally { x.release() }
+            }.getOrNull()
+        }
     }
 
     /** The video's length in seconds (Media.probe). */

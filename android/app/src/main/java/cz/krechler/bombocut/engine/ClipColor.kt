@@ -79,15 +79,20 @@ object ClipColor {
     }
 }
 
-/** Colors that stay the same for the whole clip: Media3's LUT shader, the LUT made the first time a frame needs it. */
-private class LazyLut(private val e: Effects, private val f: LookFilter?) : ColorLut {
-    private var tex = -1
-
+/**
+ * Colors that stay the same for the whole clip: Media3's LUT shader, the LUT made the first time a frame needs it.
+ * Every shader program gets its own LUT (OneLut): the player makes a new program for an item while the old one is
+ * still alive, and a texture shared between them was deleted under the new one (or on the wrong GL context).
+ */
+private class LazyLut(private val e: Effects, private val f: LookFilter?) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
         ClipColor.attach(context)
-        tex = -1      // a new program can be on another GL context
-        return super.toGlShaderProgram(context, useHdr)
+        return OneLut(e, f).toGlShaderProgram(context, useHdr)
     }
+}
+
+private class OneLut(private val e: Effects, private val f: LookFilter?) : ColorLut {
+    private var tex = -1
 
     override fun getLutTextureId(presentationTimeUs: Long): Int {
         if (tex == -1) tex = GlUtil.createTexture(ClipColor.bitmap(e, f))
