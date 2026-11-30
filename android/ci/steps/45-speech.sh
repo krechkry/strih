@@ -37,8 +37,12 @@ shot s45-speech-ready
 adb shell "run-as $APP ls -l cache/speech" > $OUT/s45-speech-files.txt 2>&1
 adb logcat -d | grep -iE "speech cleanup|denois|sherpa" | tail -40 > $OUT/s45-speech-log.txt || true
 adb shell input keyevent 4; sleep 1
-tap "Reverse"; sleep 6
+swipe_tools; sleep 1
+tap "Reverse"; sleep 8
 shot s45-sound-reversed
+# the button now says Forward, and the reversed copy is in Media
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null; adb exec-out cat /sdcard/ui.xml | grep -o 'text="Forward"' > $OUT/s45-reverse-check.txt || echo "no Forward button" > $OUT/s45-reverse-check.txt
+adb shell "run-as $APP ls files/Media" >> $OUT/s45-reverse-check.txt 2>&1
 # the first clip's Speech (and its waveform along the bottom of the strip)
 adb shell input tap 620 1950; sleep 2
 swipe_tools; sleep 1
