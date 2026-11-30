@@ -9,5 +9,8 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
+## Hotovo
+- 2026-11-30: Import SRT do titulků (panel Titulky a panel řádku titulků), parser 1:1 s iOS, testy proti `shared/srt/`.
+
 ## Otevřené
 - [ ] Doplnit plán a pořadí dalších kroků z `android-plan.md`

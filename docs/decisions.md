@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-11-30
+- **Import SRT (všechny platformy):** v panelu Titulky pod "Vytvořit titulky" je "Importovat SRT", v nástrojích stopy titulků "Importovat SRT" s volbou Nahradit titulky v této stopě / Přidat do této stopy. Na Macu jde .srt přetáhnout z Finderu do střižny: bez titulků vznikne nová stopa, jinak se zeptá (nahradit, přidat, nová stopa). Na Androidu je to v panelu Titulky (s titulky se ptá na totéž) a v panelu řádku titulků.
+  - Časy ze souboru jsou časy na timeline (stejně jako export SRT), takže soubor udělaný k tomuhle videu sedí. Řádky po konci videa se vynechají, poslední se zkrátí na konec videa. Překrývající se řádky se zkrátí, aby se vždy zobrazoval jen jeden.
+  - Každý blok ze souboru = jeden řádek titulků, slova se rozloží po řádku jako u ručně přepsaného textu (dají se dál upravovat, dělit a spojovat). Začátky bloků se pamatují jako ruční dělení, takže nové rozdělení ve Stylu (počet řádků, délka) se drží bloků ze souboru. Text zůstane přesně jak je v souboru (s interpunkcí a zalomením), tagy jako `<i>` a `{\an8}` se zahodí.
+  - Nová stopa dostane stejný vzhled jako vygenerované titulky (první stopa výchozí šablonu, další stopa šablonu, kterou ještě žádná stopa nemá, a posune se nad ostatní titulky). Nahrazení si nechá styl stopy. Přidání do stopy: kde se nový řádek překrývá se starým, starý zmizí.
+  - Kódování: UTF-8 (i s BOM), UTF-16 s BOM, jinak Windows-1250 (staré české a slovenské titulky). Časy s čárkou i tečkou, CRLF i LF, chybějící čísla bloků i prázdné řádky navíc nevadí. Rozbitý soubor ukáže srozumitelnou hlášku a nic nezmění.
+  - Jazyk nové stopy pozná iPhone a Mac z textu (offline, NaturalLanguage). Android zatím vezme jazyk aktivní stopy nebo poslední jazyk titulků.
+  - Sdílené testovací soubory jsou v `shared/srt/` (iOS i Android je čtou stejně).
+
 ## 2026-11-29
 - **TRANS-00 Zoom, Posun a Pop předělané:** pohyb jde po symetrické bezier křivce (nejrychlejší uprostřed, kde se klipy přepnou), motion blur je skutečný: obraz se vykreslí v několika okamžicích během závěrky a zprůměruje (3 v editoru, 7 v exportu), zoom blur zmizel. Nové posuvníky Ostrost pohybu (výchozí 65) a Motion blur (výchozí 180°), pamatují si poslední hodnotu. Týká se i přechodů ve starých projektech (vypadaly špatně, Krystof chtěl předělat). Pop: klip naskočí z malého s malým překmitem, odcházející klip se trochu zmenší.
 - **Nové přechody (TRANS-01 až 04) jako "vzhled" přechodu:** Záblesk, Třes, Light leak a Glitch jsou nová dlaždice v panelu přechodu vedle stávajících. V souboru je pod nimi dál obyčejný crossfade, takže Android a starší verze přehrají normální prolínačku (nic se nerozbije). Nastavení se mění po puštění posuvníku (přechod se hned přehraje znovu), ne živě během tažení, protože přechod se počítá při sestavení videa. Light leak má místo libovolných barev 4 palety (Teplá, Červená, Zlatá, Růžová), vlastní barvy jdou přidat později. Klipy se přepnou v nejsvětlejším nebo nejsilnějším momentu (u Záblesku podle posuvníku Vrchol).
