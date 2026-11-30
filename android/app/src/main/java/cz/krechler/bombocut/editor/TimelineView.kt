@@ -7,6 +7,10 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -287,7 +291,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                         val st = p.stack(c.id)
                         if (st != null && !st.open) {
                             // a closed Stack moves as one block
-                            model.moveStackBlock(st.id, heldDx / scale)
+                            model.moveStackBlock(st.id, (heldDx / scale).toDouble())
                         } else if (from >= 0) {
                             val starts = p.clipStarts
                             val mid = starts[from] + p.clips[from].duration / 2 + heldDx / scale
@@ -385,8 +389,8 @@ private fun StackFrames(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scrub
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             ) {
                 val ink = if (st.open) Color.White else Color.Black
-                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Layers, null, tint = ink, modifier = Modifier.size(11.dp))
-                androidx.compose.material3.Icon(if (st.open) androidx.compose.material.icons.Icons.Filled.LockOpen else androidx.compose.material.icons.Icons.Filled.Lock,
+                androidx.compose.material3.Icon(Icons.Filled.Layers, null, tint = ink, modifier = Modifier.size(11.dp))
+                androidx.compose.material3.Icon(if (st.open) Icons.Filled.LockOpen else Icons.Filled.Lock,
                     null, tint = ink, modifier = Modifier.size(9.dp))
             }
         }
