@@ -92,6 +92,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     // playback stopped while recording (the end, a pause): the take ends there
     LaunchedEffect(preview.playing) { if (!preview.playing) model.voiceoverPlaybackStopped(preview) }
+    // the video's end ends the take too (the player can stop there without saying it stopped playing)
+    LaunchedEffect(preview.time) {
+        if (model.voiceUi.state?.recording == true && preview.time >= model.duration - 0.03) model.voiceoverPlaybackStopped(preview)
+    }
     // leaving the app ends a take (what was recorded stays)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(lifecycle) {
