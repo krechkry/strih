@@ -6,7 +6,7 @@ Střihač videa pro iPhone (SwiftUI, iOS 18+), offline titulky ve 25 jazycích, 
 - Krystof neprogramuje: vysvětluj jednoduše, česky. Nikdy nepoužívej em dash (dlouhou pomlčku), ani v kódu, commitech a textech.
 - Bez předplatného: 7 dní zdarma, pak jednorázová koupě 9.99 (iPhone a iPad). Mac má vlastní jednorázový nákup, levněji pro majitele iPhone verze (rozhodnuto 2026-11-30, `docs/mac.md` blok 07). Žádné zamčené funkce.
 - Offline, žádný cloud, žádný sběr dat, žádné AI filtry. AI asistent (1.3) je zaparkovaný, jen spouští vestavěné nástroje. Mac verze bude mít MCP pro Clauda (plán `docs/mac.md`, 2c), počítej s ním.
-- Větve: `main` = opravy 1.3.2, `v1.4` = velké novinky (SUBS / TRANS / EFF, Bombo Library hudba). Na `main` se smí pushovat rovnou.
+- Větve: `main` = opravy 1.3.3 (1.3.2 je venku v App Store od 2026-11-30, drobné opravy jdou do další podverze), `v1.4` = velké novinky (SUBS / TRANS / EFF, Bombo Library hudba). Na `main` se smí pushovat rovnou.
 - Po každé práci jasně řekni, jestli je build připravený (CI "Build iPhone app" zelené), nebo ne.
 - Update log: bez emoji, odrážky "-", Deadpan postava = "the green guy".
 - Při odesílání verze dodej App Store promo text EN + CS a krátký blok "NEW IN 1.x".
