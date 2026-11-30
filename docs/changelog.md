@@ -21,6 +21,8 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
 - Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project
 - Your own library: drop logos, pictures, music and sounds into Assets and they're there in every project
+- Click and drag on the timeline to move the playhead, on the ruler, in an empty spot or over a clip, like in other editors. A short click on a clip still selects it
+- Return confirms: the main button of dialogs, Export, Settings and the first setup reacts to Return (deleting still needs a click)
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
