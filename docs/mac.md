@@ -81,7 +81,11 @@ Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / M
 - [ ] **08 MCP 1: příkazová vrstva** v appce (příkazy nad projektem a střižnou, každý = jeden krok zpět), čtení projektu a titulků.
 - [ ] **09 MCP 2: spojení** (pomocný program `bombocut-mcp`, Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí.
 - [ ] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, zkrátit, smazat, rychlost, export, snímek z videa).
-- [ ] **06 Stopy V1, V2 na Macu** na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
+- [ ] **11 Lišta nástrojů mezi náhledem a timeline** (inbox: Split, Filters, Effects... nemají být úplně dole, ale mezi přehrávačem a timeline). Jen Mac.
+- [ ] **12 Workspace vlevo nahoře** (inbox): prázdné místo vlevo od náhledu dostane panel, nad ním řada ikonek: 1) Média (vlastní složky, barvy klipů), 2) Efekty, 3) Přechody, 4) Assety (zatím prázdné, pro budoucí knihovnu). Jen Mac. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci.
+- [ ] **06 Stopy V1, V2 na Macu** (s funkcemi stop z inboxu: zamknout, vypnout video, u zvuku Solo a Mute, hlasitost stopy, ve stylu BOMBOCUT) na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
+
+Pořadí: 07, 11, 08, 09, 10, 12, 06. Na konci dne nový testovací build `BOMBOCUT/backups/mac-test/` pro Krystofa a seznam, co zkusit.
 
 Výchozí volby k MCP, které Claude zvolil sám (Krystof může změnit): první umí číst projekt, timeline a titulky, opravit titulky, stříhat podle přepisu a exportovat. Snímky z videa Claude vidí, jen když si o ně řekne. Celé MCP je v základu vypnuté.
 
