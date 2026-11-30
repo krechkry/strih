@@ -431,6 +431,26 @@
           }
         }
       }
+    },
+    "Finds people (fast) or the main subject in every frame, on your phone. Then blur, darken or drain the color from everything else.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najde lidi (rychle) nebo hlavní objekt v každém snímku, přímo v telefonu. Pak můžeš všechno ostatní rozmazat, ztmavit nebo odbarvit."
+          }
+        }
+      }
+    },
+    "A painted mask from the iPhone. Android can't draw it yet: pick People or Main subject.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ručně namalovaná maska z iPhonu. Android ji zatím neumí: vyber Lidé nebo Hlavní objekt."
+          }
+        }
+      }
     }
   }
 }

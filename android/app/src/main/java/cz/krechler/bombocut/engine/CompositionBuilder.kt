@@ -134,6 +134,8 @@ object CompositionBuilder {
                                   if (ClipOff.picture(c) == null) stack?.let { ClipColor.stack(it) } else null,
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background,
                                                      roll = roll, stack = stack, inStack = inStack, preview = preview),
+                                  // the subject mask on the placed picture (iOS: found on the canvas)
+                                  SubjectMaskEffect.effect(c.id, c.mask).takeIf { ClipOff.picture(c) == null },
                                   vhs, CutStyleShader.effect(sides, bg, preview))
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
         if (!removeVideo && soundOnly == null) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
