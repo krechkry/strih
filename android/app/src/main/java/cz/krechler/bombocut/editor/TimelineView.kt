@@ -130,7 +130,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY, scrub)
         }
         // the Stacks around their clips
-        if (model.layerUi.slip == null) StackFrames(model, x0, px, stripY, scrub)
+        if (model.layerUi.slip == null) StackFrames(model, x0, px, stripY, maxWidth, scrub)
         // the cuts: a transition's diagonal across it, or a small mark on a plain cut; tap to pick the transition
         if (model.layerUi.slip == null) CutMarks(model, x0, px, stripY, scrub, pick)
         // captions on top, one lane per track
@@ -359,10 +359,10 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
 
 /**
  * Every Stack as a frame around its clips (iOS stackFrames): white and solid when closed, dashed when open, lime
- * while picked; a chip in its top right corner opens or closes it (named "Open stack" / "Close stack").
+ * while picked; a chip in its top right corner (kept on screen) opens or closes it (named "Open stack" / "Close stack").
  */
 @Composable
-private fun StackFrames(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scrub: (Double) -> Unit) {
+private fun StackFrames(model: EditorModel, x0: Dp, px: Float, stripY: Dp, screen: Dp, scrub: (Double) -> Unit) {
     val p = model.project
     for (st in p.stacks) {
         val (a, b) = p.stackTime(st) ?: continue
@@ -379,8 +379,12 @@ private fun StackFrames(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scrub
         }
         if (w > 34 && model.stackPick == null) {
             val label = loc(if (st.open) "Close stack" else "Open stack")
+            // at the Stack's right end, kept on screen while the Stack reaches past it
+            val left = x0 + (a * px).dp + 4.dp
+            val right = x0 + (a * px).dp + w.dp - 38.dp
+            val chipX = minOf(right, maxOf(left, screen - 46.dp))
             Row(
-                Modifier.offset(x = x0 + (a * px).dp + w.dp - 38.dp, y = stripY + 4.dp).size(34.dp, 18.dp)
+                Modifier.offset(x = chipX, y = stripY + 4.dp).size(34.dp, 18.dp)
                     .background(if (st.open) Color.Black.copy(alpha = 0.65f) else Color.White, RoundedCornerShape(5.dp))
                     .border(if (st.open) 1.dp else 0.dp, Color.White.copy(alpha = 0.75f), RoundedCornerShape(5.dp))
                     .semantics { contentDescription = label }
