@@ -31,6 +31,9 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
@@ -81,6 +84,11 @@ fun ToolRow(model: EditorModel, act: ToolActions) {
         androidx.compose.material3.Text(it, color = cz.krechler.bombocut.app.Theme.muted, fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp),
             modifier = Modifier.padding(horizontal = 16.dp))
     }
+    // picking the subject to track, or measuring shake / tracking: ✕, what is happening, ✓
+    if (model.motionUi.picking || model.motionUi.analysis != null) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { MotionBar(model) }
+        return
+    }
     // Slip: just ✕ and ✓ (a drag on the timeline slides the footage)
     if (ui.slip != null) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SlipBar(model) }
@@ -128,7 +136,14 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    ToolButton(Icons.Filled.ZoomIn, "AutoZoom", if (model.project.clips[i].autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
     if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
+    // Track: picking the subject first (the panel shows once it is tracked); Stabilize: videos only (iOS order)
+    ToolButton(Icons.Filled.GpsFixed, "Track", if (model.project.clips[i].tracking != null) Theme.accent else Color.White) {
+        act.pause(); act.open("track"); if (model.editedTracking == null) model.startTrackPick(act.scrub)
+    }
+    if (!model.project.clips[i].still) ToolButton(Icons.Filled.Vibration, "Stabilize",
+        if (model.project.clips[i].stabilization != null) Theme.accent else Color.White) { act.pause(); act.open("stabilize") }
     ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }
     val held = model.project.clips.getOrNull(i)
     if (held != null && !held.still) {

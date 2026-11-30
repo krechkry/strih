@@ -152,6 +152,94 @@ object ClipPlacement {
             .then(Affine.translation(cw / 2 + t.x * cw, ch / 2 + t.y * ch))
     }
 
+    /**
+     * AutoZoom on the clip's placement at `local` seconds from its start (the clip's own part: a transition's
+     * handles `lead` / `trail` are left out), from the first framing on its first frame to the last on its last.
+     */
+    fun zoomed(c: Clip, t: ClipTransform, local: Double, lead: Double = 0.0, trail: Double = 0.0): ClipTransform {
+        val z = c.autoZoom ?: return t
+        if (c.duration <= 0.01) return t
+        val length = maxOf(0.01, c.duration - lead - trail)
+        return z.apply(t, ((local - lead) / length).coerceIn(0.0, 1.0))
+    }
+
+    /**
+     * Stabilization on the upright source (`w` x `h` pixels, y down): undo the shake (zoom, turn, shift around the
+     * frame's center), then zoom in just enough to hide the edges. iOS `placement`'s stabT, in y-down pixels (its
+     * path is y up: the turn and the vertical shift change sign).
+     */
+    fun stabilized(w: Double, h: Double, st: StabPose): Affine =
+        Affine.translation(-w / 2, -h / 2)
+            .then(Affine.scale(kotlin.math.exp(st.z), kotlin.math.exp(st.z)))
+            .then(Affine.rotation(-st.a))
+            .then(Affine.translation(st.x * w, -st.y * h))
+            .then(Affine.scale(st.crop, st.crop))
+            .then(Affine.translation(w / 2, h / 2))
+
+    /**
+     * Tracking (iOS FrameCompositor.following): shifts placement `placed` (stabilized source pixels -> canvas, y
+     * down) so the subject stays centered or where it was picked; with no borders it zooms so the picture always
+     * covers the canvas, with retain size it zooms so the subject keeps its size. `stab`: the stabilization before it.
+     */
+    fun following(placed: Affine, stab: Affine, w: Double, h: Double, f: Follow?, cw: Double, ch: Double): Affine {
+        if (f == null || f.mode == FollowMode.off) return placed
+        var m = placed
+        fun onCanvas(u: Double, v: Double) = m.apply(stab.apply(Pt(u * w, v * h)))
+        val now = onCanvas(f.now.first, f.now.second)
+        val target = if (f.mode == FollowMode.center) Pt(cw / 2, ch / 2) else onCanvas(f.start.first, f.start.second)
+        m = m.then(Affine.translation(target.x - now.x, target.y - now.y))
+        fun bounds(a: Affine): DoubleArray {
+            val pts = listOf(Pt(0.0, 0.0), Pt(w, 0.0), Pt(0.0, h), Pt(w, h)).map { a.apply(it) }
+            return doubleArrayOf(pts.minOf { it.x }, pts.minOf { it.y }, pts.maxOf { it.x }, pts.maxOf { it.y })
+        }
+        if (f.grow > 0) {
+            // retain size: covers the canvas on the reference frame, then zooms around the subject as much as it
+            // shrank or grew since (zooming out shows borders)
+            val r = bounds(m)
+            val cover = maxOf(cw / maxOf(r[2] - r[0], 1e-6), ch / maxOf(r[3] - r[1], 1e-6))
+            val k = maxOf(cover, 1.0) * f.grow
+            if (kotlin.math.abs(k - 1) > 0.0001) {
+                m = m.then(Affine.translation(-target.x, -target.y)).then(Affine.scale(k, k))
+                    .then(Affine.translation(target.x, target.y))
+            }
+        } else if (f.fill) {
+            // no borders: grow the picture until it covers the canvas, then keep its edges outside
+            val cx = cw / 2; val cy = ch / 2
+            var r = bounds(m)
+            val rw = r[2] - r[0]; val rh = r[3] - r[1]
+            val cover = maxOf(cw / maxOf(rw, 1e-6), ch / maxOf(rh, 1e-6))
+            // zoom enough that the subject can stay where it is held over the whole clip (up to 3x)
+            val sx = minOf(f.span.first, 0.33); val sy = minOf(f.span.second, 0.33)
+            val need = maxOf(cw / maxOf(rw * (1 - 2 * sx), 1e-6), ch / maxOf(rh * (1 - 2 * sy), 1e-6))
+            val k = maxOf(cover, need, 1.0)
+            if (k > 1.0001) {
+                m = m.then(Affine.translation(-cx, -cy)).then(Affine.scale(k, k)).then(Affine.translation(cx, cy))
+                r = bounds(m)
+            }
+            var dx = 0.0; var dy = 0.0
+            if (r[0] > 0) dx = -r[0] else if (r[2] < cw) dx = cw - r[2]
+            if (r[1] > 0) dy = -r[1] else if (r[3] < ch) dy = ch - r[3]
+            m = m.then(Affine.translation(dx, dy))
+        }
+        return m
+    }
+
+    /**
+     * The clip's motion at source time `src` for a `w` x `h` upright source on a `cw` x `ch` canvas: the
+     * stabilization (source -> stabilized source) and the placement with tracking (stabilized source -> canvas).
+     * `place`: the flat placement (sourceToCanvas); `curves`: the clip's (worked out once, see `curves`).
+     */
+    fun motion(curves: Curves, src: Double, w: Double, h: Double, place: Affine, cw: Double, ch: Double): Pair<Affine?, Affine> {
+        val stab = curves.stab?.let { stabilized(w, h, it.pose(src)) }
+        val follow = curves.track?.follow(src)
+        return stab to following(place, stab ?: Affine.identity, w, h, follow, cw, ch)
+    }
+
+    /** A clip's stabilization and tracking, ready to draw (iOS Clip.lookState's stab / track). */
+    data class Curves(val stab: StabCurve?, val track: TrackCurve?)
+
+    fun curves(c: Clip) = Curves(c.stabilization?.curve(c.aspect ?: (16.0 / 9)), c.tracking?.curve())
+
     /** The clip's own in / out animation on top of its placement, around the canvas middle (iOS clipImage). */
     fun animated(m: Affine, a: Pose?, cw: Double, ch: Double): Affine {
         if (a == null || (kotlin.math.abs(a.dx) <= 1e-4 && kotlin.math.abs(a.dy) <= 1e-4 && kotlin.math.abs(a.scale - 1) <= 1e-4)) return m

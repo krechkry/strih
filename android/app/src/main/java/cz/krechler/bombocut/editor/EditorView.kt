@@ -105,7 +105,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
-        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f)) { PreviewTouch(model, preview) { sheet = "text" } }
+        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f)) {
+            // picking the subject to track: the fingers draw its box (MotionPanels.kt)
+            if (model.motionUi.picking) TrackPickLayer(model) else PreviewTouch(model, preview) { sheet = "text" }
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

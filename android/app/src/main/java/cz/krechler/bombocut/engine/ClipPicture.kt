@@ -3,8 +3,10 @@
 // outside), fit / fill, mirror, stretch, scale and turn around the anchor point, the move, the keyframes at the
 // frame's source time (Retime), the clip's own in / out animation, opacity, all over the project's background.
 // One small GL shader: for each canvas pixel it finds the clip's pixel (the inverse of ClipPlacement's transform).
+// AutoZoom (on the placement), stabilization (on the upright source, then cropped to it) and tracking (the
+// placement shifted / zoomed so the subject stays put), the same order as iOS `place`.
 // Not yet: the drawn curve crop (shows the whole picture, like iOS with fewer than 3 points), the 3D turn,
-// stabilization, tracking, AutoZoom, Spin, subject masks.
+// Spin, subject masks.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -56,9 +58,12 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uTexSampler;
-// canvas pixel -> source pixel (y down): x = dot(uInvX, (X, Y, 1)), y = dot(uInvY, ...)
+// canvas pixel -> (stabilized) source pixel (y down): x = dot(uInvX, (X, Y, 1)), y = dot(uInvY, ...)
 uniform vec3 uInvX;
 uniform vec3 uInvY;
+// stabilized source pixel -> source pixel (identity without stabilization)
+uniform vec3 uStabX;
+uniform vec3 uStabY;
 // source width, height in pixels; opacity; canvas pixels per source pixel (for a smooth outer edge)
 uniform vec4 uSrc;
 // background rgb; crop kind (0 none, 1 rectangle, 2 ellipse)
@@ -95,11 +100,14 @@ float ellipse(vec2 uv) {
 
 void main() {
   vec3 h = vec3(vCanvas, 1.0);
-  vec2 p = vec2(dot(uInvX, h), dot(uInvY, h));
+  vec2 q = vec2(dot(uInvX, h), dot(uInvY, h));
+  vec3 hq = vec3(q, 1.0);
+  vec2 p = vec2(dot(uStabX, hq), dot(uStabY, hq));
   vec2 uv = p / uSrc.xy;
-  // the picture's outer edge, smooth over about a canvas pixel
-  float e = min(min(p.x, uSrc.x - p.x), min(p.y, uSrc.y - p.y));
-  float cover = clamp(e * uSrc.w + 0.5, 0.0, 1.0);
+  // the picture's outer edge, smooth over about a canvas pixel (the stabilized picture is cropped to the frame too)
+  float e = min(min(q.x, uSrc.x - q.x), min(q.y, uSrc.y - q.y));
+  float e2 = min(min(p.x, uSrc.x - p.x), min(p.y, uSrc.y - p.y));
+  float cover = clamp(min(e, e2) * uSrc.w + 0.5, 0.0, 1.0);
   vec4 color = texture2D(uTexSampler, vec2(clamp(uv.x, 0.0, 1.0), 1.0 - clamp(uv.y, 0.0, 1.0)));
   float mask = 1.0;
   float rect = roundedRect(p);
@@ -124,6 +132,8 @@ void main() {
         private var srcW = 1.0
         private var srcH = 1.0
         private var logged = 0
+        // stabilization and tracking, worked out once for the clip
+        private val curves = ClipPlacement.curves(fx.clip)
 
         init {
             program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
@@ -147,11 +157,12 @@ void main() {
             }
             val pose = ClipPlacement.at(c, local, fx.lead, fx.trail)
             val crop = c.crop
-            val m = ClipPlacement.animated(
-                ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, pose.transform, crop?.flipX == true, crop?.flipY == true,
-                                             c.desqueeze ?: 1.0, cw, ch),
-                pose.anim, cw, ch)
+            val placed = ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, ClipPlacement.zoomed(c, pose.transform, local, fx.lead, fx.trail),
+                                                      crop?.flipX == true, crop?.flipY == true, c.desqueeze ?: 1.0, cw, ch)
+            val (stab, followed) = ClipPlacement.motion(curves, pose.source, srcW, srcH, placed, cw, ch)
+            val m = ClipPlacement.animated(followed, pose.anim, cw, ch)
             val inv = m.inverted()
+            val sInv = stab?.inverted() ?: cz.krechler.bombocut.model.Affine.identity
             val pxScale = sqrt(abs(m.a * m.d - m.b * m.c)).coerceAtLeast(1e-3)
             val kind = when {
                 crop == null || crop.keepsAll -> 0f
@@ -172,6 +183,8 @@ void main() {
                 program.setFloatsUniform("uCanvasSize", floatArrayOf(cw.toFloat(), ch.toFloat()))
                 program.setFloatsUniform("uInvX", floatArrayOf(inv.a.toFloat(), inv.c.toFloat(), inv.tx.toFloat()))
                 program.setFloatsUniform("uInvY", floatArrayOf(inv.b.toFloat(), inv.d.toFloat(), inv.ty.toFloat()))
+                program.setFloatsUniform("uStabX", floatArrayOf(sInv.a.toFloat(), sInv.c.toFloat(), sInv.tx.toFloat()))
+                program.setFloatsUniform("uStabY", floatArrayOf(sInv.b.toFloat(), sInv.d.toFloat(), sInv.ty.toFloat()))
                 program.setFloatsUniform("uSrc", floatArrayOf(srcW.toFloat(), srcH.toFloat(),
                                                               pose.opacity.coerceIn(0.0, 1.0).toFloat(), pxScale.toFloat()))
                 program.setFloatsUniform("uBg", floatArrayOf(bg[0].toFloat(), bg[1].toFloat(), bg[2].toFloat(), kind))
