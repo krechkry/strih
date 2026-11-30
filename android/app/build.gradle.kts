@@ -37,6 +37,8 @@ android {
         getByName("main") { assets.srcDir(layout.buildDirectory.dir("generated/bombo-assets")) }
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // fonts are read straight from the package (Typeface.Builder on the asset)
+    androidResources { noCompress += listOf("ttf", "otf") }
 }
 
 kotlin {
@@ -44,12 +46,14 @@ kotlin {
 }
 
 /**
- * Copies Bombocut/Localizable.xcstrings from the iOS app into the assets (read by `loc`), and the Apple Log filter
- * LUTs (the .cube files in Bombocut/Resources, into assets/luts), one source for both apps.
+ * Copies Bombocut/Localizable.xcstrings from the iOS app into the assets (read by `loc`), the Apple Log filter
+ * LUTs (the .cube files in Bombocut/Resources, into assets/luts) and the fonts with their licenses (Bombocut/Fonts,
+ * into assets/fonts), one source for both apps.
  */
 val copyStrings by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Localizable.xcstrings"))
     from(rootProject.file("../Bombocut/Resources")) { include("*.cube"); into("luts") }
+    from(rootProject.file("../Bombocut/Fonts")) { include("*.ttf", "*.otf", "*.txt"); into("fonts") }
     into(layout.buildDirectory.dir("generated/bombo-assets"))
 }
 tasks.named("preBuild") { dependsOn(copyStrings) }
