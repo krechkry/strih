@@ -1,4 +1,5 @@
-// Ported from Bombocut/Model/Storage.swift (iOS ad3827a): Paths, ProjectStore, Media.
+// Ported from Bombocut/Model/Storage.swift (iOS 1.3.2): Paths, ProjectStore, Media. Photos become still clips in
+// home/MediaImport.kt (makeClips), like iOS Media.makeClips.
 // Same folder layout as iOS (Media/, Projects/<UUID>.json), same JSON.
 package cz.krechler.bombocut.model
 
@@ -27,9 +28,14 @@ object Paths {
     var filler: File? = null
         private set
 
+    /** The pictures of still clips (StillVideo.picture): a cache, rebuilt from the still videos when it is gone. */
+    var stills: File? = null
+        private set
+
     fun init(context: Context) {
         docs = context.filesDir
         ensure()
+        stills = File(context.noBackupFilesDir, "Stills").also { it.mkdirs() }
         filler = runCatching {
             File(context.noBackupFilesDir, "filler-1.mp4").also { f ->
                 if (!f.exists() || f.length() == 0L) context.assets.open("filler.mp4").use { i -> f.outputStream().use { i.copyTo(it) } }
@@ -74,11 +80,16 @@ class ProjectStore {
 
     fun rename(p: Project, name: String) = save(p.copy(name = name, modified = AppleDate.now()))
 
-    /** Removes imported media no project uses any more (files from the last 10 minutes stay). */
-    fun cleanupMedia() {
+    /**
+     * Removes imported media no project uses any more. `keepRecent`: files from the last 10 minutes stay (an import
+     * may still be putting them in a project); Storage's delete (you asked) takes them too, except the last half minute.
+     */
+    fun cleanupMedia(keepRecent: Boolean = true) {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
-        val recent = System.currentTimeMillis() - 600_000
+        val recent = System.currentTimeMillis() - if (keepRecent) 600_000 else 30_000
         Paths.media.listFiles()?.forEach { f -> if (f.name !in used && f.lastModified() < recent) f.delete() }
+        // pictures of still videos that are gone
+        Paths.stills?.listFiles()?.forEach { f -> if (!Paths.mediaFile(f.name.removeSuffix(".jpg")).exists()) f.delete() }
     }
 
     fun nextName(): String = loc("Project") + " " + SimpleDateFormat("d. M. HH:mm", Locale.ROOT).format(Date())

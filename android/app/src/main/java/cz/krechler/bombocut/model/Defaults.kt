@@ -1,4 +1,4 @@
-// Ported from Bombocut/Model/Defaults.swift (iOS ad3827a). Same keys as iOS UserDefaults.
+// Ported from Bombocut/Model/Defaults.swift (iOS 1.3.2). Same keys as iOS UserDefaults.
 package cz.krechler.bombocut.model
 
 /** Where settings live (SharedPreferences in the app, a map in unit tests). */
@@ -25,7 +25,7 @@ object Defaults {
         get() = store.double("defTransition") ?: 0.5
         set(v) = store.set("defTransition", v)
     var stillLength: Double
-        get() = store.double("defStill") ?: 2.0   // StillVideo.defaultDuration
+        get() = store.double("defStill") ?: StillVideo.defaultDuration
         set(v) = store.set("defStill", v)
     var layerLength: Double
         get() = store.double("defLayer") ?: 3.0
@@ -39,4 +39,14 @@ object Defaults {
     var fillNewClips: Boolean
         get() = store.bool("defFill") ?: false
         set(v) = store.set("defFill", v)
+
+    /**
+     * Settings > Defaults' minus / plus (iOS DefaultsSettings.stepRow): one step down or up, on the step grid,
+     * inside the range.
+     */
+    fun stepped(value: Double, step: Double, range: ClosedFloatingPointRange<Double>, up: Boolean): Double {
+        fun r(v: Double) = if (v >= 0) kotlin.math.floor(v + 0.5) else -kotlin.math.floor(-v + 0.5)
+        return if (up) minOf(range.endInclusive, r((value + step) / step) * step)
+        else maxOf(range.start, r((value - step) / step) * step)
+    }
 }

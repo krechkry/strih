@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ContentCopy
@@ -80,6 +81,14 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
+    val clip = model.project.clips.getOrNull(i)
+    if (clip != null && !clip.still) {
+        // FreezeFrame.kt; dimmed while the held frame is being made
+        val context = androidx.compose.ui.platform.LocalContext.current
+        ToolButton(Icons.Filled.AcUnit, "Freeze", if (Freezing.busy) cz.krechler.bombocut.app.Theme.muted else Color.White) {
+            act.pause(); model.freezeFrame(context)
+        }
+    }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
     ToolButton(Icons.Filled.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
     ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }
