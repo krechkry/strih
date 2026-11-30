@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-01
+- **Android: jemné barvy skupin u ikon v liště akcí jako na iPhonu a Macu** (inbox). Nový `editor/ToolGroups.kt` je kopie `Editor/ToolGroups.swift`: stejné skupiny podle anglického názvu nástroje, stejné barvy (Střih bílý, Vzhled levandulový, Rámeček nebeský, Text růžový, Zvuk jantarový). Barvu dostane jen ikona, popisek zůstává bílý jako na iPhonu. Limetková (zapnuté) má přednost. Pořadí a layout lišty beze změny. Vypnout jde jedním přepínačem `ToolGroup.colorsOn` (na iPhonu taky bez tlačítka v nastavení).
+
 ## 2026-11-30
 - **iPhone a iPad: jemné barvy skupin u ikon v liště akcí jako na Macu** (inbox, Krystof chce stejné jako na Macu). Barvy a skupiny jsou jeden sdílený kód s Macem (`Editor/ToolGroups.swift`, převzaté commity z `mac`), takže se při sloučení `v1.4` a `mac` nic nezdvojí. Na iPhonu se mění jen barva ikon: pořadí nástrojů, oddělovače a layout lišty zůstávají (řazení do skupin dál jen na Macu, `ToolRow(grouped: Device.mac ...)`). Střih bílý, Vzhled levandulový, Rámeček nebeský, Text růžový, Zvuk jantarový, limetková dál jen pro to, co je zapnuté. Importovat SRT patří do skupiny Text. Vypnout jde jedním přepínačem `ToolGroup.colorsOn`. Android zatím ne (zvlášť).
 - **Import SRT (všechny platformy):** v panelu Titulky pod "Vytvořit titulky" je "Importovat SRT", v nástrojích stopy titulků "Importovat SRT" s volbou Nahradit titulky v této stopě / Přidat do této stopy. Na Macu jde .srt přetáhnout z Finderu do střižny: bez titulků vznikne nová stopa, jinak se zeptá (nahradit, přidat, nová stopa). Na Androidu je to v panelu Titulky (s titulky se ptá na totéž) a v panelu řádku titulků.

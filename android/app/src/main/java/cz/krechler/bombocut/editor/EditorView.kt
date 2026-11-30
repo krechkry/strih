@@ -194,7 +194,8 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
 fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White, action: () -> Unit) {
     TextButton(action, Modifier.width(66.dp).height(64.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+            // a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
+            Icon(icon, null, tint = ToolGroup.iconTint(label, tint), modifier = Modifier.size(22.dp))
             Text(loc(label), color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
         }
     }
