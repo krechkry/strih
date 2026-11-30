@@ -163,7 +163,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() }),
                           edge = Color.White, draw = {
                               if (peaks != null) waveform(peaks, a.inPoint, a.duration * a.speed, WaveInk, fin / len, fout / len)
-                              fadeRamps((fin * px).toFloat() * density, (fout * px).toFloat() * density)
+                              fadeRamps((fin * px).toFloat() * this.density, (fout * px).toFloat() * this.density)
                           }) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
