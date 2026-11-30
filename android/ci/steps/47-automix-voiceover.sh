@@ -46,6 +46,6 @@ sleep 2
 tap "Stop"; sleep 3
 shot s47-voiceover-take
 adb shell "run-as $APP ls -l files/Media" > $OUT/s47-voiceover-media.txt 2>&1
-adb logcat -d | grep -iE "voiceover|mic didn't|AudioRecord" | tail -30 > $OUT/s47-voiceover-log.txt || true
+adb logcat -d | grep -iE "voiceover|mic didn't|AudioRecord|preview state|ExoPlayer|AudioTrack|MediaCodecAudio" | tail -30 > $OUT/s47-voiceover-log.txt || true
 tap "Close"; sleep 2
 shot s47-voiceover-closed

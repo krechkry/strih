@@ -155,16 +155,19 @@ private fun EditorModel.beginVoiceover(preview: PreviewState) {
         // at the end it starts from 0, like Play does
         if (currentTime >= duration - 0.05) { preview.seek(0.0); currentTime = 0.0 }
         ui.state = ui.state?.copy(phase = VoiceUi.Phase.Recording, from = currentTime)
-        if (!p.isPlaying) p.play()
+        if (!p.isPlaying) { if (p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0); p.play() }
+        android.util.Log.i("Bombocut", "voiceover: play from $currentTime, state ${p.playbackState}, playWhenReady ${p.playWhenReady}")
         // read the player's clock once it really moves (the first frames can take a moment)
         val startPos = p.currentPosition
-        repeat(120) {
+        repeat(200) {
             if (p.isPlaying && p.currentPosition != startPos) {
                 ui.anchor = p.currentPosition / 1000.0 to System.nanoTime() / 1e9
+                android.util.Log.i("Bombocut", "voiceover: anchored at ${ui.anchor}")
                 return@launch
             }
             delay(25)
         }
+        android.util.Log.w("Bombocut", "voiceover: the player didn't move (state ${p.playbackState}, playing ${p.isPlaying}, error ${p.playerError?.message})")
     }
 }
 
@@ -189,6 +192,7 @@ fun EditorModel.stopVoiceover(preview: PreviewState, keep: Boolean) {
     rec ?: return
     if (!keep || !wasRecording) { rec.cancel(); return }
     val take = rec.finish() ?: return
+    android.util.Log.i("Bombocut", "voiceover: take ${take.duration} s, anchor $anchor")
     if (anchor == null) {
         take.file.delete()
         layerUi.note = loc("Could not line up the recording with the video.")
