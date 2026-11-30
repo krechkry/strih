@@ -1,0 +1,30 @@
+11-30 15:26:13.829 22939 22939 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:26:25.773 22939 23031 D AudioTrack: getTimestamp_l(107): device stall time corrected using current time 1778751878325
+11-30 15:26:25.774 22939 22939 I Bombocut: voiceover: play from 0.0, state 3, playWhenReady true
+11-30 15:26:25.821 22939 22939 I Bombocut: voiceover: anchored at (0.013, 1778.799568713)
+11-30 15:26:26.840 22939 23031 D AudioTrack: getTimestamp_l(107): device stall time corrected using current time 1779818908760
+11-30 15:26:26.923 22939 23031 D AudioTrack: getTimestamp_l(107): device stall time corrected using current time 1779901379467
+11-30 15:26:28.235 22939 23031 D AudioTrack: getTimestamp_l(107): device stall time corrected using current time 1781213894723
+11-30 15:26:29.713 22939 23031 W AudioTrack: restartIfDisabled(107): releaseBuffer() track 0x735b9b697ed0 disabled due to previous underrun, restarting
+11-30 15:26:32.566 22939 22939 I Bombocut: voiceover: take 6.149333333333334 s, anchor (0.013, 1778.799568713)
+11-30 15:26:32.756 22939 22939 I ExoPlayerImpl: Release 3344446 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:32.832 22939 22939 I ExoPlayerImpl: Release 1514ea0 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:32.876 22939 22939 I ExoPlayerImpl: Release f5e3eff [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:32.911 22939 22939 I ExoPlayerImpl: Release d6cf62a [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:32.916 22939 22939 I ExoPlayerImpl: Init d1ae3ac [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:32.927 22939 22939 I ExoPlayerImpl: Init a288e98 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:32.934 22939 22939 I ExoPlayerImpl: Init ea09957 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:32.942 22939 22939 I ExoPlayerImpl: Init ea77662 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:32.946 22939 22939 I ExoPlayerImpl: Init c34d329 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:32.966 22939 22939 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 3750 ms
+11-30 15:26:33.233 22939 22939 I ExoPlayerImpl: Release d1ae3ac [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:33.297 22939 22939 I ExoPlayerImpl: Release a288e98 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:33.487 22939 22939 I ExoPlayerImpl: Release ea09957 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:33.507 22939 22939 I ExoPlayerImpl: Release ea77662 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:33.509 22939 22939 I ExoPlayerImpl: Release c34d329 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+11-30 15:26:33.511 22939 22939 I ExoPlayerImpl: Init 738c854 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:33.519 22939 22939 I ExoPlayerImpl: Init 64b7b43 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:33.526 22939 22939 I ExoPlayerImpl: Init 89e823e [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:33.532 22939 22939 I ExoPlayerImpl: Init f01c5b5 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:33.537 22939 22939 I ExoPlayerImpl: Init 9d6dcd8 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+11-30 15:26:34.566 22939 22939 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 3749 ms

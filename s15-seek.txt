@@ -1,0 +1,38 @@
+== Z iPhonu
+11-30 15:12:18.122 13833 13833 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:12:18.280 13833 13833 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:12:22.476 13833 13833 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:12:23.642 13833 13833 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 174 ms
+11-30 15:12:26.527 13833 13833 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.8990451246500015 s
+11-30 15:12:26.552 13833 13833 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 899 ms
+== Bez zvuku
+11-30 15:12:39.984 14196 14196 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:12:40.130 14196 14196 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:12:45.807 14196 14196 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:12:46.033 14196 14196 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 30 ms
+11-30 15:12:49.000 14196 14196 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.8262462597340345 s
+11-30 15:12:49.023 14196 14196 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 826 ms
+11-30 15:12:53.861 14196 14196 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 826 ms
+== Bez vrstvy
+11-30 15:13:12.013 14569 14569 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:13:12.193 14569 14569 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:13:16.458 14569 14569 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:13:17.078 14569 14569 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 28 ms
+11-30 15:13:19.744 14569 14569 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.7940724063664675 s
+11-30 15:13:19.762 14569 14569 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 794 ms
+11-30 15:13:23.185 14569 14569 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 794 ms
+== Bez prechodu
+11-30 15:13:41.798 14942 14942 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:13:41.930 14942 14942 I Bombocut: preview state 2, player duration 4250 ms, project 4.25 s, at 0 ms
+11-30 15:13:46.327 14942 14942 I Bombocut: preview state 3, player duration 4250 ms, project 4.25 s, at 0 ms
+11-30 15:13:46.896 14942 14942 I Bombocut: preview state 2, player duration 4250 ms, project 4.25 s, at 28 ms
+11-30 15:13:49.613 14942 14942 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.6975694540888071 s
+11-30 15:13:49.636 14942 14942 I Bombocut: preview state 2, player duration 4250 ms, project 4.25 s, at 697 ms
+11-30 15:13:52.998 14942 14942 I Bombocut: preview state 3, player duration 4250 ms, project 4.25 s, at 697 ms
+== Vrstva
+== Fotka
+11-30 15:14:49.884 15596 15596 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:14:49.934 15596 15596 I Bombocut: preview state 2, player duration 5000 ms, project 5.0 s, at 0 ms
+11-30 15:14:51.059 15596 15596 I Bombocut: preview state 3, player duration 5000 ms, project 5.0 s, at 0 ms
+11-30 15:14:53.658 15596 15596 I Bombocut: preview state 2, player duration 5000 ms, project 5.0 s, at 27 ms
+11-30 15:14:54.351 15596 15596 I Bombocut: preview state 3, player duration 5000 ms, project 5.0 s, at 833 ms

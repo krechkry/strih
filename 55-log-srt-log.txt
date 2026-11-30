@@ -1,0 +1,51 @@
+11-30 15:30:00.880 I/Bombocut(25598): LOG check: B9A9295E-77FD-4116-88B5-FF94764A672E.mp4 Tags(codec=avc1, depth=24, primaries=9, transfer=2, matrix=9, appleLogName=false, appleLog2Name=false)
+11-30 15:30:08.928 I/Bombocut(25598): clip 2dfb2d8b-f815-44c2-9567-740a38b8bff2: source 0.0..2.0, plays 2.0 s (head 0.0, tail 0.0)
+11-30 15:30:08.937 I/Bombocut(25598): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+11-30 15:30:09.006 I/Bombocut(25598): preview state 2, player duration 2000 ms, project 2.0 s, at 0 ms
+11-30 15:30:11.906 I/Bombocut(25598): clip placement 2dfb2d8b-f815-44c2-9567-740a38b8bff2: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:11.990 I/Bombocut(25598): preview state 3, player duration 2000 ms, project 2.0 s, at 0 ms
+11-30 15:30:12.077 I/Bombocut(25598): clip placement 2dfb2d8b-f815-44c2-9567-740a38b8bff2: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:37.646 I/Bombocut(26277): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:30:37.654 I/Bombocut(26277): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:30:37.659 I/Bombocut(26277): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:30:37.733 I/Bombocut(26277): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:30:41.611 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:42.244 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:42.635 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:43.607 I/Bombocut(26277): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:30:44.720 I/Bombocut(26277): preview state 2, player duration 3750 ms, project 3.75 s, at 210 ms
+11-30 15:30:47.289 W/Bombocut(26277): preview stuck buffering at 0.21000000000000002 s: a new player
+11-30 15:30:47.509 I/Bombocut(26277): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:30:47.510 I/Bombocut(26277): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:30:47.511 I/Bombocut(26277): preview rebuild: 2 clips, canvas 720x1280, at 0.21000000000000002 s
+11-30 15:30:47.534 I/Bombocut(26277): preview state 2, player duration 3750 ms, project 3.75 s, at 210 ms
+11-30 15:30:48.411 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.233333 s, clip local 0.233333 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:48.597 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.266666 s, clip local 0.266666 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:49.264 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.3 s, clip local 0.3 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:30:51.584 I/Bombocut(26277): layers at 233333 us: 1 on a bitmap normal
+11-30 15:30:52.235 I/Bombocut(26277): preview state 3, player duration 3750 ms, project 3.75 s, at 210 ms
+11-30 15:30:52.901 I/Bombocut(26277): layers at 266666 us: 1 on a bitmap normal
+11-30 15:31:17.981 I/Bombocut(26277): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:31:17.982 I/Bombocut(26277): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:31:19.964 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:31:21.103 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:31:21.278 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:31:22.287 I/Bombocut(26277): layers at 233333 us: 1 on a bitmap normal
+11-30 15:31:22.335 I/Bombocut(26277): layers at 266666 us: 1 on a bitmap normal
+11-30 15:31:22.374 I/Bombocut(26277): layers at 300000 us: 1 on a bitmap normal
+11-30 15:31:22.419 I/Bombocut(26277): layers at 333333 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 15:31:30.214 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.5 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:31:30.390 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.516667 s, clip local 0.016666999999999987 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:31:30.392 I/Bombocut(26277): blend input 1 at 2533333 us: alpha 0.9872595081469927
+11-30 15:31:30.422 I/Bombocut(26277): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.533333 s, clip local 0.033332999999999835 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:31:30.440 I/Bombocut(26277): blend input 1 at 2566666 us: alpha 0.9514083318479406
+11-30 15:31:30.495 I/Bombocut(26277): blend input 1 at 2600000 us: alpha 0.8959999999999998
+11-30 15:31:30.536 I/Bombocut(26277): blend input 1 at 2633333 us: alpha 0.8245933748141927
+11-30 15:31:30.599 I/Bombocut(26277): blend input 1 at 2666666 us: alpha 0.7407425185167402
+11-30 15:31:30.657 I/Bombocut(26277): blend input 1 at 2700000 us: alpha 0.6479999999999995
+11-30 15:31:30.698 I/Bombocut(26277): blend input 1 at 2733333 us: alpha 0.5499269214813925
+11-30 15:31:30.828 I/Bombocut(26277): blend input 1 at 2766666 us: alpha 0.4500760651855411
+11-30 15:31:30.883 I/Bombocut(26277): blend input 1 at 2800000 us: alpha 0.3520000000000004
+11-30 15:31:30.943 I/Bombocut(26277): blend input 1 at 2833333 us: alpha 0.25926014814859233
+11-30 15:31:31.083 I/Bombocut(26277): blend input 1 at 2866666 us: alpha 0.1754089718543409
+11-30 15:31:31.485 I/Bombocut(26277): blend input 1 at 2900000 us: alpha 0.1040000000000002

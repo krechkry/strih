@@ -1,0 +1,60 @@
+11-30 15:29:04.106   522  2059 W InputManager-JNI: Input channel object '5035119 Splash Screen cz.krechler.bombocut (client)' was disposed without first being removed with the input manager!
+11-30 15:29:08.960 24677 24757 D ProfileInstaller: Installing profile for cz.krechler.bombocut
+11-30 15:29:10.432 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:29:10.438 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:10.442 24677 24677 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 15:29:10.579 24677 24677 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 15:29:12.809 24677 24685 I echler.bombocut: Background concurrent copying GC freed 148310(8173KB) AllocSpace objects, 40(1244KB) LOS objects, 49% free, 10MB/21MB, paused 65us,21us total 348.268ms
+11-30 15:29:13.141 24677 24768 W echler.bombocut: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+11-30 15:29:13.471 24677 24819 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:14.380 24677 24819 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:15.096 24677 24819 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:24.667 24677 24677 W echler.bombocut: Accessing hidden method Landroid/view/ViewTreeObserver;->dispatchOnScrollChanged()V (unsupported, reflection, allowed)
+11-30 15:29:25.597 24677 24677 W Bombocut: preview stuck buffering at 0.9041232615709305 s: a new player
+11-30 15:29:25.815 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:29:25.816 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:25.817 24677 24677 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.9041232615709305 s
+11-30 15:29:25.848 24677 24677 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 904 ms
+11-30 15:29:28.284 24677 25010 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.933333 s, clip local 0.933333 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:28.579 24677 25010 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.966666 s, clip local 0.966666 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:30.140 24677 25010 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 1.0 s, clip local 1.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:30.315 24677 25010 I Bombocut: layers at 933333 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 15:29:30.723 24677 24677 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 904 ms
+11-30 15:29:30.848 24677 25010 I Bombocut: layers at 966666 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 15:29:33.776 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..0.9041232615709305, plays 0.9041232615709305 s (head 0.0, tail 0.0)
+11-30 15:29:33.777 24677 24677 I Bombocut: clip 317ada3c-e571-49ec-8679-04488f9058ef: source 0.0..2.0, plays 2.0 s (head 0.0, tail 0.0)
+11-30 15:29:33.777 24677 24677 I Bombocut: clip 42622b48-163c-4423-95cf-c0938b2857be: source 0.9041232615709305..3.0, plays 2.0958767384290695 s (head 0.0, tail 0.0)
+11-30 15:29:33.778 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:33.779 24677 24677 I Bombocut: preview rebuild: 4 clips, canvas 720x1280, at 0.9041232615709305 s
+11-30 15:29:34.051 24677 24677 I Bombocut: preview state 2, player duration 5750 ms, project 5.75 s, at 904 ms
+11-30 15:29:34.325 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..0.9041232615709305, plays 0.9041232615709305 s (head 0.0, tail 0.0)
+11-30 15:29:34.325 24677 24677 I Bombocut: clip 317ada3c-e571-49ec-8679-04488f9058ef: source 0.0..2.0, plays 2.0 s (head 0.0, tail 0.0)
+11-30 15:29:34.326 24677 24677 I Bombocut: clip 42622b48-163c-4423-95cf-c0938b2857be: source 0.9041232615709305..3.0, plays 2.0958767384290695 s (head 0.0, tail 0.0)
+11-30 15:29:34.328 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:34.748 24677 25010 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.808123 s, clip local 0.9039997384290694 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:34.960 24677 25010 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.841456 s, clip local 0.9373327384290695 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:34.974 24677 25010 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.87479 s, clip local 0.9706667384290695 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:35.293 24677 24685 I echler.bombocut: Background young concurrent copying GC freed 99752(4909KB) AllocSpace objects, 104(17MB) LOS objects, 54% free, 18MB/40MB, paused 537us,11us total 123.832ms
+11-30 15:29:35.477 24677 25010 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.808123 s, clip local 0.9039997384290694 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:35.697 24677 25010 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.841456 s, clip local 0.9373327384290695 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:35.711 24677 25010 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.87479 s, clip local 0.9706667384290695 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:36.580 24677 24677 W Bombocut: preview stuck buffering at 0.9041232615709305 s: a new player
+11-30 15:29:37.310 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..0.9041232615709305, plays 0.9041232615709305 s (head 0.0, tail 0.0)
+11-30 15:29:37.310 24677 24677 I Bombocut: clip 317ada3c-e571-49ec-8679-04488f9058ef: source 0.0..2.0, plays 2.0 s (head 0.0, tail 0.0)
+11-30 15:29:37.311 24677 24677 I Bombocut: clip 42622b48-163c-4423-95cf-c0938b2857be: source 0.9041232615709305..3.0, plays 2.0958767384290695 s (head 0.0, tail 0.0)
+11-30 15:29:37.311 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:37.312 24677 24677 I Bombocut: preview rebuild: 4 clips, canvas 720x1280, at 0.9041232615709305 s
+11-30 15:29:37.336 24677 24677 I Bombocut: preview state 2, player duration 5750 ms, project 5.75 s, at 904 ms
+11-30 15:29:38.597 24677 25391 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.808123 s, clip local 0.9039997384290694 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:39.451 24677 25391 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.841456 s, clip local 0.9373327384290695 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:40.556 24677 25391 I Bombocut: clip placement 317ada3c-e571-49ec-8679-04488f9058ef: frame at 1.87479 s, clip local 0.9706667384290695 s, source 360x640, autoZoom false, stab false, track false
+11-30 15:29:40.921 24677 25391 I Bombocut: layers at 933333 us: 1 on a bitmap normal
+11-30 15:29:41.802 24677 24677 I Bombocut: preview state 3, player duration 5750 ms, project 5.75 s, at 1808 ms
+11-30 15:29:41.804 24677 25391 I Bombocut: layers at 966666 us: 1 on a bitmap normal
+11-30 15:29:44.542 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:29:44.543 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:44.544 24677 24677 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.9041232615709305 s
+11-30 15:29:44.793 24677 24677 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 904 ms
+11-30 15:29:45.058 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 15:29:45.060 24677 24677 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 15:29:45.209 24677 24685 I echler.bombocut: Background concurrent copying GC freed 215779(11MB) AllocSpace objects, 199(14MB) LOS objects, 49% free, 15MB/30MB, paused 14us,12us total 235.724ms
