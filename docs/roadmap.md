@@ -15,6 +15,7 @@ Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (
 Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
 - [x] Import SRT do titulků: iOS, Android, Mac přetažení z Finderu (2026-11-30, inbox)
+- [x] Jemné barvy skupin u ikon v liště akcí na iPhonu a iPadu, stejné jako na Macu (2026-11-30, inbox). Android zatím ne
 - [x] AUD-02 Živý voiceover, nahrávání hlasu za běhu videa
 - [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
 - [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
@@ -25,6 +26,7 @@ Hotovo na větvi (CI zelené):
 - [x] První TestFlight build 1.4 (2026-11-29, build 2611291421)
 
 Čeká na Krystofa:
+- [ ] Barvy ikon v liště akcí (2026-11-30, v dalším TestFlight buildu): vybrat klip, text, zvuk a nic; ikony mají barvu skupiny, zapnuté věci (Efekty, Stack s vrstvami...) dál limetkové, vypnuté ikony šedé
 - [ ] Import SRT (2026-11-30, v dalším TestFlight buildu): Titulky > Importovat SRT (bez titulků i s nimi), v nástrojích stopy titulků Importovat SRT > Nahradit / Přidat, zkusit český soubor ze staré Windows appky (Windows-1250), Undo. Na Macu přetáhnout .srt do střižny.
 - [ ] TestFlight build 2611291826 (2026-11-29, LOG záběry): importovat Apple Log klip (iPhone i Blackmagic Camera), zkusit obě volby, "A už se mě neptej" a řádek LOG záběry v Nastavení, Výchozí hodnoty
 - [ ] TestFlight build 2611291917 (2026-11-29): VHS efekt a filtr VHS, nové přechody Záblesk / Třes / Light leak / Glitch, předělaný Zoom / Posun / Pop (posuvníky Ostrost pohybu a Motion blur), Camera Shake s motion blurem už neztmavuje obraz

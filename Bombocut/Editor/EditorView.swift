@@ -909,7 +909,7 @@ struct EditorView: View {
                             }
                         }
                     }
-                    if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
@@ -954,7 +954,7 @@ struct EditorView: View {
                         ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
                     }
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
-                    if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
                         model.pause(); model.playheadIntoSelected(); sheet = .fx
@@ -1117,7 +1117,7 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
         ToolButton(icon: "square.3.layers.3d", label: "Layers",
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
-        if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
@@ -1761,7 +1761,7 @@ struct ToolLabel: View {
                 }
             }
             .frame(height: 24)
-            // Mac: a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
+            // a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
             .foregroundStyle((tint == .white ? ToolGroup.of(label).tint ?? tint : tint).opacity(enabled ? 1 : 0.3))
             Text(loc(label)).font(.caption2.weight(.semibold))
                 .multilineTextAlignment(.center)
