@@ -97,7 +97,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [ ] Fáze 1 znovu s novým buildem: `BOMBOCUT/backups/mac-test/BOMBOCUT-noc.app`, seznam v [mac.md](mac.md)
 - [ ] Fáze 3 kroky pro Krystofa (certifikát Mac Installer Distribution, platforma macOS v App Store Connect), seznam v [mac.md](mac.md). Hotovo: 01 myš, trackpad, J/K/L a menu File
 - [x] Inbox 2026-11-30: stavový pruh dole (Dock) a velký přehrávač vlevo pro vertikální video (bloky 13 a 14 v [mac.md](mac.md)). Funkce stop (zámek, oko, Solo, Mute, hlasitost) zůstávají v bloku 06, čeká na rozhodnutí
-- [x] Blok 15 (2026-11-30): lišta akcí na střed, skupiny s jemnými oddělovači, barvy skupin (čeká na Krystofovu volbu barvy ano / ne), viz [mac.md](mac.md)
+- [x] Blok 15 (2026-11-30): lišta akcí na střed, skupiny s jemnými oddělovači, barvy skupin (Krystof: nechat), viz [mac.md](mac.md)
 - [ ] Den 2026-11-30 (Claude samostatně): bloky 07 (hotovo), 08, 09, 10 a 06, plán v [mac.md](mac.md) (2d)
 - [ ] Večer 2026-11-30: záložky workspace v horní liště s názvy (hotovo), 16 panely využijí místo (hotovo, zbytek v mac.md), 17 Asset browser s vlastní knihovnou obrázků a zvuků (hotovo), další blok 06 stopy ve vlastní session, viz [mac.md](mac.md) (2e)
 - [x] MCP pro Clauda hotové 2026-11-30 (bloky 08 až 10, `Bombocut/MCP/`), čeká na vyzkoušení s Claude Desktop
