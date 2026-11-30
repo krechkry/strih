@@ -6,6 +6,13 @@
 
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=360x640:r=30:d=2" -c:v libx264 -pix_fmt yuv420p \
   -color_primaries bt2020 -color_trc unknown -colorspace bt2020nc -movflags +write_colr /tmp/applelog-test.mov
+# some ffmpeg builds drop the BT.2020 primaries: write the colr box as the iPhone does (9 / 2 / 9)
+python3 - <<'PY'
+b = bytearray(open("/tmp/applelog-test.mov", "rb").read())
+i = b.find(b"colr")
+if i > 0: b[i + 8:i + 14] = bytes([0, 9, 0, 2, 0, 9])
+open("/tmp/applelog-test.mov", "wb").write(b)
+PY
 adb push /tmp/applelog-test.mov /sdcard/Download/applelog-test.mov > /dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/applelog-test.mov > /dev/null
 adb shell am force-stop $APP
@@ -21,7 +28,7 @@ shot s55-log-editor
 adb shell "run-as $APP sh -c 'grep -l logNeutral files/Projects/*.json'" > $OUT/s55-log-check.txt 2>&1 || echo "no project with logNeutral" >> $OUT/s55-log-check.txt
 ffprobe -v error -show_entries stream=codec_name,color_primaries,color_transfer,color_space -of default=nw=1 /tmp/applelog-test.mov >> $OUT/s55-log-check.txt 2>&1
 adb shell "run-as $APP ls -l files/Media" >> $OUT/s55-log-check.txt 2>&1
-adb logcat -d | grep -E "LOG check|AndroidRuntime" >> $OUT/s55-log-check.txt || true
+adb logcat -d | grep "LOG check" >> $OUT/s55-log-check.txt || true
 xxd /tmp/applelog-test.mov | grep -A1 colr >> $OUT/s55-log-check.txt || true
 
 # Settings > Defaults: the LOG footage row and its menu
