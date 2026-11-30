@@ -164,13 +164,23 @@ fi
 open_project() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.app.MainActivity > /dev/null; sleep 4; python3 android/ci/tap.py "$1"; sleep 4; }
 shot() { adb exec-out screencap -p > $OUT/$1.png; }
 tap() { python3 android/ci/tap.py "$1"; }
+# closes the export sheet after an export: OK when it was saved, Back and the close button when it failed
+close_export() {
+  python3 android/ci/tap.py "OK" || { python3 android/ci/tap.py "Back"; sleep 1; adb shell input keyevent 4; }
+  sleep 2
+}
 for s in android/ci/steps/*.sh; do
   [ -f "$s" ] || continue
   echo "== step $s"
+  # every step starts from the test projects as they are in git (an earlier step's edits stay out)
+  adb shell am force-stop $APP
+  for f in android/ci/projects/*.json; do
+    adb shell "run-as $APP sh -c 'cp /data/local/tmp/$(basename $f) files/Projects/$(basename $f)'"
+  done
   adb logcat -c
   ( source "$s" ) || echo "step $s failed"
-  # the step's own errors (player errors with their causes, GL, crashes) and the app's Bombocut lines
-  adb logcat -d -v time | grep -E "Bombocut|AndroidRuntime|Caused by|Exception|ExoPlayer|CompositionPlayer|VideoFrameProcessor| E/" | grep -v -E "BillingClient|dead thread|EGL_emulation|GoogleInputMethod" | tail -300 > $OUT/$(basename $s .sh)-log.txt
+  # the step's own lines: the app's Bombocut log, errors of the player and the export with their causes, crashes
+  adb logcat -d -v time | grep -E "/Bombocut|E/CompositionPlayer|E/Transformer|E/AndroidRuntime|E/VideoFrameProcessor|FATAL" | head -600 > $OUT/$(basename $s .sh)-log.txt
 done
 # the paywall (debug builds skip it unless asked): a fresh start shows the free week offer
 adb shell am force-stop $APP

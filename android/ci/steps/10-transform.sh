@@ -53,7 +53,7 @@ if [ -n "$F" ]; then
 else
   shot s10-export-stuck
 fi
-adb shell input keyevent 4; sleep 2
+close_export
 shot s10-after-export
 # Fill is the clip's tool: when the clip isn't picked any more, pick it first
 tap "Fill" || { adb shell input tap 620 1950; sleep 2; tap "Fill"; }

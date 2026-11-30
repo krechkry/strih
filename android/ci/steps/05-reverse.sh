@@ -1,15 +1,38 @@
-# Reverse: the first clip is written backwards once, then plays reversed (the clock in the test clip counts down).
+# Reverse: the first clip is written backwards once, then plays reversed (the clock in the test clip counts down),
+# in the preview and in the export.
 open_project "Z iPhonu"
 adb shell input tap 620 1950
 sleep 2
 tap "Reverse"
 sleep 3
 shot s05-reversing
-for i in $(seq 1 20); do sleep 3; python3 android/ci/tap.py "Reverse" > /dev/null 2>&1 && break; done
-# the tap above found the button again (done) and tapped it: that would undo, so tap Undo to keep it reversed
-sleep 2
+# done when the reversed file is in the media folder (and the editor swapped it in)
+for i in $(seq 1 30); do
+  sleep 3
+  adb shell "run-as $APP ls files/Media" | grep -q reversed- && break
+done
+sleep 4
 adb shell "run-as $APP ls files/Media" > $OUT/s05-media.txt
 shot s05-reversed
+# the export: at 0.2 s the clock shows about 2.3 s (the clip's end comes first)
+adb shell rm -f /sdcard/Movies/BOMBOCUT/*.mp4
+tap "Export"; sleep 2
+tap "Full HD · 30 fps"; sleep 1
+python3 android/ci/tap.py "Export" last
+for i in $(seq 1 40); do
+  sleep 3
+  if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi
+done
+sleep 2
+F=$(adb shell ls /sdcard/Movies/BOMBOCUT/ | tr -d '\r' | grep mp4 | head -1)
+if [ -n "$F" ]; then
+  adb pull "/sdcard/Movies/BOMBOCUT/$F" $OUT/reversed.mp4
+  for t in 0.2 1.5; do ffmpeg -loglevel error -ss $t -i $OUT/reversed.mp4 -frames:v 1 $OUT/s05-export-$t.png; done
+  rm $OUT/reversed.mp4
+else
+  shot s05-export-stuck
+fi
+close_export
 tap "Undo"
-sleep 3
+sleep 4
 shot s05-reversed-undo

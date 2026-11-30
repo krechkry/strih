@@ -83,6 +83,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
+        android.util.Log.i("Bombocut", "preview rebuild: ${project.clips.size} clips, canvas ${w}x$h, at ${state.time} s")
         state.length = project.duration
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()
