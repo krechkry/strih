@@ -1,20 +1,6 @@
 {
  "activeCaption": 0,
- "audio": [
-  {
-   "id": "00000000-0000-0000-0000-0000000002A0",
-   "file": "red.mp4",
-   "name": "Zvuk z videa",
-   "sourceDuration": 3,
-   "inPoint": 0,
-   "start": 1.0,
-   "duration": 2.5,
-   "speed": 1,
-   "volume": 0.8,
-   "fadeIn": 0.3,
-   "fadeOut": 0.5
-  }
- ],
+ "audio": [],
  "canvas": {
   "ratioH": 16,
   "ratioW": 9
@@ -250,14 +236,19 @@
     "x": 0,
     "y": 0
    },
-   "volume": 1
+   "volume": 1,
+   "cut": {
+    "kind": "fade",
+    "duration": 0.5,
+    "handles": false
+   }
   }
  ],
  "created": 785000000,
- "id": "00000000-0000-0000-0000-00000000A006",
+ "id": "00000000-0000-0000-0000-00000000A014",
  "layerRows": true,
  "modified": 785000100,
- "name": "Bez prechodu",
+ "name": "Bez zvuku",
  "overlays": [
   {
    "anim": {

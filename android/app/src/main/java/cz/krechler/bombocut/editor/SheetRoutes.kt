@@ -14,6 +14,8 @@ class SheetRoute(
 )
 
 private val clipPicked: (EditorModel) -> Boolean = { it.selectedIndex != null }
+/** A clip, or a layer that isn't an adjustment layer (Adjust, Transform). */
+private val clipOrLayer: (EditorModel) -> Boolean = { if (it.selectedOverlayID != null) it.transformLayer != null else it.selectedIndex != null }
 
 /** Add a panel here: its name is what a ToolButton opens. Keep one line per route. */
 val sheetRoutes: Map<String, SheetRoute> = mapOf(
@@ -23,10 +25,10 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "silence" to SheetRoute(360.dp, clipPicked) { m, _ -> SilenceSheet(m) },
     "captions" to SheetRoute(620.dp, { true }) { m, s -> CaptionsSheet(m, s) },
     "picture" to SheetRoute(320.dp, { it.selectedOverlay?.kind is OverlayKind.Image }) { m, _ -> PictureSheet(m) },
-    "adjust" to SheetRoute(520.dp, clipPicked) { m, _ -> AdjustSheet(m) },
+    "adjust" to SheetRoute(520.dp, clipOrLayer) { m, _ -> AdjustSheet(m) },
     "speed" to SheetRoute(560.dp, clipPicked) { m, s -> SpeedSheet(m, s) },
     "volume" to SheetRoute(380.dp, clipPicked) { m, _ -> VolumeSheet(m) },
-    "transform" to SheetRoute(560.dp, clipPicked) { m, s -> TransformSheet(m, s) },
+    "transform" to SheetRoute(560.dp, clipOrLayer) { m, s -> TransformSheet(m, s) },
     "canvas" to SheetRoute(200.dp, { true }) { m, _ -> CanvasSheet(m) },
     "background" to SheetRoute(460.dp, { true }) { m, _ -> BackgroundSheet(m) },
     "transition" to SheetRoute(460.dp, clipPicked) { m, s -> TransitionSheet(m, s) },

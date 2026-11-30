@@ -18,7 +18,7 @@ adb exec-out screencap -p > $OUT/01-home-empty.png
 adb shell am force-stop $APP
 
 # test clips and a project (the same JSON shape the iPhone app writes)
-for f in android/ci/media/*.mp4; do
+for f in android/ci/media/*.mp4 android/ci/media/*.png; do
   n=$(basename $f)
   adb push $f /data/local/tmp/$n
   adb shell "run-as $APP sh -c 'mkdir -p files/Media files/Projects && cp /data/local/tmp/$n files/Media/$n'"
