@@ -47,28 +47,25 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
                      /** A caption: its middle, scale and turn (iOS CaptionRenderer). */
                      val cx: Float = 0f, val cy: Float = 0f, val scale: Float = 1f, val rotation: Float = 0f,
                      /** Captions' per-word state: spoken word, words shown, letters typed (iOS CaptionRenderer). */
-                     val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null) {
+                     val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
+                     /** A layer of a Stack (iOS 1.4): the Stack's placement on top of its own (canvas pixels). */
+                     val stack: cz.krechler.bombocut.model.Affine? = null) {
         val file: String? get() = (overlay?.kind as? OverlayKind.Image)?.file
         /** What makes the bitmap different, rounded so a still layer doesn't redraw every frame. */
         val sig: String get() {
             val t = tr
             val place = if (t != null) "${r(t.x, 2000)}|${r(t.y, 2000)}|${r(t.scale, 1000)}|${r(t.rotation, 1000)}|${r(t.stretchX, 1000)}|${r(t.stretchY, 1000)}|${r(t.anchorX, 1000)}|${r(t.anchorY, 1000)}|${overlay?.crop.hashCode()}|${overlay?.desqueeze}"
                         else "${(cx * 2).toInt()}|${(cy * 2).toInt()}|${(scale * 500).toInt()}|${(rotation * 10).toInt()}"
-            return "$key|${text.hashCode()}|${style.hashCode()}|$active|$visibleWords|$typed|$place|${(alpha * 255).toInt()}"
+            val st = stack?.let { "${r(it.a, 1000)}|${r(it.b, 1000)}|${r(it.tx, 2)}|${r(it.ty, 2)}" } ?: ""
+            return "$key|${text.hashCode()}|${style.hashCode()}|$active|$visibleWords|$typed|$place|$st|${(alpha * 255).toInt()}"
         }
         private fun r(v: Double, k: Int) = Math.round(v * k)
     }
 
-<<<<<<< HEAD
-    /** What shows at timeline time t, top layer last. */
     /** Layers of Stacks (iOS 1.4), worked out again when the project changes. */
     private var membersOf: Project? = null
-    private var members: Map<java.util.UUID, StackSpan> = emptyMap()
+    private var members: Map<UUID, StackSpan> = emptyMap()
 
-    private fun pieces(t: Double): List<Piece> {
-        val project = this.project
-        if (membersOf !== project) { members = StackSpan.members(project); membersOf = project }
-=======
     /**
      * One step of the mix, bottom to top: `tile` >= 0 is a video layer's tile, else `pieces` on a bitmap.
      * `opacity`: a video layer's (bitmaps carry theirs in their pixels); `look`: Adjust and filter of a picture.
@@ -81,6 +78,7 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
     /** The steps at timeline time t. `tileOf`: the video layers that have a tile (the rest wait for a rebuild). */
     fun plan(t: Double, tileOf: Map<UUID, Int>): List<Step> {
         val project = this.project
+        if (membersOf !== project) { members = StackSpan.members(project); membersOf = project }
         val out = mutableListOf<Step>()
         val run = mutableListOf<Piece>()
         fun flush() { if (run.isNotEmpty()) { out.add(Step(run.toList(), -1, BlendMode.normal, 1.0, null)); run.clear() } }
@@ -88,7 +86,10 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
             // disabled: keeps its place on the timeline, isn't drawn (iOS OverlayRenderer)
             if (o.isOff || o.kind is OverlayKind.Adjustment) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
-            val (tr, opacity) = LayerPlacement.shown(o, t)
+            val (tr, opacity0) = LayerPlacement.shown(o, t)
+            // a layer of a Stack: the Stack's placement and opacity go on top while it plays
+            val stacked = members[o.id]?.place(t, w.toDouble(), h.toDouble())
+            val opacity = opacity0 * (stacked?.second ?: 1.0)
             if (opacity <= 0.004) continue
             if (o.kind is OverlayKind.Video) {
                 val tile = tileOf[o.id] ?: continue
@@ -97,7 +98,7 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
                 continue
             }
             val text = (o.kind as? OverlayKind.Text)?.text ?: ""
-            val p = Piece("o${o.id}", text, o.style, true, opacity.toFloat(), overlay = o, tr = tr)
+            val p = Piece("o${o.id}", text, o.style, true, opacity.toFloat(), overlay = o, tr = tr, stack = stacked?.first)
             // its own colors (iOS OverlayRenderer.look: Adjust on texts and pictures, a filter on pictures)
             val look = LookColor.colorPart(o.effects) to (if (o.kind is OverlayKind.Image) LookColor.colorFilter(o.filter) else null)
             val looked = LookColor.changes(look.first, look.second)
@@ -112,7 +113,6 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
 
     /** The caption lines at t, over everything (iOS draws them after the overlays). */
     private fun captions(t: Double): List<Piece> {
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
         val out = mutableListOf<Piece>()
         project.captionTracks.forEachIndexed { k, caps ->
             // a track or a line switched off keeps its place but isn't drawn (iOS CaptionRenderer.overlay)
@@ -149,30 +149,6 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
                           visibleWords = if (st.anim == CaptionAnim.words) maxOf(1, spoken + 1) else null,
                           typed = typed))
         }
-<<<<<<< HEAD
-        for (o in project.overlays) {
-            val pic = o.kind as? OverlayKind.Image
-            // video layers play as their own compositor inputs (CompositionBuilder.layerSequence)
-            val text = (o.kind as? OverlayKind.Text)?.text
-            if (text == null && pic == null) continue
-            // disabled: keeps its place on the timeline, isn't drawn (iOS OverlayRenderer)
-            if (o.isOff) continue
-            if (t < o.start - 1e-4 || t >= o.end) continue
-            val (tr, opacity) = o.pose(t)
-            val a = o.anim.pose(t - o.start, o.duration)
-            val alpha = opacity * a.opacity
-            if (alpha <= 0.004) continue
-            // a layer of a Stack: under the Stack's placement and opacity
-            val q = StackSpan.moved(members[o.id], t, w.toDouble(), h.toDouble(), w / 2 + (tr.x + a.dx) * w, h / 2 + (tr.y + a.dy) * h,
-                                    tr.scale * a.scale, Math.toDegrees(tr.rotation), alpha)
-            if (q[4] <= 0.004) continue
-            out.add(Piece("o${o.id}", text ?: "", o.style, true, q[0].toFloat(), q[1].toFloat(),
-                          q[2].toFloat(), q[3].toFloat(), q[4].toFloat(),
-                          file = pic?.file,
-                          base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
-        }
-=======
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
         return out
     }
 
@@ -232,8 +208,9 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
             val tr = p.tr
             if (o != null && tr != null) {
                 // iOS OverlayRenderer.layer: a picture fits its share of the canvas, a text keeps its drawn size
-                val a: Affine = LayerPlacement.sourceToCanvas(o, tr, b.width.toDouble(), b.height.toDouble(), w.toDouble(), h.toDouble(),
-                                                             natural = o.kind is OverlayKind.Text)
+                val a0: Affine = LayerPlacement.sourceToCanvas(o, tr, b.width.toDouble(), b.height.toDouble(), w.toDouble(), h.toDouble(),
+                                                              natural = o.kind is OverlayKind.Text)
+                val a = p.stack?.let { a0.then(it) } ?: a0
                 m.setValues(floatArrayOf(a.a.toFloat(), a.c.toFloat(), a.tx.toFloat(), a.b.toFloat(), a.d.toFloat(), a.ty.toFloat(), 0f, 0f, 1f))
                 c.drawBitmap(b, m, paint)
             } else {

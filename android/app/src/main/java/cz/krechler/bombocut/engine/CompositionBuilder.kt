@@ -6,9 +6,9 @@
 // (placement, keyframes, animations, speed, volume), photos and freeze frames as pictures (StillClip.kt). Not yet:
 // video layers' look / crop / mask / blend mode, motion blur in transitions. Sound items: soundSequences. Speech
 // (Remove noise): a clip's cleaned sound plays on its own audio row (speechSequences) and the clip itself is silent,
-// a sound item plays its cleaned file instead of its own (SpeechCleanup.kt).
-// Stacks: their speed is in each clip's Retime (outerSpeed), their volume and fades go onto their clips
-// (withStackSound), their own layer is drawn on each of their clips (StackLayer), their layers move with it.
+// a sound item plays its cleaned file instead of its own (SpeechCleanup.kt). Stacks: their speed is in each clip's
+// Retime (outerSpeed), their volume and fades go onto their clips (withStackSound), their own layer is drawn on each
+// of their clips and their layers (StackLayer.kt).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
 
@@ -111,11 +111,7 @@ object CompositionBuilder {
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, at: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
              background: List<Double>? = null, stillFps: Int = 30, soundOnly: java.io.File? = null,
-<<<<<<< HEAD
-             stack: StackLayer? = null): EditedMediaItem {
-=======
-             roll: ((Double) -> RollPose)? = null): EditedMediaItem {
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+             roll: ((Double) -> RollPose)? = null, stack: StackSpan? = null): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -125,14 +121,11 @@ object CompositionBuilder {
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${start}..${end}, plays ${length} s (head $h, tail $t)")
         // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
         // keyframes, opacity, over the background: ClipPicture); a disabled clip is black (ClipOff)
+        // a clip in a Stack: the Stack's colors after its own, the Stack's placement after its own (StackLayer.kt)
         val video = if (soundOnly != null) emptyList() else listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
-<<<<<<< HEAD
-                                  ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background),
-                                  // the clip is in a Stack: the Stack's own layer on top (StackLayer)
-                                  stack)
-=======
-                                  ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background, roll = roll))
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+                                  if (ClipOff.picture(c) == null) stack?.let { ClipColor.stack(it) } else null,
+                                  ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background,
+                                                     roll = roll, stack = stack))
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
         if (!removeVideo && soundOnly == null) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
         val media = MediaItem.Builder()
@@ -314,7 +307,7 @@ object CompositionBuilder {
     }
 
     private fun rolls(project: Project, placed: List<Placed>, width: Int, height: Int, stillFps: Int = 30,
-                      stacks: Map<java.util.UUID, StackLayer> = emptyMap()): List<Pair<Int, EditedMediaItemSequence>> {
+                      stacks: Map<java.util.UUID, StackSpan> = emptyMap()): List<Pair<Int, EditedMediaItemSequence>> {
         val total = placed.last().end
         return (0..1).filter { r -> placed.any { it.roll == r } }.map { r -> r to run {
             val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
@@ -327,12 +320,8 @@ object CompositionBuilder {
                 val lead = maxOf(0.0, q.clip.retime.local(own.inPoint))
                 val trail = maxOf(0.0, q.clip.duration - q.clip.retime.local(own.outPoint))
                 b.addItem(item(q.clip, width, height, fades = q.fades, at = q.start, lead = lead, trail = trail,
-<<<<<<< HEAD
-                               background = project.background, stillFps = stillFps, stack = stacks[own.id]))
-=======
                                background = project.background, stillFps = stillFps,
-                               roll = { t -> rollPose(placed, project, r, t) }))
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+                               roll = { t -> rollPose(placed, project, r, t) }, stack = stacks[own.id]))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -387,7 +376,8 @@ object CompositionBuilder {
     }
 
     private fun layerItem(o: Overlay, file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
-                          volume: Double, length: Double, speed: SpeedProvider?, color: androidx.media3.common.Effect?, live: Boolean): EditedMediaItem {
+                          volume: Double, length: Double, speed: SpeedProvider?, color: androidx.media3.common.Effect?, live: Boolean,
+                          stack: StackSpan? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
@@ -395,7 +385,7 @@ object CompositionBuilder {
         val audio = listOfNotNull(gain(volume, 0.0 to 0.0, length))
         // the layer's Adjust and filter on its own picture first (ClipColor), then cropped and placed on a
         // see-through canvas (ClipPicture.layer); its opacity and blend mode: LayerCompositor
-        val video = listOfNotNull(color, ClipPicture.layer(o, lw, lh, live))
+        val video = listOfNotNull(color, ClipPicture.layer(o, lw, lh, live, stack))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -406,7 +396,7 @@ object CompositionBuilder {
      * to start with video), the layer at its time with its speed (or speed curve) and volume, then the filler to the
      * end. A layer starting in the first 50 ms starts that much earlier in its footage instead.
      */
-    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, live: Boolean): EditedMediaItemSequence {
+    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, live: Boolean, stack: StackSpan? = null): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
@@ -421,12 +411,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o), live))
+            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o), live, stack))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o), live))
+            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o), live, stack))
         }
         t += length + lead
         fill(b, total - t, lw, lh, clear = true)
@@ -452,29 +442,14 @@ object CompositionBuilder {
         override fun getOutputSize(inputSizes: List<Size>): Size = Size(tiles.width, tiles.height)
 
         private var logged = 0
-        /** Video layers of Stacks (iOS 1.4): they move with their Stack's placement. */
-        private val members = StackSpan.members(project)
 
         override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
             val t = presentationTimeUs / 1_000_000.0
-<<<<<<< HEAD
-            var p = if (inputId < layers.size) layerPose(layers[inputId], t, w.toDouble() / h)
-                    else rollPose(placed, project, rollOf.getOrElse(inputId - layers.size) { 0 }, t)
-            val sp = if (inputId < layers.size) members[layers[inputId].id] else null
-            if (sp != null && p.alpha > 0) {
-                val q = StackSpan.moved(sp, t, w.toDouble(), h.toDouble(), w / 2 + p.dx * w, h / 2 + p.dy * h, p.scale,
-                                        Math.toDegrees(p.rotation), p.alpha)
-                p = RollPose(q[4], q[0] / w - 0.5, q[1] / h - 0.5, q[2], Math.toRadians(q[3]))
-            }
-            if (p.alpha > 0.01 && p.alpha < 0.99 && logged < 12) { logged++; android.util.Log.i("Bombocut", "blend input $inputId at $presentationTimeUs us: alpha ${p.alpha}") }
-            if (inputId < layers.size && p.alpha > 0.01 && logged < 16) { logged++; android.util.Log.i("Bombocut", "layer input $inputId at $presentationTimeUs us: $p") }
-=======
             val layer = inputId < layers.size
             val alpha = if (layer) 1.0 else rollPose(placed, project, rollOf.getOrElse(inputId - layers.size) { 0 }, t).alpha
             val tile = if (layer) inputId + 1 else 0
             val (ax, ay) = tiles.anchor(tile)
             if (!layer && alpha > 0.01 && alpha < 0.99 && logged < 12) { logged++; android.util.Log.i("Bombocut", "blend input $inputId at $presentationTimeUs us: alpha $alpha") }
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
             return object : OverlaySettings {
                 override fun getAlphaScale(): Float = alpha.toFloat().coerceAtLeast(0f)
                 override fun getBackgroundFrameAnchor(): android.util.Pair<Float, Float> = android.util.Pair(ax, ay)
@@ -496,9 +471,9 @@ object CompositionBuilder {
      * and the sounds; `processors` go over the whole mix (mono and 16 kHz for the speech model).
      */
     fun buildAudio(project0: Project, processors: List<AudioProcessor>): Composition? {
-        if (project0.clips.isEmpty()) return null
         // a Stack's volume and fades on its clips
         val project = project0.withStackSound()
+        if (project.clips.isEmpty()) return null
         val n = project.clips.size
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         val speech = mutableListOf<SpeechPiece>()
@@ -527,18 +502,14 @@ object CompositionBuilder {
     }
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
-<<<<<<< HEAD
     fun build(project0: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
-        if (project0.clips.isEmpty()) return null
-        // a Stack's volume and fades on its clips; its picture: StackLayer on each of its clips
+        // a Stack's volume and fades on its clips; its picture on each of its clips and its layers (StackLayer.kt)
         val project = project0.withStackSound()
-        val stacks = StackLayer.forClips(project, width, height)
-=======
-    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
+        val stacks = StackSpan.forClips(project)
+        val members = StackSpan.members(project)
         var tiles = Tiles(1, width, height)
         var tileOf = emptyMap<java.util.UUID, Int>()
         if (project.clips.isEmpty()) return null
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
         var settings: VideoCompositorSettings? = null
@@ -550,17 +521,11 @@ object CompositionBuilder {
             val placed = placeRolls(project)
             // video layers first (drawn on top), then the clip rolls (only those that hold clips)
             val layers = videoLayers(project)
-<<<<<<< HEAD
             val rolls = rolls(project, placed, width, height, stillFps, stacks)
-            video = layers.map { layerSequence(it, placed.last().end, width, height) } + rolls.map { it.second }
-            settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
-=======
-            val rolls = rolls(project, placed, width, height, stillFps)
-            video = layers.map { layerSequence(it, placed.last().end, width, height, livePreview) } + rolls.map { it.second }
+            video = layers.map { layerSequence(it, placed.last().end, width, height, livePreview, members[it.id]) } + rolls.map { it.second }
             tiles = Tiles(1 + layers.size, width, height)
             tileOf = layers.withIndex().associate { (i, o) -> o.id to i + 1 }
             settings = Layout(project, placed, layers, rolls.map { it.first }, tiles)
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
             speech = rollSpeech(project, placed)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
@@ -585,8 +550,7 @@ object CompositionBuilder {
         }
         val b = Composition.Builder(video + speechSequences(speech) + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }
-        // over the whole picture: the Stacks' own layers (after the clips' transitions), then texts and captions;
-        // export: the frame rate asked for (the preview plays the footage's own)
+        // over the whole picture: texts and captions; export: the frame rate asked for (the preview plays the footage's own)
         val whole = listOfNotNull(
             LayerCompositor.effect(project, width, height, livePreview, tiles, tileOf),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },

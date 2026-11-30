@@ -1,9 +1,5 @@
-// Part port of Bombocut/Editor/AdjustSheet.swift (iOS ad3827a): the Basic tab on the clip's fixed look, or on a
-<<<<<<< HEAD
-// picked Stack's look at the playhead.
-=======
-// layer's own colors (texts, pictures, videos: iOS OverlayRenderer.look; layers have no color keyframes).
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+// Part port of Bombocut/Editor/AdjustSheet.swift (iOS ad3827a): the Basic tab on the clip's fixed look, a picked
+// Stack's look at the playhead, or a layer's own colors (texts, pictures, videos: iOS OverlayRenderer.look; layers have no color keyframes).
 // Not yet: keyframes, the Advanced tab (curves, HSL), Effects tab, live preview while dragging, Apply to.
 package cz.krechler.bombocut.editor
 
@@ -26,25 +22,24 @@ import cz.krechler.bombocut.model.LookParam
 val EditorModel.adjustedLook: Look?
     get() {
         if (selectedOverlayID != null) return transformLayer?.let { Look(it.transform, it.opacity, it.effects) }
+        // a Stack: its own look at the playhead
+        selectedStackIndex?.let { k -> return project.stacks[k].look(stackLocal(k)) }
         return selectedIndex?.let { project.clips[it].staticLook }
     }
 
 fun EditorModel.setLook(p: LookParam, v: Double) {
-<<<<<<< HEAD
     // a Stack: its own look at the playhead (its keyframe there when it has keyframes, iOS applyLook)
     selectedStackIndex?.let { k ->
         val here = stackLocal(k)
         changeSelectedStack { it.applyLook(here) { l -> p.set(l, v) } }
         return
     }
-=======
     transformLayer?.let { o ->
         val e = p.set(Look(o.transform, o.opacity, o.effects), v).effects
         changeOverlay(o.id) { it.copy(effects = e) }
         return
     }
     if (selectedOverlayID != null) return
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val n = c.withStaticLook(p.set(c.staticLook, v))
@@ -54,18 +49,8 @@ fun EditorModel.setLook(p: LookParam, v: Double) {
 
 @Composable
 fun AdjustSheet(model: EditorModel) {
-<<<<<<< HEAD
-    val k = model.selectedStackIndex
-    val i = model.selectedIndex
-    val (id, look) = when {
-        k != null -> model.project.stacks[k].let { it.id to it.look(model.stackLocal(k)) }
-        i != null -> model.project.clips[i].let { it.id to it.staticLook }
-        else -> return
-    }
-=======
     val look = model.adjustedLook ?: return
-    val id = model.selectedOverlayID ?: model.selectedClipID
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+    val id = model.selectedOverlayID ?: model.selectedStackID ?: model.selectedClipID
     for (p in LookParam.basic) {
         var v by remember(id, p, look) { mutableStateOf(p.get(look)) }
         Row {

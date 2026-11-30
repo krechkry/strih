@@ -44,6 +44,12 @@ object ClipColor {
         return KeyframedLut(tl, f, c.id.toString())
     }
 
+    /** A Stack's Adjust and filter on one of its clips (keyframed on Stack time), null when they change nothing. */
+    fun stack(sp: StackSpan): GlEffect? {
+        if (!sp.changesColor) return null
+        return if (sp.colors.isStatic) LazyLut(sp.colors.fixed, sp.filter) else KeyframedLut(sp.colors, sp.filter, "stack ${sp.stack.id}")
+    }
+
     /** A video layer's Adjust and filter (layers have no color keyframes). */
     fun layer(o: Overlay): GlEffect? {
         val f = LookColor.colorFilter(o.filter)

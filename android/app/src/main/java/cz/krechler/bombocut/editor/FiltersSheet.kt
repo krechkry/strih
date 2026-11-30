@@ -98,23 +98,14 @@ import kotlin.math.roundToInt
 val EditorModel.filterTarget: Boolean
     get() {
         val o = selectedOverlay
-<<<<<<< HEAD
-        if (selectedOverlayID != null) return o?.kind is OverlayKind.Video
-        return selectedIndex != null || selectedStack != null
-=======
         if (selectedOverlayID != null) return o?.kind is OverlayKind.Video || o?.kind is OverlayKind.Image
-        return selectedIndex != null
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+        return selectedIndex != null || selectedStack != null
     }
 
 val EditorModel.editedFilter: LookFilter?
     get() {
-<<<<<<< HEAD
-        if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video }?.filter
-        selectedStack?.let { return it.filter }
-=======
         if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video || it.kind is OverlayKind.Image }?.filter
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
+        selectedStack?.let { return it.filter }
         return selectedIndex?.let { project.clips[it].filter }
     }
 

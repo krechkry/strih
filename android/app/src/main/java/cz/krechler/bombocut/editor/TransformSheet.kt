@@ -76,16 +76,10 @@ private fun num(v: Double): String = Fmt.swiftRounded(v).let { r -> if (abs(v - 
 
 @Composable
 fun TransformSheet(model: EditorModel, scrub: (Double) -> Unit) {
-<<<<<<< HEAD
-    if (model.selectedIndex == null && model.selectedStack == null) return
+    if (model.selectedStack == null && model.transformLayer == null && (model.selectedOverlayID != null || model.selectedIndex == null)) return
     // the preview shows what the panel works on
-    LaunchedEffect(model.selectedClipID, model.selectedStackID) { model.playheadIntoSelected(scrub) }
-=======
-    if (model.transformLayer == null && (model.selectedOverlayID != null || model.selectedIndex == null)) return
-    // the preview shows what the panel works on
-    LaunchedEffect(model.selectedClipID, model.selectedOverlayID) { model.playheadIntoSelected(scrub) }
+    LaunchedEffect(model.selectedClipID, model.selectedOverlayID, model.selectedStackID) { model.playheadIntoSelected(scrub) }
     val crops = model.cropsSelected
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
     var tab by remember { mutableStateOf(lastTransformTab) }
     val c = model.editedCrop ?: CropRect()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -95,11 +89,7 @@ fun TransformSheet(model: EditorModel, scrub: (Double) -> Unit) {
         RoundIcon(Icons.Filled.RestartAlt, "Reset this tab") { resetTab(model, c, tab) }
     }
     KeyframeRow(model, scrub)
-<<<<<<< HEAD
-    when (tab) {
-=======
     when (if (crops) tab else TransformTab.transform) {
->>>>>>> 575919fef2a4197f8c9004cfeb3e881841ea0af7
         TransformTab.transform -> TransformTabView(model)
         TransformTab.crop -> CropTab(model, c)
     }
