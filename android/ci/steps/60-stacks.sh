@@ -7,11 +7,15 @@ toolbar_left() {
 import re, subprocess
 subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True)
 xml = subprocess.run(["adb", "exec-out", "cat", "/sdcard/ui.xml"], capture_output=True, text=True).stdout
-for m in re.finditer(r'<node [^>]*text="Split"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
-    y = (int(m.group(2)) + int(m.group(4))) // 2
-    subprocess.run(["adb", "shell", "input", "swipe", "1000", str(y), "80", str(y), "400"])
-    print("swiped the toolbar at", y)
-    break
+# the toolbar's row: a tool that is on screen (after a swipe Split is gone), else the bottom row
+y = 2245
+for name in ("Split", "Speed", "Transform", "Duplicate", "Unstack", "Delete"):
+    m = re.search(r'<node [^>]*text="%s"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % name, xml)
+    if m and 0 <= int(m.group(1)) < 1080:
+        y = (int(m.group(2)) + int(m.group(4))) // 2
+        break
+subprocess.run(["adb", "shell", "input", "swipe", "1000", str(y), "80", str(y), "400"])
+print("swiped the toolbar at", y)
 PY
   sleep 1
 }
