@@ -23,6 +23,12 @@ PY
 open_project "Skupina"
 sleep 2
 shot s60-closed
+# the slide between the Stack's two clips plays under the Stack (it stays small and turned, the slide inside it)
+tap "Play"
+sleep 2.6
+shot s60-slide-in-stack
+tap "Pause" || true
+open_project "Skupina"
 tap "Open stack"
 sleep 2
 shot s60-open
