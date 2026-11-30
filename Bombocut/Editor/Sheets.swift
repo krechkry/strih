@@ -465,7 +465,7 @@ struct ExportSheet: View {
                     Divider().overlay(Color.white.opacity(0.08))
                     Button {
                         Task {
-                            await purchases.buyFull()
+                            await purchases.buyApp()
                             // bought from here to lose the card: it goes off right away, and stays off
                             if purchases.fullVersion { endCard = false }
                         }

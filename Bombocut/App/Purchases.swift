@@ -2,15 +2,74 @@ import Foundation
 import StoreKit
 import SwiftUI
 
+/// Which purchase unlocks what, on which device. Pure, so it can be tested (Tests/PurchaseRulesTests.swift).
+/// iPhone and iPad: `full` (9.99). Mac: its own purchase (24.99), or 14.99 for owners of `full` (decided 2026-11-30,
+/// docs/mac.md block 07). A Mac purchase costs more, so it unlocks iPhone and iPad too. Each platform has its own
+/// free 7 days: a trial used on the iPhone doesn't use up the Mac one.
+enum PurchaseRules {
+    enum Platform { case phone, mac }   // phone = iPhone and iPad
+
+    static let trialID = "cz.krechler.bombocut.trial"
+    static let fullID = "cz.krechler.bombocut.full"
+    static let macID = "cz.krechler.bombocut.mac"
+    static let macUpgradeID = "cz.krechler.bombocut.mac.upgrade"
+    static let macTrialID = "cz.krechler.bombocut.mac.trial"
+    static let allIDs = [trialID, fullID, macID, macUpgradeID, macTrialID]
+
+    /// The app as built: the Mac build (Mac Catalyst) or iPhone and iPad.
+    static var current: Platform {
+        #if targetEnvironment(macCatalyst)
+        return .mac
+        #else
+        return .phone
+        #endif
+    }
+
+    /// Purchases that unlock the whole app here.
+    static func unlockIDs(_ p: Platform) -> Set<String> {
+        switch p {
+        case .phone: return [fullID, macID, macUpgradeID]
+        case .mac: return [macID, macUpgradeID]
+        }
+    }
+
+    /// The free 7 days here start with this product.
+    static func trialID(_ p: Platform) -> String { p == .mac ? macTrialID : trialID }
+
+    /// What the buy button sells here. On the Mac, owners of the iPhone version get the cheaper upgrade.
+    static func buyID(_ p: Platform, owned ids: Set<String>) -> String {
+        switch p {
+        case .phone: return fullID
+        case .mac: return ids.contains(fullID) ? macUpgradeID : macID
+        }
+    }
+
+    /// From what the App Store says this Apple Account has (product ID: first purchase date):
+    /// is the app bought here, and when did this platform's trial start.
+    static func decide(_ p: Platform, entitlements: [String: Date]) -> (owned: Bool, trialStart: Date?) {
+        let owned = !unlockIDs(p).isDisjoint(with: entitlements.keys)
+        return (owned, entitlements[trialID(p)])
+    }
+
+    /// Shown only when the App Store did not answer. Matches the confirmed prices (2026-11-30).
+    static func fallbackPrice(_ id: String) -> String {
+        switch id {
+        case macID: return "$24.99"
+        case macUpgradeID: return "$14.99"
+        default: return "$9.99"
+        }
+    }
+}
+
 /// One price, no subscription, nothing locked: everything works for 7 days, then you buy it once or the app stops.
 /// App Store rule 3.1.1: a free trial of a paid unlock is a $0 non-consumable named like "7-day Free Trial".
+/// What unlocks what on iPhone, iPad and Mac: `PurchaseRules`.
 @MainActor
 final class Purchases: ObservableObject {
     static let shared = Purchases()
 
-    static let trialID = "cz.krechler.bombocut.trial"
-    static let fullID = "cz.krechler.bombocut.full"
     static let trialDays = 7
+    let platform = PurchaseRules.current
 
     enum Access: Equatable {
         case checking
@@ -32,14 +91,19 @@ final class Purchases: ObservableObject {
         return false
         #endif
     }()
+    /// This platform's free trial (iPhone and iPad share one, the Mac has its own).
     @Published private(set) var trial: Product?
-    @Published private(set) var full: Product?
+    /// Every product the App Store answered with, by ID.
+    @Published private(set) var products: [String: Product] = [:]
+    /// The Apple Account owns the iPhone version (`full`): on the Mac it buys the cheaper upgrade.
+    @Published private(set) var ownsPhoneVersion = false
     @Published private(set) var busy = false
     @Published var error: String?
 
     private var updates: Task<Void, Never>?
-    private let ownedKey = "ownedFull"
-    private let trialKey = "trialStart"
+    // the Mac keeps its own memory of what was bought (a different purchase, its own trial)
+    private var ownedKey: String { platform == .mac ? "ownedMac" : "ownedFull" }
+    private var trialKey: String { platform == .mac ? "trialStartMac" : "trialStart" }
 
     init() {
         // older TestFlight builds stored a beta flag here; it means nothing any more
@@ -79,14 +143,23 @@ final class Purchases: ObservableObject {
         return max(0, Int(ceil(ends.timeIntervalSinceNow / 86400)))
     }
 
-    /// 9.99 (from the App Store, in the buyer's currency). The fallback shows only when the App Store did not answer.
-    var price: String { full?.displayPrice ?? "$9.99" }
+    /// The product the buy button sells here: `full` on iPhone and iPad, `mac` or `mac.upgrade` on the Mac.
+    var buyID: String { PurchaseRules.buyID(platform, owned: ownsPhoneVersion ? [PurchaseRules.fullID] : []) }
+
+    /// On the Mac, for an owner of the iPhone version: the price is the cheaper upgrade.
+    var isMacUpgrade: Bool { buyID == PurchaseRules.macUpgradeID }
+
+    /// 9.99, 24.99 or 14.99 (from the App Store, in the buyer's currency). The fallback shows only when the App Store did not answer.
+    var price: String { products[buyID]?.displayPrice ?? PurchaseRules.fallbackPrice(buyID) }
+
+    /// The App Store has answered with this device's products.
+    var loaded: Bool { products[buyID] != nil }
 
     func load() async {
         do {
-            let products = try await Product.products(for: [Self.trialID, Self.fullID])
-            trial = products.first { $0.id == Self.trialID }
-            full = products.first { $0.id == Self.fullID }
+            let list = try await Product.products(for: PurchaseRules.allIDs)
+            products = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            trial = products[PurchaseRules.trialID(platform)]
         } catch {
             self.error = loc("Can't reach the App Store. Check your connection.")
         }
@@ -94,13 +167,15 @@ final class Purchases: ObservableObject {
     }
 
     func refresh() async {
-        var owned = false
-        var trialStart: Date?
+        var entitlements: [String: Date] = [:]
         for await result in Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil else { continue }
-            if t.productID == Self.fullID { owned = true }
-            if t.productID == Self.trialID { trialStart = t.originalPurchaseDate }
+            entitlements[t.productID] = t.originalPurchaseDate
         }
+        ownsPhoneVersion = entitlements[PurchaseRules.fullID] != nil
+        let decision = PurchaseRules.decide(platform, entitlements: entitlements)
+        let owned = decision.owned
+        var trialStart = decision.trialStart
         #if DEBUG
         if let shift = UserDefaults.standard.object(forKey: "debugTrialShift") as? Double, let s = trialStart {
             trialStart = s.addingTimeInterval(-shift)
@@ -126,12 +201,13 @@ final class Purchases: ObservableObject {
     }
 
     func startTrial() async { await buy(trial) }
-    func buyFull() async { await buy(full) }
+    /// Buy the app: `full` on iPhone and iPad, the Mac purchase (or the upgrade) on the Mac.
+    func buyApp() async { await buy(products[buyID]) }
 
     private func buy(_ product: Product?) async {
         guard let product else {
             await load()
-            if trial == nil || full == nil { error = loc("Can't reach the App Store. Check your connection.") }
+            if trial == nil || !loaded { error = loc("Can't reach the App Store. Check your connection.") }
             return
         }
         busy = true

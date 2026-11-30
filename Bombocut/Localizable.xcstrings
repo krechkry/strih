@@ -12046,6 +12046,16 @@
         }
       }
     },
+    "You own BOMBOCUT on iPhone, so you get the Mac version cheaper.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BOMBOCUT máš na iPhonu, takže Mac verzi máš levněji."
+          }
+        }
+      }
+    },
     "YouTube": {
       "localizations": {
         "cs": {

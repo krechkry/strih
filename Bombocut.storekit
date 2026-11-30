@@ -33,6 +33,51 @@
       "productID" : "cz.krechler.bombocut.full",
       "referenceName" : "Bombocut Full",
       "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "24.99",
+      "familyShareable" : true,
+      "internalID" : "6740000003",
+      "localizations" : [
+        {
+          "description" : "Buy BOMBOCUT for Mac once. No subscription.",
+          "displayName" : "BOMBOCUT for Mac",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "cz.krechler.bombocut.mac",
+      "referenceName" : "Bombocut Mac",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "14.99",
+      "familyShareable" : true,
+      "internalID" : "6740000004",
+      "localizations" : [
+        {
+          "description" : "BOMBOCUT for Mac, cheaper for owners of the iPhone version. No subscription.",
+          "displayName" : "BOMBOCUT for Mac (iPhone owners)",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "cz.krechler.bombocut.mac.upgrade",
+      "referenceName" : "Bombocut Mac Upgrade",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0",
+      "familyShareable" : false,
+      "internalID" : "6740000005",
+      "localizations" : [
+        {
+          "description" : "Everything unlocked on the Mac for 7 days.",
+          "displayName" : "7-day Free Trial (Mac)",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "cz.krechler.bombocut.mac.trial",
+      "referenceName" : "7-day Free Trial Mac",
+      "type" : "NonConsumable"
     }
   ],
   "settings" : {

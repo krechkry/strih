@@ -193,13 +193,18 @@ struct PaywallView: View {
 
                 team
 
+                if purchases.isMacUpgrade {
+                    // Mac only: the Apple Account owns the iPhone version, so the button sells the cheaper upgrade
+                    point("iphone", "You own BOMBOCUT on iPhone, so you get the Mac version cheaper.")
+                }
+
                 VStack(spacing: 10) {
                     switch mode {
                     case .start:
                         primary("Start 7-day free trial") { await purchases.startTrial() }
-                        secondary(String(format: loc("Buy once for %@"), purchases.price)) { await purchases.buyFull() }
+                        secondary(String(format: loc("Buy once for %@"), purchases.price)) { await purchases.buyApp() }
                     case .buy, .expired:
-                        primary(String(format: loc("Buy for %@"), purchases.price)) { await purchases.buyFull() }
+                        primary(String(format: loc("Buy for %@"), purchases.price)) { await purchases.buyApp() }
                         if mode == .expired, let exportOnly {
                             secondary("Export my projects as they are") { exportOnly() }
                         }
@@ -233,7 +238,7 @@ struct PaywallView: View {
         .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil }, set: { if !$0 { purchases.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(purchases.error ?? "") }
-        .task { if purchases.full == nil { await purchases.load() } }
+        .task { if !purchases.loaded { await purchases.load() } }
     }
 
     private var headline: String {
@@ -349,7 +354,7 @@ struct TrialPill: View {
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
-                    Button { Task { await purchases.buyFull() } } label: {
+                    Button { Task { await purchases.buyApp() } } label: {
                         Text(String(format: loc("Buy for %@"), purchases.price))
                             .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
                             .padding(.horizontal, 16).frame(height: 38)
