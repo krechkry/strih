@@ -12,6 +12,9 @@ struct RootView: View {
     /// The trial is over and they chose "Export my projects": home, read-only (open = export as it is).
     @State private var exportOnly = false
 
+    /// `-demo` modes that show one first-launch step (for screenshots).
+    private static let demoSteps: [String: Int] = ["welcome": 0, "uimode": 1, "uimodepro": 1, "cloudsetup": 2, "langsetup": 3, "paywall": 4]
+
     private var gate: Bool { !inApp && Demo.mode == nil && !purchases.isBeta }
     @AppStorage("icloudAsked") private var cloudAsked = false
 
@@ -32,18 +35,24 @@ struct RootView: View {
         Group {
             if Demo.mode == "memes" {
                 MemeGallery()
-            } else if Demo.mode == "welcome" || Demo.mode == "paywall" || Demo.mode == "uimode" || Demo.mode == "uimodepro" {
-                OnboardingView(step: Demo.mode == "paywall" ? 4 : (Demo.mode?.hasPrefix("uimode") == true ? 1 : 0))
+            } else if let step = Self.demoSteps[Demo.mode ?? ""] {
+                OnboardingView(step: step)
             } else if Demo.mode == "expired" {
-                PaywallView(mode: .expired)
+                PaywallView(mode: .expired).macSetupCard()
             } else if Demo.mode == nil && !inApp && (!onboarded || (gate && purchases.access == .new)) {
                 OnboardingView(step: onboarded ? 4 : 0)
             } else if gate && purchases.access == .expired && !exportOnly {
                 PaywallView(mode: .expired) { withAnimation(.snappy) { exportOnly = true } }
+                    .macSetupCard()
             } else {
-                HomeView(exportOnly: gate && purchases.access == .expired).onAppear(perform: latch)
+                HomeView(exportOnly: gate && purchases.access == .expired)
+                    .onAppear {
+                        latch()
+                        // Mac: the setup window grows to the editor's size
+                        MacWindow.setup(false)
+                    }
                     // the iCloud page, once, for people who were already using the app before it came
-                    .fullScreenCover(isPresented: cloudAsk) { CloudSetupView { cloudAsked = true } }
+                    .fullScreenCover(isPresented: cloudAsk) { CloudSetupView { cloudAsked = true }.macSetupCard() }
             }
         }
         .environment(\.locale, Locale(identifier: language))
@@ -67,22 +76,68 @@ struct OnboardingView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             switch step {
-            case 0: welcome.transition(.move(edge: .leading).combined(with: .opacity))
+            case 0: (Device.mac ? AnyView(macWelcome) : AnyView(welcome)).transition(.move(edge: .leading).combined(with: .opacity))
             case 1:
-                ModePickerView { withAnimation(.snappy) { step = 2 } }
+                ModePickerView(back: { go(0) }) { go(2) }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             case 2:
-                CloudSetupView { withAnimation(.snappy) { step = 3 } }
+                CloudSetupView(step: 2, back: { go(1) }) { go(3) }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             case 3:
-                LanguageSetupView(firstLaunch: true) {
+                LanguageSetupView(firstLaunch: true, back: { go(2) }) {
                     onboarded = true
-                    withAnimation(.snappy) { step = 4 }
+                    go(4)
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             default: PaywallView(mode: .start).transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        // Mac: a small setup window in the middle of the screen, not the editor's big one
+        .onAppear { MacWindow.setup(true) }
+    }
+
+    private func go(_ s: Int) { withAnimation(.snappy) { step = s } }
+
+    private func pickLanguage(_ code: String) {
+        language = code
+        AppLanguage.set(code)
+    }
+
+    /// Mac: the header art, the one line that matters, the app language. Nothing about captions here.
+    private var macWelcome: some View {
+        MacSetupPage(step: 0, primary: MacSetupButton(title: loc("Continue")) { go(1) }) {
+            VStack(alignment: .leading, spacing: 0) {
+                MacHeaderArt()
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Everything runs offline, on your iPhone. No cloud, no account, no data collection.")
+                        .font(.title3.weight(.bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Made by a filmmaker in Czechia.")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                    Spacer(minLength: 16)
+                    Text("App language").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                    HStack(spacing: 10) {
+                        ForEach(AppLanguage.options, id: \.code) { o in
+                            let on = language == o.code
+                            Button { pickLanguage(o.code) } label: {
+                                HStack(spacing: 8) {
+                                    Text(o.flag)
+                                    Text(verbatim: o.name).font(.headline.weight(.bold))
+                                }
+                                .foregroundStyle(on ? .black : .white)
+                                .padding(.horizontal, 22).frame(minHeight: 40)
+                                .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(MacSetup.pad)
+                .frame(maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .onAppear { if UserDefaults.standard.string(forKey: "appLanguage") == nil { AppLanguage.set(language) } }
     }
 
     private var welcome: some View {
@@ -153,6 +208,95 @@ struct PaywallView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        Group {
+            if Device.mac { macBody } else { phoneBody }
+        }
+        .onChange(of: purchases.access) { _, a in if mode == .buy && a == .owned { dismiss() } }
+        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil }, set: { if !$0 { purchases.error = nil } })) {
+            Button("OK", role: .cancel) {}.macDefaultAction()
+        } message: { Text(purchases.error ?? "") }
+        .task { if !purchases.loaded { await purchases.load() } }
+    }
+
+    private var points: [(String, String)] {
+        [("captions.bubble.fill", "Automatic subtitles in 25 languages"),
+         ("point.topleft.down.to.point.bottomright.curvepath", "Speed curves, smooth slow motion and motion blur"),
+         ("diamond.fill", "Keyframes, transitions, text and overlays"),
+         ("person.fill", "Subject masks, stabilization and tracking"),
+         ("square.and.arrow.up.fill", "Export from 144p to 4K and 120 fps, at the bitrate you pick"),
+         ("wifi.slash", "Everything runs offline, on your iPhone. No cloud, no account, no data collection."),
+         ("creditcard.fill", "No subscription. Pay once, no ads, nothing locked."),
+         ("arrow.triangle.2.circlepath", "All updates included")]
+    }
+
+    /// Mac: the setup window's two columns (what you get | who makes it and the deal), the buttons in the bar.
+    private var macBody: some View {
+        let buy = MacSetupButton(title: String(format: loc(mode == .start ? "Buy once for %@" : "Buy for %@"), purchases.price),
+                                 disabled: purchases.busy) { Task { await purchases.buyApp() } }
+        let primary: MacSetupButton
+        var secondary: MacSetupButton?
+        switch mode {
+        case .start:
+            primary = MacSetupButton(title: loc("Start 7-day free trial"), disabled: purchases.busy) { Task { await purchases.startTrial() } }
+            secondary = buy
+        case .buy:
+            primary = buy
+            secondary = MacSetupButton(title: loc("Cancel")) { dismiss() }
+        case .expired:
+            primary = buy
+            if let exportOnly { secondary = MacSetupButton(title: loc("Export my projects as they are")) { exportOnly() } }
+        }
+        return MacSetupPage(step: mode == .start ? 4 : nil, secondary: secondary, escSecondary: mode == .buy, primary: primary) {
+            HStack(spacing: 12) {
+                Button("Restore purchase") { Task { await purchases.restore() } }
+                #if DEBUG
+                Button("Skip (Xcode build)") { purchases.debugUnlock(); dismiss() }
+                #endif
+            }
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(.white.opacity(0.8))
+            .buttonStyle(.plain)
+            .disabled(purchases.busy)
+        } content: {
+            ScrollView {
+                HStack(alignment: .top, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(headline).font(.system(size: 28, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            if mode == .start {
+                                Text("Then buy it once, or don't.")
+                                    .font(.system(size: 28, weight: .heavy)).foregroundStyle(Theme.accent)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } else {
+                                Text(subline).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(points, id: \.1) { p in point(p.0, p.1, font: .subheadline.weight(.semibold)) }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 16) {
+                        team
+                        if purchases.isMacUpgrade {
+                            point("iphone", "You own BOMBOCUT on iPhone, so you get the Mac version cheaper.", font: .subheadline.weight(.semibold))
+                        }
+                        Text(disclosure)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(width: 360)
+                }
+                .padding(MacSetup.pad)
+            }
+            .scrollIndicators(.hidden)
+            .overlay { if purchases.busy { ProgressView().tint(.white) } }
+        }
+    }
+
+    private var phoneBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack {
@@ -182,14 +326,7 @@ struct PaywallView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
-                    point("captions.bubble.fill", "Automatic subtitles in 25 languages")
-                    point("point.topleft.down.to.point.bottomright.curvepath", "Speed curves, smooth slow motion and motion blur")
-                    point("diamond.fill", "Keyframes, transitions, text and overlays")
-                    point("person.fill", "Subject masks, stabilization and tracking")
-                    point("square.and.arrow.up.fill", "Export from 144p to 4K and 120 fps, at the bitrate you pick")
-                    point("wifi.slash", "Everything runs offline, on your iPhone. No cloud, no account, no data collection.")
-                    point("creditcard.fill", "No subscription. Pay once, no ads, nothing locked.")
-                    point("arrow.triangle.2.circlepath", "All updates included")
+                    ForEach(points, id: \.1) { p in point(p.0, p.1) }
                 }
 
                 team
@@ -235,11 +372,6 @@ struct PaywallView: View {
         }
         .scrollIndicators(.hidden)
         .background(Theme.bg.ignoresSafeArea())
-        .onChange(of: purchases.access) { _, a in if mode == .buy && a == .owned { dismiss() } }
-        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil }, set: { if !$0 { purchases.error = nil } })) {
-            Button("OK", role: .cancel) {}.macDefaultAction()
-        } message: { Text(purchases.error ?? "") }
-        .task { if !purchases.loaded { await purchases.load() } }
     }
 
     private var headline: String {
@@ -289,10 +421,10 @@ struct PaywallView: View {
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func point(_ icon: String, _ text: String) -> some View {
+    private func point(_ icon: String, _ text: String, font: Font = .body.weight(.semibold)) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 24)
-            Text(loc(text)).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: icon).font(font).foregroundStyle(Theme.accent).frame(width: 24)
+            Text(loc(text)).font(font).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -345,7 +477,7 @@ struct TrialPill: View {
                 .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
             }
             .buttonStyle(.plain)
-            .sheet(isPresented: $show) { PaywallView(mode: .buy) }
+            .sheet(isPresented: $show) { PaywallView(mode: .buy).macFittedSheet() }
         } else if purchases.access == .expired, Demo.mode == nil {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {

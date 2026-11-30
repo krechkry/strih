@@ -23,6 +23,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Your own library: drop logos, pictures, music and sounds into Assets and they're there in every project
 - Click and drag on the timeline to move the playhead, on the ruler, in an empty spot or over a clip, like in other editors. A short click on a clip still selects it
 - Return confirms: the main button of dialogs, Export, Settings and the first setup reacts to Return (deleting still needs a click)
+- The first setup is a small window in the middle of the screen, like a setup window in a desktop app: the BOMBOCUT cast on top, everything close together, the buttons at the bottom right. Return goes on, Esc goes back or picks Later. Languages are a grid you see at once, Basic and Advanced two cards to click. When you are done, the window grows to the editor
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

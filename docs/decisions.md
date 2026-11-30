@@ -2,6 +2,12 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-01
+- **Mac: úvodní nastavení je opravdové malé okno 720 x 560** (blok 20). Při úvodu se okno zmenší na 720 x 560 bodů uprostřed obrazovky a nejde zvětšit ani dát přes celou obrazovku, po dokončení (domovská obrazovka) se samo zvětší na 1280 x 860 uprostřed. Platí pro všechny kroky včetně nabídky 7 dní zdarma hned za nimi. Paywall po skončení zkušební doby a otázka na iCloud po aktualizaci okno nezmenšují (člověk už má okno, jak si ho nechal): ukážou se jako karta stejné velikosti uprostřed tmavého okna, nákup z domovské obrazovky jako list stejné velikosti. iPhone a iPad beze změny.
+- **Mac: header art v úvodu je živý, poskládaný z postaviček appky** (MemeView: suspicious, smugCat, absoluteCinema, cameraGrin, explosionCat, thumbsUpCat, deadpan) a nápisu BOMBOCUT, ne obrázek. Proč: je to ta samá parta jako na store headeru, nic nového se nekreslí, nepřibude 4K PNG do appky a postavičky se hýbou. Postavičky jsou blíž k nápisu a dole oříznuté jako na headeru.
+- **Mac: iCloud krok má dál oba přepínače** (presety a projekty), jen v malém okně. Plán z bloku 18 říkal jeden přepínač, ale sloučení by změnilo, co se synchronizuje, a to je mimo Mac vzhled.
+- **Mac: míry úvodního okna jsou zatím lokálně v `Home/MacSetup.swift`** (`MacSetup`: okno, karta, okraje, lišta, tlačítka). Až bude `App/MacMetrics.swift` z bloku 19a, přesunout je tam a napojit na volbu velikosti.
+
 ## 2026-11-30
 - Mac, plán z bloku 18 (Krystof): timeline jako na desktopu (čas 0 vlevo, playhead jezdí), výchozí velikost Větší na velkém monitoru s volbou Normální / Větší / Největší v menu Zobrazení, zpět a znovu jako tlačítka v liště akcí i Cmd+Z, onboarding jako malé okno 720 x 560, které se po dokončení zvětší na střižnu.
 - **Mac: myš na timeline skočí a pak táhne playhead** (blok 21). Klik na pravítko nebo do prázdna dá playhead na místo pod myší, tažení (i po klipu) nejdřív skočí na místo stisku a pak playhead jede s myší doprava = dál, jako v jiných střižnách. Proč takhle: playhead stojí uprostřed a pás jezdí pod ním, takže "playhead pod myší" by se při tažení honil sám se sebou. Takhle drží čas pod myší podle toho, jak pás stál při stisku. Krátký klik na klip dál jen vybírá (neposouvá playhead), klik do prázdna navíc zruší výběr jako dřív, klik na pravítko výběr nechá. Úchyty, podržení klipu a tah rovně nahoru mají přednost. iPhone a iPad beze změny (prst dál posouvá pás).
