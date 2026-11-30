@@ -1,0 +1,40 @@
+11-30 09:12:12.578  5038  5038 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..2.6376177966594696, plays 2.6376177966594696 s (head 0.0, tail 0.0)
+11-30 09:12:12.583  5038  5038 I Bombocut: clip c8adfd49-03c0-4596-b639-ac22874aa15f: source 2.6376177966594696..3.0, plays 0.3623822033405304 s (head 0.0, tail 0.0)
+11-30 09:12:12.583  5038  5038 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 09:12:14.508  5038  7698 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0 us, item at 0.0 s, clip local 0.0 s, source 360x640
+11-30 09:12:15.190  5038  7698 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 33333 us, item at 0.0 s, clip local 0.033333 s, source 360x640
+11-30 09:12:16.512  5038  7698 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 66666 us, item at 0.0 s, clip local 0.066666 s, source 360x640
+11-30 09:12:24.683  5038  7698 I Bombocut: blend input 0 at 1033333 us: alpha 0.2976654046606324
+11-30 09:12:24.691  5038  7698 I Bombocut: layer input 0 at 1033333 us: RollPose(alpha=0.2976654046606324, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:24.953  5038  7698 I Bombocut: blend input 0 at 1066666 us: alpha 0.5294884224850481
+11-30 09:12:24.953  5038  7698 I Bombocut: layer input 0 at 1066666 us: RollPose(alpha=0.5294884224850481, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:25.238  5038  7698 I Bombocut: blend input 0 at 1100000 us: alpha 0.7037037037037046
+11-30 09:12:25.238  5038  7698 I Bombocut: layer input 0 at 1100000 us: RollPose(alpha=0.7037037037037046, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:25.578  5038  7698 I Bombocut: blend input 0 at 1133333 us: alpha 0.8285312071310016
+11-30 09:12:25.578  5038  7698 I Bombocut: layer input 0 at 1133333 us: RollPose(alpha=0.8285312071310016, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:25.867  5038  7698 I Bombocut: blend input 0 at 1166666 us: alpha 0.9122071879220852
+11-30 09:12:25.867  5038  7698 I Bombocut: layer input 0 at 1166666 us: RollPose(alpha=0.9122071879220852, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:26.169  5038  7698 I Bombocut: blend input 0 at 1200000 us: alpha 0.962962962962963
+11-30 09:12:26.169  5038  7698 I Bombocut: layer input 0 at 1200000 us: RollPose(alpha=0.962962962962963, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:26.567  5038  7698 I Bombocut: layer input 0 at 1233333 us: RollPose(alpha=0.9890258984902607, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:26.869  5038  7698 I Bombocut: layer input 0 at 1266666 us: RollPose(alpha=0.9986281755813443, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:27.159  5038  7698 I Bombocut: layer input 0 at 1300000 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:27.399  5038  7698 I Bombocut: layer input 0 at 1333333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 09:12:39.080  5038  7698 I Bombocut: clip placement c8adfd49-03c0-4596-b639-ac22874aa15f: frame at 2666666 us, item at 2.6376177966594696 s, clip local 0.0290482033405306 s, source 360x640
+11-30 09:12:39.780  5038  7698 I Bombocut: clip placement c8adfd49-03c0-4596-b639-ac22874aa15f: frame at 2700000 us, item at 2.6376177966594696 s, clip local 0.06238220334053057 s, source 360x640
+11-30 09:12:40.259  5038  7698 I Bombocut: clip placement c8adfd49-03c0-4596-b639-ac22874aa15f: frame at 2733333 us, item at 2.6376177966594696 s, clip local 0.09571520334053041 s, source 360x640
+11-30 09:12:42.414  5038  7698 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2836928 us, item at 2.8369280084967614 s, clip local 0.0 s, source 360x640
+11-30 09:12:42.801  5038  7698 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2853595 us, item at 2.8369280084967614 s, clip local 0.01666699150323847 s, source 360x640
+11-30 09:12:43.027  5038  7698 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2870261 us, item at 2.8369280084967614 s, clip local 0.03333299150323876 s, source 360x640
+11-30 09:13:08.109  8026  8026 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..2.6376177966594696, plays 2.6376177966594696 s (head 0.0, tail 0.0)
+11-30 09:13:08.112  8026  8026 I Bombocut: clip c8adfd49-03c0-4596-b639-ac22874aa15f: source 2.6376177966594696..3.0, plays 0.3623822033405304 s (head 0.0, tail 0.0)
+11-30 09:13:08.114  8026  8026 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 09:13:12.649  8026  8179 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0 us, item at 0.0 s, clip local 0.0 s, source 360x640
+11-30 09:13:13.082  8026  8179 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 33333 us, item at 0.0 s, clip local 0.033333 s, source 360x640
+11-30 09:13:14.275  8026  8179 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 66666 us, item at 0.0 s, clip local 0.066666 s, source 360x640
+11-30 09:13:16.089  8026  8026 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..2.6376177966594696, plays 2.6376177966594696 s (head 0.0, tail 0.0)
+11-30 09:13:16.089  8026  8026 I Bombocut: clip c8adfd49-03c0-4596-b639-ac22874aa15f: source 2.6376177966594696..3.0, plays 0.3623822033405304 s (head 0.0, tail 0.0)
+11-30 09:13:16.090  8026  8026 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 09:13:19.608  8026  8179 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0 us, item at 0.0 s, clip local 0.0 s, source 360x640
+11-30 09:13:20.175  8026  8179 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 33333 us, item at 0.0 s, clip local 0.033333 s, source 360x640
+11-30 09:13:20.260  8026  8179 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 66666 us, item at 0.0 s, clip local 0.066666 s, source 360x640
