@@ -12,7 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
@@ -23,7 +30,15 @@ import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import cz.krechler.bombocut.app.Theme
+import cz.krechler.bombocut.app.loc
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -80,6 +95,7 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
+    if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
     ToolButton(Icons.Filled.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
     ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }
@@ -112,11 +128,54 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
 }
 
-/** A caption line (iOS captionTools). */
+/**
+ * A caption line (iOS captionTools): Split, Merge, Edit text, Style, Presets, Regenerate, Reset (when the captions
+ * were moved), Delete (one line or the whole track, iOS's pinned delete), Disable at the end. Translate is not on
+ * Android (it needs Apple's Translation framework).
+ */
 @Composable
 fun CaptionTools(model: EditorModel, act: ToolActions, track: Int, id: java.util.UUID) {
-    ToolButton(Icons.Filled.Edit, "Edit text") { act.pause(); act.open("caption") }
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteCue(track, id) }
+    // Merge picking: the playhead reaching one of the two neighbours merges with it (iOS captionPlayheadMoved)
+    val t = model.currentTime
+    var last by remember { mutableStateOf(t) }
+    LaunchedEffect(t) { model.captionPlayheadMoved(last, t); last = t }
+    val ui = model.captionUi
+    // the line let go (something else picked, or nothing): Merge picking stops
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ui.mergePick = null } }
+    val split = model.canSplitCaption
+    ToolButton(Icons.Filled.ContentCut, "Split", if (split) Color.White else Theme.muted) { if (split) model.splitCaption() }
+    val merge = model.canMergeCaption || ui.mergePick != null
+    ToolButton(Icons.Filled.CallMerge, "Merge", when { ui.mergePick != null -> Theme.accent; merge -> Color.White; else -> Theme.muted }) {
+        if (merge) { act.pause(); model.mergeCaption() }
+    }
+    ToolButton(Icons.Filled.Edit, "Edit text") {
+        act.pause(); ui.tab = 0; ui.focus = model.tappedCaption?.id ?: model.project.captions?.cue(model.currentTime)?.id; act.open("captions")
+    }
+    ToolButton(Icons.Filled.Brush, "Style") { act.pause(); ui.tab = 1; act.open("captions") }
+    ToolButton(Icons.Filled.GridView, "Presets") { act.pause(); ui.tab = 4; act.open("captions") }
+    ToolButton(Icons.Filled.Refresh, "Regenerate") { act.pause(); ui.generator = true; act.open("captions") }
+    if (model.captionsMoved) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement() }
+    ToolButton(Icons.Filled.Delete, "Delete", Red) { act.open("captionDelete") }
+    model.captionLineOff?.let { off ->
+        ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
+                   if (off) Theme.accent else Color.White) { model.toggleCaptionLine() }
+    }
+}
+
+/** iOS's Delete question for captions: one line, or the whole track (the panel closes with the selection). */
+@Composable
+fun CaptionDeleteSheet(model: EditorModel) {
+    androidx.compose.material3.Text(loc("Delete"), color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+    if (model.tappedCaption != null) {
+        androidx.compose.material3.TextButton({ model.deleteTappedCue() },
+            modifier = Modifier.fillMaxWidth().background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
+            androidx.compose.material3.Text(loc("Delete one line"), color = Red, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        }
+    }
+    androidx.compose.material3.TextButton({ model.deleteCaptionTrack() },
+        modifier = Modifier.fillMaxWidth().background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
+        androidx.compose.material3.Text(loc("Delete the whole track"), color = Red, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    }
 }
 
 /** A sound (iOS audioTools). */
