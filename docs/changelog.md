@@ -24,6 +24,9 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Click and drag on the timeline to move the playhead, on the ruler, in an empty spot or over a clip, like in other editors. A short click on a clip still selects it
 - Return confirms: the main button of dialogs, Export, Settings and the first setup reacts to Return (deleting still needs a click)
 - The first setup is a small window in the middle of the screen, like a setup window in a desktop app: the BOMBOCUT cast on top, everything close together, the buttons at the bottom right. Return goes on, Esc goes back or picks Later. Languages are a grid you see at once, Basic and Advanced two cards to click. When you are done, the window grows to the editor
+- Bigger controls on big screens: View > Control size (Normal, Larger, Largest). On a monitor wider than 2000 points it starts at Larger. The top bar, the tool bar, the workspace buttons, the time under the video, the status strip and the panel titles grow with it
+- Each control in one place: play, previous and next cut, the time and full screen sit under the video. Undo and redo are buttons on the left of the tool bar (Cmd+Z still works), the keyframe, the easing curve, delete and timeline zoom on its right. Panels have their name and a cross on top, no check and no floating buttons
+- Drag the edge of the workspace or of a panel to make it wider or narrower, double-click the edge to put it back
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
