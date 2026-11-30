@@ -54,7 +54,7 @@ private class Grab(val kind: Kind, val t0: ClipTransform, val bw: Double, val bh
 
 @Composable
 fun PreviewTouch(model: EditorModel, preview: PreviewState, openText: () -> Unit) {
-    val density = LocalDensity.current
+    val dens = LocalDensity.current
     val (cw, ch) = model.project.canvas.size(720)
     // the clip's placement while the fingers move it (committed when they lift, so the player isn't rebuilt per move)
     var liveClip by remember { mutableStateOf<Pair<java.util.UUID, ClipTransform>?>(null) }
@@ -62,7 +62,7 @@ fun PreviewTouch(model: EditorModel, preview: PreviewState, openText: () -> Unit
         val vw = constraints.maxWidth.toDouble()
         val vh = constraints.maxHeight.toDouble()
         val k = vw / cw   // canvas pixels -> view pixels
-        val near = with(density) { 7.0 * this.density }
+        val near = 7.0 * dens.density
 
         /** The picked thing's box now: center, size before scale, placement (view pixels). */
         fun box(): Triple<Grab.Kind, Pair<Double, Double>, ClipTransform>? {

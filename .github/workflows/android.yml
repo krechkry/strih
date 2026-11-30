@@ -49,7 +49,10 @@ jobs:
 
       - name: Build the APK and run the unit tests
         working-directory: android
-        run: gradle --no-daemon assembleDebug testDebugUnitTest --stacktrace
+        # the log is kept: compile errors and failed tests go to the screens branch (build-errors.txt) even when this fails
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug testDebugUnitTest --stacktrace 2>&1 | tee build.log
 
       - name: Test results
         if: always()
@@ -103,7 +106,9 @@ jobs:
       - name: Screens to the android-screens branch (readable with git)
         if: always()
         run: |
-          [ -d android/ci/out ] || exit 0
+          mkdir -p android/ci/out
+          { grep -E "^e: |^w: .*(error|unresolved)|FAILED|What went wrong" -A2 android/build.log | grep -v "^\s*at " | head -150
+            grep -h -B1 -A6 '<failure' android/app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -80; } > android/ci/out/build-errors.txt || true
           SHA=$(git rev-parse --short HEAD)
           cp -r android/ci/out /tmp/screens
           # committed from a folder that holds only these files (never the build outputs: the APK is over 100 MB)
