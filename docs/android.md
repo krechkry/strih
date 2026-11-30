@@ -46,28 +46,30 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 03 / AutoZoom, stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker) (sloučeno 2026-11-30); maska zatím ne
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
-- [ ] 06 / Efekty a přechody 1.4 (FX, CutStyle, motion blur)
-- [ ] 07 / Zvuk 1.4: Auto Mix, živý voiceover, křivka zvuku (navazuje 04)
+- [ ] 06 / Efekty a přechody 1.4: hotové na větvi `claude/android-fx-transitions` (Camera Shake, Mosaic, VHS, filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem), čeká na sloučení s bloky 02 a 03
+- [ ] 07 / Zvuk 1.4: hotové na větvi `claude/android-audio-14` (Auto Mix s modelem CED tiny, živý komentář, vlna zvuku u klipů), čeká na sloučení s bloky 02 a 03
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
 ## Rozhodnuto
 
+- 2026-11-30 Krystof: ořez Stacku zatím nevadí; přechod uvnitř Stacku má jít pod celý Stack (hotovo).
+- 2026-11-30 Krystof: AutoZoom jako na iPhonu (zelený rámeček v náhledu): hotovo.
+- 2026-11-30 Krystof: vlna zvuku u klipů podle iOS 1.4 (uvnitř dolního okraje), žádné EQ / kompresor navíc, odstranění šumu DPDFNet zůstává.
 - 2026-11-30 Krystof: maska přes LiteRT + přibalené modely (bez ML Kit, ten posílá statistiky Googlu): ano.
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
 
-- AutoZoom: stačí posuvníky Vodorovně / Svisle, nebo tažení zeleného rámečku po náhledu jako na iPhonu?
+- Efekty na obrázkových vrstvách (iOS je má): hned, nebo později?
+- Posuvníky efektů platí po zvednutí prstu (náhled se při tahu nepřekresluje). Stačí to, nebo živě jako na iPhonu (dražší)?
 
-- Stack na Androidu zatím neumí ořez (crop). Stačí zatím, nebo je důležitý hned?
-- Přechod mezi dvěma klipy uvnitř jednoho Stacku: iOS ho kreslí pod Stackem, Android dává Stack každému klipu zvlášť. U prolínačky stejné, u posunu (slide) se to může lehce lišit. Vadí to?
+
 
 - Na skutečném Androidu: v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
 
 - LOG na Androidu se pozná ze značek v souboru (Apple Log), na skutečném Apple Log klipu zatím neověřené: nahrát krátký Apple Log klip (iPhone nebo Blackmagic Camera) na Google Drive a napsat název souboru.
 
-- Klipy na Androidu mají dole tenký pruh se svým zvukem (iOS ho nemá): nechat, nebo schovat?
-- EQ / komprese / de-esser na Androidu navíc (iOS je zrušil): chceš?
-- Odstranění šumu: model DPDFNet (Apache 2.0, 10,6 MB) přibalený v Android appce: v pořádku?
+- Auto Mix na Androidu rozpozná řeč a hudbu jiným modelem (CED tiny) než iPhone, kategorie se můžou občas lišit (dají se opravit ručně). OK?
+- Appka je větší o ~6 MB (Auto Mix) a ~10,6 MB (odstranění šumu). Vadí to?
 

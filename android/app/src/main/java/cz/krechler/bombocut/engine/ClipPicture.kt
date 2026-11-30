@@ -47,8 +47,9 @@ object ClipPicture {
      */
     fun effect(c: Clip, width: Int, height: Int, at: Double, head: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
                background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null,
-               stack: StackSpan? = null, preview: Boolean = true): GlEffect =
-        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, stack, preview)
+               stack: StackSpan? = null, inStack: (Double) -> Boolean = { false }, preview: Boolean = true): GlEffect =
+        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, stack,
+                  inStack, preview)
 
     /** Most moments across the shutter in one frame (the export; the editor takes 3). */
     const val MAX_SAMPLES = 7
@@ -66,6 +67,8 @@ object ClipPicture {
                     val roll: ((Double) -> CompositionBuilder.RollPose)? = null,
                     /** The clip is in a Stack that draws something: its placement and opacity go on top (StackLayer.kt). */
                     val stack: StackSpan? = null,
+                    /** Timeline seconds in a transition between two clips of that Stack (it goes under the Stack). */
+                    val inStack: (Double) -> Boolean = { false },
                     /** The editor: motion blur from 3 moments (the export takes 7, like iOS). */
                     val preview: Boolean = true) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
@@ -86,8 +89,12 @@ object ClipPicture {
             val own = maxOf(0.0, local - lead)
             val base = ClipPlacement.zoomed(c, pose.transform, local, lead, trail)
             var opacity = pose.opacity
-            val sp = stack?.place(t, cw, ch, clamp = true)
-            sp?.let { opacity *= it.second }
+            val inStackPose = stack?.place(t, cw, ch, clamp = true)
+            inStackPose?.let { opacity *= it.second }
+            // a transition between two clips of the Stack goes under the Stack (iOS: the Stack's layer goes on the
+            // transition's result): the roll's move first, then the Stack's placement on the moved frame; otherwise
+            // the Stack's placement on the clip's own picture, the roll's move after it
+            val stackOnFrame = inStackPose != null && roll != null && inStack(t)
             var stab: Affine? = null
             // AutoZoom on the placement (then the shake), then stabilization and tracking (iOS clipImage / place)
             fun placedAt(u: Double): Affine {
@@ -99,10 +106,8 @@ object ClipPicture {
                                                           c.desqueeze ?: 1.0, cw, ch)
                 val (st, followed) = ClipPlacement.motion(curves, pose.source, srcW, srcH, placed, cw, ch)
                 stab = st
-                var mm = ClipPlacement.animated(followed, pose.anim, cw, ch)
-                // its Stack's layer over the clip's picture (a transition's handles too)
-                sp?.let { mm = mm.then(it.first) }
-                return mm
+                val mm = ClipPlacement.animated(followed, pose.anim, cw, ch)
+                return if (inStackPose != null && !stackOnFrame) mm.then(inStackPose.first) else mm
             }
             val m = placedAt(own)
             if (logged < 3) {
@@ -110,7 +115,10 @@ object ClipPicture {
                 android.util.Log.i("Bombocut", "clip placement ${c.id}: frame at $t s, clip local $local s, source ${srcW.toInt()}x${srcH.toInt()}" +
                     ", autoZoom ${c.autoZoom != null}, stab ${curves.stab != null}, track ${curves.track != null}")
             }
-            fun frameOf(r: CompositionBuilder.RollPose) = ClipPlacement.animated(Affine(), Pose(r.dx, r.dy, r.scale), cw, ch)
+            fun frameOf(r: CompositionBuilder.RollPose): Affine {
+                val f = ClipPlacement.animated(Affine(), Pose(r.dx, r.dy, r.scale), cw, ch)
+                return if (stackOnFrame) f.then(inStackPose!!.first) else f
+            }
             val r = roll?.invoke(t)
             val frame = r?.let { frameOf(it) }
             // motion blur: the shake's and the move's moments across their shutters, paired by order
