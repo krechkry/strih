@@ -46,17 +46,21 @@ final class Helper: ObservableObject {
         guide = nil
         brain = HelperAsk.brain
         HelperAsk.prewarm()
+        Task { await HelperVoice.shared.check() }
         withAnimation(.snappy(duration: 0.35)) { panelOpen = true }
     }
 
     /// The question in the field, answered in own words (Apple Intelligence) or with the ready-made answer.
-    /// Older iPhones only search, so there's nothing to do.
-    func ask() {
+    /// Older iPhones only search what's typed; a question asked out loud still gets the ready-made answer, so
+    /// there is something to read back. The answer is read out loud when that's on.
+    func ask(spoken: Bool = false) {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty, brain != .search, !thinking else { return }
+        guard !q.isEmpty, brain != .search || spoken, !thinking else { return }
         query = ""
-        if brain == .prepared {
-            withAnimation(.snappy(duration: 0.3)) { remember(HelperAsk.prepared(q)) }
+        if brain != .model {
+            let a = HelperAsk.prepared(q)
+            withAnimation(.snappy(duration: 0.3)) { remember(a) }
+            HelperVoice.shared.say(a)
             return
         }
         let pending = HelperAnswer(question: q, thinking: true)
@@ -65,7 +69,27 @@ final class Helper: ObservableObject {
             let a = await HelperAsk.answer(q)
             guard let self, let i = self.answers.firstIndex(where: { $0.id == pending.id }) else { return }
             withAnimation(.snappy(duration: 0.3)) { self.answers[i] = a }
+            if self.panelOpen { HelperVoice.shared.say(a) }
         }
+    }
+
+    /// The mic button: listens, the words show in the field as they come, and after a pause the question goes
+    /// the same way as a typed one. Tapped while listening: sends what was heard.
+    func listen() {
+        let voice = HelperVoice.shared
+        if voice.listening || voice.preparing {
+            voice.stopListening(send: true)
+            return
+        }
+        guard !thinking else { return }
+        endEditing()
+        voice.listen(heard: { [weak self] text in
+            self?.query = text
+        }, done: { [weak self] text in
+            guard let self, self.panelOpen else { return }
+            self.query = text
+            self.ask(spoken: true)
+        })
     }
 
     var thinking: Bool { answers.contains { $0.thinking } }
@@ -76,6 +100,7 @@ final class Helper: ObservableObject {
     }
 
     func start(_ g: HelperGuide) {
+        HelperVoice.shared.quiet()
         show()
         query = ""
         endEditing()
@@ -107,6 +132,7 @@ final class Helper: ObservableObject {
     }
 
     func close() {
+        HelperVoice.shared.quiet()
         endEditing()
         withAnimation(.snappy(duration: 0.3)) {
             panelOpen = false

@@ -13857,6 +13857,66 @@
           }
         }
       }
+    },
+    "Read answers aloud": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Číst odpovědi nahlas"
+          }
+        }
+      }
+    },
+    "Listening...": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchám..."
+          }
+        }
+      }
+    },
+    "Stop listening": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přestat poslouchat"
+          }
+        }
+      }
+    },
+    "Ask out loud": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se nahlas"
+          }
+        }
+      }
+    },
+    "Allow the microphone and speech recognition for BOMBOCUT in Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Povol BOMBOCUTu v Nastavení mikrofon a rozpoznávání řeči."
+          }
+        }
+      }
+    },
+    "Speech recognition isn't ready on this iPhone yet. Try again later.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpoznávání řeči ještě není v tomhle iPhonu připravené. Zkus to později."
+          }
+        }
+      }
     }
   }
 }

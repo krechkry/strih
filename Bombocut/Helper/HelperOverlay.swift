@@ -196,6 +196,7 @@ struct HelperStepCard: View {
 /// The list of guides that the help button opens, with a search field.
 struct HelperPanel: View {
     @ObservedObject var helper: Helper
+    @ObservedObject private var voice = HelperVoice.shared
     let screen: CGSize
     let insets: UIEdgeInsets
     @FocusState private var typing: Bool
@@ -208,6 +209,20 @@ struct HelperPanel: View {
             HStack {
                 Text(loc("Helper")).font(.title3.weight(.heavy))
                 Spacer()
+                if helper.brain != .search || voice.ear != .none {
+                    // read answers out loud, on or off (remembered)
+                    Button { voice.speaks.toggle() } label: {
+                        Image(systemName: voice.speaks ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(voice.speaks ? Theme.accent : Theme.muted)
+                            .frame(width: 32, height: 32)
+                            .background(Theme.panel2, in: Circle())
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(loc("Read answers aloud"))
+                    .accessibilityValue(loc(voice.speaks ? "On" : "Off"))
+                }
                 Button { helper.close() } label: {
                     Image(systemName: "xmark").font(.footnote.weight(.bold)).frame(width: 32, height: 32)
                         .background(Theme.panel2, in: Circle())
@@ -221,14 +236,41 @@ struct HelperPanel: View {
                 .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-                TextField(loc(helper.brain == .model ? "Ask me anything about BOMBOCUT" : "What do you want to do?"),
+                if voice.listening {
+                    Image(systemName: "waveform")
+                        .foregroundStyle(Theme.accent)
+                        .symbolEffect(.variableColor.iterative, isActive: true)
+                } else {
+                    Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
+                }
+                TextField(voice.listening ? loc("Listening...")
+                          : loc(helper.brain == .model ? "Ask me anything about BOMBOCUT" : "What do you want to do?"),
                           text: $helper.query)
                     .focused($typing)
                     .submitLabel(helper.brain == .search ? .search : .send)
                     .autocorrectionDisabled(helper.brain != .model)
                     .onSubmit { helper.ask() }
-                if !helper.query.isEmpty {
+                if voice.listening || voice.preparing {
+                    Button { helper.listen() } label: {
+                        if voice.preparing {
+                            ProgressView().controlSize(.small).tint(Theme.accent)
+                        } else {
+                            Image(systemName: "stop.circle.fill").font(.title3).foregroundStyle(Theme.accent)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(loc("Stop listening"))
+                } else if helper.query.isEmpty, voice.ear != .none {
+                    Button { helper.listen() } label: {
+                        Image(systemName: "mic.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(helper.thinking ? Theme.muted : Theme.accent)
+                            .frame(width: 30, height: 30)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(helper.thinking)
+                    .accessibilityLabel(loc("Ask out loud"))
+                } else if !helper.query.isEmpty {
                     Button { helper.query = "" } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted)
                     }
@@ -248,6 +290,14 @@ struct HelperPanel: View {
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 12).frame(height: 42)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.accent.opacity(voice.listening ? 0.8 : 0), lineWidth: 1.5))
+            .animation(.snappy(duration: 0.25), value: voice.listening)
+
+            if let p = voice.problem {
+                Label(p, systemImage: "mic.slash")
+                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             ScrollViewReader { scroller in
             ScrollView {

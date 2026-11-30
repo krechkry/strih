@@ -164,6 +164,7 @@ enum VoiceoverSession {
     /// failed to start, and headphones switched to the low quality headset mode. Headphones and Bluetooth only
     /// play the video, in full quality (A2DP, no headset mode).
     static func activate() throws {
+        open = true
         let s = AVAudioSession.sharedInstance()
         try s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
         try s.setActive(true)
@@ -177,8 +178,12 @@ enum VoiceoverSession {
         try? s.setPreferredInput(mic)
     }
 
+    /// The voiceover mode is open (the session records): the Helper then neither listens nor touches the session.
+    private(set) static var open = false
+
     /// The editor's normal playback session again.
     static func deactivate() {
+        open = false
         AudioMix.apply()
     }
 

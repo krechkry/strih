@@ -57,7 +57,8 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "BOMBOCUT records your voice when you record a voiceover over your video."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "BOMBOCUT records your voice when you record a voiceover over your video, and listens when you ask the Helper out loud."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "BOMBOCUT turns your question to the Helper into text, right on your iPhone. Nothing is sent anywhere."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "BOMBOCUT saves exported videos to your library."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "BOMBOCUT imports videos you pick to edit them."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

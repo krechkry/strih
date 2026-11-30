@@ -91,4 +91,54 @@ final class HelperTests: XCTestCase {
     func testNoLongDashes() {
         XCTAssertEqual(HelperAsk.clean(" Tap Speed \u{2014} then pick one. "), "Tap Speed, then pick one.")
     }
+
+    // MARK: Voice (block 04)
+
+    func testVoiceLocale() {
+        XCTAssertEqual(HelperVoiceRules.locale("cs", region: "US").identifier(.bcp47), "cs-CZ")
+        XCTAssertEqual(HelperVoiceRules.locale("en", region: "GB").identifier(.bcp47), "en-GB")
+        // a Czech phone with the app in English listens as US English
+        XCTAssertEqual(HelperVoiceRules.locale("en", region: "CZ").identifier(.bcp47), "en-US")
+        XCTAssertEqual(HelperVoiceRules.locale("en", region: nil).identifier(.bcp47), "en-US")
+    }
+
+    func testMicShowsOnlyWhenItCanListenOffline() {
+        typealias R = HelperVoiceRules
+        XCTAssertEqual(R.ear(analyzerInstalled: true, analyzerSupported: true, classicOnDevice: true, voiceoverOpen: false, denied: false), .analyzer)
+        XCTAssertEqual(R.ear(analyzerInstalled: false, analyzerSupported: true, classicOnDevice: true, voiceoverOpen: false, denied: false), .classic)
+        XCTAssertEqual(R.ear(analyzerInstalled: false, analyzerSupported: true, classicOnDevice: false, voiceoverOpen: false, denied: false), .analyzerAfterDownload)
+        // a language without offline recognition: no mic
+        XCTAssertEqual(R.ear(analyzerInstalled: false, analyzerSupported: false, classicOnDevice: false, voiceoverOpen: false, denied: false), .none)
+        // recording a voiceover owns the mic; no permission: no mic either
+        XCTAssertEqual(R.ear(analyzerInstalled: true, analyzerSupported: true, classicOnDevice: true, voiceoverOpen: true, denied: false), .none)
+        XCTAssertEqual(R.ear(analyzerInstalled: true, analyzerSupported: true, classicOnDevice: true, voiceoverOpen: false, denied: true), .none)
+    }
+
+    func testListeningStopsAfterAPause() {
+        typealias R = HelperVoiceRules
+        XCTAssertFalse(R.shouldStop(heard: "how do I", sinceChange: 0.5, total: 3))
+        XCTAssertTrue(R.shouldStop(heard: "how do I add music", sinceChange: 2, total: 4))
+        XCTAssertFalse(R.shouldStop(heard: " ", sinceChange: 5, total: 5))
+        XCTAssertTrue(R.shouldStop(heard: "", sinceChange: 9, total: 9))
+        XCTAssertTrue(R.shouldStop(heard: "and then", sinceChange: 0.2, total: 31))
+    }
+
+    func testWhatGetsReadOut() {
+        var a = HelperAnswer(question: "titulky", title: "Přidat titulky", text: "Ukážu ti to \u{2014} krok po kroku.\nTady.")
+        XCTAssertEqual(HelperVoiceRules.spoken(a), "Přidat titulky. Ukážu ti to, krok po kroku. Tady.")
+        a.thinking = true
+        XCTAssertNil(HelperVoiceRules.spoken(a))
+        XCTAssertEqual(HelperVoiceRules.spoken(HelperAnswer(question: "?", title: "Speed:", text: "Select a clip.")), "Speed: Select a clip.")
+    }
+
+    func testBestVoice() {
+        typealias V = HelperVoiceRules.Voice
+        let voices = [V(id: "zuzana", language: "cs-CZ", quality: 1), V(id: "zuzana+", language: "cs-CZ", quality: 2),
+                      V(id: "daniel", language: "en-GB", quality: 1), V(id: "ava", language: "en-US", quality: 3),
+                      V(id: "bells", language: "en-US", quality: 3, novelty: true)]
+        XCTAssertEqual(HelperVoiceRules.bestVoice(voices, for: Locale(identifier: "cs-CZ")), "zuzana+")
+        XCTAssertEqual(HelperVoiceRules.bestVoice(voices, for: Locale(identifier: "en-GB")), "daniel")
+        XCTAssertEqual(HelperVoiceRules.bestVoice(voices, for: Locale(identifier: "en-US")), "ava")
+        XCTAssertNil(HelperVoiceRules.bestVoice(voices, for: Locale(identifier: "de-DE")))
+    }
 }

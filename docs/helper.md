@@ -31,10 +31,14 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - chat v panelu: otázka (limetková bublina), "Přemýšlím...", odpověď s "Ukaž mi". Posledních 6 otázek, po zavření zmizí. Model se načítá dopředu při otevření Helpera
   - starší iPhony: pole funguje jako hledání (blok 02), bez chatu
   - čeština: Foundation Models ji neumí (2026-11, 16 jazyků bez češtiny). Kontroluje se za běhu, až ji Apple přidá, zapne se sama. Do té doby česky hledání + připravená odpověď po odeslání (nejlepší průvodce nebo položka z nápovědy)
-- [ ] **04 Hlas**
-  - poslouchá: offline rozpoznání řeči (`SpeechAnalyzer` / `SFSpeechRecognizer` s `requiresOnDeviceRecognition`), tlačítko mikrofonu v poli
-  - mluví: `AVSpeechSynthesizer` (offline hlasy systému), dá se vypnout
-  - nové texty k oprávnění (mikrofon už appka má kvůli voiceoveru, rozpoznání řeči je nové oprávnění)
+- [x] **04 Hlas** (2026-11-30)
+  - poslouchá: mikrofon v poli Helpera (když je pole prázdné). iOS 26: `SpeechAnalyzer` + `SpeechTranscriber`, když je model pro jazyk v iPhonu (jinak ho iOS stáhne při prvním ťuknutí). Jinak `SFSpeechRecognizer` s `requiresOnDeviceRecognition`. Když offline rozpoznání v jazyce appky nejde, mikrofon není vidět
+  - slova se píšou do pole, jak přicházejí (hledání se mezitím hýbe). Po pauze 1,8 s se otázka odešle sama, stejnou cestou jako napsaná (blok 03). Ťuknutí na stop odešle hned
+  - mluví: `AVSpeechSynthesizer`, nejlepší hlas systému pro jazyk appky. Reproduktor v hlavičce panelu zapíná / vypíná, pamatuje si to (výchozí zapnuto). S VoiceOverem čte VoiceOver
+  - bez Apple Intelligence: otázka nahlas dostane připravenou odpověď (napsaná jen hledá jako dřív)
+  - zvuk: video je při otevřeném Helperovi pozastavené, po poslechu se vrátí audio session editoru. V režimu voiceoveru Helper neposlouchá a na session nesahá
+  - oprávnění: `NSSpeechRecognitionUsageDescription` (EN + CS), text k mikrofonu zmiňuje i Helpera
+  - kód: `Bombocut/Helper/HelperVoice.swift` (`HelperVoiceRules` jsou pravidla bez mikrofonu, testy v `Tests/HelperTests.swift`)
 - [ ] **05 Doladění a Android**
   - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
   - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)
@@ -49,6 +53,7 @@ Soubory v `Bombocut/Helper/`:
 - `HelperBall.swift`: fyzika a kreslení kuličky (pružiny, squash and stretch, oči), ztlumení s výřezem.
 - `HelperOverlay.swift`: Canvas s kuličkou, karta kroku (styl tipů appky) a panel se seznamem, hledáním a chatem.
 - `HelperKnowledge.swift`: znalostní báze (`Knowledge.json`) a hledání.
+- `HelperVoice.swift`: hlas. `HelperVoice.shared.ear` řekne, jestli a jak poslouchá (mikrofon se podle toho ukáže), `listen` / `stopListening`, `say` přečte odpověď, `speaks` je přepínač. `HelperVoiceRules` jsou pravidla (jazyk, kdy přestat poslouchat, co přečíst, výběr hlasu).
 - `HelperAsk.swift`: otázky vlastními slovy. `HelperAsk.brain` řekne, jak se odpovídá (`.model` Apple Intelligence, `.prepared` připravené odpovědi, `.search` jen hledání), `snippets` vybere úryvky pro model, `resolve` zkontroluje odpověď modelu, `prepared` je odpověď bez modelu. `HelperModel` je jediné místo, které sahá na Foundation Models.
 
 Kotvy, které už jsou:
@@ -94,3 +99,16 @@ V češtině (Apple Intelligence česky neumí):
 - nesmysl: "To nevím..."
 
 Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v bloku 02, Enter nic nepošle, žádné bubliny.
+
+## Na iPhonu vyzkoušet (blok 04)
+
+- první ťuknutí na mikrofon: iOS se zeptá na mikrofon a na rozpoznávání řeči (texty v češtině i angličtině)
+- appka v angličtině: ťuknout na mikrofon, říct "how do I add music", slova se píšou do pole, po chvilce ticha se otázka sama odešle a odpověď se přečte nahlas
+- ťuknutí na stop během mluvení odešle hned. Když nic neřekneš, po 8 s poslech skončí a nic se neodešle
+- reproduktor vpravo nahoře v panelu: vypnout, zeptat se znovu (nic nečte), zavřít a otevřít Helpera (zůstane vypnutý)
+- appka v češtině: když iPhone umí česky offline rozpoznat řeč, mikrofon je vidět a odpověď je připravená z nápovědy, přečtená českým hlasem. Když neumí, mikrofon v poli není (to je správně)
+- starší iPhone bez Apple Intelligence: otázka nahlas dostane připravenou odpověď s "Ukaž mi"
+- v editoru při přehrávání videa otevřít Helpera: video se zastaví, po zavření Helpera jde video pustit a zvuk hraje normálně (i se zapnutým "Hudba z jiných appek" v Nastavení)
+- otevřít voiceover (nahrávání komentáře), pak Helpera: mikrofon v Helperovi není. Po zavření Helpera nahrávání komentáře funguje
+- "Ukaž mi" nebo zavření Helpera během čtení: hlas hned ztichne
+- se zapnutým VoiceOverem: odpověď přečte VoiceOver, ne druhý hlas

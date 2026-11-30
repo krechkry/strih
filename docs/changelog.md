@@ -12,11 +12,13 @@ NEW IN 1.5 (zatím, EN)
 - Meet the Helper: tap ? at the top right, pick what you want to do and a little lime ball shows you the way, one step at a time. It only points, you tap.
 - Search the help: type what you're after, the Helper finds the tool, tip or setting and shows you where it is.
 - Ask in your own words: on iPhones with Apple Intelligence the Helper answers your question right on your phone, only from what it knows about BOMBOCUT, and shows you the way. If it doesn't know, it says so.
+- Ask out loud: tap the mic in the Helper and just say what you want to do. It listens right on your iPhone, nothing is sent anywhere, and reads the answer back to you. Don't want it to talk? Tap the speaker to turn it off.
 
 NOVINKY V 1.5 (zatím, CS)
 - Seznam se s Helperem: ťukni na ? vpravo nahoře, vyber, co chceš udělat, a malá limetková kulička ti ukáže cestu krok po kroku. Jen ukazuje, ťukáš ty.
 - Hledání v nápovědě: napiš, co hledáš, a Helper najde nástroj, tip nebo nastavení a ukáže ti, kde je.
 - Zeptej se vlastními slovy: na iPhonech s Apple Intelligence Helper odpoví přímo v telefonu, jen z toho, co o BOMBOCUTu ví, a ukáže ti cestu. Když neví, řekne to. (Apple Intelligence zatím neumí česky, v češtině Helper odpoví nejlepší připravenou odpovědí z nápovědy.)
+- Zeptej se nahlas: ťukni na mikrofon v Helperovi a prostě řekni, co chceš udělat. Poslouchá přímo v iPhonu, nic se nikam neposílá, a odpověď ti přečte. Nechceš, aby mluvil? Ťukni na reproduktor a vypneš to. (Mikrofon se ukáže jen tam, kde iPhone umí rozpoznat řeč v jazyce appky bez internetu.)
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
