@@ -3,7 +3,7 @@
 # (default: the current branch), then unpacks them into ${3:-/tmp/screens}. Use with run_in_background.
 # A build that failed to compile still writes build-errors.txt there.
 SHA=$1; BR=${2:-$(git rev-parse --abbrev-ref HEAD)}; OUT=${3:-/tmp/screens}
-REF=screens/$BR; [ "$BR" = main ] && REF=android-screens
+REF=ci-screens/$BR; [ "$BR" = main ] && REF=android-screens
 for i in $(seq 1 100); do
   git fetch -q origin "$REF" 2>/dev/null
   c=$(git show FETCH_HEAD:COMMIT 2>/dev/null)
