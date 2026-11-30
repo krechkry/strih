@@ -7,6 +7,9 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Helper odpovídá jen ze znalostní báze**, která se generuje z kódu a lokalizovaných textů (blok 02), aby odpovídala skutečnosti. Když odpověď v bázi není, řekne "nevím". Plán bloků: [helper.md](helper.md).
 - **Helper běží ve vlastním průhledném okně nad appkou**, aby fungoval i nad editorem (ten je fullScreenCover) a jeho panely. Dotyky jdou do appky všude kromě karet Helpera, takže uživatel ťuká do skutečných tlačítek.
 - **Kotvy:** tlačítka se značí `.helperAnchor("id")`. Každý nástroj ve spodní liště editoru má kotvu sám (`tool.` + anglický název), ostatní místa ručně. Průvodce se posune sám, když se objeví kotva dalšího stavu (např. nástroje vybraného klipu), takže nemusí hlídat appku zevnitř.
+- **Znalostní báze Helpera se generuje skriptem** `tools/helper-kb.py` z kódu (nástroje ve spodní liště, tipy, přepínače s popisem) a z `Localizable.xcstrings`, nepíše se ručně. CI ji kontroluje proti kódu, takže když se nástroj přejmenuje nebo zmizí, build testů spadne, dokud se báze nepřegeneruje. Popisy panelů a posuvníků zatím v bázi nejsou (blok 05).
+- **Hledání bez AI pro všechny iPhony:** stačí polovina slov, české koncovky se odpouští, malá slova a "video" se přeskočí. Když nic nenajde, Helper řekne "o tomhle zatím nic nevím" a nabídne průvodce, nikdy nehádá.
+- **"Ukaž mi" skládá průvodce sám** z báze: otevřít projekt, vybrat správnou věc (podle toho, ve které liště nástroj je), ukázat nástroj. U přepínače ukáže nástroj, ve kterém přepínač je.
 - **Help tlačítko** je `?`: doma vedle Nastavení, v editoru vlevo od Exportu (v obou režimech, Základní i Pokročilý).
 
 ## 2026-11-29

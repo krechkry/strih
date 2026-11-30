@@ -12,6 +12,14 @@ struct HelperStep {
     var until: String? = nil
     /// Said instead when the anchor isn't on this screen.
     var missing: String? = nil
+    /// Goes into the text's %@ (an English UI name, translated too), for steps made from the knowledge.
+    var arg: String? = nil
+
+    /// The text as shown, in the app's language.
+    var display: String {
+        guard let arg else { return loc(text) }
+        return String(format: loc(text), loc(arg))
+    }
 }
 
 /// A ready-made walk through one task. Texts are English keys (`loc` translates them).
@@ -58,6 +66,23 @@ extension HelperStep {
     static let selectClip = HelperStep(anchor: HelperAnchor.editorTimeline,
                                        text: "Tap a clip on the timeline to select it.",
                                        icon: "hand.tap", until: HelperAnchor.tool("Filters"))
+
+    /// Getting to one of the editor's bottom bars ("clip", "layer"...); `until` is the tool only that bar has
+    /// (from the knowledge, checked against the app in CI).
+    static func select(_ context: String, until: String?) -> HelperStep? {
+        let text: String
+        switch context {
+        case "none": return .selectNothing
+        case "clip": return .selectClip
+        case "layer": text = "Tap a text, picture or video above your clips to select it."
+        case "captions": text = "Tap the captions on the timeline to select them."
+        case "sound": text = "Tap a sound or song on the timeline to select it."
+        case "stack": text = "Tap a Stack on the timeline to select it."
+        case "adjustment": text = "Tap an adjustment layer on the timeline to select it."
+        default: return nil
+        }
+        return HelperStep(anchor: HelperAnchor.editorTimeline, text: text, icon: "hand.tap", until: until)
+    }
 
     /// Nothing selected; done once the main tools are back (Text is only there with nothing selected).
     static let selectNothing = HelperStep(anchor: HelperAnchor.editorTimeline,
@@ -147,25 +172,15 @@ enum HelperGuides {
                     ]),
     ]
 
-    /// Guides that fit the words typed, best first. Every word has to start a word of the title or keywords,
-    /// accents and case don't matter.
+    /// Guides that fit the words typed, best first (all of them for an empty query). Accents, case and Czech
+    /// endings don't matter (`HelperSearch`).
     static func search(_ query: String) -> [HelperGuide] {
-        let words = fold(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
-        guard !words.isEmpty else { return all }
-        return all.compactMap { g -> (HelperGuide, Int)? in
-            let hay = fold(loc(g.title) + " " + g.title + " " + g.keywords)
-                .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
-            var score = 0
-            for w in words {
-                if hay.contains(w) { score += 2 } else if hay.contains(where: { $0.hasPrefix(w) }) { score += 1 } else { return nil }
-            }
-            return (g, score)
+        let words = HelperSearch.words(query)
+        guard !words.isEmpty else { return query.trimmingCharacters(in: .whitespaces).isEmpty ? all : [] }
+        return all.compactMap { g -> (HelperGuide, Double)? in
+            HelperSearch.score(words, title: loc(g.title) + " " + g.title, body: g.keywords).map { (g, $0) }
         }
         .sorted { $0.1 > $1.1 }
         .map(\.0)
-    }
-
-    static func fold(_ s: String) -> String {
-        s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
     }
 }

@@ -18,12 +18,12 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - kulička: pružiny, nikdy neskáče; squash and stretch podle směru letu, při zastavení se rozplácne; u cíle se zmenší do kuličky, přeletí a rozevře do obrysu; oči koukají, kam letí, a mrkají
   - průvodce se sám posune, když uživatel krok udělá (např. vybere klip), a přeskočí kroky, které už jsou hotové
   - když prvek na obrazovce není: kulička sedí na kartě a karta řekne proč (nástroj je dál v liště, je jen v režimu Pokročilý, nebo je na jiné obrazovce)
-- [ ] **02 Znalostní báze a hledání**
-  - vygenerovat ze zdrojů, ne psát ručně: lokalizované texty (`Localizable.xcstrings`), tipy (`ImportTip.all`), popisy nástrojů a panelů, `docs/1.4-backlog.md`, changelog
-  - skript (např. `tools/helper-kb.py`) vyrobí `Bombocut/Helper/Knowledge.json`: funkce, kde je (kotva + cesta), co dělá, postup, jazyk EN + CS
-  - test v CI: každá kotva v bázi a v průvodcích opravdu existuje v kódu (`helperAnchor(...)` nebo název nástroje), ať Helper nikdy neukazuje na něco, co není
-  - hledání v bázi pro všechny iPhony (bez AI): klíčová slova, synonyma, bez diakritiky
-  - víc průvodců (z báze), kotvy i do panelů (Rychlost, Titulky, Export...)
+- [x] **02 Znalostní báze a hledání** (2026-11-30)
+  - `tools/helper-kb.py` vyrobí `Bombocut/Helper/Knowledge.json` přímo z kódu: 49 nástrojů ze spodní lišty editoru (co musí být vybrané, jestli jsou jen v Pokročilém), 54 tipů, 20 přepínačů s popisem (Nastavení a panely). Anglicky z kódu, česky z `Localizable.xcstrings`. Ručně psané jsou jen věty "kde to je" (vybrat klip / nic / text...).
+  - hledání pro všechny iPhony (bez AI): bez diakritiky, malá slova ("jak", "chci") se přeskočí, české koncovky se odpouští ("zpomalit" najde "zpomalení"). Stačí, když sedí aspoň polovina slov. Když nic, Helper řekne, že neví.
+  - v panelu: průvodci + "Z nápovědy" (karty ve stylu tipů). U nástrojů a přepínačů "Ukaž mi": průvodce se poskládá sám (otevřít projekt, vybrat správnou věc, ukázat nástroj)
+  - CI (Tests): `python3 tools/helper-kb.py --check` spadne, když je báze zastaralá, chybí český text, nebo průvodce ukazuje na kotvu, která v appce není. Testy hledání v `Tests/HelperTests.swift`.
+  - po změně nástrojů, tipů nebo přepínačů: `python3 tools/helper-kb.py` a commitnout `Knowledge.json`
 - [ ] **03 Otázky vlastními slovy (Apple Foundation Models)**
   - jen kde je Apple Intelligence (iPhone 15 Pro a novější, zapnutá, model stažený): `SystemLanguageModel.default.availability`
   - model dostane jen úryvky ze znalostní báze (hledání z bloku 02) a smí odpovídat jen z nich; když tam odpověď není, řekne "to nevím"
@@ -35,7 +35,8 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - mluví: `AVSpeechSynthesizer` (offline hlasy systému), dá se vypnout
   - nové texty k oprávnění (mikrofon už appka má kvůli voiceoveru, rozpoznání řeči je nové oprávnění)
 - [ ] **05 Doladění a Android**
-  - kotvy do dalších míst (panely, menu klipu), animace karty, haptika při "nárazu"
+  - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
+  - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)
   - Android port podle iOS
 
 ## Jak to funguje (pro další bloky)
@@ -67,3 +68,10 @@ AI asistent z 1.3 (zaparkovaný, jen spouštěl vestavěné nástroje) v tomhle 
 - nástroj mimo lištu (dál vpravo): karta řekne "posuň nástroje"
 - režim Základní: průvodce s nástrojem jen pro Pokročilý řekne proč ho nevidí
 - hledání: "titulky", "zpomalit", "hudba", nesmysl ("pizza") řekne, že neví
+
+## Na iPhonu vyzkoušet (blok 02)
+
+- hledání "stabilizace", "chroma key", "hdr", "baterie": karty "Z nápovědy" s textem z appky
+- "Ukaž mi" u nástroje, který potřebuje výběr (např. "Nástup a doznění" u zvuku): Helper nejdřív řekne, co vybrat, pak ukáže nástroj
+- "Ukaž mi" u přepínače (např. "Odstranit šum"): ukáže nástroj Řeč, ve kterém přepínač je
+- v češtině i angličtině (Nastavení > Jazyk appky)

@@ -86,13 +86,13 @@ Průběžně:
 Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků: [helper.md](helper.md).
 
 - [x] Helper 01: kulička, ztlumení, kotvy, průvodce krok po kroku, `?` vpravo nahoře, 10 průvodců s hledáním (2026-11-30)
-- [ ] Helper 02: znalostní báze generovaná z kódu a textů, hledání, kontrola kotev v CI
+- [x] Helper 02: znalostní báze generovaná z kódu a textů (123 položek), hledání s "Ukaž mi", kontrola báze a kotev v CI (2026-11-30)
 - [ ] Helper 03: otázky vlastními slovy přes Apple Foundation Models (iPhone 15 Pro a novější)
 - [ ] Helper 04: hlas (poslouchá i mluví, offline)
 - [ ] Helper 05: doladění, kotvy v panelech, Android
 
 Čeká na Krystofa:
-- [ ] Otestovat Helper 01 na iPhonu (seznam "Na iPhonu vyzkoušet" v [helper.md](helper.md))
+- [ ] Otestovat Helper 01 a 02 na iPhonu (seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md))
 
 Průběžně:
 - [ ] Do `v1.5` slučovat `v1.4` (a opravy z `main`)

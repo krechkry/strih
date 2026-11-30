@@ -13677,6 +13677,106 @@
           }
         }
       }
+    },
+    "Step-by-step guides": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Průvodci krok po kroku"
+          }
+        }
+      }
+    },
+    "From the help": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z nápovědy"
+          }
+        }
+      }
+    },
+    "Show me": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukaž mi"
+          }
+        }
+      }
+    },
+    "Tap %@. The switch is in there.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na %@. Přepínač je uvnitř."
+          }
+        }
+      }
+    },
+    "Here it is: %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tady je: %@."
+          }
+        }
+      }
+    },
+    "Tap a text, picture or video above your clips to select it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na text, obrázek nebo video nad klipy, ať je vybrané."
+          }
+        }
+      }
+    },
+    "Tap the captions on the timeline to select them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na titulky v timeline, ať jsou vybrané."
+          }
+        }
+      }
+    },
+    "Tap a sound or song on the timeline to select it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na zvuk nebo písničku v timeline, ať je vybraná."
+          }
+        }
+      }
+    },
+    "Tap a Stack on the timeline to select it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na Stack v timeline, ať je vybraný."
+          }
+        }
+      }
+    },
+    "Tap an adjustment layer on the timeline to select it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na vrstvu úprav v timeline, ať je vybraná."
+          }
+        }
+      }
     }
   }
 }

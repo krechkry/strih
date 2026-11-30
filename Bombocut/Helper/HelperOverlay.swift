@@ -150,7 +150,7 @@ struct HelperStepCard: View {
             .tint(.white.opacity(0.75))
 
             Label {
-                Text(loc(step.text)).fixedSize(horizontal: false, vertical: true)
+                Text(step.display).fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: step.icon).foregroundStyle(Theme.accent)
             }
@@ -198,10 +198,12 @@ struct HelperPanel: View {
     @ObservedObject var helper: Helper
     let screen: CGSize
     let insets: UIEdgeInsets
-    @FocusState private var searching: Bool
+    @FocusState private var typing: Bool
 
     var body: some View {
+        let searching = !HelperSearch.words(helper.query).isEmpty
         let results = HelperGuides.search(helper.query)
+        let facts = HelperKnowledge.search(helper.query)
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(loc("Helper")).font(.title3.weight(.heavy))
@@ -219,7 +221,7 @@ struct HelperPanel: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
                 TextField(loc("What do you want to do?"), text: $helper.query)
-                    .focused($searching)
+                    .focused($typing)
                     .submitLabel(.search)
                     .autocorrectionDisabled()
                 if !helper.query.isEmpty {
@@ -234,8 +236,11 @@ struct HelperPanel: View {
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
 
             ScrollView {
-                VStack(spacing: 2) {
-                    if results.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    if searching && (!results.isEmpty || !facts.isEmpty) {
+                        if !results.isEmpty { sectionTitle("Step-by-step guides") }
+                    }
+                    if searching && results.isEmpty && facts.isEmpty {
                         Label(loc("I don't know about that yet. Try other words, or pick one of these."), systemImage: "questionmark.bubble")
                             .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -244,23 +249,15 @@ struct HelperPanel: View {
                             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                             .padding(.bottom, 6)
                     }
-                    ForEach(results.isEmpty ? HelperGuides.all : results) { g in
-                        Button { helper.start(g) } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: g.icon)
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(Theme.accent)
-                                    .frame(width: 30)
-                                Text(loc(g.title))
-                                    .font(.subheadline.weight(.semibold))
-                                    .multilineTextAlignment(.leading)
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
-                            }
-                            .padding(.vertical, 11).padding(.horizontal, 6)
-                            .contentShape(Rectangle())
+                    ForEach(searching && (!results.isEmpty || !facts.isEmpty) ? results : HelperGuides.all) { g in
+                        guideRow(g)
+                    }
+                    if !facts.isEmpty {
+                        sectionTitle("From the help")
+                        ForEach(facts) { e in
+                            HelperFactCard(entry: e) { g in helper.start(g) }
+                                .padding(.bottom, 6)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -276,5 +273,74 @@ struct HelperPanel: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.trailing, 12)
         .padding(.top, insets.top + 58)
+    }
+
+    private func sectionTitle(_ key: String) -> some View {
+        Text(loc(key))
+            .font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
+            .textCase(.uppercase)
+            .padding(.top, 8).padding(.bottom, 4).padding(.horizontal, 6)
+    }
+
+    private func guideRow(_ g: HelperGuide) -> some View {
+        Button { helper.start(g) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: g.icon)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 30)
+                Text(loc(g.title))
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
+            }
+            .padding(.vertical, 11).padding(.horizontal, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Something the help knows (a tool, a tip, a switch), in the style of the app's tips, with "Show me" when the
+/// Helper can point at it.
+struct HelperFactCard: View {
+    let entry: HelperEntry
+    let show: (HelperGuide) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let t = entry.title {
+                        Text(t.current).font(.footnote.weight(.bold)).foregroundStyle(.white)
+                    }
+                    if !entry.text.current.isEmpty {
+                        Text(entry.text.current)
+                    }
+                    if let w = entry.where {
+                        Text(w.current).foregroundStyle(Theme.muted.opacity(0.85))
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: entry.icon).foregroundStyle(Theme.accent)
+            }
+            .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            if let g = entry.guide {
+                Button { show(g) } label: {
+                    Label(loc("Show me"), systemImage: "hand.point.up.left")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 12).frame(height: 28)
+                        .background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
     }
 }

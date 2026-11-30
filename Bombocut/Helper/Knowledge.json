@@ -1,0 +1,2425 @@
+{
+ "version": 1,
+ "source": "tools/helper-kb.py",
+ "entries": [
+  {
+   "id": "tool.Split",
+   "kind": "tool",
+   "title": {
+    "en": "Split",
+    "cs": "Rozdělit"
+   },
+   "text": {
+    "en": "A caption line too long? Split cuts it in two, Merge joins it with the line before or after.",
+    "cs": "Titulek je moc dlouhý? Rozdělit ho rozpůlí, Spojit ho spojí s titulkem před ním nebo za ním."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Split",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "none",
+    "layer",
+    "captions",
+    "sound",
+    "stack",
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Edit",
+   "kind": "tool",
+   "title": {
+    "en": "Edit",
+    "cs": "Upravit"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Edit",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Transition",
+   "kind": "tool",
+   "title": {
+    "en": "Transition",
+    "cs": "Přechod"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Transition",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack",
+    "adjustment"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Composite",
+   "kind": "tool",
+   "title": {
+    "en": "Composite",
+    "cs": "Prolnutí"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Composite",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Volume",
+   "kind": "tool",
+   "title": {
+    "en": "Volume",
+    "cs": "Hlasitost"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Volume",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Speed",
+   "kind": "tool",
+   "title": {
+    "en": "Speed",
+    "cs": "Rychlost"
+   },
+   "text": {
+    "en": "In Speed, tap the new length and type it. The speed works itself out. Speed > Curve lets you draw your own speed ramp. Tap the line to add a point.",
+    "cs": "V Rychlosti ťukni na novou délku a napiš ji. Rychlost se dopočítá sama. V Rychlost > Křivka si nakreslíš vlastní zrychlení a zpomalení. Ťuknutím na čáru přidáš bod."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Speed",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Slip",
+   "kind": "tool",
+   "title": {
+    "en": "Slip",
+    "cs": "Slip"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Slip",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Adjust",
+   "kind": "tool",
+   "title": {
+    "en": "Adjust",
+    "cs": "Úpravy"
+   },
+   "text": {
+    "en": "Like a look you made in Adjust? Save it as your own filter and find it in the Mine tab. Hold Reset in Adjust to set every slider back at once.",
+    "cs": "Líbí se ti look z Úprav? Ulož ho jako vlastní filtr a najdeš ho v záložce Moje. Podržením Resetovat v Úpravách vrátíš všechny posuvníky najednou."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Adjust",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack",
+    "adjustment"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Filters",
+   "kind": "tool",
+   "title": {
+    "en": "Filters",
+    "cs": "Filtry"
+   },
+   "text": {
+    "en": "Bring your own look: import a .cube LUT in Filters. Filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look.",
+    "cs": "Vlastní look: importuj .cube LUT ve Filtrech. Točíš na iPhonu v ProRes Log? Záložka Apple Log ve Filtrech z něj udělá hotový look."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Filters",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack",
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Transform",
+   "kind": "tool",
+   "title": {
+    "en": "Transform",
+    "cs": "Transformace"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Transform",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack",
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Mask",
+   "kind": "tool",
+   "title": {
+    "en": "Mask",
+    "cs": "Maska"
+   },
+   "text": {
+    "en": "Shot on a green screen? Mask > Chroma key takes the background out. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Točil jsi na zelené plátno? Maska > Klíčování barvy pozadí odstraní. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Mask",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Track",
+   "kind": "tool",
+   "title": {
+    "en": "Track",
+    "cs": "Tracking"
+   },
+   "text": {
+    "en": "Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Track",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Duplicate",
+   "kind": "tool",
+   "title": {
+    "en": "Duplicate",
+    "cs": "Duplikovat"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Duplicate",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "sound",
+    "stack",
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Merge",
+   "kind": "tool",
+   "title": {
+    "en": "Merge",
+    "cs": "Spojit"
+   },
+   "text": {
+    "en": "A caption line too long? Split cuts it in two, Merge joins it with the line before or after.",
+    "cs": "Titulek je moc dlouhý? Rozdělit ho rozpůlí, Spojit ho spojí s titulkem před ním nebo za ním."
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Merge",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Edit text",
+   "kind": "tool",
+   "title": {
+    "en": "Edit text",
+    "cs": "Upravit text"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Edit text",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Style",
+   "kind": "tool",
+   "title": {
+    "en": "Style",
+    "cs": "Styl"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Style",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Translate",
+   "kind": "tool",
+   "title": {
+    "en": "Translate",
+    "cs": "Přeložit"
+   },
+   "text": {
+    "en": "Captions > Translate works offline. Download a language once and translate as often as you like.",
+    "cs": "Titulky > Přeložit fungují offline. Jazyk stáhneš jednou a překládáš, kolikrát chceš."
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Translate",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Presets",
+   "kind": "tool",
+   "title": {
+    "en": "Presets",
+    "cs": "Presety"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Presets",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Regenerate",
+   "kind": "tool",
+   "title": {
+    "en": "Regenerate",
+    "cs": "Vytvořit znovu"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select the captions on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber titulky v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Regenerate",
+   "context": "captions",
+   "until": "tool.Style",
+   "contexts": [
+    "captions"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Reset",
+   "kind": "tool",
+   "title": {
+    "en": "Reset",
+    "cs": "Resetovat"
+   },
+   "text": {
+    "en": "Hold Reset in Adjust to set every slider back at once.",
+    "cs": "Podržením Resetovat v Úpravách vrátíš všechny posuvníky najednou."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Reset",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "captions",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Close stack",
+   "kind": "tool",
+   "title": {
+    "en": "Close stack",
+    "cs": "Zavřít skupinu"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Close stack",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Effects",
+   "kind": "tool",
+   "title": {
+    "en": "Effects",
+    "cs": "Efekty"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Unstack",
+   "kind": "tool",
+   "title": {
+    "en": "Unstack",
+    "cs": "Odskupit"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Unstack",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.AutoZoom",
+   "kind": "tool",
+   "title": {
+    "en": "AutoZoom",
+    "cs": "AutoZoom"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.AutoZoom",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Captions",
+   "kind": "tool",
+   "title": {
+    "en": "Captions",
+    "cs": "Titulky"
+   },
+   "text": {
+    "en": "Captions > Translate works offline. Download a language once and translate as often as you like. Natural line breaks (Captions > Layout) end caption lines where sentences end.",
+    "cs": "Titulky > Přeložit fungují offline. Jazyk stáhneš jednou a překládáš, kolikrát chceš. Přirozené konce řádků (Titulky > Layout) ukončují řádky titulků tam, kde končí věty."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "none",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Stabilize",
+   "kind": "tool",
+   "title": {
+    "en": "Stabilize",
+    "cs": "Stabilizace"
+   },
+   "text": {
+    "en": "Shaky footage? Stabilize smooths it right on your phone.",
+    "cs": "Roztřesený záběr? Stabilizace ho uhladí přímo v telefonu."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Stabilize",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Motion blur",
+   "kind": "tool",
+   "title": {
+    "en": "Motion blur",
+    "cs": "Motion blur"
+   },
+   "text": {
+    "en": "Motion blur makes fast moves and speed ramps look like they were filmed that way.",
+    "cs": "S Motion blur vypadají rychlé pohyby a zrychlení, jako by tak byly natočené."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Motion blur",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Freeze",
+   "kind": "tool",
+   "title": {
+    "en": "Freeze",
+    "cs": "Zmrazit"
+   },
+   "text": {
+    "en": "Freeze holds a frame as a still picture, great for a dramatic pause.",
+    "cs": "Zmrazit podrží snímek jako fotku, ideální na dramatickou pauzu."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Freeze",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Reverse",
+   "kind": "tool",
+   "title": {
+    "en": "Reverse",
+    "cs": "Pozpátku"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Reverse",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "sound"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Forward",
+   "kind": "tool",
+   "title": {
+    "en": "Forward",
+    "cs": "Dopředu"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Forward",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "sound"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Fill",
+   "kind": "tool",
+   "title": {
+    "en": "Fill",
+    "cs": "Vyplnit"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Fill",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Copy as overlay",
+   "kind": "tool",
+   "title": {
+    "en": "Copy as overlay",
+    "cs": "Kopírovat jako překrytí"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Copy as overlay",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Sound from video",
+   "kind": "tool",
+   "title": {
+    "en": "Sound from video",
+    "cs": "Zvuk z videa"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Sound from video",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Speech",
+   "kind": "tool",
+   "title": {
+    "en": "Speech",
+    "cs": "Řeč"
+   },
+   "text": {
+    "en": "Speech > Enhance voice cleans up noisy talking. Wind or traffic behind your voice? Speech > Remove noise takes it out.",
+    "cs": "Řeč > Vylepšit hlas vyčistí zašuměnou řeč. Vítr nebo provoz za hlasem? Řeč > Odstranit šum ho odstraní."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Speech",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "sound",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Remove silence",
+   "kind": "tool",
+   "title": {
+    "en": "Remove silence",
+    "cs": "Odstranit ticho"
+   },
+   "text": {
+    "en": "Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
+    "cs": "Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Remove silence",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Adjustment",
+   "kind": "tool",
+   "title": {
+    "en": "Adjustment",
+    "cs": "Vrstva úprav"
+   },
+   "text": {
+    "en": "An Adjustment layer changes the look of everything under it on the timeline, and it can fade in and out.",
+    "cs": "Vrstva úprav změní vzhled všeho, co je pod ní na časové ose, a umí nástup i doznění."
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Adjustment",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Text",
+   "kind": "tool",
+   "title": {
+    "en": "Text",
+    "cs": "Text"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Text",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Stack",
+   "kind": "tool",
+   "title": {
+    "en": "Stack",
+    "cs": "Seskupit"
+   },
+   "text": {
+    "en": "Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Stack",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Overlay",
+   "kind": "tool",
+   "title": {
+    "en": "Overlay",
+    "cs": "Překrytí"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Overlay",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Audio",
+   "kind": "tool",
+   "title": {
+    "en": "Audio",
+    "cs": "Zvuk"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Audio",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Voiceover",
+   "kind": "tool",
+   "title": {
+    "en": "Voiceover",
+    "cs": "Nahrát hlas"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Voiceover",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Auto Mix",
+   "kind": "tool",
+   "title": {
+    "en": "Auto Mix",
+    "cs": "Auto mix"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Auto Mix",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Aspect",
+   "kind": "tool",
+   "title": {
+    "en": "Aspect",
+    "cs": "Poměr stran"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Aspect",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Background",
+   "kind": "tool",
+   "title": {
+    "en": "Background",
+    "cs": "Pozadí"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Background",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Fades",
+   "kind": "tool",
+   "title": {
+    "en": "Fades",
+    "cs": "Nástup a doznění"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a sound or song on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber zvuk nebo písničku v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Fades",
+   "context": "sound",
+   "until": "tool.Fades",
+   "contexts": [
+    "sound"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Beats",
+   "kind": "tool",
+   "title": {
+    "en": "Beats",
+    "cs": "Beaty"
+   },
+   "text": {
+    "en": "Select a song and tap Beats. Clip edges, texts and captions snap to its beats.",
+    "cs": "Vyber písničku a ťukni na Beaty. Okraje klipů, texty i titulky se přichytí na její beaty."
+   },
+   "where": {
+    "en": "Select a sound or song on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber zvuk nebo písničku v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Beats",
+   "context": "sound",
+   "until": "tool.Fades",
+   "contexts": [
+    "sound"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Opacity",
+   "kind": "tool",
+   "title": {
+    "en": "Opacity",
+    "cs": "Krytí"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select an adjustment layer on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber vrstvu úprav v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Opacity",
+   "context": "adjustment",
+   "until": "tool.Opacity",
+   "contexts": [
+    "adjustment"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Open stack",
+   "kind": "tool",
+   "title": {
+    "en": "Open stack",
+    "cs": "Otevřít skupinu"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Open stack",
+   "context": "stack",
+   "until": "tool.Open stack",
+   "contexts": [
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Layers",
+   "kind": "tool",
+   "title": {
+    "en": "Layers",
+    "cs": "Vrstvy"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a Stack on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber Stack v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Layers",
+   "context": "stack",
+   "until": "tool.Open stack",
+   "contexts": [
+    "stack"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tip.with-optimize-iphone-storage-on-your-videos-live",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "With Optimize iPhone Storage on, your videos live in iCloud and each one downloads first. Settings > Photos > Download and Keep Originals makes importing quick.",
+    "cs": "Se zapnutým Optimalizovat úložiště iPhonu jsou videa v iCloudu a každé se musí nejdřív stáhnout. Nastavení > Fotky > Stáhnout a uchovat originály a import bude rychlý."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.tap-a-clip-to-select-it-then-hold-it-to-move-it",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Tap a clip to select it, then hold it to move it somewhere else on the timeline.",
+    "cs": "Klepnutím klip vybereš, pak ho podrž a přesuň jinam na časové ose."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.a-caption-line-too-long-split-cuts-it-in-two-mer",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "A caption line too long? Split cuts it in two, Merge joins it with the line before or after.",
+    "cs": "Titulek je moc dlouhý? Rozdělit ho rozpůlí, Spojit ho spojí s titulkem před ním nebo za ním."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.captions-translate-works-offline-download-a-lang",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Captions > Translate works offline. Download a language once and translate as often as you like.",
+    "cs": "Titulky > Přeložit fungují offline. Jazyk stáhneš jednou a překládáš, kolikrát chceš."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.one-caption-style-for-most-clips-and-another-for",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "One caption style for most clips and another for a few? Give those clips their own caption track.",
+    "cs": "Jeden styl titulků pro většinu klipů a jiný pro pár z nich? Dej těm klipům vlastní stopu titulků."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.natural-line-breaks-captions-layout-end-caption",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Natural line breaks (Captions > Layout) end caption lines where sentences end.",
+    "cs": "Přirozené konce řádků (Titulky > Layout) ukončují řádky titulků tam, kde končí věty."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.shot-on-a-green-screen-mask-chroma-key-takes-the",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Shot on a green screen? Mask > Chroma key takes the background out.",
+    "cs": "Točil jsi na zelené plátno? Maska > Klíčování barvy pozadí odstraní."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.track-has-two-trackers-fast-for-people-and-thing",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Track has two trackers: Fast for people and things that turn, Precise for flat, textured things like signs and screens.",
+    "cs": "Tracking má dva trackery: Rychlé na lidi a věci, které se otáčí, Přesné na ploché věci s kresbou, třeba cedule a displeje."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.when-tracking-loses-the-subject-it-stops-there-s",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "When tracking loses the subject it stops there. Select it again, frame by frame if needed, and Continue.",
+    "cs": "Když tracking ztratí objekt, zastaví se. Vyber ho znovu, klidně po snímcích, a Pokračovat."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.bring-your-own-look-import-a-cube-lut-in-filters",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Bring your own look: import a .cube LUT in Filters.",
+    "cs": "Vlastní look: importuj .cube LUT ve Filtrech."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.turn-on-hdr-export-on-the-export-page-for-10-bit",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Turn on HDR Export on the export page for 10-bit HDR video.",
+    "cs": "Zapni na stránce exportu HDR export a dostaneš 10bitové HDR video."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.heavy-4k-and-10-bit-clips-get-light-playback-cop",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Heavy 4K and 10-bit clips get light playback copies, so the preview stays smooth. Exports always use the originals.",
+    "cs": "Těžké 4K a 10bitové klipy dostanou lehké kopie na přehrávání, takže náhled jede plynule. Export vždy použije originály."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.speech-enhance-voice-cleans-up-noisy-talking",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Speech > Enhance voice cleans up noisy talking.",
+    "cs": "Řeč > Vylepšit hlas vyčistí zašuměnou řeč."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.double-tap-a-slider-to-set-it-back-to-its-defaul",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Double-tap a slider to set it back to its default.",
+    "cs": "Dvojitým klepnutím vrátíš posuvník na výchozí hodnotu."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.socials-overlay-shows-where-tiktok-and-instagram",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Socials overlay shows where TikTok and Instagram buttons will cover your video.",
+    "cs": "Sociální sítě ukážou, kde ti tlačítka TikToku a Instagramu zakryjí video."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.share-a-whole-project-as-a-bbc-file-and-open-it",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Share a whole project as a .bbc file and open it in BOMBOCUT on another device.",
+    "cs": "Sdílej celý projekt jako soubor .bbc a otevři ho v BOMBOCUTu na jiném zařízení."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.select-a-song-and-tap-beats-clip-edges-texts-and",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Select a song and tap Beats. Clip edges, texts and captions snap to its beats.",
+    "cs": "Vyber písničku a ťukni na Beaty. Okraje klipů, texty i titulky se přichytí na její beaty."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.remove-silence-cuts-the-pauses-out-of-talking-cl",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Remove silence cuts the pauses out of talking clips in one step. Red shows what goes before you tap.",
+    "cs": "Odstranit ticho vystřihne pauzy z mluvených klipů jedním krokem. Červeně vidíš, co zmizí, ještě než ťukneš."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.holding-a-trim-handle-tap-anywhere-with-another",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Holding a trim handle? Tap anywhere with another finger and type the clip's exact length.",
+    "cs": "Držíš úchyt klipu? Ťukni jiným prstem kamkoli a napiš přesnou délku klipu."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.in-speed-tap-the-new-length-and-type-it-the-spee",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "In Speed, tap the new length and type it. The speed works itself out.",
+    "cs": "V Rychlosti ťukni na novou délku a napiš ji. Rychlost se dopočítá sama."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.hold-a-clip-s-edge-handle-still-for-a-moment-the",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Hold a clip's edge handle still for a moment, then drag: the cut between two clips slides and the video keeps its length.",
+    "cs": "Podrž chvíli úchyt na okraji klipu a pak táhni: střih mezi dvěma klipy se posune a video si nechá svou délku."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.speed-curve-lets-you-draw-your-own-speed-ramp-ta",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Speed > Curve lets you draw your own speed ramp. Tap the line to add a point.",
+    "cs": "V Rychlost > Křivka si nakreslíš vlastní zrychlení a zpomalení. Ťuknutím na čáru přidáš bod."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.smooth-slow-motion-in-speed-invents-the-in-betwe",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Smooth slow motion in Speed invents the in-between frames, so slowed clips don't stutter.",
+    "cs": "Plynulé zpomalení v Rychlosti dopočítá snímky mezi snímky, takže zpomalený klip necuká."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.keep-pitch-in-speed-stops-sped-up-voices-from-so",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Keep pitch in Speed stops sped-up voices from sounding like chipmunks.",
+    "cs": "Zachovat výšku tónu v Rychlosti nenechá zrychlené hlasy pištět."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.an-adjustment-layer-changes-the-look-of-everythi",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "An Adjustment layer changes the look of everything under it on the timeline, and it can fade in and out.",
+    "cs": "Vrstva úprav změní vzhled všeho, co je pod ní na časové ose, a umí nástup i doznění."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.like-a-look-you-made-in-adjust-save-it-as-your-o",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Like a look you made in Adjust? Save it as your own filter and find it in the Mine tab.",
+    "cs": "Líbí se ti look z Úprav? Ulož ho jako vlastní filtr a najdeš ho v záložce Moje."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.select-a-few-clips-and-stack-them-speed-mask-tra",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.flip-a-clip-left-to-right-or-upside-down-with-mi",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Flip a clip left to right or upside down with Mirror, at the top of the Crop panel.",
+    "cs": "Klip otočíš zleva doprava nebo vzhůru nohama pomocí Zrcadlit, nahoře v panelu Ořez."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.guides-next-to-socials-overlay-show-thirds-the-c",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Guides next to Socials overlay show thirds, the center, the golden ratio and frames for other shapes.",
+    "cs": "Vodítka vedle Sociálních sítí ukážou třetiny, střed, zlatý řez a rámečky pro jiné formáty."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.set-up-your-quick-menu-by-holding-and-dragging-t",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Set up your Quick menu by holding and dragging the tools you use most.",
+    "cs": "Rychlé menu si poskládáš podržením a přetažením nástrojů, které používáš nejvíc."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.swipe-a-selected-clip-up-off-the-track-and-it-be",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Swipe a selected clip up off the track and it becomes an overlay, picture in picture.",
+    "cs": "Vybraný klip švihni nahoru z časové osy a stane se z něj překrytí, obraz v obraze."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.copied-a-picture-a-video-or-some-text-the-paste",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Copied a picture, a video or some text? The Paste button drops it straight into your project.",
+    "cs": "Zkopíroval sis obrázek, video nebo text? Tlačítkem Vložit ho dáš rovnou do projektu."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.the-diamond-button-adds-a-keyframe-at-the-playhe",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "The diamond button adds a keyframe at the playhead. Change a value somewhere else and it moves between the two.",
+    "cs": "Tlačítko s kosočtvercem přidá keyframe na playheadu. Změň hodnotu jinde a mezi nimi se to rozpohybuje."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.retain-size-in-track-keeps-a-tracked-subject-the",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Retain size in Track keeps a tracked subject the same size, even when it walks toward the camera.",
+    "cs": "Zachovat velikost v Trackingu drží sledovaný objekt stejně velký, i když jde ke kameře."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.shaky-footage-stabilize-smooths-it-right-on-your",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Shaky footage? Stabilize smooths it right on your phone.",
+    "cs": "Roztřesený záběr? Stabilizace ho uhladí přímo v telefonu."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.motion-blur-makes-fast-moves-and-speed-ramps-loo",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Motion blur makes fast moves and speed ramps look like they were filmed that way.",
+    "cs": "S Motion blur vypadají rychlé pohyby a zrychlení, jako by tak byly natočené."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.wind-or-traffic-behind-your-voice-speech-remove",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Wind or traffic behind your voice? Speech > Remove noise takes it out.",
+    "cs": "Vítr nebo provoz za hlasem? Řeč > Odstranit šum ho odstraní."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.sounds-fade-in-and-out-and-you-can-split-speed-u",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Sounds fade in and out, and you can split, speed up or reverse them just like clips.",
+    "cs": "Zvuky umí Fade in a Fade out a rozdělíš, zrychlíš nebo otočíš pozpátku stejně jako klipy."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.made-a-text-look-you-like-save-it-as-a-preset-an",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Made a text look you like? Save it as a preset and give it to any other text in one tap.",
+    "cs": "Máš text, který se ti líbí? Ulož ho jako preset a dej ho jinému textu jedním ťuknutím."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.add-your-own-fonts-any-weight-or-italic-and-use",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Add your own fonts, any weight or italic, and use them in every text and in captions.",
+    "cs": "Přidej si vlastní písma, jakýkoli řez i kurzívu, a používej je v každém textu i v titulcích."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.the-eyedropper-in-the-color-menu-picks-any-color",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "The eyedropper in the color menu picks any color straight from your video.",
+    "cs": "Kapátkem v menu barev vybereš jakoukoli barvu přímo z videa."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.crop-isn-t-just-a-rectangle-try-ellipse-or-draw",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
+    "cs": "Ořez není jen obdélník. Zkus Elipsu nebo si nakresli vlastní Křivku s měkkým okrajem."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.one-caption-line-came-out-wrong-generate-just-th",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "One caption line came out wrong? Generate just that line again, the rest stays as it is.",
+    "cs": "Jeden řádek titulků se nepovedl? Vytvoř znovu jen ten řádek, zbytek zůstane, jak je."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.turn-on-icloud-sync-in-settings-and-your-project",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Turn on iCloud sync in Settings and your projects show up on your iPad too, clips included.",
+    "cs": "Zapni v Nastavení synchronizaci přes iCloud a projekty máš i na iPadu, i s klipy."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.on-ipad-cmd-b-splits-a-clip-just-like-on-a-compu",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "On iPad, Cmd+B splits a clip, just like on a computer.",
+    "cs": "Na iPadu klip rozstřihneš zkratkou Cmd+B, stejně jako na počítači."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.old-camera-files-mts-avi-mkv-come-straight-in-fr",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Old camera files (.mts, .avi, .mkv) come straight in from Files or an SD card reader.",
+    "cs": "Videa ze starých kamer (.mts, .avi, .mkv) nahraješ rovnou ze Souborů nebo ze čtečky karet."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.filmed-in-prores-log-on-an-iphone-the-apple-log",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Filmed in ProRes Log on an iPhone? The Apple Log tab in Filters turns it into a finished look.",
+    "cs": "Točíš na iPhonu v ProRes Log? Záložka Apple Log ve Filtrech z něj udělá hotový look."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.pinch-the-preview-with-nothing-selected-to-look",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Pinch the preview with nothing selected to look closer at the details.",
+    "cs": "Sevřením náhledu bez výběru si přiblížíš detaily."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.the-export-presets-are-made-for-instagram-and-yo",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "The export presets are made for Instagram and YouTube, so there are no settings to figure out.",
+    "cs": "Předvolby exportu jsou stavěné pro Instagram a YouTube, takže nastavení nemusíš řešit."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.the-bombocut-end-card-can-be-switched-off-on-the",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "The BOMBOCUT end card can be switched off on the export page.",
+    "cs": "Koncovou kartu BOMBOCUT vypneš na stránce exportu."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.everything-can-be-undone-so-go-ahead-and-try-thi",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Everything can be undone, so go ahead and try things out.",
+    "cs": "Všechno se dá vrátit, tak klidně zkoušej."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.hold-reset-in-adjust-to-set-every-slider-back-at",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Hold Reset in Adjust to set every slider back at once.",
+    "cs": "Podržením Resetovat v Úpravách vrátíš všechny posuvníky najednou."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.freeze-holds-a-frame-as-a-still-picture-great-fo",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Freeze holds a frame as a still picture, great for a dramatic pause.",
+    "cs": "Zmrazit podrží snímek jako fotku, ideální na dramatickou pauzu."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "tip.clips-and-texts-can-get-an-in-and-an-out-animati",
+   "kind": "tip",
+   "title": null,
+   "text": {
+    "en": "Clips and texts can get an In and an Out animation in Animation.",
+    "cs": "Klipy i texty dostanou v Animaci Příchod a Odchod."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.natural-line-breaks",
+   "kind": "switch",
+   "title": {
+    "en": "Natural line breaks",
+    "cs": "Přirozené konce řádků"
+   },
+   "text": {
+    "en": "Lines end where sentences and phrases do",
+    "cs": "Řádky končí tam, kde věty a fráze"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.behind-subject",
+   "kind": "switch",
+   "title": {
+    "en": "Behind subject",
+    "cs": "Za objektem"
+   },
+   "text": {
+    "en": "Needs a subject mask on the clip (Mask tool)",
+    "cs": "Potřebuje masku objektu na klipu (nástroj Maska)"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.invert",
+   "kind": "switch",
+   "title": {
+    "en": "Invert",
+    "cs": "Obrátit"
+   },
+   "text": {
+    "en": "Keep the outside instead.",
+    "cs": "Nechá to, co je kolem."
+   },
+   "where": {
+    "en": "In the Transform panel",
+    "cs": "V panelu Transformace"
+   },
+   "anchor": "tool.Transform",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.hide-edges",
+   "kind": "switch",
+   "title": {
+    "en": "Hide edges",
+    "cs": "Schovat okraje"
+   },
+   "text": {
+    "en": "Zooms in just enough that the frame's edges never show",
+    "cs": "Přiblíží jen tolik, aby nikdy nebyly vidět okraje záběru"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.tracking-band",
+   "kind": "switch",
+   "title": {
+    "en": "Tracking band",
+    "cs": "Pruh trackingu"
+   },
+   "text": {
+    "en": "The noisy, torn strip near the bottom of the picture",
+    "cs": "Zašuměný, roztrhaný pruh dole v obraze"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.date-stamp",
+   "kind": "switch",
+   "title": {
+    "en": "Date stamp",
+    "cs": "Datum"
+   },
+   "text": {
+    "en": "Today's date in the corner, like a camcorder",
+    "cs": "Dnešní datum v rohu, jako na kameře"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.remove-noise",
+   "kind": "switch",
+   "title": {
+    "en": "Remove noise",
+    "cs": "Odstranit šum"
+   },
+   "text": {
+    "en": "Wind, traffic, hum and room echo out, the voice stays.",
+    "cs": "Vítr, provoz, brum i ozvěna pryč, hlas zůstane."
+   },
+   "where": {
+    "en": "In the Speech panel",
+    "cs": "V panelu Řeč"
+   },
+   "anchor": "tool.Speech",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.enhance-voice",
+   "kind": "switch",
+   "title": {
+    "en": "Enhance voice",
+    "cs": "Vylepšit hlas"
+   },
+   "text": {
+    "en": "AI rebuilds the voice as if it was recorded up close on a good mic: no room echo, clearer and fuller.",
+    "cs": "AI hlas vytvoří znovu, jako by byl nahraný zblízka na dobrý mikrofon: bez ozvěny místnosti, čistší a plnější."
+   },
+   "where": {
+    "en": "In the Speech panel",
+    "cs": "V panelu Řeč"
+   },
+   "anchor": "tool.Speech",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.hdr-export",
+   "kind": "switch",
+   "title": {
+    "en": "HDR export",
+    "cs": "Export v HDR"
+   },
+   "text": {
+    "en": "10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright highlights on HDR screens.",
+    "cs": "10bitové HEVC v HLG, jak natáčí iPhone. HDR záběry si na HDR displejích nechají jasná světla."
+   },
+   "where": {
+    "en": "On the export page: tap Export at the top right.",
+    "cs": "Na stránce exportu: ťukni na Export vpravo nahoře."
+   },
+   "anchor": "editor.export",
+   "context": "editor",
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.bombocut-end-card",
+   "kind": "switch",
+   "title": {
+    "en": "BOMBOCUT end card",
+    "cs": "Koncová karta BOMBOCUT"
+   },
+   "text": {
+    "en": "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!",
+    "cs": "Krátká karta „Made with BOMBOCUT“ po posledním klipu. Díky, že to šíříš dál!"
+   },
+   "where": {
+    "en": "On the export page: tap Export at the top right.",
+    "cs": "Na stránce exportu: ťukni na Export vpravo nahoře."
+   },
+   "anchor": "editor.export",
+   "context": "editor",
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.back-side",
+   "kind": "switch",
+   "title": {
+    "en": "Back side",
+    "cs": "Zadní strana"
+   },
+   "text": {
+    "en": "Past a quarter turn the back shows, mirrored like a card.",
+    "cs": "Po čtvrt otáčce je vidět zadní strana, zrcadlově jako u kartičky."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.sync-presets-and-settings",
+   "kind": "switch",
+   "title": {
+    "en": "Sync presets and settings",
+    "cs": "Synchronizovat presety a nastavení"
+   },
+   "text": {
+    "en": "Caption and text presets, your colors, liked fonts and filters and your Settings: the same on all your devices, and back after reinstalling.",
+    "cs": "Presety titulků a textů, tvoje barvy, oblíbená písma, filtry a Nastavení. Na všech zařízeních stejné a po přeinstalaci zase zpátky."
+   },
+   "where": {
+    "en": "Settings > iCloud",
+    "cs": "Nastavení > iCloud"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.sync-projects",
+   "kind": "switch",
+   "title": {
+    "en": "Sync projects",
+    "cs": "Synchronizovat projekty"
+   },
+   "text": {
+    "en": "Your projects on all your devices with the same Apple ID, with every clip in them, saved to iCloud after every change. Each clip goes up once, and leaves iCloud when no project uses it.",
+    "cs": "Tvoje projekty na všech zařízeních se stejným Apple ID, i se všemi klipy, uložené na iCloud po každé změně. Každý klip se nahraje jen jednou a z iCloudu zmizí, když ho už žádný projekt nepoužívá."
+   },
+   "where": {
+    "en": "Settings > iCloud",
+    "cs": "Nastavení > iCloud"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.sync-imported-fonts-and-luts",
+   "kind": "switch",
+   "title": {
+    "en": "Sync imported fonts and LUTs",
+    "cs": "Synchronizovat písma a LUTy"
+   },
+   "text": {
+    "en": "Fonts and .cube LUTs you add show up on all your devices with the same Apple ID.",
+    "cs": "Písma a .cube LUTy, které přidáš, budeš mít na všech zařízeních se stejným Apple ID."
+   },
+   "where": {
+    "en": "Settings > iCloud",
+    "cs": "Nastavení > iCloud"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.new-clips-fill-the-frame",
+   "kind": "switch",
+   "title": {
+    "en": "New clips fill the frame",
+    "cs": "Nové klipy vyplní obraz"
+   },
+   "text": {
+    "en": "Off: they fit inside it, with borders where the shapes differ.",
+    "cs": "Vypnuto: vejdou se celé dovnitř a kde se tvar liší, budou okraje."
+   },
+   "where": {
+    "en": "Settings > Defaults",
+    "cs": "Nastavení > Výchozí hodnoty"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.keep-pitch",
+   "kind": "switch",
+   "title": {
+    "en": "Keep pitch",
+    "cs": "Zachovat výšku tónu"
+   },
+   "text": {
+    "en": "For new clips. Sped up or slowed down, voices sound the same.",
+    "cs": "Pro nové klipy. Zrychlené i zpomalené hlasy zní pořád stejně."
+   },
+   "where": {
+    "en": "Settings > Defaults",
+    "cs": "Nastavení > Výchozí hodnoty"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.speed-curves-stick-to-frames",
+   "kind": "switch",
+   "title": {
+    "en": "Speed curves stick to frames",
+    "cs": "Křivky rychlosti drží na snímcích"
+   },
+   "text": {
+    "en": "Trimming a clip keeps its speed points on their frames. Off: the curve stretches with the clip.",
+    "cs": "Při zkrácení nebo prodloužení klipu zůstanou body rychlosti na svých snímcích. Vypnuto: křivka se natáhne s klipem."
+   },
+   "where": {
+    "en": "Settings > Defaults",
+    "cs": "Nastavení > Výchozí hodnoty"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.smooth-playback",
+   "kind": "switch",
+   "title": {
+    "en": "Smooth playback",
+    "cs": "Plynulé přehrávání"
+   },
+   "text": {
+    "en": "4K, 10-bit (S-Log) and ProRes clips play from a light HD copy while you edit, made once in the background. Exports always use your originals.",
+    "cs": "4K, 10bitové (S-Log) a ProRes klipy se při střihu přehrávají z lehké HD kopie, která se jednou vytvoří na pozadí. Export vždycky použije originály."
+   },
+   "where": {
+    "en": "Settings > Playback",
+    "cs": "Nastavení > Přehrávání"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.battery-saver",
+   "kind": "switch",
+   "title": {
+    "en": "Battery saver",
+    "cs": "Úspora baterie"
+   },
+   "text": {
+    "en": "A lighter preview: 720p, and smooth slow motion and motion blur show only in the export. Less heat, longer battery. It also turns on by itself when the phone is hot or in Low Power Mode. Exports are always full quality.",
+    "cs": "Lehčí náhled: 720p a plynulé zpomalení s motion blurem uvidíš až v exportu. Méně tepla, delší baterie. Zapne se i sám, když je telefon horký nebo v režimu nízké spotřeby. Export je vždycky v plné kvalitě."
+   },
+   "where": {
+    "en": "Settings > Playback",
+    "cs": "Nastavení > Přehrávání"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.keep-music-from-other-apps-playing",
+   "kind": "switch",
+   "title": {
+    "en": "Keep music from other apps playing",
+    "cs": "Nechat hrát hudbu z jiných aplikací"
+   },
+   "text": {
+    "en": "Spotify, Apple Music and others keep playing while you edit. The editor's sound plays on top.",
+    "cs": "Spotify, Apple Music a další hrají dál, i když stříháš. Zvuk z editoru jde přes ně."
+   },
+   "where": {
+    "en": "Settings > Sound",
+    "cs": "Nastavení > Zvuk"
+   },
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  }
+ ]
+}

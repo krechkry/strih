@@ -10,9 +10,11 @@ Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).
 
 NEW IN 1.5 (zatím, EN)
 - Meet the Helper: tap ? at the top right, pick what you want to do and a little lime ball shows you the way, one step at a time. It only points, you tap.
+- Search the help: type what you're after, the Helper finds the tool, tip or setting and shows you where it is.
 
 NOVINKY V 1.5 (zatím, CS)
 - Seznam se s Helperem: ťukni na ? vpravo nahoře, vyber, co chceš udělat, a malá limetková kulička ti ukáže cestu krok po kroku. Jen ukazuje, ťukáš ty.
+- Hledání v nápovědě: napiš, co hledáš, a Helper najde nástroj, tip nebo nastavení a ukáže ti, kde je.
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
