@@ -11,10 +11,12 @@ Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).
 NEW IN 1.5 (zatím, EN)
 - Meet the Helper: tap ? at the top right, pick what you want to do and a little lime ball shows you the way, one step at a time. It only points, you tap.
 - Search the help: type what you're after, the Helper finds the tool, tip or setting and shows you where it is.
+- Ask in your own words: on iPhones with Apple Intelligence the Helper answers your question right on your phone, only from what it knows about BOMBOCUT, and shows you the way. If it doesn't know, it says so.
 
 NOVINKY V 1.5 (zatím, CS)
 - Seznam se s Helperem: ťukni na ? vpravo nahoře, vyber, co chceš udělat, a malá limetková kulička ti ukáže cestu krok po kroku. Jen ukazuje, ťukáš ty.
 - Hledání v nápovědě: napiš, co hledáš, a Helper najde nástroj, tip nebo nastavení a ukáže ti, kde je.
+- Zeptej se vlastními slovy: na iPhonech s Apple Intelligence Helper odpoví přímo v telefonu, jen z toho, co o BOMBOCUTu ví, a ukáže ti cestu. Když neví, řekne to. (Apple Intelligence zatím neumí česky, v češtině Helper odpoví nejlepší připravenou odpovědí z nápovědy.)
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

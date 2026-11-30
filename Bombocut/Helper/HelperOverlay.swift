@@ -215,28 +215,48 @@ struct HelperPanel: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Close"))
             }
-            Text(loc("Pick what you want to do and I'll show you, step by step. I only point, you tap."))
+            Text(loc(helper.brain == .model
+                     ? "Ask in your own words, or pick what you want to do. I only point, you tap."
+                     : "Pick what you want to do and I'll show you, step by step. I only point, you tap."))
                 .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-                TextField(loc("What do you want to do?"), text: $helper.query)
+                TextField(loc(helper.brain == .model ? "Ask me anything about BOMBOCUT" : "What do you want to do?"),
+                          text: $helper.query)
                     .focused($typing)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
+                    .submitLabel(helper.brain == .search ? .search : .send)
+                    .autocorrectionDisabled(helper.brain != .model)
+                    .onSubmit { helper.ask() }
                 if !helper.query.isEmpty {
                     Button { helper.query = "" } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted)
                     }
                     .buttonStyle(.plain)
+                    if helper.brain != .search {
+                        Button { helper.ask() } label: {
+                            Image(systemName: "arrow.up.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(helper.thinking ? Theme.muted : Theme.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(helper.thinking)
+                        .accessibilityLabel(loc("Ask"))
+                    }
                 }
             }
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 12).frame(height: 42)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
 
+            ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: 2) {
+                    ForEach(helper.answers) { a in
+                        HelperAnswerView(answer: a) { g in helper.start(g) }
+                            .id(a.id)
+                            .padding(.bottom, 8)
+                    }
                     if searching && (!results.isEmpty || !facts.isEmpty) {
                         if !results.isEmpty { sectionTitle("Step-by-step guides") }
                     }
@@ -262,6 +282,11 @@ struct HelperPanel: View {
                 }
             }
             .scrollDismissesKeyboard(.immediately)
+            .onChange(of: helper.answers.last?.id) { _, id in
+                guard let id else { return }
+                withAnimation(.snappy(duration: 0.3)) { scroller.scrollTo(id, anchor: .top) }
+            }
+            }
         }
         .padding(16)
         .frame(width: min(380, screen.width - 24))
@@ -342,5 +367,59 @@ struct HelperFactCard: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// A question asked in own words and the Helper's answer under it, with "Show me" when it can point the way.
+struct HelperAnswerView: View {
+    let answer: HelperAnswer
+    let show: (HelperGuide) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(answer.question)
+                .font(.caption.weight(.semibold)).foregroundStyle(.black)
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, 40)
+
+            VStack(alignment: .leading, spacing: 6) {
+                if answer.thinking {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small).tint(Theme.accent)
+                        Text(loc("Thinking..."))
+                    }
+                } else {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let t = answer.title {
+                                Text(t).font(.footnote.weight(.bold)).foregroundStyle(.white)
+                            }
+                            Text(answer.text).foregroundStyle(answer.known ? .white.opacity(0.9) : Theme.muted)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: answer.known ? "sparkles" : "questionmark.bubble").foregroundStyle(Theme.accent)
+                    }
+                    if let g = answer.guide {
+                        Button { show(g) } label: {
+                            Label(loc("Show me"), systemImage: "hand.point.up.left")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 12).frame(height: 28)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
+                }
+            }
+            .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.trailing, 24)
+        }
     }
 }

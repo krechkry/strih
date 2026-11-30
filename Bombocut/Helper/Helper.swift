@@ -17,6 +17,10 @@ final class Helper: ObservableObject {
     /// The overlay is on screen (stays a moment after closing, while the ball flies off).
     @Published private(set) var shown = false
     @Published var query = ""
+    /// Questions asked in own words and their answers, oldest first (cleared when the Helper closes).
+    @Published private(set) var answers: [HelperAnswer] = []
+    /// How questions get answered on this iPhone, checked each time the Helper opens.
+    @Published private(set) var brain: HelperBrain = .search
 
     /// Screen rects that take touches while a guide runs (the step card). Everything else goes to the app.
     var cardRect: CGRect = .zero
@@ -40,7 +44,35 @@ final class Helper: ObservableObject {
         home = anchor.flatMap { HelperAnchors.shared.rect($0) }.map { CGPoint(x: $0.midX, y: $0.midY) }
         show()
         guide = nil
+        brain = HelperAsk.brain
+        HelperAsk.prewarm()
         withAnimation(.snappy(duration: 0.35)) { panelOpen = true }
+    }
+
+    /// The question in the field, answered in own words (Apple Intelligence) or with the ready-made answer.
+    /// Older iPhones only search, so there's nothing to do.
+    func ask() {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, brain != .search, !thinking else { return }
+        query = ""
+        if brain == .prepared {
+            withAnimation(.snappy(duration: 0.3)) { remember(HelperAsk.prepared(q)) }
+            return
+        }
+        let pending = HelperAnswer(question: q, thinking: true)
+        withAnimation(.snappy(duration: 0.3)) { remember(pending) }
+        Task { [weak self] in
+            let a = await HelperAsk.answer(q)
+            guard let self, let i = self.answers.firstIndex(where: { $0.id == pending.id }) else { return }
+            withAnimation(.snappy(duration: 0.3)) { self.answers[i] = a }
+        }
+    }
+
+    var thinking: Bool { answers.contains { $0.thinking } }
+
+    private func remember(_ a: HelperAnswer) {
+        answers.append(a)
+        if answers.count > 6 { answers.removeFirst(answers.count - 6) }
     }
 
     func start(_ g: HelperGuide) {
@@ -82,6 +114,7 @@ final class Helper: ObservableObject {
             target = .none
         }
         query = ""
+        answers = []
         hide?.cancel()
         hide = Task { [weak self] in
             // the ball flies home and fades first

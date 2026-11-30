@@ -24,12 +24,13 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - v panelu: průvodci + "Z nápovědy" (karty ve stylu tipů). U nástrojů a přepínačů "Ukaž mi": průvodce se poskládá sám (otevřít projekt, vybrat správnou věc, ukázat nástroj)
   - CI (Tests): `python3 tools/helper-kb.py --check` spadne, když je báze zastaralá, chybí český text, nebo průvodce ukazuje na kotvu, která v appce není. Testy hledání v `Tests/HelperTests.swift`.
   - po změně nástrojů, tipů nebo přepínačů: `python3 tools/helper-kb.py` a commitnout `Knowledge.json`
-- [ ] **03 Otázky vlastními slovy (Apple Foundation Models)**
-  - jen kde je Apple Intelligence (iPhone 15 Pro a novější, zapnutá, model stažený): `SystemLanguageModel.default.availability`
-  - model dostane jen úryvky ze znalostní báze (hledání z bloku 02) a smí odpovídat jen z nich; když tam odpověď není, řekne "to nevím"
-  - odpověď je text + volitelně průvodce (structured output, `@Generable`): id průvodce nebo seznam kotev, které existují
+- [x] **03 Otázky vlastními slovy (Apple Foundation Models)** (2026-11-30)
+  - jen kde je Apple Intelligence (iPhone 15 Pro a novější, zapnutá, model stažený): `SystemLanguageModel.default.availability`. Kód za `#if canImport(FoundationModels)` a `#available(iOS 26)`, framework slabě linkovaný, appka dál běží na iOS 18
+  - model dostane jen úryvky z nápovědy (volnější hledání z bloku 02, nejvýš 7) a smí odpovídat jen z nich; když tam odpověď není, řekne "to nevím". Odpověď, která neodkazuje na žádný úryvek, je taky "to nevím"
+  - odpověď je text + volitelně průvodce (`@Generable`): id průvodce nebo úryvku, nebo kotvy. Neexistující id kód zahodí (`HelperAsk.resolve`)
+  - chat v panelu: otázka (limetková bublina), "Přemýšlím...", odpověď s "Ukaž mi". Posledních 6 otázek, po zavření zmizí. Model se načítá dopředu při otevření Helpera
   - starší iPhony: pole funguje jako hledání (blok 02), bez chatu
-  - pozor: Foundation Models umí jen některé jazyky. Ověřit češtinu; když ji neumí, česky hledání + připravené odpovědi
+  - čeština: Foundation Models ji neumí (2026-11, 16 jazyků bez češtiny). Kontroluje se za běhu, až ji Apple přidá, zapne se sama. Do té doby česky hledání + připravená odpověď po odeslání (nejlepší průvodce nebo položka z nápovědy)
 - [ ] **04 Hlas**
   - poslouchá: offline rozpoznání řeči (`SpeechAnalyzer` / `SFSpeechRecognizer` s `requiresOnDeviceRecognition`), tlačítko mikrofonu v poli
   - mluví: `AVSpeechSynthesizer` (offline hlasy systému), dá se vypnout
@@ -46,7 +47,9 @@ Soubory v `Bombocut/Helper/`:
 - `HelperGuides.swift`: průvodci a jejich kroky. Krok = kotva + text (anglický klíč, překlad v `Localizable.xcstrings`) + ikona + `until` (kotva, která se objeví, když uživatel krok udělal) + `missing` (co říct, když kotva na obrazovce není). Id kotev jsou v `HelperAnchor`.
 - `Helper.swift`: stav (seznam, průvodce, krok), vlastní průhledné okno nad appkou (funguje i nad editorem, který je fullScreenCover), dotyky propouští do appky, kromě karet. Tlačítko `HelperButton`.
 - `HelperBall.swift`: fyzika a kreslení kuličky (pružiny, squash and stretch, oči), ztlumení s výřezem.
-- `HelperOverlay.swift`: Canvas s kuličkou, karta kroku (styl tipů appky) a panel se seznamem a hledáním.
+- `HelperOverlay.swift`: Canvas s kuličkou, karta kroku (styl tipů appky) a panel se seznamem, hledáním a chatem.
+- `HelperKnowledge.swift`: znalostní báze (`Knowledge.json`) a hledání.
+- `HelperAsk.swift`: otázky vlastními slovy. `HelperAsk.brain` řekne, jak se odpovídá (`.model` Apple Intelligence, `.prepared` připravené odpovědi, `.search` jen hledání), `snippets` vybere úryvky pro model, `resolve` zkontroluje odpověď modelu, `prepared` je odpověď bez modelu. `HelperModel` je jediné místo, které sahá na Foundation Models.
 
 Kotvy, které už jsou:
 - domů: `home.projects` (seznam projektů), `home.new`, `home.photos`, `home.files`, `home.settings`, `home.help`
@@ -75,3 +78,19 @@ AI asistent z 1.3 (zaparkovaný, jen spouštěl vestavěné nástroje) v tomhle 
 - "Ukaž mi" u nástroje, který potřebuje výběr (např. "Nástup a doznění" u zvuku): Helper nejdřív řekne, co vybrat, pak ukáže nástroj
 - "Ukaž mi" u přepínače (např. "Odstranit šum"): ukáže nástroj Řeč, ve kterém přepínač je
 - v češtině i angličtině (Nastavení > Jazyk appky)
+
+## Na iPhonu vyzkoušet (blok 03)
+
+Potřeba iPhone 15 Pro nebo novější se zapnutou Apple Intelligence (Nastavení > Apple Intelligence a Siri) a appka v angličtině (Nastavení appky > Jazyk):
+- v poli je "Ask me anything about BOMBOCUT", šipka vpravo odešle otázku
+- "my video is shaky, what can I do?", "how do I make slow motion?", "where do I change the export quality?": odpověď vlastními slovy a "Show me"
+- "Show me" spustí průvodce na správné místo
+- otázka mimo appku ("what's the weather?", "pizza recipe"): řekne, že neví, nic si nevymyslí
+- odpověď nikdy nemá dlouhou pomlčku a nemluví o tlačítkách, která v appce nejsou
+
+V češtině (Apple Intelligence česky neumí):
+- "jak přidám titulky" a odeslat: připravená odpověď "Přidat titulky" s "Ukaž mi"
+- "stabilizace": karta nástroje Stabilizace s "Ukaž mi"
+- nesmysl: "To nevím..."
+
+Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v bloku 02, Enter nic nepošle, žádné bubliny.

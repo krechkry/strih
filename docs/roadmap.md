@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-30 (založená větev `v1.5`, Helper blok 01). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-11-30 (větev `v1.5`, Helper blok 03). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.2 (větev `main`)
 
@@ -87,12 +87,12 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 
 - [x] Helper 01: kulička, ztlumení, kotvy, průvodce krok po kroku, `?` vpravo nahoře, 10 průvodců s hledáním (2026-11-30)
 - [x] Helper 02: znalostní báze generovaná z kódu a textů (123 položek), hledání s "Ukaž mi", kontrola báze a kotev v CI (2026-11-30)
-- [ ] Helper 03: otázky vlastními slovy přes Apple Foundation Models (iPhone 15 Pro a novější)
+- [x] Helper 03: otázky vlastními slovy přes Apple Foundation Models (iPhone 15 Pro a novější), česky připravené odpovědi (Apple Intelligence češtinu neumí) (2026-11-30)
 - [ ] Helper 04: hlas (poslouchá i mluví, offline)
 - [ ] Helper 05: doladění, kotvy v panelech, Android
 
 Čeká na Krystofa:
-- [ ] Otestovat Helper 01 a 02 na iPhonu (seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md))
+- [ ] Otestovat Helper 01, 02 a 03 na iPhonu (seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md))
 
 Průběžně:
 - [ ] Do `v1.5` slučovat `v1.4` (a opravy z `main`)

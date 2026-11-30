@@ -13777,6 +13777,86 @@
           }
         }
       }
+    },
+    "Ask in your own words, or pick what you want to do. I only point, you tap.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptej se vlastními slovy, nebo vyber, co chceš udělat. Já jen ukazuju, ťukáš ty."
+          }
+        }
+      }
+    },
+    "Ask me anything about BOMBOCUT": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptej se na cokoli o BOMBOCUTu"
+          }
+        }
+      }
+    },
+    "Ask": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeptat se"
+          }
+        }
+      }
+    },
+    "Thinking...": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přemýšlím..."
+          }
+        }
+      }
+    },
+    "I don't know that. It isn't in my notes about BOMBOCUT. Try other words, or pick a guide below.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To nevím, v mých poznámkách o BOMBOCUTu to není. Zkus jiná slova, nebo vyber průvodce níž."
+          }
+        }
+      }
+    },
+    "I'll show you, step by step.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukážu ti to krok po kroku."
+          }
+        }
+      }
+    },
+    "Here it is.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tady to je."
+          }
+        }
+      }
+    },
+    "Only in Advanced mode (Settings).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen v režimu Pokročilý (Nastavení)."
+          }
+        }
+      }
     }
   }
 }

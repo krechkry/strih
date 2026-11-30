@@ -57,14 +57,15 @@ enum HelperKnowledge {
     }()
 
     /// What the help knows about these words, best first. Nothing when it doesn't know (no guessing).
-    static func search(_ query: String, limit: Int = 8) -> [HelperEntry] {
+    /// `loose`: one matching word is enough (what the model gets to read, it picks what really answers).
+    static func search(_ query: String, limit: Int = 8, loose: Bool = false) -> [HelperEntry] {
         let q = HelperSearch.words(query)
         guard !q.isEmpty else { return [] }
         let order = ["tool": 0, "switch": 1, "tip": 2]
         return entries.compactMap { e -> (HelperEntry, Double)? in
             let title = [e.title?.en, e.title?.cs].compactMap { $0 }.joined(separator: " ")
             let body = [e.text.en, e.text.cs, e.where?.current ?? ""].joined(separator: " ")
-            guard let s = HelperSearch.score(q, title: title, body: body) else { return nil }
+            guard let s = HelperSearch.score(q, title: title, body: body, loose: loose) else { return nil }
             return (e, s)
         }
         .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : (order[$0.0.kind] ?? 9) < (order[$1.0.kind] ?? 9) }
@@ -114,8 +115,8 @@ enum HelperSearch {
         return 0
     }
 
-    /// nil when not even half of the words are there; title words count double.
-    static func score(_ query: [String], title: String, body: String) -> Double? {
+    /// nil when not even half of the words are there (`loose`: not even one); title words count double.
+    static func score(_ query: [String], title: String, body: String, loose: Bool = false) -> Double? {
         let t = Set(tokens(title)), b = Set(tokens(body))
         var total = 0.0, found = 0
         for w in query {
@@ -124,7 +125,7 @@ enum HelperSearch {
             let best = max(inTitle * 2, inBody)
             if best > 0 { found += 1; total += best }
         }
-        let needed = max(1, Int((Double(query.count) / 2).rounded(.up)))
+        let needed = loose ? 1 : max(1, Int((Double(query.count) / 2).rounded(.up)))
         return found >= needed ? total + Double(found) * 2 : nil
     }
 }

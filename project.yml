@@ -73,6 +73,8 @@ targets:
         MARKETING_VERSION: "1.4"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Apple Intelligence (Helper questions) is only on iOS 26: weak, so the app still opens on iOS 18
+        OTHER_LDFLAGS: ["$(inherited)", "-weak_framework", "FoundationModels"]
   BombocutTests:
     type: bundle.unit-test
     platform: iOS

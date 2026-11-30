@@ -174,11 +174,11 @@ enum HelperGuides {
 
     /// Guides that fit the words typed, best first (all of them for an empty query). Accents, case and Czech
     /// endings don't matter (`HelperSearch`).
-    static func search(_ query: String) -> [HelperGuide] {
+    static func search(_ query: String, loose: Bool = false) -> [HelperGuide] {
         let words = HelperSearch.words(query)
         guard !words.isEmpty else { return query.trimmingCharacters(in: .whitespaces).isEmpty ? all : [] }
         return all.compactMap { g -> (HelperGuide, Double)? in
-            HelperSearch.score(words, title: loc(g.title) + " " + g.title, body: g.keywords).map { (g, $0) }
+            HelperSearch.score(words, title: loc(g.title) + " " + g.title, body: g.keywords, loose: loose).map { (g, $0) }
         }
         .sorted { $0.1 > $1.1 }
         .map(\.0)
