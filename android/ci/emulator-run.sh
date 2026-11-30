@@ -71,6 +71,9 @@ python3 android/ci/tap.py "Export"
 sleep 2
 adb exec-out screencap -p > $OUT/08-export-sheet.png
 python3 android/ci/tap.py "Full HD · 30 fps"
+sleep 1
+adb exec-out screencap -p > $OUT/08b-export-preset.png
+python3 android/ci/tap.py "Export" last
 for i in $(seq 1 60); do
   sleep 3
   if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi
@@ -141,6 +144,8 @@ sleep 4
 python3 android/ci/tap.py "Export"
 sleep 2
 python3 android/ci/tap.py "Full HD · 30 fps"
+sleep 1
+python3 android/ci/tap.py "Export" last
 for i in $(seq 1 60); do
   sleep 3
   if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi

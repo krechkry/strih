@@ -2,6 +2,8 @@
 """Taps the first on-screen element whose text or content description matches (uiautomator dump)."""
 import re, subprocess, sys, time
 want = sys.argv[1]
+# "last": tap the last match on screen (e.g. the Export button under the Export title)
+last = len(sys.argv) > 2 and sys.argv[2] == "last"
 for attempt in range(5):
     subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], capture_output=True)
     xml = subprocess.run(["adb", "exec-out", "cat", "/sdcard/ui.xml"], capture_output=True, text=True).stdout
@@ -13,8 +15,9 @@ for attempt in range(5):
             print("dismissed a system 'not responding' dialog")
             time.sleep(1)
             continue
-    for m in re.finditer(r'<node [^>]*>', xml):
-        n = m.group(0)
+    nodes = [m.group(0) for m in re.finditer(r'<node [^>]*>', xml)]
+    if last: nodes.reverse()
+    for n in nodes:
         t = re.search(r' text="([^"]*)"', n); d = re.search(r'content-desc="([^"]*)"', n)
         if (t and t.group(1) == want) or (d and d.group(1) == want):
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)

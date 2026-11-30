@@ -1,6 +1,6 @@
 // Ported in part from Bombocut/Engine/Exporter.swift (iOS ad3827a): the same Composition as the preview, encoded
 // by Media3's Transformer, saved to the gallery (Movies/BOMBOCUT). Presets match iOS (Sheets.swift ExportPreset).
-// Not yet: the end card, HDR, custom size, the green guy, export steps beyond the progress.
+// Size, frame rate, codec and bitrate like iOS. Not yet: the end card, HDR, custom size, the green guy, export steps.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -22,6 +22,8 @@ import java.io.File
 import kotlin.coroutines.resume
 
 data class ExportPreset(val id: String, val title: String, val shortSide: Int, val fps: Double, val mbps: Double) {
+    val detail: String get() = (if (shortSide == 2160) "2160p" else "${shortSide}p") + " · " + cz.krechler.bombocut.app.Fmt.g(mbps) + " Mbps"
+
     companion object {
         val all = listOf(
             ExportPreset("fhd30", "Full HD · 30 fps", 1080, 30.0, 16.0),
@@ -38,14 +40,27 @@ object Exporter {
         data class Failed(val message: String) : Result()
     }
 
+    /** iOS Exporter.autoBitrate: enough bits per pixel for the frame rate (HEVC needs fewer). */
+    fun autoBitrate(width: Int, height: Int, fps: Double, hevc: Boolean): Double {
+        val bitsPerPixel = if (hevc) 0.09 else 0.15
+        val mbps = width.toDouble() * height * fps * bitsPerPixel / 1_000_000
+        return maxOf(0.2, Math.round(mbps * 10) / 10.0)
+    }
+
     /** Renders the project to an .mp4 in the cache. `progress` gets 0...1. Runs on the main thread (Transformer's). */
     suspend fun render(context: Context, project: Project, preset: ExportPreset, hevc: Boolean = false,
                        progress: (Double) -> Unit): Result {
         val (w, h) = project.canvas.size(preset.shortSide)
-        val comp = CompositionBuilder.build(project, w, h, preset.fps) ?: return Result.Failed("Nothing to export")
+        return render(context, project, w, h, preset.fps, preset.mbps, hevc, progress)
+    }
+
+    /** `w` x `h` at `fps`, `mbps` megabits a second, H.264 or HEVC. */
+    suspend fun render(context: Context, project: Project, w: Int, h: Int, fps: Double, mbps: Double, hevc: Boolean,
+                       progress: (Double) -> Unit): Result {
+        val comp = CompositionBuilder.build(project, w, h, fps) ?: return Result.Failed("Nothing to export")
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)
-            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((preset.mbps * 1_000_000).toInt()).build())
+            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((mbps * 1_000_000).toInt()).build())
             .build()
         val holder = ProgressHolder()
         return suspendCancellableCoroutine { cont ->
@@ -79,7 +94,10 @@ object Exporter {
     }
 
     /** Copies a rendered video into the gallery (Movies/BOMBOCUT), then deletes the temporary file. */
-    fun saveToGallery(context: Context, file: File, name: String): Boolean = runCatching {
+    fun saveToGallery(context: Context, file: File, name: String): Boolean = saveToGalleryUri(context, file, name) != null
+
+    /** The same, giving the video's address in the gallery (for the share sheet), or null when it failed. */
+    fun saveToGalleryUri(context: Context, file: File, name: String): android.net.Uri? = runCatching {
         val values = ContentValues().apply {
             put(MediaStore.Video.Media.DISPLAY_NAME, "$name.mp4")
             put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
@@ -92,6 +110,31 @@ object Exporter {
         values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0)
         r.update(uri, values, null, null)
         file.delete()
-        true
-    }.getOrDefault(false)
+        uri
+    }.getOrNull()
+
+    /** The share sheet for an exported video in the gallery. */
+    fun share(context: Context, uri: android.net.Uri) {
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "video/mp4"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** The first real video's short side and frame rate (iOS matchFirstClip; photos say nothing about frame rate). */
+    fun firstClip(project: Project): Pair<Int, Double>? = runCatching {
+        val c = project.clips.firstOrNull { !it.still } ?: return null
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile).path)
+            val w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: return null
+            val h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: return null
+            val frames = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toDoubleOrNull()
+            val ms = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDoubleOrNull()
+            val fps = if (frames != null && ms != null && ms > 0) frames / (ms / 1000) else 30.0
+            minOf(w, h) to fps
+        } finally { r.release() }
+    }.getOrNull()
 }
