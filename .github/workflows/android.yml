@@ -121,7 +121,7 @@ jobs:
           echo "$SHA" > COMMIT
           git add -A
           git commit -qm "screens from $SHA"
-          # main writes android-screens; every other branch its own ci-screens/<branch> (parallel sessions don't overwrite each other; not screens/: an old branch named screens blocks that folder)
-          DEST=android-screens; [ "${{ github.ref_name }}" != "main" ] && DEST="ci-screens/${{ github.ref_name }}"
+          # main writes android-screens; every other branch its own screenshots/<branch> (parallel sessions don't overwrite each other)
+          DEST=android-screens; [ "${{ github.ref_name }}" != "main" ] && DEST="screenshots/${{ github.ref_name }}"
           git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:$DEST
 
