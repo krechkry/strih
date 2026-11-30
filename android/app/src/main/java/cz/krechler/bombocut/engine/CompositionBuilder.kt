@@ -118,10 +118,11 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = listOfNotNull(gain(c.volume, fades ?: c.fades, length))
+        // a disabled clip keeps its place but is silent and black (ClipOff)
+        val audio = listOfNotNull(gain(ClipOff.volume(c), fades ?: c.fades, length))
         // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
         // keyframes, opacity, over the background: ClipPicture)
-        val video = listOfNotNull(LookLut.effect(c.look(c.inPoint).effects),
+        val video = listOfNotNull(ClipOff.picture(c) ?: LookLut.effect(c.look(c.inPoint).effects),
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
@@ -183,7 +184,8 @@ object CompositionBuilder {
     fun soundSequences(project: Project): List<EditedMediaItemSequence> {
         val total = project.duration
         val rows = mutableListOf<MutableList<AudioItem>>()
-        for (a in project.audio.filter { it.start < total - 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
+        // a disabled sound keeps its place on the timeline but plays nothing (iOS skips it)
+        for (a in project.audio.filter { !it.isOff && it.start < total - 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
             val row = rows.firstOrNull { it.last().end <= a.start + 1e-6 }
             if (row != null) row.add(a) else rows.add(mutableListOf(a))
         }
@@ -304,7 +306,7 @@ object CompositionBuilder {
     /** Video layers that play over the clips, top first (the last in the project's list is drawn on top, like TextLayer). */
     fun videoLayers(project: Project): List<Overlay> {
         val total = project.duration
-        return project.overlays.filter { it.kind is OverlayKind.Video && it.start < total - 0.01 && it.duration > 0.01 }.asReversed()
+        return project.overlays.filter { it.kind is OverlayKind.Video && !it.isOff && it.start < total - 0.01 && it.duration > 0.01 }.asReversed()
     }
 
     /**

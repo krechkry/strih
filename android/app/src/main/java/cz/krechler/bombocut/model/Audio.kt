@@ -1,4 +1,4 @@
-// Ported from Bombocut/Model/Audio.swift (iOS ad3827a). Part 1: Fade. AudioItem follows.
+// Ported from Bombocut/Model/Audio.swift (iOS 1.3.2): Fade, AudioItem (with Disable and the beat note).
 package cz.krechler.bombocut.model
 
 /** Fade in / out lengths that fit a stretch of `length` seconds (each at most half of it). */
@@ -42,7 +42,12 @@ data class AudioItem(
     val reverse: AudioReverse? = null,
     /** Beats: markers on the song's beats; clip edges, texts and sounds snap to them. */
     val beatsOn: Boolean? = null,
+    /** Which beats are marked: 1 = every bar, 2 = every other beat, 4 = every beat (null), 8 = halves, 16 = quarters. */
+    val beatNote: Int? = null,
+    /** Disabled: keeps its place on the timeline, but plays nothing. */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn ?: 0.0, fadeOut ?: 0.0, duration)
 }

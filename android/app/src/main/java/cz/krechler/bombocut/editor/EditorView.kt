@@ -123,7 +123,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else ToolRow(model, ToolActions(open = { preview.player?.pause(); sheet = it }, pause = { preview.player?.pause() },
                                          addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
-                                         addPicture = { preview.player?.pause(); picturePicker.launch("image/*") }))
+                                         addPicture = { preview.player?.pause(); picturePicker.launch("image/*") },
+                                         scrub = ::scrub))
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
         ReverseJob.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
     }

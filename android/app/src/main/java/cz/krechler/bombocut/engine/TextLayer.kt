@@ -81,6 +81,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             // video layers play as their own compositor inputs (CompositionBuilder.layerSequence)
             val text = (o.kind as? OverlayKind.Text)?.text
             if (text == null && pic == null) continue
+            // disabled: keeps its place on the timeline, isn't drawn (iOS OverlayRenderer)
+            if (o.isOff) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
             val (tr, opacity) = o.pose(t)
             val a = o.anim.pose(t - o.start, o.duration)

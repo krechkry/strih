@@ -8,6 +8,8 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,18 +95,20 @@ fun EditorModel.changeOverlay(id: UUID, change: (Overlay) -> Overlay) {
     mutate { p -> p.copy(overlays = p.overlays.toMutableList().also { it[i] = n }) }
 }
 
-/** A copy right after the original (iOS Duplicate), picked. */
+/** iOS duplicateOverlay: a copy exactly where the original is (same place, same time); it lands in its own row. Picked. */
 fun EditorModel.duplicateOverlay(id: UUID) {
-    val o = project.overlays.firstOrNull { it.id == id } ?: return
-    val c = o.copy(id = UUID.randomUUID(), start = minOf(o.end, maxOf(0.0, duration - o.duration)))
-    mutate { p -> p.copy(overlays = p.overlays + c) }
+    val i = project.overlays.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+    val c = project.overlays[i].copy(id = UUID.randomUUID())
+    mutate { p -> p.copy(overlays = p.overlays.toMutableList().also { it.add(i + 1, c) }) }
     selectOverlay(c.id)
 }
 
+/** iOS duplicateAudio: the copy starts where the original ends (or near the video's end), picked. */
 fun EditorModel.duplicateAudio(id: UUID) {
-    val a = project.audio.firstOrNull { it.id == id } ?: return
-    val c = a.copy(id = UUID.randomUUID(), start = a.end)
-    mutate { p -> p.copy(audio = p.audio + c) }
+    val i = project.audio.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+    val a = project.audio[i]
+    val c = a.copy(id = UUID.randomUUID(), start = minOf(a.end, maxOf(0.0, duration - 0.2)))
+    mutate { p -> p.copy(audio = p.audio.toMutableList().also { it.add(i + 1, c) }) }
     selectAudio(c.id)
 }
 
@@ -295,54 +299,67 @@ fun TextSheet(model: EditorModel) {
     }
 }
 
+/** The picked sound (iOS AudioSheet): volume, fades (Apply to all sounds), speed. Volume, Fades and Speed open it. */
 @Composable
 fun SoundSheet(model: EditorModel) {
     val a = model.selectedAudio ?: return
-    Text(a.name, color = Color.White, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(a.name, color = Color.White, fontWeight = FontWeight.Black, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(Fmt.duration(a.duration), color = Theme.muted, fontWeight = FontWeight.Bold)
+    }
     var vol by remember(a.id, a.volume) { mutableStateOf(a.volume) }
-    Row {
-        Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(vol * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
+    Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        // the speaker mutes / unmutes
+        androidx.compose.material3.Icon(
+            if (vol < 0.01) androidx.compose.material.icons.Icons.Filled.VolumeOff
+            else androidx.compose.material.icons.Icons.AutoMirrored.Filled.VolumeUp, loc("Volume"), tint = Color.White,
+            modifier = Modifier.clickable {
+                val v = if (vol < 0.01) 1.0 else 0.0; vol = v; model.changeAudio(a.id) { it.copy(volume = v) }
+            }.padding(end = 10.dp))
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
+            BSlider(vol, 0.0..1.0, { vol = it }, { model.changeAudio(a.id) { it.copy(volume = vol) } })
+        }
+        Text("${Math.round(vol * 100)} %", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
     }
-    BSlider(vol, 0.0..2.0, { vol = it }, { model.changeAudio(a.id) { it.copy(volume = vol) } })
-    var fin by remember(a.id, a.fadeIn) { mutableStateOf(a.fadeIn ?: 0.0) }
-    Row {
-        Text(loc("Fade in"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(fin, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
+    FadeSliders(a.fadeIn ?: 0.0, a.fadeOut ?: 0.0, a.duration, key = a.id) { fin, fout ->
+        model.changeAudio(a.id) { it.copy(fadeIn = fin.takeIf { v -> v >= 0.05 }, fadeOut = fout.takeIf { v -> v >= 0.05 }) }
     }
-    BSlider(fin, 0.0..3.0, { fin = it }, { model.changeAudio(a.id) { it.copy(fadeIn = fin.takeIf { v -> v > 0.01 }) } })
-    var fout by remember(a.id, a.fadeOut) { mutableStateOf(a.fadeOut ?: 0.0) }
-    Row {
-        Text(loc("Fade out"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(Fmt.cFixed(fout, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
+    if (model.project.audio.size > 1) {
+        Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+        Text(loc("All sounds"), color = Color.White, fontWeight = FontWeight.Bold,
+             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+             modifier = Modifier.fillMaxWidth().background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable { model.fadesToAllSounds() }.padding(vertical = 10.dp))
     }
-    BSlider(fout, 0.0..3.0, { fout = it }, { model.changeAudio(a.id) { it.copy(fadeOut = fout.takeIf { v -> v > 0.01 }) } })
-    BeatsRow(model, a)
-    Row {
-        TextButton({ model.duplicateAudio(a.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteAudio(a.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
+    Text(loc("Speed"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        for (v in listOf(0.5, 0.75, 1.0, 1.25, 1.5, 2.0)) {
+            val on = kotlin.math.abs(a.speed - v) < 0.001
+            Text(Fmt.speed(v), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.setAudioSpeed(v) }.padding(vertical = 9.dp))
+        }
     }
+    Text(loc("Hold and slide the sound on the timeline to move it; drag its edges to trim."), color = Theme.muted, fontWeight = FontWeight.SemiBold)
 }
 
-/** Beats on a sound (iOS toggleBeats): found once on the phone, marked on the sound, things snap to them. */
+/** iOS FadeSliders: fade in and out in seconds (each at most half the length, 5 s at most); `set` when a slider is let go. */
 @Composable
-private fun BeatsRow(model: EditorModel, a: AudioItem) {
-    var finding by remember(a.id) { mutableStateOf(false) }
-    var note by remember(a.id) { mutableStateOf<String?>(null) }
-    var found by remember(a.id) { mutableStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(a.id, a.beatsOn) {
-        if (a.beatsOn != true || cz.krechler.bombocut.engine.BeatCache.known(a.file) != null) return@LaunchedEffect
-        finding = true
-        val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { cz.krechler.bombocut.engine.BeatCache.find(a.file) }
-        finding = false
-        note = if (b.size < 4) loc("No steady beat found in this sound.") else null
-        found++
-        // the lane reads the cache: touching the selection redraws it with the ticks
-        model.selectAudio(null); model.selectAudio(a.id)
+fun FadeSliders(fadeIn: Double, fadeOut: Double, length: Double, key: Any, set: (Double, Double) -> Unit) {
+    val most = maxOf(0.1, minOf(cz.krechler.bombocut.model.Fade.most, length / 2))
+    var fin by remember(key, fadeIn) { mutableStateOf(fadeIn) }
+    var fout by remember(key, fadeOut) { mutableStateOf(fadeOut) }
+    for ((title, value, change) in listOf(
+        Triple("Fade in", fin, { v: Double -> fin = v }),
+        Triple("Fade out", fout, { v: Double -> fout = v }))) {
+        Row {
+            Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(if (value < 0.05) loc("Off") else cz.krechler.bombocut.app.fmt("%.1f s", minOf(value, most)), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(minOf(value, most), 0.0..most, change, { set(fin, fout) })
     }
-    OnOffRow("Beats", isOn = a.beatsOn == true) { on -> model.changeAudio(a.id) { it.copy(beatsOn = if (on) true else null) } }
-    if (finding) Text(loc("Finding the beats…"), color = Theme.muted)
-    note?.let { Text(it, color = Theme.muted) }
 }
 
 // MARK: Moving and trimming in the lanes (iOS: hold and slide to move, drag the ends to trim)
