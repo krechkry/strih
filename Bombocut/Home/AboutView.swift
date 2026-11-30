@@ -65,7 +65,7 @@ struct AboutView: View {
             .navigationTitle("About")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.body.weight(.bold)) }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.body.weight(.bold)).macDefaultAction() }
             }
         }
     }

@@ -91,7 +91,7 @@ struct FiltersSheet: View {
         }
         .alert(loc(renaming == nil ? "New category" : "Rename"), isPresented: $askName) {
             TextField("Category name", text: $typedName)
-            Button("OK") { nameTyped() }
+            Button("OK") { nameTyped() }.macDefaultAction()
             Button("Cancel", role: .cancel) { if renaming == nil { place(FilterFolders.mine) }; renaming = nil }
         }
     }

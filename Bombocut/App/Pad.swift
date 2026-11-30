@@ -345,3 +345,19 @@ struct WrapStack: Layout {
         return (points, CGSize(width: min(widest, width), height: subviews.isEmpty ? 0 : y + lineH))
     }
 }
+
+/// Mac: Return (Enter) presses this button, the main one of a dialog, sheet or panel. Only on the Mac: on iPhone
+/// and iPad a default button in an alert would also turn bold, and the look stays as it is there.
+private struct MacDefaultAction: ViewModifier {
+    func body(content: Content) -> some View {
+        if Device.mac {
+            content.keyboardShortcut(.defaultAction)
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func macDefaultAction() -> some View { modifier(MacDefaultAction()) }
+}

@@ -83,6 +83,7 @@ struct LanguageSetupView: View {
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .macDefaultAction()
             if !speech.isReady(model) {
                 Button {
                     Prefs.languages = picked
@@ -108,7 +109,7 @@ struct LanguageSetupView: View {
             order = CaptionLanguage.all.filter { s.contains($0.code) } + CaptionLanguage.all.filter { !s.contains($0.code) }
         }
         .alert("Download on mobile data?", isPresented: $askCellular) {
-            Button("Download anyway") { speech.startDownload(model); finish() }
+            Button("Download anyway") { speech.startDownload(model); finish() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The speech model is about 650 MB. Wi-Fi is better.")

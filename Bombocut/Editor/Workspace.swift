@@ -187,6 +187,7 @@ private struct WorkspaceMedia: View {
                 } }
                 renaming = nil
             }
+            .macDefaultAction()
         }
     }
 

@@ -67,11 +67,11 @@ struct CaptionsSheet: View {
         .onChange(of: model.captionTab) { if let t = model.captionTab { tab = t; model.captionTab = nil } }
         .alert("Save template", isPresented: $savingTemplate) {
             TextField("Name", text: $templateName)
-            Button("Save") { saveTemplate() }
+            Button("Save") { saveTemplate() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
         .alert("Download on mobile data?", isPresented: $askCellular) {
-            Button("Download anyway") { askedCellular = true; generate() }
+            Button("Download anyway") { askedCellular = true; generate() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The speech model is about 650 MB. Wi-Fi is better.")

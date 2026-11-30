@@ -260,10 +260,10 @@ struct ProjectTransferLayer: ViewModifier {
             }
             .onChange(of: inbox.pending) { _, _ in takeInbox() }
             .alert(transfer.error?.title ?? "", isPresented: errorShown) {
-                Button("OK", role: .cancel) {}
+                Button("OK", role: .cancel) {}.macDefaultAction()
             } message: { Text(verbatim: transfer.error?.message ?? "") }
             .alert("Project added", isPresented: addedShown, presenting: transfer.added) { p in
-                Button("Open") { open(p) }
+                Button("Open") { open(p) }.macDefaultAction()
                 Button("OK", role: .cancel) {}
             } message: { p in
                 if let note = transfer.addedNote {

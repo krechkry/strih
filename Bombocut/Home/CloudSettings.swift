@@ -39,6 +39,7 @@ struct CloudSetupView: View {
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .macDefaultAction()
         }
         .padding(22)
         .readableWidth(560)

@@ -134,6 +134,7 @@ struct OnboardingView: View {
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .macDefaultAction()
         }
         .padding(22)
         .readableWidth(560)
@@ -236,7 +237,7 @@ struct PaywallView: View {
         .background(Theme.bg.ignoresSafeArea())
         .onChange(of: purchases.access) { _, a in if mode == .buy && a == .owned { dismiss() } }
         .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil }, set: { if !$0 { purchases.error = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(purchases.error ?? "") }
         .task { if !purchases.loaded { await purchases.load() } }
     }
@@ -304,6 +305,7 @@ struct PaywallView: View {
                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .macDefaultAction()
     }
 
     private func secondary(_ title: String, _ action: @escaping () async -> Void) -> some View {
@@ -370,7 +372,7 @@ struct TrialPill: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
             .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil }, set: { if !$0 { purchases.error = nil } })) {
-                Button("OK", role: .cancel) {}
+                Button("OK", role: .cancel) {}.macDefaultAction()
             } message: { Text(purchases.error ?? "") }
         }
     }

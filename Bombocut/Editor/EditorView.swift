@@ -377,7 +377,7 @@ struct EditorView: View {
         v
         .alert(String(format: loc("%lld of these are already in BOMBOCUT"), alreadyPicked?.already.count ?? 0),
                isPresented: Binding(get: { alreadyPicked != nil }, set: { if !$0 { alreadyPicked = nil } })) {
-            Button("Skip them") { continueAfterAlready(skip: true) }
+            Button("Skip them") { continueAfterAlready(skip: true) }.macDefaultAction()
             Button("Use them again") { continueAfterAlready(skip: false) }
             Button("Cancel", role: .cancel) { alreadyPicked = nil }
         } message: {
@@ -390,12 +390,13 @@ struct EditorView: View {
                 confirmConvert = nil
                 Task { await importPickedFiles(files) }
             }
+            .macDefaultAction()
             Button("Cancel", role: .cancel) { confirmConvert = nil }
         } message: {
             Text("It can take a little while. Your original files stay as they are.")
         }
         .alert("Not everything came in", isPresented: Binding(get: { importProblems != nil }, set: { if !$0 { importProblems = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(importProblems ?? "") }
     }
 
@@ -444,7 +445,7 @@ struct EditorView: View {
             }
         }
         .alert("Audio", isPresented: Binding(get: { model.audioError != nil }, set: { if !$0 { model.audioError = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(model.audioError ?? "") }
     }
 
@@ -769,7 +770,7 @@ struct EditorView: View {
         }
         .alert("Rename project", isPresented: $renaming) {
             TextField("Name", text: $renameText)
-            Button("Save") { model.rename(renameText) }
+            Button("Save") { model.rename(renameText) }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -2382,7 +2383,11 @@ extension EditorView {
     }
 
     private var editorKeys: EditorKeys {
+        // a dialog or sheet on top (Settings, Storage, a question): Return and the other keys belong to it
+        let dialog = showStorage || showSettings || confirmConvert != nil || alreadyPicked != nil || importProblems != nil
+            || confirmRemoveCaptions || droppedSRT != nil || model.audioError != nil
         let covered = sheet == .export || showAddClips || pickOverlay || renaming || adding || systemAddClips || systemOverlay
+            || dialog
         let editing = model.pick == nil && model.slip == nil
         let clip = model.selectedIndex != nil
         let overlay = model.selectedOverlayIndex != nil

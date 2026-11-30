@@ -74,6 +74,7 @@ struct ModePickerView: View {
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
+                .macDefaultAction()
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 16)
@@ -527,7 +528,7 @@ struct SettingsView: View {
             .navigationTitle(loc("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.body.weight(.bold)) }
+                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.body.weight(.bold)).macDefaultAction() }
             }
             .sheet(isPresented: $showLanguages) { LanguageSetupView().presentationDetents([.large]) }
         }
