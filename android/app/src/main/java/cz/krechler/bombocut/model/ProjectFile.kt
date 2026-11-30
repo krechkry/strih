@@ -1,8 +1,8 @@
 // Part port of Bombocut/Model/ProjectFile.swift (iOS ad3827a): opening a .bbc project file (a plain zip:
 // bombocut.json, project.json, Media/, Fonts/, LUTs/). The project lands in the list (a copy when it is already
-// there), its videos in the media folder; and writing one (everything inside, format 1) to share. Not yet: fonts
-// and LUTs (they stay out), light files'
-// iCloud Photos videos (an iPhone-only path: those clips come in missing).
+// there), its videos in the media folder, the imported fonts and LUTs it uses into their folders (files already
+// there are kept); and writing one (everything inside, format 1, with the fonts and LUTs it uses) to share. Not
+// yet: light files' iCloud Photos videos (an iPhone-only path: those clips come in missing).
 package cz.krechler.bombocut.model
 
 import android.content.Context
@@ -43,15 +43,33 @@ object ProjectFile {
     suspend fun write(context: Context, p: Project): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "share").apply { deleteRecursively(); mkdirs() }
         val out = File(dir, fileName(p.name) + ".bbc")
-        out.outputStream().buffered().use { pack(p, it) { name -> Paths.mediaFile(name) } }
+        val (fonts, luts) = extras(p, FontCatalog.imported, LUTLibrary.files())
+        val fontDir = File(Paths.docs, "Fonts")
+        out.outputStream().buffered().use {
+            pack(p, it, fonts.map { f -> File(fontDir, f) }, luts.mapNotNull { f -> LUTLibrary.folder?.let { d -> File(d, f) } }) { name -> Paths.mediaFile(name) }
+        }
         out
     }
 
+    /**
+     * The imported fonts and LUTs a project uses (iOS contents(of:)): found by name in its JSON, so every place that
+     * names one counts. Fonts: file names of the imported faces whose PostScript name is there; LUTs: the .cube
+     * files whose id ("lut:<file>") is there.
+     */
+    fun extras(p: Project, imported: List<FontFamily>, lutFiles: List<String>): Pair<List<String>, List<String>> {
+        val json = BomboJson.encodeToString(Project.serializer(), p)
+        val fonts = imported.flatMap { it.faces }.filter { json.contains("\"" + it.ps + "\"") }.map { it.file }.distinct().sorted()
+        val luts = lutFiles.filter { json.contains("\"" + FilterLibrary.lutID(it) + "\"") }.sorted()
+        return fonts to luts
+    }
+
     /** The zip itself, `media` finding each video by its name (testable without a phone). */
-    fun pack(p: Project, to: java.io.OutputStream, media: (String) -> File) {
+    fun pack(p: Project, to: java.io.OutputStream, fonts: List<File> = emptyList(), luts: List<File> = emptyList(), media: (String) -> File) {
         val files = p.mediaFiles.filter { media(it).exists() }.sorted()
-        val bytes = files.sumOf { media(it).length() }
-        val manifest = Manifest(1, "BOMBOCUT Android", p.name, AppleDate.now(), files, emptyList(), emptyList(), bytes)
+        val fs = fonts.filter { it.exists() }
+        val ls = luts.filter { it.exists() }
+        val bytes = files.sumOf { media(it).length() } + fs.sumOf { it.length() } + ls.sumOf { it.length() }
+        val manifest = Manifest(1, "BOMBOCUT Android", p.name, AppleDate.now(), files, fs.map { it.name }, ls.map { it.name }, bytes)
         java.util.zip.ZipOutputStream(to).use { zip ->
             zip.setLevel(java.util.zip.Deflater.DEFAULT_COMPRESSION)
             zip.putNextEntry(java.util.zip.ZipEntry("bombocut.json"))
@@ -64,6 +82,11 @@ object ProjectFile {
             for (m in files) {
                 zip.putNextEntry(java.util.zip.ZipEntry("Media/$m"))
                 media(m).inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+            for ((dir, list) in listOf("Fonts" to fs, "LUTs" to ls)) for (f in list) {
+                zip.putNextEntry(java.util.zip.ZipEntry("$dir/${f.name}"))
+                f.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
             }
         }
@@ -93,7 +116,7 @@ object ProjectFile {
      * Reads a .bbc: the project, and each video it uses that `dest` says isn't there yet is copied to it (`temp`
      * holds the videos until the project is known: the zip may list them before project.json).
      */
-    fun unpack(input: java.io.InputStream, temp: File, dest: (String) -> File): Unpacked {
+    fun unpack(input: java.io.InputStream, temp: File, fontDir: File? = null, lutDir: File? = null, dest: (String) -> File): Unpacked {
         temp.mkdirs()
         var manifest: String? = null
         var body: String? = null
@@ -107,6 +130,16 @@ object ProjectFile {
                     e.name.startsWith("Media/") -> {
                         val n = e.name.removePrefix("Media/")
                         if (safeName(n)) File(temp, n).outputStream().use { zip.copyTo(it) }
+                    }
+                    // fonts and LUTs into the app's folders; a file already there is kept (iOS does the same)
+                    e.name.startsWith("Fonts/") || e.name.startsWith("LUTs/") -> {
+                        val dir = if (e.name.startsWith("Fonts/")) fontDir else lutDir
+                        val n = e.name.substringAfter('/')
+                        if (dir != null && safeName(n)) {
+                            dir.mkdirs()
+                            val to = File(dir, n)
+                            if (!to.exists()) to.outputStream().use { zip.copyTo(it) }
+                        }
                     }
                 }
             }
@@ -129,7 +162,9 @@ object ProjectFile {
         Paths.ensure()
         val temp = File(context.cacheDir, "Unpack-" + UUID.randomUUID())
         try {
-            val r = context.contentResolver.openInputStream(uri)?.use { unpack(it, temp) { n -> Paths.mediaFile(n) } }
+            val r = context.contentResolver.openInputStream(uri)?.use {
+                unpack(it, temp, File(Paths.docs, "Fonts"), LUTLibrary.folder) { n -> Paths.mediaFile(n) }
+            }
                 ?: return@withContext Result.NotAProject
             var p = when (r) {
                 is Unpacked.Ok -> r.project
@@ -140,6 +175,9 @@ object ProjectFile {
             if (store.project(p.id) != null) p = p.copy(id = UUID.randomUUID())
             p = p.copy(modified = AppleDate.now())
             store.save(p)
+            // the fonts and LUTs that came with it can be used right away
+            cz.krechler.bombocut.engine.Fonts.reload()
+            LUTLibrary.files().forEach { cz.krechler.bombocut.engine.FilterRenderer.forget(FilterLibrary.lutID(it)) }
             Result.Opened(p, p.mediaFiles.count { !Paths.mediaFile(it).exists() })
         } finally {
             temp.deleteRecursively()

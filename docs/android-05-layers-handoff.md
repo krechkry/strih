@@ -25,7 +25,12 @@ Video v horní stopě = plnohodnotný klip. Na Androidu zůstává uložené jak
    (Reverser.kt), Speech na řádku vrstvy, fades zvuku vrstvy (gain v layerItem).
 Začít tlačítky a přesunem mezi stopami, pak kreslení, pak zvuk (pořadí z docs/tracks.md).
 
-## Otevřené otázky pro Krystofa (poslané rodiči)
+## Odpovědi Krystofa (2026-11-30)
+1. Avenir a Futura vynechané: OK.
+2. Importované fonty a LUTy cestují v .bbc: hotovo (ProjectFile, Fonts/ a LUTs/ jako iOS).
+3. Google Fonts v aplikaci nechat, budou se i rozšiřovat.
+
+## Původní otázky
 1. Avenir a Futura (iPhone fonty) Android nemá: vynechané, text s nimi kreslí systémovým fontem. OK?
 2. Mají importované fonty a LUTy cestovat uvnitř .bbc?
 3. APK +14 MB kvůli fontům: OK, nebo stahovat na požádání?
