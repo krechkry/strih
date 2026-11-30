@@ -81,6 +81,8 @@ jobs:
             ffmpeg -loglevel error -f lavfi -i "color=c=blue:s=360x640:r=30:d=3" -f lavfi -i "sine=frequency=660:duration=3" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest android/ci/media/blue.mp4
           # a photo the way the iPhone stores it (StillVideo): the picture held 60 s at 1 fps, no sound
           ffmpeg -loglevel error -f lavfi -i "testsrc2=s=720x1280:d=1" -frames:v 1 /tmp/photo.png
+          # a picture layer (the Prolnutí project)
+          cp /tmp/photo.png android/ci/media/photo.png
           ffmpeg -loglevel error -loop 1 -framerate 1 -i /tmp/photo.png -t 60 -r 1 -g 5 -c:v libx264 -pix_fmt yuv420p android/ci/media/still-photo.mp4
 
       - name: Enable KVM

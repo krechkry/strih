@@ -2,7 +2,8 @@
 // canvas, after ClipPicture) as if played from a VHS tape, in one GL pass: soft sideways detail, colors bleeding to
 // the right, a wobble and a few torn lines, the tracking band with its streaks, tape static, scanlines and the VCR's
 // screen text (PLAY / REC, the date). The random parts come from the frame number (30 a second), so the same frame
-// always looks the same (preview = export). Camera Shake and Mosaic are in ClipPicture.kt.
+// always looks the same (preview = export). Camera Shake and Mosaic are in ClipPicture.kt. On a roll VHS comes after
+// the transition's move (iOS: before), so its lines and text stay put while a slide moves the picture.
 // Differences from iOS: Core Image's blurs are a few taps here, overlapping torn lines don't stack their shifts,
 // the static is a hash per cell instead of CIRandomGenerator (same cell sizes, different grain).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -33,13 +34,6 @@ object ClipFXShader {
 
     class Vhs(val v: VHSFX, val ownStart: Double) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = VhsProgram(this, useHdr)
-    }
-
-    /** Mosaic Blur on a video layer's own picture (clips get it in ClipPicture). */
-    fun mosaic(m: cz.krechler.bombocut.model.MosaicFX): GlEffect = Mosaic(m)
-
-    class Mosaic(val m: cz.krechler.bombocut.model.MosaicFX) : GlEffect {
-        override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = MosaicProgram(this, useHdr)
     }
 
     /** A number in 0..<1 for this frame and slot, the same every time (iOS FXRenderer.rand). */
@@ -164,7 +158,8 @@ void main() {
     vec4 t = texture2D(uOsd, p / uSize);
     c = c * (1.0 - t.a) + t.rgb;
   }
-  gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+  // keeps what's see-through (a roll around its moved frame, a layer around its picture)
+  gl_FragColor = vec4(clamp(c, 0.0, 1.0), texture2D(uTexSampler, vec2(p.x / uSize.x, 1.0 - p.y / uSize.y)).a);
 }
 """
 
@@ -276,68 +271,6 @@ void main() {
             } catch (e: GlUtil.GlException) {
                 throw VideoFrameProcessingException(e)
             }
-        }
-    }
-
-    private const val MOSAIC = """
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform sampler2D uTexSampler;
-uniform vec2 uSize;
-uniform float uBlock;
-varying vec2 vPx;
-
-vec4 at(vec2 p) {
-  return texture2D(uTexSampler, vec2(clamp(p.x / uSize.x, 0.0, 1.0), 1.0 - clamp(p.y / uSize.y, 0.0, 1.0)));
-}
-
-void main() {
-  vec2 mid = uSize * 0.5;
-  vec2 c = mid + (floor((vPx - mid) / uBlock) + 0.5) * uBlock;
-  float q = uBlock * 0.25;
-  gl_FragColor = 0.25 * (at(c + vec2(-q, -q)) + at(c + vec2(q, -q)) + at(c + vec2(-q, q)) + at(c + vec2(q, q)));
-}
-"""
-
-    private class MosaicProgram(private val fx: Mosaic, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
-        private val program: GlProgram = try {
-            GlProgram(VERTEX, MOSAIC)
-        } catch (e: GlUtil.GlException) {
-            throw VideoFrameProcessingException(e)
-        }
-        private var w = 1.0
-        private var h = 1.0
-
-        init {
-            program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
-        }
-
-        override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            w = maxOf(1, inputWidth).toDouble()
-            h = maxOf(1, inputHeight).toDouble()
-            return Size(inputWidth, inputHeight)
-        }
-
-        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            try {
-                program.use()
-                program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-                program.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
-                program.setFloatsUniform("uFrameSize", floatArrayOf(w.toFloat(), h.toFloat()))
-                program.setFloatUniform("uBlock", maxOf(2.0, w * (0.006 + 0.074 * fx.m.blockSize.coerceIn(0.0, 1.0))).toFloat())
-                program.bindAttributesAndUniforms()
-                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-            } catch (e: GlUtil.GlException) {
-                throw VideoFrameProcessingException(e, presentationTimeUs)
-            }
-        }
-
-        override fun release() {
-            super.release()
-            try { program.delete() } catch (e: GlUtil.GlException) { throw VideoFrameProcessingException(e) }
         }
     }
 

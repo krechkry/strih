@@ -114,6 +114,8 @@ data class Overlay(
     val curveIn: Double? = null,
     val curveSpan: Double? = null,
     val pin: OverlayPin? = null,
+    /** Pictures and videos: anamorphic de-squeeze (`aspect` already includes it). */
+    val desqueeze: Double? = null,
     /** Disabled: keeps its place on the timeline, but isn't drawn and plays no sound. */
     /** Pictures and videos: an effect like a clip's (Camera Shake, Mosaic, VHS), one at most (iOS 1.4). */
     val fx: ClipFX? = null,
@@ -194,4 +196,18 @@ data class Overlay(
         val defaultTextStyle = CaptionStyle(size = 0.075, anim = CaptionAnim.none, shadow = false, strokeWidth = 0.0,
                                             strokeOutside = true, box = false, lines = 3, punctuation = true)
     }
+}
+
+/**
+ * iOS toggleOverlayKey: the keyframe at `now` goes away (the last one leaves its values as the fixed ones), or a new
+ * one is added there with the pose the layer has at that moment.
+ */
+fun Overlay.togglingKey(now: Double): Overlay {
+    keyIndex(now)?.let { k ->
+        val removed = keys[k]
+        val rest = keys.toMutableList().also { it.removeAt(k) }
+        return if (rest.isEmpty()) copy(keys = rest, transform = removed.transform, opacity = removed.opacity) else copy(keys = rest)
+    }
+    val (t, o) = pose(now)
+    return copy(keys = (keys + OverlayKey(t = (now - start).coerceIn(0.0, duration), transform = t, opacity = o)).sortedBy { it.t })
 }

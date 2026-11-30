@@ -7,8 +7,8 @@
 // - Shake: both clips shaken the same way, the switch in the middle; real motion blur (the picture at up to 7
 //   moments across the shutter, averaged), only from the moments on this clip's side of the switch.
 // - Glitch: each clip draws the rows that show it and leaves the others clear, so the clip under it shows there.
-// - Zoom, slide, pop (TRANS-00): the motion blur of the move, as the same sub-frame average of this clip's moves
-//   (iOS averages the two clips together, so at the switch itself iOS mixes both clips and Android shows one).
+// Zoom, slide and pop (TRANS-00) move the roll in ClipPicture, with their motion blur there (sub-frames of the
+// clip's own move; iOS averages the two clips together, so at the switch itself iOS mixes both, Android shows one).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -35,8 +35,8 @@ object CutStyleShader {
     /** One transition this clip takes part in: where it starts on the timeline, how long, and which side it is. */
     data class Side(val start: Double, val length: Double, val cut: CutTransition, val incoming: Boolean)
 
-    /** The transition needs this pass: a look, or a move with motion blur. */
-    fun needs(cut: CutTransition?): Boolean = cut != null && (cut.style != null || (cut.moves && cut.shutterAngle > 1))
+    /** The transition needs this pass: it has a look. */
+    fun needs(cut: CutTransition?): Boolean = cut?.style != null
 
     /** The pass for a clip's transitions (null: none of them needs it). */
     fun effect(sides: List<Side>, background: List<Double>, preview: Boolean): GlEffect? {
@@ -123,7 +123,7 @@ vec3 blocks(float x, float yUp) {
 
 void main() {
   vec4 here = at(vPx);
-  if (uMode < 0.5) { gl_FragColor = vec4(here.rgb, 1.0); return; }
+  if (uMode < 0.5) { gl_FragColor = here; return; }
   if (uMode < 2.5) {
     vec4 sum = taken(uS0x, uS0y);
 ${many(SAMPLES - 1) { "    if (uCount > ${it + 1}.5) sum += taken(uS${it + 1}x, uS${it + 1}y);" }}
@@ -145,14 +145,14 @@ ${many(SAMPLES - 1) { "    if (uCount > ${it + 1}.5) sum += taken(uS${it + 1}x, 
     }
     float k = uFlash.x;
     c = min(c * pow(2.0, uFlash.w / 2.2), vec3(1.0));
-    gl_FragColor = vec4(mix(c, uFlashColor, min(1.0, k)), 1.0);
+    gl_FragColor = vec4(mix(c, uFlashColor, min(1.0, k)), here.a);
     return;
   }
   if (uMode < 4.5) {
     vec3 light = uWash;
     float s = uLeak.x;
 ${many(PATCHES) { "    if (uLeak.y > $it.5) light += uC$it * box(vPx, uP$it, s);" }}
-    gl_FragColor = vec4(1.0 - (1.0 - here.rgb) * (1.0 - clamp(light, 0.0, 1.0)), 1.0);
+    gl_FragColor = vec4(1.0 - (1.0 - here.rgb) * (1.0 - clamp(light, 0.0, 1.0)), here.a);
     return;
   }
   // glitch: which clip this row shows and how far it jumps
@@ -199,10 +199,6 @@ ${many(STRIPS) { "  if (uRowCount > $it.5 && yUp >= uR$it.x && yUp < uR$it.x + u
             program.setFloatUniform("uCount", maxOf(1, minOf(SAMPLES, maps.size)).toFloat())
         }
 
-        /** Frame -> canvas of a roll moved by a transition pose (offset in canvas fractions, scale around the middle). */
-        private fun poseMap(dx: Double, dy: Double, scale: Double): Affine =
-            Affine.translation(-w / 2, -h / 2).then(Affine.scale(scale, scale)).then(Affine.translation(w / 2 + dx * w, h / 2 + dy * h))
-
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val t = presentationTimeUs / 1_000_000.0
             val side = fx.sides.firstOrNull { t >= it.start - 1e-6 && t < it.start + it.length }
@@ -229,20 +225,7 @@ ${many(STRIPS) { "  if (uRowCount > $it.5 && yUp >= uR$it.x && yUp < uR$it.x + u
             val p = (local / len).coerceIn(0.0, 1.0)
             val samples = if (fx.preview) 3 else SAMPLES
             val style = s.cut.style
-            if (style == null) {
-                // a move's motion blur: this clip at moments across the shutter, seen from where it is now
-                val shutter = s.cut.shutterAngle
-                fun pose(u: Double) = s.cut.poses(u.coerceIn(0.0, len), len).let { if (s.incoming) it.second else it.first }
-                val now = pose(local)
-                val nowMap = poseMap(now.dx, now.dy, now.scale)
-                val maps = shutterTimes(local, shutter, samples).mapNotNull { u ->
-                    val q = pose(u)
-                    if (q.opacity <= 0.0) null else poseMap(q.dx, q.dy, q.scale).inverted().let { nowMap.then(it) }
-                }
-                if (maps.size < 2) return 0f
-                setSamples(maps)
-                return 1f
-            }
+            if (style == null) return 0f
             return when (style.kind) {
                 CutStyleKind.shake -> {
                     val sh = style.shakeSettings

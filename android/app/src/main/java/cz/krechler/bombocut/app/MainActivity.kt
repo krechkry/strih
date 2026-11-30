@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
         cz.krechler.bombocut.engine.SpeechCleanup.init(this)
         Defaults.store = PrefsSettings(this)
         cz.krechler.bombocut.engine.PowerSaver.init(this)
+        cz.krechler.bombocut.engine.Fonts.attach(this)
         val store = ProjectStore()
         // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true; --ez trial true shows
         // the free week (Home's trial pill); --ez onboarding true the first start pages

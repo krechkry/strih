@@ -1,8 +1,8 @@
 // Ported from Bombocut/Engine/CaptionRenderer.swift (iOS ad3827a): the text block of a caption line or a text
 // layer, drawn with Android's Canvas instead of Core Text. Same measures: size from the canvas' short side,
 // 88 % of the width at most, padding, box per line, outline (outside only or centered) and a soft shadow.
-// Per word too: Highlight (the spoken word lit), Word by word, Typewriter. Not yet: the fonts that come with the
-// app (FontCatalog, fontName).
+// Per word too: Highlight (the spoken word lit), Word by word, Typewriter. The app's own fonts (fontName) come from
+// Fonts (the bundled families and the imported ones).
 package cz.krechler.bombocut.engine
 
 import android.graphics.Bitmap
@@ -66,7 +66,7 @@ object TextRenderer {
         if (lines.isEmpty()) return null
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = typeface(style.font)
+            typeface = Fonts.typeface(style)
             textSize = fontSize
             letterSpacing = style.tracking.toFloat()
         }

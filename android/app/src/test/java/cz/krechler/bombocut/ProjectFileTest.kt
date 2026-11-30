@@ -66,4 +66,33 @@ class ProjectFileTest {
         val r = ProjectFile.unpack(ByteArrayInputStream(zip), Files.createTempDirectory("t").toFile()) { File(it) }
         assertEquals(ProjectFile.Unpacked.NotAProject, r)
     }
+
+    @Test fun fontsAndLutsTravelWithTheProject() {
+        // a text in an imported font, a clip with an imported LUT (and one of each the project doesn't use)
+        val font = cz.krechler.bombocut.model.FontFamily("imported.My", "My", emptyList(), 400.0,
+            listOf(cz.krechler.bombocut.model.FontFace("My-Regular", 400.0, false, null, "My.ttf")), imported = true)
+        val other = cz.krechler.bombocut.model.FontFamily("imported.No", "No", emptyList(), 400.0,
+            listOf(cz.krechler.bombocut.model.FontFace("No-Regular", 400.0, false, null, "No.ttf")), imported = true)
+        val text = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Text("hi"),
+            style = cz.krechler.bombocut.model.Overlay.defaultTextStyle.copy(fontName = "My-Regular"))
+        val clip = cz.krechler.bombocut.model.Clip(mediaFile = "c.mp4", sourceDuration = 3.0,
+            filter = cz.krechler.bombocut.model.LookFilter(id = "lut:Warm.cube"))
+        val p = Project(name = "f", clips = listOf(clip), overlays = listOf(text))
+        val (fonts, luts) = ProjectFile.extras(p, listOf(font, other), listOf("Warm.cube", "Cold.cube"))
+        assertEquals(listOf("My.ttf"), fonts)
+        assertEquals(listOf("Warm.cube"), luts)
+
+        val src = Files.createTempDirectory("src").toFile()
+        File(src, "c.mp4").writeBytes(ByteArray(10))
+        val ttf = File(src, "My.ttf").apply { writeBytes(ByteArray(20) { 1 }) }
+        val cube = File(src, "Warm.cube").apply { writeText("LUT_3D_SIZE 2") }
+        val zip = ByteArrayOutputStream().also { ProjectFile.pack(p, it, listOf(ttf), listOf(cube)) { n -> File(src, n) } }.toByteArray()
+        val fontDir = Files.createTempDirectory("fonts").toFile()
+        val lutDir = Files.createTempDirectory("luts").toFile()
+        val r = ProjectFile.unpack(ByteArrayInputStream(zip), Files.createTempDirectory("t").toFile(), fontDir, lutDir) { n ->
+            File(Files.createTempDirectory("d").toFile(), n) }
+        assertTrue(r is ProjectFile.Unpacked.Ok)
+        assertTrue(File(fontDir, "My.ttf").readBytes().contentEquals(ttf.readBytes()))
+        assertEquals("LUT_3D_SIZE 2", File(lutDir, "Warm.cube").readText())
+    }
 }

@@ -3,8 +3,12 @@
 // outside), fit / fill, mirror, stretch, scale and turn around the anchor point, the move, the keyframes at the
 // frame's source time (Retime), the clip's own in / out animation, opacity, all over the project's background.
 // One small GL shader: for each canvas pixel it finds the clip's pixel (the inverse of ClipPlacement's transform).
-// Clip effects (iOS 1.4): Camera Shake (with its motion blur: the picture placed at up to 7 moments across the
-// shutter and averaged, like iOS) and Mosaic Blur (the source in blocks); VHS is its own pass (ClipFXShader.kt).
+// On the A / B rolls the transition's move (slide, zoom) is drawn here too, see-through around the moved frame, so
+// a roll never spills out of its tile in the compositor (LayerCompositor). Video layers use the same shader
+// (`layer`): crop, mirror, de-squeeze and their placement on a see-through canvas.
+// Motion blur (iOS 1.4): Camera Shake and the moves of zoom / slide / pop with a shutter are drawn at up to 7
+// moments across the shutter and averaged (like iOS, 3 while editing); Mosaic Blur takes the source in blocks.
+// VHS is its own pass (ClipFXShader), transition looks too (CutStyleShader).
 // Not yet: the drawn curve crop (shows the whole picture, like iOS with fewer than 3 points), the 3D turn,
 // stabilization, tracking, AutoZoom, Spin, subject masks.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -19,12 +23,17 @@ import androidx.media3.common.util.Size
 import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
+import cz.krechler.bombocut.model.Affine
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipPlacement
 import cz.krechler.bombocut.model.CropKind
+import cz.krechler.bombocut.model.CropRect
 import cz.krechler.bombocut.model.FXKind
 import cz.krechler.bombocut.model.ShakeMotion
 import cz.krechler.bombocut.model.shutterTimes
+import cz.krechler.bombocut.model.LayerPlacement
+import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.Pose
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -35,14 +44,115 @@ object ClipPicture {
      * how much of the clip is a transition's handle. Output: the whole `width` x `height` canvas, opaque.
      */
     fun effect(c: Clip, width: Int, height: Int, at: Double, head: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
-               background: List<Double>? = null, preview: Boolean = true): GlEffect =
-        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), preview)
+               background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null,
+               preview: Boolean = true): GlEffect =
+        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, preview)
 
-    /** `preview`: the editor (Camera Shake's motion blur from 3 moments; the export takes 7, like iOS). */
+    /** Most moments across the shutter in one frame (the export; the editor takes 3). */
+    const val MAX_SAMPLES = 7
+
+    /** The Mosaic block (source pixels) for a picture `srcW` wide, 0: none (iOS FXRenderer.mosaic). */
+    fun mosaicBlock(fx: cz.krechler.bombocut.model.ClipFX?, srcW: Double): Double =
+        fx?.takeIf { it.kind == FXKind.mosaic }?.mosaicSettings?.let { maxOf(2.0, srcW * (0.006 + 0.074 * it.blockSize.coerceIn(0.0, 1.0))) } ?: 0.0
+
+    /**
+     * `roll`: the clip is on an A / B roll; its pose at each timeline second (the move of a slide or a zoom, the
+     * opacity stays with the compositor). The output is then see-through outside the moved frame.
+     */
     class Placement(val clip: Clip, val width: Int, val height: Int, val at: Double, val head: Double,
-                    val lead: Double, val trail: Double, val background: List<Double>, val preview: Boolean = true) : GlEffect {
-        override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(this, useHdr)
+                    val lead: Double, val trail: Double, val background: List<Double>,
+                    val roll: ((Double) -> CompositionBuilder.RollPose)? = null, val preview: Boolean = true) : GlEffect {
+        override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
+
+        fun shot(t: Double, srcW: Double, srcH: Double): Shot {
+            val c = clip
+            val cw = width.toDouble(); val ch = height.toDouble()
+            // the frame's time in the clip: item effects see composition time (the item starts at `at`)
+            val local = (head + t - at).coerceIn(0.0, maxOf(0.0, c.duration))
+            val pose = ClipPlacement.at(c, local, lead, trail)
+            val crop = c.crop
+            fun placed(tr: cz.krechler.bombocut.model.ClipTransform) = ClipPlacement.animated(
+                ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, tr, crop?.flipX == true, crop?.flipY == true,
+                                             c.desqueeze ?: 1.0, cw, ch),
+                pose.anim, cw, ch)
+            fun frameOf(r: CompositionBuilder.RollPose) = ClipPlacement.animated(Affine(), Pose(r.dx, r.dy, r.scale), cw, ch)
+            // Camera Shake (one effect per clip): the placement moved like a shaken camera, on the clip's own part
+            val shake = c.fx?.takeIf { it.kind == FXKind.cameraShake && !c.isOff }?.shakeSettings
+            val own = maxOf(0.0, local - lead)
+            fun shaken(u: Double): Affine = if (shake == null) placed(pose.transform) else {
+                val o = ShakeMotion.offset(shake, u)
+                val tr = pose.transform
+                placed(tr.copy(x = tr.x + o.x, y = tr.y + o.y, rotation = tr.rotation + o.rotation,
+                               scale = tr.scale * ShakeMotion.zoom(shake, cw / ch)))
+            }
+            val r = roll?.invoke(t)
+            val m = shaken(own)
+            val frame = r?.let { frameOf(it) }
+            // motion blur: the shake's and the move's moments across their shutters, paired by order
+            val n = if (preview) 3 else MAX_SAMPLES
+            val shakeOpen = if (shake != null && shake.intensity > 0.001) shake.shutter else 0.0
+            val moveOpen = r?.shutter ?: 0.0
+            val moments = if (shakeOpen <= 1 && moveOpen <= 1) emptyList() else {
+                val su = shutterTimes(own, shakeOpen, n)
+                val mu = shutterTimes(t, moveOpen, n)
+                (0 until n).mapNotNull { k ->
+                    val rf = if (moveOpen > 1) roll?.invoke(mu.getOrElse(k) { t }) else r
+                    // a moment where this clip isn't seen (a zoom's other half) adds nothing
+                    if (rf != null && rf.alpha <= 0.0) null
+                    else shaken(su.getOrElse(k) { own }) to rf?.let { frameOf(it) }
+                }
+            }
+            return Shot(m, pose.opacity, crop, if (r == null) Out.opaque else Out.roll, background, frame,
+                        moments, mosaicBlock(c.fx, srcW))
+        }
     }
+
+    /** A video layer's picture on a see-through canvas: crop, mirror, de-squeeze, placement (iOS OverlayRenderer.layer). */
+    fun layer(o: Overlay, width: Int, height: Int, live: Boolean): GlEffect = Layer(o, width, height, live)
+
+    class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean) : GlEffect {
+        override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
+
+        fun shot(t: Double, srcW: Double, srcH: Double): Shot {
+            // the preview follows edits without a rebuild (the layer as it is now)
+            val o = (if (live) LiveLayers.project?.overlays?.firstOrNull { it.id == overlay.id } else null) ?: overlay
+            val (tr, _) = LayerPlacement.shown(o, t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3)))
+            // Camera Shake moves where it sits (with its motion blur), Mosaic on its own picture
+            val shake = o.fx?.takeIf { it.kind == FXKind.cameraShake }?.shakeSettings
+            fun at(u: Double): Affine {
+                val q = if (shake == null) tr else ShakeMotion.offset(shake, u).let { s ->
+                    tr.copy(x = tr.x + s.x, y = tr.y + s.y, rotation = tr.rotation + s.rotation,
+                            scale = tr.scale * ShakeMotion.zoom(shake, width.toDouble() / height))
+                }
+                return LayerPlacement.sourceToCanvas(o, q, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
+            }
+            val own = maxOf(0.0, t - o.start)
+            val moments = if (shake != null && shake.shutter > 1 && shake.intensity > 0.001)
+                shutterTimes(own, shake.shutter, if (live) 3 else MAX_SAMPLES).map { at(it) to null } else emptyList()
+            // opacity and the blend mode: LayerCompositor
+            return Shot(at(own), 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null, moments, mosaicBlock(o.fx, srcW))
+        }
+    }
+
+    enum class Out { opaque, roll, layer }
+
+    /** Nothing at all (a video layer's row where the layer isn't): see-through, the size it came in. */
+    fun clear(): GlEffect = GlEffect { _, useHdr -> ClearProgram(useHdr) }
+
+    private class ClearProgram(useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
+        private var size = Size(1, 1)
+        override fun configure(inputWidth: Int, inputHeight: Int): Size { size = Size(inputWidth, inputHeight); return size }
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            GLES20.glClearColor(0f, 0f, 0f, 0f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+        }
+    }
+
+    /** One frame's placement: source -> canvas, opacity, crop, what goes around it; `frame`: a roll's move. */
+    /** `moments`: placement and frame at the moments across a shutter (motion blur; empty: just `m` and `frame`);
+     *  `mosaic`: Mosaic Blur's block in source pixels (0: none). */
+    class Shot(val m: Affine, val opacity: Double, val crop: CropRect?, val out: Out, val background: List<Double>, val frame: Affine?,
+               val moments: List<Pair<Affine, Affine?>> = emptyList(), val mosaic: Double = 0.0)
 
     private const val VERTEX = """
 attribute vec4 aFramePosition;
@@ -55,11 +165,12 @@ void main() {
 }
 """
 
-    /** Most moments across the shutter in one frame (the export; the preview takes 3). */
-    const val MAX_SAMPLES = 7
-    private val SAMPLE_UNIFORMS = (0 until MAX_SAMPLES).joinToString("\n") { "uniform vec3 uS${it}x;\nuniform vec3 uS${it}y;" }
-    private val SAMPLE_SUM = "  vec3 sum = shade(uS0x, uS0y);\n" +
-        (1 until MAX_SAMPLES).joinToString("\n") { "  if (uCount > $it.5) sum += shade(uS${it}x, uS${it}y);" }
+    private val SAMPLE_UNIFORMS = (0 until MAX_SAMPLES).joinToString("\n") {
+        "uniform vec3 uS${it}x;\nuniform vec3 uS${it}y;\nuniform vec3 uF${it}x;\nuniform vec3 uF${it}y;"
+    }
+    private val SAMPLE_SUM = (1 until MAX_SAMPLES).joinToString("\n") {
+        "  if (uCount > $it.5) sum += one(uS${it}x, uS${it}y, uF${it}x, uF${it}y);"
+    }
 
     private val FRAGMENT = """
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -68,8 +179,8 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uTexSampler;
-// canvas pixel -> source pixel (y down) for each moment across the shutter (Camera Shake's motion blur, 1 to 7):
-// x = dot(uS<k>x, (X, Y, 1)), y = dot(uS<k>y, ...)
+// for each moment across the shutter (1 to 7): frame pixel -> source pixel (y down), x = dot(uS<k>x, (X, Y, 1)),
+// y = dot(uS<k>y, ...), and canvas pixel -> the roll's frame (uF<k>x, uF<k>y)
 $SAMPLE_UNIFORMS
 uniform float uCount;
 // Mosaic Blur: the side of a block in source pixels (0: off)
@@ -84,6 +195,9 @@ uniform vec4 uCrop;
 uniform vec4 uShape;
 // ellipse middle and radii (fractions of the picture)
 uniform vec4 uEllipse;
+// output: 0 opaque over the background, 1 a roll (see-through outside its frame), 2 a layer (see-through around it);
+// canvas pixels per frame pixel; canvas width, height
+uniform vec4 uOut;
 varying vec2 vCanvas;
 
 float roundedRect(vec2 p) {
@@ -121,10 +235,12 @@ vec4 source(vec2 p) {
   return 0.25 * (tap(c + vec2(-q, -q)) + tap(c + vec2(q, -q)) + tap(c + vec2(-q, q)) + tap(c + vec2(q, q)));
 }
 
-// this canvas pixel with the picture where (sx, sy) puts it: the picture over the background
-vec3 shade(vec3 sx, vec3 sy) {
-  vec3 h = vec3(vCanvas, 1.0);
-  vec2 p = vec2(dot(sx, h), dot(sy, h));
+// this canvas pixel at one moment: color times its alpha, alpha
+vec4 one(vec3 ix, vec3 iy, vec3 fx, vec3 fy) {
+  vec3 c0 = vec3(vCanvas, 1.0);
+  vec2 f = vec2(dot(fx, c0), dot(fy, c0));
+  vec3 h = vec3(f, 1.0);
+  vec2 p = vec2(dot(ix, h), dot(iy, h));
   vec2 uv = p / uSrc.xy;
   // the picture's outer edge, smooth over about a canvas pixel
   float e = min(min(p.x, uSrc.x - p.x), min(p.y, uSrc.y - p.y));
@@ -140,16 +256,26 @@ vec3 shade(vec3 sx, vec3 sy) {
   }
   if (uShape.w > 0.5 && uBg.w > 1.5) mask = 1.0 - mask;
   float a = cover * mask * color.a * uSrc.z;
-  return mix(uBg.rgb, color.rgb, a);
+  if (uOut.x > 1.5) return vec4(color.rgb * a, a);
+  vec3 rgb = mix(uBg.rgb, color.rgb, a);
+  if (uOut.x > 0.5) {
+    float fe = min(min(f.x, uOut.z - f.x), min(f.y, uOut.w - f.y));
+    float fa = clamp(fe * uOut.y + 0.5, 0.0, 1.0);
+    return vec4(rgb * fa, fa);
+  }
+  return vec4(rgb, 1.0);
 }
 
 void main() {
+  vec4 sum = one(uS0x, uS0y, uF0x, uF0y);
 $SAMPLE_SUM
-  gl_FragColor = vec4(sum / max(uCount, 1.0), 1.0);
+  float n = max(uCount, 1.0);
+  gl_FragColor = sum.a > 0.0 ? vec4(sum.rgb / sum.a, sum.a / n) : vec4(0.0);
 }
 """
 
-    private class Program(private val fx: Placement, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, private val width: Int, private val height: Int,
+                          private val shot: (Double, Double, Double) -> Shot) : BaseGlShaderProgram(useHdr, 1) {
         private val program: GlProgram = try {
             GlProgram(VERTEX, FRAGMENT)
         } catch (e: GlUtil.GlException) {
@@ -157,7 +283,6 @@ $SAMPLE_SUM
         }
         private var srcW = 1.0
         private var srcH = 1.0
-        private var logged = 0
 
         init {
             program.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
@@ -166,42 +291,16 @@ $SAMPLE_SUM
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             srcW = maxOf(1, inputWidth).toDouble()
             srcH = maxOf(1, inputHeight).toDouble()
-            return Size(fx.width, fx.height)
+            return Size(width, height)
         }
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
-            val c = fx.clip
-            val cw = fx.width.toDouble(); val ch = fx.height.toDouble()
-            // the frame's time in the clip: item effects see composition time (the item starts at `at`)
-            val t = presentationTimeUs / 1_000_000.0
-            val local = (fx.head + t - fx.at).coerceIn(0.0, maxOf(0.0, c.duration))
-            if (logged < 3) {
-                logged++
-                android.util.Log.i("Bombocut", "clip placement ${c.id}: frame at $presentationTimeUs us, item at ${fx.at} s, clip local $local s, source ${srcW.toInt()}x${srcH.toInt()}")
-            }
-            val pose = ClipPlacement.at(c, local, fx.lead, fx.trail)
-            val crop = c.crop
-            // Effects (one per clip): Camera Shake moves the picture like a shaken camera, at moments across the
-            // shutter for its motion blur (iOS FXRenderer.shaken / shutterTimes); time on the clip's own part
-            val shake = c.fx?.takeIf { it.kind == FXKind.cameraShake }?.shakeSettings
-            val own = maxOf(0.0, local - fx.lead)
-            val times = if (shake != null && shake.shutter > 1 && shake.intensity > 0.001)
-                shutterTimes(own, shake.shutter, if (fx.preview) 3 else ClipPicture.MAX_SAMPLES) else listOf(own)
-            fun placed(tr: cz.krechler.bombocut.model.ClipTransform) = ClipPlacement.animated(
-                ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, tr, crop?.flipX == true, crop?.flipY == true,
-                                             c.desqueeze ?: 1.0, cw, ch),
-                pose.anim, cw, ch)
-            val samples = times.map { u ->
-                if (shake == null) placed(pose.transform) else {
-                    val o = ShakeMotion.offset(shake, u)
-                    val tr = pose.transform
-                    placed(tr.copy(x = tr.x + o.x, y = tr.y + o.y, rotation = tr.rotation + o.rotation,
-                                   scale = tr.scale * ShakeMotion.zoom(shake, cw / ch)))
-                }
-            }
-            val m = samples[samples.size / 2]
+            val cw = width.toDouble(); val ch = height.toDouble()
+            val s = shot(presentationTimeUs / 1_000_000.0, srcW, srcH)
+            val m = s.m
             val inv = m.inverted()
             val pxScale = sqrt(abs(m.a * m.d - m.b * m.c)).coerceAtLeast(1e-3)
+            val crop = s.crop
             val kind = when {
                 crop == null || crop.keepsAll -> 0f
                 crop.kind == CropKind.rect -> 1f
@@ -214,22 +313,28 @@ $SAMPLE_SUM
             val sigma = (crop?.softness ?: 0.0) * minOf(srcW, srcH) * 0.04
             val band = maxOf(0.006, minOf(crop?.feather ?: 0.0, 1.0) * 0.7)
             val el = crop?.ellipse(srcW / srcH) ?: cz.krechler.bombocut.model.CropEllipse()
-            val bg = fx.background
+            val bg = s.background
+            val frameScale = s.frame?.let { sqrt(abs(it.a * it.d - it.b * it.c)) }?.coerceAtLeast(1e-3) ?: 1.0
             try {
                 program.use()
                 program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
                 program.setFloatsUniform("uCanvasSize", floatArrayOf(cw.toFloat(), ch.toFloat()))
-                for (k in 0 until ClipPicture.MAX_SAMPLES) {
-                    val iv = samples.getOrNull(k)?.inverted() ?: inv
+                // the moments across the shutter (just this one without motion blur)
+                val moments = s.moments.ifEmpty { listOf(m to s.frame) }.take(MAX_SAMPLES)
+                for (k in 0 until MAX_SAMPLES) {
+                    val (mk, fk) = moments.getOrElse(k) { moments[0] }
+                    val iv = if (k < moments.size) mk.inverted() else inv
+                    val fv = (fk ?: Affine()).inverted()
                     program.setFloatsUniform("uS${k}x", floatArrayOf(iv.a.toFloat(), iv.c.toFloat(), iv.tx.toFloat()))
                     program.setFloatsUniform("uS${k}y", floatArrayOf(iv.b.toFloat(), iv.d.toFloat(), iv.ty.toFloat()))
+                    program.setFloatsUniform("uF${k}x", floatArrayOf(fv.a.toFloat(), fv.c.toFloat(), fv.tx.toFloat()))
+                    program.setFloatsUniform("uF${k}y", floatArrayOf(fv.b.toFloat(), fv.d.toFloat(), fv.ty.toFloat()))
                 }
-                program.setFloatUniform("uCount", samples.size.toFloat())
-                // Mosaic Blur: squares a tenth of a percent to 8 % of the picture's width (iOS FXRenderer.mosaic)
-                val mosaic = c.fx?.takeIf { it.kind == FXKind.mosaic }?.mosaicSettings
-                program.setFloatUniform("uMosaic", mosaic?.let { maxOf(2.0, srcW * (0.006 + 0.074 * it.blockSize.coerceIn(0.0, 1.0))).toFloat() } ?: 0f)
+                program.setFloatUniform("uCount", moments.size.toFloat())
+                program.setFloatUniform("uMosaic", s.mosaic.toFloat())
+                program.setFloatsUniform("uOut", floatArrayOf(s.out.ordinal.toFloat(), frameScale.toFloat(), cw.toFloat(), ch.toFloat()))
                 program.setFloatsUniform("uSrc", floatArrayOf(srcW.toFloat(), srcH.toFloat(),
-                                                              pose.opacity.coerceIn(0.0, 1.0).toFloat(), pxScale.toFloat()))
+                                                              s.opacity.coerceIn(0.0, 1.0).toFloat(), pxScale.toFloat()))
                 program.setFloatsUniform("uBg", floatArrayOf(bg[0].toFloat(), bg[1].toFloat(), bg[2].toFloat(), kind))
                 program.setFloatsUniform("uCrop", floatArrayOf(r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat()))
                 program.setFloatsUniform("uShape", floatArrayOf(radius.toFloat(), sigma.toFloat(), band.toFloat(),

@@ -109,7 +109,8 @@ object CompositionBuilder {
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, at: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
              background: List<Double>? = null, stillFps: Int = 30, soundOnly: java.io.File? = null,
-             sides: List<CutStyleShader.Side> = emptyList(), preview: Boolean = true): EditedMediaItem {
+             roll: ((Double) -> RollPose)? = null, sides: List<CutStyleShader.Side> = emptyList(),
+             preview: Boolean = true): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -120,12 +121,12 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
         // keyframes, opacity, over the background: ClipPicture); a disabled clip is black (ClipOff)
         // then the clip's effect on its finished picture (VHS; Camera Shake and Mosaic are in ClipPicture) and its
-        // transitions' looks and motion blur (CutStyleShader)
+        // transitions' looks (CutStyleShader)
         val bg = background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0)
         val vhs = c.fx?.takeIf { it.kind == FXKind.vhs && !c.isOff }?.let { ClipFXShader.vhs(it.vhsSettings, at - h + lead) }
         val video = if (soundOnly != null) emptyList() else listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background,
-                                                     preview = preview),
+                                                     roll = roll, preview = preview),
                                   vhs, CutStyleShader.effect(sides, bg, preview))
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
         if (!removeVideo && soundOnly == null) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
@@ -186,7 +187,7 @@ object CompositionBuilder {
      * holds its frames, and another input's picture then showed up in them (a layer showing the clip under it,
      * transitions flickering between mixed and unmixed frames).
      */
-    private fun fill(b: EditedMediaItemSequence.Builder, seconds: Double, w: Int, h: Int) {
+    private fun fill(b: EditedMediaItemSequence.Builder, seconds: Double, w: Int, h: Int, clear: Boolean = false) {
         val f = Paths.filler
         if (f == null || seconds < 0.05) { if (seconds > 0.001) b.addGap(us(seconds)); return }
         var left = seconds
@@ -196,7 +197,9 @@ object CompositionBuilder {
             val media = MediaItem.Builder().setUri(Uri.fromFile(f))
                 .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(0).setEndPositionUs(us(len)).build())
                 .build()
-            val video = listOf(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
+            // a video layer's row: see-through where the layer isn't (its tile in the compositor stays empty)
+            val video = listOfNotNull(Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP),
+                                      if (clear) ClipPicture.clear() else null)
             b.addItem(EditedMediaItem.Builder(media).setEffects(Effects(emptyList(), video)).setDurationUs(us(2.0)).build())
             left -= len
         }
@@ -319,7 +322,8 @@ object CompositionBuilder {
                 val lead = maxOf(0.0, q.clip.retime.local(own.inPoint))
                 val trail = maxOf(0.0, q.clip.duration - q.clip.retime.local(own.outPoint))
                 b.addItem(item(q.clip, width, height, fades = q.fades, at = q.start, lead = lead, trail = trail,
-                               background = project.background, stillFps = stillFps, sides = sides(project, placed, q),
+                               background = project.background, stillFps = stillFps,
+                               roll = { t -> rollPose(placed, project, r, t) }, sides = sides(project, placed, q),
                                preview = preview))
                 t = q.end
             }
@@ -338,8 +342,12 @@ object CompositionBuilder {
         return out
     }
 
-    /** How one roll shows at one moment: opacity, offset (canvas fractions, + = right / down) and scale. */
-    data class RollPose(val alpha: Double, val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val rotation: Double = 0.0)
+    /**
+     * How one roll shows at one moment: opacity, offset (canvas fractions, + = right / down) and scale; `shutter`:
+     * a zoom, slide or pop's motion blur (degrees, 0: none), drawn by ClipPicture.
+     */
+    data class RollPose(val alpha: Double, val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val rotation: Double = 0.0,
+                        val shutter: Double = 0.0)
 
     /**
      * Roll `roll` at timeline time t. In a transition: the iOS poses (CutTransition.poses) of the clip going out
@@ -357,9 +365,10 @@ object CompositionBuilder {
                 cut.kind in setOf(MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown)
             // a glitch: both clips show in full, each draws only its own rows (CutStyleShader)
             val incomingOnTop = q.roll == 0 || slide || cut.style?.kind == cz.krechler.bombocut.model.CutStyleKind.glitch
+            val blur = if (cut.moves) cut.shutterAngle else 0.0
             return when (roll) {
-                q.roll -> RollPose(if (incomingOnTop) i.opacity else if (i.opacity > 0) 1.0 else 0.0, i.dx, i.dy, i.scale)
-                outRoll -> RollPose(if (incomingOnTop) o.opacity else o.opacity * (1 - i.opacity), o.dx, o.dy, o.scale)
+                q.roll -> RollPose(if (incomingOnTop) i.opacity else if (i.opacity > 0) 1.0 else 0.0, i.dx, i.dy, i.scale, shutter = blur)
+                outRoll -> RollPose(if (incomingOnTop) o.opacity else o.opacity * (1 - i.opacity), o.dx, o.dy, o.scale, shutter = blur)
                 else -> RollPose(0.0)
             }
         }
@@ -386,16 +395,18 @@ object CompositionBuilder {
         return maxOf(bw / minOf(1.0, r), bh / minOf(1.0, 1 / r))
     }
 
-    private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
-                          volume: Double, length: Double, speed: SpeedProvider?, color: androidx.media3.common.Effect? = null,
-                          fxEffects: List<androidx.media3.common.Effect> = emptyList()): EditedMediaItem {
+    private fun layerItem(o: Overlay, file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
+                          volume: Double, length: Double, speed: SpeedProvider?, color: androidx.media3.common.Effect?, live: Boolean): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
         val audio = listOfNotNull(gain(volume, 0.0 to 0.0, length))
-        // the layer's Adjust and filter on its own picture first (ClipColor), its effect (Mosaic, VHS), then fitted
-        val video = listOfNotNull(color, *fxEffects.toTypedArray(), Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
+        // the layer's Adjust and filter on its own picture first (ClipColor), then cropped and placed on a
+        // see-through canvas (ClipPicture.layer); its opacity and blend mode: LayerCompositor
+        // its effect: VHS on its own picture first (Camera Shake and Mosaic: ClipPicture.layer)
+        val vhs = o.fx?.takeIf { it.kind == FXKind.vhs }?.let { ClipFXShader.vhs(it.vhsSettings, o.start) }
+        val video = listOfNotNull(color, vhs, ClipPicture.layer(o, lw, lh, live))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -406,7 +417,7 @@ object CompositionBuilder {
      * to start with video), the layer at its time with its speed (or speed curve) and volume, then the filler to the
      * end. A layer starting in the first 50 ms starts that much earlier in its footage instead.
      */
-    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int): EditedMediaItemSequence {
+    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, live: Boolean): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
@@ -414,33 +425,23 @@ object CompositionBuilder {
         var t = 0.0
         var lead = 0.0
         if (o.start >= 0.05) {
-            fill(b, o.start, lw, lh)
+            fill(b, o.start, lw, lh, clear = true)
             t = o.start
         } else lead = o.start
         val rt = o.curveRetime
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o), layerFX(o)))
+            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o), live))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o), layerFX(o)))
+            b.addItem(layerItem(o, v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o), live))
         }
         t += length + lead
-        fill(b, total - t, lw, lh)
+        fill(b, total - t, lw, lh, clear = true)
         return b.build()
-    }
-
-    /** A video layer's effect on its own picture (iOS OverlayRenderer): Mosaic, VHS. Camera Shake moves it: layerPose. */
-    private fun layerFX(o: Overlay): List<androidx.media3.common.Effect> {
-        val fx = o.fx ?: return emptyList()
-        return when (fx.kind) {
-            FXKind.mosaic -> listOf(ClipFXShader.mosaic(fx.mosaicSettings))
-            FXKind.vhs -> listOf(ClipFXShader.vhs(fx.vhsSettings, o.start))
-            FXKind.cameraShake -> emptyList()
-        }
     }
 
     /** Where a video layer is at timeline time t (TextLayer's placement): offset from the center, scale, turn. */
@@ -448,38 +449,31 @@ object CompositionBuilder {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
         val (tr, opacity) = o.pose(t)
         val a = o.anim.pose(t - o.start, o.duration)
-        // Camera Shake: where it sits shakes (no motion blur on layers yet)
-        val shake = o.fx?.takeIf { it.kind == FXKind.cameraShake }?.shakeSettings
-        val s = shake?.let { cz.krechler.bombocut.model.ShakeMotion.offset(it, t - o.start) }
-        val z = shake?.let { cz.krechler.bombocut.model.ShakeMotion.zoom(it, canvasAspect) } ?: 1.0
-        return RollPose(opacity * a.opacity, tr.x + a.dx + (s?.x ?: 0.0), tr.y + a.dy + (s?.y ?: 0.0),
-                        tr.scale * a.scale * layerBase(o, canvasAspect) * z, tr.rotation + (s?.rotation ?: 0.0))
+        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation)
     }
 
     /**
-     * The compositor's side: inputs are the video layers (top first), then the clip rolls. Media3 draws its inputs
-     * top to bottom in that order. Each input's pose as overlay settings, implemented directly because the
-     * builder only takes anchors inside the frame and a slide moves a whole frame.
+     * The compositor's side: inputs are the video layers (top first), then the clip rolls. The compositor only packs
+     * them into tiles of one big frame (Tiles): both rolls in tile 0 (a roll's transition move is drawn by its own
+     * shader, the compositor mixes their opacity), each video layer alone in its own tile, already placed. The
+     * layers are then mixed onto the clips in the project's order, with their blend modes, by LayerCompositor.
      */
     private class Layout(private val project: Project, private val placed: List<Placed>, private val layers: List<Overlay>,
-                         private val rollOf: List<Int>, private val w: Int, private val h: Int) : VideoCompositorSettings {
-        override fun getOutputSize(inputSizes: List<Size>): Size = Size(w, h)
+                         private val rollOf: List<Int>, private val tiles: Tiles) : VideoCompositorSettings {
+        override fun getOutputSize(inputSizes: List<Size>): Size = Size(tiles.width, tiles.height)
 
         private var logged = 0
 
         override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
             val t = presentationTimeUs / 1_000_000.0
-            val p = if (inputId < layers.size) layerPose(layers[inputId], t, w.toDouble() / h)
-                    else rollPose(placed, project, rollOf.getOrElse(inputId - layers.size) { 0 }, t)
-            if (p.alpha > 0.01 && p.alpha < 0.99 && logged < 12) { logged++; android.util.Log.i("Bombocut", "blend input $inputId at $presentationTimeUs us: alpha ${p.alpha}") }
-            if (inputId < layers.size && p.alpha > 0.01 && logged < 16) { logged++; android.util.Log.i("Bombocut", "layer input $inputId at $presentationTimeUs us: $p") }
+            val layer = inputId < layers.size
+            val alpha = if (layer) 1.0 else rollPose(placed, project, rollOf.getOrElse(inputId - layers.size) { 0 }, t).alpha
+            val tile = if (layer) inputId + 1 else 0
+            val (ax, ay) = tiles.anchor(tile)
+            if (!layer && alpha > 0.01 && alpha < 0.99 && logged < 12) { logged++; android.util.Log.i("Bombocut", "blend input $inputId at $presentationTimeUs us: alpha $alpha") }
             return object : OverlaySettings {
-                override fun getAlphaScale(): Float = p.alpha.toFloat().coerceAtLeast(0f)
-                override fun getBackgroundFrameAnchor(): android.util.Pair<Float, Float> =
-                    android.util.Pair((2 * p.dx).toFloat(), (-2 * p.dy).toFloat())
-                override fun getScale(): android.util.Pair<Float, Float> = android.util.Pair(p.scale.toFloat(), p.scale.toFloat())
-                // ours turns clockwise in radians, Media3's counter-clockwise in degrees
-                override fun getRotationDegrees(): Float = (-Math.toDegrees(p.rotation)).toFloat()
+                override fun getAlphaScale(): Float = alpha.toFloat().coerceAtLeast(0f)
+                override fun getBackgroundFrameAnchor(): android.util.Pair<Float, Float> = android.util.Pair(ax, ay)
             }
         }
     }
@@ -528,6 +522,8 @@ object CompositionBuilder {
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
     fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
+        var tiles = Tiles(1, width, height)
+        var tileOf = emptyMap<java.util.UUID, Int>()
         if (project.clips.isEmpty()) return null
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
@@ -541,8 +537,10 @@ object CompositionBuilder {
             // video layers first (drawn on top), then the clip rolls (only those that hold clips)
             val layers = videoLayers(project)
             val rolls = rolls(project, placed, width, height, stillFps, preview = livePreview)
-            video = layers.map { layerSequence(it, placed.last().end, width, height) } + rolls.map { it.second }
-            settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
+            video = layers.map { layerSequence(it, placed.last().end, width, height, livePreview) } + rolls.map { it.second }
+            tiles = Tiles(1 + layers.size, width, height)
+            tileOf = layers.withIndex().associate { (i, o) -> o.id to i + 1 }
+            settings = Layout(project, placed, layers, rolls.map { it.first }, tiles)
             speech = rollSpeech(project, placed)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
@@ -569,7 +567,7 @@ object CompositionBuilder {
         settings?.let { b.setVideoCompositorSettings(it) }
         // over the whole picture: texts and captions; export: the frame rate asked for (the preview plays the footage's own)
         val whole = listOfNotNull(
-            TextLayer.effect(project, width, height, livePreview),
+            LayerCompositor.effect(project, width, height, livePreview, tiles, tileOf),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )
         if (whole.isNotEmpty()) b.setEffects(Effects(emptyList(), whole))

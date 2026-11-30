@@ -1,4 +1,5 @@
 {
+  "activeCaption": 0,
   "audio": [],
   "canvas": {
     "ratioH": 16,
@@ -94,662 +95,14 @@
       "fadeIn": 0,
       "fadeOut": 0,
       "fill": false,
-      "fx": {
-        "kind": "vhs",
-        "vhs": {
-          "bleed": 0.8,
-          "date": true,
-          "intensity": 1,
-          "jitter": 0.6,
-          "noise": 0.5,
-          "scanlines": 0.6,
-          "text": "play",
-          "tracking": true,
-          "trackingAmount": 0.8
-        }
-      },
-      "id": "00000000-0000-0000-0000-00000000B401",
+      "id": "00000000-0000-0000-0000-0000000004C1",
       "inPoint": 0,
       "keyframes": [],
       "mediaFile": "red.mp4",
       "motionBlur": 0.5,
       "motionBlurOn": false,
       "opacity": 1,
-      "outPoint": 1.5,
-      "pitchCorrect": true,
-      "smoothSlowMo": false,
-      "sourceDuration": 3,
-      "speed": 1,
-      "still": false,
-      "transform": {
-        "rotation": 0,
-        "scale": 1,
-        "x": 0,
-        "y": 0
-      },
-      "volume": 1
-    },
-    {
-      "anim": {
-        "inAnim": "none",
-        "inDur": 0.4,
-        "outAnim": "none",
-        "outDur": 0.4
-      },
-      "aspect": 0.5625,
-      "blurDirection": "both",
-      "cut": {
-        "duration": 0.6,
-        "handles": false,
-        "kind": "fade",
-        "style": {
-          "glitch": {
-            "blockSize": 0.5,
-            "flash": true,
-            "randomness": 0.8,
-            "rgbSplit": 0.7,
-            "seed": 3
-          },
-          "kind": "glitch"
-        }
-      },
-      "effects": {
-        "aberration": 0,
-        "bloom": 0,
-        "bloomSize": 0.4,
-        "bloomThreshold": 0,
-        "clarity": 0,
-        "contrast": 0,
-        "curve": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveB": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveG": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveR": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "exposure": 0,
-        "grain": 0,
-        "grainSize": 0.4,
-        "halation": 0,
-        "halationSize": 0.4,
-        "halationThreshold": 0.5,
-        "highlights": 0,
-        "hslHue": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslLum": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslSat": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "motionBlur": 0,
-        "saturation": 0,
-        "shadows": 0,
-        "temperature": 0,
-        "texture": 0,
-        "tint": 0,
-        "vignette": 0
-      },
-      "fadeIn": 0,
-      "fadeOut": 0,
-      "fill": false,
-      "fx": {
-        "kind": "cameraShake",
-        "shake": {
-          "autoZoom": true,
-          "frequency": 0.6,
-          "intensity": 1,
-          "rotation": 1,
-          "seed": 1,
-          "shutter": 360,
-          "style": "earthquake"
-        }
-      },
-      "id": "00000000-0000-0000-0000-00000000B402",
-      "inPoint": 0,
-      "keyframes": [],
-      "mediaFile": "red.mp4",
-      "motionBlur": 0.5,
-      "motionBlurOn": false,
-      "opacity": 1,
-      "outPoint": 1.5,
-      "pitchCorrect": true,
-      "smoothSlowMo": false,
-      "sourceDuration": 3,
-      "speed": 1,
-      "still": false,
-      "transform": {
-        "rotation": 0,
-        "scale": 1,
-        "x": 0,
-        "y": 0
-      },
-      "volume": 1
-    },
-    {
-      "anim": {
-        "inAnim": "none",
-        "inDur": 0.4,
-        "outAnim": "none",
-        "outDur": 0.4
-      },
-      "aspect": 0.5625,
-      "blurDirection": "both",
-      "cut": {
-        "duration": 0.6,
-        "handles": false,
-        "kind": "fade",
-        "style": {
-          "flash": {
-            "color": {
-              "a": 1,
-              "b": 0.3,
-              "g": 0.85,
-              "r": 1
-            },
-            "glow": 0.8,
-            "intensity": 0.9,
-            "peak": 0.5
-          },
-          "kind": "flash"
-        }
-      },
-      "effects": {
-        "aberration": 0,
-        "bloom": 0,
-        "bloomSize": 0.4,
-        "bloomThreshold": 0,
-        "clarity": 0,
-        "contrast": 0,
-        "curve": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveB": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveG": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveR": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "exposure": 0,
-        "grain": 0,
-        "grainSize": 0.4,
-        "halation": 0,
-        "halationSize": 0.4,
-        "halationThreshold": 0.5,
-        "highlights": 0,
-        "hslHue": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslLum": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslSat": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "motionBlur": 0,
-        "saturation": 0,
-        "shadows": 0,
-        "temperature": 0,
-        "texture": 0,
-        "tint": 0,
-        "vignette": 0
-      },
-      "fadeIn": 0,
-      "fadeOut": 0,
-      "fill": false,
-      "id": "00000000-0000-0000-0000-00000000B403",
-      "inPoint": 0,
-      "keyframes": [],
-      "mediaFile": "blue.mp4",
-      "motionBlur": 0.5,
-      "motionBlurOn": false,
-      "opacity": 1,
-      "outPoint": 1.5,
-      "pitchCorrect": true,
-      "smoothSlowMo": false,
-      "sourceDuration": 3,
-      "speed": 1,
-      "still": false,
-      "transform": {
-        "rotation": 0,
-        "scale": 1,
-        "x": 0,
-        "y": 0
-      },
-      "volume": 1
-    },
-    {
-      "anim": {
-        "inAnim": "none",
-        "inDur": 0.4,
-        "outAnim": "none",
-        "outDur": 0.4
-      },
-      "aspect": 0.5625,
-      "blurDirection": "both",
-      "cut": {
-        "duration": 0.6,
-        "handles": false,
-        "kind": "fade",
-        "style": {
-          "kind": "lightLeak",
-          "leak": {
-            "count": 4,
-            "intensity": 1,
-            "palette": "warm",
-            "seed": 2,
-            "speed": 0.6
-          }
-        }
-      },
-      "effects": {
-        "aberration": 0,
-        "bloom": 0,
-        "bloomSize": 0.4,
-        "bloomThreshold": 0,
-        "clarity": 0,
-        "contrast": 0,
-        "curve": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveB": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveG": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveR": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "exposure": 0,
-        "grain": 0,
-        "grainSize": 0.4,
-        "halation": 0,
-        "halationSize": 0.4,
-        "halationThreshold": 0.5,
-        "highlights": 0,
-        "hslHue": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslLum": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslSat": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "motionBlur": 0,
-        "saturation": 0,
-        "shadows": 0,
-        "temperature": 0,
-        "texture": 0,
-        "tint": 0,
-        "vignette": 0
-      },
-      "fadeIn": 0,
-      "fadeOut": 0,
-      "fill": false,
-      "id": "00000000-0000-0000-0000-00000000B404",
-      "inPoint": 0,
-      "keyframes": [],
-      "mediaFile": "red.mp4",
-      "motionBlur": 0.5,
-      "motionBlurOn": false,
-      "opacity": 1,
-      "outPoint": 1.5,
-      "pitchCorrect": true,
-      "smoothSlowMo": false,
-      "sourceDuration": 3,
-      "speed": 1,
-      "still": false,
-      "transform": {
-        "rotation": 0,
-        "scale": 1,
-        "x": 0,
-        "y": 0
-      },
-      "volume": 1
-    },
-    {
-      "anim": {
-        "inAnim": "none",
-        "inDur": 0.4,
-        "outAnim": "none",
-        "outDur": 0.4
-      },
-      "aspect": 0.5625,
-      "blurDirection": "both",
-      "cut": {
-        "duration": 0.6,
-        "handles": false,
-        "kind": "zoomIn",
-        "shutter": 360,
-        "snap": 0.65
-      },
-      "effects": {
-        "aberration": 0,
-        "bloom": 0,
-        "bloomSize": 0.4,
-        "bloomThreshold": 0,
-        "clarity": 0,
-        "contrast": 0,
-        "curve": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveB": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveG": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveR": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "exposure": 0,
-        "grain": 0,
-        "grainSize": 0.4,
-        "halation": 0,
-        "halationSize": 0.4,
-        "halationThreshold": 0.5,
-        "highlights": 0,
-        "hslHue": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslLum": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslSat": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "motionBlur": 0,
-        "saturation": 0,
-        "shadows": 0,
-        "temperature": 0,
-        "texture": 0,
-        "tint": 0,
-        "vignette": 0
-      },
-      "fadeIn": 0,
-      "fadeOut": 0,
-      "fill": false,
-      "fx": {
-        "kind": "mosaic",
-        "mosaic": {
-          "blockSize": 0.5
-        }
-      },
-      "id": "00000000-0000-0000-0000-00000000B405",
-      "inPoint": 0,
-      "keyframes": [],
-      "mediaFile": "blue.mp4",
-      "motionBlur": 0.5,
-      "motionBlurOn": false,
-      "opacity": 1,
-      "outPoint": 1.5,
-      "pitchCorrect": true,
-      "smoothSlowMo": false,
-      "sourceDuration": 3,
-      "speed": 1,
-      "still": false,
-      "transform": {
-        "rotation": 0,
-        "scale": 1,
-        "x": 0,
-        "y": 0
-      },
-      "volume": 1
-    },
-    {
-      "anim": {
-        "inAnim": "none",
-        "inDur": 0.4,
-        "outAnim": "none",
-        "outDur": 0.4
-      },
-      "aspect": 0.5625,
-      "blurDirection": "both",
-      "cut": {
-        "duration": 0.6,
-        "handles": false,
-        "kind": "fade",
-        "style": {
-          "kind": "shake",
-          "shake": {
-            "frequency": 0.6,
-            "intensity": 1,
-            "rotation": 0.8,
-            "seed": 1,
-            "shutter": 360
-          }
-        }
-      },
-      "effects": {
-        "aberration": 0,
-        "bloom": 0,
-        "bloomSize": 0.4,
-        "bloomThreshold": 0,
-        "clarity": 0,
-        "contrast": 0,
-        "curve": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveB": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveG": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveR": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "exposure": 0,
-        "grain": 0,
-        "grainSize": 0.4,
-        "halation": 0,
-        "halationSize": 0.4,
-        "halationThreshold": 0.5,
-        "highlights": 0,
-        "hslHue": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslLum": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslSat": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "motionBlur": 0,
-        "saturation": 0,
-        "shadows": 0,
-        "temperature": 0,
-        "texture": 0,
-        "tint": 0,
-        "vignette": 0
-      },
-      "fadeIn": 0,
-      "fadeOut": 0,
-      "fill": false,
-      "id": "00000000-0000-0000-0000-00000000B406",
-      "inPoint": 0,
-      "keyframes": [],
-      "mediaFile": "red.mp4",
-      "motionBlur": 0.5,
-      "motionBlurOn": false,
-      "opacity": 1,
-      "outPoint": 1.5,
+      "outPoint": 3,
       "pitchCorrect": true,
       "smoothSlowMo": false,
       "sourceDuration": 3,
@@ -766,7 +119,646 @@
   ],
   "created": 785000000,
   "id": "00000000-0000-0000-0000-00000000A004",
-  "modified": 785000000,
-  "name": "Efekty",
-  "overlays": []
+  "modified": 785000100,
+  "name": "Prolnutí",
+  "overlays": [
+    {
+      "anim": {
+        "inAnim": "none",
+        "inDur": 0.3,
+        "outAnim": "none",
+        "outDur": 0.3
+      },
+      "behindSubject": false,
+      "blend": "normal",
+      "duration": 3.0,
+      "effects": {
+        "aberration": 0,
+        "bloom": 0,
+        "bloomSize": 0.4,
+        "bloomThreshold": 0,
+        "clarity": 0,
+        "contrast": 0,
+        "curve": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure": 0.4,
+        "grain": 0,
+        "grainSize": 0.4,
+        "halation": 0,
+        "halationSize": 0.4,
+        "halationThreshold": 0.5,
+        "highlights": 0,
+        "hslHue": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur": 0,
+        "saturation": -0.6,
+        "shadows": 0,
+        "temperature": 0,
+        "texture": 0,
+        "tint": 0,
+        "vignette": 0
+      },
+      "id": "00000000-0000-0000-0000-0000000004D1",
+      "keys": [],
+      "kind": {
+        "image": {
+          "file": "photo.png"
+        }
+      },
+      "opacity": 1,
+      "speed": 1,
+      "start": 0.0,
+      "style": {
+        "anim": "none",
+        "behindSubject": false,
+        "box": false,
+        "boxColor": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "boxOpacity": 0.7,
+        "caps": false,
+        "font": "heavy",
+        "highlight": {
+          "a": 1,
+          "b": 0.353,
+          "g": 1,
+          "r": 0.894
+        },
+        "lineSpacing": 1,
+        "lines": 3,
+        "maxChars": 32,
+        "naturalBreaks": true,
+        "punctuation": true,
+        "rotation": 0,
+        "shadow": false,
+        "shadowAngle": 90,
+        "shadowBlur": 0.18,
+        "shadowDistance": 0.05,
+        "shadowOpacity": 0.75,
+        "size": 0.075,
+        "stroke": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "strokeOutside": true,
+        "strokeWidth": 0,
+        "text": {
+          "a": 1,
+          "b": 1,
+          "g": 1,
+          "r": 1
+        },
+        "tracking": 0,
+        "x": 0,
+        "y": 0.72
+      },
+      "transform": {
+        "x": -0.22,
+        "y": -0.22,
+        "scale": 0.55,
+        "rotation": 0
+      },
+      "volume": 0,
+      "aspect": 0.5625,
+      "crop": {
+        "kind": "ellipse",
+        "ellipse": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "rx": 0.45,
+          "ry": 0.45
+        },
+        "feather": 0.3
+      },
+      "track": 0
+    },
+    {
+      "anim": {
+        "inAnim": "none",
+        "inDur": 0.3,
+        "outAnim": "none",
+        "outDur": 0.3
+      },
+      "behindSubject": false,
+      "blend": "screen",
+      "duration": 3.0,
+      "effects": {
+        "aberration": 0,
+        "bloom": 0,
+        "bloomSize": 0.4,
+        "bloomThreshold": 0,
+        "clarity": 0,
+        "contrast": 0,
+        "curve": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure": 0,
+        "grain": 0,
+        "grainSize": 0.4,
+        "halation": 0,
+        "halationSize": 0.4,
+        "halationThreshold": 0.5,
+        "highlights": 0,
+        "hslHue": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur": 0,
+        "saturation": 0,
+        "shadows": 0,
+        "temperature": 0,
+        "texture": 0,
+        "tint": 0,
+        "vignette": 0
+      },
+      "id": "00000000-0000-0000-0000-0000000004D2",
+      "keys": [],
+      "kind": {
+        "video": {
+          "file": "green.mp4",
+          "sourceDuration": 3,
+          "inPoint": 0
+        }
+      },
+      "opacity": 0.9,
+      "speed": 1,
+      "start": 0.0,
+      "style": {
+        "anim": "none",
+        "behindSubject": false,
+        "box": false,
+        "boxColor": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "boxOpacity": 0.7,
+        "caps": false,
+        "font": "heavy",
+        "highlight": {
+          "a": 1,
+          "b": 0.353,
+          "g": 1,
+          "r": 0.894
+        },
+        "lineSpacing": 1,
+        "lines": 3,
+        "maxChars": 32,
+        "naturalBreaks": true,
+        "punctuation": true,
+        "rotation": 0,
+        "shadow": false,
+        "shadowAngle": 90,
+        "shadowBlur": 0.18,
+        "shadowDistance": 0.05,
+        "shadowOpacity": 0.75,
+        "size": 0.075,
+        "stroke": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "strokeOutside": true,
+        "strokeWidth": 0,
+        "text": {
+          "a": 1,
+          "b": 1,
+          "g": 1,
+          "r": 1
+        },
+        "tracking": 0,
+        "x": 0,
+        "y": 0.72
+      },
+      "transform": {
+        "x": 0.2,
+        "y": 0.05,
+        "scale": 0.6,
+        "rotation": 0.2
+      },
+      "volume": 0,
+      "aspect": 0.5625,
+      "crop": {
+        "kind": "rect",
+        "left": 0.1,
+        "right": 0.1,
+        "top": 0.1,
+        "bottom": 0.1,
+        "radius": 0.4
+      },
+      "track": 1
+    },
+    {
+      "anim": {
+        "inAnim": "none",
+        "inDur": 0.3,
+        "outAnim": "none",
+        "outDur": 0.3
+      },
+      "behindSubject": false,
+      "blend": "multiply",
+      "duration": 3.0,
+      "effects": {
+        "aberration": 0,
+        "bloom": 0,
+        "bloomSize": 0.4,
+        "bloomThreshold": 0,
+        "clarity": 0,
+        "contrast": 0,
+        "curve": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure": 0,
+        "grain": 0,
+        "grainSize": 0.4,
+        "halation": 0,
+        "halationSize": 0.4,
+        "halationThreshold": 0.5,
+        "highlights": 0,
+        "hslHue": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur": 0,
+        "saturation": 0,
+        "shadows": 0,
+        "temperature": 0,
+        "texture": 0,
+        "tint": 0,
+        "vignette": 0
+      },
+      "id": "00000000-0000-0000-0000-0000000004D3",
+      "keys": [],
+      "kind": {
+        "text": {
+          "_0": "MULTIPLY"
+        }
+      },
+      "opacity": 1,
+      "speed": 1,
+      "start": 0.0,
+      "style": {
+        "anim": "none",
+        "behindSubject": false,
+        "box": false,
+        "boxColor": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "boxOpacity": 0.7,
+        "caps": false,
+        "font": "heavy",
+        "highlight": {
+          "a": 1,
+          "b": 0.353,
+          "g": 1,
+          "r": 0.894
+        },
+        "lineSpacing": 1,
+        "lines": 3,
+        "maxChars": 32,
+        "naturalBreaks": true,
+        "punctuation": true,
+        "rotation": 0,
+        "shadow": false,
+        "shadowAngle": 90,
+        "shadowBlur": 0.18,
+        "shadowDistance": 0.05,
+        "shadowOpacity": 0.75,
+        "size": 0.075,
+        "stroke": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "strokeOutside": true,
+        "strokeWidth": 0,
+        "text": {
+          "r": 1,
+          "g": 0.85,
+          "b": 0.1,
+          "a": 1
+        },
+        "tracking": 0,
+        "x": 0,
+        "y": 0.72
+      },
+      "track": 2,
+      "transform": {
+        "x": 0,
+        "y": 0.25,
+        "scale": 1.6,
+        "rotation": 0
+      },
+      "volume": 1
+    },
+    {
+      "anim": {
+        "inAnim": "none",
+        "inDur": 0.3,
+        "outAnim": "none",
+        "outDur": 0.3
+      },
+      "behindSubject": false,
+      "blend": "difference",
+      "duration": 3.0,
+      "effects": {
+        "aberration": 0,
+        "bloom": 0,
+        "bloomSize": 0.4,
+        "bloomThreshold": 0,
+        "clarity": 0,
+        "contrast": 0,
+        "curve": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveB": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveG": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "curveR": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "exposure": 0,
+        "grain": 0,
+        "grainSize": 0.4,
+        "halation": 0,
+        "halationSize": 0.4,
+        "halationThreshold": 0.5,
+        "highlights": 0,
+        "hslHue": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslLum": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "hslSat": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "motionBlur": 0,
+        "saturation": 0,
+        "shadows": 0,
+        "temperature": 0,
+        "texture": 0,
+        "tint": 0,
+        "vignette": 0
+      },
+      "id": "00000000-0000-0000-0000-0000000004D4",
+      "keys": [],
+      "kind": {
+        "text": {
+          "_0": "DIFFERENCE"
+        }
+      },
+      "opacity": 1,
+      "speed": 1,
+      "start": 0.0,
+      "style": {
+        "anim": "none",
+        "behindSubject": false,
+        "box": false,
+        "boxColor": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "boxOpacity": 0.7,
+        "caps": false,
+        "font": "heavy",
+        "highlight": {
+          "a": 1,
+          "b": 0.353,
+          "g": 1,
+          "r": 0.894
+        },
+        "lineSpacing": 1,
+        "lines": 3,
+        "maxChars": 32,
+        "naturalBreaks": true,
+        "punctuation": true,
+        "rotation": 0,
+        "shadow": false,
+        "shadowAngle": 90,
+        "shadowBlur": 0.18,
+        "shadowDistance": 0.05,
+        "shadowOpacity": 0.75,
+        "size": 0.075,
+        "stroke": {
+          "a": 1,
+          "b": 0,
+          "g": 0,
+          "r": 0
+        },
+        "strokeOutside": true,
+        "strokeWidth": 0,
+        "text": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 1
+        },
+        "tracking": 0,
+        "x": 0,
+        "y": 0.72
+      },
+      "track": 3,
+      "transform": {
+        "x": 0,
+        "y": 0.38,
+        "scale": 1.6,
+        "rotation": 0
+      },
+      "volume": 1
+    }
+  ]
 }
