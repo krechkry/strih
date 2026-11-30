@@ -96,6 +96,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [x] Fáze 2 (noc 2026-11-29): myš a trackpad, menu, okno a texty, Finder a export do složky, panel vpravo, sandbox a `./upload.sh mac`. Blok 01 v session "Mac / 1.4 / 01", 02 až 05 v "Mac / 1.4 / Mac verze"
 - [ ] Fáze 1 znovu s novým buildem: `BOMBOCUT/backups/mac-test/BOMBOCUT-noc.app`, seznam v [mac.md](mac.md)
 - [ ] Fáze 3 kroky pro Krystofa (certifikát Mac Installer Distribution, platforma macOS v App Store Connect), seznam v [mac.md](mac.md). Hotovo: 01 myš, trackpad, J/K/L a menu File
+- [ ] Den 2026-11-30 (Claude samostatně): bloky 07, 08, 09, 10 a 06, plán v [mac.md](mac.md) (2d)
 - [ ] **MCP pro Clauda v Mac verzi** (Krystof 2026-11-29, velmi důležité, zatím nestavět): Claude se připojí k běžící appce a ovládá střižnu. Jen Mac (rozhodnuto 2026-11-30). Plán a otázky v [mac.md](mac.md) (2c).
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)
 - [ ] Fáze 3: vydání v App Store (stejná appka, Mac s vlastním nákupem)

@@ -75,6 +75,16 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
   - K ověření před stavbou: Apple v dokumentaci nepíše výslovně, že jeden záznam appky smí mít nákup platný jen na Macu. Technicky to jde (appka sama rozhoduje, který nákup co odemyká), ale riziko je v review. Ověřit dotazem na Apple Developer Support. Když by to neprošlo, záloha je samostatný záznam pro Mac (jiné bundle ID, Mac jako placená appka), projekty přes iCloud by šly sdílet dál přes společný iCloud kontejner.
   - Krystof v App Store Connect: založit tři nové nákupy, nastavit ceny.
 
+### 2d. Den 2026-11-30 (Claude samostatně, Krystof testuje až 2026-12-01)
+Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / Mac verze", každý blok je vlastní session pod ní, po jednom, každý pushuje na `mac`.
+- [ ] **07 Nákup pro Mac** (kód, StoreKit testovací soubor, paywall). Ověření u Applu zůstává na Krystofovi.
+- [ ] **08 MCP 1: příkazová vrstva** v appce (příkazy nad projektem a střižnou, každý = jeden krok zpět), čtení projektu a titulků.
+- [ ] **09 MCP 2: spojení** (pomocný program `bombocut-mcp`, Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí.
+- [ ] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, zkrátit, smazat, rychlost, export, snímek z videa).
+- [ ] **06 Stopy V1, V2 na Macu** na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
+
+Výchozí volby k MCP, které Claude zvolil sám (Krystof může změnit): první umí číst projekt, timeline a titulky, opravit titulky, stříhat podle přepisu a exportovat. Snímky z videa Claude vidí, jen když si o ně řekne. Celé MCP je v základu vypnuté.
+
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
 
