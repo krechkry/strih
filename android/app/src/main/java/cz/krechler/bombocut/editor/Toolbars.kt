@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
@@ -34,6 +35,9 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
@@ -86,6 +90,13 @@ fun ToolRow(model: EditorModel, act: ToolActions) {
         androidx.compose.material3.Text(it, color = cz.krechler.bombocut.app.Theme.muted, fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp),
             modifier = Modifier.padding(horizontal = 16.dp))
     }
+    // picking clips for a Stack: the pick bar instead of the tools
+    if (model.stackPick != null) { StackPickBar(model, act.scrub); return }
+    // picking the subject to track, or measuring shake / tracking: ✕, what is happening, ✓
+    if (model.motionUi.picking || model.motionUi.analysis != null) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { MotionBar(model) }
+        return
+    }
     // Slip: just ✕ and ✓ (a drag on the timeline slides the footage)
     if (ui.slip != null) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SlipBar(model) }
@@ -106,6 +117,7 @@ fun ToolRow(model: EditorModel, act: ToolActions) {
                 else -> PictureTools(model, act, overlay)
             }
             cue != null -> CaptionTools(model, act, cue.first, cue.second)
+            model.selectedStack != null -> StackTools(model, act, model.selectedStack!!)
             model.selectedIndex != null -> ClipTools(model, act, model.selectedIndex!!)
             else -> NothingTools(model, act)
         }
@@ -123,6 +135,7 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
         ToolButton(Icons.Filled.Mic, "Voiceover") { act.voiceover() }
         ToolButton(Icons.Filled.Equalizer, "Auto Mix", if (model.project.autoMix != null) Theme.accent else Color.White) { act.pause(); act.open("autoMix") }
     }
+    if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") { act.open(""); model.startStackPick() }
     ToolButton(Icons.Filled.Image, "Overlay") { act.addPicture() }
     ToolButton(Icons.Filled.AspectRatio, "Aspect") { act.open("canvas") }
     ToolButton(Icons.Filled.FlipToBack, "Background") { act.open("background") }
@@ -131,13 +144,26 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
 /** A clip in the main track (iOS clipTools). */
 @Composable
 fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
+    // a clip inside an open Stack: close it again from here
+    model.project.stack(model.project.clips[i].id)?.let { st ->
+        ToolButton(Icons.Filled.Layers, "Close stack") { model.toggleStackOpen(st.id, act.scrub) }
+    }
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    // an old project's clip with clips inside it
+    if (model.project.clips[i].stack != null) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    ToolButton(Icons.Filled.ZoomIn, "AutoZoom", if (model.project.clips[i].autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
     if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
+    // Track: picking the subject first (the panel shows once it is tracked); Stabilize: videos only (iOS order)
+    ToolButton(Icons.Filled.GpsFixed, "Track", if (model.project.clips[i].tracking != null) Theme.accent else Color.White) {
+        act.pause(); act.open("track"); if (model.editedTracking == null) model.startTrackPick(act.scrub)
+    }
+    if (!model.project.clips[i].still) ToolButton(Icons.Filled.Vibration, "Stabilize",
+        if (model.project.clips[i].stabilization != null) Theme.accent else Color.White) { act.pause(); act.open("stabilize") }
     ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }
     val held = model.project.clips.getOrNull(i)
     if (held != null && !held.still) {
@@ -206,7 +232,7 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
 }
 
 /**
- * A caption line (iOS captionTools): Split, Merge, Edit text, Style, Presets, Regenerate, Reset (when the captions
+ * A caption line (iOS captionTools): Split, Merge, Edit text, Style, Presets, Regenerate, Export (SRT / text), Reset (when the captions
  * were moved), Delete (one line or the whole track, iOS's pinned delete), Disable at the end. Translate is not on
  * Android (it needs Apple's Translation framework).
  */
@@ -231,6 +257,7 @@ fun CaptionTools(model: EditorModel, act: ToolActions, track: Int, id: java.util
     ToolButton(Icons.Filled.Brush, "Style") { act.pause(); ui.tab = 1; act.open("captions") }
     ToolButton(Icons.Filled.GridView, "Presets") { act.pause(); ui.tab = 4; act.open("captions") }
     ToolButton(Icons.Filled.Refresh, "Regenerate") { act.pause(); ui.generator = true; act.open("captions") }
+    CaptionExportButton(model) { act.pause() }
     if (model.captionsMoved) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement() }
     ToolButton(Icons.Filled.Delete, "Delete", Red) { act.open("captionDelete") }
     model.captionLineOff?.let { off ->
@@ -294,7 +321,7 @@ private fun LayerPictureTools(act: ToolActions, media: Boolean) {
 
 /** Disable / Enable what's picked: it keeps its place on the timeline but shows nothing and plays nothing. */
 @Composable
-private fun DisableButton(model: EditorModel) {
+internal fun DisableButton(model: EditorModel) {
     val off = model.selectionOff ?: return
     ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
                if (off) Theme.accent else Color.White) { model.toggleDisabled() }

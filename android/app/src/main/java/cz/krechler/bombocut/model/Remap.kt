@@ -84,7 +84,10 @@ fun remapAudio(list: List<AudioItem>, old: Project, new: Project): List<AudioIte
 fun Project.followFootage(before: Project): Project {
     if (before.timingKey == timingKey) return this
     var p = copy(captionTracks = captionTracks.map { it.remapped(before, this) })
-    if (p.overlays.isNotEmpty()) p = p.copy(overlays = remapOverlays(p.overlays, before, this))
+    // iOS 1.4: layers added in the same edit (a duplicated Stack's) are already placed on the new timeline
+    val had = before.overlays.mapTo(HashSet()) { it.id }
+    if (p.overlays.isNotEmpty()) p = p.copy(overlays = p.overlays.flatMap { o -> if (o.id in had) remapOverlays(listOf(o), before, this) else listOf(o) })
     if (p.audio.isNotEmpty()) p = p.copy(audio = remapAudio(p.audio, before, this))
-    return p
+    // a Stack that only moved takes its layers along (iOS followStacks)
+    return p.followStacks(before)
 }

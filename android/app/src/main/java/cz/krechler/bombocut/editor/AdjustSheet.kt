@@ -1,5 +1,5 @@
-// Part port of Bombocut/Editor/AdjustSheet.swift (iOS ad3827a): the Basic tab on the clip's fixed look, or on a
-// layer's own colors (texts, pictures, videos: iOS OverlayRenderer.look; layers have no color keyframes).
+// Part port of Bombocut/Editor/AdjustSheet.swift (iOS ad3827a): the Basic tab on the clip's fixed look, a picked
+// Stack's look at the playhead, or a layer's own colors (texts, pictures, videos: iOS OverlayRenderer.look; layers have no color keyframes).
 // Not yet: keyframes, the Advanced tab (curves, HSL), Effects tab, live preview while dragging, Apply to.
 package cz.krechler.bombocut.editor
 
@@ -22,10 +22,18 @@ import cz.krechler.bombocut.model.LookParam
 val EditorModel.adjustedLook: Look?
     get() {
         if (selectedOverlayID != null) return transformLayer?.let { Look(it.transform, it.opacity, it.effects) }
+        // a Stack: its own look at the playhead
+        selectedStackIndex?.let { k -> return project.stacks[k].look(stackLocal(k)) }
         return selectedIndex?.let { project.clips[it].staticLook }
     }
 
 fun EditorModel.setLook(p: LookParam, v: Double) {
+    // a Stack: its own look at the playhead (its keyframe there when it has keyframes, iOS applyLook)
+    selectedStackIndex?.let { k ->
+        val here = stackLocal(k)
+        changeSelectedStack { it.applyLook(here) { l -> p.set(l, v) } }
+        return
+    }
     transformLayer?.let { o ->
         val e = p.set(Look(o.transform, o.opacity, o.effects), v).effects
         changeOverlay(o.id) { it.copy(effects = e) }
@@ -42,7 +50,7 @@ fun EditorModel.setLook(p: LookParam, v: Double) {
 @Composable
 fun AdjustSheet(model: EditorModel) {
     val look = model.adjustedLook ?: return
-    val id = model.selectedOverlayID ?: model.selectedClipID
+    val id = model.selectedOverlayID ?: model.selectedStackID ?: model.selectedClipID
     for (p in LookParam.basic) {
         var v by remember(id, p, look) { mutableStateOf(p.get(look)) }
         Row {

@@ -3,11 +3,13 @@
 // outside), fit / fill, mirror, stretch, scale and turn around the anchor point, the move, the keyframes at the
 // frame's source time (Retime), the clip's own in / out animation, opacity, all over the project's background.
 // One small GL shader: for each canvas pixel it finds the clip's pixel (the inverse of ClipPlacement's transform).
+// AutoZoom (on the placement), stabilization (on the upright source, then cropped to it) and tracking (the
+// placement shifted / zoomed so the subject stays put), the same order as iOS `place`.
 // On the A / B rolls the transition's move (slide, zoom) is drawn here too, see-through around the moved frame, so
 // a roll never spills out of its tile in the compositor (LayerCompositor). Video layers use the same shader
 // (`layer`): crop, mirror, de-squeeze and their placement on a see-through canvas.
 // Not yet: the drawn curve crop (shows the whole picture, like iOS with fewer than 3 points), the 3D turn,
-// stabilization, tracking, AutoZoom, Spin, subject masks.
+// Spin, subject masks.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -38,8 +40,9 @@ object ClipPicture {
      * how much of the clip is a transition's handle. Output: the whole `width` x `height` canvas, opaque.
      */
     fun effect(c: Clip, width: Int, height: Int, at: Double, head: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
-               background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null): GlEffect =
-        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll)
+               background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null,
+               stack: StackSpan? = null): GlEffect =
+        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, stack)
 
     /**
      * `roll`: the clip is on an A / B roll; its pose at each timeline second (the move of a slide or a zoom, the
@@ -47,8 +50,14 @@ object ClipPicture {
      */
     class Placement(val clip: Clip, val width: Int, val height: Int, val at: Double, val head: Double,
                     val lead: Double, val trail: Double, val background: List<Double>,
-                    val roll: ((Double) -> CompositionBuilder.RollPose)? = null) : GlEffect {
+                    val roll: ((Double) -> CompositionBuilder.RollPose)? = null,
+                    /** The clip is in a Stack that draws something: its placement and opacity go on top (StackLayer.kt). */
+                    val stack: StackSpan? = null) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
+
+        // stabilization and tracking, worked out once for the clip
+        private val curves by lazy { ClipPlacement.curves(clip) }
+        private var logged = 0
 
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
             val c = clip
@@ -57,27 +66,38 @@ object ClipPicture {
             val local = (head + t - at).coerceIn(0.0, maxOf(0.0, c.duration))
             val pose = ClipPlacement.at(c, local, lead, trail)
             val crop = c.crop
-            val m = ClipPlacement.animated(
-                ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, pose.transform, crop?.flipX == true, crop?.flipY == true,
-                                             c.desqueeze ?: 1.0, cw, ch),
-                pose.anim, cw, ch)
+            // AutoZoom on the placement, then stabilization and tracking (iOS clipImage / place)
+            val placed = ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, ClipPlacement.zoomed(c, pose.transform, local, lead, trail),
+                                                      crop?.flipX == true, crop?.flipY == true, c.desqueeze ?: 1.0, cw, ch)
+            val (stab, followed) = ClipPlacement.motion(curves, pose.source, srcW, srcH, placed, cw, ch)
+            var m = ClipPlacement.animated(followed, pose.anim, cw, ch)
+            var opacity = pose.opacity
+            // its Stack's layer over the clip's picture (a transition's handles too)
+            stack?.place(t, cw, ch, clamp = true)?.let { (sm, op) -> m = m.then(sm); opacity *= op }
+            if (logged < 3) {
+                logged++
+                android.util.Log.i("Bombocut", "clip placement ${c.id}: frame at $t s, clip local $local s, source ${srcW.toInt()}x${srcH.toInt()}" +
+                    ", autoZoom ${c.autoZoom != null}, stab ${curves.stab != null}, track ${curves.track != null}")
+            }
             val r = roll?.invoke(t)
             val frame = r?.let { ClipPlacement.animated(Affine(), Pose(it.dx, it.dy, it.scale), cw, ch) }
-            return Shot(m, pose.opacity, crop, if (r == null) Out.opaque else Out.roll, background, frame)
+            return Shot(m, opacity, crop, if (r == null) Out.opaque else Out.roll, background, frame, stab)
         }
     }
 
     /** A video layer's picture on a see-through canvas: crop, mirror, de-squeeze, placement (iOS OverlayRenderer.layer). */
-    fun layer(o: Overlay, width: Int, height: Int, live: Boolean): GlEffect = Layer(o, width, height, live)
+    fun layer(o: Overlay, width: Int, height: Int, live: Boolean, stack: StackSpan? = null): GlEffect = Layer(o, width, height, live, stack)
 
-    class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean) : GlEffect {
+    /** `stack`: the layer belongs to a Stack (iOS 1.4): the Stack's placement goes on top while it plays. */
+    class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean, val stack: StackSpan? = null) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
 
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
             // the preview follows edits without a rebuild (the layer as it is now)
             val o = (if (live) LiveLayers.project?.overlays?.firstOrNull { it.id == overlay.id } else null) ?: overlay
             val (tr, _) = LayerPlacement.shown(o, t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3)))
-            val m = LayerPlacement.sourceToCanvas(o, tr, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
+            var m = LayerPlacement.sourceToCanvas(o, tr, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
+            stack?.place(t, width.toDouble(), height.toDouble())?.let { m = m.then(it.first) }
             // opacity and the blend mode: LayerCompositor
             return Shot(m, 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null)
         }
@@ -97,8 +117,12 @@ object ClipPicture {
         }
     }
 
-    /** One frame's placement: source -> canvas, opacity, crop, what goes around it; `frame`: a roll's move. */
-    class Shot(val m: Affine, val opacity: Double, val crop: CropRect?, val out: Out, val background: List<Double>, val frame: Affine?)
+    /**
+     * One frame's placement: source -> canvas (`stab` first when stabilized: source -> stabilized source), opacity,
+     * crop, what goes around it; `frame`: a roll's move.
+     */
+    class Shot(val m: Affine, val opacity: Double, val crop: CropRect?, val out: Out, val background: List<Double>, val frame: Affine?,
+               val stab: Affine? = null)
 
     private const val VERTEX = """
 attribute vec4 aFramePosition;
@@ -118,9 +142,12 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D uTexSampler;
-// canvas pixel -> source pixel (y down): x = dot(uInvX, (X, Y, 1)), y = dot(uInvY, ...)
+// canvas pixel -> (stabilized) source pixel (y down): x = dot(uInvX, (X, Y, 1)), y = dot(uInvY, ...)
 uniform vec3 uInvX;
 uniform vec3 uInvY;
+// stabilized source pixel -> source pixel (identity without stabilization)
+uniform vec3 uStabX;
+uniform vec3 uStabY;
 // source width, height in pixels; opacity; canvas pixels per source pixel (for a smooth outer edge)
 uniform vec4 uSrc;
 // background rgb; crop kind (0 none, 1 rectangle, 2 ellipse)
@@ -165,11 +192,14 @@ void main() {
   vec3 c0 = vec3(vCanvas, 1.0);
   vec2 f = vec2(dot(uFrameX, c0), dot(uFrameY, c0));
   vec3 h = vec3(f, 1.0);
-  vec2 p = vec2(dot(uInvX, h), dot(uInvY, h));
+  vec2 q = vec2(dot(uInvX, h), dot(uInvY, h));
+  vec3 hq = vec3(q, 1.0);
+  vec2 p = vec2(dot(uStabX, hq), dot(uStabY, hq));
   vec2 uv = p / uSrc.xy;
-  // the picture's outer edge, smooth over about a canvas pixel
-  float e = min(min(p.x, uSrc.x - p.x), min(p.y, uSrc.y - p.y));
-  float cover = clamp(e * uSrc.w + 0.5, 0.0, 1.0);
+  // the picture's outer edge, smooth over about a canvas pixel (the stabilized picture is cropped to the frame too)
+  float e = min(min(q.x, uSrc.x - q.x), min(q.y, uSrc.y - q.y));
+  float e2 = min(min(p.x, uSrc.x - p.x), min(p.y, uSrc.y - p.y));
+  float cover = clamp(min(e, e2) * uSrc.w + 0.5, 0.0, 1.0);
   vec4 color = texture2D(uTexSampler, vec2(clamp(uv.x, 0.0, 1.0), 1.0 - clamp(uv.y, 0.0, 1.0)));
   float mask = 1.0;
   float rect = roundedRect(p);
@@ -216,7 +246,9 @@ void main() {
             val cw = width.toDouble(); val ch = height.toDouble()
             val s = shot(presentationTimeUs / 1_000_000.0, srcW, srcH)
             val m = s.m
+            val stab = s.stab
             val inv = m.inverted()
+            val sInv = stab?.inverted() ?: cz.krechler.bombocut.model.Affine.identity
             val pxScale = sqrt(abs(m.a * m.d - m.b * m.c)).coerceAtLeast(1e-3)
             val crop = s.crop
             val kind = when {
@@ -240,6 +272,8 @@ void main() {
                 program.setFloatsUniform("uCanvasSize", floatArrayOf(cw.toFloat(), ch.toFloat()))
                 program.setFloatsUniform("uInvX", floatArrayOf(inv.a.toFloat(), inv.c.toFloat(), inv.tx.toFloat()))
                 program.setFloatsUniform("uInvY", floatArrayOf(inv.b.toFloat(), inv.d.toFloat(), inv.ty.toFloat()))
+                program.setFloatsUniform("uStabX", floatArrayOf(sInv.a.toFloat(), sInv.c.toFloat(), sInv.tx.toFloat()))
+                program.setFloatsUniform("uStabY", floatArrayOf(sInv.b.toFloat(), sInv.d.toFloat(), sInv.ty.toFloat()))
                 program.setFloatsUniform("uFrameX", floatArrayOf(fi.a.toFloat(), fi.c.toFloat(), fi.tx.toFloat()))
                 program.setFloatsUniform("uFrameY", floatArrayOf(fi.b.toFloat(), fi.d.toFloat(), fi.ty.toFloat()))
                 program.setFloatsUniform("uOut", floatArrayOf(s.out.ordinal.toFloat(), frameScale.toFloat(), cw.toFloat(), ch.toFloat()))

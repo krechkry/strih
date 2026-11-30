@@ -3,7 +3,8 @@
 // setDesqueeze, setCanvas, setBackground): the Transform panel's edits on the selected main-track clip.
 // Each edit is one undo step; the math is in model/Placement.kt. A picked layer (text, picture, video) is edited the
 // same way (iOS TransformEdits on an overlay): its placement or its keyframe at the playhead, its crop and mirror
-// (pictures and videos). Stacks: not yet.
+// (pictures and videos). A picked Stack: the same edits on its own layer (its keyframes on Stack time, its picture =
+// the whole canvas).
 package cz.krechler.bombocut.editor
 
 import cz.krechler.bombocut.model.Canvas
@@ -47,6 +48,7 @@ val EditorModel.playheadInSelected: Boolean
 
 /** The playhead onto the selected clip, so the preview shows what the panel works on (`scrub` seeks the player). */
 fun EditorModel.playheadIntoSelected(scrub: (Double) -> Unit) {
+    selectedStackSpan?.let { (a, b) -> if (currentTime < a || currentTime >= b) scrub(a + 0.01); return }
     if (playheadInSelected) return
     transformLayer?.let { o ->
         scrub(if (abs(currentTime - o.start) <= abs(currentTime - o.end)) o.start + 0.01 else maxOf(o.start, o.end - 1.0 / 30))
@@ -60,11 +62,18 @@ fun EditorModel.playheadIntoSelected(scrub: (Double) -> Unit) {
 
 /** The placement the Transform panel shows: the selected clip's at the playhead (its keyframe there, or between). */
 val EditorModel.editedTransform: ClipTransform?
-    get() = transformLayer?.pose(currentTime)?.first ?: if (selectedOverlayID != null) null else selectedIndex?.let { lookAtPlayhead(it).transform }
+    get() = selectedStackIndex?.let { stackTransformNow(it) } ?: transformLayer?.pose(currentTime)?.first ?: if (selectedOverlayID != null) null else selectedIndex?.let { lookAtPlayhead(it).transform }
+
+/** Index of Stack k's keyframe under the playhead (within about a frame), or null (iOS stackKeyAtPlayhead). */
+fun EditorModel.stackKeyAtPlayhead(k: Int): Int? {
+    val here = stackLocal(k)
+    return project.stacks[k].keyframes.indexOfFirst { abs(it.t - here) < 0.5 / 30 + 1e-3 }.takeIf { it >= 0 }
+}
 
 /** The playhead is on a keyframe of the selected clip (the values show lime). */
 val EditorModel.transformKeyed: Boolean
     get() {
+        selectedStackIndex?.let { return stackKeyAtPlayhead(it) != null }
         transformLayer?.let { return it.keyIndex(currentTime) != null }
         if (selectedOverlayID != null) return false
         return selectedIndex?.let { keyframeAtPlayhead(it) != null } ?: false
@@ -72,6 +81,11 @@ val EditorModel.transformKeyed: Boolean
 
 /** One change from the panel as one undo step: the fixed placement, the keyframe at the playhead or a new one there. */
 fun EditorModel.setTransform(change: (ClipTransform) -> ClipTransform) {
+    selectedStackIndex?.let { k ->
+        val here = stackLocal(k)
+        changeSelectedStack { st -> st.applyLook(here) { it.copy(transform = change(it.transform)) } }
+        return
+    }
     transformLayer?.let { o -> changeOverlay(o.id) { it.changePose(currentTime) { t, op -> change(t) to op } }; return }
     if (selectedOverlayID != null) return
     val i = selectedIndex ?: return
@@ -89,6 +103,8 @@ private val EditorModel.unitCanvas: Pair<Double, Double>
 /** Moves the anchor (fractions of the picture from its middle) without moving the picture. */
 fun EditorModel.setAnchor(ax: Double, ay: Double) {
     val (cw, ch) = unitCanvas
+    // a Stack's picture is the whole canvas
+    if (selectedStackIndex != null) { setTransform { it.withAnchor(ax, ay, cw, ch, cw, ch) }; return }
     transformLayer?.let { o ->
         val (fw, fh) = o.baseFraction(cw / ch)
         setTransform { it.withAnchor(ax, ay, fw * cw, fh * ch, cw, ch) }
@@ -104,6 +120,7 @@ fun EditorModel.setAnchor(ax: Double, ay: Double) {
  * start when the playhead is elsewhere).
  */
 fun EditorModel.fitClip(fill: Boolean) {
+    if (selectedStackIndex != null) { fitStack(fill); return }
     val i = selectedIndex ?: return
     val s = if (playheadInSelected) sourceTime(i) else project.clips[i].inPoint
     val n = project.clips[i].fitted(fill, s, project.canvas.aspect)
@@ -113,6 +130,8 @@ fun EditorModel.fitClip(fill: Boolean) {
 
 /** Fit or fill every clip at once (all their keyframes too). */
 fun EditorModel.fitAll(fill: Boolean) {
+    // a Stack: every clip in it (iOS stackTools' Fill menu)
+    if (selectedStackIndex != null) { fitStack(fill); return }
     val a = project.canvas.aspect
     mutate { p ->
         p.copy(clips = p.clips.map { c ->
@@ -127,6 +146,7 @@ fun EditorModel.resetTransform() = setTransform { ClipTransform() }
 
 /** Diamond button: add a keyframe at the playhead, or remove the one that is there. */
 fun EditorModel.toggleKeyframe() {
+    selectedStackIndex?.let { k -> toggleStackKey(k); return }
     if (!playheadInSelected) return
     transformLayer?.let { o -> changeOverlay(o.id) { it.togglingKey(currentTime) }; return }
     val i = selectedIndex ?: return
@@ -136,6 +156,10 @@ fun EditorModel.toggleKeyframe() {
 
 /** Timeline times of the selected clip's keyframes. */
 fun EditorModel.selectedKeyframeTimes(): List<Double> {
+    selectedStack?.let { st ->
+        val t = project.stackTime(st) ?: return emptyList()
+        return st.keyframes.map { t.first + it.t }
+    }
     transformLayer?.let { o -> return o.keys.map { o.start + it.t } }
     if (selectedOverlayID != null) return emptyList()
     val i = selectedIndex ?: return emptyList()
@@ -151,14 +175,30 @@ fun EditorModel.keyframeStep(dir: Int): Double? {
     return if (dir > 0) times.firstOrNull { it > currentTime + 0.03 } else times.lastOrNull { it < currentTime - 0.03 }
 }
 
+/** iOS toggleStackKey: a keyframe of Stack k at the playhead, or the one there removed (the last keeps its look). */
+fun EditorModel.toggleStackKey(k: Int) {
+    if (!playheadInSelectedStack) return
+    val here = stackLocal(k)
+    val j = stackKeyAtPlayhead(k)
+    changeSelectedStack { st ->
+        if (j != null) {
+            val rest = st.keyframes.toMutableList()
+            val removed = rest.removeAt(j)
+            if (rest.isEmpty()) st.copy(keyframes = rest).withLook(removed.look) else st.copy(keyframes = rest)
+        } else {
+            st.copy(keyframes = (st.keyframes + cz.krechler.bombocut.model.Keyframe(t = here, look = st.look(here))).sortedBy { it.t })
+        }
+    }
+}
+
 // MARK: Crop and mirror
 
 val EditorModel.editedCrop: CropRect?
-    get() = if (selectedOverlayID != null) transformLayer?.crop else selectedIndex?.let { project.clips[it].crop }
+    get() = if (selectedOverlayID != null) transformLayer?.crop else selectedStack?.crop ?: selectedIndex?.let { project.clips[it].crop }
 
 /** The panel's Crop tab and Mirror: clips, pictures and videos (a text has neither, like iOS). */
 val EditorModel.cropsSelected: Boolean
-    get() = if (selectedOverlayID != null) transformLayer?.isMedia == true else selectedIndex != null
+    get() = if (selectedOverlayID != null) transformLayer?.isMedia == true else selectedIndex != null || selectedStack != null
 
 fun EditorModel.setCrop(c: CropRect?) = storeCrop(if (c == null || c.isEmpty) null else c)
 
@@ -166,6 +206,7 @@ fun EditorModel.setCrop(c: CropRect?) = storeCrop(if (c == null || c.isEmpty) nu
 fun EditorModel.setCropShape(c: CropRect) = storeCrop(if (c == CropRect()) null else c)
 
 private fun EditorModel.storeCrop(v: CropRect?) {
+    if (selectedStackIndex != null) { changeSelectedStack { it.copy(crop = v) }; return }
     transformLayer?.let { o -> if (o.isMedia) changeOverlay(o.id) { it.copy(crop = v) }; return }
     if (selectedOverlayID != null) return
     val i = selectedIndex ?: return

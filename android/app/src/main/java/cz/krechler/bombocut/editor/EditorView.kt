@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.ContentCopy
@@ -139,7 +140,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
         }
         PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f)) {
-            PreviewTouch(model, preview) { sheet = "text" }
+            // picking the subject to track: the fingers draw its box (MotionPanels.kt)
+            if (model.motionUi.picking) TrackPickLayer(model) else PreviewTouch(model, preview) { sheet = "text" }
             // voiceover: 3-2-1, then REC with the take's length
             if (model.voiceUi.state?.busy == true) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(12.dp),
                 contentAlignment = if (model.voiceUi.state?.recording == true) Alignment.TopCenter else Alignment.Center) {
@@ -154,6 +156,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                  modifier = Modifier.weight(1f))
             IconButton({ preview.toggle() }, Modifier.size(48.dp)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
+            }
+            // iOS keyframeButton (1.4, STK-02): a keyframe of the picked clip or Stack at the playhead, added or
+            // removed; while a panel is open its own keyframe row does it
+            if (sheet == null && !exportOnly && (model.selectedStack != null || model.selectedIndex != null)) {
+                val here = model.transformKeyed
+                IconButton({ preview.player?.pause(); model.playheadIntoSelected(::scrub); model.toggleKeyframe() }, Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.Diamond, loc(if (here) "Delete keyframe" else "Add keyframe"),
+                         tint = if (here) Theme.accent else Color.White, modifier = Modifier.size(18.dp))
+                }
             }
             Spacer(Modifier.weight(1f))
         }

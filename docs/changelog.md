@@ -18,6 +18,13 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Fotky jako klipy, import si pamatuje, co už přišlo
 - Nastavení, O aplikaci, první spuštění, odpočet zkušební doby
 - Export: rozlišení, snímky za sekundu, kodek, datový tok, odhad velikosti, sdílení
+- Zvuk: odstranění šumu offline, zvuk pozpátku, waveformy
+- Vrstvy: 9 režimů prolnutí, Adjust, Filtry a Transformace na vrstvách, 74 fontů a import vlastních, předvolby textů
+- LOG záběry: appka se zeptá, jestli klip převést do Rec.709
+- Export titulků jako SRT soubor nebo text
+- Stacky jako na iPhonu 1.4: skupina klipů i s texty a videi nad nimi, otevřít a zavřít, rychlost, transformace, barvy, keyframy
+- AutoZoom, stabilizace a sledování objektu pro klipy
+- Opravy: náhled po úpravách už nezůstane na starém obrázku, poměr stran 1:1 v náhledu, filtr už neshodí přehrávač, export s otočeným klipem
 ## Video v horních stopách (rozpracováno, větev `v1.4-tracks`, půjde do 1.4)
 
 NEW (návrh, EN)

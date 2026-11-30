@@ -164,10 +164,31 @@ fi
 open_project() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.app.MainActivity > /dev/null; sleep 4; python3 android/ci/tap.py "$1"; sleep 4; }
 shot() { adb exec-out screencap -p > $OUT/$1.png; }
 tap() { python3 android/ci/tap.py "$1"; }
+# waits (up to 20 s) until the preview has its paused frame again after an edit: the player reports ready once
+# more (a stuck one is replaced by a new player first, which takes the emulator several seconds)
+ready_count() { adb logcat -d | grep -c "preview state 3"; }
+settle() {
+  local n=${1:-$(ready_count)}
+  for i in $(seq 1 20); do sleep 1; [ "$(ready_count)" -gt "$n" ] && break; done
+  sleep 1
+}
+# closes the export sheet after an export: OK when it was saved, its close button (✕) when it failed
+close_export() {
+  python3 android/ci/tap.py "OK" || python3 android/ci/tap.py "✕"
+  sleep 2
+}
 for s in android/ci/steps/*.sh; do
   [ -f "$s" ] || continue
   echo "== step $s"
+  # every step starts from the test projects as they are in git (an earlier step's edits stay out)
+  adb shell am force-stop $APP
+  for f in android/ci/projects/*.json; do
+    adb shell "run-as $APP sh -c 'cp /data/local/tmp/$(basename $f) files/Projects/$(basename $f)'"
+  done
+  adb logcat -c
   ( source "$s" ) || echo "step $s failed"
+  # the step's own lines: the app's Bombocut log, errors of the player and the export with their causes, crashes
+  adb logcat -d -v time | grep -E "/Bombocut|E/CompositionPlayer|E/Transformer|E/AndroidRuntime|E/VideoFrameProcessor|FATAL" | head -600 > $OUT/$(basename $s .sh)-log.txt
 done
 # the paywall (debug builds skip it unless asked): a fresh start shows the free week offer
 adb shell am force-stop $APP
