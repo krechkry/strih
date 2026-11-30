@@ -589,12 +589,19 @@ struct EditorView: View {
         return min((h * CGFloat(model.project.canvas.aspect)).rounded() + 24, (windowWidth * 0.45).rounded())
     }
 
+    /// Tall layout: the workspace stays while there's room for it next to an open panel.
+    private var tallWorkspace: Bool {
+        let right = windowWidth - tallPreviewWidth
+        return right >= (sideSheet == nil ? Self.workspaceWidth + 20 : Self.workspaceWidth + Self.sidePanelWidth + 30)
+    }
+
+    /// The workspace is on screen (its buttons are in the top bar then).
+    private var workspaceShown: Bool { tallLayout ? tallWorkspace : showWorkspace }
+
     /// Tall layout: the video on the left, everything else on the right.
     private var tallRow: some View {
-        let right = windowWidth - tallPreviewWidth
         let panel = sideSheet
-        // the workspace stays while there's room for it next to an open panel
-        let workspace = right >= (panel == nil ? Self.workspaceWidth + 20 : Self.workspaceWidth + Self.sidePanelWidth + 30)
+        let workspace = tallWorkspace
         return HStack(spacing: 0) {
             PreviewArea(model: model)
                 .padding(.horizontal, 12)
@@ -775,6 +782,12 @@ struct EditorView: View {
         HStack(spacing: 6) {
             Button { onClose() } label: {
                 Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 40, height: 40)
+            }
+            // Mac, wide window: what the workspace on the left shows, with names
+            if workspaceShown {
+                // tall player: the buttons sit above the workspace, right of the video
+                if tallLayout { Color.clear.frame(width: max(0, tallPreviewWidth - 54), height: 1) }
+                WorkspaceTabs().padding(.trailing, 6)
             }
             if let pill = statusPill {
                 pill

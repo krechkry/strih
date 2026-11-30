@@ -108,6 +108,12 @@ Pořadí: 07, 11, 08, 09, 10, 12, 06. Na konci dne nový testovací build `BOMBO
 
 Výchozí volby k MCP, které Claude zvolil sám (Krystof může změnit): první umí číst projekt, timeline a titulky, opravit titulky, stříhat podle přepisu a exportovat. Snímky z videa Claude vidí, jen když si o ně řekne. Celé MCP je v základu vypnuté.
 
+### 2e. Večer 2026-11-30 (Krystof po screenshotech)
+
+- [x] **12b Záložky workspace v horní liště s názvy** (Krystof: ikonky vlevo nahoře jsou moc kryptické). Média, Efekty, Přechody, Assety jsou teď tlačítka s ikonou a názvem v horní liště střižny hned za šipkou zpět (`WorkspaceTabs` v `Editor/Workspace.swift`). Panel pod nimi začíná rovnou obsahem. Hotovo 2026-11-30.
+- [ ] **16 Panely na Macu využijí místo** (Krystof: na iPhonu je v menu hodně záložek, Text, Captions, všude kde jsou presety; na Macu nemá být půlka panelu prázdná a zbytek nacpaný záložkami). Jen Mac, iPhone beze změny. Panel vpravo je na Macu vysoký: místo přepínání záložek ukázat víc najednou (sekce pod sebou, presety jako mřížka přes celou šířku), aby panel nebyl poloprázdný.
+- [ ] **17 Asset browser** (Krystof: "ikonka nahoře vlevo + kategorie pak jako side panel v menu/okně samotném"). Záložka Assety v horní liště otevře prohlížeč: vlevo uvnitř něj sloupec kategorií, vpravo mřížka. Kategorie: styly textu, styly titulků, filtry, efekty, přechody, Stacks, hudba a zvuky, vlastní obrázky a loga. Klik nebo přetažení dá věc do projektu. Vlastní knihovna napříč projekty (loga, zvuky, uložené filtry) je druhá část.
+
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
 

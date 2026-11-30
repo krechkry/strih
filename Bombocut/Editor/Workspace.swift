@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// Mac: the workspace left of the video (docs/mac.md block 12). A row of icons on top switches what it shows:
-/// the project's media (with your own folders and colors), effects, transitions, and assets (a library to come).
+/// Mac: the workspace left of the video (docs/mac.md block 12). Named buttons in the editor's top bar
+/// (`WorkspaceTabs`) switch what it shows: the project's media (with your own folders and colors), effects,
+/// transitions, and assets (a library to come).
 /// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
 struct Workspace: View {
     @ObservedObject var model: EditorModel
@@ -33,8 +34,6 @@ struct Workspace: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            tabs
-            Rectangle().fill(Theme.line).frame(height: 1)
             Group {
                 switch tab {
                 case .media: WorkspaceMedia(model: model)
@@ -47,25 +46,6 @@ struct Workspace: View {
         }
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
         .clipShape(RoundedRectangle(cornerRadius: 18))
-    }
-
-    private var tabs: some View {
-        HStack(spacing: 6) {
-            ForEach(Tab.allCases) { t in
-                let on = t == tab
-                Button { tabRaw = t.rawValue } label: {
-                    Image(systemName: t.icon).font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(on ? .black : .white)
-                        .frame(width: 40, height: 34)
-                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
-                }
-                .buttonStyle(.plain)
-                .help(loc(t.title))
-            }
-            Spacer(minLength: 0)
-            Text(loc(tab.title)).font(.subheadline.weight(.bold)).lineLimit(1)
-        }
-        .padding(10)
     }
 
     // MARK: Effects
@@ -153,6 +133,31 @@ struct Workspace: View {
             .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Mac: the workspace's buttons in the editor's top bar, each with its name (Krystof, 2026-11-30: icons alone
+/// were too cryptic).
+struct WorkspaceTabs: View {
+    @AppStorage("macWorkspaceTab") private var tabRaw = Workspace.Tab.media.rawValue
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Workspace.Tab.allCases) { t in
+                let on = t.rawValue == tabRaw || (Workspace.Tab(rawValue: tabRaw) == nil && t == .media)
+                Button { tabRaw = t.rawValue } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: t.icon).font(.system(size: 13, weight: .bold))
+                        Text(loc(t.title)).font(.footnote.weight(.bold)).lineLimit(1)
+                    }
+                    .foregroundStyle(on ? .black : .white.opacity(0.85))
+                    .padding(.horizontal, 11).frame(height: 30)
+                    .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 }
 

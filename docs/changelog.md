@@ -13,7 +13,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - The editor uses the wide window: tool panels open on the right next to the video, the timeline keeps the whole width
 - Its own one-time purchase for the Mac, no subscription, nothing locked: 7 free days on the Mac (a trial used on iPhone doesn't count), then 24.99, or 14.99 if you already own BOMBOCUT on iPhone. Buying the Mac version unlocks iPhone and iPad too
 - The tool bar (Split, Filters, Effects...) sits between the player and the timeline, the timeline reaches the bottom of the window
-- A workspace left of the video: your media with your own folders and colors (the color shows on the clips in the timeline), effects and transitions to click on, and a spot for your own library to come
+- A workspace left of the video: your media with your own folders and colors (the color shows on the clips in the timeline), effects and transitions to click on, and a spot for your own library to come. Its buttons (Media, Effects, Transitions, Assets) sit in the top bar with their names
 - Edit with Claude: switch on "Let Claude edit with you" in Settings and Claude Desktop or Claude Code on your Mac can read the open project and its captions, look at frames, cut, split, change speed and volume, fix captions and add texts. Every edit is one undo step. Off until you switch it on, only apps on your Mac can connect
 - A quiet strip along the bottom of the editor (where a hidden Dock slides up): the project's name, how busy the Mac is, memory and free disk, with Storage and Settings in the corner
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
