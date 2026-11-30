@@ -20,6 +20,7 @@ struct EditorView: View {
     /// The Files picker is shared (two `fileImporter`s on one view clash): true while it picks clips.
     @State private var filesForClips = false
     @State private var filesForLUTs = false                // the Files picker adds LUTs for Filters
+    @State private var filesForSRT: CaptionImport.Mode?    // the Files picker imports subtitles (.srt)
     @State private var showAddClips = false          // our gallery
     @State private var systemAddClips = false        // the system picker (no library access)
     @State private var pickOverlay = false
@@ -308,12 +309,22 @@ struct EditorView: View {
                       allowsMultipleSelection: filesForClips || filesForLUTs) { result in
             filesPicked(result)
         }
+        .onChange(of: model.requestSRTImport) { _, mode in
+            guard let mode else { return }
+            model.requestSRTImport = nil
+            model.pause()
+            filesForClips = false
+            filesForLUTs = false
+            filesForSRT = mode
+            showAudioFiles = true
+        }
         .onChange(of: model.requestLUTImport) { _, on in
             guard on else { return }
             model.requestLUTImport = false
             model.pause()
             filesForClips = false
             filesForLUTs = true
+            filesForSRT = nil
             showAudioFiles = true
         }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
@@ -926,6 +937,7 @@ struct EditorView: View {
                     ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
                         model.pause(); model.captionsGenerator = true; sheet = .captions
                     }
+                    CaptionImportButton(model: model)
                     CaptionExportButton(model: model)
                     if model.captionsMoved {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
@@ -1014,7 +1026,7 @@ struct EditorView: View {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
                     Menu {
-                        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; showAudioFiles = true }
+                        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                         Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
                     } label: {
                         ToolLabel(icon: "music.note", label: "Audio")
@@ -1179,7 +1191,7 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
-                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; showAudioFiles = true }
+                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
@@ -1205,7 +1217,7 @@ struct EditorView: View {
     /// Add clips: our gallery or the Files app.
     @ViewBuilder private var addMenuItems: some View {
         Button("Photos", systemImage: "photo.on.rectangle") { model.requestAddClips() }
-        Button("Files", systemImage: "folder") { model.pause(); filesForClips = true; filesForLUTs = false; showAudioFiles = true }
+        Button("Files", systemImage: "folder") { model.pause(); filesForClips = true; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
     }
 
     private func islandButton(height: CGFloat, icon: String?, label: String, action: @escaping () -> Void) -> some View {
@@ -1355,13 +1367,20 @@ struct EditorView: View {
     /// What the one Files picker takes: clips (videos, pictures), LUTs for Filters, or sound.
     private var importTypes: [UTType] {
         if filesForLUTs { return [UTType(filenameExtension: "cube"), .plainText, .data].compactMap { $0 } }
+        if filesForSRT != nil { return [UTType(filenameExtension: "srt"), .plainText, .text, .data].compactMap { $0 } }
         return filesForClips ? [.movie, .image] + LegacyVideo.pickerTypes : [.audio, .movie]
     }
 
     private func filesPicked(_ result: Result<[URL], Error>) {
         let luts = filesForLUTs
         filesForLUTs = false
+        let srt = filesForSRT
+        filesForSRT = nil
         guard case .success(let urls) = result, !urls.isEmpty else { return }
+        if let srt, let url = urls.first {
+            model.importCaptionsSRT(url, mode: srt)
+            return
+        }
         if luts {
             let n = LUTLibrary.add(urls)
             model.lutsVersion += 1

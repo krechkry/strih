@@ -167,6 +167,18 @@ struct CaptionsSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.project.clips.isEmpty)
+                if model.captionScope == nil {
+                    // subtitles made elsewhere: the lines of an .srt, in the same style as generated ones
+                    Button { model.pickSRT(model.srtModeForGenerator) } label: {
+                        Label("Import SRT", systemImage: "doc.badge.plus")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, -8)
+                }
             }
             if let error {
                 Text(error).font(.footnote.weight(.semibold)).foregroundStyle(.red)

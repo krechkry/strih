@@ -13227,6 +13227,86 @@
           }
         }
       }
+    },
+    "Import SRT": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovat SRT"
+          }
+        }
+      }
+    },
+    "Replace the captions in this track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahradit titulky v této stopě"
+          }
+        }
+      }
+    },
+    "Add to this track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do této stopy"
+          }
+        }
+      }
+    },
+    "Imported %lld subtitle lines": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importováno řádků titulků: %lld"
+          }
+        }
+      }
+    },
+    "Could not read the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor se nepodařilo načíst."
+          }
+        }
+      }
+    },
+    "This file isn't an SRT subtitle file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle není soubor s titulky SRT."
+          }
+        }
+      }
+    },
+    "No subtitle lines found in the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V souboru nejsou žádné řádky titulků."
+          }
+        }
+      }
+    },
+    "The subtitles start after the video ends.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky začínají až po konci videa."
+          }
+        }
+      }
     }
   }
 }

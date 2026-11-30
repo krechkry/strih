@@ -3510,6 +3510,8 @@ final class EditorModel: ObservableObject {
     @Published var audioError: String?
     /// The Filters panel asks the editor for its Files picker (one importer per view) to add .cube LUTs.
     @Published var requestLUTImport = false
+    /// The captions panel or the caption track's tools ask the editor for its Files picker to import an .srt.
+    @Published var requestSRTImport: CaptionImport.Mode?
     /// Bumped when LUTs were added or removed, so the Filters panel lists them again.
     @Published var lutsVersion = 0
     private var audioSnapshot: Project?
