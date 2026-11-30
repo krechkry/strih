@@ -92,7 +92,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [ ] Helper 05: doladění, kotvy v panelech, Android
 
 Čeká na Krystofa:
-- [ ] Otestovat Helper 01 až 04 na iPhonu (seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md))
+- [ ] Otestovat Helper 01 až 04 na iPhonu: TestFlight build 2611302157 (2026-11-30, v TestFlightu vedený jako 1.4, protože `v1.5` ještě nezvedla číslo verze). Seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md)
 
 Průběžně:
 - [ ] Do `v1.5` slučovat `v1.4` (a opravy z `main`)
