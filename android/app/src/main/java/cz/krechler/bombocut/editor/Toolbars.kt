@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.FastRewind
 import cz.krechler.bombocut.app.Theme
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.PhotoFilter
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tune
@@ -124,6 +125,7 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
 fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
+    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
@@ -187,6 +189,7 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
     ToolButton(if (o.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
+    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }

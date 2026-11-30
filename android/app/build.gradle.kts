@@ -43,9 +43,13 @@ kotlin {
     jvmToolchain(17)
 }
 
-/** Copies Bombocut/Localizable.xcstrings from the iOS app into the assets (read by `loc`). */
+/**
+ * Copies Bombocut/Localizable.xcstrings from the iOS app into the assets (read by `loc`), and the Apple Log filter
+ * LUTs (Bombocut/Resources/*.cube, into assets/luts), one source for both apps.
+ */
 val copyStrings by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Localizable.xcstrings"))
+    from(rootProject.file("../Bombocut/Resources")) { include("*.cube"); into("luts") }
     into(layout.buildDirectory.dir("generated/bombo-assets"))
 }
 tasks.named("preBuild") { dependsOn(copyStrings) }

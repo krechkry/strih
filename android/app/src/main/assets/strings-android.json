@@ -341,6 +341,56 @@
           }
         }
       }
+    },
+    "Hold a filter to put it in a category.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrž filtr a dej ho do kategorie."
+          }
+        }
+      }
+    },
+    "That file isn't a .cube LUT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle soubor není LUT .cube."
+          }
+        }
+      }
+    },
+    "Add to Liked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do oblíbených"
+          }
+        }
+      }
+    },
+    "Remove from Liked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat z oblíbených"
+          }
+        }
+      }
+    },
+    "No category": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez kategorie"
+          }
+        }
+      }
     }
   }
 }

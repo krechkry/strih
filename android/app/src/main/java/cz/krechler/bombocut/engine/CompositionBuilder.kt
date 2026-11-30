@@ -1,7 +1,7 @@
 // Ported from Bombocut/Engine/CompositionBuilder.swift (iOS ad3827a), on Media3 instead of AVFoundation.
 // iOS inserts one time-scaled piece per Retime segment; Media3 takes the same pieces as a SpeedProvider.
 // Covered so far: clips in order, trims, constant speed and speed curves (pitch kept or not), clip volume and
-// sound fades, the clip's placement (ClipPicture: crop, fit / fill, transform, keyframes, opacity, background), the look (LookLut), text layers and captions (TextLayer), transitions
+// sound fades, the clip's placement (ClipPicture: crop, fit / fill, transform, keyframes, opacity, background), the look and filter (ClipColor, keyframed colors too), text layers and captions (TextLayer), transitions
 // (A / B rolls with every iOS shape: fade, slides, zooms, pop), video layers as their own compositor inputs
 // (placement, keyframes, animations, speed, volume), photos and freeze frames as pictures (StillClip.kt). Not yet:
 // video layers' look / crop / mask / blend mode, motion blur in transitions, Speech / Reverse on sounds. Sound
@@ -112,7 +112,7 @@ object CompositionBuilder {
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${start}..${end}, plays ${length} s (head $h, tail $t)")
         // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
         // keyframes, opacity, over the background: ClipPicture); a disabled clip is black (ClipOff)
-        val video = listOfNotNull(ClipOff.picture(c) ?: LookLut.effect(c.look(c.inPoint).effects),
+        val video = listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background))
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
         if (!removeVideo) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
@@ -326,13 +326,14 @@ object CompositionBuilder {
     }
 
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
-                          volume: Double, length: Double, speed: SpeedProvider?): EditedMediaItem {
+                          volume: Double, length: Double, speed: SpeedProvider?, color: androidx.media3.common.Effect? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
         val audio = listOfNotNull(gain(volume, 0.0 to 0.0, length))
-        val video = listOf(Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
+        // the layer's Adjust and filter on its own picture first (ClipColor), then fitted
+        val video = listOfNotNull(color, Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -358,12 +359,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from)))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o)))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o)))
         }
         t += length + lead
         fill(b, total - t, lw, lh)
