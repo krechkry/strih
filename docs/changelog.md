@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## 1.5 (rozpracováno, větev `v1.5`)
+
+Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).
+
+NEW IN 1.5 (zatím, EN)
+- Meet the Helper: tap ? at the top right, pick what you want to do and a little lime ball shows you the way, one step at a time. It only points, you tap.
+
+NOVINKY V 1.5 (zatím, CS)
+- Seznam se s Helperem: ťukni na ? vpravo nahoře, vyber, co chceš udělat, a malá limetková kulička ti ukáže cestu krok po kroku. Jen ukazuje, ťukáš ty.
+
 ## 1.4 (rozpracováno, větev `v1.4`)
 
 Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29).

@@ -59,6 +59,7 @@ struct HomeView: View {
                     if !exportOnly {
                         downloadBanner
                         newProjectCard
+                            .helperAnchor(HelperAnchor.homeNew)
                     }
                     IncomingRows()
                     if !store.projects.isEmpty {
@@ -91,6 +92,7 @@ struct HomeView: View {
                                     }
                             }
                         }
+                        .helperAnchor(HelperAnchor.homeProjects)
                     }
                 }
                 .padding(16)
@@ -129,6 +131,8 @@ struct HomeView: View {
                         SyncActivity { showSettings = true }
                         Button { showStorage = true } label: { Image(systemName: "internaldrive") }
                         Button { showSettings = true } label: { Image(systemName: "gearshape") }
+                            .helperAnchor(HelperAnchor.homeSettings)
+                        HelperButton(anchor: HelperAnchor.homeHelp, compact: true)
                     }
                     .tint(.white)
                 }
@@ -418,6 +422,7 @@ struct HomeView: View {
                         .foregroundStyle(.black)
                 }
                 .buttonStyle(.plain)
+                .helperAnchor(HelperAnchor.homePhotos)
                 Button { showFiles = true } label: {
                     Label("Files", systemImage: "folder")
                         .font(.body.weight(.semibold))
@@ -425,6 +430,7 @@ struct HomeView: View {
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
+                .helperAnchor(HelperAnchor.homeFiles)
             }
             Text("Pick clips in the order you want them. Original quality is kept.")
                 .font(.footnote).foregroundStyle(Theme.muted)

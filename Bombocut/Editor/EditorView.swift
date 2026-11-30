@@ -409,6 +409,7 @@ struct EditorView: View {
                 // a panel open: no top bar, the picture gets that room
                 if sheet == nil || sheet == .export { topBar.transition(.move(edge: .top).combined(with: .opacity)) }
                 PreviewArea(model: model)
+                    .helperAnchor(HelperAnchor.editorPreview)
                     .padding(.horizontal, 12)
                     .frame(maxHeight: .infinity)
                     .background { panelDismissArea }
@@ -422,8 +423,10 @@ struct EditorView: View {
                     let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
                     TimelineView(model: model)
                         .frame(height: lanes.total)
+                        .helperAnchor(HelperAnchor.editorTimeline)
                         .overlay(alignment: .topLeading) {
                             addIsland(lanes)
+                                .helperAnchor(HelperAnchor.editorAdd)
                                 .opacity(model.trackPick ? 0 : 1)
                                 .allowsHitTesting(!model.trackPick)
                         }
@@ -544,6 +547,7 @@ struct EditorView: View {
             Button { onClose() } label: {
                 Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 40, height: 40)
             }
+            .helperAnchor(HelperAnchor.editorBack)
             if let pill = statusPill {
                 pill
             }
@@ -551,6 +555,7 @@ struct EditorView: View {
             // the apps' layouts are for vertical videos only
             if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
             if pro { guidesMenu }
+            HelperButton(anchor: HelperAnchor.editorHelp) { model.pause() }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(.footnote.weight(.bold))
@@ -559,6 +564,7 @@ struct EditorView: View {
                     .background(Theme.accent, in: Capsule())
             }
             .disabled(model.project.clips.isEmpty)
+            .helperAnchor(HelperAnchor.editorExport)
             .padding(.leading, 4)
         }
         .tint(.white)
@@ -713,6 +719,7 @@ struct EditorView: View {
             }
             .tint(.white)
             .disabled(model.project.clips.isEmpty)
+            .helperAnchor(HelperAnchor.editorPlay)
             if pro {
                 keyframeButton.frame(width: 40)
                 // easing between keyframes: a slide-up panel
@@ -729,14 +736,17 @@ struct EditorView: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 0) {
-                Button { model.undo() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                HStack(spacing: 0) {
+                    Button { model.undo() } label: {
+                        Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                    }
+                    .disabled(!model.canUndo)
+                    Button { model.redo() } label: {
+                        Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                    }
+                    .disabled(!model.canRedo)
                 }
-                .disabled(!model.canUndo)
-                Button { model.redo() } label: {
-                    Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
-                }
-                .disabled(!model.canRedo)
+                .helperAnchor(HelperAnchor.editorUndo)
                 Button { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = true } } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.body.weight(.semibold))
@@ -801,6 +811,7 @@ struct EditorView: View {
     private var toolbar: some View {
         HStack(spacing: 0) {
             toolScroller
+                .helperAnchor(HelperAnchor.editorTools)
             if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
                     .frame(width: 44, height: 44)
@@ -1744,6 +1755,8 @@ struct ToolLabel: View {
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
         .frame(width: 66, height: 60, alignment: .top)
         .contentShape(Rectangle())
+        // the Helper finds every tool by its English label ("tool.Speed")
+        .helperAnchor(HelperAnchor.tool(label))
     }
 }
 

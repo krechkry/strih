@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-11-30
+- **Helper je verze 1.5** (větev `v1.5` z `v1.4`). Rozumí offline přímo v telefonu přes Apple Foundation Models (on-device, iPhone 15 Pro a novější, dostupnost se kontroluje). Starší iPhony dostanou hledání v nápovědě a připravené průvodce. Žádný cloud, žádný sběr dat. Hlas: poslouchá (offline rozpoznání řeči) i mluví (offline hlas systému). Jen ukazuje, za uživatele neťuká (Krystof).
+- **Helper odpovídá jen ze znalostní báze**, která se generuje z kódu a lokalizovaných textů (blok 02), aby odpovídala skutečnosti. Když odpověď v bázi není, řekne "nevím". Plán bloků: [helper.md](helper.md).
+- **Helper běží ve vlastním průhledném okně nad appkou**, aby fungoval i nad editorem (ten je fullScreenCover) a jeho panely. Dotyky jdou do appky všude kromě karet Helpera, takže uživatel ťuká do skutečných tlačítek.
+- **Kotvy:** tlačítka se značí `.helperAnchor("id")`. Každý nástroj ve spodní liště editoru má kotvu sám (`tool.` + anglický název), ostatní místa ručně. Průvodce se posune sám, když se objeví kotva dalšího stavu (např. nástroje vybraného klipu), takže nemusí hlídat appku zevnitř.
+- **Help tlačítko** je `?`: doma vedle Nastavení, v editoru vlevo od Exportu (v obou režimech, Základní i Pokročilý).
+
 ## 2026-11-29
 - **TRANS-00 Zoom, Posun a Pop předělané:** pohyb jde po symetrické bezier křivce (nejrychlejší uprostřed, kde se klipy přepnou), motion blur je skutečný: obraz se vykreslí v několika okamžicích během závěrky a zprůměruje (3 v editoru, 7 v exportu), zoom blur zmizel. Nové posuvníky Ostrost pohybu (výchozí 65) a Motion blur (výchozí 180°), pamatují si poslední hodnotu. Týká se i přechodů ve starých projektech (vypadaly špatně, Krystof chtěl předělat). Pop: klip naskočí z malého s malým překmitem, odcházející klip se trochu zmenší.
 - **Nové přechody (TRANS-01 až 04) jako "vzhled" přechodu:** Záblesk, Třes, Light leak a Glitch jsou nová dlaždice v panelu přechodu vedle stávajících. V souboru je pod nimi dál obyčejný crossfade, takže Android a starší verze přehrají normální prolínačku (nic se nerozbije). Nastavení se mění po puštění posuvníku (přechod se hned přehraje znovu), ne živě během tažení, protože přechod se počítá při sestavení videa. Light leak má místo libovolných barev 4 palety (Teplá, Červená, Zlatá, Růžová), vlastní barvy jdou přidat později. Klipy se přepnou v nejsvětlejším nebo nejsilnějším momentu (u Záblesku podle posuvníku Vrchol).

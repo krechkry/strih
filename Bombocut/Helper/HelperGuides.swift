@@ -1,0 +1,171 @@
+import Foundation
+
+/// One step of a guide: what to point at and what to tell the user. The Helper only shows, it never taps.
+struct HelperStep {
+    /// The control to outline (an id from `.helperAnchor`). nil: no pointing, just the card.
+    var anchor: String?
+    /// English key, translated when shown.
+    var text: String
+    var icon = "lightbulb"
+    /// The step is done by itself once this shows up (the user did it), so the guide moves on.
+    /// A step whose `until` is already on screen is skipped.
+    var until: String? = nil
+    /// Said instead when the anchor isn't on this screen.
+    var missing: String? = nil
+}
+
+/// A ready-made walk through one task. Texts are English keys (`loc` translates them).
+struct HelperGuide: Identifiable {
+    let id: String
+    let title: String
+    let icon: String
+    /// Extra words people might search with, in English and Czech (matched without accents).
+    var keywords = ""
+    let steps: [HelperStep]
+}
+
+/// Anchor ids used by the guides. The views mark themselves with these (`.helperAnchor`).
+/// Tools in the editor's bottom bar mark themselves as "tool." + their English label.
+enum HelperAnchor {
+    static let homeNew = "home.new"
+    static let homePhotos = "home.photos"
+    static let homeFiles = "home.files"
+    static let homeSettings = "home.settings"
+    static let homeHelp = "home.help"
+    static let homeProjects = "home.projects"
+    static let editorBack = "editor.back"
+    static let editorExport = "editor.export"
+    static let editorHelp = "editor.help"
+    static let editorPreview = "editor.preview"
+    static let editorPlay = "editor.play"
+    static let editorUndo = "editor.undo"
+    static let editorFullscreen = "editor.fullscreen"
+    static let editorTimeline = "editor.timeline"
+    static let editorAdd = "editor.add"
+    static let editorTools = "editor.tools"
+
+    static func tool(_ label: String) -> String { "tool." + label }
+}
+
+extension HelperStep {
+    /// First step of every editor guide: skipped when a project is already open.
+    static let openProject = HelperStep(anchor: HelperAnchor.homeProjects,
+                                        text: "Open one of your projects: tap it in the list.",
+                                        icon: "film.stack", until: HelperAnchor.editorTimeline,
+                                        missing: "No project yet? Start one with Photos, then ask me again.")
+
+    /// Select a clip; done once the clip tools show up (Filters is only there for a selected clip).
+    static let selectClip = HelperStep(anchor: HelperAnchor.editorTimeline,
+                                       text: "Tap a clip on the timeline to select it.",
+                                       icon: "hand.tap", until: HelperAnchor.tool("Filters"))
+
+    /// Nothing selected; done once the main tools are back (Text is only there with nothing selected).
+    static let selectNothing = HelperStep(anchor: HelperAnchor.editorTimeline,
+                                          text: "Tap an empty spot on the timeline, so nothing is selected.",
+                                          icon: "hand.tap", until: HelperAnchor.tool("Text"))
+}
+
+enum HelperGuides {
+    static let all: [HelperGuide] = [
+        HelperGuide(id: "tour", title: "Quick tour of the editor", icon: "sparkles",
+                    keywords: "start begin basics overview editor prohlidka zaklady editor zacatek jak zacit",
+                    steps: [
+                        .openProject,
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "This is your video. Everything you change shows here right away.", icon: "play.rectangle"),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play and pause.", icon: "play.fill"),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Your clips, one after another. Swipe to move through the video, pinch to zoom in and out.", icon: "film"),
+                        HelperStep(anchor: HelperAnchor.editorAdd, text: "Right next to your clips you add more: clips, texts, pictures and music.", icon: "plus"),
+                        HelperStep(anchor: HelperAnchor.editorTools, text: "Tools. Select a clip and they change to tools for that clip.", icon: "slider.horizontal.3"),
+                        HelperStep(anchor: HelperAnchor.editorUndo, text: "Made a mistake? Undo and Redo.", icon: "arrow.uturn.backward"),
+                        HelperStep(anchor: HelperAnchor.editorExport, text: "When you're happy, Export saves the video to Photos.", icon: "square.and.arrow.up"),
+                        HelperStep(anchor: HelperAnchor.editorHelp, text: "Need me again? I'm right here.", icon: "questionmark"),
+                    ]),
+        HelperGuide(id: "newProject", title: "Start a new project", icon: "plus.rectangle.on.rectangle",
+                    keywords: "new project import clips photos files novy projekt import klipy fotky soubory",
+                    steps: [
+                        HelperStep(anchor: HelperAnchor.homePhotos, text: "Tap Photos and pick your clips in the order you want them.", icon: "photo.on.rectangle",
+                                   missing: "Go back to your projects first: the arrow at the top left."),
+                        HelperStep(anchor: HelperAnchor.homeFiles, text: "Clips in the Files app or on a drive? Files works too.", icon: "folder",
+                                   missing: "Go back to your projects first: the arrow at the top left."),
+                    ]),
+        HelperGuide(id: "split", title: "Cut a clip in two", icon: "scissors",
+                    keywords: "split cut trim scissors rozdelit strih stribnout nuzky rozstrihnout",
+                    steps: [
+                        .openProject,
+                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline until the white line sits where you want the cut.", icon: "arrow.left.and.right"),
+                        HelperStep(anchor: HelperAnchor.tool("Split"), text: "Tap Split. The clip is cut in two at the white line.", icon: "scissors"),
+                    ]),
+        HelperGuide(id: "speed", title: "Speed up or slow down a clip", icon: "speedometer",
+                    keywords: "speed slow motion fast ramp curve rychlost zpomalit zrychlit zpomalenka krivka",
+                    steps: [
+                        .openProject,
+                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.tool("Speed"), text: "Tap Speed. Pick a speed, or draw your own ramp in Curve.", icon: "speedometer"),
+                    ]),
+        HelperGuide(id: "captions", title: "Add captions", icon: "captions.bubble",
+                    keywords: "captions subtitles transcribe speech titulky podtitulky prepis titulkovani",
+                    steps: [
+                        .openProject,
+                        .selectNothing,
+                        HelperStep(anchor: HelperAnchor.tool("Captions"), text: "Tap Captions. BOMBOCUT listens to your video and writes the captions, right on your phone.", icon: "captions.bubble"),
+                    ]),
+        HelperGuide(id: "text", title: "Add a text", icon: "textformat",
+                    keywords: "text title font write napis text titulek pismo",
+                    steps: [
+                        .openProject,
+                        .selectNothing,
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline to where the text should start.", icon: "arrow.left.and.right"),
+                        HelperStep(anchor: HelperAnchor.tool("Text"), text: "Tap Text. A new text appears on your video, ready to type.", icon: "textformat"),
+                    ]),
+        HelperGuide(id: "music", title: "Add music", icon: "music.note",
+                    keywords: "music song audio sound hudba pisnicka zvuk audio",
+                    steps: [
+                        .openProject,
+                        .selectNothing,
+                        HelperStep(anchor: HelperAnchor.tool("Audio"), text: "Tap Audio and pick a song from Files, or the sound of a video in Photos.", icon: "music.note"),
+                    ]),
+        HelperGuide(id: "filters", title: "Give a clip a look", icon: "camera.filters",
+                    keywords: "filter look color grade lut filtr barvy barevne korekce vzhled",
+                    steps: [
+                        .openProject,
+                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.tool("Filters"), text: "Tap Filters and pick a look. Your own .cube LUTs go in here too.", icon: "camera.filters"),
+                    ]),
+        HelperGuide(id: "effects", title: "Add an effect", icon: "wand.and.rays",
+                    keywords: "effect shake vhs mosaic blur efekt tres vhs mozaika rozmazani",
+                    steps: [
+                        .openProject,
+                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Tap Effects. One effect per clip, and it remembers your last settings.", icon: "wand.and.rays"),
+                    ]),
+        HelperGuide(id: "export", title: "Save the video", icon: "square.and.arrow.up",
+                    keywords: "export save share render ulozit export sdilet vyrenderovat",
+                    steps: [
+                        .openProject,
+                        HelperStep(anchor: HelperAnchor.editorExport, text: "Tap Export, pick the quality and the video goes to Photos.", icon: "square.and.arrow.up"),
+                    ]),
+    ]
+
+    /// Guides that fit the words typed, best first. Every word has to start a word of the title or keywords,
+    /// accents and case don't matter.
+    static func search(_ query: String) -> [HelperGuide] {
+        let words = fold(query).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        guard !words.isEmpty else { return all }
+        return all.compactMap { g -> (HelperGuide, Int)? in
+            let hay = fold(loc(g.title) + " " + g.title + " " + g.keywords)
+                .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+            var score = 0
+            for w in words {
+                if hay.contains(w) { score += 2 } else if hay.contains(where: { $0.hasPrefix(w) }) { score += 1 } else { return nil }
+            }
+            return (g, score)
+        }
+        .sorted { $0.1 > $1.1 }
+        .map(\.0)
+    }
+
+    static func fold(_ s: String) -> String {
+        s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil)
+    }
+}
