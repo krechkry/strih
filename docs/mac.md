@@ -259,7 +259,7 @@ Jedno místo pro každou věc:
 5. **19b Timeline pro desktop**: výšky řad a posuvník výšky klipů, táhlo výšky timeline, čas 0 vlevo a jezdící playhead, větší hlavičky stop. Až po sloučení `mac-tracks` do `mac` (hlavičky stop a `TimelineView` by se jinak popraly). `TimelineView` má 2500 řádků postavených kolem playheadu uprostřed, počítat s jednou až dvěma sessions.
 6. **22 Graf editor** po 19b (staví na nové timeline). Jedna až dvě sessions.
 
-**F. Otázky na Krystofa**
+**F. Otázky na Krystofa** (Krystof odpověděl 2026-11-30: všechno podle doporučení. Timeline jako na desktopu, výchozí Větší + volba v menu Zobrazení, zpět a znovu jako tlačítka v liště + Cmd+Z, onboarding jako malé okno, které se pak zvětší.)
 1. Timeline jako na desktopu (čas 0 vlevo, playhead jezdí, jako FCP, CapCut, DaVinci), nebo nechat playhead uprostřed jako na iPhonu? Doporučuju desktop.
 2. Velikost: výchozí "Větší" na velkém monitoru a volba v menu Zobrazení (Normální, Větší, Největší). Stačí, nebo chceš výchozí ještě větší?
 3. Zpět a znovu jako tlačítka vlevo v liště akcí (CapCut), nebo jen Cmd+Z jako ve Final Cutu?
