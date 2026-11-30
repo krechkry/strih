@@ -1,9 +1,9 @@
 // Ported from Bombocut/Engine/CompositionBuilder.swift (iOS ad3827a), on Media3 instead of AVFoundation.
 // iOS inserts one time-scaled piece per Retime segment; Media3 takes the same pieces as a SpeedProvider.
 // Covered so far: clips in order, trims, constant speed and speed curves (pitch kept or not), clip volume and
-// sound fades, fit / fill on the canvas, the look (LookLut), text layers and captions (TextLayer), transitions
+// sound fades, fit / fill on the canvas, the look and filter (ClipColor, keyframed colors too), text layers and captions (TextLayer), transitions
 // (A / B rolls with every iOS shape: fade, slides, zooms, pop), video layers as their own compositor inputs
-// (placement, keyframes, animations, speed, volume). Not yet: video layers' look / crop / mask / blend mode, motion blur in
+// (placement, keyframes, animations, speed, volume, Adjust colors and filter). Not yet: video layers' crop / mask / blend mode, motion blur in
 // transitions, Speech / Reverse on sounds. Sound items: soundSequences.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
@@ -96,7 +96,7 @@ object CompositionBuilder {
      * sound still sits where the timeline (and the iPhone) has it.
      */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
-             removeVideo: Boolean = false): EditedMediaItem {
+             removeVideo: Boolean = false, zero: Double = 0.0): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -115,8 +115,9 @@ object CompositionBuilder {
             .build()
         val audio = listOfNotNull(gain(c.volume, fades ?: c.fades, length))
         val layout = if (c.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
-        // the look first (on the clip's own picture, like iOS), then placed on the canvas
-        val video = listOfNotNull(LookLut.effect(c.look(c.inPoint).effects), Presentation.createForWidthAndHeight(width, height, layout))
+        // the look first (on the clip's own picture, like iOS), then placed on the canvas. `zero`: the timeline second of
+        // the clip's own time 0, so keyframed colors follow the playhead (ClipColor)
+        val video = listOfNotNull(ClipColor.effect(c, zero), Presentation.createForWidthAndHeight(width, height, layout))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
@@ -255,7 +256,7 @@ object CompositionBuilder {
             for (q in placed) {
                 if (q.roll != r) continue
                 fill(b, q.start - t, width, height)
-                b.addItem(item(q.clip, width, height, fades = q.fades))
+                b.addItem(item(q.clip, width, height, fades = q.fades, zero = q.start))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -310,13 +311,14 @@ object CompositionBuilder {
     }
 
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
-                          volume: Double, length: Double, speed: SpeedProvider?): EditedMediaItem {
+                          volume: Double, length: Double, speed: SpeedProvider?, color: androidx.media3.common.Effect? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
         val audio = listOfNotNull(gain(volume, 0.0 to 0.0, length))
-        val video = listOf(Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
+        // the layer's Adjust and filter on its own picture first (ClipColor), then fitted
+        val video = listOfNotNull(color, Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -342,12 +344,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from)))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), ClipColor.layer(o)))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, ClipColor.layer(o)))
         }
         t += length + lead
         fill(b, total - t, lw, lh)
@@ -431,8 +433,10 @@ object CompositionBuilder {
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
+            val starts = project.clipStarts
             val items = project.clips.mapIndexed { k, c ->
-                item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0)
+                item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0,
+                     zero = starts[k])
             }
             video = listOf(EditedMediaItemSequence.Builder(items).build())
         }
