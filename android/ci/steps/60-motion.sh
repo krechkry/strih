@@ -96,14 +96,14 @@ sleep 3
 F=$(adb shell ls /sdcard/Movies/BOMBOCUT/ | tr -d '\r' | grep mp4 | head -1)
 if [ -n "$F" ]; then
   adb pull "/sdcard/Movies/BOMBOCUT/$F" $OUT/motion.mp4
-  for t in 0.1 1.0 2.0 2.4; do ffmpeg -loglevel error -ss $t -i $OUT/motion.mp4 -frames:v 1 $OUT/s60-export-$t.png; done
+  # before 1.0 s: the project's video layer starts there, and the emulator runs out of video decoders with three videos
+  for t in 0.1 0.5 0.9; do ffmpeg -loglevel error -ss $t -i $OUT/motion.mp4 -frames:v 1 $OUT/s60-export-$t.png; done
   rm $OUT/motion.mp4
 else
   shot s60-export-stuck
 fi
 adb logcat -d | grep -vE "uiautomator|RuntimeInit|AndroidRuntime: (Shutting|Using|Leaving|Calling)|Codec2Client|CCodec|ColorUtils" | grep -iE "Bombocut|Exception|Error|  at " | tail -200 > $OUT/s60-log.txt || true
 adb shell "run-as $APP cat files/Projects/00000000-0000-0000-0000-00000000A001.json" > $OUT/s60-project.json || true
-adb logcat -d | grep "Bombocut: motion" | head -80 > $OUT/s60-motion.txt || true
 # put the test projects back as they were
 adb shell am force-stop $APP
 for f in android/ci/projects/*.json; do
