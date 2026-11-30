@@ -108,3 +108,23 @@ therefore plays the picture (a JPEG cache in `no_backup/Stills/<mediaFile>.jpg`,
 still video before the editor opens) as an image input at the project's frame rate. Without the picture the video
 plays as it is.
 
+
+## Checked on the emulator (2026-11-30, branch claude/android-verify-emulator)
+CI steps 00 to 50 (`android/ci/steps/`) were run and their screens and logs read. What holds and what was fixed:
+- Frame times: Media3 hands item effects the composition's time (log "clip placement": frame at 2.97 s, item at
+  2.50 s, clip local 0.46 s). ClipPicture and ClipColor (keyframed colors, `zero = at - head`) use the same base.
+- ClipPicture: mirror and the ellipse crop come out the same in preview and export (`s10-export-mirrored-ellipse`),
+  not upside down; Aspect 1:1 square with the clip in it.
+- Photos: the image input plays in the preview and exports (5 s, 1080 x 1920, 30 fps; the step never tapped the
+  final Export before, so it looked stuck).
+- Reverse: the reversed copy plays backwards in the preview. It now carries a silent sound track (the filler clip's):
+  Media3's export stopped on a row whose first clip had no sound (SequenceAssetLoader NPE). Clips whose file has no
+  sound are marked `setRemoveAudio` and the speech pass treats them as silence. Known: footage without any sound as
+  the very first clip of a row can still stop the export (Media3 makes up silence only for clips after the first).
+- Preview: a new surface (buffer at the canvas' size) for each canvas shape (1:1 drew into the old 9:16 part).
+  A paused player with more than one sequence (layer, sound, transition) stayed buffering after a seek or a new
+  composition, so edits didn't show; a watch replaces a player stuck for 2.5 s (15 s on the first load) and a
+  release timeout no longer shows an error. Static LUTs: one texture per shader program (a shared one broke the
+  player after picking a filter).
+- Emulator limits, not app bugs: three video decoders (a video layer in a project with a transition can show the
+  wrong picture there), slow first load (6 to 8 s), codec service crashes in crash.txt.
