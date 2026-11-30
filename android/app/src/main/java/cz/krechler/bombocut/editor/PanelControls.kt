@@ -29,9 +29,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -44,23 +46,59 @@ import androidx.compose.ui.unit.sp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 
-/** The bottom panel: rounded top, the lime check closes it. */
+/**
+ * The bottom panel like iOS Sheets.swift Panel: rounded top (24) with a soft shadow, a grab handle in the middle
+ * of the header (drag it down to close) and the grey done check at the top right.
+ */
 @Composable
 fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     // Back closes the panel, not the project
     androidx.activity.compose.BackHandler(onBack = close)
+    val onClose by androidx.compose.runtime.rememberUpdatedState(close)
     Column(
         Modifier.fillMaxWidth().heightIn(max = height)
-            .background(Theme.panel, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+            .shadow(16.dp, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), ambientColor = Color.Black, spotColor = Color.Black)
+            .background(Theme.panel, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
     ) {
-        Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 4.dp), horizontalArrangement = Arrangement.End) {
-            IconButton(close) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
-        }
+        PanelHeader(onClose)
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
+    }
+}
+
+/** The panel's top row: the grab handle (a drag down closes) and the grey done check on the right. */
+@Composable
+fun PanelHeader(close: () -> Unit, check: Boolean = true) {
+    val onClose by androidx.compose.runtime.rememberUpdatedState(close)
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxWidth().height(if (check) 48.dp else 30.dp)
+            .pointerInput(Unit) {
+                var dy = 0f
+                androidx.compose.foundation.gestures.detectVerticalDragGestures(
+                    onDragStart = { dy = 0f },
+                    onDragEnd = { if (dy > 60.dp.toPx()) onClose() },
+                ) { ch, d -> ch.consume(); dy += d }
+            },
+    ) {
+        androidx.compose.foundation.layout.Box(Modifier.align(Alignment.Center).size(38.dp, 5.dp)
+            .background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(50)))
+        if (check) DoneCheck(Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 16.dp), close = close)
+    }
+}
+
+/** iOS DoneCheck: a filled circle with a heavy check, light grey with dark ink in panels (Theme.check). */
+@Composable
+fun DoneCheck(modifier: Modifier = Modifier, size: Dp = 32.dp, fill: Color = Theme.check, ink: Color = Theme.bg,
+              label: String = "Done", icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Filled.Check, close: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier.size(size).background(fill, CircleShape).clip(CircleShape).clickable(onClick = close)
+            .semantics { contentDescription = loc(label); role = androidx.compose.ui.semantics.Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = ink, modifier = Modifier.size(size * 0.56f))
     }
 }
 
@@ -116,15 +154,37 @@ fun BSlider(value: Double, range: ClosedFloatingPointRange<Double>, change: (Dou
     }
 }
 
+/** A labelled on / off switch in the app's lime (iOS OnOffRow: a Toggle tinted lime). */
 @Composable
 fun OnOffRow(title: String, subtitle: String? = null, isOn: Boolean, set: (Boolean) -> Unit) {
     // the whole row flips it (the title too, not only the switch)
     Row(Modifier.fillMaxWidth().clickable { set(!isOn) }.padding(horizontal = 14.dp).heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(loc(title), color = Color.White, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(loc(title), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             subtitle?.let { Text(loc(it), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         }
         Spacer(Modifier.padding(4.dp))
-        Switch(isOn, set, colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
+        BToggle(isOn, set)
+    }
+}
+
+/**
+ * The iOS switch: a 51 x 31 capsule, lime when on and grey when off, with a round white knob (soft shadow) that
+ * slides across. Drawn by hand: Material's Switch has a bordered track and a knob that changes size.
+ */
+@Composable
+fun BToggle(isOn: Boolean, set: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val x by androidx.compose.animation.core.animateDpAsState(if (isOn) 22.dp else 2.dp,
+        androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 600f), label = "knob")
+    val track by androidx.compose.animation.animateColorAsState(if (isOn) Theme.accent else Theme.switchOff, label = "track")
+    androidx.compose.foundation.layout.Box(
+        modifier.size(51.dp, 31.dp).clip(RoundedCornerShape(50)).background(track)
+            .toggleable(value = isOn, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = set),
+    ) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.align(Alignment.CenterStart).offset(x = x).size(27.dp)
+                .shadow(2.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
+                .background(Color.White, CircleShape),
+        )
     }
 }

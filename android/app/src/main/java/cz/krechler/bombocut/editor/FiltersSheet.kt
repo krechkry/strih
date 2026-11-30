@@ -540,7 +540,7 @@ private fun FilterAdjust(model: EditorModel, f: LookFilter, close: () -> Unit, r
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(name, color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, maxLines = 1, modifier = Modifier.weight(1f))
         IconButton({ model.resetFilterSettings() }) { Icon(Icons.Filled.Refresh, loc("Reset"), tint = Color.White.copy(alpha = 0.8f)) }
-        IconButton(close) { Icon(Icons.Filled.Check, loc("Done"), tint = Theme.accent) }
+        DoneCheck(Modifier.padding(start = 8.dp), close = close)
     }
     var v by remember(f.id, f.strength) { mutableStateOf(f.strength) }
     Row {

@@ -14,6 +14,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -204,13 +208,17 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 }
 
-/** Bombocut's ToolButton: icon over a small label, 66 x 60. */
+/**
+ * Bombocut's ToolButton (iOS ToolLabel): an outlined icon in a 24 high box over a small semibold label, the icons
+ * in one row whatever the labels do. A little wider than iOS (66): Android labels run longer.
+ */
 @Composable
 fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White, action: () -> Unit) {
-    TextButton(action, Modifier.width(76.dp).height(70.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
-            Text(loc(label), color = tint, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
-        }
+    Column(
+        Modifier.width(70.dp).height(62.dp).clip(RoundedCornerShape(12.dp)).clickable(onClick = action).padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp)) }
+        Text(loc(label), color = tint, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
     }
 }

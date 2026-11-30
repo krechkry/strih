@@ -116,7 +116,7 @@ fun PanelTitle(title: String, trailing: String? = null) {
 /** A capsule button, lime when on (iOS pill). `title` is shown as it is (translate it first). */
 @Composable
 fun Pill(title: String, on: Boolean, modifier: Modifier = Modifier, action: () -> Unit) {
-    Text(title, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+    Text(title, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
          textAlign = TextAlign.Center,
          modifier = modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
              .clickable(onClick = action).padding(horizontal = 14.dp, vertical = 9.dp))

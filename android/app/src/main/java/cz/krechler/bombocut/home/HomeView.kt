@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,8 +37,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -169,14 +172,14 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             // iOS: About on the left, the drive (Storage) and the gear (Settings) on the right
             IconButton({ showAbout = true }, Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) {
                 Icon(Icons.Outlined.Info, loc("About"), tint = Color.White)
             }
             Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
-                IconButton({ showStorage = true }) { Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White) }
-                IconButton({ showSettings = true }) { Icon(Icons.Filled.Settings, loc("Settings"), tint = Color.White) }
+                IconButton({ showStorage = true }) { Icon(Icons.Outlined.Storage, loc("Storage"), tint = Color.White) }
+                IconButton({ showSettings = true }) { Icon(Icons.Outlined.Settings, loc("Settings"), tint = Color.White) }
             }
         }
         LazyColumn(
@@ -264,8 +267,8 @@ private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: St
     ) {
         Text(loc("New project"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigButton(loc("Photos"), Theme.accent, Color.Black, Modifier.weight(1f), onPhotos)
-            BigButton(loc("Files"), Theme.panel2, Color.White, Modifier.weight(1f), onFiles)
+            BigButton(loc("Photos"), Icons.Outlined.PhotoLibrary, Theme.accent, Color.Black, Modifier.weight(1f), onPhotos)
+            BigButton(loc("Files"), Icons.Outlined.Folder, Theme.panel2, Color.White, Modifier.weight(1f), onFiles)
         }
         Text(status ?: loc("Pick clips in the order you want them. Original quality is kept."),
              color = if (status != null) Theme.accent else Theme.muted, fontSize = 13.sp)
@@ -273,11 +276,16 @@ private fun NewProjectCard(onPhotos: () -> Unit, onFiles: () -> Unit, status: St
 }
 
 @Composable
-private fun BigButton(title: String, bg: Color, fg: Color, modifier: Modifier, action: () -> Unit) {
+private fun BigButton(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, bg: Color, fg: Color, modifier: Modifier, action: () -> Unit) {
+    // iOS Label: the icon before the title
     TextButton(
         onClick = action,
         modifier = modifier.heightIn(min = 50.dp).background(bg, RoundedCornerShape(12.dp)),
-    ) { Text(title, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
+    ) {
+        Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Text(title, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+    }
 }
 
 @Composable

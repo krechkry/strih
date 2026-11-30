@@ -511,9 +511,9 @@ private fun RGBA.compose() = Color(r.toFloat().coerceIn(0f, 1f), g.toFloat().coe
 
 @Composable
 private fun Pill(title: String, on: Boolean, tap: () -> Unit) {
-    Text(loc(title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+    Text(loc(title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
          modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
-             .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
+             .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 9.dp))
 }
 
 @Composable

@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
@@ -96,7 +97,7 @@ fun CaptionExportButton(model: EditorModel, pause: () -> Unit) {
         if (what == 0) model.shareCaptionsSRT(context, track) else model.copyCaptionsText(context, track)
     }
     Box {
-        ToolButton(Icons.Filled.IosShare, "Export") { pause(); asking = null; menu = true }
+        ToolButton(Icons.Outlined.IosShare, "Export") { pause(); asking = null; menu = true }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false; asking = null }) {
             val tracks = model.captionExportTracks
             val what = asking

@@ -106,11 +106,10 @@ fun AutoZoomSheet(model: EditorModel, scrub: (Double) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(loc("AutoZoom"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
         if (z != null) RoundButton(Icons.Filled.RestartAlt, "Reset") { model.setAutoZoom(AutoZoom()) }
-        androidx.compose.material3.Switch(z != null, { on ->
+        BToggle(z != null, { on ->
             model.setAutoZoom(if (on) z ?: AutoZoom() else null)
             if (on) model.selectAutoZoomFraming(model.motionUi.autoZoomEditsEnd, scrub)
-        }, Modifier.semantics { contentDescription = loc("AutoZoom") },
-            colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
+        }, Modifier.semantics { contentDescription = loc("AutoZoom") })
     }
     if (z == null) {
         Muted(loc("A slow push in or pull out over the whole clip, like a camera move. Switch it on to set it up."))

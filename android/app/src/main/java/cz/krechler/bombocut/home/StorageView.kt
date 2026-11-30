@@ -106,10 +106,10 @@ fun StorageView(store: ProjectStore, onDone: () -> Unit) {
     Dialog(onDone, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(64.dp))
-                Text(loc("Storage"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp,
+                Spacer(Modifier.width(72.dp))
+                Text(loc("Storage"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                      modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                TextButton(onDone, Modifier.width(64.dp)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
+                TextButton(onDone, Modifier.width(72.dp), colors = androidx.compose.material3.ButtonDefaults.textButtonColors(containerColor = Theme.panel2)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 Column {

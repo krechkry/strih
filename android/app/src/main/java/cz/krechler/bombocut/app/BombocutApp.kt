@@ -22,6 +22,11 @@ object Theme {
     val panel2 = Color(0.12f, 0.125f, 0.14f)
     val line = Color.White.copy(alpha = 0.09f)
     val muted = Color.White.copy(alpha = 0.5f)
+    /** The done check at the top right of panels and menus: light grey, quieter than lime (lime stays for what's
+     *  on / picked; Krystof, 2026-11-29). */
+    val check = Color(0.82f, 0.82f, 0.82f)
+    /** iOS dark mode's off switch track (systemFill-like grey). */
+    val switchOff = Color(0.47f, 0.47f, 0.5f, 0.32f)
 }
 
 object Fmt {

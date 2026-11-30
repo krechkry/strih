@@ -297,7 +297,7 @@ private fun ValueHead(title: String, text: String, keyed: Boolean, reset: () -> 
 private fun Chip(title: String, on: Boolean, modifier: Modifier = Modifier, translate: Boolean = true, onClick: () -> Unit) {
     Box(modifier.heightIn(min = 36.dp).background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable(onClick = onClick)
             .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-        Text(if (translate) loc(title) else title, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(if (translate) loc(title) else title, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
     }
 }
 

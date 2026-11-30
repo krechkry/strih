@@ -11,6 +11,49 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.AspectRatio
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.CallMerge
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.Compare
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Equalizer
+import androidx.compose.material.icons.outlined.FastRewind
+import androidx.compose.material.icons.outlined.FilterNone
+import androidx.compose.material.icons.outlined.FlipToBack
+import androidx.compose.material.icons.outlined.GpsFixed
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.LayersClear
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.OpenWith
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PhotoFilter
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VerticalAlignBottom
+import androidx.compose.material.icons.outlined.VerticalAlignTop
+import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material.icons.outlined.ZoomIn
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -131,18 +174,18 @@ fun ToolRow(model: EditorModel, act: ToolActions) {
 /** Nothing picked: what can be added at the playhead (iOS: the island's + buttons and the project tools). */
 @Composable
 fun NothingTools(model: EditorModel, act: ToolActions) {
-    ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
-    ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); act.open("captions") }
-    ToolButton(Icons.Filled.TextFields, "Text") { act.pause(); model.addText(); act.open("text") }
-    ToolButton(Icons.Filled.MusicNote, "Audio") { act.addSound() }
+    ToolButton(Icons.Outlined.ContentCut, "Split") { model.split() }
+    ToolButton(Icons.Outlined.ClosedCaption, "Captions") { act.pause(); act.open("captions") }
+    ToolButton(Icons.Outlined.TextFields, "Text") { act.pause(); model.addText(); act.open("text") }
+    ToolButton(Icons.Outlined.MusicNote, "Audio") { act.addSound() }
     if (model.project.clips.isNotEmpty()) {
-        ToolButton(Icons.Filled.Mic, "Voiceover") { act.voiceover() }
-        ToolButton(Icons.Filled.Equalizer, "Auto Mix", if (model.project.autoMix != null) Theme.accent else Color.White) { act.pause(); act.open("autoMix") }
+        ToolButton(Icons.Outlined.Mic, "Voiceover") { act.voiceover() }
+        ToolButton(Icons.Outlined.Equalizer, "Auto Mix", if (model.project.autoMix != null) Theme.accent else Color.White) { act.pause(); act.open("autoMix") }
     }
-    if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") { act.open(""); model.startStackPick() }
-    ToolButton(Icons.Filled.Image, "Overlay") { act.addPicture() }
-    ToolButton(Icons.Filled.AspectRatio, "Aspect") { act.open("canvas") }
-    ToolButton(Icons.Filled.FlipToBack, "Background") { act.open("background") }
+    if (model.project.clips.size > 1) ToolButton(Icons.Outlined.Layers, "Stack") { act.open(""); model.startStackPick() }
+    ToolButton(Icons.Outlined.Image, "Overlay") { act.addPicture() }
+    ToolButton(Icons.Outlined.AspectRatio, "Aspect") { act.open("canvas") }
+    ToolButton(Icons.Outlined.FlipToBack, "Background") { act.open("background") }
 }
 
 /** A clip in the main track (iOS clipTools). */
@@ -150,70 +193,70 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
 fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     // a clip inside an open Stack: close it again from here
     model.project.stack(model.project.clips[i].id)?.let { st ->
-        ToolButton(Icons.Filled.Layers, "Close stack") { model.toggleStackOpen(st.id, act.scrub) }
+        ToolButton(Icons.Outlined.Layers, "Close stack") { model.toggleStackOpen(st.id, act.scrub) }
     }
-    ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
-    ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
-    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
-    ToolButton(Icons.Filled.AutoFixHigh, "Effects", if (model.project.clips[i].fx == null) Color.White else Theme.accent) {
+    ToolButton(Icons.Outlined.ContentCut, "Split") { model.split() }
+    ToolButton(Icons.Outlined.Tune, "Adjust") { act.pause(); act.open("adjust") }
+    ToolButton(Icons.Outlined.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    ToolButton(Icons.Outlined.AutoFixHigh, "Effects", if (model.project.clips[i].fx == null) Color.White else Theme.accent) {
         act.pause(); model.layerUi.note = null; act.open("fx")
     }
     // an old project's clip with clips inside it
-    if (model.project.clips[i].stack != null) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
-    ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
-    if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
-    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
-    ToolButton(Icons.Filled.ZoomIn, "AutoZoom", if (model.project.clips[i].autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
-    if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
+    if (model.project.clips[i].stack != null) ToolButton(Icons.Outlined.LayersClear, "Unstack") { model.unstackSelected() }
+    ToolButton(Icons.Outlined.Speed, "Speed") { act.pause(); act.open("speed") }
+    if (model.canSlip) ToolButton(Icons.Outlined.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
+    ToolButton(Icons.Outlined.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    ToolButton(Icons.Outlined.ZoomIn, "AutoZoom", if (model.project.clips[i].autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
+    if (!model.project.clips[i].still) ToolButton(Icons.Outlined.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
     // Track: picking the subject first (the panel shows once it is tracked); Stabilize: videos only (iOS order)
-    ToolButton(Icons.Filled.GpsFixed, "Track", if (model.project.clips[i].tracking != null) Theme.accent else Color.White) {
+    ToolButton(Icons.Outlined.GpsFixed, "Track", if (model.project.clips[i].tracking != null) Theme.accent else Color.White) {
         act.pause(); act.open("track"); if (model.editedTracking == null) model.startTrackPick(act.scrub)
     }
-    ToolButton(Icons.Filled.Person, "Mask", if (model.project.clips[i].mask != null) Theme.accent else Color.White) { act.pause(); act.open("mask") }
-    if (!model.project.clips[i].still) ToolButton(Icons.Filled.Vibration, "Stabilize",
+    ToolButton(Icons.Outlined.Person, "Mask", if (model.project.clips[i].mask != null) Theme.accent else Color.White) { act.pause(); act.open("mask") }
+    if (!model.project.clips[i].still) ToolButton(Icons.Outlined.Vibration, "Stabilize",
         if (model.project.clips[i].stabilization != null) Theme.accent else Color.White) { act.pause(); act.open("stabilize") }
-    ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }
+    ToolButton(Icons.Outlined.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }
     val held = model.project.clips.getOrNull(i)
     if (held != null && !held.still) {
         // FreezeFrame.kt; dimmed while the held frame is being made
         val context = androidx.compose.ui.platform.LocalContext.current
-        ToolButton(Icons.Filled.AcUnit, "Freeze", if (Freezing.busy) cz.krechler.bombocut.app.Theme.muted else Color.White) {
+        ToolButton(Icons.Outlined.AcUnit, "Freeze", if (Freezing.busy) cz.krechler.bombocut.app.Theme.muted else Color.White) {
             act.pause(); model.freezeFrame(context)
         }
     }
     val rev = ReverseJob.progress
-    if (rev != null) ToolButton(Icons.Filled.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
-    else ToolButton(Icons.Filled.FastRewind, "Reverse", if (model.project.clips[i].reversed != null) Theme.accent else Color.White) {
+    if (rev != null) ToolButton(Icons.Outlined.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
+    else ToolButton(Icons.Outlined.FastRewind, "Reverse", if (model.project.clips[i].reversed != null) Theme.accent else Color.White) {
         act.pause(); ReverseJob.start(model)
     }
     FillTool(model, act)
-    if (!model.project.clips[i].transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { act.pause(); model.resetTransform() }
-    ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
-    ToolButton(Icons.Filled.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
+    if (!model.project.clips[i].transform.isIdentity) ToolButton(Icons.Outlined.RestartAlt, "Reset") { act.pause(); model.resetTransform() }
+    ToolButton(Icons.Outlined.ContentCopy, "Duplicate") { model.duplicateSelected() }
+    ToolButton(Icons.Outlined.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
     // iOS 1.4: the clip goes up into a layer right where it is
-    if (model.project.clips.size > 1) ToolButton(Icons.Filled.VerticalAlignTop, "To layer") { act.pause(); model.moveClipToLayer() }
+    if (model.project.clips.size > 1) ToolButton(Icons.Outlined.VerticalAlignTop, "To layer") { act.pause(); model.moveClipToLayer() }
     val clip = model.project.clips[i]
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    if (!clip.still) ToolButton(Icons.Filled.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
+    if (!clip.still) ToolButton(Icons.Outlined.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
         act.pause(); scope.launch { model.extractClipAudio() }
     }
-    if (!clip.still) ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { act.pause(); act.open("speech") }
-    if (!clip.still) ToolButton(if (clip.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }
-    if (!clip.still) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
+    if (!clip.still) ToolButton(Icons.Outlined.RecordVoiceOver, "Speech") { act.pause(); act.open("speech") }
+    if (!clip.still) ToolButton(if (clip.volume < 0.01) Icons.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, "Volume") { act.open("volume") }
+    if (!clip.still) ToolButton(Icons.Outlined.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
     DisableButton(model)
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteSelected() }
+    ToolButton(Icons.Outlined.Delete, "Delete", Red) { model.deleteSelected() }
 }
 
 /** A text layer (iOS overlayTools for a text). */
 @Composable
 fun TextTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
-    ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
-    ToolButton(Icons.Filled.Edit, "Edit") { act.pause(); act.open("text") }
+    ToolButton(Icons.Outlined.ContentCut, "Split") { model.splitOverlay() }
+    ToolButton(Icons.Outlined.Edit, "Edit") { act.pause(); act.open("text") }
     LayerLookTools(act)
     LayerPictureTools(act, media = false)
-    ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
+    ToolButton(Icons.Outlined.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
+    ToolButton(Icons.Outlined.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
 }
 
 /** A picture layer: the same tools as a video in an upper track (iOS 1.4 layerMediaTools). */
@@ -223,7 +266,7 @@ fun PictureTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.m
 /** Effects of a picture or a video in an upper track, right after Filters (iOS layerMediaTools). */
 @Composable
 private fun LayerEffectsButton(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
-    ToolButton(Icons.Filled.AutoFixHigh, "Effects", if (o.fx == null) Color.White else Theme.accent) {
+    ToolButton(Icons.Outlined.AutoFixHigh, "Effects", if (o.fx == null) Color.White else Theme.accent) {
         act.pause(); model.layerUi.note = null; act.open("fx")
     }
 }
@@ -240,39 +283,39 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
 fun LayerMediaTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
     val video = o.kind is OverlayKind.Video
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
-    ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
-    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    ToolButton(Icons.Outlined.ContentCut, "Split") { model.splitOverlay() }
+    ToolButton(Icons.Outlined.Tune, "Adjust") { act.pause(); act.open("adjust") }
+    ToolButton(Icons.Outlined.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
     LayerEffectsButton(model, act, o)
     if (video) {
-        ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
-        if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
+        ToolButton(Icons.Outlined.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
+        if (model.canSlip) ToolButton(Icons.Outlined.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
     }
-    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
-    ToolButton(Icons.Filled.ZoomIn, "AutoZoom", if (o.autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
-    if (video) ToolButton(Icons.Filled.Vibration, "Stabilize", if (o.stabilization != null) Theme.accent else Color.White) {
+    ToolButton(Icons.Outlined.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    ToolButton(Icons.Outlined.ZoomIn, "AutoZoom", if (o.autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
+    if (video) ToolButton(Icons.Outlined.Vibration, "Stabilize", if (o.stabilization != null) Theme.accent else Color.White) {
         act.pause(); act.open("stabilize")
     }
     LayerLookTools(act)
     if (video) {
-        ToolButton(Icons.Filled.AcUnit, "Freeze", if (Freezing.busy) Theme.muted else Color.White) { act.pause(); model.freezeOverlay() }
+        ToolButton(Icons.Outlined.AcUnit, "Freeze", if (Freezing.busy) Theme.muted else Color.White) { act.pause(); model.freezeOverlay() }
         val rev = ReverseJob.progress
-        if (rev != null) ToolButton(Icons.Filled.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
-        else ToolButton(Icons.Filled.FastRewind, if (o.reversed == null) "Reverse" else "Forward",
+        if (rev != null) ToolButton(Icons.Outlined.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
+        else ToolButton(Icons.Outlined.FastRewind, if (o.reversed == null) "Reverse" else "Forward",
                         if (o.reversed != null) Theme.accent else Color.White) { act.pause(); model.reverseOverlay() }
     }
     LayerFillTool(model, act)
-    if (!o.transform.isIdentity || o.keys.isNotEmpty()) ToolButton(Icons.Filled.RestartAlt, "Reset") { act.pause(); model.resetOverlayTransform() }
-    ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
-    if (model.canMoveToMainTrack) ToolButton(Icons.Filled.VerticalAlignBottom, "To main track") { act.pause(); model.moveOverlayToMainTrack() }
+    if (!o.transform.isIdentity || o.keys.isNotEmpty()) ToolButton(Icons.Outlined.RestartAlt, "Reset") { act.pause(); model.resetOverlayTransform() }
+    ToolButton(Icons.Outlined.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
+    if (model.canMoveToMainTrack) ToolButton(Icons.Outlined.VerticalAlignBottom, "To main track") { act.pause(); model.moveOverlayToMainTrack() }
     if (video) {
-        ToolButton(if (o.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
-        ToolButton(Icons.Filled.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
+        ToolButton(if (o.volume < 0.01) Icons.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
+        ToolButton(Icons.Outlined.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
             act.pause(); scope.launch { model.extractLayerAudio() }
         }
     }
     DisableButton(model)
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
+    ToolButton(Icons.Outlined.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
 }
 
 /**
@@ -290,22 +333,22 @@ fun CaptionTools(model: EditorModel, act: ToolActions, track: Int, id: java.util
     // the line let go (something else picked, or nothing): Merge picking stops
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { ui.mergePick = null } }
     val split = model.canSplitCaption
-    ToolButton(Icons.Filled.ContentCut, "Split", if (split) Color.White else Theme.muted) { if (split) model.splitCaption() }
+    ToolButton(Icons.Outlined.ContentCut, "Split", if (split) Color.White else Theme.muted) { if (split) model.splitCaption() }
     val merge = model.canMergeCaption || ui.mergePick != null
-    ToolButton(Icons.Filled.CallMerge, "Merge", when { ui.mergePick != null -> Theme.accent; merge -> Color.White; else -> Theme.muted }) {
+    ToolButton(Icons.Outlined.CallMerge, "Merge", when { ui.mergePick != null -> Theme.accent; merge -> Color.White; else -> Theme.muted }) {
         if (merge) { act.pause(); model.mergeCaption() }
     }
-    ToolButton(Icons.Filled.Edit, "Edit text") {
+    ToolButton(Icons.Outlined.Edit, "Edit text") {
         act.pause(); ui.tab = 0; ui.focus = model.tappedCaption?.id ?: model.project.captions?.cue(model.currentTime)?.id; act.open("captions")
     }
-    ToolButton(Icons.Filled.Brush, "Style") { act.pause(); ui.tab = 1; act.open("captions") }
-    ToolButton(Icons.Filled.GridView, "Presets") { act.pause(); ui.tab = 4; act.open("captions") }
-    ToolButton(Icons.Filled.Refresh, "Regenerate") { act.pause(); ui.generator = true; act.open("captions") }
+    ToolButton(Icons.Outlined.Brush, "Style") { act.pause(); ui.tab = 1; act.open("captions") }
+    ToolButton(Icons.Outlined.GridView, "Presets") { act.pause(); ui.tab = 4; act.open("captions") }
+    ToolButton(Icons.Outlined.Refresh, "Regenerate") { act.pause(); ui.generator = true; act.open("captions") }
     CaptionExportButton(model) { act.pause() }
-    if (model.captionsMoved) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement() }
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { act.open("captionDelete") }
+    if (model.captionsMoved) ToolButton(Icons.Outlined.RestartAlt, "Reset") { model.resetCaptionPlacement() }
+    ToolButton(Icons.Outlined.Delete, "Delete", Red) { act.open("captionDelete") }
     model.captionLineOff?.let { off ->
-        ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
+        ToolButton(if (off) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (off) "Enable" else "Disable",
                    if (off) Theme.accent else Color.White) { model.toggleCaptionLine() }
     }
 }
@@ -329,45 +372,45 @@ fun CaptionDeleteSheet(model: EditorModel) {
 /** A sound (iOS audioTools). */
 @Composable
 fun AudioTools(model: EditorModel, act: ToolActions, a: cz.krechler.bombocut.model.AudioItem) {
-    ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAudio() }
-    ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("sound") }
+    ToolButton(Icons.Outlined.ContentCut, "Split") { model.splitAudio() }
+    ToolButton(Icons.AutoMirrored.Outlined.VolumeUp, "Volume") { act.pause(); act.open("sound") }
     val faded = (a.fadeIn ?: 0.0) > 0 || (a.fadeOut ?: 0.0) > 0
-    ToolButton(Icons.Filled.Waves, "Fades", if (faded) Theme.accent else Color.White) { act.pause(); act.open("sound") }
-    ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("sound") }
-    ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { act.pause(); act.open("speech") }
-    ToolButton(Icons.Filled.Timer, "Beats", if (a.beatsOn == true) Theme.accent else Color.White) {
+    ToolButton(Icons.Outlined.Waves, "Fades", if (faded) Theme.accent else Color.White) { act.pause(); act.open("sound") }
+    ToolButton(Icons.Outlined.Speed, "Speed") { act.pause(); act.open("sound") }
+    ToolButton(Icons.Outlined.RecordVoiceOver, "Speech") { act.pause(); act.open("speech") }
+    ToolButton(Icons.Outlined.Timer, "Beats", if (a.beatsOn == true) Theme.accent else Color.White) {
         act.pause(); model.setBeats(true); act.open("beats")
     }
-    if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
+    if (model.canSlip) ToolButton(Icons.Outlined.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
     // a reversed copy of the file plays the same stretch backwards (dimmed while it's being made)
     val busy = model.speechUi.reversingAudio
-    ToolButton(Icons.Filled.FastRewind, if (a.reverse == null) "Reverse" else "Forward",
+    ToolButton(Icons.Outlined.FastRewind, if (a.reverse == null) "Reverse" else "Forward",
                when { busy -> Theme.muted; a.reverse != null -> Theme.accent; else -> Color.White }) { act.pause(); model.reverseAudio() }
-    ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateAudio(a.id) }
+    ToolButton(Icons.Outlined.ContentCopy, "Duplicate") { model.duplicateAudio(a.id) }
     DisableButton(model)
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteAudio(a.id) }
+    ToolButton(Icons.Outlined.Delete, "Delete", Red) { model.deleteAudio(a.id) }
 }
 
 /** A layer's Transition (its way in / out) and Composite (blend and opacity), like iOS overlayTools. */
 @Composable
 private fun LayerLookTools(act: ToolActions) {
-    ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); act.open("layerAnim") }
-    ToolButton(Icons.Filled.Layers, "Composite") { act.pause(); act.open("composite") }
+    ToolButton(Icons.Outlined.Compare, "Transition") { act.pause(); act.open("layerAnim") }
+    ToolButton(Icons.Outlined.Layers, "Composite") { act.pause(); act.open("composite") }
 }
 
 /** A layer's Adjust, Filters and Effects (pictures and videos) and Transform, in iOS overlayTools' order (Mask, Track: not yet). */
 @Composable
 private fun LayerPictureTools(act: ToolActions, media: Boolean, effects: @Composable () -> Unit = {}) {
-    ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
-    if (media) ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    ToolButton(Icons.Outlined.Tune, "Adjust") { act.pause(); act.open("adjust") }
+    if (media) ToolButton(Icons.Outlined.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
     effects()
-    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    ToolButton(Icons.Outlined.OpenWith, "Transform") { act.pause(); act.open("transform") }
 }
 
 /** Disable / Enable what's picked: it keeps its place on the timeline but shows nothing and plays nothing. */
 @Composable
 internal fun DisableButton(model: EditorModel) {
     val off = model.selectionOff ?: return
-    ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
+    ToolButton(if (off) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff, if (off) "Enable" else "Disable",
                if (off) Theme.accent else Color.White) { model.toggleDisabled() }
 }

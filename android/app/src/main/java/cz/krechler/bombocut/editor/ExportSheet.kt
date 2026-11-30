@@ -9,6 +9,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -249,15 +251,28 @@ private fun Tile(title: String, detail: String, on: Boolean, enabled: Boolean = 
     }
 }
 
-/** iOS ChipRow: one row of pills that scrolls sideways, the picked one lime. */
+/** iOS ChipRow: a grid of equal pills (at least 66 wide) that wraps to more rows, the picked one lime and bold. */
 @Composable
 private fun <T> Chips(items: List<Pair<String, T>>, selected: T, pick: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.forEach { (label, v) ->
-            val on = v == selected
-            Text(label, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
-                     .clickable { pick(v) }.padding(horizontal = 14.dp, vertical = 9.dp))
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cols = maxOf(1, ((maxWidth + 8.dp) / (66.dp + 8.dp)).toInt())
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.chunked(cols).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { (label, v) ->
+                        val on = v == selected
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.weight(1f).height(34.dp).background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(50)).clickable { pick(v) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(label, color = if (on) Color.Black else Color.White, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                                 fontSize = 14.sp, maxLines = 1)
+                        }
+                    }
+                    repeat(cols - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                }
+            }
         }
     }
 }

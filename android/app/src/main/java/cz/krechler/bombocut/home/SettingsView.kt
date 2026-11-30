@@ -65,9 +65,9 @@ fun HomeScreen(title: String, onDone: () -> Unit, content: @Composable ColumnSco
         Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.width(72.dp))
-                Text(title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp,
+                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 17.sp,
                      modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                TextButton(onDone, Modifier.width(72.dp)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
+                TextButton(onDone, Modifier.width(72.dp), colors = androidx.compose.material3.ButtonDefaults.textButtonColors(containerColor = Theme.panel2)) { Text(loc("Done"), color = Theme.accent, fontWeight = FontWeight.Bold) }
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
                    verticalArrangement = Arrangement.spacedBy(26.dp), content = content)

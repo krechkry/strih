@@ -20,6 +20,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ClosedCaption
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.LayersClear
+import androidx.compose.material.icons.outlined.OpenWith
+import androidx.compose.material.icons.outlined.PhotoFilter
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ContentCopy
@@ -275,22 +288,22 @@ fun EditorModel.resetStackTransform() {
 /** A picked Stack: what goes on top of all its clips, and the Stack itself (iOS order, without the tools Android lacks). */
 @Composable
 fun StackTools(model: EditorModel, act: ToolActions, st: ClipStack) {
-    ToolButton(Icons.Filled.Layers, "Open stack") { model.toggleStackOpen(st.id, act.scrub) }
-    ToolButton(Icons.Filled.ContentCut, "Split") { act.pause(); model.splitStack(act.scrub) }
-    ToolButton(Icons.Filled.Layers, "Layers", if (st.layerIDs.isEmpty()) Color.White else Theme.accent) { act.open(""); model.startStackLayersPick() }
-    ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); model.playheadIntoSelected(act.scrub); act.open("adjust") }
-    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
-    ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("stackSpeed") }
-    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); model.playheadIntoSelected(act.scrub); act.open("transform") }
-    ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
+    ToolButton(Icons.Outlined.Layers, "Open stack") { model.toggleStackOpen(st.id, act.scrub) }
+    ToolButton(Icons.Outlined.ContentCut, "Split") { act.pause(); model.splitStack(act.scrub) }
+    ToolButton(Icons.Outlined.Layers, "Layers", if (st.layerIDs.isEmpty()) Color.White else Theme.accent) { act.open(""); model.startStackLayersPick() }
+    ToolButton(Icons.Outlined.Tune, "Adjust") { act.pause(); model.playheadIntoSelected(act.scrub); act.open("adjust") }
+    ToolButton(Icons.Outlined.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    ToolButton(Icons.Outlined.Speed, "Speed") { act.pause(); act.open("stackSpeed") }
+    ToolButton(Icons.Outlined.OpenWith, "Transform") { act.pause(); model.playheadIntoSelected(act.scrub); act.open("transform") }
+    ToolButton(Icons.Outlined.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
     FillTool(model, act)
     val k = model.selectedStackIndex
-    if (k != null && !model.stackTransformNow(k).isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { act.pause(); model.resetStackTransform() }
-    ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack(act.scrub) }
-    ToolButton(if (st.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }
-    ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+    if (k != null && !model.stackTransformNow(k).isIdentity) ToolButton(Icons.Outlined.RestartAlt, "Reset") { act.pause(); model.resetStackTransform() }
+    ToolButton(Icons.Outlined.ContentCopy, "Duplicate") { model.duplicateStack(act.scrub) }
+    ToolButton(if (st.volume < 0.01) Icons.Outlined.VolumeOff else Icons.AutoMirrored.Outlined.VolumeUp, "Volume") { act.open("volume") }
+    ToolButton(Icons.Outlined.LayersClear, "Unstack") { model.unstackSelected() }
     DisableButton(model)
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteSelectedStack() }
+    ToolButton(Icons.Outlined.Delete, "Delete", Red) { model.deleteSelectedStack() }
 }
 
 /** Picking clips for a new Stack (iOS pickBar): Cancel, what to do, All, Stack (n). */
