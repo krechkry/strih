@@ -1,5 +1,5 @@
 // Ported from SettingsView in Bombocut/Home/UIMode.swift and Bombocut/Home/DefaultsSettings.swift (iOS 1.3.2):
-// app language, Defaults (how new transitions, photos, texts and clips start out), Playback (Battery saver) and the
+// app language, Defaults (how new transitions, photos, texts and clips start out, LOG footage), Playback (Battery saver) and the
 // subtitle languages. Not on Android yet: Interface (Basic / Advanced), iCloud, Quick menu, Smooth playback, Sound.
 package cz.krechler.bombocut.home
 
@@ -167,6 +167,8 @@ fun DefaultsSettings() {
                 stick = it; Defaults.stickSpeedCurve = it
             }
         }
+        Line()
+        LogFootageSetting()
     }
 }
 
