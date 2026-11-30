@@ -50,7 +50,8 @@ tap "Done"
 sleep 1
 tool "Stabilize"
 shot s60-stabilize-panel
-tap "Analyze & stabilize"
+# uiautomator writes "&" as "&amp;"
+tap "Analyze &amp; stabilize"
 sleep 2
 shot s60-stabilize-analyzing
 wait_for "Analyze again" 90
@@ -80,6 +81,26 @@ shot s60-track-fill
 tap "Done"
 sleep 2
 shot s60-track-closed
+# the preview in the emulator can keep an older frame: the export shows what the clip really looks like
+adb shell rm -f /sdcard/Movies/BOMBOCUT/*.mp4
+tap "Export"
+sleep 2
+tap "Full HD · 30 fps"
+sleep 1
+python3 android/ci/tap.py "Export" last
+for i in $(seq 1 60); do
+  sleep 3
+  if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi
+done
+sleep 3
+F=$(adb shell ls /sdcard/Movies/BOMBOCUT/ | tr -d '\r' | grep mp4 | head -1)
+if [ -n "$F" ]; then
+  adb pull "/sdcard/Movies/BOMBOCUT/$F" $OUT/motion.mp4
+  for t in 0.1 1.0 2.0 2.4; do ffmpeg -loglevel error -ss $t -i $OUT/motion.mp4 -frames:v 1 $OUT/s60-export-$t.png; done
+  rm $OUT/motion.mp4
+else
+  shot s60-export-stuck
+fi
 adb logcat -d | grep -vE "uiautomator|RuntimeInit|AndroidRuntime: (Shutting|Using|Leaving|Calling)|Codec2Client|CCodec|ColorUtils" | grep -iE "Bombocut|Exception|Error|  at " | tail -200 > $OUT/s60-log.txt || true
 # put the test projects back as they were
 adb shell am force-stop $APP
