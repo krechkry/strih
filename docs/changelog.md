@@ -26,6 +26,8 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - AutoZoom, stabilizace a sledování objektu pro klipy
 - Auto Mix: zvuk vyvážený pro Instagram, TikTok, YouTube a další jedním klepnutím
 - Živý komentář: nahrávání hlasu za běhu videa
+- Efekty: Camera Shake s motion blurem, Mosaic Blur, VHS (i na obrázcích), filtr VHS
+- Přechody: Flash, Shake, Light Leak, Glitch; Zoom, Slide a Pop s rychlou křivkou a motion blurem
 - Opravy: náhled po úpravách už nezůstane na starém obrázku, poměr stran 1:1 v náhledu, filtr už neshodí přehrávač, export s otočeným klipem
 ## Video v horních stopách (rozpracováno, větev `v1.4-tracks`, půjde do 1.4)
 
