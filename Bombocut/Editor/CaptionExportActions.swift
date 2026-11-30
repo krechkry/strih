@@ -105,6 +105,7 @@ struct CaptionExportButton: View {
             ToolLabel(icon: "square.and.arrow.up", label: "Export")
         }
         .hoverEffect(.highlight)
+        .toolGroup("Export")
     }
 }
 
