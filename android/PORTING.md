@@ -46,6 +46,8 @@ stub = placeholder. - = not started.
 | Engine/EffectsRenderer.swift (color) | engine/LookMath.kt + LookLut.kt | ad3827a | 1:1 math as a 33-point LUT: exposure, contrast, saturation, temperature, tint, shadows, highlights match colors.json within 3 levels (4 for white balance) |
 | Engine/CaptionRenderer.swift + OverlayRenderer text | engine/TextRenderer.kt + TextLayer.kt | ad3827a | rework on Canvas: size, wrap, box, outline, shadow, keyframes, in / out animations, caption fade / pop / slide; not yet: app fonts, per-word animations, pinned texts |
 | Model/Captions.swift CaptionCutter, absorbEdits, restyle | model/CaptionCutter.kt | ad3827a | 1:1, captions.json parity (130 cuts, wraps, edit-then-recut) |
+| Model/CaptionImport.swift (SRT import) | model/CaptionImport.kt | 25e51bd | 1:1, shared/srt test files (CaptionImportTest); not ported: guessLanguage (Android keeps the track's or last caption language) |
+| Editor/CaptionImportActions.swift | editor/CaptionImportActions.kt | 25e51bd | rework: system file picker, Toast; Captions panel (new track, or replace / add / new track) and a caption line's panel (replace / add) |
 | Engine/Silence.swift | engine/Silence.kt | ad3827a | 1:1 math + MediaCodec loudness, silence.json parity |
 | Engine/Beats.swift BeatDetector, BeatCache | engine/BeatDetector.kt | ad3827a | 1:1 (plain FFT), beats.json parity |
 | Model/ProjectFile.swift (.bbc) | model/ProjectFile.kt | ad3827a | open + share (format 1, everything inside); fonts / LUTs / light files not yet |
