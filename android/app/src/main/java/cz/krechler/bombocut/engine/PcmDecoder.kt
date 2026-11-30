@@ -38,9 +38,11 @@ object PcmDecoder {
 
     /**
      * The file's sound frame by frame (left, right) at its own rate, which `rate` gets before the first frame (the
-     * silence before a late start included). Throws NoSound for a file without a sound track.
+     * silence before a late start included). Throws NoSound for a file without a sound track. With `from` / `to`
+     * (seconds): only the frames in that part (no silence added before it).
      */
-    fun stream(file: File, progress: (Double) -> Unit, alive: () -> Boolean, rate: (Int) -> Unit, frame: (Float, Float) -> Unit) {
+    fun stream(file: File, progress: (Double) -> Unit, alive: () -> Boolean, rate: (Int) -> Unit,
+               from: Double = 0.0, to: Double = Double.MAX_VALUE, frame: (Float, Float) -> Unit) {
         val ex = MediaExtractor()
         try {
             ex.setDataSource(file.path)
@@ -53,6 +55,8 @@ object PcmDecoder {
             val codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
             codec.configure(fmt, null, null, 0)
             codec.start()
+            val ranged = from > 0.0 || to < Double.MAX_VALUE
+            if (from > 0.0) ex.seekTo((from * 1e6).toLong(), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             var sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var float = false
@@ -85,21 +89,28 @@ object PcmDecoder {
                                 first = false
                                 // the sound starts later than 0: silence before it, in the decoder's own rate
                                 rate(sr)
-                                repeat(SpeechMath.padStart(info.presentationTimeUs / 1e6, sr)) { frame(0f, 0f) }
+                                if (!ranged) repeat(SpeechMath.padStart(info.presentationTimeUs / 1e6, sr)) { frame(0f, 0f) }
                             }
+                            // the part asked for: frames from `from` until `to`
+                            val t0 = info.presentationTimeUs / 1e6
+                            val skip = if (ranged) ((from - t0) * sr).toInt().coerceAtLeast(0) else 0
+                            val stopAt = if (ranged) ((to - t0) * sr).toLong().coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else Int.MAX_VALUE
+                            if (ranged && stopAt <= 0) outDone = true
                             val bb = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
                             bb.position(info.offset); bb.limit(info.offset + info.size)
                             if (float) {
                                 val fb = bb.asFloatBuffer()
                                 val frames = fb.remaining() / ch
-                                for (k in 0 until frames) { val a = fb.get(k * ch); frame(a, if (ch > 1) fb.get(k * ch + 1) else a) }
+                                for (k in skip until minOf(frames, stopAt)) { val a = fb.get(k * ch); frame(a, if (ch > 1) fb.get(k * ch + 1) else a) }
+                                if (stopAt <= frames) outDone = true
                             } else {
                                 val sb = bb.asShortBuffer()
                                 val frames = sb.remaining() / ch
-                                for (k in 0 until frames) {
+                                for (k in skip until minOf(frames, stopAt)) {
                                     val a = sb.get(k * ch) / 32768f
                                     frame(a, if (ch > 1) sb.get(k * ch + 1) / 32768f else a)
                                 }
+                                if (stopAt <= frames) outDone = true
                             }
                         }
                         codec.releaseOutputBuffer(o, false)

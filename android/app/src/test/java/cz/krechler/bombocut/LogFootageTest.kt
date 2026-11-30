@@ -66,6 +66,22 @@ class LogFootageTest {
         assertFalse(tags(movie("apch", colr("nclc", 9, 2, 9), two))!!.looksAppleLog)
     }
 
+    /** The video sample entry's own boxes of an iPhone 16 Pro Apple Log clip (ProRes 422 HQ, iOS 27), byte for byte. */
+    @Test fun realIPhoneSampleEntry() {
+        val colrBytes = byteArrayOf(0, 0, 0, 0x12) + "colrnclc".toByteArray() + byteArrayOf(0, 9, 0, 2, 0, 9)
+        val fiel = byteArrayOf(0, 0, 0, 0x0a) + "fiel".toByteArray() + byteArrayOf(1, 0)
+        val logs = byteArrayOf(0, 0, 0, 0x23) + "logs".toByteArray() + "com.apple.rec2020.apple-log".toByteArray()
+        val t = tags(movie("apch", colrBytes, fiel, logs, ByteArray(4), mdatFirst = true))!!
+        assertTrue(t.appleLogName)
+        assertEquals(9, t.primaries); assertEquals(2, t.transfer); assertEquals(9, t.matrix)
+        assertTrue(t.looksAppleLog)
+        // the name alone is enough, whatever the colour box says
+        assertTrue(tags(movie("apch", colr("nclc", 1, 1, 1), logs))!!.looksAppleLog)
+        // a guess at Apple Log 2's name: not converted
+        val logs2 = box("logs", "com.apple.rec2020.apple-log-2".toByteArray())
+        assertFalse(tags(movie("apch", colr("nclc", 9, 2, 9), logs2))!!.looksAppleLog)
+    }
+
     @Test fun notAMovie() {
         assertNull(tags(ByteArray(100) { 7 }))
         assertNull(tags(movie("mp4a", handler = "soun")))

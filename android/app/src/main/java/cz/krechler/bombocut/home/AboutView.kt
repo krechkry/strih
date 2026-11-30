@@ -89,6 +89,7 @@ fun AboutView(onDone: () -> Unit) {
             Credit("Parakeet Ultra", "Moondream. Further training of Parakeet TDT v3, converted to ONNX (int8) for sherpa-onnx. License: CC BY 4.0.")
             Credit("sherpa-onnx", "k2-fsa. Runs the speech model on the phone. License: Apache 2.0.")
             Credit("DPDFNet", "Ceva. Noise removal for speech (Speech > Remove noise), from the DeepFilterNet family, run by sherpa-onnx. License: Apache 2.0.")
+            Credit("CED", "Xiaomi. Hears speech and music for Auto Mix, run by sherpa-onnx. Labels: AudioSet (Google, CC BY 4.0). License: Apache 2.0.")
             Credit("AndroidX Media3", "Google. Plays and exports the video. License: Apache 2.0.")
             Text(loc("Made in Czechia."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         }

@@ -92,7 +92,29 @@ if (!denoiseModel.exists() || sha256(denoiseModel) != denoiseSha256) {
     check(sha256(tmp) == denoiseSha256) { "DPDFNet model checksum mismatch" }
     tmp.renameTo(denoiseModel)
 }
-tasks.named<Copy>("copyStrings") { from(denoiseModel) { into("denoise") } }
+/**
+ * Auto Mix's ears: CED tiny (Xiaomi, Apache 2.0), a sound classifier for AudioSet's 527 sounds, in the int8 ONNX form
+ * sherpa-onnx publishes. The release archive is fetched once into app/libs (28 MB, not in git), checked by SHA-256;
+ * the 6 MB model and its labels go into the assets.
+ */
+val taggingArchive = file("libs/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19.tar.bz2")
+val taggingSha256 = "84baf315b57d61aa69480c4fee878dab54cbc7be3e877db334e65d8b087e23c3"
+if (!taggingArchive.exists() || sha256(taggingArchive) != taggingSha256) {
+    taggingArchive.parentFile.mkdirs()
+    val tmp = File(taggingArchive.path + ".part")
+    URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19.tar.bz2")
+        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    check(sha256(tmp) == taggingSha256) { "CED model checksum mismatch" }
+    tmp.renameTo(taggingArchive)
+}
+tasks.named<Copy>("copyStrings") {
+    from(denoiseModel) { into("denoise") }
+    from(tarTree(resources.bzip2(taggingArchive))) {
+        include("**/model.int8.onnx", "**/class_labels_indices.csv")
+        eachFile { path = "tagging/" + (if (name.endsWith(".csv")) "labels.csv" else name) }
+        includeEmptyDirs = false
+    }
+}
 
 dependencies {
     implementation(files(sherpaAar))

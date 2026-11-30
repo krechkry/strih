@@ -34,6 +34,8 @@ data class Project(
     val stacks: List<ClipStack> = emptyList(),
     val background: List<Double>? = null,
     val cloudPhotos: List<PhotosRef>? = null,
+    /** Auto Mix after a run: settings, what it heard, the ducks (written only when set, iOS 1.4). */
+    val autoMix: AutoMixState? = null,
 ) {
     /** The caption track being edited. */
     val captions: Captions?
@@ -314,6 +316,7 @@ private data class ProjectStored(
     val stacks: List<ClipStack>? = null,
     val background: List<Double>? = null,
     val cloudPhotos: List<PhotosRef>? = null,
+    val autoMix: AutoMixState? = null,
 )
 
 object ProjectSerializer : KSerializer<Project> {
@@ -333,7 +336,7 @@ object ProjectSerializer : KSerializer<Project> {
         if (s.layerRows != true) p = p.mergeOverlayLanes()
         p = p.copy(stacks = (s.stacks ?: emptyList()).map { it.normalized() }).syncStackSpeeds()
         s.background?.takeIf { it.size == 3 }?.let { p = p.copy(background = it) }
-        return p.copy(cloudPhotos = s.cloudPhotos)
+        return p.copy(cloudPhotos = s.cloudPhotos, autoMix = s.autoMix)
     }
 
     override fun serialize(encoder: Encoder, value: Project) {
@@ -342,7 +345,7 @@ object ProjectSerializer : KSerializer<Project> {
             id = p.id, name = p.name, created = p.created, modified = p.modified, canvas = p.canvas, clips = p.clips,
             captions = null, captionTracks = p.captionTracks, activeCaption = p.activeCaption, overlays = p.overlays,
             audio = p.audio, layerRows = true, stacks = p.stacks.ifEmpty { null }, background = p.background,
-            cloudPhotos = p.cloudPhotos?.ifEmpty { null },
+            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, autoMix = p.autoMix,
         ))
     }
 }

@@ -59,7 +59,14 @@ object Exporter {
                        progress: (Double) -> Unit): Result {
         // Speech: every cleaned sound the project plays is made first (iOS SpeechCleanup.prepare)
         SpeechCleanup.prepare(project)
-        val comp = CompositionBuilder.build(project, w, h, fps) ?: return Result.Failed("Nothing to export")
+        // Auto Mix's master stage: the finished mix measured first, then brought to the platform's loudness with
+        // the peak limiter (iOS: gain = target - measured, clamped -20...+30 dB, ceiling -1.5 dBFS)
+        val master = project.autoMix?.settings?.target?.lufs?.let { lufs ->
+            AutoMixAnalyzer.mixLoudness(context, project)?.let { measured ->
+                MasterProcessor((lufs - measured).coerceIn(-20.0, 30.0), -1.5)
+            }
+        }
+        val comp = CompositionBuilder.build(project, w, h, fps, master = master) ?: return Result.Failed("Nothing to export")
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((mbps * 1_000_000).toInt()).build())

@@ -99,7 +99,9 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     val soundRows = LaneLayout.soundRows(p.audio)
     val capH = LaneLayout.stack(p.captionTracks.size, LaneLayout.caption)
     val layH = LaneLayout.stack(layerRows.size, LaneLayout.layer)
-    val sndH = LaneLayout.stack(soundRows.size, LaneLayout.sound)
+    // a voiceover being recorded gets a row of its own under the sounds
+    val liveTake = model.voiceUi.state?.recording == true
+    val sndH = LaneLayout.stack(soundRows.size + (if (liveTake) 1 else 0), LaneLayout.sound)
     fun withGap(h: Dp) = if (h > 0.dp) h + LaneLayout.gap else 0.dp
     val stripY = LaneLayout.top + withGap(capH) + withGap(layH)
     BoxWithConstraints(
@@ -203,6 +205,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 }
             } }
         }
+        if (liveTake) VoiceoverLiveBlock(model, x0, px,
+            stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * soundRows.size, LaneLayout.sound)
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
         // Slip: a drag anywhere on the timeline slides the footage under the picked block (iOS slipGesture)
@@ -352,12 +356,17 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 }
             }
         }
-        // the clip's sound as a thin waveform along its bottom edge (photos have none)
+        // AUD-03 (iOS 1.4 ClipTile.clipWave): the clip's own sound inside the tile's bottom edge, 30 % of its height
+        // (at least 12), white on a dark gradient, faint when muted; follows trims, speed and curves, bent by fades
         if (!c.still) {
             val peaks = WaveformCache.peaks(c.mediaFile)
-            if (peaks != null) Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(16.dp)
-                .background(Color.Black.copy(alpha = 0.45f))) {
-                waveform(peaks, c.inPoint, c.outPoint - c.inPoint, Color.White.copy(alpha = if (c.volume < 0.01) 0.3f else 0.85f), c.fades.first / maxOf(c.duration, 0.01), c.fades.second / maxOf(c.duration, 0.01))
+            val rt = c.retime
+            if (peaks != null && peaks.isNotEmpty()) Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .height(maxOf(12.dp, LaneLayout.strip * 0.3f))
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))) {
+                val len = maxOf(c.duration, 0.01)
+                waveform(peaks, c.inPoint, c.outPoint - c.inPoint, Color.White.copy(alpha = if (c.volume < 0.01) 0.3f else 0.9f),
+                         c.fades.first / len, c.fades.second / len, source = { rt.source(it) }, local = rt.outDuration)
             }
         }
         c.speedLabel?.let {

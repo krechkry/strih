@@ -47,7 +47,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
 - [ ] 06 / Efekty a přechody 1.4: hotové na větvi `claude/android-fx-transitions` (Camera Shake, Mosaic, VHS, filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem), čeká na sloučení s bloky 02 a 03
-- [ ] 07 / Zvuk 1.4: hotové na větvi `claude/android-audio-14` (Auto Mix s modelem CED tiny, živý komentář, vlna zvuku u klipů), čeká na sloučení s bloky 02 a 03
+- [x] 07 / Zvuk 1.4: Auto Mix (model CED tiny), živý komentář, vlna zvuku u klipů (sloučeno 2026-11-30)
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
@@ -68,7 +68,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 - Na skutečném Androidu: v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
 
-- LOG na Androidu se pozná ze značek v souboru (Apple Log), na skutečném Apple Log klipu zatím neověřené: nahrát krátký Apple Log klip (iPhone nebo Blackmagic Camera) na Google Drive a napsat název souboru.
+- LOG: Apple Log z iPhonu 16 Pro (ProRes) ověřený a v testech. Soubor z Blackmagic Camera ještě nezkontrolovaný: pokud ho máš, nahraj krátký klip na Google Drive.
 
 - Auto Mix na Androidu rozpozná řeč a hudbu jiným modelem (CED tiny) než iPhone, kategorie se můžou občas lišit (dají se opravit ručně). OK?
 - Appka je větší o ~6 MB (Auto Mix) a ~10,6 MB (odstranění šumu). Vadí to?

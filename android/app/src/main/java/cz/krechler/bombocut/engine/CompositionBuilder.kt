@@ -230,7 +230,23 @@ object CompositionBuilder {
     }
 
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
-    fun soundItem(a: AudioItem, length: Double): EditedMediaItem {
+    /**
+     * Auto Mix ducked this sound under speech: one envelope of its volume, fades and ducks (iOS VolumeEnvelope as
+     * volume ramps), read sample by sample. Positions count from the item's start on the timeline.
+     */
+    fun envelopeGain(points: List<Pair<Double, Double>>, start: Double): AudioProcessor = GainProcessor(object : GainProcessor.GainProvider {
+        override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float =
+            cz.krechler.bombocut.model.VolumeEnvelope.at(points, start + samplePosition.toDouble() / sampleRate).toFloat().coerceIn(0f, 1f)
+        override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
+            if (getGainFactorAtSamplePosition(samplePosition, sampleRate) != 1f) return samplePosition
+            // flat at 1 until the next breakpoint (always at least one sample on)
+            val t = start + samplePosition.toDouble() / sampleRate
+            val next = points.firstOrNull { it.first > t + 1e-9 } ?: return C.TIME_END_OF_SOURCE
+            return maxOf(samplePosition + 1, ((next.first - start) * sampleRate).toLong())
+        }
+    })
+
+    fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null): EditedMediaItem {
         // Remove noise: the cleaned file once it's made (same timing as the file, reversed with it)
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(SpeechCleanup.readyFile(a) ?: Paths.mediaFile(a.file)))
@@ -241,7 +257,11 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = listOfNotNull(gain(a.volume, a.fades, length))
+        val audio = if (duck != null && duck.spans.isNotEmpty()) {
+            val f = a.fades
+            listOf(envelopeGain(cz.krechler.bombocut.model.VolumeEnvelope.points(a.start, a.start + length, a.volume,
+                f.first, f.second, duck.spans, duck.depthDB), a.start))
+        } else listOfNotNull(gain(a.volume, a.fades, length))
         val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
             .setDurationUs(us(a.sourceDuration))
         if (abs(a.speed - 1) > 1e-4) b.setSpeed(SpeedParameters(constantSpeed(a.speed.toFloat()), true))
@@ -266,7 +286,7 @@ object CompositionBuilder {
             for (a in row) {
                 if (a.start - t > 0.001) b.addGap(us(a.start - t))
                 val length = minOf(a.duration, total - a.start)
-                b.addItem(soundItem(a, length))
+                b.addItem(soundItem(a, length, project.autoMix?.duck(a.id)))
                 t = a.start + length
             }
             b.build()
@@ -554,7 +574,9 @@ object CompositionBuilder {
     }
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
-    fun build(project0: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
+    /** `master`: the export's master stage over the whole mix (Auto Mix), null in the preview. */
+    fun build(project0: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
+              master: AudioProcessor? = null): Composition? {
         // a Stack's volume and fades on its clips; its picture on each of its clips and its layers (StackLayer.kt)
         val project = project0.withStackSound()
         val stacks = StackSpan.forClips(project)
@@ -607,7 +629,7 @@ object CompositionBuilder {
             LayerCompositor.effect(project, width, height, livePreview, tiles, tileOf),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )
-        if (whole.isNotEmpty()) b.setEffects(Effects(emptyList(), whole))
+        if (whole.isNotEmpty() || master != null) b.setEffects(Effects(listOfNotNull(master), whole))
         return b.build()
     }
 }
