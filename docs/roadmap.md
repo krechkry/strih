@@ -14,8 +14,10 @@ Hotovo (2026-11-28 až 30):
 - opravy: pád titulků na iPhonech se 4 GB RAM, zaseklý export, mrtvé přehrávání po resetu médií
 - inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr skupiny, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
 - inbox 2026-11-30: iPhone SE a mini, editor se vejde i se zvětšeným písmem
+- 2026-11-30: pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
 
 Otevřené:
+- [ ] Otestovat titulky a velký projekt na iPhonu se 4 GB (XS, 11, 12, 13), ideálně TestFlight u uživatele s XS
 - [ ] Otestovat na iPhonu a odeslat do App Store (promo text EN + CS, "NEW IN 1.3.2")
 
 ## 1.4 (větev `v1.4`)

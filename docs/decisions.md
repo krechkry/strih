@@ -4,6 +4,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-30
 - **Malé iPhony (SE, mini, šířka 375 bodů): písmo v appce nepřeroste standardní velikost**, i když má uživatel v Nastavení zvětšené písmo. Jinak se nevejde horní lišta, popisky nástrojů ani záložky panelů (feedback uživatele s iPhonem SE 3. gen). Menší písmo z Nastavení platí dál. Větší iPhony a iPad respektují velikost písma jako dřív.
+- **Pády na 4 GB iPhonech (XS, 11, 12, 13):** appka má nárok `increased-memory-limit` (iOS jí dovolí víc paměti). Model na titulky se na iPhonech pod 6.5 GB nenačítá při spuštění a po titulkách se uvolní (pomalejší start titulků, ale editor má paměť). Titulky hlídají volnou paměť (před načtením 520 MB, během poslechu stop pod 120 MB) a končí hláškou. Menší model nenasazen: Parakeet je jediný model pro 25 jazyků, menší by zhoršil titulky všem. První `./upload.sh` po téhle změně zapne nárok u App ID sám (automatické podepisování); kdyby archivace hlásila chybu profilu, zapnout "Increased Memory Limit" v developer.apple.com u App ID `cz.krechler.bombocut`.
 
 ## 2026-11-29
 - **Nahrávání do TestFlightu přes App Store Connect API klíč** (role App Manager), ne přes přihlášení v Xcode, které samo vyprší. Klíč a jeho čísla jsou jen na Mac Studiu v `~/.appstoreconnect/`, nikdy v gitu.
