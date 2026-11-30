@@ -9,7 +9,7 @@ Kód je ve složce `android/` (Kotlin, Jetpack Compose, Media3), sdílené testo
 
 ## Stav (2026-11-30)
 
-Poslední zelené CI rodičovy větve: `866b62e` (iOS 1.4 + bloky 01, 02, 03, 04, 05, 07 s doladěným Auto Mixem, 08; všechny kroky v emulátoru 00 až 60, export bez chyby). Debug APK je v Actions jako artefakt `bombocut-android-debug-apk`.
+Poslední zelené CI rodičovy větve: `11fd7b2` (Android, Build iPhone app i Tests zelené; iOS 1.4 + bloky 01 až 08; všechny kroky v emulátoru, žádný pád appky). Debug APK je v Actions jako artefakt `bombocut-android-debug-apk`.
 
 Hotovo a v CI (větev `claude/wizardly-rubin-e3tl0l`, session "Android / 1.4 / Android verze"):
 - Projekty: seznam, řazení, přejmenování, mazání, otevření a sdílení .bbc, fotky jako klipy (uložené stejně jako na iOS), import si pamatuje soubory, trial pill, Nastavení (Výchozí hodnoty, jazyk, šetřič baterie), O aplikaci, první spuštění, Úložiště s "Uklidit vše".
