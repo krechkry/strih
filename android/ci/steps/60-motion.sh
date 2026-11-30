@@ -102,6 +102,8 @@ else
   shot s60-export-stuck
 fi
 adb logcat -d | grep -vE "uiautomator|RuntimeInit|AndroidRuntime: (Shutting|Using|Leaving|Calling)|Codec2Client|CCodec|ColorUtils" | grep -iE "Bombocut|Exception|Error|  at " | tail -200 > $OUT/s60-log.txt || true
+adb shell "run-as $APP cat files/Projects/00000000-0000-0000-0000-00000000A001.json" > $OUT/s60-project.json || true
+adb logcat -d | grep "Bombocut: motion" | head -80 > $OUT/s60-motion.txt || true
 # put the test projects back as they were
 adb shell am force-stop $APP
 for f in android/ci/projects/*.json; do

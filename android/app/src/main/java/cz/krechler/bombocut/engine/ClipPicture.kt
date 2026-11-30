@@ -68,6 +68,10 @@ object ClipPicture {
                                                       crop?.flipX == true, crop?.flipY == true, c.desqueeze ?: 1.0, cw, ch)
             val (stab, followed) = ClipPlacement.motion(curves, pose.source, srcW, srcH, placed, cw, ch)
             val m = ClipPlacement.animated(followed, pose.anim, cw, ch)
+            if ((curves.stab != null || curves.track != null || c.autoZoom != null) && (t * 30).toInt() % 15 == 0) {
+                val q = m.inverted().apply(cz.krechler.bombocut.model.Pt(cw / 2, ch / 2))
+                android.util.Log.i("Bombocut", "motion ${c.id} at $t s (local $local, source ${pose.source}): m $m, stab $stab, canvas middle -> $q")
+            }
             if (logged < 3) {
                 logged++
                 android.util.Log.i("Bombocut", "clip placement ${c.id}: frame at $t s, clip local $local s, source ${srcW.toInt()}x${srcH.toInt()}" +
