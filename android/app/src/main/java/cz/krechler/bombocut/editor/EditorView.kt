@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.text.withStyle
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -181,7 +182,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     append(Fmt.time(model.currentTime))
                     withStyle(androidx.compose.ui.text.SpanStyle(color = Theme.muted)) { append(" / " + Fmt.time(model.duration)) }
                 },
-                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum", maxLines = 1,
+                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                 modifier = Modifier.align(Alignment.Center),
             )
         }
