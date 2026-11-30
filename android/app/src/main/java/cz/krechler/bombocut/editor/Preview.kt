@@ -69,6 +69,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 android.util.Log.e("Bombocut", "preview error ${error.errorCodeName}", error)
                 // a player being let go (a stuck one replaced) can time out releasing: not the user's business
                 if (state.player !== p) return
+                // an inner player timing out while it's let go (a new composition): a fresh player takes over
+                if (error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_TIMEOUT) { generation++; return }
                 state.error = error.message
             }
         })
