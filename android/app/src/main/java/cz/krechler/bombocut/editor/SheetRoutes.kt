@@ -19,9 +19,9 @@ private val clipPicked: (EditorModel) -> Boolean = { it.selectedIndex != null }
 val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "text" to SheetRoute(560.dp, { it.selectedOverlay?.isText == true }) { m, _ -> TextSheet(m) },
     "sound" to SheetRoute(460.dp, { it.selectedAudio != null }) { m, _ -> SoundSheet(m) },
-    "caption" to SheetRoute(620.dp, { it.selectedCueLine != null }) { m, _ -> CaptionLineSheet(m) },
+    "captionDelete" to SheetRoute(260.dp, { it.selectedCue != null }) { m, _ -> CaptionDeleteSheet(m) },
     "silence" to SheetRoute(360.dp, clipPicked) { m, _ -> SilenceSheet(m) },
-    "captions" to SheetRoute(400.dp, { true }) { m, _ -> CaptionsSheet(m) },
+    "captions" to SheetRoute(620.dp, { true }) { m, s -> CaptionsSheet(m, s) },
     "picture" to SheetRoute(320.dp, { it.selectedOverlay?.kind is OverlayKind.Image }) { m, _ -> PictureSheet(m) },
     "adjust" to SheetRoute(520.dp, clipPicked) { m, _ -> AdjustSheet(m) },
     "speed" to SheetRoute(560.dp, clipPicked) { m, s -> SpeedSheet(m, s) },

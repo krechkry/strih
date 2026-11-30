@@ -9,7 +9,12 @@ import cz.krechler.bombocut.model.replacingWords
 import cz.krechler.bombocut.model.timingKey
 import cz.krechler.bombocut.model.CaptionCutter
 import cz.krechler.bombocut.model.Captions
-import cz.krechler.bombocut.model.CaptionTemplate
+import cz.krechler.bombocut.model.heardOnly
+import cz.krechler.bombocut.model.inside
+import cz.krechler.bombocut.model.keepingOutside
+import cz.krechler.bombocut.model.newTrackStyle
+import cz.krechler.bombocut.model.newTrackTemplate
+import cz.krechler.bombocut.model.ranges
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -55,11 +60,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     private val scope = kotlinx.coroutines.MainScope()
 
     /**
-     * Listens to the whole timeline and makes captions: the active track again (its style kept), or a new track
-     * with a look no other track uses. The editor stays usable meanwhile: if the timeline changed, the captions
-     * are moved onto it as it is now. One undo step.
+     * Listens to the whole timeline (or only the clips in `only`) and makes captions: the active track again (its
+     * style kept), or a new track with a look no other track uses. The editor stays usable meanwhile: if the
+     * timeline changed, the captions are moved onto it as it is now. One undo step. With `only`, the lines on the
+     * other clips stay as they were (iOS: Captions for this clip).
      */
-    fun startCaptions(context: android.content.Context, language: String, newTrack: Boolean, names: String = "") {
+    fun startCaptions(context: android.content.Context, language: String, newTrack: Boolean, names: String = "",
+                      only: Set<UUID>? = null) {
         if (locked || captionJob?.error == null && captionJob != null) return
         captionTask?.cancel()
         captionsReady = false
@@ -69,17 +76,23 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             cz.krechler.bombocut.engine.SpeechDownload.start()
         captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio)
         val snapshot = project
+        val scoped = only?.filter { id -> snapshot.clips.any { it.id == id } }?.toSet()?.takeIf { it.isNotEmpty() }
+        // listening to some clips only: the others (and the music) are silent for the speech model
+        val heard = scoped?.let { snapshot.heardOnly(it) } ?: snapshot
         val adding = newTrack || snapshot.captionTracks.isEmpty()
-        val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()
-        val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[0] else null
+        val fresh = if (adding) snapshot.newTrackTemplate() else null
         val old = if (adding) null else snapshot.captions
-        val style = old?.style ?: fresh!!.style
+        val style = old?.style ?: snapshot.newTrackStyle(fresh!!, wholeVideo = scoped == null && snapshot.captionTracks.isNotEmpty())
         val tid = old?.templateID ?: fresh?.id
         captionTask = scope.launch {
             try {
-                val words = cz.krechler.bombocut.engine.Transcriber.run(context, snapshot, language = language, names = names) { captionJob = CaptionJob(it) }
+                var words = cz.krechler.bombocut.engine.Transcriber.run(context, heard, language = language, names = names) { captionJob = CaptionJob(it) }
+                val ranges = scoped?.let { snapshot.ranges(it) }
+                if (ranges != null) words = words.inside(ranges)
                 if (words.isEmpty()) { captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio, loc("No speech found.")); return@launch }
                 var caps = Captions(language, words, CaptionCutter.cues(words, style), style, tid)
+                // picked clips only: the captions on the other clips stay as they were (with your edits)
+                if (ranges != null && old != null) caps = caps.keepingOutside(old, ranges)
                 // you kept editing meanwhile: the captions go onto the timeline as it is now
                 if (snapshot.timingKey != project.timingKey) caps = caps.remapped(snapshot, project)
                 val made = caps
@@ -97,6 +110,16 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
                     e.message?.takeIf { it.isNotBlank() } ?: loc("Download failed"))
             }
         }
+    }
+
+    /** What the captions panel and the caption tools remember (tab, line to edit, Merge picking...): CaptionEditing.kt. */
+    val captionUi = CaptionUi()
+
+    /** iOS pickCaptionTrack: track k becomes the one the captions tools work on (saved, not an undo step). */
+    fun pickCaptionTrack(k: Int) {
+        if (k !in project.captionTracks.indices || project.activeCaption == k) return
+        project = project.copy(activeCaption = k)
+        store?.save(project)
     }
 
     /** Stops the run; while it was still downloading the model, the download pauses too (no data used behind your back). */

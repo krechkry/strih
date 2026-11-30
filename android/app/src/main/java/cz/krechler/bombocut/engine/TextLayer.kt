@@ -2,7 +2,7 @@
 // as one Media3 BitmapOverlay the size of the canvas, used by the preview and the export alike. The frame is
 // drawn again only when what shows changes (a new line, a layer coming in, a keyframe or an animation moving).
 // Pictures are drawn too (fit, keyframes, animations); video layers play in the compositor. Not yet: blend modes, crop / mask / effects
-// on pictures, pinned (tracked) layers, per-word caption animations.
+// on pictures, pinned (tracked) layers. Caption tracks and lines switched off are left out.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -43,7 +43,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         val out = mutableListOf<Piece>()
         // captions under the text layers (iOS draws them first)
         project.captionTracks.forEachIndexed { k, caps ->
+            // a track or a line switched off keeps its place but isn't drawn (iOS CaptionRenderer.overlay)
+            if (caps.isOff) return@forEachIndexed
             val cue = caps.cue(t) ?: return@forEachIndexed
+            if (cue.disabled == true) return@forEachIndexed
             val st = caps.style
             val local = t - cue.start
             val inT = minOf(1.0, local / 0.18); val outT = minOf(1.0, (cue.end - t) / 0.12)

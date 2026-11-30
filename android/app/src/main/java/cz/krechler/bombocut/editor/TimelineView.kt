@@ -118,14 +118,16 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // captions on top, one lane per track
         p.captionTracks.forEachIndexed { k, caps ->
             val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
-            caps.cues.forEach { cue ->
+            caps.cues.forEach { cue -> androidx.compose.runtime.key(cue.id) {
+                // picked: slide it to move it, drag its ends to trim it (it snaps); tap: pick it (CaptionEditing.kt)
                 LaneBlock(x0 + (cue.start * px).dp, ((cue.end - cue.start) * px).toFloat(), y, LaneLayout.caption,
-                          Theme.accent.copy(alpha = if (p.activeCaption == k) 0.4f else 0.22f), cue.text, Color.White,
-                          selected = model.selectedCue == (k to cue.id)) {
-                    // tap a line: its words in the panel
-                    if (model.selectedCue == (k to cue.id)) model.selectCue(k, null) else model.selectCue(k, cue.id)
+                          Theme.accent.copy(alpha = model.cueLaneAlpha(k, cue)), cue.text,
+                          if (cue.disabled == true || caps.isOff) Theme.muted else Color.White,
+                          selected = model.selectedCue == (k to cue.id), px = px,
+                          drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragCue(k, cue.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
+                    model.tapCaption(k, cue, scrub)
                 }
-            }
+            } }
         }
         // layers: the higher row is drawn on top, the lowest sits right above the clips
         layerRows.forEachIndexed { r, row ->

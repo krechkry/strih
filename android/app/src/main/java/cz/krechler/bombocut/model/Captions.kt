@@ -1,5 +1,5 @@
-// Ported from Bombocut/Model/Captions.swift (iOS ad3827a). Part 1: the stored data. Line cutting
-// (CaptionCutter), split / merge / restyle and the remap after edits come with the captions port.
+// Ported from Bombocut/Model/Captions.swift (iOS 1.3.2): the stored data. Line cutting is in CaptionCutter.kt,
+// split / merge / recut / templates in CaptionEdits.kt, the remap after edits in Remap.kt.
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
@@ -16,6 +16,8 @@ data class CaptionCue(
     val end: Double,
     val text: String,
     val words: List<CaptionWord>,
+    /** Disabled: the line keeps its place on the timeline but isn't drawn (e.g. made into a text). */
+    val disabled: Boolean? = null,
 ) {
     /** Swift setText: the new text, its words spread evenly over the line (by letters), after a manual edit. */
     fun withText(t: String): CaptionCue {
@@ -106,7 +108,11 @@ data class Captions(
     val style: CaptionStyle,
     @Serializable(with = UUIDSerializer::class) val templateID: UUID? = null,
     val cuts: List<Double>? = null,
+    /** Disabled: the track keeps its lines and place, but nothing of it shows in the video. */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
+
     fun cue(t: Double): CaptionCue? {
         var lo = 0; var hi = cues.size - 1
         while (lo <= hi) {
