@@ -95,7 +95,7 @@ tap "Main subject"
 sleep 4
 shot s60-mask-subject
 # scroll the panel down to the Background sliders
-adb shell input swipe 540 2150 540 1550 500
+adb shell input swipe 540 1900 540 1350 600
 sleep 1
 python3 - <<'PY'
 import re, subprocess
@@ -109,6 +109,7 @@ for m in re.finditer(r'<node [^>]*text="Blur"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+)
 PY
 sleep 5
 shot s60-mask-blur
+adb shell "run-as $APP cat files/Projects/00000000-0000-0000-0000-00000000A001.json" | grep -o "\"mask\":{[^}]*}" > $OUT/s60-mask.txt || true
 tap "Done"
 sleep 2
 # the preview in the emulator can keep an older frame: the export shows what the clip really looks like
