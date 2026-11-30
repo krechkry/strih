@@ -185,11 +185,6 @@ fun CompositeSheet(model: EditorModel) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (b in BlendMode.entries) Pill(loc(b.title), o.blend == b) { model.setOverlayBlend(b) }
         }
-        // the text and picture layer is drawn over the video as one picture, the video layers by Media3's compositor:
-        // neither mixes other than normally yet (the iPhone app shows the blend of the same project)
-        if (o.blend != BlendMode.normal)
-            Text(loc("Android draws this layer as Normal for now. The iPhone app shows the blend."), color = Theme.muted,
-                 fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
     Row {
         SectionTitle("Opacity")
