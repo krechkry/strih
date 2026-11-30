@@ -9,7 +9,7 @@ Kód je ve složce `android/` (Kotlin, Jetpack Compose, Media3), sdílené testo
 
 ## Stav (2026-11-30)
 
-Poslední zelené CI rodičovy větve: `575919f` (iOS 1.4 + bloky 04 a 05, všechny kroky v emulátoru, export bez chyby). Debug APK je v Actions jako artefakt `bombocut-android-debug-apk`.
+Poslední zelené CI rodičovy větve: `866b62e` (iOS 1.4 + bloky 01, 02, 03, 04, 05, 07 s doladěným Auto Mixem, 08; všechny kroky v emulátoru 00 až 60, export bez chyby). Debug APK je v Actions jako artefakt `bombocut-android-debug-apk`.
 
 Hotovo a v CI (větev `claude/wizardly-rubin-e3tl0l`, session "Android / 1.4 / Android verze"):
 - Projekty: seznam, řazení, přejmenování, mazání, otevření a sdílení .bbc, fotky jako klipy (uložené stejně jako na iOS), import si pamatuje soubory, trial pill, Nastavení (Výchozí hodnoty, jazyk, šetřič baterie), O aplikaci, první spuštění, Úložiště s "Uklidit vše".
@@ -47,12 +47,14 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
 - [ ] 06 / Efekty a přechody 1.4: hotové na větvi `claude/android-fx-transitions` (Camera Shake, Mosaic, VHS, filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem), čeká na sloučení s bloky 02 a 03
-- [x] 07 / Zvuk 1.4: Auto Mix (model CED tiny), živý komentář, vlna zvuku u klipů (sloučeno 2026-11-30)
+- [x] 07 / Zvuk 1.4: Auto Mix (model CED tiny, doladěný na skutečných nahrávkách: 31 z 31 správně, `bench/automix-android`), živý komentář, vlna zvuku u klipů (sloučeno 2026-11-30)
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
 ## Rozhodnuto
 
+- 2026-11-30 Krystof: efekty i na obrázkových vrstvách hned; posuvníky efektů živě jako na iPhonu; velikost appky (+6 MB Auto Mix, +10,6 MB odstranění šumu) nevadí.
+- 2026-11-30 Krystof: Auto Mix musí fungovat na jedno klepnutí, nanejvýš s minimálními úpravami po použití. Oprava kategorií je jen doplněk, nesmí být potřeba: rozpoznání řeči a hudby na Androidu se ladí, aby se chovalo jako iPhone.
 - 2026-11-30 Krystof: ořez Stacku zatím nevadí; přechod uvnitř Stacku má jít pod celý Stack (hotovo).
 - 2026-11-30 Krystof: AutoZoom jako na iPhonu (zelený rámeček v náhledu): hotovo.
 - 2026-11-30 Krystof: vlna zvuku u klipů podle iOS 1.4 (uvnitř dolního okraje), žádné EQ / kompresor navíc, odstranění šumu DPDFNet zůstává.
@@ -61,15 +63,5 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 ## Otevřené otázky
 
-- Efekty na obrázkových vrstvách (iOS je má): hned, nebo později?
-- Posuvníky efektů platí po zvednutí prstu (náhled se při tahu nepřekresluje). Stačí to, nebo živě jako na iPhonu (dražší)?
-
-
-
-- Na skutečném Androidu: v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
-
-- LOG: Apple Log z iPhonu 16 Pro (ProRes) ověřený a v testech. Soubor z Blackmagic Camera ještě nezkontrolovaný: pokud ho máš, nahraj krátký klip na Google Drive.
-
-- Auto Mix na Androidu rozpozná řeč a hudbu jiným modelem (CED tiny) než iPhone, kategorie se můžou občas lišit (dají se opravit ručně). OK?
-- Appka je větší o ~6 MB (Auto Mix) a ~10,6 MB (odstranění šumu). Vadí to?
-
+- Na skutečném Androidu (až bude telefon): v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
+- LOG z dalších kamer (Blackmagic Camera, Sony, Canon, Fuji a další): vyzkoušet později, až budou ukázkové klipy. Apple Log z iPhonu je ověřený.

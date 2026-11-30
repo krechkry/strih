@@ -165,14 +165,17 @@ object AutoMixAnalyzer {
 }
 
 /**
- * The sound classifier: CED tiny on ~1 s of mono sound. Speech when one of AudioSet's speech classes is over 0.35
- * (iOS: SoundAnalysis "speech" > 0.35); music when Music or Singing is over 0.3 (iOS 0.5: CED's music scores run
- * lower on one second than Apple's).
+ * The sound classifier: CED tiny on ~1 s of mono sound. Tuned on real recordings (bench/automix-android, 31 of 31
+ * right: LibriVox speech, 6 music tracks, speech over music 6 and 12 dB under the voice, rain / wind / sea / train /
+ * engine / fire / helicopter / street, single effects): speech when one of AudioSet's speech classes (Speech, man,
+ * woman, child, Conversation, Narration) is over 0.22 (iOS: SoundAnalysis "speech" > 0.35; CED scores speech lower
+ * when music plays under it); music when Music or Singing is over 0.5 (as iOS) and the window isn't speech: CED
+ * hears the music under a voice in nearly every window, and talking over music has to come out as dialogue.
  */
 object Tagger {
     const val modelAsset = "tagging/model.int8.onnx"
     const val labelsAsset = "tagging/labels.csv"
-    private val speechClasses = setOf(0, 1, 2, 3)
+    private val speechClasses = setOf(0, 1, 2, 3, 4, 5)
     private val musicClasses = setOf(137, 27)
     private var model: AudioTagging? = null
 
@@ -200,7 +203,7 @@ object Tagger {
                 if (e.index in speechClasses) speech = maxOf(speech, e.prob)
                 if (e.index in musicClasses) music = maxOf(music, e.prob)
             }
-            Window(0.0, 0.0, speech > 0.35f, music > 0.3f)
+            Window(0.0, 0.0, speech > 0.22f, music > 0.5f && speech <= 0.22f)
         } finally {
             s.release()
         }
