@@ -53,6 +53,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 ## Rozhodnuto
 
+- 2026-11-30 Krystof: AutoZoom jako na iPhonu (zelený rámeček v náhledu): hotovo.
 - 2026-11-30 Krystof: vlna zvuku u klipů podle iOS 1.4 (uvnitř dolního okraje), žádné EQ / kompresor navíc, odstranění šumu DPDFNet zůstává.
 - 2026-11-30 Krystof: maska přes LiteRT + přibalené modely (bez ML Kit, ten posílá statistiky Googlu): ano.
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
@@ -62,7 +63,6 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - Efekty na obrázkových vrstvách (iOS je má): hned, nebo později?
 - Posuvníky efektů platí po zvednutí prstu (náhled se při tahu nepřekresluje). Stačí to, nebo živě jako na iPhonu (dražší)?
 
-- AutoZoom: stačí posuvníky Vodorovně / Svisle, nebo tažení zeleného rámečku po náhledu jako na iPhonu?
 
 - Stack na Androidu zatím neumí ořez (crop). Stačí zatím, nebo je důležitý hned?
 - Přechod mezi dvěma klipy uvnitř jednoho Stacku: iOS ho kreslí pod Stackem, Android dává Stack každému klipu zvlášť. U prolínačky stejné, u posunu (slide) se to může lehce lišit. Vadí to?
