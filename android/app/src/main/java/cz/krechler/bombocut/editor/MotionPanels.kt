@@ -1,7 +1,6 @@
 // Ported from Bombocut/Editor/EasingSheet.swift (AutoZoomSheet, EaseGrid) and Sheets.swift (StabilizeSheet,
-// TrackSheet), plus the subject pick on the preview (iOS TrackPickOverlay). Android: AutoZoom's framing is set with
-// sliders (zoom, horizontal, vertical) and the preview shows the result at that frame (iOS: the clip unzoomed with
-// the lime frame to drag); values commit when the finger lifts (one undo step).
+// TrackSheet), plus the subject pick on the preview (iOS TrackPickOverlay). AutoZoom's framings are dragged on the
+// preview (AutoZoomFrames.kt), like iOS; values commit when the finger lifts (one undo step).
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
@@ -129,11 +128,9 @@ fun AutoZoomSheet(model: EditorModel, scrub: (Double) -> Unit) {
         Pill(loc("End"), end) { model.selectAutoZoomFraming(true, scrub) }
     }
     CommitSlider("Zoom", f.zoom, 1.0..4.0, { "${(it * 100).roundToInt()} %" }) { v -> model.editAutoZoomFraming { it.copy(zoom = v) } }
-    // where the view is centered, as canvas fractions from the clip's middle (iOS: drag the lime frame)
-    val reach = 0.5 * (1 - 1 / maxOf(f.zoom, 1.0)) + 0.001
-    CommitSlider("Horizontal", f.x, -reach..reach, { "${(it * 100).roundToInt()}" }) { v -> model.editAutoZoomFraming { it.copy(x = v) } }
-    CommitSlider("Vertical", f.y, -reach..reach, { "${(it * 100).roundToInt()}" }) { v -> model.editAutoZoomFraming { it.copy(y = v) } }
     EaseRow(z.ease, z.easeDir ?: EaseDir.both) { e, d -> model.setAutoZoom(z.copy(ease = e, easeDir = if (d == EaseDir.both) null else d)) }
+    Muted(loc(if (t.layerID != null) "Start and End: the preview shows that frame, zoomed as set. It zooms around where the layer sits."
+              else "Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed."))
 }
 
 // MARK: Stabilize
