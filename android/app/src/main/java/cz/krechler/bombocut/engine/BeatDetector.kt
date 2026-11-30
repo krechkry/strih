@@ -261,10 +261,10 @@ object BeatCache {
     }
 }
 
-/** This sound's beats on the timeline (iOS AudioItem.timelineBeats): only while Beats is on and they're known. */
+/** This sound's beat marks on the timeline (iOS AudioItem.timelineBeats): only while Beats is on and they're known,
+ *  at its note value (every beat unless picked otherwise, BeatGrid). */
 val cz.krechler.bombocut.model.AudioItem.timelineBeats: List<Double> get() {
     if (beatsOn != true) return emptyList()
     val b = BeatCache.known(file) ?: return emptyList()
-    val sp = maxOf(speed, 0.01)
-    return b.mapNotNull { s -> val t = start + (s - inPoint) / sp; if (t >= start - 1e-6 && t <= end + 1e-6) t else null }
+    return cz.krechler.bombocut.model.BeatGrid.timeline(this, b)
 }

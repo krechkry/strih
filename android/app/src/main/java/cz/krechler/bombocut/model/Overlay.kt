@@ -114,7 +114,10 @@ data class Overlay(
     val curveIn: Double? = null,
     val curveSpan: Double? = null,
     val pin: OverlayPin? = null,
+    /** Disabled: keeps its place on the timeline, but isn't drawn and plays no sound. */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment

@@ -266,10 +266,13 @@ data class Clip(
     val fadeOut: Double = 0.0,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
+    /** Disabled: keeps its place on the timeline, but shows nothing and plays nothing (iOS 1.3.x). */
+    val disabled: Boolean? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
 ) {
+    val isOff: Boolean get() = disabled == true
     val blurAmount: Double get() = maxOf(if (motionBlurOn) motionBlur else 0.0, stackBlur)
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn, fadeOut, duration)
     val rate: Double get() = maxOf(speed * outerSpeed, 0.01)
