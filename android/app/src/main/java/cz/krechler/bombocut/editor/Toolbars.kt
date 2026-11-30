@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FastRewind
+import cz.krechler.bombocut.app.Theme
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Speed
@@ -80,6 +82,11 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
+    val rev = ReverseJob.progress
+    if (rev != null) ToolButton(Icons.Filled.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
+    else ToolButton(Icons.Filled.FastRewind, "Reverse", if (model.project.clips[i].reversed != null) Theme.accent else Color.White) {
+        act.pause(); ReverseJob.start(model)
+    }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
     ToolButton(Icons.Filled.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
     ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }

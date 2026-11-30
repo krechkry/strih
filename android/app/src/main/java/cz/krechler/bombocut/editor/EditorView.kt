@@ -125,6 +125,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                          addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                                          addPicture = { preview.player?.pause(); picturePicker.launch("image/*") }))
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
+        ReverseJob.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
