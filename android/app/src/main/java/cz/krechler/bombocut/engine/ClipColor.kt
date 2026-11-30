@@ -22,6 +22,7 @@ import cz.krechler.bombocut.model.Effects
 import cz.krechler.bombocut.model.FilterLibrary
 import cz.krechler.bombocut.model.LookFilter
 import cz.krechler.bombocut.model.Overlay
+import cz.krechler.bombocut.model.keysHaveEffects
 import java.util.concurrent.Executors
 
 object ClipColor {
@@ -50,8 +51,12 @@ object ClipColor {
         return if (sp.colors.isStatic) LazyLut(sp.colors.fixed, sp.filter) else KeyframedLut(sp.colors, sp.filter, "stack ${sp.stack.id}")
     }
 
-    /** A video layer's Adjust and filter (layers have no color keyframes). */
-    fun layer(o: Overlay): GlEffect? {
+    /**
+     * A video layer's Adjust and filter. With Adjust on its keyframes (iOS 1.4) the colors follow them like a clip's:
+     * the layer as a clip with the same timing (LayerEdits.clipFromOverlay), its output time 0 at the layer's start.
+     */
+    fun layer(o: Overlay, canvasAspect: Double = 9.0 / 16): GlEffect? {
+        if (o.keysHaveEffects) cz.krechler.bombocut.model.LayerEdits.clipFromOverlay(o, canvasAspect)?.let { return effect(it, o.start) }
         val f = LookColor.colorFilter(o.filter)
         val e = LookColor.colorPart(o.effects)
         return if (LookColor.changes(e, f)) LazyLut(e, f) else null

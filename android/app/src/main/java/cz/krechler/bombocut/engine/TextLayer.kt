@@ -26,6 +26,7 @@ import cz.krechler.bombocut.model.LookFilter
 import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.effectsAt
 import java.util.UUID
 import kotlin.math.pow
 
@@ -100,7 +101,7 @@ class LayerPainter(private val fixed: Project, private val w: Int, private val h
             val text = (o.kind as? OverlayKind.Text)?.text ?: ""
             val p = Piece("o${o.id}", text, o.style, true, opacity.toFloat(), overlay = o, tr = tr, stack = stacked?.first)
             // its own colors (iOS OverlayRenderer.look: Adjust on texts and pictures, a filter on pictures)
-            val look = LookColor.colorPart(o.effects) to (if (o.kind is OverlayKind.Image) LookColor.colorFilter(o.filter) else null)
+            val look = LookColor.colorPart(o.effectsAt(t)) to (if (o.kind is OverlayKind.Image) LookColor.colorFilter(o.filter) else null)
             val looked = LookColor.changes(look.first, look.second)
             if (o.blend == BlendMode.normal && !looked) { run.add(p); continue }
             flush()

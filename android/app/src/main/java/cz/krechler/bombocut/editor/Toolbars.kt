@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.VerticalAlignBottom
+import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Equalizer
@@ -182,6 +184,8 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     if (!model.project.clips[i].transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { act.pause(); model.resetTransform() }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
     ToolButton(Icons.Filled.FilterNone, "Copy as overlay") { model.copyClipAsOverlay() }
+    // iOS 1.4: the clip goes up into a layer right where it is
+    if (model.project.clips.size > 1) ToolButton(Icons.Filled.VerticalAlignTop, "To layer") { act.pause(); model.moveClipToLayer() }
     val clip = model.project.clips[i]
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     if (!clip.still) ToolButton(Icons.Filled.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
@@ -206,27 +210,52 @@ fun TextTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.mode
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
 }
 
-/** A picture layer (iOS overlayTools for an image / sticker). */
+/** A picture layer: the same tools as a video in an upper track (iOS 1.4 layerMediaTools). */
 @Composable
-fun PictureTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
-    ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
-    LayerLookTools(act)
-    LayerPictureTools(act, media = true)
-    ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
-    DisableButton(model)
-    ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
-}
+fun PictureTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) = LayerMediaTools(model, act, o)
 
-/** A video in an upper track (iOS overlayTools for a video layer). */
+/** A video in an upper track: the same tools as a video in an upper track (iOS 1.4 layerMediaTools). */
 @Composable
-fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
+fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) = LayerMediaTools(model, act, o)
+
+/**
+ * A picture or video in an upper track (iOS 1.4 layerMediaTools): video is video wherever it lies, so the tools match
+ * a clip's, in the same order. Not on Android yet: Effects, Track, Mask, Speech, Remove silence for a layer.
+ */
+@Composable
+fun LayerMediaTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
+    val video = o.kind is OverlayKind.Video
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
+    ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
+    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    if (video) {
+        ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
+        if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
+    }
+    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    ToolButton(Icons.Filled.ZoomIn, "AutoZoom", if (o.autoZoom != null) Theme.accent else Color.White) { act.pause(); act.open("autoZoom") }
+    if (video) ToolButton(Icons.Filled.Vibration, "Stabilize", if (o.stabilization != null) Theme.accent else Color.White) {
+        act.pause(); act.open("stabilize")
+    }
     LayerLookTools(act)
-    ToolButton(if (o.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
-    ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
-    if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
-    LayerPictureTools(act, media = true)
+    if (video) {
+        ToolButton(Icons.Filled.AcUnit, "Freeze", if (Freezing.busy) Theme.muted else Color.White) { act.pause(); model.freezeOverlay() }
+        val rev = ReverseJob.progress
+        if (rev != null) ToolButton(Icons.Filled.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
+        else ToolButton(Icons.Filled.FastRewind, if (o.reversed == null) "Reverse" else "Forward",
+                        if (o.reversed != null) Theme.accent else Color.White) { act.pause(); model.reverseOverlay() }
+    }
+    LayerFillTool(model, act)
+    if (!o.transform.isIdentity || o.keys.isNotEmpty()) ToolButton(Icons.Filled.RestartAlt, "Reset") { act.pause(); model.resetOverlayTransform() }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
+    if (model.canMoveToMainTrack) ToolButton(Icons.Filled.VerticalAlignBottom, "To main track") { act.pause(); model.moveOverlayToMainTrack() }
+    if (video) {
+        ToolButton(if (o.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
+        ToolButton(Icons.Filled.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
+            act.pause(); scope.launch { model.extractLayerAudio() }
+        }
+    }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
 }

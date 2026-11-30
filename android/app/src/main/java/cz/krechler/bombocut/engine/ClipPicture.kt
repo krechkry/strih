@@ -101,14 +101,24 @@ object ClipPicture {
     class Layer(val overlay: Overlay, val width: Int, val height: Int, val live: Boolean, val stack: StackSpan? = null) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
 
+        /** The stabilization's curve, made again only when the layer's stabilization changes. */
+        private var curvesOf: cz.krechler.bombocut.model.Stabilization? = null
+        private var curves = ClipPlacement.Curves(null, null)
+
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
             // the preview follows edits without a rebuild (the layer as it is now)
             val o = (if (live) LiveLayers.project?.overlays?.firstOrNull { it.id == overlay.id } else null) ?: overlay
-            val (tr, _) = LayerPlacement.shown(o, t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3)))
-            var m = LayerPlacement.sourceToCanvas(o, tr, srcW, srcH, width.toDouble(), height.toDouble(), natural = false)
-            stack?.place(t, width.toDouble(), height.toDouble())?.let { m = m.then(it.first) }
+            val now = t.coerceIn(o.start, maxOf(o.start, o.end - 1e-3))
+            val (tr, _) = LayerPlacement.shown(o, now)
+            val cw = width.toDouble(); val ch = height.toDouble()
+            val placed = LayerPlacement.sourceToCanvas(o, tr, srcW, srcH, cw, ch, natural = false)
+            // stabilization at the frame's source time, like a clip (iOS OverlayRenderer.layer: FrameCompositor.motion)
+            if (o.stabilization != curvesOf) { curvesOf = o.stabilization; curves = ClipPlacement.Curves(o.stabilization?.curve(o.aspect ?: (16.0 / 9)), null) }
+            val (stab, followed) = ClipPlacement.motion(curves, o.sourceTime(now), srcW, srcH, placed, cw, ch)
+            var m = followed
+            stack?.place(t, cw, ch)?.let { m = m.then(it.first) }
             // opacity and the blend mode: LayerCompositor
-            return Shot(m, 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null)
+            return Shot(m, 1.0, o.crop, Out.layer, listOf(0.0, 0.0, 0.0), null, stab)
         }
     }
 
