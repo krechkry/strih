@@ -8,7 +8,7 @@ struct SilenceSheet: View {
     @State private var all = false
 
     private var targets: [Clip] { model.silenceTargets(all: all) }
-    private var oneClip: Bool { model.selectedIndex != nil }
+    private var oneClip: Bool { model.selectedIndex != nil || model.selectedVideoLayerIndex != nil }
 
     @Environment(\.closePanel) private var close
 
@@ -72,6 +72,7 @@ struct SilenceSheet: View {
         .onAppear { model.readSilence(targets) }
         .onChange(of: all) { model.readSilence(targets) }
         .onChange(of: model.selectedClipID) { model.readSilence(targets) }
+        .onChange(of: model.selectedOverlayID) { model.readSilence(targets) }
     }
 
     /// The pauses go (one undo step) and the panel closes.

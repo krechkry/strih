@@ -57,6 +57,8 @@ object Exporter {
     /** `w` x `h` at `fps`, `mbps` megabits a second, H.264 or HEVC. */
     suspend fun render(context: Context, project: Project, w: Int, h: Int, fps: Double, mbps: Double, hevc: Boolean,
                        progress: (Double) -> Unit): Result {
+        // Speech: every cleaned sound the project plays is made first (iOS SpeechCleanup.prepare)
+        SpeechCleanup.prepare(project)
         val comp = CompositionBuilder.build(project, w, h, fps) ?: return Result.Failed("Nothing to export")
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)

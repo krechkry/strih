@@ -210,6 +210,7 @@ extension EditorModel {
 
     /// What the Stabilize / Track panels work on: the selected Stack's, or the selected clip's.
     var editedStabilization: Stabilization? {
+        if let oi = selectedVideoLayerIndex { return project.overlays[oi].stabilization }
         if let st = selectedStack { return st.stabilization }
         return selectedIndex.flatMap { project.clips[$0].stabilization }
     }
@@ -221,12 +222,20 @@ extension EditorModel {
 
     /// Frame width / height of what is stabilized (the canvas for a Stack).
     var editedAspect: Double {
+        if let oi = selectedVideoLayerIndex { return project.overlays[oi].aspect ?? 16.0 / 9 }
         if selectedStackIndex != nil { return project.canvas.aspect }
         return selectedIndex.flatMap { project.clips[$0].aspect } ?? 16.0 / 9
     }
 
     /// Live change (sliders); pair with liveEditBegan / liveEditEnded.
     func editStabilization(_ change: (inout Stabilization) -> Void) {
+        if let oi = selectedVideoLayerIndex {
+            guard var v = project.overlays[oi].stabilization else { return }
+            change(&v)
+            project.overlays[oi].stabilization = v
+            publishLook()
+            return
+        }
         if let k = selectedStackIndex {
             guard var v = project.stacks[k].stabilization else { return }
             change(&v)
@@ -284,7 +293,11 @@ extension EditorModel {
         let first = p.clips[r.lowerBound...last].map(\.id)
         let second = p.clips[(last + 1)...end].map(\.id)
         guard !first.isEmpty, !second.isEmpty else { return }
-        let (sa, sb) = st.halves(at: local, length: length, firstIDs: first, secondIDs: second)
+        var (sa, sb) = st.halves(at: local, length: length, firstIDs: first, secondIDs: second)
+        // its layers: each goes with the half it starts in (one that no longer sits over its half drops out)
+        let starts = Dictionary(uniqueKeysWithValues: project.overlays.map { ($0.id, $0.start) })
+        sa.layerIDs = st.layerIDs.filter { (starts[$0] ?? 0) < now }
+        sb.layerIDs = st.layerIDs.filter { (starts[$0] ?? 0) >= now }
         p.stacks[k] = sa
         p.stacks.insert(sb, at: k + 1)
         mutate { $0 = p }
@@ -299,11 +312,23 @@ extension EditorModel {
         for j in copies.indices { copies[j].id = UUID() }
         copies[0].cut = nil
         var st = project.stacks[k]
+        let length = project.stackTime(st).map { $0.end - $0.start } ?? 0
         st.id = UUID()
         st.open = false
         st.clipIDs = copies.map(\.id)
+        // its layers come along, as far after the originals as the copy is after the Stack
+        let layers = Set(st.layerIDs)
+        var copiedLayers: [Overlay] = []
+        for o in project.overlays where layers.contains(o.id) {
+            var c = o
+            c.id = UUID()
+            c.start = o.start + length
+            copiedLayers.append(c)
+        }
+        st.layerIDs = copiedLayers.map(\.id)
         mutate { p in
             p.clips.insert(contentsOf: copies, at: r.upperBound + 1)
+            p.overlays.append(contentsOf: copiedLayers)
             p.stacks.insert(st, at: k + 1)
             p.syncStackSpeeds()
         }
@@ -388,4 +413,26 @@ extension EditorModel {
         project.stacks[k].anim = a
         publishLook()
     }
+}
+
+// MARK: A Stack's own layers (texts, pictures, videos over its clips)
+
+extension EditorModel {
+    /// The Stack's layers become exactly `ids` (the ones over its clips; taken out of any other Stack).
+    func setStackLayers(_ stackID: UUID, _ ids: Set<UUID>) {
+        guard let k = project.stacks.firstIndex(where: { $0.id == stackID }) else { return }
+        let st = project.stacks[k]
+        let list = project.overlays.filter { ids.contains($0.id) && project.layerFits($0, in: st) }.map(\.id)
+        guard list != st.layerIDs else { selectStack(stackID); return }
+        let set = Set(list)
+        mutateLook { p in
+            for j in p.stacks.indices where j != k { p.stacks[j].layerIDs.removeAll { set.contains($0) } }
+            p.stacks[k].layerIDs = list
+        }
+        selectStack(stackID)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    /// The Stack a layer belongs to and whether it is closed (the timeline draws it as part of the Stack).
+    func layerStack(_ id: UUID) -> ClipStack? { project.stack(ofLayer: id) }
 }

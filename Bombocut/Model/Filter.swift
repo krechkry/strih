@@ -153,6 +153,7 @@ enum FilterLibrary {
         FilterDef(id: "bleach", name: "Bleach Bypass", colors: .builtIn("bleach")),
         FilterDef(id: "matte", name: "Faded Matte", colors: .builtIn("matte")),
         FilterDef(id: "vivid", name: "Vivid Pop", colors: .builtIn("vivid")),
+        FilterDef(id: "vhs", name: "VHS", colors: .builtIn("vhs"), fx: FilterFX(grain: 0.15, grainSize: 0.6)),
     ]
 
     /// Grading for iPhone ProRes Log (Apple Log, Rec.2020) footage: each takes the flat log picture to a finished
@@ -408,6 +409,11 @@ enum FilterLooks {
             return o
         case "matte":
             return saturate(map(c) { lifted($0, 0.12, 0.8, 2) }, 0.85)
+        case "vhs":
+            // a tape copy: washed out, blacks lifted to a dull gray, whites dimmed, colors a bit thin and warm-magenta
+            let o: RGB = map(c) { lifted($0, 0.07, 0.84, 2.2) }
+            let red: Double = max(0, o.0 - max(o.1, o.2))
+            return saturate(add(o, 0.012 + red * 0.08, -0.012, 0.01), 0.78)
         case "vivid":
             // more color where there is little, contrast
             let o: RGB = map(c) { s($0, 5) }

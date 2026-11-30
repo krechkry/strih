@@ -74,6 +74,22 @@ if (!sherpaAar.exists() || sha256(sherpaAar) != sherpaSha256) {
     tmp.renameTo(sherpaAar)
 }
 
+/**
+ * Remove noise (Speech): DPDFNet (Ceva, Apache 2.0, from the DeepFilterNet family), the 48 kHz model sherpa-onnx
+ * publishes, fetched once into app/libs (10.6 MB, not in git), checked by SHA-256 and bundled in the assets.
+ */
+val denoiseModel = file("libs/dpdfnet2_48khz_hr.onnx")
+val denoiseSha256 = "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928"
+if (!denoiseModel.exists() || sha256(denoiseModel) != denoiseSha256) {
+    denoiseModel.parentFile.mkdirs()
+    val tmp = File(denoiseModel.path + ".part")
+    URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2_48khz_hr.onnx")
+        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    check(sha256(tmp) == denoiseSha256) { "DPDFNet model checksum mismatch" }
+    tmp.renameTo(denoiseModel)
+}
+tasks.named<Copy>("copyStrings") { from(denoiseModel) { into("denoise") } }
+
 dependencies {
     implementation(files(sherpaAar))
     implementation(platform(libs.compose.bom))

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Timer
@@ -167,6 +168,7 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     if (!clip.still) ToolButton(Icons.Filled.LibraryMusic, "Sound from video", if (model.layerUi.extracting) Theme.muted else Color.White) {
         act.pause(); scope.launch { model.extractClipAudio() }
     }
+    if (!clip.still) ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { act.pause(); act.open("speech") }
     if (!clip.still) ToolButton(if (clip.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }
     if (!clip.still) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
     DisableButton(model)
@@ -267,10 +269,15 @@ fun AudioTools(model: EditorModel, act: ToolActions, a: cz.krechler.bombocut.mod
     val faded = (a.fadeIn ?: 0.0) > 0 || (a.fadeOut ?: 0.0) > 0
     ToolButton(Icons.Filled.Waves, "Fades", if (faded) Theme.accent else Color.White) { act.pause(); act.open("sound") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("sound") }
+    ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { act.pause(); act.open("speech") }
     ToolButton(Icons.Filled.Timer, "Beats", if (a.beatsOn == true) Theme.accent else Color.White) {
         act.pause(); model.setBeats(true); act.open("beats")
     }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
+    // a reversed copy of the file plays the same stretch backwards (dimmed while it's being made)
+    val busy = model.speechUi.reversingAudio
+    ToolButton(Icons.Filled.FastRewind, if (a.reverse == null) "Reverse" else "Forward",
+               when { busy -> Theme.muted; a.reverse != null -> Theme.accent; else -> Color.White }) { act.pause(); model.reverseAudio() }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateAudio(a.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteAudio(a.id) }

@@ -23,6 +23,8 @@ class MainActivity : ComponentActivity() {
         AppLanguage.load(this)
         Paths.init(this)
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
+        cz.krechler.bombocut.engine.WaveformCache.folder = java.io.File(cacheDir, "Waveforms")
+        cz.krechler.bombocut.engine.SpeechCleanup.init(this)
         Defaults.store = PrefsSettings(this)
         cz.krechler.bombocut.engine.PowerSaver.init(this)
         val store = ProjectStore()

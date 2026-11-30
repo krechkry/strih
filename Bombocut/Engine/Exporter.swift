@@ -207,8 +207,16 @@ final class Exporter: @unchecked Sendable {
 
         var aOut: AVAssetReaderAudioMixOutput?
         let aTracks = try await built.composition.loadTracks(withMediaType: .audio)
+        // Auto Mix's master stage: the finished mix measured first, then turned to the platform's loudness
+        // and kept under its peak ceiling while it's written (float samples, so nothing clips on the way)
+        var master: MasterLimiter?
+        if !aTracks.isEmpty, let target = project.autoMix?.settings.target, let lufs = target.lufs,
+           let measured = await AutoMixAnalyzer.mixLoudness(built.composition, mix: built.audioMix, range: nil) {
+            let gain = max(-20, min(30, lufs - measured))
+            master = MasterLimiter(gainDB: gain, ceilingDB: target.ceiling - 0.5)
+        }
         if !aTracks.isEmpty {
-            let o = AVAssetReaderAudioMixOutput(audioTracks: aTracks, audioSettings: [
+            let o = AVAssetReaderAudioMixOutput(audioTracks: aTracks, audioSettings: master != nil ? AutoMixAnalyzer.floatStereo : [
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVSampleRateKey: 48_000,
                 AVNumberOfChannelsKey: 2,
@@ -305,6 +313,8 @@ final class Exporter: @unchecked Sendable {
         }
         defer { watchdog.cancel() }
 
+        let masterStage: ((CMSampleBuffer) -> CMSampleBuffer?)?
+        if let l = master { masterStage = { AutoMixAnalyzer.master($0, l) } } else { masterStage = nil }
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             let once = Once { cont.resume() }
             setFinishWait { once.fire() }
@@ -317,7 +327,7 @@ final class Exporter: @unchecked Sendable {
             }
             if let aIn, let aOut {
                 pump(input: aIn, output: aOut, reader: reader, writer: writer, group: group,
-                     queue: DispatchQueue(label: "bombocut.export.audio"), onTime: nil)
+                     queue: DispatchQueue(label: "bombocut.export.audio"), onTime: nil, transform: masterStage)
             }
             group.notify(queue: .global()) { once.fire() }
         }
@@ -354,7 +364,8 @@ final class Exporter: @unchecked Sendable {
     }
 
     private func pump(input: AVAssetWriterInput, output: AVAssetReaderOutput, reader: AVAssetReader,
-                      writer: AVAssetWriter, group: DispatchGroup, queue: DispatchQueue, onTime: ((Double) -> Void)?) {
+                      writer: AVAssetWriter, group: DispatchGroup, queue: DispatchQueue, onTime: ((Double) -> Void)?,
+                      transform: ((CMSampleBuffer) -> CMSampleBuffer?)? = nil) {
         group.enter()
         let state = PumpState()
         input.requestMediaDataWhenReady(on: queue) { [weak self] in
@@ -364,8 +375,9 @@ final class Exporter: @unchecked Sendable {
                 // whole export without returning)
                 let goOn: Bool = autoreleasepool {
                     if self?.cancelled ?? true || reader.status != .reading || writer.status != .writing { return false }
-                    guard let sample = output.copyNextSampleBuffer() else { return false }
-                    onTime?(sample.presentationTimeStamp.seconds)
+                    guard let read = output.copyNextSampleBuffer() else { return false }
+                    onTime?(read.presentationTimeStamp.seconds)
+                    let sample = transform?(read) ?? read
                     if !input.append(sample) {
                         reader.cancelReading()
                         return false

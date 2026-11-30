@@ -29,16 +29,31 @@ final class WaveformCache: ObservableObject {
                 p = await Self.read(file)
                 await Self.gate.leave()
             }
-            let got = p
+            // no sound in the file at all (a photo, a silent video): kept as empty, so it isn't read again
+            var got = p
+            if got == nil, await Self.hasNoSound(file) { got = [] }
+            let found = got
             await MainActor.run {
                 self.reading.remove(file)
-                if let got { self.store[file] = got }
+                if let found { self.store[file] = found }
             }
         }
         return nil
     }
 
     nonisolated private static let gate = ReadGate(slots: 2)
+
+    /// The file opens and has no audio track (a photo, a video recorded without sound).
+    nonisolated private static func hasNoSound(_ file: String) async -> Bool {
+        let url = Paths.mediaURL(file)
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        let asset = AVURLAsset(url: url)
+        guard let tracks = try? await asset.loadTracks(withMediaType: .audio) else {
+            // not a movie at all (a picture): nothing to hear
+            return (try? await asset.load(.isPlayable)) != true
+        }
+        return tracks.isEmpty
+    }
 
     nonisolated private static func cacheURL(_ file: String) -> URL { folder.appendingPathComponent(file + ".peaks") }
 
@@ -108,21 +123,31 @@ struct WaveformShape: Shape {
     let length: Double      // seconds of the file shown across the width
     var fadeIn: Double = 0  // part of the width
     var fadeOut: Double = 0
+    /// A clip's speed (a curve too): the width is its time on the timeline, each column shows the file seconds
+    /// played there. `from` / `length` are not used then.
+    var retime: Retime? = nil
 
     /// Points per column: dense, like an editor draws it.
     private static let step: CGFloat = 1.5
 
     func path(in r: CGRect) -> Path {
         var p = Path()
-        guard !peaks.isEmpty, length > 0, r.width > 1 else { return p }
+        guard !peaks.isEmpty, (retime?.outDuration ?? length) > 0, r.width > 1 else { return p }
         let n = max(1, Int(r.width / Self.step))
         let per = length / Double(n)
+        let rt = retime
+        let localPer = (rt?.outDuration ?? 0) / Double(n)
+        // file seconds at the left edge of column k
+        func at(_ k: Int) -> Double {
+            if let rt { return rt.source(atLocal: Double(k) * localPer) }
+            return from + Double(k) * per
+        }
         // the cache keeps sqrt(level / file's loudest): back to the level, then scaled to this stretch's loudest
         var cols = [Double](repeating: 0, count: n)
         var top = 0.0
         for k in 0..<n {
-            let a = max(0, Int(((from + Double(k) * per) * WaveformCache.rate).rounded(.down)))
-            let z = min(peaks.count, max(a + 1, Int(((from + Double(k + 1) * per) * WaveformCache.rate).rounded(.up))))
+            let a = max(0, Int((at(k) * WaveformCache.rate).rounded(.down)))
+            let z = min(peaks.count, max(a + 1, Int((at(k + 1) * WaveformCache.rate).rounded(.up))))
             guard a < z else { continue }
             let m = Double(peaks[a..<z].max() ?? 0)
             let level = m * m
