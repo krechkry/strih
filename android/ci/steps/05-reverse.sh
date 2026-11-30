@@ -6,10 +6,10 @@ sleep 2
 tap "Reverse"
 sleep 3
 shot s05-reversing
-# done when the reversed file is in the media folder (and the editor swapped it in)
+# done when the project plays the reversed copy (the file itself is there from the first frame written)
 for i in $(seq 1 30); do
   sleep 3
-  adb shell "run-as $APP ls files/Media" | grep -q reversed- && break
+  adb shell "run-as $APP cat files/Projects/00000000-0000-0000-0000-00000000A001.json" | grep -q reversed- && break
 done
 sleep 4
 adb shell "run-as $APP ls files/Media" > $OUT/s05-media.txt
