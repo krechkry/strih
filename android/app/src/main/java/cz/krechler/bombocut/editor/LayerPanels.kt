@@ -394,7 +394,10 @@ private fun BeatStrip(model: EditorModel, a: cz.krechler.bombocut.model.AudioIte
     val length = maxOf(0.5, minOf(gap * 16, fileEnd - barStart))
     val marks = BeatGrid.marks(beats, a.beatNote ?: 4).filter { it.first >= barStart && it.first <= barStart + length }
     val playing = model.currentTime >= a.start && model.currentTime <= a.end
+    val peaks = cz.krechler.bombocut.engine.WaveformCache.peaks(a.file)
     Canvas(Modifier.fillMaxWidth().height(64.dp).background(Theme.accent.copy(alpha = 0.85f), RoundedCornerShape(10.dp))) {
+        // the sound's real shape under the marks (iOS: WaveformShape in the strip)
+        if (peaks != null) waveform(peaks, barStart, length, Color.Black.copy(alpha = 0.55f))
         for ((s, level) in marks) {
             val x = ((s - barStart) / length * size.width).toFloat()
             val h = size.height * when (level) { 2 -> 0.55f; 1 -> 0.35f; else -> 0.2f }

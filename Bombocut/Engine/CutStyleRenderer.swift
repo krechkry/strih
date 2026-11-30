@@ -1,0 +1,226 @@
+import CoreImage
+import CoreGraphics
+
+/// Draws the transition looks (CutStyle) for the frame compositor, from the two clips' finished pictures (the
+/// whole frame each). Core Image only, a few passes per frame; the same frame always looks the same, so the
+/// preview matches the export.
+enum CutStyleRenderer {
+    /// `local`: seconds into the transition, `length`: how long it is.
+    static func draw(_ s: CutStyle, out: CIImage, into: CIImage, local: Double, length: Double, size: CGSize,
+                     preview: Bool, background: CIImage) -> CIImage {
+        let rect = CGRect(origin: .zero, size: size)
+        guard size.width > 4, size.height > 4 else { return into }
+        let len = max(length, 1e-3)
+        let p = min(max(local / len, 0), 1)
+        let img: CIImage
+        switch s.kind {
+        case .flash: img = flash(s.flashSettings, out: out, into: into, p: p, size: size)
+        case .shake: img = shake(s.shakeSettings, out: out, into: into, local: local, length: len, size: size,
+                                 preview: preview, background: background)
+        case .lightLeak: img = leak(s.leakSettings, out: out, into: into, p: p, size: size)
+        case .glitch: img = glitch(s.glitchSettings, out: out, into: into, p: p, local: local, size: size)
+        }
+        return img.composited(over: background).cropped(to: rect)
+    }
+
+    // MARK: TRANS-01 Flash
+
+    private static func flash(_ f: FlashCut, out: CIImage, into: CIImage, p: Double, size: CGSize) -> CIImage {
+        let rect = CGRect(origin: .zero, size: size)
+        let pk = min(max(f.peak, 0.1), 0.9)
+        // the clips switch at the brightest moment, hidden under the flash
+        var img = p < pk ? out : into
+        let a = CutStyleCurve.flash(p, peak: pk)
+        let glow = a * unit(f.glow)
+        if glow > 0.01 {
+            img = img.clampedToExtent().applyingFilter("CIBloom", parameters: [
+                kCIInputRadiusKey: Double(min(size.width, size.height)) * 0.04,
+                kCIInputIntensityKey: glow * 1.5,
+            ]).cropped(to: rect)
+        }
+        let k = a * unit(f.intensity)
+        guard k > 0.001 else { return img }
+        // brighter first, then over to the flash color
+        img = img.applyingFilter("CIExposureAdjust", parameters: ["inputEV": k * 2])
+        let color = CIImage(color: CIColor(red: f.color.r, green: f.color.g, blue: f.color.b)).cropped(to: rect)
+        return img.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: color,
+                                                                      kCIInputTimeKey: min(1, k)]).cropped(to: rect)
+    }
+
+    // MARK: TRANS-02 Camera Shake
+
+    /// The shake's move `u` seconds into the transition: offset (canvas fractions), turn (radians), zoom.
+    static func shakePose(_ s: ShakeCut, at u: Double, length: Double, aspect: Double)
+        -> (dx: Double, dy: Double, turn: Double, zoom: Double) {
+        let env = CutStyleCurve.shake(u / max(length, 1e-3))
+        let amp = unit(s.intensity) * env
+        guard amp > 0.0001 else { return (0, 0, 0, 1) }
+        let hz = 6 + unit(s.frequency) * 14
+        let reach = 0.06
+        let dx = noise(u * hz, s.seed, 0) * reach * amp
+        let dy = noise(u * hz * 1.07, s.seed, 1) * reach * amp
+        let maxTurn = 4 * Double.pi / 180 * unit(s.rotation)
+        let turn = noise(u * hz * 0.8, s.seed, 2) * maxTurn * amp
+        // just big enough that no edge shows at this strength (the noise stays within -1...1)
+        let a = max(aspect, 1 / max(aspect, 0.01))
+        let cover = cos(maxTurn * amp) + a * sin(maxTurn * amp)
+        return (dx, dy, turn, (1 + 2 * reach * amp) * cover)
+    }
+
+    private static func shake(_ s: ShakeCut, out: CIImage, into: CIImage, local: Double, length: Double, size: CGSize,
+                              preview: Bool, background: CIImage) -> CIImage {
+        let rect = CGRect(origin: .zero, size: size)
+        let aspect = Double(size.width / max(size.height, 1))
+        func moved(_ u: Double) -> CIImage {
+            // the cut in the middle, at the hardest hit
+            let base = u < length / 2 ? out : into
+            let o = shakePose(s, at: u, length: length, aspect: aspect)
+            guard o.zoom > 1.0001 || abs(o.dx) > 1e-5 || abs(o.dy) > 1e-5 else { return base }
+            let cx = size.width / 2, cy = size.height / 2
+            let tr = CGAffineTransform(translationX: -cx, y: -cy)
+                .concatenating(CGAffineTransform(rotationAngle: CGFloat(o.turn)))
+                .concatenating(CGAffineTransform(scaleX: CGFloat(o.zoom), y: CGFloat(o.zoom)))
+                .concatenating(CGAffineTransform(translationX: cx + CGFloat(o.dx) * size.width,
+                                                 y: cy - CGFloat(o.dy) * size.height))
+            return base.transformed(by: tr).composited(over: background).cropped(to: rect)
+        }
+        guard s.shutter > 1, s.intensity > 0.001 else { return moved(local) }
+        // real motion blur: the picture at moments across the shutter, averaged
+        let times = FXRenderer.shutterTimes(local, shutter: s.shutter, preview: preview)
+        return FXRenderer.average(times.map { moved(min(max($0, 0), length)) }).cropped(to: rect)
+    }
+
+    // MARK: TRANS-03 Film Light Leak
+
+    private static func leak(_ l: LeakCut, out: CIImage, into: CIImage, p: Double, size: CGSize) -> CIImage {
+        let rect = CGRect(origin: .zero, size: size)
+        let w = Double(size.width), h = Double(size.height)
+        // the clips swap quickly under the brightest moment
+        let swap = smooth((p - 0.44) / 0.12)
+        var img = swap <= 0 ? out : (swap >= 1 ? into : out.applyingFilter("CIDissolveTransition", parameters: [
+            kCIInputTargetImageKey: into, kCIInputTimeKey: swap]).cropped(to: rect))
+        let env = CutStyleCurve.flash(p, peak: 0.5)
+        let k = env * unit(l.intensity)
+        guard k > 0.002 else { return img }
+        let colors = l.palette.colors
+        let n = min(max(l.count, 1), 6)
+        let travel = 0.8 + 1.8 * unit(l.speed)
+        var light = CIImage(color: .black).cropped(to: rect)
+        for i in 0..<n {
+            let r = { (slot: Int) in rand(l.seed, i * 16 + slot) }
+            let bw = w * (0.22 + 0.4 * r(0)), bh = h * (0.45 + 0.9 * r(1))
+            let cy = h * r(2)
+            // each patch races across at its own pace, some the other way
+            var f = 0.5 + (p - 0.5) * travel * (0.7 + 0.6 * r(3)) + (r(4) - 0.5) * 0.5
+            if r(5) > 0.7 { f = 1 - f }
+            let cx = -bw / 2 + (w + bw) * f
+            let c = colors[i % colors.count]
+            let b = k * (0.55 + 0.45 * r(6))
+            let patch = CIImage(color: CIColor(red: c.r * b, green: c.g * b, blue: c.b * b))
+                .cropped(to: CGRect(x: cx - bw / 2, y: cy - bh / 2, width: bw, height: bh))
+            light = patch.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: light])
+        }
+        // soft edges: one blur for all of them, then a warm wash over the whole frame at the peak
+        light = light.clampedToExtent().applyingGaussianBlur(sigma: min(w, h) * 0.12).cropped(to: rect)
+        let wash = colors[0]
+        let ww = k * k * 0.35
+        light = CIImage(color: CIColor(red: wash.r * ww, green: wash.g * ww, blue: wash.b * ww)).cropped(to: rect)
+            .applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: light])
+        img = light.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: img]).cropped(to: rect)
+        return img
+    }
+
+    // MARK: TRANS-04 Glitch Flash
+
+    private static func glitch(_ g: GlitchCut, out: CIImage, into: CIImage, p: Double, local: Double, size: CGSize) -> CIImage {
+        let rect = CGRect(origin: .zero, size: size)
+        let w = size.width, h = size.height
+        let before = p < 0.5
+        let src = before ? out : into
+        let other = before ? into : out
+        // 0 at both ends, 1 at the switch: the picture breaks up into it and builds back after it
+        let chaos = pow(1 - abs(p - 0.5) / 0.5, 1.4)
+        guard chaos > 0.02 else { return src }
+        let frame = Int((local * 30).rounded(.down))
+        let maxBlock = w * CGFloat(0.02 + 0.1 * unit(g.blockSize))
+        // the blocks grow in steps (a glitch, not a smooth zoom)
+        let steps = 5.0
+        let block = max(2, maxBlock * CGFloat((chaos * steps).rounded(.up) / steps))
+        func blocks(_ i: CIImage) -> CIImage {
+            i.clampedToExtent().applyingFilter("CIPixellate", parameters: [
+                kCIInputScaleKey: block, kCIInputCenterKey: CIVector(x: 0, y: 0),
+            ]).cropped(to: rect)
+        }
+        var img = blocks(src)
+        let mixed = blocks(other)
+        // rows of blocks jump sideways; near the switch some rows already show the other clip
+        let rnd = unit(g.randomness)
+        let rows = Int(2 + 10 * rnd * chaos)
+        for r in 0..<rows {
+            let y = (CGFloat(rand(g.seed &+ frame, r * 4)) * h / block).rounded(.down) * block
+            let tall = block * CGFloat(1 + Int(rand(g.seed &+ frame, r * 4 + 1) * 3))
+            let shift = (CGFloat(rand(g.seed &+ frame, r * 4 + 2) - 0.5) * 12 * CGFloat(rnd)).rounded() * block
+            let fromOther = rand(g.seed &+ frame, r * 4 + 3) < 0.45 * chaos
+            let strip = (fromOther ? mixed : img).transformed(by: CGAffineTransform(translationX: shift, y: 0))
+                .cropped(to: CGRect(x: 0, y: y, width: w, height: tall))
+            img = strip.composited(over: img)
+        }
+        img = img.cropped(to: rect)
+        // red and blue pulled apart
+        let split = w * 0.025 * CGFloat(unit(g.rgbSplit) * chaos)
+        if split > 0.5 {
+            func channel(_ r: CGFloat, _ gg: CGFloat, _ b: CGFloat) -> CIImage {
+                img.applyingFilter("CIColorMatrix", parameters: [
+                    "inputRVector": CIVector(x: r, y: 0, z: 0, w: 0),
+                    "inputGVector": CIVector(x: 0, y: gg, z: 0, w: 0),
+                    "inputBVector": CIVector(x: 0, y: 0, z: b, w: 0),
+                    "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
+                ])
+            }
+            let red = channel(1, 0, 0).transformed(by: CGAffineTransform(translationX: split, y: 0))
+            let blue = channel(0, 0, 1).transformed(by: CGAffineTransform(translationX: -split, y: 0))
+            img = channel(0, 1, 0)
+                .applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: red])
+                .applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: blue])
+                .cropped(to: rect)
+        }
+        // a white flash at the switch
+        if g.flash {
+            let a = max(0, 1 - abs(p - 0.5) / 0.09)
+            if a > 0.001 {
+                let white = CIImage(color: .white).cropped(to: rect)
+                img = img.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: white,
+                                                                              kCIInputTimeKey: a * 0.85]).cropped(to: rect)
+            }
+        }
+        return img
+    }
+
+    // MARK: Helpers
+
+    private static func unit(_ x: Double) -> Double { min(max(x, 0), 1) }
+
+    private static func smooth(_ x: Double) -> Double {
+        let t = min(max(x, 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// A number in 0..<1 for this seed and slot, the same every time.
+    static func rand(_ seed: Int, _ slot: Int) -> Double {
+        var h = UInt64(bitPattern: Int64(seed &* 73_856_093 ^ slot &* 19_349_663 ^ 0x5bd1e995))
+        h ^= h >> 33
+        h = h &* 0xff51afd7ed558ccd
+        h ^= h >> 33
+        h = h &* 0xc4ceb9fe1a85ec53
+        h ^= h >> 33
+        return Double(h % 1_000_000) / 1_000_000
+    }
+
+    /// Smooth noise in -1...1 (a few sines with odd ratios and the seed's phases).
+    private static func noise(_ u: Double, _ seed: Int, _ channel: Int) -> Double {
+        let a = sin(u * 1.0 + rand(seed, channel * 3) * 2 * .pi)
+        let b = sin(u * 2.31 + rand(seed, channel * 3 + 1) * 2 * .pi) * 0.5
+        let c = sin(u * 5.17 + rand(seed, channel * 3 + 2) * 2 * .pi) * 0.25
+        return (a + b + c) / 1.75
+    }
+}

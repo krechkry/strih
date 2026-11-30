@@ -3,6 +3,7 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -68,7 +69,8 @@ fun BSlider(value: Double, range: ClosedFloatingPointRange<Double>, change: (Dou
 
 @Composable
 fun OnOffRow(title: String, subtitle: String? = null, isOn: Boolean, set: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+    // the whole row flips it (the title too, not only the switch)
+    Row(Modifier.fillMaxWidth().clickable { set(!isOn) }.padding(horizontal = 14.dp).heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(loc(title), color = Color.White, fontWeight = FontWeight.SemiBold)
             subtitle?.let { Text(loc(it), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }

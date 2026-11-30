@@ -9,7 +9,7 @@ Kód je ve složce `android/` (Kotlin, Jetpack Compose, Media3), sdílené testo
 
 ## Stav (2026-11-30)
 
-Hotovo a v CI (větev `claude/wizardly-rubin-e3tl0l`, session "Android / 1.3.2 / Android verze"):
+Hotovo a v CI (větev `claude/wizardly-rubin-e3tl0l`, session "Android / 1.4 / Android verze"):
 - Projekty: seznam, řazení, přejmenování, mazání, otevření a sdílení .bbc, fotky jako klipy (uložené stejně jako na iOS), import si pamatuje soubory, trial pill, Nastavení (Výchozí hodnoty, jazyk, šetřič baterie), O aplikaci, první spuštění, Úložiště s "Uklidit vše".
 - Editor: lišta nástrojů podle toho, co je vybrané (klip, text, obrázek, video vrstva, řádek titulků, zvuk, nic), panely podle jména.
 - Klipy: střih, mazání, duplikace, přeskládání podržením, ripple trim, rychlost a křivky, Adjust, Filtry (knihovna, import .cube, kategorie, barvy v čase), Transformace (pozice, měřítko, roztažení, kotva, zrcadlení, ořez obdélník / elipsa, keyframy), Fill / Reset, Freeze, Reverse, Slip, Přechod (výběr na střihu), Kopírovat jako vrstvu, Zvuk z videa, Hlasitost, Odstranit ticho, Vypnout.
@@ -26,7 +26,7 @@ Chybí (podrobně v PORTING.md):
 - Blend módy vrstev (uložené, ale kreslí se jako Normal), filtry a ořez na obrázcích, vlastní fonty, předvolby textů.
 - Export: end card, HDR, vlastní rozměr; přesný trim (kolečka), celá obrazovka, Deadpan (the green guy).
 - Překlad titulků (na iOS Apple Translation, na Androidu zatím nic).
-- Všechny novinky 1.4 (větev `v1.4`).
+- Novinky 1.4: efekty klipů (FX), nové přechody (CutStyle), Stacky přes všechny stopy, video v horních stopách jako plnohodnotný klip, Auto Mix, živý voiceover, křivka zvuku, LOG záběry, export titulků.
 
 ## Jak se na Androidu pracuje
 
@@ -38,15 +38,22 @@ Chybí (podrobně v PORTING.md):
 
 ## Vnořené sessions
 
-Rodič: "Android / 1.3.2 / Android verze" (slučuje bloky do své větve, hlídá CI, píše sem stav). Bloky:
+Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android větve 2026-11-30). Rodič: "Android / 1.4 / Android verze" (slučuje bloky do své větve, hlídá CI, píše sem stav). Bloky:
 - [ ] 01 / Ověření v emulátoru: projít screenshoty všech kroků, opravit pády a chyby obrazu
 - [ ] 02 / Stacky
 - [ ] 03 / Maska, sledování, stabilizace, AutoZoom
-- [ ] 04 / Zvuk: úklid hlasu, reverse, waveformy
+- [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [ ] 05 / Vrstvy: blend módy, filtry a ořez na obrázcích, fonty, předvolby textů
-- [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, motion blur, plynulé zpomalení, novinky 1.4
+- [ ] 06 / Efekty a přechody 1.4 (FX, CutStyle, motion blur)
+- [ ] 07 / Zvuk 1.4: Auto Mix, živý voiceover, křivka zvuku (navazuje 04)
+- [ ] 08 / LOG záběry a export titulků
+- [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
 ## Otevřené otázky
+
+- Klipy na Androidu mají dole tenký pruh se svým zvukem (iOS ho nemá): nechat, nebo schovat?
+- EQ / komprese / de-esser na Androidu navíc (iOS je zrušil): chceš?
+- Odstranění šumu: model DPDFNet (Apache 2.0, 10,6 MB) přibalený v Android appce: v pořádku?
 
 - Blend módy vrstev: řádek v panelu nechat s poznámkou "Android zatím kreslí jako Normal", nebo schovat?
 - Mají LUTy cestovat uvnitř .bbc souboru projektu?
