@@ -138,6 +138,15 @@ Výchozí volby k MCP, které Claude zvolil sám (Krystof může změnit): prvn�
   - Nestihlo se: přetahování dlaždic z prohlížeče na timeline (teď jen klik), knihovna přes iCloud na další Mac, tlačítko "Přidat soubory…" (teď jen přetažení z Finderu). Panel Titulky má vlastní kopii logiky stylu, sjednotit s `Captions.applying` až po bloku 16 (ten panely předělává).
   - Vyzkoušet na Macu: Assety v horní liště, proklikat kategorie, klik na styl textu s vybraným textem i bez, styl titulků, filtr na klip a znovu (sundá), skupinu, přetáhnout logo a mp3 z Finderu do Obrázků a Zvuků, klik na ně (přidá do projektu), pravé tlačítko Nechat v mé knihovně a Odebrat, Cmd+Z po každém kliku, úzké okno, velký přehrávač u videa na výšku.
 
+### 2f. Inbox 2026-11-30 večer: první test na Mac Studiu s 4K monitorem
+Krystof: "Funkčně zatím super, ale nedá se to používat." Vizuál a UX jsou teď slabé. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci. Screenshoty v `../inbox/` (mimo git).
+
+- [ ] **18 Research desktopových střihaček a plán předělání Mac verze** (první, zbytek z něj vychází): velikosti ovládání, rozložení, kde je co, timeline, onboarding. Výstup: plán v tomhle souboru (konkrétní velikosti, rozložení, co kam), návrh pořadí 19, 20, 22. Nic nestavět.
+- [ ] **19 Velikost a pořádek v editoru** (po 18): na 4K je všechno mikro. Všechny ikony 2x až 3x větší, větší záložky workspace, hlavičky stop a štítek "Vrstva úprav", vyšší timeline, prázdné místo mezi workspace a playerem využít. Sjednotit zdvojené ovládání (undo a klíčový snímek nahoře vpravo, přehrávání a klíčový snímek dole vlevo, undo / redo / celá obrazovka dole vpravo, červený koš). (mac-editor-titerne-poznamky.webp)
+- [ ] **20 Onboarding v malém okně** (po 18): malé okno uprostřed jako okno s aktualizací v DaVinci, políčka blízko sebe. Úvod bez věty o titulcích ve 25 jazycích, jen claim "vše offline, bez serverů, účtu a sběru dat", obrázek header art užší a vyšší. Jazyky, iCloud a Základní / Pokročilý ve stejném okně. Krok "Kolik toho chceš vidět" předělat. (mac-onboarding-1 až 4, mac-onboarding-header-art.webp)
+- [ ] **21 Opravy: scrub tažením a Enter** (hned, nezávisí na 18): klik a tažení myší v timeline (nad klipy i na klipu) posouvá playhead. Enter potvrzuje výběr, funkce a dialogy jako hlavní tlačítko. (mac-timeline-scrub-tazenim.png)
+- [ ] **22 Graf editor v timeline** (po 19): křivky rychlosti a klíčových snímků přímo v timeline pod klipem, dá se otevřít a zavřít, úpravy myší. Na Macu jiné a lepší než na iPhonu.
+
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
 
