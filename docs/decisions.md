@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-30
+- **Mac: lišta akcí Střih, Text a titulky, Rámeček, Vzhled, Zvuk** (Krystof přehodil titulky a vzhled). Adjust je na Macu vždycky vidět jako první ve Vzhledu, i mimo režim Pro: na desktopu je na něj místo. iPhone beze změny.
 - **Mac: panely vpravo ukazují víc najednou** (blok 16). Co bylo na iPhonu v záložkách, je na Macu pod sebou s nadpisy (Text, Styl titulků, Pokročilé úpravy), presety a volby jsou mřížka přes celou šířku, pilulky se zalamují. Záložky zůstaly jen tam, kde jde o jinou práci (Titulky: Text, Styl, Přeložit; Úpravy: Základní, Pokročilý, Efekty), aby panel nebyl jedna dlouhá stěna ovládání. Rychlost má dál Stálá / Křivka, to je volba režimu, ne záložky. iPhone a iPad beze změny.
 - **Mac Asset browser (blok 17): kategorie jen z toho, co appka už má**, žádné nové presety. Hudba a zvuky: na téhle větvi není přibalená knihovna hudby (Bombo Library je plán 1.4), takže kategorie ukazuje zvuky projektu a tvoji knihovnu. Klik dělá to samé jako stejná věc jinde v appce (filtr na vybraný klip, styl na vybraný text, jinak nový text na playheadu), vždy jeden krok zpět.
 - **Vlastní knihovna (blok 17, druhá část) je složka jen na Macu** (`Application Support/Library`), obrázky a zvuky. Projekt si při použití vezme vlastní kopii, takže smazání z knihovny nic nerozbije a knihovnu nehlídá úklid médií. Zatím bez iCloudu: Krystof rozhodne, jestli ji synchronizovat jako presety.

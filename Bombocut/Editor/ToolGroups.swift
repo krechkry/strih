@@ -4,7 +4,8 @@ import SwiftUI
 /// with a faint line between groups and (optional) a soft color per group on the icons.
 /// iPhone and iPad keep their own order and white icons.
 enum ToolGroup: Int, Comparable {
-    case cut, look, frame, text, sound, other
+    // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame)
+    case cut, text, frame, look, sound, other
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
