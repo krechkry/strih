@@ -135,7 +135,7 @@ uniform vec4 uEllipse;
 uniform vec3 uFrameX;
 uniform vec3 uFrameY;
 // output: 0 opaque over the background, 1 a roll (see-through outside its frame), 2 a layer (see-through around it);
-// canvas pixels per frame pixel
+// canvas pixels per frame pixel; canvas width, height
 uniform vec4 uOut;
 varying vec2 vCanvas;
 
@@ -184,7 +184,7 @@ void main() {
   if (uOut.x > 1.5) {
     gl_FragColor = vec4(color.rgb, a);
   } else if (uOut.x > 0.5) {
-    float fe = min(min(f.x, uCanvasSize.x - f.x), min(f.y, uCanvasSize.y - f.y));
+    float fe = min(min(f.x, uOut.z - f.x), min(f.y, uOut.w - f.y));
     gl_FragColor = vec4(mix(uBg.rgb, color.rgb, a), clamp(fe * uOut.y + 0.5, 0.0, 1.0));
   } else {
     gl_FragColor = vec4(mix(uBg.rgb, color.rgb, a), 1.0);
@@ -242,7 +242,7 @@ void main() {
                 program.setFloatsUniform("uInvY", floatArrayOf(inv.b.toFloat(), inv.d.toFloat(), inv.ty.toFloat()))
                 program.setFloatsUniform("uFrameX", floatArrayOf(fi.a.toFloat(), fi.c.toFloat(), fi.tx.toFloat()))
                 program.setFloatsUniform("uFrameY", floatArrayOf(fi.b.toFloat(), fi.d.toFloat(), fi.ty.toFloat()))
-                program.setFloatsUniform("uOut", floatArrayOf(s.out.ordinal.toFloat(), frameScale.toFloat(), 0f, 0f))
+                program.setFloatsUniform("uOut", floatArrayOf(s.out.ordinal.toFloat(), frameScale.toFloat(), cw.toFloat(), ch.toFloat()))
                 program.setFloatsUniform("uSrc", floatArrayOf(srcW.toFloat(), srcH.toFloat(),
                                                               s.opacity.coerceIn(0.0, 1.0).toFloat(), pxScale.toFloat()))
                 program.setFloatsUniform("uBg", floatArrayOf(bg[0].toFloat(), bg[1].toFloat(), bg[2].toFloat(), kind))

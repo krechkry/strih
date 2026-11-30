@@ -12,6 +12,7 @@ shot s45-blend-playing
 tap "Pause" || true
 tap "Export"; sleep 2
 tap "Full HD · 30 fps"
+python3 android/ci/tap.py "Export" last
 for i in $(seq 1 40); do
   sleep 2
   if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi
