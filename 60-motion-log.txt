@@ -1,0 +1,600 @@
+11-30 17:16:27.087 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:16:27.094 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:16:27.098 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 17:16:27.154 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 17:16:30.093 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:30.971 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:31.493 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:34.527 I/Bombocut(26197): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 17:16:43.870 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 17:16:44.523 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:16:44.537 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197): playerFailed [eventTime=18.06, mediaPos=0.01, window=0, period=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:16:45.193 E/CompositionPlayer-0(26197):       ... 25 more
+11-30 17:16:45.193 E/CompositionPlayer-0(26197): ]
+11-30 17:16:45.235 E/CompositionPlayer(26197): playerFailed [eventTime=18.27, mediaPos=0.01, window=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:16:45.235 E/CompositionPlayer(26197):   androidx.media3.common.PlaybackException: error from player 0
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:16:45.235 E/CompositionPlayer(26197):   Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       ... 25 more
+11-30 17:16:45.235 E/CompositionPlayer(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:16:45.235 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:16:45.235 E/CompositionPlayer(26197):       ... 25 more
+11-30 17:16:45.235 E/CompositionPlayer(26197): ]
+11-30 17:16:45.236 E/Bombocut(26197): preview error ERROR_CODE_TIMEOUT
+11-30 17:16:45.236 E/Bombocut(26197): androidx.media3.common.PlaybackException: error from player 0
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 17:16:45.236 E/Bombocut(26197): 	at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 17:16:45.236 E/Bombocut(26197): 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 17:16:45.236 E/Bombocut(26197): 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 17:16:45.236 E/Bombocut(26197): 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:16:45.236 E/Bombocut(26197): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:16:45.236 E/Bombocut(26197): 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:16:45.236 E/Bombocut(26197): 	at android.os.Looper.loop(Looper.java:294)
+11-30 17:16:45.236 E/Bombocut(26197): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:16:45.236 E/Bombocut(26197): 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:16:45.236 E/Bombocut(26197): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:16:45.236 E/Bombocut(26197): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:16:45.236 E/Bombocut(26197): Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:16:45.236 E/Bombocut(26197): 	... 25 more
+11-30 17:16:45.236 E/Bombocut(26197): Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:16:45.236 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:16:45.236 E/Bombocut(26197): 	... 25 more
+11-30 17:16:45.237 I/Bombocut(26197): preview state 1, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 17:16:45.809 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:16:45.810 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:16:45.811 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 0.01 s
+11-30 17:16:45.852 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 17:16:49.107 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:49.706 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:50.956 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.1 s, clip local 0.1 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:52.330 I/Bombocut(26197): preview state 3, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 17:16:52.442 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:16:54.969 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:16:55.541 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:16:55.542 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:16:55.543 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:16:55.566 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:16:58.294 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:59.285 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:16:59.982 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:16:59.986 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:00.059 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:05.569 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:05.570 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:05.571 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:07.043 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:07.816 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:08.775 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:09.560 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 17:17:09.973 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:17:10.601 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:17:10.741 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:10.742 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:10.743 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:10.764 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:17:13.268 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:13.857 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:14.010 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:14.379 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 17:17:14.824 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:17:22.667 I/Bombocut(26197): stabilize: analyzing red.mp4 0.0...3.0
+11-30 17:17:25.792 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:17:25.958 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:25.958 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:25.959 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:25.987 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:17:29.339 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:29.719 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 17:17:30.489 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:17:30.496 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:30.625 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:40.188 I/Bombocut(26197): stabilize: 90 samples, last PathSample(t=2.966666, x=-0.025905888683162924, y=-0.007659951249021947, a=0.06299093735733867, z=0.008793112627830744)
+11-30 17:17:40.402 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:40.404 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:40.405 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:41.017 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:17:41.524 E/CompositionPlayer-0(26197): playerFailed [eventTime=0.94, mediaPos=2.97, window=0, period=2, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1091)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:41.524 E/CompositionPlayer-0(26197):       ... 36 more
+11-30 17:17:41.524 E/CompositionPlayer-0(26197): ]
+11-30 17:17:41.534 E/CompositionPlayer(26197): playerFailed [eventTime=15.57, mediaPos=2.97, window=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:17:41.534 E/CompositionPlayer(26197):   androidx.media3.common.PlaybackException: error from player 0
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1091)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:41.534 E/CompositionPlayer(26197):   Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       ... 36 more
+11-30 17:17:41.534 E/CompositionPlayer(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:17:41.534 E/CompositionPlayer(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:41.534 E/CompositionPlayer(26197):       ... 36 more
+11-30 17:17:41.534 E/CompositionPlayer(26197): ]
+11-30 17:17:41.535 E/Bombocut(26197): preview error ERROR_CODE_TIMEOUT
+11-30 17:17:41.535 E/Bombocut(26197): androidx.media3.common.PlaybackException: error from player 0
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1091)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:41.535 E/Bombocut(26197): 	at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:41.535 E/Bombocut(26197): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:41.535 E/Bombocut(26197): 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:41.535 E/Bombocut(26197): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:41.535 E/Bombocut(26197): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:41.535 E/Bombocut(26197): Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:17:41.535 E/Bombocut(26197): 	... 36 more
+11-30 17:17:41.535 E/Bombocut(26197): Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:17:41.535 E/Bombocut(26197): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:41.535 E/Bombocut(26197): 	... 36 more
+11-30 17:17:41.537 I/Bombocut(26197): preview state 1, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:17:42.043 E/CompositionPlayer-1(26197): playerFailed [eventTime=1.45, mediaPos=2.97, window=0, period=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1091)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:42.043 E/CompositionPlayer-1(26197):       ... 36 more
+11-30 17:17:42.043 E/CompositionPlayer-1(26197): ]
+11-30 17:17:42.556 E/CompositionPlayer-2(26197): playerFailed [eventTime=1.96, mediaPos=2.97, window=0, period=2, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1091)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:42.556 E/CompositionPlayer-2(26197):       ... 36 more
+11-30 17:17:42.556 E/CompositionPlayer-2(26197): ]
+11-30 17:17:43.070 E/CompositionPlayer-3(26197): playerFailed [eventTime=2.47, mediaPos=2.97, window=0, period=1, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1091)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 17:17:43.070 E/CompositionPlayer-3(26197):       ... 36 more
+11-30 17:17:43.070 E/CompositionPlayer-3(26197): ]
+11-30 17:17:43.583 E/CompositionPlayer(26197): playerFailed [eventTime=17.62, mediaPos=0.00, window=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:17:43.583 E/CompositionPlayer(26197):   androidx.media3.common.PlaybackException: InternalPlayer release timeout
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1125)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:43.583 E/CompositionPlayer(26197):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:43.583 E/CompositionPlayer(26197): ]
+11-30 17:17:43.585 E/Bombocut(26197): preview error ERROR_CODE_TIMEOUT
+11-30 17:17:43.585 E/Bombocut(26197): androidx.media3.common.PlaybackException: InternalPlayer release timeout
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.media3.transformer.CompositionPlayer.handleRelease(CompositionPlayer.java:1125)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.media3.common.SimpleBasePlayer.release(SimpleBasePlayer.java:2656)
+11-30 17:17:43.585 E/Bombocut(26197): 	at cz.krechler.bombocut.editor.PreviewKt$PreviewView$lambda$5$0$$inlined$onDispose$1.dispose(Effects.kt:70)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.DisposableEffectImpl.onForgotten(Effects.kt:89)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.internal.RememberEventDispatcher.dispatchRememberObservers(RememberEventDispatcher.kt:208)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.CompositionImpl.applyChangesInLocked(Composition.kt:1122)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.CompositionImpl.applyChanges(Composition.kt:1149)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.invokeSuspend$lambda$22(Recomposer.kt:705)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2.$r8$lambda$OqADLCDYmRw1RgNUvn1CR0kX32M(Unknown Source:0)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2$$ExternalSyntheticLambda0.invoke(D8$$SyntheticClass:0)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiFrameClock$withFrameNanos$2$callback$1.doFrame(AndroidUiFrameClock.android.kt:39)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher.performFrameDispatch(AndroidUiDispatcher.android.kt:108)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performFrameDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 17:17:43.585 E/Bombocut(26197): 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.doFrame(AndroidUiDispatcher.android.kt:69)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1337)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.view.Choreographer$CallbackRecord.run(Choreographer.java:1348)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.view.Choreographer.doCallbacks(Choreographer.java:952)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.view.Choreographer.doFrame(Choreographer.java:878)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.view.Choreographer$FrameDisplayEventReceiver.run(Choreographer.java:1322)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.os.Looper.loop(Looper.java:294)
+11-30 17:17:43.585 E/Bombocut(26197): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 17:17:43.585 E/Bombocut(26197): 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 17:17:43.585 E/Bombocut(26197): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 17:17:43.585 E/Bombocut(26197): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 17:17:43.592 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:43.593 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:43.594 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:43.722 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:17:46.109 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:46.819 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:47.011 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:47.466 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 17:17:47.883 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:17:52.844 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:52.845 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:52.846 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:55.496 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:56.552 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:56.717 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 17:17:57.320 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:17:57.324 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:17:58.734 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:17:58.912 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:17:58.913 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:17:58.914 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:17:58.936 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:18:01.476 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 17:18:02.501 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:18:02.597 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:03.184 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:03.250 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:13.971 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:18:14.111 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:18:14.112 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:18:14.113 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:18:14.135 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:18:16.932 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:17.770 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 17:18:18.382 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:18:18.384 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:18.519 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:26.262 I/Bombocut(26197): tracking: 90 samples, first TrackSample(t=0.0, x=0.558121823117625, y=0.7270501617309091, w=0.23037389595143065, h=0.17961018129712608), last TrackSample(t=2.966666, x=0.5178831063694224, y=0.36672986326865786, w=0.2876468455497667, h=0.22426283093129787)
+11-30 17:18:26.437 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:18:26.438 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:18:26.439 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:18:29.090 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:29.447 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:18:29.510 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:29.685 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:30.049 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:18:30.050 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:18:30.050 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:18:30.078 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:18:32.960 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:33.543 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:18:33.939 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:18:33.939 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:34.010 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:35.437 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:18:35.438 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:18:35.439 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:18:38.085 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:39.173 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:18:39.176 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:39.591 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:18:39.618 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:45.122 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:18:45.267 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:18:45.267 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:18:45.268 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:18:45.295 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:18:48.467 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:49.067 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:18:49.672 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:18:49.676 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:49.750 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:18:54.000 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:18:54.001 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:18:56.645 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:18:57.590 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:18:57.962 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:19:00.339 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:19:01.492 I/Bombocut(26197): layers at 233333 us: 1 on a bitmap normal
+11-30 17:19:01.881 I/Bombocut(26197): layers at 266666 us: 1 on a bitmap normal
+11-30 17:19:01.888 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 17:19:01.892 I/Bombocut(26197): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 17:19:01.894 I/Bombocut(26197): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 17:19:01.942 I/Bombocut(26197): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 17:19:02.312 I/Bombocut(26197): layers at 300000 us: 1 on a bitmap normal
+11-30 17:19:02.742 I/Bombocut(26197): layers at 333333 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 17:19:08.954 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 17:19:09.334 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:19:10.317 I/Bombocut(26197): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 17:19:12.393 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:19:12.708 I/Bombocut(26197): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 17:19:17.067 W/Bombocut(26197): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 17:19:17.597 E/CompositionPlayer-0(26197): playerFailed [eventTime=15.68, mediaPos=2.97, window=0, period=2, errorCode=ERROR_CODE_TIMEOUT
+11-30 17:19:17.597 E/CompositionPlayer-0(26197):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 17:19:17.597 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 17:19:17.597 E/CompositionPlayer-0(26197):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 17:19:17.597 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 17:19:17.597 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 17:19:17.597 E/CompositionPlayer-0(26197):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)

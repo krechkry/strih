@@ -1,0 +1,19 @@
+files/Projects/AB83F648-71AC-4502-8A2E-5467901FBDE0.json
+codec_name=h264
+color_space=bt2020nc
+color_transfer=unknown
+color_primaries=unknown
+total 3996
+-rw------- 1 u0_a192 u0_a192  216913 2026-11-30 17:14 04144282-875D-445B-B7F0-BCBF0ACD714C.mp4
+-rw------- 1 u0_a192 u0_a192  579616 2026-11-30 17:06 6CE90F7E-3C16-40B5-9DCF-4655A238F10F.wav
+-rw-rw-rw- 1 u0_a192 u0_a192   66820 2026-11-30 16:43 blue.mp4
+-rw-rw-rw- 1 u0_a192 u0_a192   61922 2026-11-30 16:43 green.mp4
+-rw-rw-rw- 1 u0_a192 u0_a192   97825 2026-11-30 16:43 photo.png
+-rw-rw-rw- 1 u0_a192 u0_a192  343462 2026-11-30 16:43 red.mp4
+-rw------- 1 u0_a192 u0_a192 1376850 2026-11-30 16:49 reversed-58B952D5-FD77-41A8-A161-AA05E0AC8F5F.mp4
+-rw------- 1 u0_a192 u0_a192  519276 2026-11-30 17:13 still-476EC819-10CD-457C-8C29-15A83BD0A372.mp4
+-rw-rw-rw- 1 u0_a192 u0_a192  645543 2026-11-30 16:43 still-photo.mp4
+-rw------- 1 u0_a192 u0_a192  115531 2026-11-30 17:10 voiceover-9A4373A8-4509-4FC8-BAD8-EC322C45837D.m4a
+11-30 17:14:25.852 24766 24797 I Bombocut: LOG check: 04144282-875D-445B-B7F0-BCBF0ACD714C.mp4 Tags(codec=avc1, depth=24, primaries=9, transfer=2, matrix=9, appleLogName=false, appleLog2Name=false)
+00034bd0: 0000 1263 6f6c 726e 636c 6300 0900 0200  ...colrnclc.....
+00034be0: 0900 0000 1070 6173 7000 0000 0100 0000  .....pasp.......
