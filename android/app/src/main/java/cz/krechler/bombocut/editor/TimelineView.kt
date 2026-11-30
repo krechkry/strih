@@ -1,7 +1,7 @@
 // Ported in part from Bombocut/Editor/TimelineView.swift (iOS ad3827a): ruler, clip strip with a filmstrip,
 // fixed center playhead, pinch zoom, drag to scrub, tap to select, ripple trim handles, and the lanes in desktop
 // order (captions, layers, clips, sound) showing what is where.
-// Layers and sounds: tap to pick, slide to move, drag the lime ends to trim. Not yet: caption lines, hold-to-reorder, transitions, stacks, snapping lines, slip.
+// Layers and sounds: tap to pick, slide to move, drag the lime ends to trim. Clips: hold and slide to reorder. Not yet: stacks, snapping lines.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
@@ -10,6 +10,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -235,14 +238,40 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
+    // hold and slide: the clip moves to another place in the order (iOS: hold a clip, drag, let go)
+    var held by remember(c.id) { mutableStateOf(false) }
+    var heldDx by remember(c.id) { mutableStateOf(0f) }
+    val scale by rememberUpdatedState(px)
     Box(
         Modifier
             .offset(x = x, y = stripY)
+            .zIndex(if (held) 2f else 0f)
+            .graphicsLayer { translationX = heldDx * density; scaleY = if (held) 1.06f else 1f; alpha = if (held) 0.9f else 1f }
             .size(widthDp.dp, LaneLayout.strip)
             .clip(shape)
             .background(Theme.panel2)
-            .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
-            .pointerInput(c.id) { detectTapGestures { model.selectClip(if (selected) null else c.id) } },
+            .border(if (selected || held) 2.5.dp else 0.dp, if (selected || held) Theme.accent else Color.Transparent, shape)
+            .pointerInput(c.id) { detectTapGestures { model.selectClip(if (model.selectedClipID == c.id) null else c.id) } }
+            .pointerInput(c.id) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { held = true; heldDx = 0f; model.selectClip(c.id) },
+                    onDragEnd = {
+                        val p = model.project
+                        val from = p.clips.indexOfFirst { it.id == c.id }
+                        if (from >= 0) {
+                            val starts = p.clipStarts
+                            val mid = starts[from] + p.clips[from].duration / 2 + heldDx / scale
+                            val to = p.clips.indices.count { k -> k != from && starts[k] + p.clips[k].duration / 2 < mid }
+                            model.moveClip(from, to)
+                        }
+                        held = false; heldDx = 0f
+                    },
+                    onDragCancel = { held = false; heldDx = 0f },
+                ) { change, amount ->
+                    change.consume()
+                    heldDx += amount.x / density
+                }
+            },
     ) {
         Row {
             val rt = c.retime
