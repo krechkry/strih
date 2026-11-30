@@ -515,7 +515,7 @@ struct EditorView: View {
 
     private var toolbarAbove: Bool { Device.mac && sheet != .trackPick }
 
-    /// Transport, tools and the timeline.
+    /// Transport, tools and the timeline (on the Mac in the tall layout: under the panels, right of the video).
     private var bottomStack: some View {
         VStack(spacing: 0) {
             // picking a subject: only the picture and the clips to scrub through stay alive
@@ -538,16 +538,89 @@ struct EditorView: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { bottomHeight = $0 }
     }
 
+    /// Mac, a vertical video: the player can sit on the left as tall as the window (inbox 2026-11-30), with the
+    /// workspace, the open panel, the tools and the timeline beside it. Switched in the top bar, remembered.
+    @AppStorage("macTallPlayer") private var tallPlayer = false
+
+    /// The project is vertical (taller than wide): only then the tall player is offered.
+    private var verticalProject: Bool { model.project.canvas.aspect < 0.9 }
+
+    /// Picking a subject keeps the usual layout: its panel covers the bottom across the whole window.
+    private var tallLayout: Bool {
+        tallPlayer && sideLayout && verticalProject && windowWidth >= 1000 && sheet != .trackPick
+    }
+
+    /// The tall player's width: the video at the window's full height, never more than about half the window.
+    private var tallPreviewWidth: CGFloat {
+        let h = max(200, windowHeight - 50 - MacStatusBar.height - 16)
+        return min((h * CGFloat(model.project.canvas.aspect)).rounded() + 24, (windowWidth * 0.45).rounded())
+    }
+
+    /// Tall layout: the video on the left, everything else on the right.
+    private var tallRow: some View {
+        let right = windowWidth - tallPreviewWidth
+        let panel = sideSheet
+        // the workspace stays while there's room for it next to an open panel
+        let workspace = right >= (panel == nil ? Self.workspaceWidth + 20 : Self.workspaceWidth + Self.sidePanelWidth + 30)
+        return HStack(spacing: 0) {
+            PreviewArea(model: model)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+                .frame(width: tallPreviewWidth)
+                .frame(maxHeight: .infinity)
+                .background { panelDismissArea }
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    if workspace {
+                        // it takes whatever room the open panel leaves
+                        Workspace(model: model)
+                            .frame(maxWidth: .infinity)
+                            .transition(.opacity)
+                    }
+                    if let s = panel {
+                        sidePanel(s)
+                            .frame(width: Self.sidePanelWidth)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    }
+                    if !workspace && panel == nil { Color.clear }
+                }
+                .padding(.trailing, 10)
+                .padding(.bottom, 8)
+                .frame(maxHeight: .infinity)
+                .animation(.easeOut(duration: 0.25), value: panel)
+                bottomStack
+            }
+        }
+    }
+
+    /// Mac, vertical video: the big player on the left on / off; lime while it's on.
+    private var tallPlayerButton: some View {
+        Button { withAnimation(.easeOut(duration: 0.25)) { tallPlayer.toggle() } } label: {
+            Image(systemName: "rectangle.lefthalf.inset.filled")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(tallPlayer ? .black : .white.opacity(0.85))
+                .frame(width: 34, height: 28)
+                .background(tallPlayer ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(loc("Big player on the left"))
+        .accessibilityLabel(loc("Big player on the left"))
+    }
+
     private var editor: some View {
         ZStack {
             VStack(spacing: 0) {
                 // a panel open: no top bar, the picture gets that room
                 // (Mac, wide window: the panel is beside the video, so the top bar stays)
                 if sheet == nil || sheet == .export || sideLayout { topBar.transition(.move(edge: .top).combined(with: .opacity)) }
-                previewRow
-                // an open panel covers the bottom: shrink the preview so it stays fully visible above it
-                Color.clear.frame(height: previewLift)
-                bottomStack
+                if tallLayout {
+                    tallRow
+                } else {
+                    previewRow
+                    // an open panel covers the bottom: shrink the preview so it stays fully visible above it
+                    Color.clear.frame(height: previewLift)
+                    bottomStack
+                }
                 // Mac: the bottom edge is where a hidden Dock slides up, so only a quiet info strip lives there
                 if Device.mac {
                     MacStatusBar(projectName: model.project.name,
@@ -677,6 +750,7 @@ struct EditorView: View {
             // the apps' layouts are for vertical videos only
             if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
             if pro { guidesMenu }
+            if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(.footnote.weight(.bold))

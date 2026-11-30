@@ -14115,6 +14115,16 @@
           }
         }
       }
+    },
+    "Big player on the left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velký přehrávač vlevo"
+          }
+        }
+      }
     }
   }
 }
