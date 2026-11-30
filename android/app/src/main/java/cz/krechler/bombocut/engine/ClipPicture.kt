@@ -39,8 +39,8 @@ object ClipPicture {
      */
     fun effect(c: Clip, width: Int, height: Int, at: Double, head: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
                background: List<Double>? = null, roll: ((Double) -> CompositionBuilder.RollPose)? = null,
-               stack: StackSpan? = null): GlEffect =
-        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, stack)
+               stack: StackSpan? = null, inStack: (Double) -> Boolean = { false }): GlEffect =
+        Placement(c, width, height, at, head, lead, trail, background?.takeIf { it.size >= 3 } ?: listOf(0.0, 0.0, 0.0), roll, stack, inStack)
 
     /**
      * `roll`: the clip is on an A / B roll; its pose at each timeline second (the move of a slide or a zoom, the
@@ -50,7 +50,9 @@ object ClipPicture {
                     val lead: Double, val trail: Double, val background: List<Double>,
                     val roll: ((Double) -> CompositionBuilder.RollPose)? = null,
                     /** The clip is in a Stack that draws something: its placement and opacity go on top (StackLayer.kt). */
-                    val stack: StackSpan? = null) : GlEffect {
+                    val stack: StackSpan? = null,
+                    /** Timeline seconds in a transition between two clips of that Stack (it goes under the Stack). */
+                    val inStack: (Double) -> Boolean = { false }) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, width, height) { t, w, h -> shot(t, w, h) }
 
         fun shot(t: Double, srcW: Double, srcH: Double): Shot {
@@ -66,9 +68,16 @@ object ClipPicture {
                 pose.anim, cw, ch)
             var opacity = pose.opacity
             // its Stack's layer over the clip's picture (a transition's handles too)
-            stack?.place(t, cw, ch, clamp = true)?.let { (sm, op) -> m = m.then(sm); opacity *= op }
             val r = roll?.invoke(t)
-            val frame = r?.let { ClipPlacement.animated(Affine(), Pose(it.dx, it.dy, it.scale), cw, ch) }
+            var frame = r?.let { ClipPlacement.animated(Affine(), Pose(it.dx, it.dy, it.scale), cw, ch) }
+            val placed = stack?.place(t, cw, ch, clamp = true)
+            if (placed != null) {
+                opacity *= placed.second
+                // a transition between two clips of the Stack goes under the Stack (iOS: the Stack's layer goes on
+                // the transition's result): the roll's move first, then the Stack's placement on the moved frame;
+                // otherwise the Stack's placement on the clip's own picture, the roll's move after it
+                if (frame != null && inStack(t)) frame = frame.then(placed.first) else m = m.then(placed.first)
+            }
             return Shot(m, opacity, crop, if (r == null) Out.opaque else Out.roll, background, frame)
         }
     }
