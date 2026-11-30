@@ -1,5 +1,7 @@
-// Ported from Bombocut/Home/HomeView.swift (iOS ad3827a): the projects list, New project, sorting, rename, delete.
-// Not yet: iCloud rows / sync badges (iPhone only), share / open .bbc, the trial pill, the import ball game.
+// Ported from Bombocut/Home/HomeView.swift (iOS 1.3.2): the trial pill, New project (videos and photos, a file picked
+// again is used again), the projects list, sorting, rename, share / open .bbc, delete; About, Storage and Settings
+// from the top bar. Not yet: iCloud rows / sync badges (iPhone only), selecting several, naming a new project, the
+// import checklist and its ball game, old camera formats.
 package cz.krechler.bombocut.home
 
 import android.net.Uri
@@ -34,7 +36,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.runtime.Composable
@@ -61,13 +65,16 @@ import cz.krechler.bombocut.app.Fmt
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
+import cz.krechler.bombocut.engine.StillMaker
 import cz.krechler.bombocut.engine.ThumbnailCache
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** How Home lists the projects (the menu next to PROJECTS). */
@@ -96,28 +103,46 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     var deleting by remember { mutableStateOf<Project?>(null) }
     var importing by remember { mutableStateOf<String?>(null) }
     var showStorage by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    /** Picked files imported before: waiting for "skip them / use them again" (all picked, the known ones). */
+    var alreadyPicked by remember { mutableStateOf<Pair<List<MediaImport.Picked>, List<MediaImport.Picked>>?>(null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    /** Picked videos in the order they were picked become a new project (iOS: makeClips, canvas, name). */
+    /** Opens a project once its photos' pictures are there (an iPhone's stills get theirs from the video). */
+    fun openPrepared(p: Project) {
+        scope.launch {
+            if (p.clips.any { it.still || it.stack != null }) withContext(Dispatchers.IO) { StillMaker.preparePictures(p) }
+            open(p.id)
+        }
+    }
+
+    /** Picked videos and photos in the order they were picked become a new project (iOS: makeClips, canvas, name). */
+    fun importPicked(picked: List<MediaImport.Picked>) {
+        if (picked.isEmpty()) return
+        scope.launch {
+            val made = MediaImport.makeClips(context, picked) { importing = it }
+            importing = null
+            if (made.clips.isEmpty()) {
+                importing = loc("None of the picked files could be opened as video or picture.")
+                return@launch
+            }
+            val p = Project(name = store.nextName(), canvas = Media.canvas(made.firstW, made.firstH), clips = made.clips)
+            store.save(p)
+            open(p.id)
+        }
+    }
+
+    /** Files picked before (their copy is still here) are asked about first: skip them, or use them again. */
     fun create(uris: List<Uri>) {
         if (uris.isEmpty()) return
         scope.launch {
-            val clips = mutableListOf<Clip>()
-            var firstW: Int? = null; var firstH: Int? = null
-            for ((n, u) in uris.withIndex()) {
-                importing = locf("Importing %lld of %lld", n + 1, uris.size)
-                val f = Media.copyIn(context, u) ?: continue
-                val made = Media.videoClip(f)
-                if (made == null) { f.delete(); continue }
-                if (firstW == null) { firstW = made.second.width; firstH = made.second.height }
-                clips += made.first
-            }
+            importing = loc("Checking the files…")
+            val picked = withContext(Dispatchers.IO) { MediaImport.describe(context, uris) }
+            val already = withContext(Dispatchers.IO) { MediaImport.already(picked) }
             importing = null
-            if (clips.isEmpty()) return@launch
-            val p = Project(name = store.nextName(), canvas = Media.canvas(firstW, firstH), clips = clips)
-            store.save(p)
-            open(p.id)
+            if (already.isNotEmpty()) alreadyPicked = picked to already else importPicked(picked)
         }
     }
 
@@ -132,7 +157,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             when (r) {
                 is cz.krechler.bombocut.model.ProjectFile.Result.Opened -> {
                     if (r.missing > 0) importing = locf("%lld videos weren't in the file.", r.missing)
-                    open(r.project.id)
+                    openPrepared(r.project)
                 }
                 cz.krechler.bombocut.model.ProjectFile.Result.NotAProject -> importing = loc("This file isn't a BOMBOCUT project.")
                 cz.krechler.bombocut.model.ProjectFile.Result.NewerFormat -> importing = loc("This project comes from a newer BOMBOCUT. Update the app and open it again.")
@@ -143,19 +168,24 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
             Text("BOMBOCUT", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black)
-            // iOS: the drive icon in the home toolbar
-            androidx.compose.material3.IconButton({ showStorage = true }, Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
-                androidx.compose.material3.Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White)
+            // iOS: About on the left, the drive (Storage) and the gear (Settings) on the right
+            IconButton({ showAbout = true }, Modifier.align(Alignment.CenterStart).padding(start = 8.dp)) {
+                Icon(Icons.Outlined.Info, loc("About"), tint = Color.White)
+            }
+            Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp)) {
+                IconButton({ showStorage = true }) { Icon(Icons.Filled.Storage, loc("Storage"), tint = Color.White) }
+                IconButton({ showSettings = true }) { Icon(Icons.Filled.Settings, loc("Settings"), tint = Color.White) }
             }
         }
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            item { TrialPill() }
             item {
                 NewProjectCard(
-                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
-                    onFiles = { files.launch(arrayOf("video/*")) },
+                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    onFiles = { files.launch(arrayOf("video/*", "image/*")) },
                     status = importing,
                 )
             }
@@ -166,7 +196,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             }
             if (projects.isNotEmpty()) item { ProjectsHeader(sort) { sort = it } }
             items(sort.sorted(projects), key = { it.id }) { p ->
-                ProjectRow(p, onOpen = { open(p.id) }, onRename = { renaming = p }, onDelete = { deleting = p },
+                ProjectRow(p, onOpen = { openPrepared(p) }, onRename = { renaming = p }, onDelete = { deleting = p },
                            onShare = {
                                scope.launch {
                                    importing = loc("Packing your project…")
@@ -180,7 +210,27 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
         }
     }
 
-    if (showStorage) StorageView { showStorage = false }
+    if (showStorage) StorageView(store) { showStorage = false }
+    if (showSettings) SettingsView { showSettings = false }
+    if (showAbout) AboutView { showAbout = false }
+    alreadyPicked?.let { (all, already) ->
+        AlertDialog(
+            onDismissRequest = { alreadyPicked = null },
+            title = { Text(locf("%lld of these are already in BOMBOCUT", already.size)) },
+            text = { Text(loc("You imported them before. Skip them, or use them again: nothing gets converted or copied twice.")) },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton({
+                        alreadyPicked = null
+                        val known = already.map { it.uri }.toSet()
+                        importPicked(all.filter { it.uri !in known })
+                    }) { Text(loc("Skip them")) }
+                    TextButton({ alreadyPicked = null; importPicked(all) }) { Text(loc("Use them again")) }
+                    TextButton({ alreadyPicked = null }) { Text(loc("Cancel")) }
+                }
+            },
+        )
+    }
     renaming?.let { p ->
         var text by remember(p.id) { mutableStateOf(p.name) }
         AlertDialog(

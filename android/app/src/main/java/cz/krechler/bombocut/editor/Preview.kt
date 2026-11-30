@@ -44,7 +44,9 @@ class PreviewState {
 fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
-    val (w, h) = project.canvas.size(720)
+    // Settings > Playback > Battery saver (or a hot phone, Battery Saver mode): 720p, else 1080p (iOS PowerSaver)
+    val shortSide = remember { cz.krechler.bombocut.engine.PowerSaver.previewShortSide() }
+    val (w, h) = project.canvas.size(shortSide)
 
     // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
     val blends = CompositionBuilder.blends(project)

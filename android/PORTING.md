@@ -18,8 +18,18 @@ stub = placeholder. - = not started.
 | Engine/Speech.swift (SpellCheck) | model/SpellCheck.kt + engine/CzechWords.kt | a28b16c | applyNames, czech 1:1 (Czech dictionary = bundled word list, 49,756 words); `fix` not ported: needs per-word confidence, which sherpa-onnx's Android API doesn't give (measured harmful without it, strih/android-captions-real-test.md) |
 | Engine/ModelDownload.swift + SpeechModels | engine/SpeechModel.kt + engine/SpeechDownload.kt | a28b16c | rework: HTTPS Range resume, size + SHA-256 per file, own GitHub release first (Hugging Face fallback); one app-wide download with pause / resume / delete, mobile-data question |
 | Editor/CaptionsSheet.swift (generate page) | editor/CaptionsSheet.kt | a28b16c | rework: language, Generate / Generate again / New captions track, phases, cancel; not yet: pick clips, names, translation |
-| Home/HomeView.swift | home/HomeView.kt | ad3827a | partly: list, sort, new project, rename, delete (not yet: share / .bbc, iCloud rows, trial pill, import game) |
-| Home/StorageView.swift | home/StorageView.kt | a28b16c | rework: temporary files, Automatic Captions model, kept media and projects (no iCloud, voice model, translation packs yet) |
+| Home/HomeView.swift | home/HomeView.kt | fa5f1a1 | partly: trial pill, new project from videos and photos, list, sort, rename, share / open .bbc, delete; About / Storage / Settings in the top bar (not yet: iCloud rows, select several, naming a new project, import checklist and ball game) |
+| Home/Onboarding.swift (TrialPill) | home/TrialPill.kt | fa5f1a1 | 1:1 (days left with Czech plurals via app/Plural.kt, expired card with Buy / Restore); no beta card |
+| Home/Onboarding.swift (OnboardingView) + Home/LanguageSetupView.swift | home/Onboarding.kt | fa5f1a1 | welcome + app language, caption languages + model card (Download now / Later), then the paywall; not yet: Basic / Advanced, iCloud pages, the meme; debug builds skip it unless `--ez onboarding true` |
+| Home/UIMode.swift (SettingsView) + Home/DefaultsSettings.swift | home/SettingsView.kt | fa5f1a1 | app language (switches every text live), Defaults 1:1 (steps: Defaults.stepped, tested), Battery saver, Subtitle languages; not yet: Interface (Basic / Advanced), iCloud, Quick menu, Smooth playback, Sound |
+| Home/AboutView.swift | home/AboutView.kt | fa5f1a1 | version, feedback mail, restore, privacy + policy link, credits for what Android uses (sherpa-onnx, Media3) |
+| Engine/PowerSaver.swift | engine/PowerSaver.kt | fa5f1a1 | 1:1 (same key, under 6.5 GB on by itself, Battery Saver mode / severe heat); the preview's short side 720 / 1080 |
+| Engine/Speech.swift (Prefs) + Languages.swift suggestedSet | model/CaptionPrefs.kt | fa5f1a1 | 1:1 (same key `captionLanguages`; the country from the phone's region, no store country); CaptionsSheet doesn't read it yet |
+| Engine/StillVideo.swift | model/StillVideo.kt + engine/StillMaker.kt + engine/StillClip.kt | fa5f1a1 | same stored clip (still = true, 60 s 1 fps still video in Media/, 2 s or Settings > Photo length); made with Transformer from the picture; Android plays the picture (kept in no_backup/Stills, taken from the video for iPhone stills) as a Media3 image input at the project's frame rate |
+| Editor/EditorModel.swift (freezeFrame) | editor/FreezeFrame.kt + model/Freeze.kt | fa5f1a1 | 1:1 (OPTION_CLOSEST frame, between the halves or at the ends, look / fill / mask, silent, Stack keyframes move; tested) |
+| Import/LegacyImport.swift (ImportedFiles, checkPicked) | model/ImportedFiles.kt + home/MediaImport.kt | fa5f1a1 | 1:1 memory (name, size, change date; newest 3000), "already in BOMBOCUT" skip / use again, for Photos and Files; old camera formats not converted |
+| Home/MediaPicker.swift + Home/ImportWait.swift | (system pickers) | | - (Android's photo picker and Files; no checklist, no ball game) |
+| Home/StorageView.swift | home/StorageView.kt | fa5f1a1 | rework: junk first with Clean up all (temporary files, unused videos, caches = pictures of stills), Automatic Captions model, kept media and projects (no iCloud, voice model, translation packs yet) |
 | Model/Models.swift | model/Models.kt + model/Project.kt | ad3827a | 1:1 (parity: timing.json, projects.json) |
 | Model/Look.swift | model/Look.kt | ad3827a | 1:1 data + math (LookState for the compositor comes with the look engine) |
 | Model/Motion.swift | model/Motion.kt | ad3827a | 1:1 |
@@ -33,10 +43,10 @@ stub = placeholder. - = not started.
 | Model/Pin.swift | model/Pin.kt | ad3827a | stored types; PinPath math with tracking |
 | Model/SafeZone.swift | model/SafeZone.kt | | - |
 | Model/FrameGuides.swift | model/FrameGuides.kt | | - |
-| Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | ad3827a | 1:1 (QuickAction with the editor) |
+| Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | fa5f1a1 | 1:1, Settings > Defaults screen (QuickAction with the editor) |
 | Model/FontCatalogData.swift | model/FontCatalogData.kt | | - |
 | Model/ProjectFile.swift | model/ProjectFile.kt | | - |
-| Model/Storage.swift | model/Storage.kt | ad3827a | rework: same folders and JSON; photos as clips (StillVideo) not yet |
+| Model/Storage.swift | model/Storage.kt + home/MediaImport.kt | fa5f1a1 | rework: same folders and JSON; photos become still clips (makeClips); cleanupMedia(keepRecent) |
 | Engine/SpeechCleanup.swift (SpeechFX) | model/Speech.kt | ad3827a | stored settings 1:1; engine: rework |
 | Engine/Beats.swift (BeatDetector) | engine/Beats.kt | | - |
 | Engine/Silence.swift | engine/Silence.kt | | - |
@@ -59,3 +69,13 @@ stub = placeholder. - = not started.
 ## Decode tolerance (known difference)
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
+
+## Photos and freeze frames (still clips)
+iOS stores a photo as a still video (`still-<UUID>.mov`, 60 s, 1 fps, no sound) and a clip with `still: true`,
+`sourceDuration` 60, `outPoint` 2. Android stores exactly the same (`still-<UUID>.mp4`, made by Transformer), so
+projects and .bbc files open on both phones unchanged. Playback differs: a Media3 composition makes its output frames
+from its inputs, so a 1 fps video would hold texts, captions and transitions over it to one frame a second. Android
+therefore plays the picture (a JPEG cache in `no_backup/Stills/<mediaFile>.jpg`, made at import, or taken from the
+still video before the editor opens) as an image input at the project's frame rate. Without the picture the video
+plays as it is.
+

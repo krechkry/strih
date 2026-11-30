@@ -191,6 +191,86 @@
           }
         }
       }
+    },
+    "A lighter preview: 720p. Less heat, longer battery. It also turns on by itself when the phone is hot or in Battery Saver mode. Exports are always full quality.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lehčí náhled: 720p. Méně tepla, delší baterie. Zapne se i sám, když je telefon horký nebo v režimu úspory baterie. Export je vždycky v plné kvalitě."
+          }
+        }
+      }
+    },
+    "Everything runs offline on your phone, using its battery and chip. No cloud, no account, no analytics, no data collection. Your videos, captions and projects never leave your phone. The internet is used only to download the speech model once, and to check your purchase with Google Play.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno běží offline v telefonu, na jeho baterku a čip. Žádné servery, žádný účet, žádná analytika, žádné sbírání dat. Videa, titulky a projekty z telefonu nikam neodejdou. Internet je potřeba jen na jednorázové stažení hlasového modelu a na ověření nákupu na Google Play."
+          }
+        }
+      }
+    },
+    "Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your phone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber jazyky, kterými ve videích mluvíš. Je to jen preference: při tvorbě titulků budou nahoře a dál můžeš použít kterýkoli z 25. Jeden hlasový model zvládne všechny, offline v telefonu."
+          }
+        }
+      }
+    },
+    "On your phone": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staženo v telefonu"
+          }
+        }
+      }
+    },
+    "Moondream. Further training of Parakeet TDT v3, converted to ONNX (int8) for sherpa-onnx. License: CC BY 4.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moondream. Dotrénovaný Parakeet TDT v3, převedený do ONNX (int8) pro sherpa-onnx. Licence: CC BY 4.0."
+          }
+        }
+      }
+    },
+    "k2-fsa. Runs the speech model on the phone. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "k2-fsa. Spouští hlasový model v telefonu. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Google. Plays and exports the video. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google. Přehrává a exportuje video. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "Pictures of photo clips, made again when needed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázky fotek v klipech, při potřebě se udělají znovu"
+          }
+        }
+      }
     }
   }
 }

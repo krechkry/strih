@@ -47,6 +47,8 @@ object Purchases {
     private var full: ProductDetails? = null
     /** CI and debug builds: the paywall stays out of the way unless asked for (iOS: Skip in Xcode builds). */
     var debugUnlocked = false
+    /** CI: a debug build started with --ez trial true shows the free week with this many days left (Home's pill). */
+    var debugTrialDays: Int? = null
 
     val unlocked: Boolean get() = when (_access.value) {
         Access.Owned, is Access.Trial, Access.Checking -> true
@@ -79,6 +81,7 @@ object Purchases {
 
     private fun fromTrial() {
         if (debugUnlocked) { _access.value = Access.Owned; return }
+        debugTrialDays?.let { _access.value = Access.Trial(System.currentTimeMillis() + it * dayMs - 60_000); return }
         val start = prefs.getLong("trialStart", 0L)
         _access.value = when {
             start == 0L -> Access.New
