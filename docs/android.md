@@ -41,7 +41,7 @@ Chybí (podrobně v PORTING.md):
 ## Vnořené sessions
 
 Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android větve 2026-11-30). Rodič: "Android / 1.4 / Android verze" (slučuje bloky do své větve, hlídá CI, píše sem stav). Bloky:
-- [ ] 01 / Ověření v emulátoru: projít screenshoty všech kroků, opravit pády a chyby obrazu
+- [x] 01 / Ověření v emulátoru: opravené zaseknutý náhled po úpravách, náhled po změně poměru stran, pád přehrávače po filtru, export s otočeným klipem; ověřené časy keyframů, orientace, fotky, Freeze (sloučeno 2026-11-30)
 - [ ] 02 / Stacky
 - [ ] 03 / Maska, sledování, stabilizace, AutoZoom
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
@@ -56,6 +56,8 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
+
+- Na skutečném Androidu: v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
 
 - LOG na Androidu se pozná ze značek v souboru (Apple Log), na skutečném Apple Log klipu zatím neověřené: nahrát krátký Apple Log klip (iPhone nebo Blackmagic Camera) na Google Drive a napsat název souboru.
 
