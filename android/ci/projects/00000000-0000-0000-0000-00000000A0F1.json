@@ -115,7 +115,7 @@
       "motionBlur": 0.5,
       "motionBlurOn": false,
       "opacity": 1,
-      "outPoint": 1.5,
+      "outPoint": 1.0,
       "pitchCorrect": true,
       "smoothSlowMo": false,
       "sourceDuration": 3,
@@ -139,7 +139,7 @@
       "aspect": 0.5625,
       "blurDirection": "both",
       "cut": {
-        "duration": 0.6,
+        "duration": 0.4,
         "handles": false,
         "kind": "fade",
         "style": {
@@ -251,7 +251,7 @@
       "motionBlur": 0.5,
       "motionBlurOn": false,
       "opacity": 1,
-      "outPoint": 1.5,
+      "outPoint": 1.0,
       "pitchCorrect": true,
       "smoothSlowMo": false,
       "sourceDuration": 3,
@@ -275,7 +275,7 @@
       "aspect": 0.5625,
       "blurDirection": "both",
       "cut": {
-        "duration": 0.6,
+        "duration": 0.4,
         "handles": false,
         "kind": "fade",
         "style": {
@@ -379,7 +379,7 @@
       "motionBlur": 0.5,
       "motionBlurOn": false,
       "opacity": 1,
-      "outPoint": 1.5,
+      "outPoint": 1.0,
       "pitchCorrect": true,
       "smoothSlowMo": false,
       "sourceDuration": 3,
@@ -403,7 +403,7 @@
       "aspect": 0.5625,
       "blurDirection": "both",
       "cut": {
-        "duration": 0.6,
+        "duration": 0.4,
         "handles": false,
         "kind": "fade",
         "style": {
@@ -503,7 +503,7 @@
       "motionBlur": 0.5,
       "motionBlurOn": false,
       "opacity": 1,
-      "outPoint": 1.5,
+      "outPoint": 1.0,
       "pitchCorrect": true,
       "smoothSlowMo": false,
       "sourceDuration": 3,
@@ -527,7 +527,7 @@
       "aspect": 0.5625,
       "blurDirection": "both",
       "cut": {
-        "duration": 0.6,
+        "duration": 0.4,
         "handles": false,
         "kind": "zoomIn",
         "shutter": 360,
@@ -625,131 +625,7 @@
       "motionBlur": 0.5,
       "motionBlurOn": false,
       "opacity": 1,
-      "outPoint": 1.5,
-      "pitchCorrect": true,
-      "smoothSlowMo": false,
-      "sourceDuration": 3,
-      "speed": 1,
-      "still": false,
-      "transform": {
-        "rotation": 0,
-        "scale": 1,
-        "x": 0,
-        "y": 0
-      },
-      "volume": 1
-    },
-    {
-      "anim": {
-        "inAnim": "none",
-        "inDur": 0.4,
-        "outAnim": "none",
-        "outDur": 0.4
-      },
-      "aspect": 0.5625,
-      "blurDirection": "both",
-      "cut": {
-        "duration": 0.6,
-        "handles": false,
-        "kind": "fade",
-        "style": {
-          "kind": "shake",
-          "shake": {
-            "frequency": 0.6,
-            "intensity": 1,
-            "rotation": 0.8,
-            "seed": 1,
-            "shutter": 360
-          }
-        }
-      },
-      "effects": {
-        "aberration": 0,
-        "bloom": 0,
-        "bloomSize": 0.4,
-        "bloomThreshold": 0,
-        "clarity": 0,
-        "contrast": 0,
-        "curve": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveB": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveG": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "curveR": [
-          0,
-          0,
-          1,
-          1
-        ],
-        "exposure": 0,
-        "grain": 0,
-        "grainSize": 0.4,
-        "halation": 0,
-        "halationSize": 0.4,
-        "halationThreshold": 0.5,
-        "highlights": 0,
-        "hslHue": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslLum": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "hslSat": [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        "motionBlur": 0,
-        "saturation": 0,
-        "shadows": 0,
-        "temperature": 0,
-        "texture": 0,
-        "tint": 0,
-        "vignette": 0
-      },
-      "fadeIn": 0,
-      "fadeOut": 0,
-      "fill": false,
-      "id": "00000000-0000-0000-0000-00000000B406",
-      "inPoint": 0,
-      "keyframes": [],
-      "mediaFile": "red.mp4",
-      "motionBlur": 0.5,
-      "motionBlurOn": false,
-      "opacity": 1,
-      "outPoint": 1.5,
+      "outPoint": 1.0,
       "pitchCorrect": true,
       "smoothSlowMo": false,
       "sourceDuration": 3,
