@@ -23,10 +23,15 @@ Nastavení (v `project.yml`):
 - [x] CI: workflow "Build Mac app" (`.github/workflows/mac.yml`), pushnutý 2026-11-29 (gh už má právo "workflow")
 
 ### 1. Projít appku na Macu (další krok, Krystof)
-**Nový testovací build 2026-11-30: `BOMBOCUT/backups/mac-test/BOMBOCUT-den.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Má všechno z bloků 01 až 05 a navíc 07, 08 až 10, 11 a 12. Bloky 13 a 14 (stavový pruh dole, velký přehrávač vlevo) v něm ještě nejsou, budou v dalším buildu. Stejný sandbox a testovací ID jako noční build, iCloud a nákup v něm nefungují, paywall se neukáže. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Navíc vyzkoušet:
+**Nový testovací build 2026-11-30: `BOMBOCUT/backups/mac-test/BOMBOCUT-den.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Postavený znovu večer 2026-11-30 z `mac` (commit be6803f): má všechno z bloků 01 až 05, 07 až 17 a 15b. Stopy (blok 06) v něm nejsou, ty jsou na větvi `mac-tracks`. Stejný sandbox a testovací ID jako noční build, iCloud a nákup v něm nefungují, paywall se neukáže. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Navíc vyzkoušet:
 - [ ] lišta nástrojů je mezi náhledem a timeline, timeline sahá až dolů
 - [ ] workspace vlevo (v širokém okně): Média (klik, pravé tlačítko > Barva, Přesunout do složky, Nová složka, přetažení do složky, barevný proužek na klipu v timeline), Efekty a Přechody (klik), Assety
 - [ ] Claude: Nastavení > Claude > zapnout, zkopírovat text do Claude Desktop (Nastavení > Developer > Edit Config), Clauda restartovat, otevřít projekt a napsat "co je v mém projektu v BOMBOCUT?", "vystřihni první dvě sekundy", "zpomal druhý klip na polovinu", pak Cmd+Z v BOMBOCUT
+- [ ] záložky Média, Efekty, Přechody, Assety v horní liště (s názvy)
+- [ ] lišta akcí: Střih, Titulky, Rámeček, Vzhled (Adjust první), Zvuk
+- [ ] stavový pruh dole, velký přehrávač vlevo (tlačítko vedle Exportu u videa na výšku)
+- [ ] panely vpravo (Text, Titulky, Adjust, Filtry): víc najednou, presety v mřížce (blok 16)
+- [ ] Assety: kategorie vlevo, dlaždice vpravo, klik dá věc do projektu, vlastní obrázky a zvuky (blok 17)
 - [ ] (nákup pro Mac jde vyzkoušet jen z Xcode, postup u bloku 07)
 
 Předchozí build z noci:
