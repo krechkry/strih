@@ -31,7 +31,7 @@ Chybí (podrobně v PORTING.md):
 ## Jak se na Androidu pracuje
 
 - V cloudovém kontejneru není Android SDK (Google servery jsou blokované). Build a testy dělá CI na každý push do `android/**`.
-- Výsledky CI: screenshoty z emulátoru a chyby kompilace (`build-errors.txt`) jdou do větve `screens/<větev>` (pro `main` do `android-screens`). Čekání: `android/ci/wait-screens.sh <krátký sha>` (spustit na pozadí). Nový push zruší běžící CI stejné větve.
+- Výsledky CI: screenshoty z emulátoru a chyby kompilace (`build-errors.txt`) jdou do větve `screenshots/<větev>` (pro `main` do `android-screens`). Čekání: `android/ci/wait-screens.sh <krátký sha>` (spustit na pozadí). Nový push zruší běžící CI stejné větve.
 - Kroky v emulátoru: `android/ci/emulator-run.sh` a krátké skripty `android/ci/steps/NN-*.sh` (pomocníci `open_project`, `tap`, `shot`).
 - Čistou logiku (model) jde zkompilovat a otestovat i lokálně přes kotlinc z Maven Central (jen pro kontrolu, bez Compose UI a Media3).
 - Komentáře v Kotlinu: `/*` uvnitř komentáře otevírá vnořený komentář (stalo se v build.gradle.kts).
