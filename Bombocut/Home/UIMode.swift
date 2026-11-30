@@ -479,6 +479,7 @@ struct SettingsView: View {
                             }
                         }
                     }
+                    if MCPListener.available { group("Claude") { ClaudeSettings() } }
                     group("Defaults") { DefaultsSettings() }
                     group("Quick menu") { QuickMenuSettings() }
                     group("Playback") {

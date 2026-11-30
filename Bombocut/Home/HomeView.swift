@@ -50,6 +50,13 @@ struct HomeView: View {
         deleteDialogs(dialogs(stack))
             .modifier(ProjectTransferLayer(transfer: transfer, store: store) { openProject = $0 })
             .focusedSceneValue(\.homeKeys, homeKeys)
+            .onAppear { linkForClaude() }
+    }
+
+    /// Claude (MCP, Mac): the project list, and opening a project the way a tap on it does.
+    private func linkForClaude() {
+        BomboLink.store = store
+        BomboLink.openProject = { p in fromHome { open(p) } }
     }
 
     /// The File menu and ⌘, (iPad and Mac menu bar).

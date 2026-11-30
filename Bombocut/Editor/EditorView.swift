@@ -319,9 +319,17 @@ struct EditorView: View {
         // files from the Finder: clips go to the end, sound to the sound rows
         .fileDrop("Drop to add to the project") { urls in dropped(urls) }
         // Mac: the window's title is the project's name
-        .onAppear { MacWindow.title(model.project.name) }
+        .onAppear {
+            MacWindow.title(model.project.name)
+            // Claude (MCP): this is the editor its tools work in
+            BomboLink.editor = model
+            BomboLink.showExport = { model.pause(); sheet = .export }
+        }
         .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
-        .onDisappear { MacWindow.title(nil) }
+        .onDisappear {
+            MacWindow.title(nil)
+            if BomboLink.editor === model { BomboLink.editor = nil; BomboLink.showExport = nil }
+        }
     }
 
     private func dropped(_ urls: [URL]) {

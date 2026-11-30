@@ -43,6 +43,8 @@ struct BombocutApp: App {
                 }
                 .task {
                     DebugSnap.startIfAsked()
+                    // Mac: Claude's connection, when it is switched on in Settings
+                    MCPListener.shared.startIfOn()
                     if Demo.mode == nil { CloudBackup.shared.start(store) }
                     if Demo.mode == nil { SpeechEngine.warmUp() }
                     // a speech model download that was running (not paused) when the app closed carries on

@@ -80,9 +80,9 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
 ### 2d. Den 2026-11-30 (Claude samostatně, Krystof testuje až 2026-12-01)
 Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / Mac verze", každý blok je vlastní session pod ní, po jednom, každý pushuje na `mac`.
 - [x] **07 Nákup pro Mac** (kód, StoreKit testovací soubor, paywall, hotovo 2026-11-30). Ověření u Applu a založení nákupů v App Store Connect zůstává na Krystofovi.
-- [ ] **08 MCP 1: příkazová vrstva** v appce (příkazy nad projektem a střižnou, každý = jeden krok zpět), čtení projektu a titulků.
-- [ ] **09 MCP 2: spojení** (pomocný program `bombocut-mcp`, Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí.
-- [ ] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, zkrátit, smazat, rychlost, export, snímek z videa).
+- [x] **08 MCP 1: příkazová vrstva** v appce (příkazy nad projektem a střižnou, každý = jeden krok zpět), čtení projektu a titulků. Hotovo 2026-11-30.
+- [x] **09 MCP 2: spojení** (Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí. Hotovo 2026-11-30, bez pomocného programu (viz 2c).
+- [x] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, smazat, přesunout, rychlost, hlasitost, text, snímek z videa, otevřít export). Hotovo 2026-11-30. Export spustí uživatel sám na obrazovce exportu.
 - [x] **11 Lišta nástrojů mezi náhledem a timeline** (inbox: Split, Filters, Effects... nemají být úplně dole, ale mezi přehrávačem a timeline). Jen Mac. Hotovo 2026-11-30 (`toolbarAbove` v `Editor/EditorView.swift`). Při výběru objektu ke sledování (trackPick) se lišta vrátí dolů, protože ten panel kryje všechno pod pásem klipů.
 - [ ] **12 Workspace vlevo nahoře** (inbox): prázdné místo vlevo od náhledu dostane panel, nad ním řada ikonek: 1) Média (vlastní složky, barvy klipů), 2) Efekty, 3) Přechody, 4) Assety (zatím prázdné, pro budoucí knihovnu). Jen Mac. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci.
 - [ ] **06 Stopy V1, V2 na Macu** (s funkcemi stop z inboxu: zamknout, vypnout video, u zvuku Solo a Mute, hlasitost stopy, ve stylu BOMBOCUT) na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`), protože stopy ještě nejsou otestované a nesmí se dostat do `mac` dřív než do `v1.4`.
@@ -113,6 +113,16 @@ Otázky na Krystofa (než se začne):
 - Co má Claude umět jako první? Návrh: číst projekt a titulky, opravit titulky, střih podle přepisu, export.
 - Má Claude vidět snímky z videa?
 - Kdy: s Mac 1.4, nebo hned po ní?
+
+Postaveno 2026-11-30 (bloky 08 až 10, složka `Bombocut/MCP/`):
+- `MCPServer.swift`: MCP zprávy (JSON-RPC, jedna zpráva na řádek, verze 2025-06-18, 2025-03-26, 2024-11-05). Testy `Tests/MCPServerTests.swift`.
+- `BomboTools.swift`: co Claude umí. Číst: `list_projects`, `get_timeline`, `get_captions` (i časy slov), `get_frame` (snímek z videa). Dělat: `open_project`, `seek`, `split`, `remove_range` (vystřihne úsek a zavře mezeru, titulky a vrstvy jdou s ním), `delete_clip`, `move_clip`, `set_speed`, `set_volume`, `set_clip_off`, `edit_caption`, `delete_caption`, `add_text`, `undo`, `redo`, `show_export`. Každá úprava jde přes `EditorModel` jako ťuknutí, takže je to jeden krok zpět a hned se uloží.
+- `BomboLink.swift`: otevřená střižna a seznam projektů pro nástroje (vyplní je `EditorView` a `HomeView`).
+- `MCPListener.swift`: spojení. Appka poslouchá jen na `127.0.0.1:51740` (nic ze sítě se nedostane), jen když je v Nastavení zapnuté "Ať s tebou stříhá Claude". Claude spouští `/usr/bin/nc 127.0.0.1 51740`, který jen přeposílá řádky, takže není potřeba žádný pomocný program. Požadavek z webové stránky (HTTP) appka hned zavře. Sandbox právo `network.server` v `Config/Bombocut-mac.entitlements`.
+- `ClaudeSettings.swift`: Nastavení > Claude (jen Mac): vypínač, stav (čeká / připojený) a text pro Claude Desktop a příkaz pro Claude Code s tlačítkem Kopírovat. Privacy policy (`docs/privacy.html`) má nový odstavec EN + CS.
+- Vyzkoušeno 2026-11-30 na Mac Studiu (Debug build, demo projekt): přečtení projektu, snímek, střih, rychlost, vystřižení úseku, třikrát zpět, chybové hlášky.
+- Vyzkoušet na Macu (Krystof): Nastavení > Claude > zapnout. V Claude Desktop: Nastavení > Developer > Edit Config, vložit zkopírovaný text, Clauda restartovat. Otevřít projekt v BOMBOCUT a napsat Claudovi třeba "co je v mém projektu v BOMBOCUT?", "vystřihni pauzy podle titulků", "oprav překlepy v titulcích".
+- Později: Claude sám vyrobí titulky, přeloží je, Auto mix, Remove silence, efekty a filtry, export bez ťuknutí (zatím úmyslně ne, export do Fotek potvrdí člověk).
 
 Rozhodnuto (Krystof 2026-11-30): **MCP jen na Macu.** iPhone nic nedostane (nemá místní MCP). Akce pro Zkratky na iPhonu zatím ne.
 

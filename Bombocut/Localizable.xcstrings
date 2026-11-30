@@ -2248,6 +2248,56 @@
         }
       }
     },
+    "Claude": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude"
+          }
+        }
+      }
+    },
+    "Claude Code: run this in Terminal.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code: spusť tohle v Terminálu."
+          }
+        }
+      }
+    },
+    "Claude Desktop: Settings > Developer > Edit Config, paste this into the file, then quit and open Claude again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Desktop: Nastavení > Developer > Edit Config, vlož tohle do souboru, pak Clauda ukonči a znovu otevři."
+          }
+        }
+      }
+    },
+    "Claude is connected": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude je připojený"
+          }
+        }
+      }
+    },
+    "Claude on this Mac (Claude Desktop or Claude Code) can read the open project, its timeline and captions, look at frames and make edits. Each edit is one undo step. What Claude reads goes to Claude, so to Anthropic. BOMBOCUT itself sends nothing, and only apps on this Mac can connect.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude na tomhle Macu (Claude Desktop nebo Claude Code) uvidí otevřený projekt, jeho timeline a titulky, podívá se na snímky z videa a může stříhat. Každá úprava jde vrátit zpět. Co Claude uvidí, jde do Clauda, tedy k Anthropicu. BOMBOCUT sám nic neposílá a připojit se můžou jen appky na tomhle Macu."
+          }
+        }
+      }
+    },
     "Clean": {
       "localizations": {
         "cs": {
@@ -2518,6 +2568,16 @@
         }
       }
     },
+    "Copy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopírovat"
+          }
+        }
+      }
+    },
     "Copy as overlay": {
       "localizations": {
         "cs": {
@@ -2774,6 +2834,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nejde otevřít"
+          }
+        }
+      }
+    },
+    "Couldn't start: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejde spustit: %@"
           }
         }
       }
@@ -5954,6 +6024,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Délka"
+          }
+        }
+      }
+    },
+    "Let Claude edit with you": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ať s tebou stříhá Claude"
           }
         }
       }
@@ -11780,6 +11860,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ujetá"
+          }
+        }
+      }
+    },
+    "Waiting for Claude": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čeká se na Clauda"
           }
         }
       }
