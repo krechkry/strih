@@ -1,0 +1,16 @@
+files/Media:
+total 1804
+drwx------ 2 u0_a192 u0_a192   4096 2026-11-30 13:29 .
+drwxrwx--x 4 u0_a192 u0_a192   4096 2026-11-30 13:33 ..
+-rw------- 1 u0_a192 u0_a192 579616 2026-11-30 13:29 A2DB2B3B-EB18-4C60-86A1-068DE69E5EB4.wav
+-rw-rw-rw- 1 u0_a192 u0_a192  66820 2026-11-30 13:09 blue.mp4
+-rw-rw-rw- 1 u0_a192 u0_a192  61922 2026-11-30 13:09 green.mp4
+-rw-rw-rw- 1 u0_a192 u0_a192  97825 2026-11-30 13:09 photo.png
+-rw-rw-rw- 1 u0_a192 u0_a192 343462 2026-11-30 13:09 red.mp4
+-rw-rw-rw- 1 u0_a192 u0_a192 645543 2026-11-30 13:09 still-photo.mp4
+
+no_backup/Stills:
+total 92
+drwx------ 2 u0_a192 u0_a192  4096 2026-11-30 13:32 .
+drwxrwx--x 3 u0_a192 u0_a192  4096 2026-11-30 13:08 ..
+-rw------- 1 u0_a192 u0_a192 72523 2026-11-30 13:32 still-photo.mp4.jpg

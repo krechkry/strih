@@ -1,0 +1,5 @@
+blue.mp4
+green.mp4
+photo.png
+red.mp4
+still-photo.mp4
