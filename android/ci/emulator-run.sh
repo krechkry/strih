@@ -167,7 +167,10 @@ tap() { python3 android/ci/tap.py "$1"; }
 for s in android/ci/steps/*.sh; do
   [ -f "$s" ] || continue
   echo "== step $s"
+  adb logcat -c
   ( source "$s" ) || echo "step $s failed"
+  # the step's own errors (player errors with their causes, GL, crashes) and the app's Bombocut lines
+  adb logcat -d -v time | grep -E "Bombocut|AndroidRuntime|Caused by|Exception|ExoPlayer|CompositionPlayer|VideoFrameProcessor| E/" | grep -v -E "BillingClient|dead thread|EGL_emulation|GoogleInputMethod" | tail -300 > $OUT/$(basename $s .sh)-log.txt
 done
 # the paywall (debug builds skip it unless asked): a fresh start shows the free week offer
 adb shell am force-stop $APP

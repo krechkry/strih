@@ -43,10 +43,12 @@ class PreviewState {
 @Composable
 fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier, touch: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
-    val surface = remember { SurfaceView(context) }
     // Settings > Playback > Battery saver (or a hot phone, Battery Saver mode): 720p, else 1080p (iOS PowerSaver)
     val shortSide = remember { cz.krechler.bombocut.engine.PowerSaver.previewShortSide() }
     val (w, h) = project.canvas.size(shortSide)
+    // a new surface for each canvas shape, its buffer the canvas' own size: a resized surface kept drawing the
+    // picture into its old shape (Aspect 1:1 on a 9:16 project showed only the left part of the square)
+    val surface = remember(w, h) { SurfaceView(context).apply { holder.setFixedSize(w, h) } }
 
     // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
     val blends = CompositionBuilder.blends(project)
@@ -60,11 +62,20 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
             }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) { state.error = error.message }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                android.util.Log.e("Bombocut", "preview error ${error.errorCodeName}", error)
+                state.error = error.message
+            }
         })
         p.setVideoSurfaceView(surface)
         state.player = p
         onDispose { state.player = null; p.release() }
+    }
+    // a new canvas shape brings a new surface: the player moves to it
+    DisposableEffect(surface) {
+        val p = state.player
+        p?.setVideoSurfaceView(surface)
+        onDispose { p?.clearVideoSurfaceView(surface) }
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
@@ -100,7 +111,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         // the picture and the fingers' layer share the canvas' shape
         Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
-            AndroidView({ surface }, Modifier.fillMaxSize())
+            androidx.compose.runtime.key(surface) { AndroidView({ surface }, Modifier.fillMaxSize()) }
             touch?.invoke()
         }
     }

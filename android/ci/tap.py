@@ -25,6 +25,19 @@ for attempt in range(5):
             subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)])
             print(f"tapped {want!r} at {x},{y}")
             sys.exit(0)
+    # not on screen: it can sit past the edge of a sideways row (a toolbar, a panel's tiles). From the second try
+    # on, swipe every short sideways-scrolling row left (never the timeline, it is taller)
+    if attempt >= 1:
+        rows = 0
+        for n in nodes:
+            if 'scrollable="true"' not in n: continue
+            b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+            x0, y0, x1, y1 = map(int, b.groups())
+            if y1 - y0 > 320 or x1 - x0 < 500: continue
+            y = (y0 + y1) // 2
+            subprocess.run(["adb", "shell", "input", "swipe", str(x0 + (x1 - x0) * 85 // 100), str(y), str(x0 + (x1 - x0) * 15 // 100), str(y), "400"])
+            rows += 1
+        if rows: print(f"looking for {want!r}: swiped {rows} row(s) left")
     time.sleep(1)
 print(f"not found: {want!r}")
 sys.exit(1)

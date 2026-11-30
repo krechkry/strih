@@ -35,7 +35,28 @@ sleep 4
 shot s10-crop-ellipse
 tap "Done"
 sleep 1
-tap "Fill"
+# the export of the mirrored clip in its ellipse: the same picture as the preview (not upside down, not turned)
+adb shell rm -f /sdcard/Movies/BOMBOCUT/*.mp4
+tap "Export"; sleep 2
+tap "Full HD · 30 fps"; sleep 1
+python3 android/ci/tap.py "Export" last
+for i in $(seq 1 40); do
+  sleep 3
+  if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi
+done
+sleep 2
+F=$(adb shell ls /sdcard/Movies/BOMBOCUT/ | tr -d '\r' | grep mp4 | head -1)
+if [ -n "$F" ]; then
+  adb pull "/sdcard/Movies/BOMBOCUT/$F" $OUT/transform.mp4
+  ffmpeg -loglevel error -ss 1.0 -i $OUT/transform.mp4 -frames:v 1 $OUT/s10-export-mirrored-ellipse.png
+  rm $OUT/transform.mp4
+else
+  shot s10-export-stuck
+fi
+adb shell input keyevent 4; sleep 2
+shot s10-after-export
+# Fill is the clip's tool: when the clip isn't picked any more, pick it first
+tap "Fill" || { adb shell input tap 620 1950; sleep 2; tap "Fill"; }
 sleep 4
 shot s10-fill
 tap "Reset"
