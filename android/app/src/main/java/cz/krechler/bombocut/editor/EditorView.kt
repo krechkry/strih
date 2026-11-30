@@ -1,5 +1,5 @@
-// Part port of Bombocut/Editor/EditorView.swift (iOS ad3827a): top bar with undo / redo, preview, transport,
-// the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
+// Part port of Bombocut/Editor/EditorView.swift: top bar with undo / redo, preview, transport, the timeline, the
+// toolbar for what is picked (Toolbars.kt) and the bottom panels (SheetRoutes.kt).
 package cz.krechler.bombocut.editor
 
 import kotlinx.coroutines.launch
@@ -121,71 +121,20 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
-        else ToolRow(model, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
-                     addPicture = { preview.player?.pause(); picturePicker.launch("image/*") }) { preview.player?.pause(); sheet = it }
+        else ToolRow(model, ToolActions(open = { preview.player?.pause(); sheet = it }, pause = { preview.player?.pause() },
+                                         addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
+                                         addPicture = { preview.player?.pause(); picturePicker.launch("image/*") }))
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
-    val fits = when (open) {
-        "text" -> model.selectedOverlay?.isText == true
-        "sound" -> model.selectedAudio != null
-        "caption" -> model.selectedCueLine != null
-        "silence" -> model.selectedIndex != null
-        "captions" -> true
-        "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
-        null -> false
-        else -> model.selectedIndex != null
-    }
-    if (open != null && fits) {
+    val route = open?.let { sheetRoutes[it] }
+    if (route != null && route.fits(model)) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
-                when (open) {
-                    "text" -> TextSheet(model)
-                    "sound" -> SoundSheet(model)
-                    "caption" -> CaptionLineSheet(model)
-                    "silence" -> SilenceSheet(model)
-                    "captions" -> CaptionsSheet(model)
-                    "picture" -> PictureSheet(model)
-                    "adjust" -> AdjustSheet(model)
-                    "speed" -> SpeedSheet(model, ::scrub)
-                    "volume" -> VolumeSheet(model)
-                }
-            }
+            Panel(route.height, close = { sheet = null }) { route.content(model, ::scrub) }
         }
     }
     if (exporting) ExportSheet(model.project) { exporting = false }
-    }
-}
-
-@Composable
-private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> Unit, open: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().height(72.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        ToolButton(Icons.Filled.ContentCut, "Split") {
-            when {
-                model.selectedAudioID != null -> model.splitAudio()
-                model.selectedOverlayID != null -> model.splitOverlay()
-                else -> model.split()
-            }
-        }
-        if (model.selectedIndex == null) {
-            // nothing picked: add a text or a sound at the playhead (iOS: the island's + buttons)
-            ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
-            ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
-            ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
-            ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
-        }
-        if (model.selectedIndex != null) {
-            ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
-            ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
-            ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
-            ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
-            ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
-            ToolButton(Icons.Filled.Delete, "Delete") { model.deleteSelected() }
-        }
     }
 }
 

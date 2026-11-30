@@ -115,11 +115,16 @@ sleep 1
 adb exec-out screencap -p > $OUT/13b-text-closed.png
 sleep 1
 python3 android/ci/tap.py "Zvuk z videa" || true
+sleep 2
+adb exec-out screencap -p > $OUT/14a-sound-tools.png
+python3 android/ci/tap.py "Volume" || true
 sleep 3
 adb exec-out screencap -p > $OUT/14-sound.png
 adb shell input keyevent 4
 sleep 1
 python3 android/ci/tap.py "Ahoj lidi" || true
+sleep 2
+python3 android/ci/tap.py "Edit text" || true
 sleep 3
 adb exec-out screencap -p > $OUT/15-caption.png
 adb shell input swipe 540 2000 540 1300 400
@@ -149,6 +154,16 @@ if [ -n "$F" ]; then
 else
   adb exec-out screencap -p > $OUT/16-layer-export-stuck.png
 fi
+# feature steps: android/ci/steps/*.sh in name order, each starts from a fresh app with the test projects in place
+# (helpers: open_project NAME, shot NAME, tap TEXT)
+open_project() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.app.MainActivity > /dev/null; sleep 4; python3 android/ci/tap.py "$1"; sleep 4; }
+shot() { adb exec-out screencap -p > $OUT/$1.png; }
+tap() { python3 android/ci/tap.py "$1"; }
+for s in android/ci/steps/*.sh; do
+  [ -f "$s" ] || continue
+  echo "== step $s"
+  ( source "$s" ) || echo "step $s failed"
+done
 # the paywall (debug builds skip it unless asked): a fresh start shows the free week offer
 adb shell am force-stop $APP
 adb shell run-as $APP rm -f shared_prefs/purchases.xml || true

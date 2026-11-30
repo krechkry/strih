@@ -43,6 +43,7 @@ import cz.krechler.bombocut.engine.timelineBeats
 import java.io.File
 import java.util.UUID
 
+fun EditorModel.selectClip(id: UUID?) { selectedClipID = id; if (id != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null } }
 fun EditorModel.selectOverlay(id: UUID?) { selectedOverlayID = id; if (id != null) { selectedClipID = null; selectedAudioID = null; selectedCue = null } }
 fun EditorModel.selectAudio(id: UUID?) { selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
