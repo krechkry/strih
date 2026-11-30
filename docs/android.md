@@ -43,7 +43,7 @@ Chybí (podrobně v PORTING.md):
 Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android větve 2026-11-30). Rodič: "Android / 1.4 / Android verze" (slučuje bloky do své větve, hlídá CI, píše sem stav). Bloky:
 - [x] 01 / Ověření v emulátoru: opravené zaseknutý náhled po úpravách, náhled po změně poměru stran, pád přehrávače po filtru, export s otočeným klipem; ověřené časy keyframů, orientace, fotky, Freeze (sloučeno 2026-11-30)
 - [x] 02 / Stacky podle 1.4: Stack z výběru (i s vrstvami, STK-01), otevřít / zavřít, lišta Stacku, rychlost, Transform, Adjust, Filtry, hlasitost, keyframy (STK-02); chybí ořez Stacku, barvy Stacku na jeho textech (sloučeno 2026-11-30)
-- [x] 03 / AutoZoom, stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker) (sloučeno 2026-11-30); maska zatím ne
+- [x] 03 / AutoZoom (rámeček v náhledu), stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker), maska Lidé / Hlavní objekt (LiteRT + přibalené modely) (sloučeno 2026-11-30); chybí vlastní maska prstem, "Za objektem" pro texty
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
 - [x] 06 / Efekty a přechody 1.4: Camera Shake, Mosaic, VHS (i na obrázkových vrstvách), filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem, živé posuvníky (sloučeno 2026-11-30)

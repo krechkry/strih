@@ -85,6 +85,25 @@ shot s60-track-fill
 tap "Done"
 sleep 2
 shot s60-track-closed
+# Mask: People, then Main subject
+tool "Mask"
+shot s60-mask-panel
+tap "People"
+sleep 4
+shot s60-mask-people
+tap "Main subject"
+sleep 4
+shot s60-mask-subject
+tap "Done"
+sleep 2
+# the engine: Blur and Darken written into the saved mask (the test clip has no person or object, so it is all
+# background), then the project opened again and exported
+adb shell am force-stop $APP
+adb shell "run-as $APP sed -i 's/\"kind\":\"subject\",\"blur\":0.0,\"dim\":0.0/\"kind\":\"subject\",\"blur\":0.6,\"dim\":0.5/' files/Projects/00000000-0000-0000-0000-00000000A001.json"
+adb shell "run-as $APP cat files/Projects/00000000-0000-0000-0000-00000000A001.json" | grep -o '"mask":{[^}]*}' > $OUT/s60-mask.txt || true
+open_project "Z iPhonu"
+sleep 2
+shot s60-mask-blur
 # the preview in the emulator can keep an older frame: the export shows what the clip really looks like
 adb shell rm -f /sdcard/Movies/BOMBOCUT/*.mp4
 tap "Export"

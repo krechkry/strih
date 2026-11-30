@@ -24,6 +24,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Export titulků jako SRT soubor nebo text
 - Stacky jako na iPhonu 1.4: skupina klipů i s texty a videi nad nimi, otevřít a zavřít, rychlost, transformace, barvy, keyframy
 - AutoZoom, stabilizace a sledování objektu pro klipy
+- Maska: lidé nebo hlavní objekt, rozmazání, ztmavení nebo černobílé pozadí, offline v telefonu
 - Auto Mix: zvuk vyvážený pro Instagram, TikTok, YouTube a další jedním klepnutím
 - Živý komentář: nahrávání hlasu za běhu videa
 - Efekty: Camera Shake s motion blurem, Mosaic Blur, VHS (i na obrázcích), filtr VHS
