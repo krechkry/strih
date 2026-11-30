@@ -67,17 +67,19 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
   - Stejné bundle ID jako iPhone (`cz.krechler.bombocut`), kategorie Video, macOS 26+, ikona se pro Mac vyrobí sama z iPhone ikony.
   - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect (stejně jako `./upload.sh` pro iPhone). Zatím nespuštěné.
 - [ ] **06 Stopy V1, V2... na Macu**: až bude hotová větev `v1.4-tracks` (video v horní stopě = plnohodnotný klip, session "iOS / 1.4 / 03"). Do té doby nezačínat.
-- [ ] **07 Nákup pro Mac** (rozhodnuto 2026-11-30, Krystof: "Mac zvlášť", zatím nestavět): iPhone a iPad zůstávají za 9.99, Mac má vlastní jednorázový nákup, kdo má iPhone verzi, dostane Mac levněji. Pořád žádné předplatné a žádné zamčené funkce: na Macu se po zkoušce odemkne celá appka jedním nákupem.
+- [x] **07 Nákup pro Mac** (rozhodnuto 2026-11-30, Krystof: "Mac zvlášť"; kód hotový 2026-11-30, v App Store Connect zatím nic): iPhone a iPad zůstávají za 9.99, Mac má vlastní jednorázový nákup, kdo má iPhone verzi, dostane Mac levněji. Pořád žádné předplatné a žádné zamčené funkce: na Macu se po zkoušce odemkne celá appka jedním nákupem.
   - Ceny (Krystof potvrdil 2026-11-30): Mac 24.99, Mac pro majitele iPhone verze 14.99.
   - Nové nákupy (non-consumable, Family Sharing on): `cz.krechler.bombocut.mac` (plná cena), `cz.krechler.bombocut.mac.upgrade` (sleva, appka ho nabídne jen tomu, kdo má `cz.krechler.bombocut.full`), `cz.krechler.bombocut.mac.trial` (cena 0, vlastních 7 dní na Macu, aby zkouška z iPhonu nespotřebovala tu na Macu).
   - V kódu (`App/Purchases.swift`): na Macu odemyká `mac` nebo `mac.upgrade`, na iPhonu a iPadu `full` jako teď. Návrh: koupě pro Mac odemkne i iPhone (kdo zaplatil víc, má všechno).
   - Paywall na Macu ukáže správnou cenu a u majitelů iPhone verze slevu. Testovací `Bombocut.storekit` dostane nové nákupy.
   - K ověření před stavbou: Apple v dokumentaci nepíše výslovně, že jeden záznam appky smí mít nákup platný jen na Macu. Technicky to jde (appka sama rozhoduje, který nákup co odemyká), ale riziko je v review. Ověřit dotazem na Apple Developer Support. Když by to neprošlo, záloha je samostatný záznam pro Mac (jiné bundle ID, Mac jako placená appka), projekty přes iCloud by šly sdílet dál přes společný iCloud kontejner.
   - Krystof v App Store Connect: založit tři nové nákupy, nastavit ceny.
+  - Postaveno 2026-11-30: pravidla co co odemyká jsou v `PurchaseRules` (`App/Purchases.swift`), testy v `Tests/PurchaseRulesTests.swift`. Na Macu odemyká `mac` nebo `mac.upgrade`, zkouška běží z `mac.trial`. Na iPhonu a iPadu odemyká `full` jako dřív a navíc i koupě pro Mac. Kdo má `full`, tomu Mac nabídne `mac.upgrade` (14.99) s větou "BOMBOCUT máš na iPhonu, takže Mac verzi máš levněji". Mac si pamatuje koupi a zkoušku pod vlastními klíči (`ownedMac`, `trialStartMac`). Obnovení nákupu funguje pro všechny.
+  - Jak to vyzkoušet bez App Store: Debug build z Xcode paywall přeskakuje (vše odemčené). Pro test paywallu na Macu: v Xcode Product > Scheme > Edit Scheme > Run > Build Configuration přepnout na Release (StoreKit soubor `Bombocut.storekit` už schéma má), spustit na "My Mac". Bez nákupu paywall ukáže 24.99. V Xcode Debug > StoreKit > Manage Transactions jde přidat koupi `full`, pak má Mac nabídnout 14.99. Potom Build Configuration vrátit na Debug.
 
 ### 2d. Den 2026-11-30 (Claude samostatně, Krystof testuje až 2026-12-01)
 Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / Mac verze", každý blok je vlastní session pod ní, po jednom, každý pushuje na `mac`.
-- [ ] **07 Nákup pro Mac** (kód, StoreKit testovací soubor, paywall). Ověření u Applu zůstává na Krystofovi.
+- [x] **07 Nákup pro Mac** (kód, StoreKit testovací soubor, paywall, hotovo 2026-11-30). Ověření u Applu a založení nákupů v App Store Connect zůstává na Krystofovi.
 - [ ] **08 MCP 1: příkazová vrstva** v appce (příkazy nad projektem a střižnou, každý = jeden krok zpět), čtení projektu a titulků.
 - [ ] **09 MCP 2: spojení** (pomocný program `bombocut-mcp`, Claude Desktop a Claude Code), zapínání v Nastavení, text o soukromí.
 - [ ] **10 MCP 3: úpravy přes Clauda** (opravit titulky, střih podle přepisu, zkrátit, smazat, rychlost, export, snímek z videa).

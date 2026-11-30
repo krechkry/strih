@@ -4,6 +4,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-11-30
 - **Mac se platí zvlášť** (Krystof: 9.99 neodpovídá desktopové verzi). iPhone a iPad dál 9.99, Mac vlastní jednorázový nákup, majitelé iPhone verze levněji. Ceny 24.99 a 14.99 (Krystof potvrdil). Pořád bez předplatného a bez zamčených funkcí. Zůstává jedna appka se stejným bundle ID (stejné projekty, iCloud), Mac jen odemyká jiný nákup. Před stavbou ověřit u Applu, záloha je samostatný Mac záznam. Plán v `docs/mac.md` (blok 07).
+- **Nákup pro Mac postaven (blok 07):** koupě pro Mac (24.99 i 14.99) odemyká i iPhone a iPad (kdo zaplatil víc, má všechno), koupě na iPhonu (9.99) Mac neodemkne, jen ho zlevní. Každá platforma má vlastních 7 dní zdarma. Mac verze se pozná při buildu (Mac Catalyst), takže iPad verze spuštěná na Macu ("Designed for iPad") se chová jako iPad. Na iPhonu a iPadu se pro uživatele nic nemění.
 - **MCP pro Clauda jen na Macu.** iPhone nemá místní MCP, akce pro Zkratky na iPhonu zatím ne.
 
 ## 2026-11-29
