@@ -111,7 +111,7 @@ object CompositionBuilder {
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, at: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
              background: List<Double>? = null, stillFps: Int = 30, soundOnly: java.io.File? = null,
-             roll: ((Double) -> RollPose)? = null, stack: StackSpan? = null): EditedMediaItem {
+             roll: ((Double) -> RollPose)? = null, stack: StackSpan? = null, inStack: (Double) -> Boolean = { false }): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -125,7 +125,7 @@ object CompositionBuilder {
         val video = if (soundOnly != null) emptyList() else listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
                                   if (ClipOff.picture(c) == null) stack?.let { ClipColor.stack(it) } else null,
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background,
-                                                     roll = roll, stack = stack))
+                                                     roll = roll, stack = stack, inStack = inStack))
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
         if (!removeVideo && soundOnly == null) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
         val media = MediaItem.Builder()
@@ -353,6 +353,11 @@ object CompositionBuilder {
             var t = 0.0
             for (q in placed) {
                 if (q.roll != r) continue
+                // the transitions in and out of this clip whose other clip is in the same Stack (timeline seconds)
+                val sid = stacks[project.clips[q.k].id]?.stack?.id
+                val inside = if (sid == null) emptyList() else listOfNotNull(
+                    q.takeIf { it.window > 0.001 && it.k > 0 && stacks[project.clips[it.k - 1].id]?.stack?.id == sid }?.let { it.start to it.start + it.window },
+                    placed.getOrNull(q.k + 1)?.takeIf { it.window > 0.001 && stacks[project.clips[it.k].id]?.stack?.id == sid }?.let { it.start to it.start + it.window })
                 fill(b, q.start - t, width, height)
                 // the clip's own part inside the one with handles (its look and animation run on that)
                 val own = project.clips[q.k]
@@ -360,7 +365,8 @@ object CompositionBuilder {
                 val trail = maxOf(0.0, q.clip.duration - q.clip.retime.local(own.outPoint))
                 b.addItem(item(q.clip, width, height, fades = q.fades, at = q.start, lead = lead, trail = trail,
                                background = project.background, stillFps = stillFps,
-                               roll = { t -> rollPose(placed, project, r, t) }, stack = stacks[own.id]))
+                               roll = { t -> rollPose(placed, project, r, t) }, stack = stacks[own.id],
+                               inStack = { t -> inside.any { (a, b) -> t >= a - 1e-4 && t < b } }))
                 t = q.end
             }
             fill(b, total - t, width, height)

@@ -46,6 +46,10 @@ shot s60-autozoom-on
 tap "End"
 sleep 4
 shot s60-autozoom-end
+# drag the lime frame (the End framing) up and right; it snaps to the edges and the middle
+adb shell input swipe 540 450 640 380 800
+sleep 4
+shot s60-autozoom-dragged
 tap "Done"
 sleep 1
 tool "Stabilize"
