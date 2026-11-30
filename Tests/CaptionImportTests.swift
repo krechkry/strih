@@ -128,3 +128,31 @@ final class CaptionImportTests: XCTestCase {
         XCTAssertEqual(CaptionImport.guessLanguage(en), "en")
     }
 }
+
+/// shared/srt: the same files the Android app reads in its CaptionImportTest, with the lines both must find.
+final class CaptionImportSharedTests: XCTestCase {
+    private struct Want: Decodable { var start: Double; var end: Double; var text: String }
+    private struct Case: Decodable { var file: String; var cues: [Want]?; var error: String? }
+    private struct Fixture: Decodable { var cases: [Case] }
+
+    func testSharedFiles() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("shared/srt", isDirectory: true)
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: dir.appendingPathComponent("expected.json")))
+        XCTAssertFalse(fixture.cases.isEmpty)
+        for c in fixture.cases {
+            let data = try Data(contentsOf: dir.appendingPathComponent(c.file))
+            if let error = c.error {
+                XCTAssertThrowsError(try CaptionImport.parse(data: data), c.file) {
+                    XCTAssertEqual("\($0 as? CaptionImport.Failure ?? .noLines)", error, c.file)
+                }
+                continue
+            }
+            let got = try CaptionImport.parse(data: data)
+            let want = c.cues ?? []
+            XCTAssertEqual(got.map(\.text), want.map(\.text), c.file)
+            XCTAssertEqual(got.map(\.start), want.map(\.start), c.file)
+            XCTAssertEqual(got.map(\.end), want.map(\.end), c.file)
+        }
+    }
+}

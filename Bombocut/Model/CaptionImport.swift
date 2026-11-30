@@ -95,7 +95,11 @@ enum CaptionImport {
     static func read(_ url: URL) throws -> [Cue] {
         let open = url.startAccessingSecurityScopedResource()
         defer { if open { url.stopAccessingSecurityScopedResource() } }
-        let data = try Data(contentsOf: url)
+        return try parse(data: Data(contentsOf: url))
+    }
+
+    /// The file's bytes: decoded, then read.
+    static func parse(data: Data) throws -> [Cue] {
         guard let text = decode(data) else { throw Failure.notSRT }
         return try parse(text)
     }

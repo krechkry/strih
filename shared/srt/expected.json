@@ -1,0 +1,82 @@
+{
+  "about": "SRT import cases: the file and what both apps must read from it (CaptionImport). Hand-written, not generated.",
+  "cases": [
+    {
+      "file": "utf8-bom-crlf.srt",
+      "cues": [
+        {
+          "start": 1,
+          "end": 2.5,
+          "text": "Ahoj řeko"
+        },
+        {
+          "start": 3,
+          "end": 4,
+          "text": "Žluťoučký kůň úpěl ďábelské ódy"
+        }
+      ]
+    },
+    {
+      "file": "windows-1250.srt",
+      "cues": [
+        {
+          "start": 1,
+          "end": 2,
+          "text": "Žluťoučký kůň úpěl ďábelské ódy"
+        },
+        {
+          "start": 2.5,
+          "end": 3,
+          "text": "Příliš žluťoučký"
+        }
+      ]
+    },
+    {
+      "file": "dots-multiline-tags.srt",
+      "cues": [
+        {
+          "start": 1,
+          "end": 3,
+          "text": "První řádek\ndruhý řádek"
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "text": "Nahoře"
+        }
+      ]
+    },
+    {
+      "file": "loose-blocks.srt",
+      "cues": [
+        {
+          "start": 1,
+          "end": 2,
+          "text": "Bez čísla"
+        },
+        {
+          "start": 2,
+          "end": 3,
+          "text": "Bez mezery"
+        },
+        {
+          "start": 60,
+          "end": 61.5,
+          "text": "Bez hodin"
+        }
+      ]
+    },
+    {
+      "file": "not-subtitles.txt",
+      "error": "notSRT"
+    },
+    {
+      "file": "no-lines.srt",
+      "error": "noLines"
+    },
+    {
+      "file": "binary.srt",
+      "error": "notSRT"
+    }
+  ]
+}
