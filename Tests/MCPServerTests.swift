@@ -73,7 +73,7 @@ final class MCPServerTests: XCTestCase {
 
     private func project(_ lengths: [Double]) -> Project {
         var p = Project(name: "cut")
-        p.clips = lengths.enumerated().map { i, d in Clip(mediaFile: "c\(i).mp4", sourceDuration: d, inPoint: 0, outPoint: d) }
+        p.clips = lengths.enumerated().map { i, d in Clip(mediaFile: "c\(i).mp4", sourceDuration: d) }
         return p
     }
 
