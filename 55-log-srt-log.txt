@@ -1,0 +1,25 @@
+11-30 20:04:34.782 I/Bombocut(27143): LOG check: 0AAE9280-F286-4838-B9CD-3584C50A4AA3.mp4 Tags(codec=avc1, depth=24, primaries=9, transfer=2, matrix=9, appleLogName=false, appleLog2Name=false)
+11-30 20:04:42.669 I/Bombocut(27143): clip 13582b50-fc7a-4a3c-a3b6-95434dfc3014: source 0.0..2.0, plays 2.0 s (head 0.0, tail 0.0)
+11-30 20:04:42.682 I/Bombocut(27143): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+11-30 20:04:42.755 I/Bombocut(27143): preview state 2, player duration 2000 ms, project 2.0 s, at 0 ms
+11-30 20:04:45.827 I/Bombocut(27143): clip placement 13582b50-fc7a-4a3c-a3b6-95434dfc3014: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:04:46.123 I/Bombocut(27143): preview state 3, player duration 2000 ms, project 2.0 s, at 0 ms
+11-30 20:04:46.275 I/Bombocut(27143): clip placement 13582b50-fc7a-4a3c-a3b6-95434dfc3014: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:11.518 I/Bombocut(27690): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 20:05:11.526 I/Bombocut(27690): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 20:05:11.530 I/Bombocut(27690): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 20:05:11.745 I/Bombocut(27690): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 20:05:16.288 I/Bombocut(27690): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:17.107 I/Bombocut(27690): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:18.407 I/Bombocut(27690): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:26.769 W/Bombocut(27690): preview stuck buffering at 0.21000000000000002 s: a new player
+11-30 20:05:26.949 I/Bombocut(27690): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 20:05:26.950 I/Bombocut(27690): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 20:05:26.951 I/Bombocut(27690): preview rebuild: 2 clips, canvas 720x1280, at 0.21000000000000002 s
+11-30 20:05:26.976 I/Bombocut(27690): preview state 2, player duration 3750 ms, project 3.75 s, at 210 ms
+11-30 20:05:31.181 I/Bombocut(27690): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.233333 s, clip local 0.233333 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:32.169 I/Bombocut(27690): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.266666 s, clip local 0.266666 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:33.223 I/Bombocut(27690): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.3 s, clip local 0.3 s, source 360x640, autoZoom false, stab false, track false
+11-30 20:05:33.843 I/Bombocut(27690): layers at 233333 us: 1 on a bitmap normal
+11-30 20:05:34.476 I/Bombocut(27690): preview state 3, player duration 3750 ms, project 3.75 s, at 210 ms
+11-30 20:05:34.672 I/Bombocut(27690): layers at 266666 us: 1 on a bitmap normal

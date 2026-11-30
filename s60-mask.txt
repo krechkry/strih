@@ -1,0 +1,1 @@
+"mask":{"kind":"subject","blur":0.6,"dim":0.5,"desaturate":0.0,"feather":0.0,"grow":0.0,"invert":false}
