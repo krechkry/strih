@@ -105,7 +105,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
-        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f))
+        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f)) { PreviewTouch(model, preview) { sheet = "text" } }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

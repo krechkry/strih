@@ -41,7 +41,7 @@ class PreviewState {
 }
 
 @Composable
-fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier) {
+fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier, touch: (@Composable () -> Unit)? = null) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -96,6 +96,10 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         }
     }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
-        AndroidView({ surface }, Modifier.aspectRatio(w.toFloat() / h).fillMaxSize())
+        // the picture and the fingers' layer share the canvas' shape
+        Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
+            AndroidView({ surface }, Modifier.fillMaxSize())
+            touch?.invoke()
+        }
     }
 }
