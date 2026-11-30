@@ -94,17 +94,17 @@ import kotlin.math.roundToInt
 
 // MARK: The filter setters (EditorModel.swift "Filters")
 
-/** Filters work on the selected clip or video layer (pictures and adjustment layers: not drawn on Android yet). */
+/** Filters work on the selected clip, video layer or picture (adjustment layers: not drawn on Android yet). */
 val EditorModel.filterTarget: Boolean
     get() {
         val o = selectedOverlay
-        if (selectedOverlayID != null) return o?.kind is OverlayKind.Video
+        if (selectedOverlayID != null) return o?.kind is OverlayKind.Video || o?.kind is OverlayKind.Image
         return selectedIndex != null
     }
 
 val EditorModel.editedFilter: LookFilter?
     get() {
-        if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video }?.filter
+        if (selectedOverlayID != null) return selectedOverlay?.takeIf { it.kind is OverlayKind.Video || it.kind is OverlayKind.Image }?.filter
         return selectedIndex?.let { project.clips[it].filter }
     }
 
@@ -152,6 +152,7 @@ fun EditorModel.applyFilterToAll() {
 fun EditorModel.filterSource(): Pair<String, Double>? {
     if (selectedOverlayID != null) {
         val o = selectedOverlay ?: return null
+        (o.kind as? OverlayKind.Image)?.let { return it.file to 0.0 }
         val v = o.kind as? OverlayKind.Video ?: return null
         return v.file to o.sourceTime(currentTime)
     }

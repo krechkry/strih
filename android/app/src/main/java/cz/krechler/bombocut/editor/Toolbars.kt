@@ -181,6 +181,7 @@ fun TextTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.mode
     ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
     ToolButton(Icons.Filled.Edit, "Edit") { act.pause(); act.open("text") }
     LayerLookTools(act)
+    LayerPictureTools(act, media = false)
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
@@ -190,8 +191,8 @@ fun TextTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.mode
 @Composable
 fun PictureTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocut.model.Overlay) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
-    ToolButton(Icons.Filled.Edit, "Edit") { act.pause(); act.open("picture") }
     LayerLookTools(act)
+    LayerPictureTools(act, media = true)
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
@@ -205,7 +206,7 @@ fun VideoLayerTools(model: EditorModel, act: ToolActions, o: cz.krechler.bombocu
     ToolButton(if (o.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.pause(); act.open("layerVolume") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("layerSpeed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
-    ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    LayerPictureTools(act, media = true)
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(o.id) }
     DisableButton(model)
     ToolButton(Icons.Filled.Delete, "Delete", Red) { model.deleteOverlay(o.id) }
@@ -288,6 +289,14 @@ fun AudioTools(model: EditorModel, act: ToolActions, a: cz.krechler.bombocut.mod
 private fun LayerLookTools(act: ToolActions) {
     ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); act.open("layerAnim") }
     ToolButton(Icons.Filled.Layers, "Composite") { act.pause(); act.open("composite") }
+}
+
+/** A layer's Adjust, Filters (pictures and videos) and Transform, in iOS overlayTools' order (Mask, Track: not yet). */
+@Composable
+private fun LayerPictureTools(act: ToolActions, media: Boolean) {
+    ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
+    if (media) ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
 }
 
 /** Disable / Enable what's picked: it keeps its place on the timeline but shows nothing and plays nothing. */

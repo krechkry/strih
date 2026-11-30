@@ -76,19 +76,20 @@ private fun num(v: Double): String = Fmt.swiftRounded(v).let { r -> if (abs(v - 
 
 @Composable
 fun TransformSheet(model: EditorModel, scrub: (Double) -> Unit) {
-    val i = model.selectedIndex ?: return
+    if (model.transformLayer == null && (model.selectedOverlayID != null || model.selectedIndex == null)) return
     // the preview shows what the panel works on
-    LaunchedEffect(model.selectedClipID) { model.playheadIntoSelected(scrub) }
+    LaunchedEffect(model.selectedClipID, model.selectedOverlayID) { model.playheadIntoSelected(scrub) }
+    val crops = model.cropsSelected
     var tab by remember { mutableStateOf(lastTransformTab) }
     val c = model.editedCrop ?: CropRect()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         PanelTab("Transform", tab == TransformTab.transform) { tab = TransformTab.transform; lastTransformTab = tab }
-        PanelTab("Crop", tab == TransformTab.crop) { tab = TransformTab.crop; lastTransformTab = tab }
+        if (crops) PanelTab("Crop", tab == TransformTab.crop) { tab = TransformTab.crop; lastTransformTab = tab }
         Spacer(Modifier.weight(1f))
         RoundIcon(Icons.Filled.RestartAlt, "Reset this tab") { resetTab(model, c, tab) }
     }
-    KeyframeRow(model, i, scrub)
-    when (tab) {
+    KeyframeRow(model, scrub)
+    when (if (crops) tab else TransformTab.transform) {
         TransformTab.transform -> TransformTabView(model)
         TransformTab.crop -> CropTab(model, c)
     }
@@ -110,8 +111,8 @@ private fun resetTab(model: EditorModel, c: CropRect, tab: TransformTab) {
 
 /** Previous keyframe, add / delete one at the playhead, next keyframe (iOS: the diamond by the time and the arrows). */
 @Composable
-private fun KeyframeRow(model: EditorModel, i: Int, scrub: (Double) -> Unit) {
-    val here = model.keyframeAtPlayhead(i) != null
+private fun KeyframeRow(model: EditorModel, scrub: (Double) -> Unit) {
+    val here = model.transformKeyed
     val prev = model.keyframeStep(-1)
     val next = model.keyframeStep(1)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,10 +139,12 @@ private fun TransformTabView(model: EditorModel) {
     val t = model.editedTransform ?: ClipTransform()
     val keyed = model.transformKeyed
     val c = model.editedCrop ?: CropRect()
-    Heading("Mirror")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Chip("Horizontal", c.flipX, Modifier.weight(1f)) { model.setCropShape(c.copy(flipX = !c.flipX)) }
-        Chip("Vertical", c.flipY, Modifier.weight(1f)) { model.setCropShape(c.copy(flipY = !c.flipY)) }
+    if (model.cropsSelected) {
+        Heading("Mirror")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Chip("Horizontal", c.flipX, Modifier.weight(1f)) { model.setCropShape(c.copy(flipX = !c.flipX)) }
+            Chip("Vertical", c.flipY, Modifier.weight(1f)) { model.setCropShape(c.copy(flipY = !c.flipY)) }
+        }
     }
     Heading("Position")
     ValueRow("X", t.x * 100, "%", -100.0..100.0, keyed, { model.setTransform { tr -> tr.copy(x = 0.0) } }) { v -> model.setTransform { it.copy(x = v / 100) } }
@@ -223,7 +226,7 @@ private fun CropTab(model: EditorModel, c: CropRect) {
             Fraction("Rounded corners", c.radius) { v -> model.setCrop(c.copy(radius = v)) }
         }
         CropKind.ellipse -> {
-            val aspect = model.selectedIndex?.let { model.project.clips[it].aspect } ?: model.project.canvas.aspect
+            val aspect = model.transformLayer?.aspect ?: model.selectedIndex?.let { model.project.clips[it].aspect } ?: model.project.canvas.aspect
             val e = c.ellipse(aspect)
             Heading("Position")
             Fraction("X", e.cx) { v -> model.setCropShape(c.copy(ellipse = e.copy(cx = v))) }

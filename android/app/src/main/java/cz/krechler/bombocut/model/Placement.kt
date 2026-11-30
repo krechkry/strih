@@ -305,3 +305,82 @@ fun Clip.fitted(fill: Boolean, atSource: Double, canvasAspect: Double): Clip {
     }
     return c.applyingLook(atSource) { it.copy(transform = ClipTransform(scale = if (fill) k else 1.0)) }
 }
+
+/**
+ * A layer on the canvas (iOS OverlayRenderer.layer, y down): the shown transform with the in / out animation folded
+ * in, and the matrix from the layer's own pixels to canvas pixels. Pictures and videos fit their share of the canvas
+ * (Overlay.baseFraction), as wide as an anamorphic picture really is, mirrored around their middle; a text keeps the
+ * size it was drawn at (`natural`).
+ */
+object LayerPlacement {
+    /** Transform and opacity at timeline time t, the animation in / out included. */
+    fun shown(o: Overlay, t: Double): Pair<ClipTransform, Double> {
+        val (tr, opacity) = o.pose(t)
+        val a = o.anim.pose(t - o.start, o.duration)
+        return tr.copy(x = tr.x + a.dx, y = tr.y + a.dy, scale = tr.scale * a.scale) to opacity * a.opacity
+    }
+
+    fun sourceToCanvas(o: Overlay, tr: ClipTransform, w: Double, h: Double, cw: Double, ch: Double, natural: Boolean): Affine {
+        val d = if (natural) 1.0 else maxOf(o.desqueeze ?: 1.0, 0.01)
+        val s = if (natural) 1.0 else {
+            val (fw, fh) = o.baseFraction(cw / maxOf(ch, 1e-6))
+            minOf(fw * cw / maxOf(w * d, 1e-6), fh * ch / maxOf(h, 1e-6))
+        }
+        val bw = w * s * d; val bh = h * s
+        val flip = if (o.isMedia) o.crop?.flipScale ?: (1.0 to 1.0) else (1.0 to 1.0)
+        return Affine.scale(s * d, s)
+            .then(Affine.translation(-bw / 2, -bh / 2))
+            .then(Affine.scale(flip.first, flip.second))
+            .then(tr.picture(bw, bh, yUp = false))
+            .then(Affine.translation(cw / 2 + tr.x * cw, ch / 2 + tr.y * ch))
+    }
+}
+
+/**
+ * How much of a picture's pixel stays under its crop (iOS FrameCompositor.cropped / CropShapeMask), the same numbers
+ * as the clip shader (engine/ClipPicture.kt): a rectangle with rounded corners and a soft edge, or an ellipse with a
+ * feathered edge, maybe kept outside. Pixel (x, y) of a `w` x `h` picture, y down; 1 = kept.
+ */
+class CropShape(c: CropRect, private val w: Double, private val h: Double) {
+    private val kind = when {
+        c.keepsAll -> 0
+        c.kind == CropKind.rect -> 1
+        c.kind == CropKind.ellipse -> 2
+        else -> 0     // the drawn curve: not yet (iOS too shows all of it with fewer than 3 points)
+    }
+    private val r = c.rect
+    private val lo = Pt(r[0] * w, r[1] * h)
+    private val size = Pt(r[2] * w, r[3] * h)
+    private val radius = minOf(c.radius * minOf(size.x, size.y) / 2, 0.5 * minOf(size.x, size.y))
+    private val sigma = c.softness * minOf(w, h) * 0.04
+    private val band = maxOf(0.006, minOf(c.feather, 1.0) * 0.7)
+    private val el = c.ellipse(w / maxOf(h, 1e-6))
+    private val invert = c.invert && kind == 2
+    val cuts: Boolean get() = kind != 0
+
+    fun alpha(x: Double, y: Double): Double {
+        val m = when (kind) {
+            1 -> rect(x, y)
+            2 -> ellipse(x / w, y / h)
+            else -> 1.0
+        }
+        return if (invert) 1 - m else m
+    }
+
+    private fun rect(px: Double, py: Double): Double {
+        val cx = lo.x + size.x / 2; val cy = lo.y + size.y / 2
+        val qx = kotlin.math.abs(px - cx) - (size.x / 2 - radius)
+        val qy = kotlin.math.abs(py - cy) - (size.y / 2 - radius)
+        val outside = hypot(maxOf(qx, 0.0), maxOf(qy, 0.0)) + minOf(maxOf(qx, qy), 0.0) - radius
+        val inside = -outside
+        if (sigma < 0.01) return (inside + 0.5).coerceIn(0.0, 1.0)
+        val z = (inside - 1.6 * sigma) / sigma
+        val k = ((z + 2.2) / 4.4).coerceIn(0.0, 1.0)
+        return k * k * (3 - 2 * k)
+    }
+
+    private fun ellipse(u: Double, v: Double): Double {
+        val dx = (u - el.cx) / maxOf(el.rx, 0.001); val dy = (v - el.cy) / maxOf(el.ry, 0.001)
+        return ((1 - hypot(dx, dy)) / band).coerceIn(0.0, 1.0)
+    }
+}
