@@ -183,7 +183,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     withStyle(androidx.compose.ui.text.SpanStyle(color = Theme.muted)) { append(" / " + Fmt.time(model.duration)) }
                 },
                 color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
+                style = androidx.compose.material3.LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 modifier = Modifier.align(Alignment.Center),
             )
         }
