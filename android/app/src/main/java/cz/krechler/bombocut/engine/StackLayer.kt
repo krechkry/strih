@@ -40,6 +40,10 @@ class StackSpan(val stack: ClipStack, val start: Double, val end: Double) {
         fun members(project: Project): Map<java.util.UUID, StackSpan> =
             of(project).flatMap { sp -> sp.stack.layerIDs.map { it to sp } }.toMap()
 
+        /** Clip id -> its Stack, for Stacks that draw something. */
+        fun forClips(project: Project): Map<java.util.UUID, StackSpan> =
+            of(project).flatMap { sp -> sp.stack.clipIDs.map { it to sp } }.toMap()
+
         /** The project's Stacks that draw something (closed or open: the layer stays on while it is edited). */
         fun of(project: Project): List<StackSpan> = project.stacks.filter { it.hasLayer }.mapNotNull { s ->
             project.stackTime(s)?.let { StackSpan(s, it.first, it.second) }
