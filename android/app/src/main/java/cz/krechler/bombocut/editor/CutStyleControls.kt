@@ -201,7 +201,7 @@ fun WideButton(title: String, action: () -> Unit) {
 private fun ColorDots(current: RGBA, pick: (RGBA) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         val colors = listOf(RGBA.white) + RGBA.palette.filter { !it.near(RGBA.white) } +
-            listOf(RGBA(1.0, 0.84, 0.0), RGBA(0.04, 0.52, 1.0), RGBA(1.0, 0.18, 0.57))
+            listOf(RGBA(0.04, 0.52, 1.0), RGBA(1.0, 0.18, 0.57))
         for (c in colors) {
             val on = c.near(current)
             Box(Modifier.size(32.dp).background(c.ui(), CircleShape)

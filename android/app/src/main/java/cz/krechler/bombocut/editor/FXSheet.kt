@@ -130,6 +130,8 @@ fun FXSheet(model: EditorModel) {
                          maxLines = 1, textAlign = TextAlign.Center)
                 }
             }
+            // a short last row keeps the grid's columns
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
     model.layerUi.note?.let { Text(it, color = Theme.accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
