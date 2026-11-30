@@ -141,10 +141,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 /** Bombocut's ToolButton: icon over a small label, 66 x 60. */
 @Composable
 fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White, action: () -> Unit) {
-    TextButton(action, Modifier.width(66.dp).height(64.dp)) {
+    TextButton(action, Modifier.width(76.dp).height(70.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp, vertical = 4.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
-            Text(loc(label), color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+            Text(loc(label), color = tint, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }
