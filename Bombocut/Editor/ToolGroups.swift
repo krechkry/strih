@@ -8,7 +8,10 @@ enum ToolGroup: Int, Comparable {
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
-    static var colorsOn: Bool { UserDefaults.standard.object(forKey: "macToolColors") as? Bool ?? true }
+    static var colorsOn: Bool {
+        let d = UserDefaults.standard
+        return d.object(forKey: "macToolColors") == nil ? true : d.bool(forKey: "macToolColors")
+    }
 
     static func < (a: ToolGroup, b: ToolGroup) -> Bool { a.rawValue < b.rawValue }
 
