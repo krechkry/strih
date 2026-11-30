@@ -107,8 +107,9 @@ fun EditorModel.setCutTransition(kind: MotionAnim, scrub: (Double) -> Unit) {
     val k = layerUi.transitionCut ?: return
     if (k + 1 >= project.clips.size) return
     val old = project.clips[k + 1].cut
-    val n = LayerEdits.cutWithKind(old, kind, Defaults.transitionLength)
-    if (n == old) return
+    val n = LayerEdits.cutWithKind(old, kind, Defaults.transitionLength,
+                                   cz.krechler.bombocut.model.CutMotionMemory.snap, cz.krechler.bombocut.model.CutMotionMemory.shutter)
+    if (n == old || (n != null && old != null && old.style == null && n.copy(snap = old.snap, shutter = old.shutter) == old)) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = n) }) }
     if (n != null) scrub(LayerEdits.cutMiddle(project, k + 1).coerceIn(0.0, duration))
 }

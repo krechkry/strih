@@ -30,6 +30,10 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.East
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Gradient
 import androidx.compose.material.icons.filled.North
 import androidx.compose.material.icons.filled.South
@@ -86,6 +90,13 @@ fun MotionAnim.icon(): ImageVector = when (this) {
     MotionAnim.zoomIn -> Icons.Filled.ZoomIn
     MotionAnim.zoomOut -> Icons.Filled.ZoomOut
     MotionAnim.smooth -> Icons.Filled.Waves
+}
+
+fun cz.krechler.bombocut.model.CutStyleKind.icon(): ImageVector = when (this) {
+    cz.krechler.bombocut.model.CutStyleKind.flash -> Icons.Filled.FlashOn
+    cz.krechler.bombocut.model.CutStyleKind.shake -> Icons.Filled.Vibration
+    cz.krechler.bombocut.model.CutStyleKind.lightLeak -> Icons.Filled.WbSunny
+    cz.krechler.bombocut.model.CutStyleKind.glitch -> Icons.Filled.GridOn
 }
 
 @Composable
@@ -315,15 +326,20 @@ private fun EdgeButton(start: Boolean, neighbour: Boolean, on: Boolean, modifier
 private fun CutEditor(model: EditorModel, k: Int, scrub: (Double) -> Unit) {
     val cut = model.cutTransition(k)
     val current = cut?.kind ?: MotionAnim.none
+    val style = cut?.style
     val maxLen = LayerEdits.maxCutDuration(model.project, k)
     val length = minOf(cut?.duration ?: 0.5, maxLen)
     var len by remember(k, length, current) { mutableStateOf(length) }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (m in MotionAnim.transitions) {
             ChoiceTile(if (m == MotionAnim.fade) Icons.Filled.Gradient else m.icon(),
-                       loc(if (m == MotionAnim.fade) "Crossfade" else m.title), current == m, width = 76) {
+                       loc(if (m == MotionAnim.fade) "Crossfade" else m.title), current == m && style == null, width = 76) {
                 model.setCutTransition(m, scrub)
             }
+        }
+        // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
+        for (s in cz.krechler.bombocut.model.CutStyleKind.entries) {
+            ChoiceTile(s.icon(), loc(s.title), style?.kind == s, width = 76) { model.setCutStyle(s, scrub) }
         }
     }
     if (current != MotionAnim.none) {
@@ -335,6 +351,8 @@ private fun CutEditor(model: EditorModel, k: Int, scrub: (Double) -> Unit) {
         }
         val range = if (smooth) 0.04..maxOf(0.08, minOf(0.6, maxLen)) else 0.1..maxOf(0.2, minOf(3.0, maxLen))
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(len, scrub) })
+        if (style != null) CutStyleControls(model, style, scrub)
+        if (cut != null && cut.moves) CutMotionControls(model, cut, scrub)
         if (model.project.clips.size > 2) {
             Text(loc("Same on every cut"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                  modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(50))

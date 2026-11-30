@@ -35,6 +35,7 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "layerSpeed" to SheetRoute(420.dp, { it.selectedOverlay?.kind is OverlayKind.Video }) { m, _ -> LayerSpeedSheet(m) },
     "layerVolume" to SheetRoute(260.dp, { it.selectedOverlay?.kind is OverlayKind.Video }) { m, _ -> LayerVolumeSheet(m) },
     "beats" to SheetRoute(300.dp, { it.selectedAudio != null }) { m, _ -> BeatsSheet(m) },
+    "fx" to SheetRoute(560.dp, { it.editsFX }) { m, _ -> FXSheet(m) },
     "filters" to SheetRoute(560.dp, { it.filterTarget }) { m, _ -> FiltersSheet(m) },
     "speech" to SheetRoute(470.dp, { it.selectedAudio != null || it.selectedIndex?.let { i -> !it.project.clips[i].still } == true }) { m, _ -> SpeechSheet(m) },
 )

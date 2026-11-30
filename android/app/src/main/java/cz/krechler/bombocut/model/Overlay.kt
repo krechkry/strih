@@ -115,6 +115,8 @@ data class Overlay(
     val curveSpan: Double? = null,
     val pin: OverlayPin? = null,
     /** Disabled: keeps its place on the timeline, but isn't drawn and plays no sound. */
+    /** Pictures and videos: an effect like a clip's (Camera Shake, Mosaic, VHS), one at most (iOS 1.4). */
+    val fx: ClipFX? = null,
     val disabled: Boolean? = null,
 ) {
     val isOff: Boolean get() = disabled == true
