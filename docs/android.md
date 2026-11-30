@@ -49,13 +49,14 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [ ] 08 / LOG záběry a export titulků
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
+## Rozhodnuto
+
+- 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
+
 ## Otevřené otázky
 
 - Klipy na Androidu mají dole tenký pruh se svým zvukem (iOS ho nemá): nechat, nebo schovat?
 - EQ / komprese / de-esser na Androidu navíc (iOS je zrušil): chceš?
 - Odstranění šumu: model DPDFNet (Apache 2.0, 10,6 MB) přibalený v Android appce: v pořádku?
 
-- Mají importované LUTy a fonty cestovat uvnitř .bbc souboru projektu?
-- Fonty Avenir a Futura Android nemá: v nabídce chybí, text s nimi se kreslí systémovým fontem. OK?
-- APK je o 14 MB větší kvůli fontům z iPhonu. OK, nebo stahovat až na požádání?
 - Parity test filtrů čeká na fixture z iPhonu (`Tests/ParityFixtures.swift`, `testWriteFilters`): spustit na Macu.
