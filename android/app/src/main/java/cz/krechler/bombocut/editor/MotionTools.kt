@@ -124,18 +124,20 @@ fun EditorModel.analyzeStabilization() {
     val strength = c.stabilization?.strength ?: 0.6
     ui.note = null
     ui.analysis = MotionUi.Analysis(loc("Analyzing shake"), 0.0)
+    android.util.Log.i("Bombocut", "stabilize: analyzing ${c.mediaFile} ${c.inPoint}...${c.outPoint}")
     ui.job = ui.scope.launch {
         try {
             val path = Analyzer.cameraPath(Paths.mediaFile(c.mediaFile), c.inPoint, c.outPoint) { f ->
                 ui.scope.launch { ui.analysis = ui.analysis?.copy(progress = f) }
             }
+            android.util.Log.i("Bombocut", "stabilize: ${path.size} samples, last ${path.lastOrNull()}")
             if (path.size > 2) changeClip(c.id) { it.copy(stabilization = Stabilization(strength = strength, path = path)) }
             else ui.note = loc("Could not follow that point.")
         } catch (e: kotlinx.coroutines.CancellationException) {
             // cancelled
         } catch (e: Exception) {
             android.util.Log.w("Bombocut", "stabilization failed", e)
-            ui.note = e.message
+            ui.note = e.message ?: e.toString()
         } finally {
             ui.analysis = null
             ui.job = null
@@ -241,6 +243,7 @@ fun EditorModel.trackPicked() {
             val samples = Analyzer.track(Paths.mediaFile(c.mediaFile), c.inPoint, c.outPoint, anchor, box) { f ->
                 ui.scope.launch { ui.analysis = ui.analysis?.copy(progress = f) }
             }
+            android.util.Log.i("Bombocut", "tracking: ${samples.size} samples, first ${samples.firstOrNull()}, last ${samples.lastOrNull()}")
             if (samples.size > 1) changeClip(c.id) {
                 it.copy(tracking = Tracking(samples, mode = old?.mode?.takeIf { m -> m != FollowMode.off } ?: FollowMode.center,
                                             smooth = old?.smooth ?: 0.5, anchor = anchor))

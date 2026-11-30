@@ -153,7 +153,8 @@ void main() {
             val local = (fx.head + t - fx.at).coerceIn(0.0, maxOf(0.0, c.duration))
             if (logged < 3) {
                 logged++
-                android.util.Log.i("Bombocut", "clip placement ${c.id}: frame at $presentationTimeUs us, item at ${fx.at} s, clip local $local s, source ${srcW.toInt()}x${srcH.toInt()}")
+                android.util.Log.i("Bombocut", "clip placement ${c.id}: frame at $presentationTimeUs us, item at ${fx.at} s, clip local $local s, source ${srcW.toInt()}x${srcH.toInt()}" +
+                    ", autoZoom ${c.autoZoom != null}, stab ${curves.stab != null}, track ${curves.track != null}")
             }
             val pose = ClipPlacement.at(c, local, fx.lead, fx.trail)
             val crop = c.crop
