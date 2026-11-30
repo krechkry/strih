@@ -11,6 +11,7 @@ class SheetRoute(
     val height: Dp,
     val fits: (EditorModel) -> Boolean,
     val content: @Composable (EditorModel, scrub: (Double) -> Unit) -> Unit,
+    "autoMix" to SheetRoute(560.dp, { true }) { m, _ -> AutoMixSheet(m) },
 )
 
 private val clipPicked: (EditorModel) -> Boolean = { it.selectedIndex != null }
@@ -39,4 +40,5 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "beats" to SheetRoute(300.dp, { it.selectedAudio != null }) { m, _ -> BeatsSheet(m) },
     "filters" to SheetRoute(560.dp, { it.filterTarget }) { m, _ -> FiltersSheet(m) },
     "speech" to SheetRoute(470.dp, { it.selectedAudio != null || it.selectedIndex?.let { i -> !it.project.clips[i].still } == true }) { m, _ -> SpeechSheet(m) },
+    "autoMix" to SheetRoute(560.dp, { true }) { m, _ -> AutoMixSheet(m) },
 )

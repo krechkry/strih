@@ -421,6 +421,16 @@
           }
         }
       }
+    },
+    "Xiaomi. Hears speech and music for Auto Mix, run by sherpa-onnx. Labels: AudioSet (Google, CC BY 4.0). License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xiaomi. Pro Auto mix poznává řeč a hudbu, spouští ho sherpa-onnx. Štítky: AudioSet (Google, CC BY 4.0). Licence: Apache 2.0."
+          }
+        }
+      }
     }
   }
 }

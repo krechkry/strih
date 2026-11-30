@@ -80,6 +80,27 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (PictureImport.add(context, uri, model)) sheet = "picture"
         }
     }
+    // Voiceover: the mic is asked for once, then the editor goes into recording mode
+    val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) model.openVoiceover(context) else model.layerUi.note = loc("BOMBOCUT can't use the microphone. Allow it in Settings.")
+    }
+    fun openVoiceover() {
+        preview.player?.pause(); sheet = null
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted) model.openVoiceover(context) else micAsk.launch(android.Manifest.permission.RECORD_AUDIO)
+    }
+    // playback stopped while recording (the end, a pause): the take ends there
+    LaunchedEffect(preview.playing) { if (!preview.playing) model.voiceoverPlaybackStopped(preview) }
+    // leaving the app ends a take (what was recorded stays)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_PAUSE && model.voiceUi.state?.busy == true) model.stopVoiceover(preview, keep = true)
+        }
+        lifecycle.lifecycle.addObserver(obs)
+        onDispose { lifecycle.lifecycle.removeObserver(obs); model.closeVoiceover(preview) }
+    }
     // Speech: what the project plays now is wanted, older work is dropped; whatever is missing gets made (iOS rebuild)
     LaunchedEffect(model.project) {
         cz.krechler.bombocut.engine.SpeechCleanup.wanted = { cz.krechler.bombocut.engine.SpeechCleanup.keys(model.project) }
@@ -113,7 +134,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
-        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f)) { PreviewTouch(model, preview) { sheet = "text" } }
+        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f)) {
+            PreviewTouch(model, preview) { sheet = "text" }
+            // voiceover: 3-2-1, then REC with the take's length
+            if (model.voiceUi.state?.busy == true) androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(12.dp),
+                contentAlignment = if (model.voiceUi.state?.recording == true) Alignment.TopCenter else Alignment.Center) {
+                VoiceoverStatus(model, model.currentTime)
+            }
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -129,7 +157,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
+        else if (model.voiceUi.state != null) VoiceoverBar(model, preview)
         else ToolRow(model, ToolActions(open = { preview.player?.pause(); sheet = it }, pause = { preview.player?.pause() },
+                                         voiceover = ::openVoiceover,
                                          addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                                          addPicture = { preview.player?.pause(); picturePicker.launch("image/*") },
                                          scrub = ::scrub))

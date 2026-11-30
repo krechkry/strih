@@ -20,3 +20,11 @@ Noise removal for speech, run on the phone through sherpa-onnx (file unchanged f
 - DPDFNet by Ceva (dual-path DeepFilterNet), Apache 2.0: https://github.com/ceva-ip/DPDFNet
 - ONNX export published by sherpa-onnx (k2-fsa), Apache 2.0: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
 License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+## Auto Mix's sound classifier (app assets tagging/model.int8.onnx, tagging/labels.csv)
+
+Hears where a sound has speech or music, on the phone, through sherpa-onnx (files unchanged from the source below).
+- CED (Consistent Ensemble Distillation) tiny by Xiaomi (Heinrich Dinkel et al.), trained on AudioSet, Apache 2.0: https://github.com/RicherMans/CED
+- int8 ONNX conversion published by sherpa-onnx (k2-fsa), Apache 2.0: https://github.com/k2-fsa/sherpa-onnx/releases/tag/audio-tagging-models
+- Labels: AudioSet ontology by Google, CC BY 4.0: https://research.google.com/audioset/
+License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0

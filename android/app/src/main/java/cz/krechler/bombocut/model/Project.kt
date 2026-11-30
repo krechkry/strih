@@ -34,6 +34,8 @@ data class Project(
     val stacks: List<ClipStack> = emptyList(),
     val background: List<Double>? = null,
     val cloudPhotos: List<PhotosRef>? = null,
+    /** Auto Mix after a run: settings, what it heard, the ducks (written only when set, iOS 1.4). */
+    val autoMix: AutoMixState? = null,
 ) {
     /** The caption track being edited. */
     val captions: Captions?

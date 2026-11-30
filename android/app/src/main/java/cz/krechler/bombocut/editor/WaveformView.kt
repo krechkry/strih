@@ -17,11 +17,12 @@ val WaveInk = Color(0.16f, 0.30f, 0.04f)
  * The waveform of `length` seconds of the file from `from` across the whole width (fades as parts of the width),
  * a column every 1.5 dp like an editor draws it.
  */
-fun DrawScope.waveform(peaks: FloatArray, from: Double, length: Double, color: Color, fadeIn: Double = 0.0, fadeOut: Double = 0.0) {
+fun DrawScope.waveform(peaks: FloatArray, from: Double, length: Double, color: Color, fadeIn: Double = 0.0, fadeOut: Double = 0.0,
+                       source: ((Double) -> Double)? = null, local: Double = 0.0) {
     if (size.width <= 1f) return
     val step = 1.5f * density
     val n = maxOf(1, (size.width / step).toInt())
-    val cols = WaveformMath.columns(peaks, from, length, n, fadeIn, fadeOut)
+    val cols = WaveformMath.columns(peaks, from, length, n, fadeIn, fadeOut, source, local)
     if (cols.all { it == 0f }) return
     val h = size.height
     val p = Path()

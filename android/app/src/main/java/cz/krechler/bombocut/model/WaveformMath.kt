@@ -36,18 +36,26 @@ object WaveformMath {
     /**
      * Column heights (0...1, of the drawing's height) for `n` columns showing `length` seconds of the file from
      * `from`, the loudest column at 0.66 (so quiet sounds still show their shape); `fadeIn` / `fadeOut` as parts
-     * of the width. All 0 when there's nothing to show.
+     * of the width. All 0 when there's nothing to show. iOS 1.4 `retime`: with `source` (a clip's Retime, local
+     * seconds to file seconds) the width is `local` seconds of the clip's time on the timeline, each column showing
+     * the file seconds played there (speed and speed curves); `from` / `length` are not used then.
      */
-    fun columns(peaks: FloatArray, from: Double, length: Double, n: Int, fadeIn: Double = 0.0, fadeOut: Double = 0.0): FloatArray {
+    fun columns(peaks: FloatArray, from: Double, length: Double, n: Int, fadeIn: Double = 0.0, fadeOut: Double = 0.0,
+                source: ((Double) -> Double)? = null, local: Double = 0.0): FloatArray {
         val out = FloatArray(maxOf(n, 0))
-        if (peaks.isEmpty() || length <= 0 || n <= 0) return out
+        if (peaks.isEmpty() || (if (source != null) local else length) <= 0 || n <= 0) return out
         val per = length / n
+        val localPer = local / n
+        // file seconds at the left edge of column k
+        fun at(k: Int): Double = if (source != null) source(k * localPer) else from + k * per
         // the cache keeps sqrt(level / file's loudest): back to the level, then scaled to this stretch's loudest
         val cols = DoubleArray(n)
         var top = 0.0
         for (k in 0 until n) {
-            val a = maxOf(0, floor((from + k * per) * rate).toInt())
-            val z = minOf(peaks.size, maxOf(a + 1, ceil((from + (k + 1) * per) * rate).toInt()))
+            // a reversed stretch reads the other way: the two edges in order
+            val e0 = at(k); val e1 = at(k + 1)
+            val a = maxOf(0, floor(minOf(e0, e1) * rate).toInt())
+            val z = minOf(peaks.size, maxOf(a + 1, ceil(maxOf(e0, e1) * rate).toInt()))
             if (a >= z) continue
             var m = 0f
             for (i in a until z) if (peaks[i] > m) m = peaks[i]

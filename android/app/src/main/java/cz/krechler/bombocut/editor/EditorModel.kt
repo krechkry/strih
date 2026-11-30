@@ -49,6 +49,9 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     val undoDepth: Int get() = undoStack.size
     /** Speech: the wait for a voice change, a sound being reversed (SpeechTools.kt). */
     val speechUi = SpeechUi()
+    /** Auto Mix listening (AutoMixTools.kt) and live voiceover (VoiceoverTools.kt). */
+    val autoMixUi = AutoMixUi()
+    val voiceUi = VoiceUi()
 
     val duration: Double get() = project.duration
     val selectedIndex: Int? get() = selectedClipID?.let { id -> project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
