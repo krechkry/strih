@@ -38,6 +38,8 @@ struct EditorView: View {
     @State private var importProblems: String?
     @State private var renaming = false
     @State private var confirmRemoveCaptions = false
+    /// Mac: an .srt dropped from the Finder while there are captions: waiting for where its lines go.
+    @State private var droppedSRT: URL?
     @AppStorage("safeZone") private var safeZone = SafeZone.reels
     @AppStorage("safeZoneAlways") private var safeZoneAlways = false
     @AppStorage("guidesOn") private var guidesOn = false
@@ -324,6 +326,14 @@ struct EditorView: View {
         v
         // files from the Finder: clips go to the end, sound to the sound rows
         .fileDrop("Drop to add to the project") { urls in dropped(urls) }
+        .confirmationDialog("Import SRT", isPresented: Binding(get: { droppedSRT != nil }, set: { if !$0 { droppedSRT = nil } }),
+                            titleVisibility: .visible) {
+            let k = model.project.activeCaption
+            Button("Replace the captions in this track") { importDroppedSRT(.replace(k)) }
+            Button("Add to this track") { importDroppedSRT(.add(k)) }
+            Button("New captions track") { importDroppedSRT(.newTrack) }
+            Button("Cancel", role: .cancel) { droppedSRT = nil }
+        }
         // Mac: the window's title is the project's name
         .onAppear {
             MacWindow.title(model.project.name)
@@ -339,13 +349,23 @@ struct EditorView: View {
     }
 
     private func dropped(_ urls: [URL]) {
-        let files = urls.filter { !ProjectFile.isProjectFile($0) }
+        // subtitles: into the captions (a new track when there are none yet, otherwise it asks where)
+        if let srt = urls.first(where: FileDrop.isSubtitles) {
+            if model.project.captionTracks.isEmpty { model.importCaptionsSRT(srt, mode: .newTrack) } else { droppedSRT = srt }
+        }
+        let files = urls.filter { !ProjectFile.isProjectFile($0) && !FileDrop.isSubtitles($0) }
         let sounds = files.filter(FileDrop.isSound)
         let clips = files.filter { !FileDrop.isSound($0) }
         Task {
             if !clips.isEmpty { await addFiles(clips) }
             for u in sounds { await model.addAudioFile(u) }
         }
+    }
+
+    private func importDroppedSRT(_ mode: CaptionImport.Mode) {
+        guard let url = droppedSRT else { return }
+        droppedSRT = nil
+        model.importCaptionsSRT(url, mode: mode)
     }
 
     /// Converting old camera files: the question first, then what didn't make it (kept apart so the compiler can check the body quickly).

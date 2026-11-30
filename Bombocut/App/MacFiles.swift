@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// Mac and iPad: files dragged into the window from the Finder (or the Files app), and saving a file anywhere.
 /// iPhone: none of it shows.
 enum FileDrop {
-    /// What can be dropped: videos, pictures, sound, projects and old camera files.
+    /// What can be dropped: videos, pictures, sound, projects and old camera files (subtitles come as a file address).
     static var types: [UTType] { [.movie, .image, .audio, .bombocutProject] + LegacyVideo.pickerTypes }
 
     /// The dropped files, in the order they were dragged.
@@ -52,6 +52,9 @@ enum FileDrop {
             }
         }
     }
+
+    /// Subtitle files (.srt) go into the captions.
+    static func isSubtitles(_ url: URL) -> Bool { url.pathExtension.lowercased() == "srt" }
 
     /// Sound files (music, a voice recording) go to the sound rows, not the clips.
     static func isSound(_ url: URL) -> Bool {
