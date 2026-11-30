@@ -11,7 +11,6 @@ class SheetRoute(
     val height: Dp,
     val fits: (EditorModel) -> Boolean,
     val content: @Composable (EditorModel, scrub: (Double) -> Unit) -> Unit,
-    "autoMix" to SheetRoute(560.dp, { true }) { m, _ -> AutoMixSheet(m) },
 )
 
 private val clipPicked: (EditorModel) -> Boolean = { it.selectedIndex != null }
