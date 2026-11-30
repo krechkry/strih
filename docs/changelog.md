@@ -4,6 +4,21 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android (rozpracováno, větev `claude/wizardly-rubin-e3tl0l`, zatím nevydáno)
+
+- Lišta nástrojů se mění podle toho, co je vybrané, jako na iPhonu
+- Prsty v náhledu posouvají, zvětšují a otáčejí vybraný text, obrázek, video, titulky nebo klip
+- Transformace a ořez klipů s keyframy, Fill a Reset, poměr stran a barva pozadí
+- Filtry: knihovna, import LUT (.cube), kategorie, barvy v čase
+- Titulky: rozdělit, spojit, vypnout řádek, styl, předvolby, titulky pro jeden klip
+- Vrstvy: animace dovnitř a ven, průhlednost, rychlost a hlasitost videa
+- Zvuky: hlasitost, fade, rychlost, beaty 1/1 až 1/16
+- Přechody: výběr přímo na střihu
+- Klipy: Freeze, Reverse, Slip, přeskládání podržením, Kopírovat jako vrstvu, Zvuk z videa, Vypnout
+- Fotky jako klipy, import si pamatuje, co už přišlo
+- Nastavení, O aplikaci, první spuštění, odpočet zkušební doby
+- Export: rozlišení, snímky za sekundu, kodek, datový tok, odhad velikosti, sdílení
+
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 
 NEW IN 1.3.2 (návrh, EN)

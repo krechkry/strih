@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-29. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-11-30. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.2 (větev `main`)
 
@@ -33,7 +33,7 @@ Otevřené:
 
 ## Android
 
-Viz [android.md](android.md).
+Viz [android.md](android.md) (stav, vnořené sessions a co chybí). 2026-11-30: velký krok k 1.3.2, bloky 01 až 05 běží ve vnořených sessions.
 
 ## macOS
 

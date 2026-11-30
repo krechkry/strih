@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-11-30
+- **Android dohání iPhone 1.3.2 po blocích** ve vnořených sessions "Android / 1.3.2 / NN / téma", rodič "Android / 1.3.2 / Android verze" slučuje a hlídá CI. Novinky 1.4 až potom.
+- **Android se staví a testuje jen v CI** (cloud nemá Android SDK). Screenshoty z emulátoru a chyby kompilace jdou do větve `screens/<větev>`.
+- **Fotky v projektu se ukládají stejně jako na iOS** (60 s video po 1 snímku + `still`), aby projekty a .bbc šly otevřít na obou. Android ale přehrává samotný obrázek, jinak by texty a přechody přes fotku běžely 1 snímkem za sekundu.
+- **Zvuk z videa na Androidu odkazuje na samotné video** (iOS píše nový zvukový soubor). Obě appky otevřou projekty té druhé.
+- **Blend módy vrstev se na Androidu ukládají, ale zatím kreslí jako Normal** (potřebují vlastní shader).
+
 ## 2026-11-29
 - **Nahrávání do TestFlightu přes App Store Connect API klíč** (role App Manager), ne přes přihlášení v Xcode, které samo vyprší. Klíč a jeho čísla jsou jen na Mac Studiu v `~/.appstoreconnect/`, nikdy v gitu.
 - **Nahrávání do TestFlightu z Mac Studia** přes `./upload.sh` (xcodebuild, bez Xcode GUI). Nový distribuční certifikát bez Š, starý cloudový s Š Apple odmítal.

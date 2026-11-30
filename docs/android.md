@@ -1,13 +1,53 @@
 # Android
 
-Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v `shared/`. iPhone appka je vzor, Android ji kopíruje soubor po souboru.
+Kód je ve složce `android/` (Kotlin, Jetpack Compose, Media3), sdílené testovací fixtures v `shared/`. iPhone appka je vzor, Android ji kopíruje soubor po souboru: stejné názvy, stejná pravidla, stejný JSON (projekty jdou otevřít na obou).
 
 - Podrobný stav každého souboru: [../android/PORTING.md](../android/PORTING.md) (Swift soubor, jeho Kotlin dvojče, iOS commit, stav).
 - Kredity modelů: [../android/model-credits.md](../android/model-credits.md).
-- CI: `.github/workflows/android.yml`, `android-captions.yml`, `parity.yml` (parity testy hlídají, že Android počítá stejně jako iOS).
+- CI: `.github/workflows/android.yml` (build, unit testy, emulátor se screenshoty), `android-captions.yml`, `parity.yml` (parity testy hlídají, že Android počítá stejně jako iOS).
 - Nákup: Play Billing, trial drží telefon (Play má trial jen pro předplatné), jednorázový produkt `cz.krechler.bombocut.full`.
 
-Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
+## Stav (2026-11-30)
 
-## Otevřené
-- [ ] Doplnit plán a pořadí dalších kroků z `android-plan.md`
+Hotovo a v CI (větev `claude/wizardly-rubin-e3tl0l`, session "Android / 1.3.2 / Android verze"):
+- Projekty: seznam, řazení, přejmenování, mazání, otevření a sdílení .bbc, fotky jako klipy (uložené stejně jako na iOS), import si pamatuje soubory, trial pill, Nastavení (Výchozí hodnoty, jazyk, šetřič baterie), O aplikaci, první spuštění, Úložiště s "Uklidit vše".
+- Editor: lišta nástrojů podle toho, co je vybrané (klip, text, obrázek, video vrstva, řádek titulků, zvuk, nic), panely podle jména.
+- Klipy: střih, mazání, duplikace, přeskládání podržením, ripple trim, rychlost a křivky, Adjust, Filtry (knihovna, import .cube, kategorie, barvy v čase), Transformace (pozice, měřítko, roztažení, kotva, zrcadlení, ořez obdélník / elipsa, keyframy), Fill / Reset, Freeze, Reverse, Slip, Přechod (výběr na střihu), Kopírovat jako vrstvu, Zvuk z videa, Hlasitost, Odstranit ticho, Vypnout.
+- Vrstvy: texty, obrázky, video vrstvy, animace dovnitř / ven, Composite (průhlednost), rychlost a hlasitost videa, Slip, Vypnout.
+- Zvuky: panel hlasitost / fade / rychlost, Beats (1/1 až 1/16), Slip, Vypnout.
+- Titulky: offline generování (25 jazyků), lišta pro řádek (rozdělit, spojit, upravit, styl, předvolby, znovu, reset, smazat, vypnout), jeden panel Text / Styl / Předvolby, titulky pro jeden klip, přichytávání k titulkům.
+- Náhled: prsty posouvají, zvětšují a otáčejí vybranou věc (vrstvu, titulky, klip), vodítka, ťuknutí na vybraný text ho otevře, jinak play / pauza.
+- Plátno: poměr stran, barva pozadí.
+- Export: předvolby, "Stejné jako první klip", rozlišení, snímky za sekundu, kodek, datový tok, odhad velikosti, sdílení.
+
+Chybí (podrobně v PORTING.md):
+- Stacky (UI i engine), Maska, Sledování objektu, Stabilizace, AutoZoom, Motion blur, plynulé zpomalení.
+- Úklid hlasu (Speech), reverse zvuku, waveformy na timeline.
+- Blend módy vrstev (uložené, ale kreslí se jako Normal), filtry a ořez na obrázcích, vlastní fonty, předvolby textů.
+- Export: end card, HDR, vlastní rozměr; přesný trim (kolečka), celá obrazovka, Deadpan (the green guy).
+- Překlad titulků (na iOS Apple Translation, na Androidu zatím nic).
+- Všechny novinky 1.4 (větev `v1.4`).
+
+## Jak se na Androidu pracuje
+
+- V cloudovém kontejneru není Android SDK (Google servery jsou blokované). Build a testy dělá CI na každý push do `android/**`.
+- Výsledky CI: screenshoty z emulátoru a chyby kompilace (`build-errors.txt`) jdou do větve `screens/<větev>` (pro `main` do `android-screens`). Čekání: `android/ci/wait-screens.sh <krátký sha>` (spustit na pozadí). Nový push zruší běžící CI stejné větve.
+- Kroky v emulátoru: `android/ci/emulator-run.sh` a krátké skripty `android/ci/steps/NN-*.sh` (pomocníci `open_project`, `tap`, `shot`).
+- Čistou logiku (model) jde zkompilovat a otestovat i lokálně přes kotlinc z Maven Central (jen pro kontrolu, bez Compose UI a Media3).
+- Komentáře v Kotlinu: `/*` uvnitř komentáře otevírá vnořený komentář (stalo se v build.gradle.kts).
+
+## Vnořené sessions
+
+Rodič: "Android / 1.3.2 / Android verze" (slučuje bloky do své větve, hlídá CI, píše sem stav). Bloky:
+- [ ] 01 / Ověření v emulátoru: projít screenshoty všech kroků, opravit pády a chyby obrazu
+- [ ] 02 / Stacky
+- [ ] 03 / Maska, sledování, stabilizace, AutoZoom
+- [ ] 04 / Zvuk: úklid hlasu, reverse, waveformy
+- [ ] 05 / Vrstvy: blend módy, filtry a ořez na obrázcích, fonty, předvolby textů
+- [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, motion blur, plynulé zpomalení, novinky 1.4
+
+## Otevřené otázky
+
+- Blend módy vrstev: řádek v panelu nechat s poznámkou "Android zatím kreslí jako Normal", nebo schovat?
+- Mají LUTy cestovat uvnitř .bbc souboru projektu?
+- Parity test filtrů čeká na fixture z iPhonu (`Tests/ParityFixtures.swift`, `testWriteFilters`): spustit na Macu.
