@@ -19,6 +19,8 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
 - Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
+- Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project
+- Your own library: drop logos, pictures, music and sounds into Assets and they're there in every project
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

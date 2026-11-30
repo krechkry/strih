@@ -522,7 +522,7 @@ struct EditorView: View {
         HStack(spacing: 0) {
             if showWorkspace {
                 Workspace(model: model)
-                    .frame(width: Self.workspaceWidth)
+                    .frame(width: workspaceNow)
                     .padding(.leading, 10)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .leading).combined(with: .opacity))
@@ -547,6 +547,14 @@ struct EditorView: View {
     /// Mac, wide window: the workspace (media, effects, transitions, assets) left of the video.
     private var showWorkspace: Bool { sideLayout && windowWidth >= 1300 }
     static let workspaceWidth: CGFloat = 300
+
+    /// The asset browser gets more room when the window has it to spare (its categories take a column).
+    @AppStorage("macWorkspaceTab") private var workspaceTab = Workspace.Tab.media.rawValue
+    private var workspaceNow: CGFloat {
+        guard workspaceTab == Workspace.Tab.assets.rawValue else { return Self.workspaceWidth }
+        let room = windowWidth - (sideSheet == nil ? 0 : Self.sidePanelWidth + 10) - 700
+        return min(460, max(Self.workspaceWidth, room))
+    }
 
     private var toolbarAbove: Bool { Device.mac && sheet != .trackPick }
 

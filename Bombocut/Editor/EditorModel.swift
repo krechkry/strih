@@ -3627,7 +3627,7 @@ final class EditorModel: ObservableObject {
         }
     }
 
-    private func placeAudio(file: String, name: String, sourceDuration d: Double, at time: Double) {
+    func placeAudio(file: String, name: String, sourceDuration d: Double, at time: Double) {
         let start = min(max(0, time), max(0, duration - 0.2))
         let a = AudioItem(file: file, name: name, sourceDuration: d, start: start, duration: min(d, max(0.2, duration - start)))
         mutate { $0.audio.append(a) }
@@ -4255,11 +4255,13 @@ final class EditorModel: ObservableObject {
     }
 
     /// Text overlay at the playhead (3 s). A pasted text comes in as it is, without opening the keyboard.
-    func addText(_ text: String? = nil) {
+    /// `style`: a text preset's look it comes in with (Mac asset browser), one undo step all the same.
+    func addText(_ text: String? = nil, style: CaptionStyle? = nil) {
         let start = onFrame(min(currentTime, max(0, duration - 0.5)))
         var o = Overlay(kind: .text(text ?? loc("Text")), start: start, duration: min(Defaults.layerLength, max(0.5, duration - start)))
         focusNewText = text == nil
         o.transform.y = -0.15
+        if let style { o.style = TextPreset.restyled(o.style, with: style) }
         mutateLook { p in
             var n = o
             p.placeNewOverlay(&n)

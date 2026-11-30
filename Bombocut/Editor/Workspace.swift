@@ -3,7 +3,7 @@ import UIKit
 
 /// Mac: the workspace left of the video (docs/mac.md block 12). Named buttons in the editor's top bar
 /// (`WorkspaceTabs`) switch what it shows: the project's media (with your own folders and colors), effects,
-/// transitions, and assets (a library to come).
+/// transitions, and assets (the asset browser, `AssetBrowser`).
 /// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
 struct Workspace: View {
     @ObservedObject var model: EditorModel
@@ -39,7 +39,7 @@ struct Workspace: View {
                 case .media: WorkspaceMedia(model: model)
                 case .effects: effects
                 case .transitions: transitions
-                case .assets: assets
+                case .assets: AssetBrowser(model: model)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -56,17 +56,12 @@ struct Workspace: View {
                 hint("Click an effect to put it on the selected clip.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(FXKind.allCases) { k in
-                        tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { putEffect(k) }
+                        tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
                     }
                 }
             }
             .padding(10)
         }
-    }
-
-    private func putEffect(_ k: FXKind) {
-        guard model.selectedIndex != nil else { model.showToast(loc("Select a clip first")); return }
-        model.setFX(model.pickedClip?.fx?.kind == k ? nil : k)
     }
 
     // MARK: Transitions
@@ -77,39 +72,15 @@ struct Workspace: View {
                 hint("Click a transition to put it on the cut nearest the playhead.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
-                        tile(k.title, k.icon, on: false) { putTransition { model.setCutTransition(k) } }
+                        tile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
                     }
                     ForEach(CutStyleKind.allCases) { k in
-                        tile(k.title, k.icon, on: false) { putTransition { model.setCutStyle(k) } }
+                        tile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
                     }
                 }
             }
             .padding(10)
         }
-    }
-
-    private func putTransition(_ apply: () -> Void) {
-        let k = model.nearestCut(to: model.currentTime)
-        guard k >= 1, k < model.project.clips.count else { model.showToast(loc("A transition needs a cut between two clips")); return }
-        model.pause()
-        let before = model.transitionCut
-        model.transitionCut = k - 1
-        apply()
-        model.transitionCut = before
-    }
-
-    // MARK: Assets
-
-    private var assets: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "shippingbox").font(.system(size: 34, weight: .bold)).foregroundStyle(Theme.accent)
-            Text("Your own library is coming").font(.headline.weight(.bold))
-            Text("Sounds, pictures and looks you use again and again will live here.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                .multilineTextAlignment(.center)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: Pieces
@@ -402,7 +373,24 @@ private struct WorkspaceMedia: View {
     }
 }
 
-private extension EditorModel {
+extension EditorModel {
     /// The selected clip, if a clip is selected.
     var pickedClip: Clip? { selectedIndex.map { project.clips[$0] } }
+
+    /// Workspace click: the effect goes on the selected clip (a second click takes it off).
+    func putEffect(_ k: FXKind) {
+        guard selectedIndex != nil else { showToast(loc("Select a clip first")); return }
+        setFX(pickedClip?.fx?.kind == k ? nil : k)
+    }
+
+    /// Workspace click: the transition goes on the cut nearest the playhead.
+    func putTransition(_ apply: () -> Void) {
+        let k = nearestCut(to: currentTime)
+        guard k >= 1, k < project.clips.count else { showToast(loc("A transition needs a cut between two clips")); return }
+        pause()
+        let before = transitionCut
+        transitionCut = k - 1
+        apply()
+        transitionCut = before
+    }
 }
