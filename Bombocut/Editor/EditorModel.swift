@@ -372,6 +372,9 @@ final class EditorModel: ObservableObject {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         buildTask?.cancel()
+        // this project's filmstrip frames leave memory (they come back from disk): a big project followed by
+        // another one kept both in memory on 4 GB iPhones
+        ThumbnailCache.shared.trim()
     }
 
     // MARK: Playback
@@ -1772,6 +1775,8 @@ final class EditorModel: ObservableObject {
 
     func startCaptions(language: String, names: String, accurate: Bool = false) {
         if let j = captionJob, j.error == nil { return }   // already running
+        // playback stops: on 4 GB iPhones the player and the speech model shouldn't fight for memory
+        pause()
         captionTask?.cancel()
         captionsReady = false
         captionJob = CaptionJob(phase: .preparingAudio)

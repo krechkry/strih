@@ -170,6 +170,11 @@ struct CaptionsSheet: View {
             }
             if let error {
                 Text(error).font(.footnote.weight(.semibold)).foregroundStyle(.red)
+            } else if phase == nil && SpeechMemory.closedLastTime {
+                // iOS closed the app last time (out of memory): what helps
+                Text("Last time the app closed while making captions (the iPhone ran short of memory). Restarting the iPhone frees memory. Or caption a few clips at a time (Listen to: Selected clips).")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

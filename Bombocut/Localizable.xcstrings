@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Your iPhone ran short of memory for captions, so they stopped before the app could crash. Restart the iPhone and try again, or caption a few clips at a time (Listen to: Selected clips).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhonu došla paměť na titulky, a tak se zastavily, než by aplikace spadla. Restartuj iPhone a zkus to znovu, nebo dělej titulky po pár klipech (Titulky z: Vybrané klipy)."
+          }
+        }
+      }
+    },
+    "Last time the app closed while making captions (the iPhone ran short of memory). Restarting the iPhone frees memory. Or caption a few clips at a time (Listen to: Selected clips).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minule se aplikace při titulkování zavřela (iPhonu došla paměť). Restart iPhonu paměť uvolní. Nebo dělej titulky po pár klipech (Titulky z: Vybrané klipy)."
+          }
+        }
+      }
+    },
     "%@ %lld %%": {
       "localizations": {
         "cs": {
