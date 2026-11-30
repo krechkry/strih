@@ -164,9 +164,9 @@ fi
 open_project() { adb shell am force-stop $APP; adb shell am start -W -n $APP/.app.MainActivity > /dev/null; sleep 4; python3 android/ci/tap.py "$1"; sleep 4; }
 shot() { adb exec-out screencap -p > $OUT/$1.png; }
 tap() { python3 android/ci/tap.py "$1"; }
-# closes the export sheet after an export: OK when it was saved, Back and the close button when it failed
+# closes the export sheet after an export: OK when it was saved, its close button (✕) when it failed
 close_export() {
-  python3 android/ci/tap.py "OK" || { python3 android/ci/tap.py "Back"; sleep 1; adb shell input keyevent 4; }
+  python3 android/ci/tap.py "OK" || python3 android/ci/tap.py "✕"
   sleep 2
 }
 for s in android/ci/steps/*.sh; do
