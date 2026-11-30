@@ -24,6 +24,7 @@ NEW IN 1.4 (zatím, EN)
 - VHS Overlay effect: scanlines, tape static, the rolling tracking band, a shaky picture, bleeding colors and PLAY / REC with a date stamp. Plus a new VHS filter for washed out tape colors.
 - Shot in Apple Log (iPhone or Blackmagic Camera)? BOMBOCUT spots it on import and can turn it into normal colours right away. Or leave it flat and grade it yourself.
 - Import subtitles: bring in an .srt file as a new captions track, or replace or add to a track. They get the same look as your generated captions and stay fully editable. On a Mac, just drop the .srt on the editor.
+- The tool icons at the bottom get a soft color by what they do: cutting white, look lavender, frame sky blue, text pink, sound amber. Lime still means it's on.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -41,6 +42,7 @@ NOVINKY V 1.4 (zatím, CS)
 - Nové přechody: Záblesk, Třes (se skutečným motion blurem), filmový Light leak a Glitch. Každý si pamatuje tvoje poslední nastavení.
 - Přechody Zoom, Posun a Pop jsou předělané: ostrý pohyb se skutečným motion blurem. Nastavíš si ostrost pohybu i sílu bluru.
 - Import titulků: přidej soubor .srt jako novou stopu titulků, nebo jím nahraď či doplň stopu. Dostanou stejný vzhled jako vygenerované titulky a dají se dál upravovat. Na Macu stačí .srt přetáhnout do střižny.
+- Ikony nástrojů dole mají jemnou barvu podle toho, co dělají: střih bílý, vzhled levandulový, rámeček nebesky modrý, text růžový, zvuk jantarový. Limetková dál znamená, že je to zapnuté.
 
 ## 1.3.2 (rozpracováno, z commitů na `main`)
 

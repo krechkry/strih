@@ -1,14 +1,18 @@
 import SwiftUI
 
-/// Mac only: the tool bar between the player and the timeline sorts its tools into groups by what they work on,
-/// with a faint line between groups and (optional) a soft color per group on the icons.
-/// iPhone and iPad keep their own order and white icons.
+/// The tools by what they work on. Every device: a soft color per group on the icons (Krystof 2026-11-30).
+/// Mac only: the tool bar between the player and the timeline also sorts its tools into these groups,
+/// with a faint line between groups. iPhone and iPad keep their own order.
 enum ToolGroup: Int, Comparable {
-    case cut, look, frame, text, sound, other
+    // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame)
+    case cut, text, frame, look, sound, other
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
-    static var colorsOn: Bool { UserDefaults.standard.object(forKey: "macToolColors") as? Bool ?? true }
+    static var colorsOn: Bool {
+        let d = UserDefaults.standard
+        return d.object(forKey: "macToolColors") == nil ? true : d.bool(forKey: "macToolColors")
+    }
 
     static func < (a: ToolGroup, b: ToolGroup) -> Bool { a.rawValue < b.rawValue }
 
@@ -23,7 +27,8 @@ enum ToolGroup: Int, Comparable {
             return .look
         case "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame
-        case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions":
+        case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
+             "Import SRT":
             return .text
         case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Voiceover",
              "Auto Mix":
@@ -35,7 +40,7 @@ enum ToolGroup: Int, Comparable {
 
     /// Soft icon color of the group, nil = white. Cutting stays white: it's the everyday group.
     var tint: Color? {
-        guard Device.mac, Self.colorsOn else { return nil }
+        guard Self.colorsOn else { return nil }
         switch self {
         case .look: return Color(red: 0.80, green: 0.74, blue: 1.0)    // lavender: how the picture looks
         case .frame: return Color(red: 0.62, green: 0.84, blue: 1.0)   // sky: where it sits in the frame

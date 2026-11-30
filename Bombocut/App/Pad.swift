@@ -10,6 +10,14 @@ enum FilesPicker {
 @MainActor
 enum Device {
     static let pad = UIDevice.current.userInterfaceIdiom == .pad
+    /// The Mac (Mac Catalyst). `pad` is true there too: the Mac runs the iPad layout, plus what's Mac-only.
+    static let mac: Bool = {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return false
+        #endif
+    }()
 
     /// The app window's size (on iPad it can be smaller than the screen: Split View, Stage Manager, windows).
     static var window: CGSize {
