@@ -48,7 +48,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
 - [ ] 06 / Efekty a přechody 1.4 (FX, CutStyle, motion blur)
 - [ ] 07 / Zvuk 1.4: Auto Mix, živý voiceover, křivka zvuku (navazuje 04)
-- [ ] 08 / LOG záběry a export titulků
+- [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
 ## Rozhodnuto
@@ -56,6 +56,8 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
+
+- LOG na Androidu se pozná ze značek v souboru (Apple Log), na skutečném Apple Log klipu zatím neověřené: nahrát krátký Apple Log klip (iPhone nebo Blackmagic Camera) na Google Drive a napsat název souboru.
 
 - Klipy na Androidu mají dole tenký pruh se svým zvukem (iOS ho nemá): nechat, nebo schovat?
 - EQ / komprese / de-esser na Androidu navíc (iOS je zrušil): chceš?
