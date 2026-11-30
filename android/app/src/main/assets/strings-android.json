@@ -191,6 +191,56 @@
           }
         }
       }
+    },
+    "Left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlevo"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vpravo"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahoře"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dole"
+          }
+        }
+      }
+    },
+    "This curve crop was drawn on the iPhone. It is kept, but Android doesn't show it yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle oříznutí křivkou je nakreslené na iPhonu. Zůstává, ale Android ho zatím neukazuje."
+          }
+        }
+      }
     }
   }
 }
