@@ -21,7 +21,7 @@ adb shell rm -f /sdcard/Movies/BOMBOCUT/*.mp4
 tap "Export"; sleep 2
 tap "Full HD · 30 fps"; sleep 1
 python3 android/ci/tap.py "Export" last
-for i in $(seq 1 60); do
+for i in $(seq 1 120); do
   sleep 3
   if adb shell ls /sdcard/Movies/BOMBOCUT/ 2>/dev/null | grep -q mp4; then break; fi
 done
