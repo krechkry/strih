@@ -38,7 +38,7 @@ object ClipPicture {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(this, useHdr)
     }
 
-    private const val VERTEX = """
+    internal const val VERTEX = """
 attribute vec4 aFramePosition;
 uniform vec2 uCanvasSize;
 varying vec2 vCanvas;
@@ -49,7 +49,8 @@ void main() {
 }
 """
 
-    private const val FRAGMENT = """
+    /** The uniforms and the crop shapes (a Stack's layer uses them too, StackLayer.kt). */
+    internal const val SHAPES = """
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -93,14 +94,11 @@ float ellipse(vec2 uv) {
   return clamp((1.0 - r) / max(uShape.z, 0.006), 0.0, 1.0);
 }
 
-void main() {
-  vec3 h = vec3(vCanvas, 1.0);
-  vec2 p = vec2(dot(uInvX, h), dot(uInvY, h));
+// how much of the placed picture covers canvas point p (source pixels): its outer edge, the crop, the opacity
+float coverage(vec2 p, float alpha) {
   vec2 uv = p / uSrc.xy;
-  // the picture's outer edge, smooth over about a canvas pixel
   float e = min(min(p.x, uSrc.x - p.x), min(p.y, uSrc.y - p.y));
   float cover = clamp(e * uSrc.w + 0.5, 0.0, 1.0);
-  vec4 color = texture2D(uTexSampler, vec2(clamp(uv.x, 0.0, 1.0), 1.0 - clamp(uv.y, 0.0, 1.0)));
   float mask = 1.0;
   float rect = roundedRect(p);
   float ell = ellipse(uv);
@@ -110,10 +108,59 @@ void main() {
     mask = rect;
   }
   if (uShape.w > 0.5 && uBg.w > 1.5) mask = 1.0 - mask;
-  float a = cover * mask * color.a * uSrc.z;
+  return cover * mask * alpha * uSrc.z;
+}
+
+vec2 sourcePoint() {
+  vec3 h = vec3(vCanvas, 1.0);
+  return vec2(dot(uInvX, h), dot(uInvY, h));
+}
+
+vec4 sourceColor(vec2 p) {
+  vec2 uv = p / uSrc.xy;
+  return texture2D(uTexSampler, vec2(clamp(uv.x, 0.0, 1.0), 1.0 - clamp(uv.y, 0.0, 1.0)));
+}
+"""
+
+    private const val FRAGMENT = SHAPES + """
+void main() {
+  // the picture's outer edge is smooth over about a canvas pixel
+  vec2 p = sourcePoint();
+  vec4 color = sourceColor(p);
+  float a = coverage(p, color.a);
   gl_FragColor = vec4(mix(uBg.rgb, color.rgb, a), 1.0);
 }
 """
+
+    /**
+     * The placement uniforms of SHAPES: `m` takes source pixels (y down, `srcW` x `srcH`) to canvas pixels, `crop`
+     * on the source picture, `opacity`, the background behind it.
+     */
+    internal fun bindPlacement(program: GlProgram, m: cz.krechler.bombocut.model.Affine, crop: cz.krechler.bombocut.model.CropRect?,
+                               srcW: Double, srcH: Double, cw: Double, ch: Double, opacity: Double, bg: List<Double>) {
+        val inv = m.inverted()
+        val pxScale = sqrt(abs(m.a * m.d - m.b * m.c)).coerceAtLeast(1e-3)
+        val kind = when {
+            crop == null || crop.keepsAll -> 0f
+            crop.kind == CropKind.rect -> 1f
+            crop.kind == CropKind.ellipse -> 2f
+            else -> 0f   // the drawn curve: not yet
+        }
+        val r = crop?.rect ?: listOf(0.0, 0.0, 1.0, 1.0)
+        val short = minOf(r[2] * srcW, r[3] * srcH)
+        val radius = (crop?.radius ?: 0.0) * short / 2
+        val sigma = (crop?.softness ?: 0.0) * minOf(srcW, srcH) * 0.04
+        val band = maxOf(0.006, minOf(crop?.feather ?: 0.0, 1.0) * 0.7)
+        val el = crop?.ellipse(srcW / srcH) ?: cz.krechler.bombocut.model.CropEllipse()
+        program.setFloatsUniform("uCanvasSize", floatArrayOf(cw.toFloat(), ch.toFloat()))
+        program.setFloatsUniform("uInvX", floatArrayOf(inv.a.toFloat(), inv.c.toFloat(), inv.tx.toFloat()))
+        program.setFloatsUniform("uInvY", floatArrayOf(inv.b.toFloat(), inv.d.toFloat(), inv.ty.toFloat()))
+        program.setFloatsUniform("uSrc", floatArrayOf(srcW.toFloat(), srcH.toFloat(), opacity.coerceIn(0.0, 1.0).toFloat(), pxScale.toFloat()))
+        program.setFloatsUniform("uBg", floatArrayOf(bg[0].toFloat(), bg[1].toFloat(), bg[2].toFloat(), kind))
+        program.setFloatsUniform("uCrop", floatArrayOf(r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat()))
+        program.setFloatsUniform("uShape", floatArrayOf(radius.toFloat(), sigma.toFloat(), band.toFloat(), if (crop?.invert == true) 1f else 0f))
+        program.setFloatsUniform("uEllipse", floatArrayOf(el.cx.toFloat(), el.cy.toFloat(), el.rx.toFloat(), el.ry.toFloat()))
+    }
 
     private class Program(private val fx: Placement, useHdr: Boolean) : BaseGlShaderProgram(useHdr, 1) {
         private val program: GlProgram = try {
@@ -151,34 +198,10 @@ void main() {
                 ClipPlacement.sourceToCanvas(srcW, srcH, c.fill, pose.transform, crop?.flipX == true, crop?.flipY == true,
                                              c.desqueeze ?: 1.0, cw, ch),
                 pose.anim, cw, ch)
-            val inv = m.inverted()
-            val pxScale = sqrt(abs(m.a * m.d - m.b * m.c)).coerceAtLeast(1e-3)
-            val kind = when {
-                crop == null || crop.keepsAll -> 0f
-                crop.kind == CropKind.rect -> 1f
-                crop.kind == CropKind.ellipse -> 2f
-                else -> 0f   // the drawn curve: not yet
-            }
-            val r = crop?.rect ?: listOf(0.0, 0.0, 1.0, 1.0)
-            val short = minOf(r[2] * srcW, r[3] * srcH)
-            val radius = (crop?.radius ?: 0.0) * short / 2
-            val sigma = (crop?.softness ?: 0.0) * minOf(srcW, srcH) * 0.04
-            val band = maxOf(0.006, minOf(crop?.feather ?: 0.0, 1.0) * 0.7)
-            val el = crop?.ellipse(srcW / srcH) ?: cz.krechler.bombocut.model.CropEllipse()
-            val bg = fx.background
             try {
                 program.use()
                 program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-                program.setFloatsUniform("uCanvasSize", floatArrayOf(cw.toFloat(), ch.toFloat()))
-                program.setFloatsUniform("uInvX", floatArrayOf(inv.a.toFloat(), inv.c.toFloat(), inv.tx.toFloat()))
-                program.setFloatsUniform("uInvY", floatArrayOf(inv.b.toFloat(), inv.d.toFloat(), inv.ty.toFloat()))
-                program.setFloatsUniform("uSrc", floatArrayOf(srcW.toFloat(), srcH.toFloat(),
-                                                              pose.opacity.coerceIn(0.0, 1.0).toFloat(), pxScale.toFloat()))
-                program.setFloatsUniform("uBg", floatArrayOf(bg[0].toFloat(), bg[1].toFloat(), bg[2].toFloat(), kind))
-                program.setFloatsUniform("uCrop", floatArrayOf(r[0].toFloat(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat()))
-                program.setFloatsUniform("uShape", floatArrayOf(radius.toFloat(), sigma.toFloat(), band.toFloat(),
-                                                                if (crop?.invert == true) 1f else 0f))
-                program.setFloatsUniform("uEllipse", floatArrayOf(el.cx.toFloat(), el.cy.toFloat(), el.rx.toFloat(), el.ry.toFloat()))
+                bindPlacement(program, m, crop, srcW, srcH, cw, ch, pose.opacity, fx.background)
                 program.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             } catch (e: GlUtil.GlException) {

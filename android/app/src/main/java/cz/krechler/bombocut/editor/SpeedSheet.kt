@@ -288,12 +288,19 @@ fun EditorModel.timeAtU(i: Int, u: Double): Double {
 
 @Composable
 fun VolumeSheet(model: EditorModel) {
-    val i = model.selectedIndex ?: return
-    val c = model.project.clips[i]
+    // the picked Stack's volume and fades (on top of its clips' own), or the clip's
+    data class Sound(val id: java.util.UUID, val volume: Double, val fadeIn: Double, val fadeOut: Double, val length: Double)
+    val st = model.selectedStack
+    val i = model.selectedIndex
+    val c = when {
+        st != null -> Sound(st.id, st.volume, st.fadeIn, st.fadeOut, model.project.stackTime(st)?.let { it.second - it.first } ?: 0.0)
+        i != null -> model.project.clips[i].let { Sound(it.id, it.volume, it.fadeIn, it.fadeOut, it.duration) }
+        else -> return
+    }
     var vol by remember(c.id) { mutableStateOf(c.volume) }
     var fin by remember(c.id) { mutableStateOf(c.fadeIn) }
     var fout by remember(c.id) { mutableStateOf(c.fadeOut) }
-    val most = maxOf(0.1, minOf(cz.krechler.bombocut.model.Fade.most, c.duration / 2))
+    val most = maxOf(0.1, minOf(cz.krechler.bombocut.model.Fade.most, c.length / 2))
     Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { BSlider(vol, 0.0..1.0, { vol = it }, { model.setVolume(vol) }) }

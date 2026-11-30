@@ -32,12 +32,35 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false
     var currentTime by mutableStateOf(0.0)
-    var selectedClipID by mutableStateOf<UUID?>(null)
+    // picking a clip, a layer, a sound or a line lets go of a picked Stack (iOS didSet), and the other way round
+    private var clipPick by mutableStateOf<UUID?>(null)
+    private var overlayPick by mutableStateOf<UUID?>(null)
+    private var audioPick by mutableStateOf<UUID?>(null)
+    private var cuePick by mutableStateOf<Pair<Int, UUID>?>(null)
+    private var stackPicked by mutableStateOf<UUID?>(null)
+    var selectedClipID: UUID?
+        get() = clipPick
+        set(v) { clipPick = v; if (v != null) stackPicked = null }
     /** A text / layer or a sound picked in its lane (picking one lets go of the others, like iOS). */
-    var selectedOverlayID by mutableStateOf<UUID?>(null)
-    var selectedAudioID by mutableStateOf<UUID?>(null)
+    var selectedOverlayID: UUID?
+        get() = overlayPick
+        set(v) { overlayPick = v; if (v != null) stackPicked = null }
+    var selectedAudioID: UUID?
+        get() = audioPick
+        set(v) { audioPick = v; if (v != null) stackPicked = null }
     /** A caption line picked in its lane (track, line). */
-    var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    var selectedCue: Pair<Int, UUID>?
+        get() = cuePick
+        set(v) { cuePick = v; if (v != null) stackPicked = null }
+    /** The picked Stack (a closed Stack is picked as one, see ClipStack; StackTools.kt). */
+    var selectedStackID: UUID?
+        get() = stackPicked
+        set(v) {
+            stackPicked = v
+            if (v != null) { clipPick = null; overlayPick = null; audioPick = null; cuePick = null }
+        }
+    /** Clips being picked to become a Stack (the pick bar is up), or null. */
+    var stackPick by mutableStateOf<Set<UUID>?>(null)
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -171,6 +194,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         }
     }
 
+    /** A change that is saved but is no undo step (a Stack opened or closed, iOS store.save). */
+    fun saveOnly(change: (Project) -> Project) {
+        if (locked) return
+        project = change(project)
+        store?.save(project)
+    }
+
     // MARK: Undo
 
     /** One undo step: the change, then captions / overlays / sounds follow their footage, then commit. */
@@ -208,6 +238,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         canUndo = undoStack.isNotEmpty()
         canRedo = redoStack.isNotEmpty()
         if (selectedClipID != null && project.clips.none { it.id == selectedClipID }) selectedClipID = null
+        if (selectedStackID != null && project.stacks.none { it.id == selectedStackID }) selectedStackID = null
         currentTime = minOf(currentTime, duration)
     }
 
@@ -227,6 +258,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     }
 
     fun deleteSelected() {
+        if (selectedStackID != null) { deleteSelectedStack(); return }
         val i = selectedIndex ?: return
         mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.removeAt(i) }) }
         selectedClipID = null
@@ -235,6 +267,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     }
 
     fun duplicateSelected() {
+        if (selectedStackID != null) { duplicateStack(); return }
         val i = selectedIndex ?: return
         val from = project.clips[i]
         val copy = from.copy(id = UUID.randomUUID(), cut = null)
@@ -378,12 +411,21 @@ fun EditorModel.setCurveSticks(on: Boolean) {
 }
 
 fun EditorModel.setVolume(v: Double) {
+    if (selectedStackID != null) { changeSelectedStack { it.copy(volume = v.coerceIn(0.0, 1.0)) }; return }
     val i = selectedIndex ?: return
     if (project.clips[i].volume == v) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, 1.0)) }) }
 }
 
 fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {
+    // a Stack: its sound rises at its start and sinks at its end (iOS: a fade under 0.05 s is off)
+    if (selectedStackID != null) {
+        changeSelectedStack { st ->
+            st.copy(fadeIn = (fadeIn ?: st.fadeIn).let { if (it < 0.05) 0.0 else it },
+                    fadeOut = (fadeOut ?: st.fadeOut).let { if (it < 0.05) 0.0 else it })
+        }
+        return
+    }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val n = c.copy(fadeIn = fadeIn ?: c.fadeIn, fadeOut = fadeOut ?: c.fadeOut)

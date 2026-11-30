@@ -6,30 +6,34 @@ package cz.krechler.bombocut.engine
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.EaseDir
 import cz.krechler.bombocut.model.Effects
+import cz.krechler.bombocut.model.Keyframe
 import kotlin.math.floor
 
 /**
  * `zero`: the timeline second where the clip's own output time 0 would be (its start, before any head a
  * transition cuts off), which is what Media3 hands effects as the frame's presentation time.
  */
-class ColorTimeline(private val clip: Clip, private val zero: Double, val steps: Int = 8) {
+class ColorTimeline(keyframes: List<Keyframe>, effects: Effects, private val toSource: (Double) -> Double, val steps: Int = 8) {
+    /** A clip's colors (keyframes on its source time). */
+    constructor(clip: Clip, zero: Double, steps: Int = 8) : this(clip.keyframes, clip.effects, { t ->
+        val rt = clip.retime
+        rt.source((t - zero).coerceIn(0.0, rt.outDuration))
+    }, steps)
+
     /** The look's colors at a moment: `a` and `b` mixed by `mix` (0 = all a). */
     data class Sample(val a: Effects, val b: Effects, val mix: Double)
 
-    private val keys = clip.keyframes.sortedBy { it.t }
+    private val keys = keyframes.sortedBy { it.t }
     private val colors = keys.map { LookColor.colorPart(it.look.effects) }
 
     /** No keyframe changes a color: one LUT for the whole clip. */
     val isStatic: Boolean = colors.size < 2 || colors.all { it == colors[0] }
 
     /** The colors when they never change (keyframes or not). */
-    val fixed: Effects = colors.firstOrNull() ?: LookColor.colorPart(clip.effects)
+    val fixed: Effects = colors.firstOrNull() ?: LookColor.colorPart(effects)
 
-    /** The clip's source second at timeline second `t`. */
-    fun source(t: Double): Double {
-        val rt = clip.retime
-        return rt.source((t - zero).coerceIn(0.0, rt.outDuration))
-    }
+    /** The keyframes' time (a clip's source second, a Stack's own second) at timeline second `t`. */
+    fun source(t: Double): Double = toSource(t)
 
     /** The colors at timeline second `t` (Swift lookAt on the keyframes, the easing included). */
     fun at(t: Double): Sample {

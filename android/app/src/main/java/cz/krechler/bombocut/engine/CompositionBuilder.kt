@@ -5,7 +5,8 @@
 // (A / B rolls with every iOS shape: fade, slides, zooms, pop), video layers as their own compositor inputs
 // (placement, keyframes, animations, speed, volume), photos and freeze frames as pictures (StillClip.kt). Not yet:
 // video layers' look / crop / mask / blend mode, motion blur in transitions, Speech / Reverse on sounds. Sound
-// items: soundSequences.
+// items: soundSequences. Stacks: their speed is in each clip's Retime (outerSpeed), their volume and fades go onto
+// their clips (withStackSound), their own layer is drawn over the finished picture (StackLayer).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
 
@@ -33,6 +34,7 @@ import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.Retime
+import cz.krechler.bombocut.model.withStackSound
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -420,8 +422,10 @@ object CompositionBuilder {
      * trims, speed, volume, fades, transitions as a cut in the middle (the same spot the picture switches halfway),
      * and the sounds; `processors` go over the whole mix (mono and 16 kHz for the speech model).
      */
-    fun buildAudio(project: Project, processors: List<AudioProcessor>): Composition? {
-        if (project.clips.isEmpty()) return null
+    fun buildAudio(project0: Project, processors: List<AudioProcessor>): Composition? {
+        if (project0.clips.isEmpty()) return null
+        // a Stack's volume and fades on its clips
+        val project = project0.withStackSound()
         val n = project.clips.size
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         project.clips.forEachIndexed { k, c ->
@@ -438,8 +442,10 @@ object CompositionBuilder {
     }
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
-    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
-        if (project.clips.isEmpty()) return null
+    fun build(project0: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
+        if (project0.clips.isEmpty()) return null
+        // a Stack's volume and fades on its clips (its picture: StackLayer over the whole picture)
+        val project = project0.withStackSound()
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
         var settings: VideoCompositorSettings? = null
@@ -473,8 +479,10 @@ object CompositionBuilder {
         }
         val b = Composition.Builder(video + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }
-        // over the whole picture: texts and captions; export: the frame rate asked for (the preview plays the footage's own)
+        // over the whole picture: the Stacks' own layers (after the clips' transitions), then texts and captions;
+        // export: the frame rate asked for (the preview plays the footage's own)
         val whole = listOfNotNull(
+            StackLayer.effect(project, width, height),
             TextLayer.effect(project, width, height, livePreview),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )

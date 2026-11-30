@@ -218,9 +218,10 @@ fun EditorModel.dragCue(k: Int, id: UUID, mode: LaneDrag, dt: Double, reach: Dou
 
 // MARK: Captions for one clip (iOS openClipCaptions)
 
-/** Captions from a clip's toolbar: its lines in the captions panel, or the generate page for this clip only. */
+/** Captions from a clip's (or Stack's) toolbar: its lines in the captions panel, or the generate page for this clip only. */
 fun EditorModel.openClipCaptions(open: (String) -> Unit) {
-    val id = selectedClipID ?: return
+    // a Stack: the captions of all its clips
+    val id = selectedStackID ?: selectedClipID ?: return
     val k = project.captionTrack(id)
     if (k != null) pickCaptionTrack(k)
     // opened from one clip: Regenerate there is for this clip only

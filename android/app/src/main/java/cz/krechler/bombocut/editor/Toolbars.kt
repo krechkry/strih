@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
@@ -81,6 +82,8 @@ fun ToolRow(model: EditorModel, act: ToolActions) {
         androidx.compose.material3.Text(it, color = cz.krechler.bombocut.app.Theme.muted, fontSize = androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp),
             modifier = Modifier.padding(horizontal = 16.dp))
     }
+    // picking clips for a Stack: the pick bar instead of the tools
+    if (model.stackPick != null) { StackPickBar(model, act.scrub); return }
     // Slip: just ✕ and ✓ (a drag on the timeline slides the footage)
     if (ui.slip != null) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = androidx.compose.ui.Alignment.Center) { SlipBar(model) }
@@ -101,6 +104,7 @@ fun ToolRow(model: EditorModel, act: ToolActions) {
                 else -> PictureTools(model, act, overlay)
             }
             cue != null -> CaptionTools(model, act, cue.first, cue.second)
+            model.selectedStack != null -> StackTools(model, act, model.selectedStack!!)
             model.selectedIndex != null -> ClipTools(model, act, model.selectedIndex!!)
             else -> NothingTools(model, act)
         }
@@ -114,6 +118,7 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
     ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); act.open("captions") }
     ToolButton(Icons.Filled.TextFields, "Text") { act.pause(); model.addText(); act.open("text") }
     ToolButton(Icons.Filled.MusicNote, "Audio") { act.addSound() }
+    if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") { act.open(""); model.startStackPick() }
     ToolButton(Icons.Filled.Image, "Overlay") { act.addPicture() }
     ToolButton(Icons.Filled.AspectRatio, "Aspect") { act.open("canvas") }
     ToolButton(Icons.Filled.FlipToBack, "Background") { act.open("background") }
@@ -122,9 +127,15 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
 /** A clip in the main track (iOS clipTools). */
 @Composable
 fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
+    // a clip inside an open Stack: close it again from here
+    model.project.stack(model.project.clips[i].id)?.let { st ->
+        ToolButton(Icons.Filled.Layers, "Close stack") { model.toggleStackOpen(st.id, act.scrub) }
+    }
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.PhotoFilter, "Filters") { act.pause(); act.open("filters") }
+    // an old project's clip with clips inside it
+    if (model.project.clips[i].stack != null) ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { act.pause(); act.open(""); model.startSlip() }
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
@@ -270,7 +281,7 @@ private fun LayerLookTools(act: ToolActions) {
 
 /** Disable / Enable what's picked: it keeps its place on the timeline but shows nothing and plays nothing. */
 @Composable
-private fun DisableButton(model: EditorModel) {
+internal fun DisableButton(model: EditorModel) {
     val off = model.selectionOff ?: return
     ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
                if (off) Theme.accent else Color.White) { model.toggleDisabled() }

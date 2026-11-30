@@ -76,9 +76,9 @@ private fun num(v: Double): String = Fmt.swiftRounded(v).let { r -> if (abs(v - 
 
 @Composable
 fun TransformSheet(model: EditorModel, scrub: (Double) -> Unit) {
-    val i = model.selectedIndex ?: return
+    if (model.selectedIndex == null && model.selectedStack == null) return
     // the preview shows what the panel works on
-    LaunchedEffect(model.selectedClipID) { model.playheadIntoSelected(scrub) }
+    LaunchedEffect(model.selectedClipID, model.selectedStackID) { model.playheadIntoSelected(scrub) }
     var tab by remember { mutableStateOf(lastTransformTab) }
     val c = model.editedCrop ?: CropRect()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -87,7 +87,7 @@ fun TransformSheet(model: EditorModel, scrub: (Double) -> Unit) {
         Spacer(Modifier.weight(1f))
         RoundIcon(Icons.Filled.RestartAlt, "Reset this tab") { resetTab(model, c, tab) }
     }
-    KeyframeRow(model, i, scrub)
+    KeyframeRow(model, scrub)
     when (tab) {
         TransformTab.transform -> TransformTabView(model)
         TransformTab.crop -> CropTab(model, c)
@@ -110,8 +110,8 @@ private fun resetTab(model: EditorModel, c: CropRect, tab: TransformTab) {
 
 /** Previous keyframe, add / delete one at the playhead, next keyframe (iOS: the diamond by the time and the arrows). */
 @Composable
-private fun KeyframeRow(model: EditorModel, i: Int, scrub: (Double) -> Unit) {
-    val here = model.keyframeAtPlayhead(i) != null
+private fun KeyframeRow(model: EditorModel, scrub: (Double) -> Unit) {
+    val here = model.transformKeyed
     val prev = model.keyframeStep(-1)
     val next = model.keyframeStep(1)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
