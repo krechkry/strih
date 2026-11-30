@@ -11,7 +11,8 @@ stub = placeholder. - = not started.
 
 | Swift | Kotlin | iOS commit | Status |
 |---|---|---|---|
-| App/BombocutApp.swift (Theme, Fmt, loc) | app/BombocutApp.kt | ad3827a | 1:1 (Fmt tested) |
+| App/BombocutApp.swift (Theme, Fmt, loc) | app/BombocutApp.kt | ad3827a | 1:1 (Fmt tested; Theme.check, switchOff added 2026-11-30) |
+| (system look: SF Pro, Toggle, text styles) | app/BombocutTheme.kt | - | rework 2026-11-30: Inter (SIL OFL, the variable Inter.ttf from Bombocut/Fonts) as the app font in Material's Typography with the iOS text styles (headline semibold 17, footnote 13, caption2 11...), SF-like tight tracking; dark colors only. Look matched to iOS: BToggle (iOS switch), Panel header (grab handle, grey DoneCheck), ToolButton (outlined icons, 24 box, caption2 semibold), pills 15 / chips grid like ChipRow, transport (time in the middle, footnote tnum), top bar (chevron, small Export capsule). Material icons stay (SF Symbols may not ship on Android): Outlined twins on the toolbars. |
 | Model/Languages.swift (AppLanguage) | app/AppLanguage.kt | ad3827a | rework (reads the xcstrings asset) |
 | Model/Languages.swift (CaptionLanguage) | model/Languages.kt | a28b16c | 1:1 (the 25 languages) |
 | Engine/Speech.swift (Transcriber, SpeechEngine) | engine/Transcriber.kt | a28b16c | `words` 1:1; rework: Transformer 16 kHz mono export, sherpa-onnx (Parakeet Ultra int8), ~20 s pieces cut at quiet spots; Regenerate one line (CaptionLineSheet, Captions.replacingWords); not yet: SpellCheck, typed names |

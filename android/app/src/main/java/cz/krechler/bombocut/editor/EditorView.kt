@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -130,7 +131,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
+            // iOS: a chevron back to the projects
+            IconButton(close) { Icon(Icons.AutoMirrored.Filled.ArrowBackIos, loc("Projects"), tint = Color.White, modifier = Modifier.size(20.dp)) }
             Spacer(Modifier.weight(1f))
             if (!exportOnly) IconButton({ model.undo() }, enabled = model.canUndo) {
                 Icon(Icons.AutoMirrored.Filled.Undo, loc("Undo"), tint = if (model.canUndo) Color.White else Theme.muted)
@@ -138,9 +140,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (!exportOnly) IconButton({ model.redo() }, enabled = model.canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted)
             }
-            TextButton({ preview.player?.pause(); exporting = true },
-                Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))) {
-                Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold)
+            // iOS: a small lime capsule (footnote bold), with a full size touch area around it
+            Box(Modifier.clip(RoundedCornerShape(50)).clickable { preview.player?.pause(); exporting = true }.padding(vertical = 8.dp, horizontal = 4.dp)) {
+                Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                     modifier = Modifier.background(Theme.accent, RoundedCornerShape(50)).padding(horizontal = 13.dp, vertical = 6.dp))
             }
         }
         // AutoZoom panel open and paused: the clip unzoomed with its framings to drag (AutoZoomFrames.kt)
@@ -156,25 +159,31 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 VoiceoverStatus(model, model.currentTime)
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp,
-                 modifier = Modifier.weight(1f))
-            IconButton({ preview.toggle() }, Modifier.size(48.dp)) {
-                Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
-            }
-            // iOS keyframeButton (1.4, STK-02): a keyframe of the picked clip or Stack at the playhead, added or
-            // removed; while a panel is open its own keyframe row does it
-            if (sheet == null && !exportOnly && (model.selectedStack != null || model.selectedIndex != null)) {
-                val here = model.transformKeyed
-                IconButton({ preview.player?.pause(); model.playheadIntoSelected(::scrub); model.toggleKeyframe() }, Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Diamond, loc(if (here) "Delete keyframe" else "Add keyframe"),
-                         tint = if (here) Theme.accent else Color.White, modifier = Modifier.size(18.dp))
+        // iOS transport: play and the keyframe on the left, the time in the middle (footnote, semibold, even digits)
+        Box(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp)) {
+            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ preview.toggle() }, Modifier.size(40.dp)) {
+                    Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play",
+                         tint = Color.White, modifier = Modifier.size(26.dp))
+                }
+                // iOS keyframeButton (1.4, STK-02): a keyframe of the picked clip or Stack at the playhead, added or
+                // removed; while a panel is open its own keyframe row does it
+                if (sheet == null && !exportOnly && (model.selectedStack != null || model.selectedIndex != null)) {
+                    val here = model.transformKeyed
+                    IconButton({ preview.player?.pause(); model.playheadIntoSelected(::scrub); model.toggleKeyframe() }, Modifier.size(40.dp)) {
+                        Icon(Icons.Filled.Diamond, loc(if (here) "Delete keyframe" else "Add keyframe"),
+                             tint = if (here) Theme.accent else Color.White, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
-            Spacer(Modifier.weight(1f))
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append(Fmt.time(model.currentTime))
+                    withStyle(androidx.compose.ui.text.SpanStyle(color = Theme.muted)) { append(" / " + Fmt.time(model.duration)) }
+                },
+                color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum", maxLines = 1,
+                modifier = Modifier.align(Alignment.Center),
+            )
         }
         TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it })
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
