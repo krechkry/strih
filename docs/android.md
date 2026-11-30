@@ -68,7 +68,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 - Na skutečném Androidu: v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
 
-- LOG na Androidu se pozná ze značek v souboru (Apple Log), na skutečném Apple Log klipu zatím neověřené: nahrát krátký Apple Log klip (iPhone nebo Blackmagic Camera) na Google Drive a napsat název souboru.
+- LOG: Apple Log z iPhonu 16 Pro (ProRes) ověřený a v testech. Soubor z Blackmagic Camera ještě nezkontrolovaný: pokud ho máš, nahraj krátký klip na Google Drive.
 
 - Auto Mix na Androidu rozpozná řeč a hudbu jiným modelem (CED tiny) než iPhone, kategorie se můžou občas lišit (dají se opravit ručně). OK?
 - Appka je větší o ~6 MB (Auto Mix) a ~10,6 MB (odstranění šumu). Vadí to?
