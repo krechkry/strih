@@ -725,6 +725,9 @@ struct Project: Identifiable, Codable, Hashable {
     var autoMix: AutoMixState?
     /// Mac workspace: the user's media folders and file colors (nil until they make one).
     var mediaBin: MediaBin?
+    /// Timeline rows' switches (Mac track headers): locked, hidden, muted, solo, row volume, by row ("v2", "a1",
+    /// see TrackKey). Played and exported the same everywhere. nil when no row has any.
+    var trackStates: [String: TrackState]?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -739,6 +742,7 @@ struct Project: Identifiable, Codable, Hashable {
                 }
             } else if captionTracks.indices.contains(activeCaption) {
                 captionTracks.remove(at: activeCaption)
+                captionTrackRemoved(activeCaption)
                 activeCaption = max(0, min(activeCaption, captionTracks.count - 1))
             }
         }
@@ -797,7 +801,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, mediaBin
+        case layerRows, stacks, background, cloudPhotos, autoMix, mediaBin, trackStates
     }
 
     func encode(to e: Encoder) throws {
@@ -818,6 +822,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let cloudPhotos, !cloudPhotos.isEmpty { try c.encode(cloudPhotos, forKey: .cloudPhotos) }
         if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
         if let mediaBin, !mediaBin.isEmpty { try c.encode(mediaBin, forKey: .mediaBin) }
+        if let states = trackStates?.filter({ !$0.value.isDefault }), !states.isEmpty { try c.encode(states, forKey: .trackStates) }
     }
 
     init(from d: Decoder) throws {
@@ -845,6 +850,8 @@ struct Project: Identifiable, Codable, Hashable {
         cloudPhotos = try? c.decodeIfPresent([ProjectFile.PhotosRef].self, forKey: .cloudPhotos)
         autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
         mediaBin = try? c.decodeIfPresent(MediaBin.self, forKey: .mediaBin)
+        if let states = (try? c.decodeIfPresent([String: TrackState].self, forKey: .trackStates))?.filter({ !$0.value.isDefault }),
+           !states.isEmpty { trackStates = states }
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through

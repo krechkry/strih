@@ -174,9 +174,14 @@ enum CompositionBuilder {
         params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
     }
 
-    static func build(project: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
+    /// `tracks`: the timeline rows' switches apply (hidden clips' row, muted / solo sound rows, row volumes).
+    /// Off for listening to the clips (captions) and for analysing a Stack.
+    static func build(project original: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
                       endCard: Bool = false, light: Bool = false, bare: Bool = false,
-                      hdr: Bool = false) async throws -> BuiltComposition {
+                      hdr: Bool = false, tracks: Bool = true) async throws -> BuiltComposition {
+        let useTracks = tracks && !bare
+        let project = useTracks ? original.withTrackSound() : original
+        let mainHidden = useTracks && original.mainHidden
         let comp = AVMutableComposition()
         let lanes = [Lane(comp), Lane(comp)]
         var stackVolume: [UUID: Double] = [:]
@@ -272,7 +277,7 @@ enum CompositionBuilder {
                                       retime: clip.retime, state: clip.lookState, srcFps: fps,
                                       smoothSlowMo: clip.smoothSlowMo, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
-                                      bare: bare, off: clip.isOff)
+                                      bare: bare, off: clip.isOff || (mainHidden && clip.id != EndCard.clipID))
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)

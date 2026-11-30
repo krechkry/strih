@@ -124,8 +124,13 @@ struct TimelineView: View {
                         // one lane per caption track (a second language, a second style…)
                         VStack(alignment: .leading, spacing: 3) {
                             ForEach(Array(model.project.captionTracks.indices), id: \.self) { k in
+                                let key = TrackKey.captions(k + 1)
                                 CaptionLane(model: model, track: k, layersHeight: lanes.captionToLayers(k))
                                     .frame(height: CaptionLane.height, alignment: .top)
+                                    // track headers: a hidden track fades, a locked one only says it's locked
+                                    .opacity(model.project.trackState(key).isHidden ? 0.35 : 1)
+                                    .allowsHitTesting(!model.trackLocked(key))
+                                    .overlay { LockedRowCatcher(model: model, key: key) }
                                     .zIndex(model.captionsSelected && model.project.activeCaption == k ? 1 : 0)
                             }
                             // picking where captions go: the new track, where it will be
@@ -248,6 +253,10 @@ struct TimelineView: View {
                         }
                         return shown.isEmpty ? nil : shown.count - 1
                     }
+                    // track headers: the clips' row (V1) hidden fades, locked takes no clicks or drags
+                    .opacity(model.project.mainHidden ? 0.35 : 1)
+                    .allowsHitTesting(!model.trackLocked(TrackKey.main))
+                    .overlay { LockedRowCatcher(model: model, key: TrackKey.main) }
                     lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
                     }
@@ -1654,10 +1663,15 @@ struct OverlayLane: View {
         let rows = model.project.overlayRows()
         VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(rows.enumerated()), id: \.offset) { r, row in
+                let key = Project.layerKey(row: r, of: rows.count)
                 ZStack(alignment: .topLeading) {
                     Color.clear.frame(width: CGFloat(model.duration) * px, height: Self.rowHeight)
                     ForEach(row) { o in block(o, px: px, row: r, rows: rows.count) }
                 }
+                // track headers: a hidden row fades, a locked one takes no clicks or drags
+                .opacity(model.project.trackState(key).isHidden ? 0.35 : 1)
+                .allowsHitTesting(!model.trackLocked(key))
+                .overlay { LockedRowCatcher(model: model, key: key) }
                 .zIndex(lift.map { l in row.contains { $0.id == l.id } ? 1 : 0 } ?? 0)
             }
         }
@@ -1934,24 +1948,11 @@ struct AudioLane: View {
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
 
     static let rowHeight: CGFloat = 30
-    static let maxRows = 3
+    static let maxRows = Project.audioMaxRows
     /// Sound blocks: lime (a little dimmer until selected), the waveform dark green.
     static let ink = Color(red: 0.16, green: 0.30, blue: 0.04)
 
-    static func rows(_ list: [AudioItem]) -> [[AudioItem]] {
-        var rows: [[AudioItem]] = []
-        for a in list {
-            if let i = rows.firstIndex(where: { r in r.allSatisfy { $0.end <= a.start + 0.001 || $0.start >= a.end - 0.001 } }),
-               i < maxRows {
-                rows[i].append(a)
-            } else if rows.count < maxRows {
-                rows.append([a])
-            } else {
-                rows[maxRows - 1].append(a)
-            }
-        }
-        return rows
-    }
+    static func rows(_ list: [AudioItem]) -> [[AudioItem]] { Project.audioRows(list) }
 
     static func height(_ list: [AudioItem]) -> CGFloat {
         let n = CGFloat(rows(list).count)
@@ -1961,11 +1962,17 @@ struct AudioLane: View {
     var body: some View {
         let px = model.pxPerSec
         VStack(alignment: .leading, spacing: 3) {
-            ForEach(Array(Self.rows(model.project.audio).enumerated()), id: \.offset) { _, row in
+            ForEach(Array(Self.rows(model.project.audio).enumerated()), id: \.offset) { r, row in
+                let key = TrackKey.audio(r + 1)
                 ZStack(alignment: .topLeading) {
                     Color.clear.frame(width: CGFloat(model.duration) * px, height: Self.rowHeight)
                     ForEach(row) { a in block(a, px: px) }
                 }
+                // track headers: a row that isn't heard (muted, or another row is solo) fades, a locked one takes
+                // no clicks or drags
+                .opacity(model.project.audioRowGain(r) > 0.001 ? 1 : 0.4)
+                .allowsHitTesting(!model.trackLocked(key))
+                .overlay { LockedRowCatcher(model: model, key: key) }
             }
             if let v = model.voiceover, v.recording {
                 VoiceoverLiveRow(from: v.from, now: model.currentTime, levels: model.voiceLevels, px: px,

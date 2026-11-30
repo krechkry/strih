@@ -175,7 +175,7 @@ final class Exporter: @unchecked Sendable {
         // what the frames draw, from this project (an export from Home, after the trial, has no editor open)
         LookStore.shared.update(project.clips)
         StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
+        CaptionStore.shared.update(project.shownCaptionTracks)
         OverlayStore.shared.update(project)
         // cleaned-up speech the editor has not made yet
         let cleaning = await !SpeechCleanup.shared.missing(in: project).isEmpty

@@ -43,7 +43,14 @@ final class OverlayStore: @unchecked Sendable {
 
     /// Everything the overlays need from the project (call after `LookStore.update`: pins read the clips' looks).
     func update(_ project: Project) {
-        update(project.overlays, canvasAspect: project.canvas.aspect)
+        // a hidden row (track headers) draws nothing: its layers count as switched off here (their sound still plays)
+        let hidden = project.hiddenLayerIDs
+        update(hidden.isEmpty ? project.overlays : project.overlays.map { o in
+            guard hidden.contains(o.id) else { return o }
+            var o = o
+            o.disabled = true
+            return o
+        }, canvasAspect: project.canvas.aspect)
         var mem: [UUID: Member] = [:]
         for s in project.stacks where !s.layerIDs.isEmpty && s.hasLayer {
             guard let t = project.stackTime(s) else { continue }

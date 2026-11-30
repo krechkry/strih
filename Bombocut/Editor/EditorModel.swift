@@ -270,7 +270,7 @@ final class EditorModel: ObservableObject {
 
         LookStore.shared.update(project.clips)
         StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
+        CaptionStore.shared.update(project.shownCaptionTracks)
         OverlayStore.shared.update(project)
         if let id = selectedStackID, !project.stacks.contains(where: { $0.id == id }) { selectedStackID = nil }
         rebuild()
@@ -797,8 +797,21 @@ final class EditorModel: ObservableObject {
         if panelCanRedo != r { panelCanRedo = r }
     }
 
+    /// Undo / redo put back a whole project, row switches included: nothing to carry then.
+    private var restoring = false
+    /// The last click on a locked row (a second tap right after unlocks it where there are no track headers).
+    var lockedTap: (key: String, at: Date)?
+
+    /// Rows renumbered by the edit (a layer row closed up, sounds packed into other rows): the row switches go
+    /// with their blocks (see `carryTrackStates`), from the project as it was before the edit.
+    private func carryRowSwitches() {
+        guard !restoring, let before = undoStack.last else { return }
+        project.carryTrackStates(from: before)
+    }
+
     private func commit() {
         project.normalizeOverlays()
+        carryRowSwitches()
         project.cleanStacks()
         project.modified = Date()
         store.save(project)
@@ -811,7 +824,7 @@ final class EditorModel: ObservableObject {
         currentTime = min(currentTime, duration)
         LookStore.shared.update(project.clips)
         StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
+        CaptionStore.shared.update(project.shownCaptionTracks)
         OverlayStore.shared.update(project)
         rebuild()
         checkPinFootage()
@@ -827,6 +840,7 @@ final class EditorModel: ObservableObject {
 
     private func commitLook() {
         project.normalizeOverlays()
+        carryRowSwitches()
         project.cleanStacks()
         project.modified = Date()
         store.save(project)
@@ -843,7 +857,7 @@ final class EditorModel: ObservableObject {
     func publishLook() {
         LookStore.shared.update(project.clips)
         StackStore.shared.update(project)
-        CaptionStore.shared.update(project.captionTracks)
+        CaptionStore.shared.update(project.shownCaptionTracks)
         OverlayStore.shared.update(project)
         if let id = selectedOverlayID, !project.overlays.contains(where: { $0.id == id }) { selectedOverlayID = nil }
         refreshFrame()
@@ -877,7 +891,9 @@ final class EditorModel: ObservableObject {
         redoStack.append(project)
         project = prev
         live = nil
+        restoring = true
         commit()
+        restoring = false
     }
 
     func redo() {
@@ -885,7 +901,9 @@ final class EditorModel: ObservableObject {
         undoStack.append(project)
         project = next
         live = nil
+        restoring = true
         commit()
+        restoring = false
     }
 
     /// Older projects have no stored source aspect; look it up once (no undo step, no rebuild).
@@ -1934,6 +1952,7 @@ final class EditorModel: ObservableObject {
             // a track left with no lines goes
             if src.cues.isEmpty {
                 p.captionTracks.remove(at: from)
+                p.captionTrackRemoved(from)
                 if to > from { to -= 1 }
             }
             p.activeCaption = to
@@ -4607,6 +4626,12 @@ final class EditorModel: ObservableObject {
     /// Held and dragged up or down in its lane: to another row, or a new one (see `Project.moveOverlay`).
     func moveOverlayRow(_ id: UUID, to row: Int) {
         guard let o = project.overlays.first(where: { $0.id == id }) else { return }
+        // a locked row takes nothing new (track headers)
+        let rows = project.overlayRows().count
+        if row >= 0, row < rows, trackLocked(Project.layerKey(row: row, of: rows)) {
+            lockedRowTapped(Project.layerKey(row: row, of: rows))
+            return
+        }
         if o.kind.isVideo { mutate { $0.moveOverlay(id, toRow: row) } } else { mutateLook { $0.moveOverlay(id, toRow: row) } }
         selectedOverlayID = id
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -4902,7 +4927,7 @@ final class EditorModel: ObservableObject {
         if !guides.subtracting(overlayGuides).isEmpty { UISelectionFeedbackGenerator().selectionChanged() }
         overlayGuides = guides
         project.captions?.style = st
-        CaptionStore.shared.update(project.captionTracks)
+        CaptionStore.shared.update(project.shownCaptionTracks)
         refreshFrame()
     }
 

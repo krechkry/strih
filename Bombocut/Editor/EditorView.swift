@@ -558,14 +558,18 @@ struct EditorView: View {
             // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
             if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
             let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
-            TimelineView(model: model)
-                .frame(height: lanes.total)
-                .overlay(alignment: .topLeading) {
-                    addIsland(lanes)
-                        .opacity(model.trackPick ? 0 : 1)
-                        .allowsHitTesting(!model.trackPick)
-                }
-                .padding(.bottom, toolbarAbove ? 8 : 0)
+            HStack(spacing: 0) {
+                // Mac: a header for each row (V1, V2..., A1..., captions) with lock, eye, mute, solo, volume
+                if Device.mac { TrackHeaders(model: model, lanes: lanes).frame(height: lanes.total) }
+                TimelineView(model: model)
+                    .frame(height: lanes.total)
+                    .overlay(alignment: .topLeading) {
+                        addIsland(lanes)
+                            .opacity(model.trackPick ? 0 : 1)
+                            .allowsHitTesting(!model.trackPick)
+                    }
+            }
+            .padding(.bottom, toolbarAbove ? 8 : 0)
             if !toolbarAbove { toolbar }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { bottomHeight = $0 }
@@ -1899,6 +1903,26 @@ struct EditorView: View {
                 model.pickPhase = .adjust
                 model.trackPick = true
             }
+        case "tracks":
+            // Mac track headers: captions, two layer rows, the clips, two sound rows, with some switches on
+            model.setCaptions(Self.demoCaptions(template: 0))
+            model.mutate { p in
+                var a = Overlay(kind: .text("BIG UP!"), start: 0.5, duration: 3)
+                p.placeNewOverlay(&a)
+                p.overlays.append(a)
+                var b = Overlay(kind: .text("NO WAY"), start: 1.5, duration: 4)
+                p.placeNewOverlay(&b)
+                p.overlays.append(b)
+                p.normalizeOverlays()
+                let end = max(2, p.duration)
+                p.audio = [AudioItem(file: "demo-song.m4a", name: "Bombo song", sourceDuration: end, start: 0, duration: end),
+                           AudioItem(file: "demo-whoosh.m4a", name: "Whoosh", sourceDuration: 1.5, start: 1, duration: 1.5)]
+                p.setTrackState(TrackKey.video(3)) { $0.hidden = true }
+                p.setTrackState(TrackKey.video(2)) { $0.locked = true }
+                p.setTrackState(TrackKey.audio(1)) { $0.volume = 0.6 }
+                p.setTrackState(TrackKey.audio(2)) { $0.solo = true }
+            }
+            model.scrub(to: 1.8)
         case "overlay":
             model.scrub(to: 1.0)
             model.addText()

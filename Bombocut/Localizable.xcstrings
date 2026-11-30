@@ -14255,6 +14255,106 @@
           }
         }
       }
+    },
+    "%@ unlocked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ odemčená"
+          }
+        }
+      }
+    },
+    "%@ is locked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ je zamčená"
+          }
+        }
+      }
+    },
+    "%@ is locked. Tap again to unlock": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ je zamčená. Klepni znovu a odemkne se"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit"
+          }
+        }
+      }
+    },
+    "Solo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sólo"
+          }
+        }
+      }
+    },
+    "Show track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat stopu"
+          }
+        }
+      }
+    },
+    "Hide track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrýt stopu"
+          }
+        }
+      }
+    },
+    "Unlock track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odemknout stopu"
+          }
+        }
+      }
+    },
+    "Lock track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknout stopu"
+          }
+        }
+      }
+    },
+    "Track volume": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitost stopy"
+          }
+        }
+      }
     }
   }
 }

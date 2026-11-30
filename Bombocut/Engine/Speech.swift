@@ -195,7 +195,7 @@ enum Transcriber {
 
     /// Mixes the timeline's audio (trims, speed, volume included) into a temporary m4a.
     private static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil) async throws -> URL {
-        let built = try await CompositionBuilder.build(project: project, renderSize: CGSize(width: 16, height: 16), fps: 30)
+        let built = try await CompositionBuilder.build(project: project, renderSize: CGSize(width: 16, height: 16), fps: 30, tracks: false)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("captions-\(UUID().uuidString).m4a")
         guard let session = AVAssetExportSession(asset: built.composition, presetName: AVAssetExportPresetAppleM4A) else {
             throw CompositionBuilder.err("Could not read the audio.")
