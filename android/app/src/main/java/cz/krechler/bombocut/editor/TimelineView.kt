@@ -169,11 +169,11 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 if (st != null && picking == null) {
                     val color = if (model.selectedStackID == st.id) Theme.accent else Color.White.copy(alpha = 0.9f)
                     Canvas(Modifier.offset(x = x0 + (o.start * px).dp, y = y).size(maxOf(4f, (o.duration * px).toFloat() - 1).dp, LaneLayout.layer)) {
-                        val w = 2 * density
+                        val w = 2 * this.density
                         drawRoundRect(color, topLeft = Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
-                                      cornerRadius = androidx.compose.ui.geometry.CornerRadius(4 * density),
+                                      cornerRadius = androidx.compose.ui.geometry.CornerRadius(4 * this.density),
                                       style = androidx.compose.ui.graphics.drawscope.Stroke(w,
-                                          pathEffect = if (st.open) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5 * density, 4 * density)) else null))
+                                          pathEffect = if (st.open) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5 * this.density, 4 * this.density)) else null))
                     }
                 }
             } }
