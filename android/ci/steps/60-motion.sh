@@ -78,7 +78,9 @@ tap "Fill, no borders"
 sleep 4
 shot s60-track-fill
 tap "Done"
-adb logcat -d | grep -iE "Bombocut: (stabiliz|tracking|clip placement)|Bombocut.*(failed|Exception)|AndroidRuntime" | tail -60 > $OUT/s60-log.txt || true
+sleep 2
+shot s60-track-closed
+adb logcat -d | grep -vE "uiautomator|RuntimeInit|AndroidRuntime: (Shutting|Using|Leaving|Calling)|Codec2Client|CCodec|ColorUtils" | grep -iE "Bombocut|Exception|Error|  at " | tail -200 > $OUT/s60-log.txt || true
 # put the test projects back as they were
 adb shell am force-stop $APP
 for f in android/ci/projects/*.json; do
