@@ -10,6 +10,10 @@ import Foundation
 struct ClipStack: Codable, Hashable, Identifiable {
     var id = UUID()
     var clipIDs: [UUID]            // in timeline order, always neighbours
+    /// Texts, pictures, videos and adjustment layers that belong to the Stack (each overlaps its clips by at least
+    /// a frame): they move, duplicate and delete with it and sit under its layer (its placement with keyframes,
+    /// Adjust, filter, opacity and animation go over them too, like a compound clip). Captions never join.
+    var layerIDs: [UUID] = []
     var open = false
     var transform = ClipTransform()
     var opacity = 1.0
@@ -55,7 +59,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, clipIDs, open, transform, opacity, effects, keyframes, crop, autoZoom, volume, filter, anim, speed, mask
+        case id, clipIDs, layerIDs, open, transform, opacity, effects, keyframes, crop, autoZoom, volume, filter, anim, speed, mask
         case motionBlur, motionBlurOn, blurDirection, stabilization, tracking, fadeIn, fadeOut, key, spinTrigger
     }
 
@@ -63,6 +67,7 @@ struct ClipStack: Codable, Hashable, Identifiable {
         let c = try d.container(keyedBy: CodingKeys.self)
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         clipIDs = try c.decodeIfPresent([UUID].self, forKey: .clipIDs) ?? []
+        layerIDs = (try? c.decodeIfPresent([UUID].self, forKey: .layerIDs)) ?? []
         open = try c.decodeIfPresent(Bool.self, forKey: .open) ?? false
         transform = try c.decodeIfPresent(ClipTransform.self, forKey: .transform) ?? ClipTransform()
         opacity = try c.decodeIfPresent(Double.self, forKey: .opacity) ?? 1
@@ -84,6 +89,35 @@ struct ClipStack: Codable, Hashable, Identifiable {
         tracking = try? c.decodeIfPresent(Tracking.self, forKey: .tracking)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
+    }
+
+    /// Like the built-in encoding, but `layerIDs` only when there are some (older files and Android stay as they were).
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(clipIDs, forKey: .clipIDs)
+        if !layerIDs.isEmpty { try c.encode(layerIDs, forKey: .layerIDs) }
+        try c.encode(open, forKey: .open)
+        try c.encode(transform, forKey: .transform)
+        try c.encode(opacity, forKey: .opacity)
+        try c.encode(effects, forKey: .effects)
+        try c.encode(keyframes, forKey: .keyframes)
+        try c.encodeIfPresent(crop, forKey: .crop)
+        try c.encodeIfPresent(autoZoom, forKey: .autoZoom)
+        try c.encode(volume, forKey: .volume)
+        try c.encodeIfPresent(filter, forKey: .filter)
+        try c.encode(anim, forKey: .anim)
+        try c.encode(speed, forKey: .speed)
+        try c.encodeIfPresent(mask, forKey: .mask)
+        try c.encode(motionBlur, forKey: .motionBlur)
+        try c.encode(motionBlurOn, forKey: .motionBlurOn)
+        try c.encode(blurDirection, forKey: .blurDirection)
+        try c.encodeIfPresent(stabilization, forKey: .stabilization)
+        try c.encodeIfPresent(tracking, forKey: .tracking)
+        try c.encode(fadeIn, forKey: .fadeIn)
+        try c.encode(fadeOut, forKey: .fadeOut)
+        try c.encodeIfPresent(key, forKey: .key)
+        try c.encodeIfPresent(spinTrigger, forKey: .spinTrigger)
     }
 
     /// Changes the look at Stack time `local`: the fixed look, the keyframe there, or a new keyframe.
@@ -207,6 +241,94 @@ extension Project {
             n.clipIDs = run.map { clips[$0].id }
             return n
         }
+        pruneStackLayers()
+    }
+
+    /// One frame: a layer joins a Stack only when it overlaps the Stack's clips at least this long.
+    static let stackJoinOverlap = 1.0 / 30
+
+    /// The layer overlaps the Stack's clips by at least a frame.
+    func layerFits(_ o: Overlay, in s: ClipStack) -> Bool {
+        guard let t = stackTime(s) else { return false }
+        return min(o.end, t.end) - max(o.start, t.start) >= Self.stackJoinOverlap - 1e-6
+    }
+
+    /// The Stack a text, picture, video or adjustment layer belongs to, if any.
+    func stack(ofLayer id: UUID) -> ClipStack? { stacks.first { $0.layerIDs.contains(id) } }
+
+    /// Layers stay in a Stack only while they exist, overlap its clips by a frame and aren't in another Stack.
+    mutating func pruneStackLayers() {
+        guard stacks.contains(where: { !$0.layerIDs.isEmpty }) else { return }
+        var byID: [UUID: Overlay] = [:]
+        for o in overlays { byID[o.id] = o }
+        var taken = Set<UUID>()
+        for k in stacks.indices where !stacks[k].layerIDs.isEmpty {
+            let s = stacks[k]
+            let kept = s.layerIDs.filter { id in
+                guard !taken.contains(id), let o = byID[id], layerFits(o, in: s) else { return false }
+                taken.insert(id)
+                return true
+            }
+            if kept != s.layerIDs { stacks[k].layerIDs = kept }
+        }
+    }
+
+    /// The layers of a Stack keep their place against it when the Stack only moved (dragged elsewhere, or the
+    /// clips before it got longer or shorter): call after the usual footage remap, with the project before the edit.
+    /// When the Stack itself got longer or shorter they follow their footage like any layer.
+    mutating func followStacks(from old: Project) {
+        guard stacks.contains(where: { !$0.layerIDs.isEmpty }) else { return }
+        var oldStart: [UUID: Double] = [:]
+        for o in old.overlays { oldStart[o.id] = o.start }
+        for s in stacks where !s.layerIDs.isEmpty {
+            guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
+                  let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) < 1e-3 else { continue }
+            let dt = b.start - a.start
+            for id in s.layerIDs {
+                guard let was = oldStart[id], let k = overlays.firstIndex(where: { $0.id == id }) else { continue }
+                overlays[k].start = max(0, was + dt)
+            }
+        }
+    }
+
+    /// A trim (or roll) that made a Stack longer or shorter: its layers stay on the frames they sit over, like the
+    /// parts of a compound clip. A layer over footage that was trimmed away is cut with it (a video layer starts
+    /// later in its file, keyframes stay where they were on the picture), one that sat only over cut footage goes.
+    /// Krystof (inbox 2026-11-29): the texts moved with the trimmed edge instead of staying on their frames.
+    /// `old` is the project before the trim; returns how many layers went.
+    @discardableResult
+    mutating func pinStackLayers(from old: Project) -> Int {
+        guard stacks.contains(where: { !$0.layerIDs.isEmpty }) else { return 0 }
+        var was: [UUID: Overlay] = [:]
+        for o in old.overlays { was[o.id] = o }
+        var gone = Set<UUID>()
+        for s in stacks where !s.layerIDs.isEmpty {
+            guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
+                  let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) >= 1e-3 else { continue }
+            for id in s.layerIDs {
+                guard let o = was[id], let k = overlays.firstIndex(where: { $0.id == id }) else { continue }
+                // the part of the layer whose footage is still there (a trim cuts one stretch off an edge)
+                let n = min(2400, max(2, Int((o.duration * 60).rounded(.up))))
+                var first: (off: Double, at: Double)?
+                var last: Double?
+                for j in 0...n {
+                    let off = o.duration * Double(j) / Double(n)
+                    let t = min(max(o.start + off, o.start + 0.001), o.end - 0.001)
+                    guard let loc = old.locate(t),
+                          let m = timeline(id: loc.id, media: loc.media, src: loc.src, oldIndex: loc.index) else { continue }
+                    if first == nil { first = (off, m.time - (t - o.start - off)) }
+                    last = off
+                }
+                guard let f = first, let l = last, var m = o.trimmed(head: f.off, tail: o.duration - l) else {
+                    gone.insert(id)
+                    continue
+                }
+                m.start = max(0, f.at)
+                overlays[k] = m
+            }
+        }
+        if !gone.isEmpty { overlays.removeAll { gone.contains($0.id) } }
+        return gone.count
     }
 
     /// A new clip made from one in a Stack (split, duplicate, freeze frame) belongs to the same Stack.

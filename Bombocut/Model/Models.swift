@@ -381,6 +381,7 @@ struct Clip: Identifiable, Codable, Hashable {
     var key: ChromaKey?            // chroma key: a green / blue screen made see-through
     var spinTrigger: SpinTrigger?  // Spin-That-Shit trigger: spins where the phrase is said (source seconds)
     var desqueeze: Double?         // anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it
+    var fx: ClipFX?                // the clip's video effect (one at most, see ClipFX.swift)
     var fadeIn = 0.0               // seconds its sound rises from silence at the start
     var fadeOut = 0.0              // seconds its sound sinks to silence at the end
     /// The sound fades as they play (each at most half the clip).
@@ -408,7 +409,7 @@ struct Clip: Identifiable, Codable, Hashable {
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
                   motionBlur: blurAmount, blurDirection: blurDirection, anim: anim, autoZoom: autoZoom, crop: crop,
                   filter: filter, key: key,
-                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1))
+                  spin: spinPlan, desqueeze: CGFloat(desqueeze ?? 1), fx: fx)
     }
 
     /// The Spin-That-Shit spins in seconds from the clip's start (they are kept in source seconds).
@@ -462,7 +463,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx
     }
 
     var isOff: Bool { disabled == true }
@@ -506,6 +507,7 @@ struct Clip: Identifiable, Codable, Hashable {
         key = try? c.decodeIfPresent(ChromaKey.self, forKey: .key)
         spinTrigger = try? c.decodeIfPresent(SpinTrigger.self, forKey: .spinTrigger)
         desqueeze = try? c.decodeIfPresent(Double.self, forKey: .desqueeze)
+        fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects
@@ -719,6 +721,8 @@ struct Project: Identifiable, Codable, Hashable {
     /// Videos that should come from iCloud Photos but weren't there yet on this device (a project from another
     /// device): tried again later, and passed on when this device backs the project up. nil when none.
     var cloudPhotos: [ProjectFile.PhotosRef]?
+    /// Auto Mix's result (categories, ducking, the platform for the master stage at export); nil until it ran.
+    var autoMix: AutoMixState?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -791,7 +795,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos
+        case layerRows, stacks, background, cloudPhotos, autoMix
     }
 
     func encode(to e: Encoder) throws {
@@ -810,6 +814,7 @@ struct Project: Identifiable, Codable, Hashable {
         if !stacks.isEmpty { try c.encode(stacks, forKey: .stacks) }
         if let background { try c.encode(background, forKey: .background) }
         if let cloudPhotos, !cloudPhotos.isEmpty { try c.encode(cloudPhotos, forKey: .cloudPhotos) }
+        if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
     }
 
     init(from d: Decoder) throws {
@@ -835,6 +840,7 @@ struct Project: Identifiable, Codable, Hashable {
         syncStackSpeeds()
         if let b = try? c.decodeIfPresent([Double].self, forKey: .background), b.count == 3 { background = b }
         cloudPhotos = try? c.decodeIfPresent([ProjectFile.PhotosRef].self, forKey: .cloudPhotos)
+        autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through
@@ -853,7 +859,7 @@ struct Project: Identifiable, Codable, Hashable {
     /// Every imported file the project needs (clips and overlays).
     var mediaFiles: Set<String> {
         Set(clips.flatMap(\.allMediaFiles))
-            .union(overlays.compactMap(\.kind.mediaFile)).union(audio.flatMap { [$0.file] + ($0.reverse.map { [$0.file] } ?? []) })
+            .union(overlays.flatMap(\.allMediaFiles)).union(audio.flatMap { [$0.file] + ($0.reverse.map { [$0.file] } ?? []) })
     }
 
     /// How many of the project's files aren't on this device (they play as a stand-in, see MissingClip).

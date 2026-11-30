@@ -13,3 +13,10 @@ in Hermit Dave's FrequencyWords (2018 Czech list, built from OpenSubtitles 2018)
 - FrequencyWords by Hermit Dave: https://github.com/hermitdave/FrequencyWords (content CC BY-SA 4.0)
 - Source corpus: OpenSubtitles 2018, http://opus.nlpl.eu/OpenSubtitles2018.php
 License: Creative Commons Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+
+## Remove noise (Speech, app assets denoise/dpdfnet2_48khz_hr.onnx)
+
+Noise removal for speech, run on the phone through sherpa-onnx (file unchanged from the source below).
+- DPDFNet by Ceva (dual-path DeepFilterNet), Apache 2.0: https://github.com/ceva-ip/DPDFNet
+- ONNX export published by sherpa-onnx (k2-fsa), Apache 2.0: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+License: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0

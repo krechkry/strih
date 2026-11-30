@@ -39,4 +39,5 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "beats" to SheetRoute(300.dp, { it.selectedAudio != null }) { m, _ -> BeatsSheet(m) },
     "stackSpeed" to SheetRoute(320.dp, { it.selectedStack != null }) { m, _ -> StackSpeedSheet(m) },
     "filters" to SheetRoute(560.dp, { it.filterTarget }) { m, _ -> FiltersSheet(m) },
+    "speech" to SheetRoute(470.dp, { it.selectedAudio != null || it.selectedIndex?.let { i -> !it.project.clips[i].still } == true }) { m, _ -> SpeechSheet(m) },
 )

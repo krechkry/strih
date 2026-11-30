@@ -4,9 +4,11 @@
 // sound fades, the clip's placement (ClipPicture: crop, fit / fill, transform, keyframes, opacity, background), the look and filter (ClipColor, keyframed colors too), text layers and captions (TextLayer), transitions
 // (A / B rolls with every iOS shape: fade, slides, zooms, pop), video layers as their own compositor inputs
 // (placement, keyframes, animations, speed, volume), photos and freeze frames as pictures (StillClip.kt). Not yet:
-// video layers' look / crop / mask / blend mode, motion blur in transitions, Speech / Reverse on sounds. Sound
-// items: soundSequences. Stacks: their speed is in each clip's Retime (outerSpeed), their volume and fades go onto
-// their clips (withStackSound), their own layer is drawn over the finished picture (StackLayer).
+// video layers' look / crop / mask / blend mode, motion blur in transitions. Sound items: soundSequences. Speech
+// (Remove noise): a clip's cleaned sound plays on its own audio row (speechSequences) and the clip itself is silent,
+// a sound item plays its cleaned file instead of its own (SpeechCleanup.kt).
+// Stacks: their speed is in each clip's Retime (outerSpeed), their volume and fades go onto their clips
+// (withStackSound), their own layer is drawn over the finished picture (StackLayer).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
 
@@ -102,9 +104,13 @@ object CompositionBuilder {
      * `at`: where the item's first frame is in the composition (its sequence); `lead` / `trail`: how much of `c` is
      * a transition's handle (the roll path); `background`: the project's background behind the placed clip.
      */
+    /**
+     * `soundOnly`: the item is only the sound, read from this file (the clip's cleaned speech, same timing as its
+     * video). Otherwise a clip whose cleaned speech is ready is silent: that sound plays on a row of its own.
+     */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, at: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
-             background: List<Double>? = null, stillFps: Int = 30): EditedMediaItem {
+             background: List<Double>? = null, stillFps: Int = 30, soundOnly: java.io.File? = null): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -114,12 +120,12 @@ object CompositionBuilder {
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${start}..${end}, plays ${length} s (head $h, tail $t)")
         // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
         // keyframes, opacity, over the background: ClipPicture); a disabled clip is black (ClipOff)
-        val video = listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
+        val video = if (soundOnly != null) emptyList() else listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background))
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
-        if (!removeVideo) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
+        if (!removeVideo && soundOnly == null) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(Paths.mediaFile(c.mediaFile)))
+            .setUri(Uri.fromFile(soundOnly ?: Paths.mediaFile(c.mediaFile)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionUs(us(start))
@@ -128,12 +134,39 @@ object CompositionBuilder {
             )
             .build()
         // a disabled clip keeps its place but is silent (ClipOff)
-        val audio = listOfNotNull(gain(ClipOff.volume(c), fades ?: c.fades, length))
+        val cleanedElsewhere = soundOnly == null && cleanedSpeech(c) != null
+        val audio = listOfNotNull(gain(if (cleanedElsewhere) 0.0 else ClipOff.volume(c), fades ?: c.fades, length))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
-        val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
+        val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video))
+            .setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
-        if (removeVideo) b.setRemoveVideo(true)
+        if (removeVideo || soundOnly != null) b.setRemoveVideo(true)
         return b.build()
+    }
+
+    /** The clip's cleaned speech file when it's made and the clip plays sound (not off, not a photo). */
+    fun cleanedSpeech(c: Clip): java.io.File? = if (c.isOff || c.still) null else SpeechCleanup.readyFile(c)
+
+    /** One clip's cleaned speech: where it starts on the timeline, and the sound-only item. */
+    class SpeechPiece(val start: Double, val length: Double, val item: EditedMediaItem)
+
+    /** The cleaned speech pieces as audio-only rows (pieces that overlap, in a transition, go on separate rows). */
+    fun speechSequences(pieces: List<SpeechPiece>): List<EditedMediaItemSequence> {
+        val rows = mutableListOf<MutableList<SpeechPiece>>()
+        for (q in pieces.sortedBy { it.start }) {
+            val row = rows.firstOrNull { it.last().let { l -> l.start + l.length } <= q.start + 1e-6 }
+            if (row != null) row.add(q) else rows.add(mutableListOf(q))
+        }
+        return rows.map { row ->
+            val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+            var t = 0.0
+            for (q in row) {
+                if (q.start - t > 0.001) b.addGap(us(q.start - t))
+                b.addItem(q.item)
+                t = q.start + q.length
+            }
+            b.build()
+        }
     }
 
     /** A constant speed as a provider (sounds have one speed, no curves). */
@@ -166,8 +199,9 @@ object CompositionBuilder {
 
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
     fun soundItem(a: AudioItem, length: Double): EditedMediaItem {
+        // Remove noise: the cleaned file once it's made (same timing as the file, reversed with it)
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(Paths.mediaFile(a.file)))
+            .setUri(Uri.fromFile(SpeechCleanup.readyFile(a) ?: Paths.mediaFile(a.file)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionUs(us(a.inPoint))
@@ -260,6 +294,12 @@ object CompositionBuilder {
      * end (a roll ending early made the compositor fail when a last frame of it still came in). The filler is video,
      * so every roll also starts with video, which Transformer needs to composite.
      */
+    /** The cleaned speech of the placed clips (their handles and transition ramps like their pictures' rolls). */
+    private fun rollSpeech(project: Project, placed: List<Placed>): List<SpeechPiece> = placed.mapNotNull { q ->
+        val f = cleanedSpeech(q.clip) ?: return@mapNotNull null
+        SpeechPiece(q.start, q.clip.duration, item(q.clip, 16, 16, fades = q.fades, soundOnly = f))
+    }
+
     private fun rolls(project: Project, placed: List<Placed>, width: Int, height: Int, stillFps: Int = 30): List<Pair<Int, EditedMediaItemSequence>> {
         val total = placed.last().end
         return (0..1).filter { r -> placed.any { it.roll == r } }.map { r -> r to run {
@@ -428,17 +468,29 @@ object CompositionBuilder {
         val project = project0.withStackSound()
         val n = project.clips.size
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        val speech = mutableListOf<SpeechPiece>()
+        var at = 0.0
         project.clips.forEachIndexed { k, c ->
             val head = project.overlap(k) / 2
             val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            val length = playedLength(c, head, tail)
             // photos and freeze frames have no sound: silence for as long as they show
             if (c.still) b.addGap(us(maxOf(0.01, c.duration - head - tail)))
             else b.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true))
+            cleanedSpeech(c)?.let { f -> speech.add(SpeechPiece(at, length, item(c, 16, 16, head = head, tail = tail, soundOnly = f))) }
+            at += length
         }
         val clips = b.build()
-        return Composition.Builder(listOf(clips) + soundSequences(project))
+        return Composition.Builder(listOf(clips) + speechSequences(speech) + soundSequences(project))
             .setEffects(Effects(processors, emptyList()))
             .build()
+    }
+
+    /** How long item() plays a clip with these head / tail cuts (clamped the same way). */
+    private fun playedLength(c: Clip, head: Double, tail: Double): Double {
+        val rt = c.retime
+        val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
+        return rt.outDuration - h - tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
     }
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
@@ -449,6 +501,7 @@ object CompositionBuilder {
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
         var settings: VideoCompositorSettings? = null
+        var speech: List<SpeechPiece> = emptyList()
         // photos and freeze frames make frames at the export's rate (the preview: 30)
         val stillFps = (fps ?: 30.0).roundToInt().coerceIn(1, 240)
         if (blends(project)) {
@@ -459,25 +512,28 @@ object CompositionBuilder {
             val rolls = rolls(project, placed, width, height, stillFps)
             video = layers.map { layerSequence(it, placed.last().end, width, height) } + rolls.map { it.second }
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
+            speech = rollSpeech(project, placed)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
             var at = 0.0
+            val pieces = mutableListOf<SpeechPiece>()
             val items = project.clips.mapIndexed { k, c ->
                 val head = project.overlap(k) / 2
                 val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
                 val one = item(c, width, height, head = head, tail = tail, at = at, background = project.background, stillFps = stillFps)
                 // the same length item() plays (its head and tail clamped the same way)
-                val rt = c.retime
-                val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
-                at += rt.outDuration - h - tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
+                val length = playedLength(c, head, tail)
+                cleanedSpeech(c)?.let { f -> pieces.add(SpeechPiece(at, length, item(c, 16, 16, head = head, tail = tail, soundOnly = f))) }
+                at += length
                 one
             }
+            speech = pieces
             // a photo has no sound: with one in the row, the row says it carries both (silence where a photo is)
             video = listOf(if (project.clips.any { it.still })
                 EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build()
             else EditedMediaItemSequence.Builder(items).build())
         }
-        val b = Composition.Builder(video + soundSequences(project))
+        val b = Composition.Builder(video + speechSequences(speech) + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }
         // over the whole picture: the Stacks' own layers (after the clips' transitions), then texts and captions;
         // export: the frame rate asked for (the preview plays the footage's own)
