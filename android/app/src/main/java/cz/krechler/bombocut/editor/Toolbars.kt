@@ -26,6 +26,8 @@ import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -73,6 +75,8 @@ class ToolActions(
     val addPicture: () -> Unit,
     /** Moves the playhead and the preview there (the Transition tool shows the cut it opens). */
     val scrub: (Double) -> Unit = {},
+    /** Voiceover mode (asks for the mic first). */
+    val voiceover: () -> Unit = {},
 )
 
 val Red = Color(0xFFFF453A)
@@ -127,6 +131,10 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
     ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); act.open("captions") }
     ToolButton(Icons.Filled.TextFields, "Text") { act.pause(); model.addText(); act.open("text") }
     ToolButton(Icons.Filled.MusicNote, "Audio") { act.addSound() }
+    if (model.project.clips.isNotEmpty()) {
+        ToolButton(Icons.Filled.Mic, "Voiceover") { act.voiceover() }
+        ToolButton(Icons.Filled.Equalizer, "Auto Mix", if (model.project.autoMix != null) Theme.accent else Color.White) { act.pause(); act.open("autoMix") }
+    }
     if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") { act.open(""); model.startStackPick() }
     ToolButton(Icons.Filled.Image, "Overlay") { act.addPicture() }
     ToolButton(Icons.Filled.AspectRatio, "Aspect") { act.open("canvas") }
