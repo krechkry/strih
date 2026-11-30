@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Brush
@@ -128,6 +129,14 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
     if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
     ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }
+    val clip = model.project.clips.getOrNull(i)
+    if (clip != null && !clip.still) {
+        // FreezeFrame.kt; dimmed while the held frame is being made
+        val context = androidx.compose.ui.platform.LocalContext.current
+        ToolButton(Icons.Filled.AcUnit, "Freeze", if (Freezing.busy) cz.krechler.bombocut.app.Theme.muted else Color.White) {
+            act.pause(); model.freezeFrame(context)
+        }
+    }
     val rev = ReverseJob.progress
     if (rev != null) ToolButton(Icons.Filled.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
     else ToolButton(Icons.Filled.FastRewind, "Reverse", if (model.project.clips[i].reversed != null) Theme.accent else Color.White) {

@@ -24,21 +24,30 @@ class MainActivity : ComponentActivity() {
         Paths.init(this)
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
         Defaults.store = PrefsSettings(this)
+        cz.krechler.bombocut.engine.PowerSaver.init(this)
         val store = ProjectStore()
-        // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true
+        // debug builds (CI's emulator) skip the paywall unless started with --ez paywall true; --ez trial true shows
+        // the free week (Home's trial pill); --ez onboarding true the first start pages
         val debuggable = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false)
+        val trial = debuggable && intent.getBooleanExtra("trial", false)
+        Purchases.debugUnlocked = debuggable && !intent.getBooleanExtra("paywall", false) && !trial
+        Purchases.debugTrialDays = if (trial) 5 else null
         Purchases.init(this)
+        val skipOnboarding = debuggable && !intent.getBooleanExtra("onboarding", false)
         enableEdgeToEdge()
         setContent {
             BombocutTheme {
                 var open by rememberSaveable { mutableStateOf<String?>(null) }
                 var exportOnly by rememberSaveable { mutableStateOf(false) }
+                // iOS @AppStorage("onboarded"): the first start pages once
+                var onboarded by rememberSaveable { mutableStateOf(skipOnboarding || Defaults.store.bool("onboarded") == true) }
                 val projects by store.projects.collectAsState()
                 val access by Purchases.access.collectAsState()
                 val p = open?.let { id -> projects.firstOrNull { it.id.toString() == id } }
                 val expired = access == Purchases.Access.Expired
                 when {
+                    // first start: welcome and app language, the caption languages (home/Onboarding.kt)
+                    !onboarded -> cz.krechler.bombocut.home.Onboarding { Defaults.store.set("onboarded", true); onboarded = true }
                     // first launch: the free week (or buy right away)
                     access == Purchases.Access.New -> Paywall(PaywallMode.start)
                     // after the week: buy, or open the project only to export it as it is

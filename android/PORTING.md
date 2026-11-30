@@ -21,13 +21,23 @@ stub = placeholder. - = not started.
 | Editor/CaptionsSheet.swift (editor: Text, Style, Presets) | editor/CaptionsPanel.kt | 71fe979 | rework, one panel everywhere: Text (type, hear again, delete per line, Edit text scrolls to and types in the line), Style (Layout: lines, characters, commas, natural breaks, behind subject; Font: font, size, letter / line spacing, caps; Color; Outline; Shadow; Box; Animation), Presets (apply, Save, hold: update / delete), Regenerate, a chip per track; the playhead goes to a line shown in full for Style / Presets; not yet: app fonts (FontMenu), eyedropper / spectrum, live animation tiles, preview of an animation on tap, the wheel's live recut, Translate tab |
 | Editor/CaptionTrackPicker.swift | editor/CaptionsSheet.kt (CaptionTrackChips) + model/CaptionEdits.kt (captionTrackName) | 71fe979 | rework: chips on the generate page instead of a card over the picture, same notes |
 | Editor/CaptionAnimTile.swift | editor/CaptionsPanel.kt (AnimTile) | a6dae6e | stub: still tile (sample in your font and colors, the name), no live loop |
-| Home/HomeView.swift | home/HomeView.kt | ad3827a | partly: list, sort, new project, rename, delete (not yet: share / .bbc, iCloud rows, trial pill, import game) |
-| Home/StorageView.swift | home/StorageView.kt | a28b16c | rework: temporary files, Automatic Captions model, kept media and projects (no iCloud, voice model, translation packs yet) |
+| Home/HomeView.swift | home/HomeView.kt | fa5f1a1 | partly: trial pill, new project from videos and photos, list, sort, rename, share / open .bbc, delete; About / Storage / Settings in the top bar (not yet: iCloud rows, select several, naming a new project, import checklist and ball game) |
+| Home/StorageView.swift | home/StorageView.kt | fa5f1a1 | rework: junk first with Clean up all (temporary files, unused videos, caches = pictures of stills), Automatic Captions model, kept media and projects (no iCloud, voice model, translation packs yet) |
 | Model/Models.swift | model/Models.kt + model/Project.kt | ad3827a | 1:1 (parity: timing.json, projects.json); ClipTransform with every 1.3.1 value (stretch, anchor, 3D, written only when set) and Clip.desqueeze at 20653a3 |
 | Model/Models.swift ClipTransform geometry + TransformEdits.swift anchor math + FrameCompositor.placement | model/Placement.kt | 20653a3 | 1:1 (PlacementTest): Affine (CGAffineTransform), anchorPoint / picture / onCanvas / anchorOnCanvas / moved(by:) / withAnchor / anchored, ClipPlacement.sourceToCanvas, applyLook, toggleKeyframe, fitClip's fill fold |
 | Engine/FrameCompositor.swift (clipImage, place, cropped, CropShapeMask ellipse) | engine/ClipPicture.kt | 20653a3 | rework as one GL shader per clip: crop (rectangle with softness and corners, ellipse with feather / invert), fit / fill, de-squeeze, mirror, stretch, scale and turn around the anchor, keyframes at the frame's source time, in / out animation, opacity, over the project background; both the single roll and the A / B rolls. Not yet: drawn curve crop, 3D turn, stabilization, tracking, AutoZoom, Spin, subject mask, the faint picture around the crop while editing |
 | Editor/CropSheet.swift + TransformSheet.swift (Transform, Crop tabs) | editor/TransformSheet.kt + editor/TransformEdits.kt | 20653a3 | main-track clips: mirror, position, scale, stretch (linked), rotation, anchor, de-squeeze, keyframe add / remove / previous / next in the panel, reset per tab; crop Rectangle (sliders for the sides, softness, corners) and Ellipse (position, size, feather, invert). Values commit when the finger lifts. Not yet: 3D tab, Spin, Curve crop, typing a value, Apply to, the preview handles (crop edges, crosshair), Stacks and layers |
 | Editor/Sheets.swift (CanvasSheet, BackgroundSheet) | editor/TransformSheet.kt | 20653a3 | 1:1 shapes row; background: swatches plus hue / saturation / brightness (iOS: the full color menu) |
+| Home/Onboarding.swift (TrialPill) | home/TrialPill.kt | fa5f1a1 | 1:1 (days left with Czech plurals via app/Plural.kt, expired card with Buy / Restore); no beta card |
+| Home/Onboarding.swift (OnboardingView) + Home/LanguageSetupView.swift | home/Onboarding.kt | fa5f1a1 | welcome + app language, caption languages + model card (Download now / Later), then the paywall; not yet: Basic / Advanced, iCloud pages, the meme; debug builds skip it unless `--ez onboarding true` |
+| Home/UIMode.swift (SettingsView) + Home/DefaultsSettings.swift | home/SettingsView.kt | fa5f1a1 | app language (switches every text live), Defaults 1:1 (steps: Defaults.stepped, tested), Battery saver, Subtitle languages; not yet: Interface (Basic / Advanced), iCloud, Quick menu, Smooth playback, Sound |
+| Home/AboutView.swift | home/AboutView.kt | fa5f1a1 | version, feedback mail, restore, privacy + policy link, credits for what Android uses (sherpa-onnx, Media3) |
+| Engine/PowerSaver.swift | engine/PowerSaver.kt | fa5f1a1 | 1:1 (same key, under 6.5 GB on by itself, Battery Saver mode / severe heat); the preview's short side 720 / 1080 |
+| Engine/Speech.swift (Prefs) + Languages.swift suggestedSet | model/CaptionPrefs.kt | fa5f1a1 | 1:1 (same key `captionLanguages`; the country from the phone's region, no store country); CaptionsSheet doesn't read it yet |
+| Engine/StillVideo.swift | model/StillVideo.kt + engine/StillMaker.kt + engine/StillClip.kt | fa5f1a1 | same stored clip (still = true, 60 s 1 fps still video in Media/, 2 s or Settings > Photo length); made with Transformer from the picture; Android plays the picture (kept in no_backup/Stills, taken from the video for iPhone stills) as a Media3 image input at the project's frame rate |
+| Editor/EditorModel.swift (freezeFrame) | editor/FreezeFrame.kt + model/Freeze.kt | fa5f1a1 | 1:1 (OPTION_CLOSEST frame, between the halves or at the ends, look / fill / mask, silent, Stack keyframes move; tested) |
+| Import/LegacyImport.swift (ImportedFiles, checkPicked) | model/ImportedFiles.kt + home/MediaImport.kt | fa5f1a1 | 1:1 memory (name, size, change date; newest 3000), "already in BOMBOCUT" skip / use again, for Photos and Files; old camera formats not converted |
+| Home/MediaPicker.swift + Home/ImportWait.swift | (system pickers) | | - (Android's photo picker and Files; no checklist, no ball game) |
 | Model/Look.swift | model/Look.kt | ad3827a | 1:1 data + math (LookState for the compositor comes with the look engine) |
 | Model/Motion.swift | model/Motion.kt | ad3827a | 1:1 |
 | Model/Overlay.swift | model/Overlay.kt + Project.kt (rows) + LayerEdits.kt (placeNewOverlay) | 1.3.2 | 1:1 incl. `disabled`, placeNewOverlay; not yet: moveOverlay |
@@ -40,10 +50,10 @@ stub = placeholder. - = not started.
 | Model/Pin.swift | model/Pin.kt | ad3827a | stored types; PinPath math with tracking |
 | Model/SafeZone.swift | model/SafeZone.kt | | - |
 | Model/FrameGuides.swift | model/FrameGuides.kt | | - |
-| Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | ad3827a | 1:1 (QuickAction with the editor) |
+| Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | fa5f1a1 | 1:1, Settings > Defaults screen (QuickAction with the editor) |
 | Model/FontCatalogData.swift | model/FontCatalogData.kt | | - |
 | Model/ProjectFile.swift | model/ProjectFile.kt | | - |
-| Model/Storage.swift | model/Storage.kt | ad3827a | rework: same folders and JSON; photos as clips (StillVideo) not yet |
+| Model/Storage.swift | model/Storage.kt + home/MediaImport.kt | fa5f1a1 | rework: same folders and JSON; photos become still clips (makeClips); cleanupMedia(keepRecent) |
 | Engine/SpeechCleanup.swift (SpeechFX) | model/Speech.kt | ad3827a | stored settings 1:1; engine: rework |
 | Engine/Beats.swift (BeatDetector) | engine/Beats.kt | | - |
 | Engine/Silence.swift | engine/Silence.kt | | - |
@@ -75,3 +85,13 @@ stub = placeholder. - = not started.
 ## Decode tolerance (known difference)
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
+
+## Photos and freeze frames (still clips)
+iOS stores a photo as a still video (`still-<UUID>.mov`, 60 s, 1 fps, no sound) and a clip with `still: true`,
+`sourceDuration` 60, `outPoint` 2. Android stores exactly the same (`still-<UUID>.mp4`, made by Transformer), so
+projects and .bbc files open on both phones unchanged. Playback differs: a Media3 composition makes its output frames
+from its inputs, so a 1 fps video would hold texts, captions and transitions over it to one frame a second. Android
+therefore plays the picture (a JPEG cache in `no_backup/Stills/<mediaFile>.jpg`, made at import, or taken from the
+still video before the editor opens) as an image input at the project's frame rate. Without the picture the video
+plays as it is.
+

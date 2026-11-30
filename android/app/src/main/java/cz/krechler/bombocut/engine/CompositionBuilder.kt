@@ -3,8 +3,9 @@
 // Covered so far: clips in order, trims, constant speed and speed curves (pitch kept or not), clip volume and
 // sound fades, the clip's placement (ClipPicture: crop, fit / fill, transform, keyframes, opacity, background), the look (LookLut), text layers and captions (TextLayer), transitions
 // (A / B rolls with every iOS shape: fade, slides, zooms, pop), video layers as their own compositor inputs
-// (placement, keyframes, animations, speed, volume). Not yet: video layers' look / crop / mask / blend mode, motion blur in
-// transitions, Speech / Reverse on sounds. Sound items: soundSequences.
+// (placement, keyframes, animations, speed, volume), photos and freeze frames as pictures (StillClip.kt). Not yet:
+// video layers' look / crop / mask / blend mode, motion blur in transitions, Speech / Reverse on sounds. Sound
+// items: soundSequences.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
 
@@ -101,7 +102,7 @@ object CompositionBuilder {
      */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, at: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
-             background: List<Double>? = null): EditedMediaItem {
+             background: List<Double>? = null, stillFps: Int = 30): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -109,6 +110,12 @@ object CompositionBuilder {
         val end = if (t > 0) rt.source(rt.outDuration - t) else c.outPoint
         val length = rt.outDuration - h - t
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${start}..${end}, plays ${length} s (head $h, tail $t)")
+        // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
+        // keyframes, opacity, over the background: ClipPicture); a disabled clip is black (ClipOff)
+        val video = listOfNotNull(ClipOff.picture(c) ?: LookLut.effect(c.look(c.inPoint).effects),
+                                  ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background))
+        // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
+        if (!removeVideo) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(c.mediaFile)))
             .setClippingConfiguration(
@@ -118,12 +125,8 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        // a disabled clip keeps its place but is silent and black (ClipOff)
+        // a disabled clip keeps its place but is silent (ClipOff)
         val audio = listOfNotNull(gain(ClipOff.volume(c), fades ?: c.fades, length))
-        // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
-        // keyframes, opacity, over the background: ClipPicture)
-        val video = listOfNotNull(ClipOff.picture(c) ?: LookLut.effect(c.look(c.inPoint).effects),
-                                  ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
@@ -255,7 +258,7 @@ object CompositionBuilder {
      * end (a roll ending early made the compositor fail when a last frame of it still came in). The filler is video,
      * so every roll also starts with video, which Transformer needs to composite.
      */
-    private fun rolls(project: Project, placed: List<Placed>, width: Int, height: Int): List<Pair<Int, EditedMediaItemSequence>> {
+    private fun rolls(project: Project, placed: List<Placed>, width: Int, height: Int, stillFps: Int = 30): List<Pair<Int, EditedMediaItemSequence>> {
         val total = placed.last().end
         return (0..1).filter { r -> placed.any { it.roll == r } }.map { r -> r to run {
             val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
@@ -268,7 +271,7 @@ object CompositionBuilder {
                 val lead = maxOf(0.0, q.clip.retime.local(own.inPoint))
                 val trail = maxOf(0.0, q.clip.duration - q.clip.retime.local(own.outPoint))
                 b.addItem(item(q.clip, width, height, fades = q.fades, at = q.start, lead = lead, trail = trail,
-                               background = project.background))
+                               background = project.background, stillFps = stillFps))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -419,10 +422,15 @@ object CompositionBuilder {
     fun buildAudio(project: Project, processors: List<AudioProcessor>): Composition? {
         if (project.clips.isEmpty()) return null
         val n = project.clips.size
-        val items = project.clips.mapIndexed { k, c ->
-            item(c, 16, 16, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0, removeVideo = true)
+        val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        project.clips.forEachIndexed { k, c ->
+            val head = project.overlap(k) / 2
+            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            // photos and freeze frames have no sound: silence for as long as they show
+            if (c.still) b.addGap(us(maxOf(0.01, c.duration - head - tail)))
+            else b.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true))
         }
-        val clips = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItems(items).build()
+        val clips = b.build()
         return Composition.Builder(listOf(clips) + soundSequences(project))
             .setEffects(Effects(processors, emptyList()))
             .build()
@@ -434,12 +442,14 @@ object CompositionBuilder {
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
         var settings: VideoCompositorSettings? = null
+        // photos and freeze frames make frames at the export's rate (the preview: 30)
+        val stillFps = (fps ?: 30.0).roundToInt().coerceIn(1, 240)
         if (blends(project)) {
             // transitions: A / B rolls blended by the compositor (the preview needs MultipleInputVideoGraph)
             val placed = placeRolls(project)
             // video layers first (drawn on top), then the clip rolls (only those that hold clips)
             val layers = videoLayers(project)
-            val rolls = rolls(project, placed, width, height)
+            val rolls = rolls(project, placed, width, height, stillFps)
             video = layers.map { layerSequence(it, placed.last().end, width, height) } + rolls.map { it.second }
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {
@@ -448,14 +458,17 @@ object CompositionBuilder {
             val items = project.clips.mapIndexed { k, c ->
                 val head = project.overlap(k) / 2
                 val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
-                val one = item(c, width, height, head = head, tail = tail, at = at, background = project.background)
+                val one = item(c, width, height, head = head, tail = tail, at = at, background = project.background, stillFps = stillFps)
                 // the same length item() plays (its head and tail clamped the same way)
                 val rt = c.retime
                 val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
                 at += rt.outDuration - h - tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
                 one
             }
-            video = listOf(EditedMediaItemSequence.Builder(items).build())
+            // a photo has no sound: with one in the row, the row says it carries both (silence where a photo is)
+            video = listOf(if (project.clips.any { it.still })
+                EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build()
+            else EditedMediaItemSequence.Builder(items).build())
         }
         val b = Composition.Builder(video + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }

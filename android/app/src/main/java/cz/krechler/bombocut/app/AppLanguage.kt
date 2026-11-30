@@ -7,6 +7,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import java.util.Locale
 
 /** English keys → the translation in one language. English is the key itself. */
@@ -24,8 +26,12 @@ class Strings(private val table: Map<String, String>) {
             val all = root["strings"]?.jsonObject ?: return english
             val out = HashMap<String, String>(all.size)
             for ((key, v) in all) {
-                val unit = (v as? JsonObject)?.get("localizations")?.jsonObject?.get(code)?.jsonObject
-                    ?.get("stringUnit")?.jsonObject ?: continue
+                val loc = (v as? JsonObject)?.get("localizations")?.jsonObject?.get(code)?.jsonObject ?: continue
+                // plural variations: each form under "key#one", "key#few", ... (locp in Plural.kt picks one)
+                (loc["variations"] as? JsonObject)?.get("plural")?.jsonObject?.forEach { (form, f) ->
+                    (f as? JsonObject)?.get("stringUnit")?.jsonObject?.get("value")?.jsonPrimitive?.content?.let { out["$key#$form"] = it }
+                }
+                val unit = loc["stringUnit"]?.jsonObject ?: continue
                 unit["value"]?.jsonPrimitive?.content?.let { out[key] = it }
             }
             return Strings(out)
@@ -38,9 +44,10 @@ object AppLanguage {
     val options = listOf(Triple("en", "English", "🇬🇧"), Triple("cs", "Čeština", "🇨🇿"))
     const val KEY = "appLanguage"
 
-    @Volatile var strings: Strings = Strings.english
+    // Compose state: every text read with loc() redraws when the language is changed in Settings (iOS `.id(language)`)
+    var strings: Strings by androidx.compose.runtime.mutableStateOf(Strings.english)
         private set
-    var current: String = "en"
+    var current: String by androidx.compose.runtime.mutableStateOf("en")
         private set
 
     /** Picked in the app, or the phone's language when it is one we have. */
