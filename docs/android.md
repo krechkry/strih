@@ -53,6 +53,8 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 ## Rozhodnuto
 
+- 2026-11-30 Krystof: efekty i na obrázkových vrstvách hned; posuvníky efektů živě jako na iPhonu; velikost appky (+6 MB Auto Mix, +10,6 MB odstranění šumu) nevadí.
+- 2026-11-30 Krystof: Auto Mix musí fungovat na jedno klepnutí, nanejvýš s minimálními úpravami po použití. Oprava kategorií je jen doplněk, nesmí být potřeba: rozpoznání řeči a hudby na Androidu se ladí, aby se chovalo jako iPhone.
 - 2026-11-30 Krystof: ořez Stacku zatím nevadí; přechod uvnitř Stacku má jít pod celý Stack (hotovo).
 - 2026-11-30 Krystof: AutoZoom jako na iPhonu (zelený rámeček v náhledu): hotovo.
 - 2026-11-30 Krystof: vlna zvuku u klipů podle iOS 1.4 (uvnitř dolního okraje), žádné EQ / kompresor navíc, odstranění šumu DPDFNet zůstává.
@@ -61,15 +63,5 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 
 ## Otevřené otázky
 
-- Efekty na obrázkových vrstvách (iOS je má): hned, nebo později?
-- Posuvníky efektů platí po zvednutí prstu (náhled se při tahu nepřekresluje). Stačí to, nebo živě jako na iPhonu (dražší)?
-
-
-
-- Na skutečném Androidu: v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
-
-- LOG: Apple Log z iPhonu 16 Pro (ProRes) ověřený a v testech. Soubor z Blackmagic Camera ještě nezkontrolovaný: pokud ho máš, nahraj krátký klip na Google Drive.
-
-- Auto Mix na Androidu rozpozná řeč a hudbu jiným modelem (CED tiny) než iPhone, kategorie se můžou občas lišit (dají se opravit ručně). OK?
-- Appka je větší o ~6 MB (Auto Mix) a ~10,6 MB (odstranění šumu). Vadí to?
-
+- Na skutečném Androidu (až bude telefon): v projektu s titulky a vrstvou posunout playhead v pauze. Ukáže se správný snímek hned, nebo za pár sekund? (V emulátoru se Media3 přehrávač zasekával, appka ho po 2,5 s obnoví.)
+- LOG z dalších kamer (Blackmagic Camera, Sony, Canon, Fuji a další): vyzkoušet později, až budou ukázkové klipy. Apple Log z iPhonu je ověřený.
