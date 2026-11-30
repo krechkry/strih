@@ -2,26 +2,15 @@
 
 Poslední aktualizace: 2026-11-30 (větev `v1.5`, Helper blok 04). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
-## 1.3.2 (větev `main`)
+## 1.3.3 (větev `main`)
 
-Opravy a drobnosti po 1.3.1. `MARKETING_VERSION` je 1.3.2.
-
-Hotovo (2026-11-28 a 29):
-- přichytávání k titulkům, vypnutí jednoho řádku titulků, Disable na konci lišty a v Quick menu
-- import ze Souborů si pamatuje, co už přišlo (žádný klip ze záznamu dvakrát)
-- celá obrazovka: vodorovné video se otočí s iPhonem
-- úklid hlasu (Voice cleanup), šetřič baterie, synchronizace s iCloudem nejvýš jednou za 5 minut
-- opravy: pád titulků na iPhonech se 4 GB RAM, zaseklý export, mrtvé přehrávání po resetu médií
-- inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr skupiny, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
-
-Otevřené:
-- [ ] Otestovat na iPhonu a odeslat do App Store (promo text EN + CS, "NEW IN 1.3.2")
+1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3 (zatím: malé iPhony SE a mini, pády na 4 GB iPhonech), novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`.
 
 ## 1.4 (větev `v1.4`)
 
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
 Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.
-Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (sloučit `v1.4` do `main` až po vydání 1.3.2).
+Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (1.3.2 už je venku, takže `v1.4` jde sloučit do `main`, až bude 1.4 otestovaná; opravy 1.3.3 z `main` se slučují do `v1.4`).
 
 Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
