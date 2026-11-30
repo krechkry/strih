@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -321,12 +323,14 @@ private fun CutMarks(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scrub: (
         val span = (sh.head + sh.shrink + sh.tail).toFloat() * px
         val on = model.layerUi.transitionCut == k - 1 && p.clips[k].cut != null
         val open = { model.openTransition(k - 1, scrub); pick("transition") }
+        // named for TalkBack (and the CI's taps)
+        val named = Modifier.semantics { contentDescription = loc("Transition") }
         if (span > 0.5f) {
             val w = maxOf(span, 8f).dp
             Canvas(
                 Modifier.offset(x = x0 + (starts[k] * px).dp - (sh.head.toFloat() * px).dp, y = stripY)
                     .size(w, LaneLayout.strip).clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.35f))
-                    .pointerInput(k) { detectTapGestures { open() } },
+                    .then(named).pointerInput(k) { detectTapGestures { open() } },
             ) {
                 drawLine(if (on) Theme.accent else Color.White, Offset(0f, size.height), Offset(size.width, 0f),
                          strokeWidth = 2 * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -337,7 +341,7 @@ private fun CutMarks(model: EditorModel, x0: Dp, px: Float, stripY: Dp, scrub: (
             Box(
                 Modifier.offset(x = x0 + (starts[k] * px).dp - m / 2, y = stripY + (LaneLayout.strip - m) / 2).size(m)
                     .background(Color.White, RoundedCornerShape(4.dp)).border(1.dp, Color.Black.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                    .pointerInput(k) { detectTapGestures { open() } },
+                    .then(named).pointerInput(k) { detectTapGestures { open() } },
                 contentAlignment = Alignment.Center,
             ) { Box(Modifier.size(2.dp, 10.dp).background(Color.Black)) }
         }
