@@ -34,7 +34,9 @@ import cz.krechler.bombocut.engine.TextRenderer
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipTransform
 import cz.krechler.bombocut.model.Affine
-import cz.krechler.bombocut.model.movedOnScreen
+import cz.krechler.bombocut.model.moved
+import cz.krechler.bombocut.model.around
+import cz.krechler.bombocut.model.scale
 import cz.krechler.bombocut.model.snapped
 import cz.krechler.bombocut.model.withTransformAt
 import cz.krechler.bombocut.model.OverlayKind
@@ -112,12 +114,12 @@ fun PreviewTouch(model: EditorModel, preview: PreviewState, openText: () -> Unit
             when (gr.kind) {
                 Grab.Kind.Layer -> {
                     val id = model.selectedOverlayID ?: return
-                    val t = gr.t0.movedOnScreen(gr.g, vw, vh).snapped(vw, vh, near, listOf(1.0))
+                    val t = gr.t0.moved(gr.g, gr.bw, gr.bh, vw, vh).snapped(vw, vh, near, listOf(1.0))
                     model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == id) it.changePose(now) { _, op -> t to op } else it }) }
                 }
                 Grab.Kind.Captions -> {
                     val track = model.selectedCue?.first ?: return
-                    val t = gr.t0.movedOnScreen(gr.g, vw, vh).snapped(vw, vh, near, emptyList())
+                    val t = gr.t0.moved(gr.g, gr.bw, gr.bh, vw, vh).snapped(vw, vh, near, emptyList())
                     val grow = gr.g.scale
                     model.laneDragChanged { p ->
                         val tracks = p.captionTracks.toMutableList()
@@ -132,7 +134,7 @@ fun PreviewTouch(model: EditorModel, preview: PreviewState, openText: () -> Unit
                     val c = model.selectedIndex?.let { model.project.clips[it] } ?: return
                     val other = Clip.baseFraction(c.aspect ?: model.project.canvas.aspect, !c.fill, model.project.canvas.aspect)
                     val fill = other.first / maxOf(gr.bw / vw, 1e-6)
-                    liveClip = c.id to gr.t0.movedOnScreen(gr.g, vw, vh).snapped(vw, vh, near, listOf(1.0, fill))
+                    liveClip = c.id to gr.t0.moved(gr.g, gr.bw, gr.bh, vw, vh).snapped(vw, vh, near, listOf(1.0, fill))
                 }
             }
         }

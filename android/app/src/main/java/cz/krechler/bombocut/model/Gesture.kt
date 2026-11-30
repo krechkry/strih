@@ -10,26 +10,15 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** A 2D affine map on screen pixels (y down): x' = a x + c y + tx, y' = b x + d y + ty (CGAffineTransform's names). */
-data class Affine(val a: Double = 1.0, val b: Double = 0.0, val c: Double = 0.0, val d: Double = 1.0,
-                  val tx: Double = 0.0, val ty: Double = 0.0) {
-    fun apply(x: Double, y: Double): Pair<Double, Double> = (a * x + c * y + tx) to (b * x + d * y + ty)
-    /** This map followed by `o`. */
-    fun then(o: Affine) = Affine(
-        a = o.a * a + o.c * b, b = o.b * a + o.d * b,
-        c = o.a * c + o.c * d, d = o.b * c + o.d * d,
-        tx = o.a * tx + o.c * ty + o.tx, ty = o.b * tx + o.d * ty + o.ty,
-    )
-    val scale: Double get() = hypot(a, b)
-    val angle: Double get() = atan2(b, a)
+/** Helpers on Placement.kt's Affine (CGAffineTransform's names) for the fingers on the preview. */
+fun Affine.apply(x: Double, y: Double): Pair<Double, Double> = apply(Pt(x, y)).let { it.x to it.y }
+val Affine.scale: Double get() = hypot(a, b)
+val Affine.angle: Double get() = atan2(b, a)
 
-    companion object {
-        /** Scale by k and turn by `radians` (clockwise on screen) around (cx, cy), then move by (px, py). */
-        fun around(cx: Double, cy: Double, k: Double, radians: Double, px: Double, py: Double): Affine {
-            val co = cos(radians) * k; val si = sin(radians) * k
-            return Affine(co, si, -si, co, cx - co * cx + si * cy + px, cy - si * cx - co * cy + py)
-        }
-    }
+/** Scale by k and turn by `radians` (clockwise on screen) around (cx, cy), then move by (px, py). */
+fun Affine.Companion.around(cx: Double, cy: Double, k: Double, radians: Double, px: Double, py: Double): Affine {
+    val co = cos(radians) * k; val si = sin(radians) * k
+    return Affine(co, si, -si, co, cx - co * cx + si * cy + px, cy - si * cx - co * cy + py)
 }
 
 /**

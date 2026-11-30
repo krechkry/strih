@@ -26,4 +26,7 @@ val sheetRoutes: Map<String, SheetRoute> = mapOf(
     "adjust" to SheetRoute(520.dp, clipPicked) { m, _ -> AdjustSheet(m) },
     "speed" to SheetRoute(560.dp, clipPicked) { m, s -> SpeedSheet(m, s) },
     "volume" to SheetRoute(380.dp, clipPicked) { m, _ -> VolumeSheet(m) },
+    "transform" to SheetRoute(560.dp, clipPicked) { m, s -> TransformSheet(m, s) },
+    "canvas" to SheetRoute(200.dp, { true }) { m, _ -> CanvasSheet(m) },
+    "background" to SheetRoute(460.dp, { true }) { m, _ -> BackgroundSheet(m) },
 )

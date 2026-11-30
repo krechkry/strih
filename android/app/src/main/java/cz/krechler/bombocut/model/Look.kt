@@ -146,16 +146,8 @@ data class Look(
 ) {
     companion object {
         fun lerp(a: Look, b: Look, f: Double): Look {
-            // zoom feels even when interpolated in log space
-            val s0 = maxOf(a.transform.scale, 0.001)
-            val s1 = maxOf(b.transform.scale, 0.001)
             return Look(
-                transform = ClipTransform(
-                    x = a.transform.x + (b.transform.x - a.transform.x) * f,
-                    y = a.transform.y + (b.transform.y - a.transform.y) * f,
-                    scale = exp(ln(s0) + (ln(s1) - ln(s0)) * f),
-                    rotation = a.transform.rotation + (b.transform.rotation - a.transform.rotation) * f,
-                ),
+                transform = ClipTransform.lerp(a.transform, b.transform, f),
                 opacity = a.opacity + (b.opacity - a.opacity) * f,
                 effects = Effects.lerp(a.effects, b.effects, f),
             )

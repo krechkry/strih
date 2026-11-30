@@ -1,7 +1,7 @@
 // Ported from Bombocut/Engine/CompositionBuilder.swift (iOS ad3827a), on Media3 instead of AVFoundation.
 // iOS inserts one time-scaled piece per Retime segment; Media3 takes the same pieces as a SpeedProvider.
 // Covered so far: clips in order, trims, constant speed and speed curves (pitch kept or not), clip volume and
-// sound fades, fit / fill on the canvas, the look (LookLut), text layers and captions (TextLayer), transitions
+// sound fades, the clip's placement (ClipPicture: crop, fit / fill, transform, keyframes, opacity, background), the look (LookLut), text layers and captions (TextLayer), transitions
 // (A / B rolls with every iOS shape: fade, slides, zooms, pop), video layers as their own compositor inputs
 // (placement, keyframes, animations, speed, volume). Not yet: video layers' look / crop / mask / blend mode, motion blur in
 // transitions, Speech / Reverse on sounds. Sound items: soundSequences.
@@ -95,8 +95,13 @@ object CompositionBuilder {
      * transition is a cut in its middle: each clip gives up half the overlap, so every clip, text, caption and
      * sound still sits where the timeline (and the iPhone) has it.
      */
+    /**
+     * `at`: where the item's first frame is in the composition (its sequence); `lead` / `trail`: how much of `c` is
+     * a transition's handle (the roll path); `background`: the project's background behind the placed clip.
+     */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
-             removeVideo: Boolean = false): EditedMediaItem {
+             removeVideo: Boolean = false, at: Double = 0.0, lead: Double = 0.0, trail: Double = 0.0,
+             background: List<Double>? = null): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -114,9 +119,10 @@ object CompositionBuilder {
             )
             .build()
         val audio = listOfNotNull(gain(c.volume, fades ?: c.fades, length))
-        val layout = if (c.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
-        // the look first (on the clip's own picture, like iOS), then placed on the canvas
-        val video = listOfNotNull(LookLut.effect(c.look(c.inPoint).effects), Presentation.createForWidthAndHeight(width, height, layout))
+        // the look first (on the clip's own picture, like iOS), then placed on the canvas (crop, fit / fill, transform,
+        // keyframes, opacity, over the background: ClipPicture)
+        val video = listOfNotNull(LookLut.effect(c.look(c.inPoint).effects),
+                                  ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
@@ -255,7 +261,12 @@ object CompositionBuilder {
             for (q in placed) {
                 if (q.roll != r) continue
                 fill(b, q.start - t, width, height)
-                b.addItem(item(q.clip, width, height, fades = q.fades))
+                // the clip's own part inside the one with handles (its look and animation run on that)
+                val own = project.clips[q.k]
+                val lead = maxOf(0.0, q.clip.retime.local(own.inPoint))
+                val trail = maxOf(0.0, q.clip.duration - q.clip.retime.local(own.outPoint))
+                b.addItem(item(q.clip, width, height, fades = q.fades, at = q.start, lead = lead, trail = trail,
+                               background = project.background))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -431,8 +442,16 @@ object CompositionBuilder {
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
+            var at = 0.0
             val items = project.clips.mapIndexed { k, c ->
-                item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0)
+                val head = project.overlap(k) / 2
+                val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+                val one = item(c, width, height, head = head, tail = tail, at = at, background = project.background)
+                // the same length item() plays (its head and tail clamped the same way)
+                val rt = c.retime
+                val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
+                at += rt.outDuration - h - tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
+                one
             }
             video = listOf(EditedMediaItemSequence.Builder(items).build())
         }

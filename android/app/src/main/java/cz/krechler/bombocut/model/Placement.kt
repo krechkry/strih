@@ -1,0 +1,219 @@
+// Ported from Bombocut/Model/Models.swift (ClipTransform geometry), Editor/TransformEdits.swift (the anchor math),
+// Engine/FrameCompositor.swift (`placement`: fit / fill, mirror, stretch, scale and turn around the anchor) and
+// EditorModel.swift (applyLook, keyframeAtPlayhead, the Fill scale). Pure math: the engine (engine/ClipPicture.kt),
+// the Transform panel and the preview's fingers all use the same numbers.
+package cz.krechler.bombocut.model
+
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+
+/** A point (Swift CGPoint). */
+data class Pt(val x: Double, val y: Double)
+
+/**
+ * Swift's CGAffineTransform: x' = a x + c y + tx, y' = b x + d y + ty.
+ * `then(o)` is Swift `concatenating(o)`: this one first, then `o`.
+ */
+data class Affine(val a: Double = 1.0, val b: Double = 0.0, val c: Double = 0.0, val d: Double = 1.0,
+                  val tx: Double = 0.0, val ty: Double = 0.0) {
+    fun then(o: Affine) = Affine(
+        a = a * o.a + b * o.c, b = a * o.b + b * o.d,
+        c = c * o.a + d * o.c, d = c * o.b + d * o.d,
+        tx = tx * o.a + ty * o.c + o.tx, ty = tx * o.b + ty * o.d + o.ty,
+    )
+
+    fun apply(p: Pt) = Pt(a * p.x + c * p.y + tx, b * p.x + d * p.y + ty)
+
+    /** Like CGAffineTransform.inverted(): a transform that can't be inverted comes back unchanged. */
+    fun inverted(): Affine {
+        val det = a * d - b * c
+        if (kotlin.math.abs(det) < 1e-12) return this
+        return Affine(d / det, -b / det, -c / det, a / det, (c * ty - d * tx) / det, (b * tx - a * ty) / det)
+    }
+
+    companion object {
+        val identity = Affine()
+        fun translation(x: Double, y: Double) = Affine(tx = x, ty = y)
+        fun scale(x: Double, y: Double) = Affine(a = x, d = y)
+        fun rotation(angle: Double) = Affine(cos(angle), sin(angle), -sin(angle), cos(angle))
+    }
+}
+
+// MARK: ClipTransform geometry (Models.swift)
+
+/** The anchor on screen, from the picture's middle, for a picture `bw` x `bh` points before scale (y down). */
+fun ClipTransform.anchorPoint(bw: Double, bh: Double) = Pt(anchorX * bw, anchorY * bh)
+
+/**
+ * Stretch, scale and rotation around the anchor, for a picture `bw` x `bh` that is centered on 0, 0 (fitted,
+ * before scale). `yUp`: y-up coordinates (a clockwise turn is a negative angle there).
+ */
+fun ClipTransform.picture(bw: Double, bh: Double, yUp: Boolean): Affine {
+    val a = anchorPoint(bw, bh)
+    val ay = if (yUp) -a.y else a.y
+    val angle = if (yUp) -rotation else rotation
+    return Affine.translation(-a.x, -ay)
+        .then(Affine.scale(scale * stretchX, scale * stretchY))
+        .then(Affine.rotation(angle))
+        .then(Affine.translation(a.x, ay))
+}
+
+/** The whole flat placement in screen points (y down): a picture `bw` x `bh` centered on 0, 0 to the canvas. */
+fun ClipTransform.onCanvas(bw: Double, bh: Double, cw: Double, ch: Double): Affine =
+    picture(bw, bh, yUp = false).then(Affine.translation(cw / 2 + x * cw, ch / 2 + y * ch))
+
+/** Where the anchor sits on the canvas (screen points, y down) for a picture `bw` x `bh` before scale. */
+fun ClipTransform.anchorOnCanvas(bw: Double, bh: Double, cw: Double, ch: Double): Pt {
+    val a = anchorPoint(bw, bh)
+    return Pt(cw / 2 + x * cw + a.x, ch / 2 + y * ch + a.y)
+}
+
+/**
+ * Fingers moved the picture by `g` (screen points, y down: a pan, pinch and turn as one 2D affine): the new
+ * placement. The anchor's point on screen follows `g`, scale and angle take its scale and angle (stretch and the
+ * 3D values stay). `bw` x `bh`: the picture before scale (ClipPlacement.base), `cw` x `ch`: the canvas.
+ */
+fun ClipTransform.moved(g: Affine, bw: Double, bh: Double, cw: Double, ch: Double): ClipTransform {
+    val a = anchorPoint(bw, bh)
+    val p1 = g.apply(anchorOnCanvas(bw, bh, cw, ch))
+    return copy(
+        x = (p1.x - a.x - cw / 2) / maxOf(cw, 1.0),
+        y = (p1.y - a.y - ch / 2) / maxOf(ch, 1.0),
+        scale = (scale * hypot(g.a, g.b)).coerceIn(0.05, 20.0),
+        rotation = rotation + atan2(g.b, g.a),
+    )
+}
+
+// MARK: The anchor (TransformEdits.swift)
+
+/** Stretch, scale and turn without the pivot (screen points, y down). */
+val ClipTransform.linear: Affine get() = Affine.scale(scale * stretchX, scale * stretchY).then(Affine.rotation(rotation))
+
+/** The anchor moved to (ax, ay) with the picture staying where it is on screen (the offset makes up for it). */
+fun ClipTransform.withAnchor(ax: Double, ay: Double, bw: Double, bh: Double, cw: Double, ch: Double): ClipTransform {
+    val a0 = anchorPoint(bw, bh)
+    val t = copy(anchorX = ax, anchorY = ay)
+    val a1 = t.anchorPoint(bw, bh)
+    val d = Pt(a1.x - a0.x, a1.y - a0.y)
+    val ld = linear.apply(d)
+    // o' = o + (L - I)(a' - a)
+    return t.copy(x = x + (ld.x - d.x) / maxOf(cw, 1.0), y = y + (ld.y - d.y) / maxOf(ch, 1.0))
+}
+
+/** The anchor moved under the screen point `p` (canvas points, flat placement), the picture staying put. */
+fun ClipTransform.anchored(p: Pt, bw: Double, bh: Double, cw: Double, ch: Double): ClipTransform {
+    val a = anchorPoint(bw, bh)
+    val pivot = anchorOnCanvas(bw, bh, cw, ch)
+    // the picture's own point under the finger: a + L^-1 (p - pivot)
+    val local = linear.inverted().apply(Pt(p.x - pivot.x, p.y - pivot.y))
+    val q = Pt(a.x + local.x, a.y + local.y)
+    val ax = (q.x / maxOf(bw, 1.0)).coerceIn(-1.0, 1.0)
+    val ay = (q.y / maxOf(bh, 1.0)).coerceIn(-1.0, 1.0)
+    return withAnchor(ax, ay, bw, bh, cw, ch)
+}
+
+// MARK: A clip on the canvas (FrameCompositor.placement)
+
+object ClipPlacement {
+    /** Where a clip shows at one moment: its placement, opacity (look x in / out animation) and animation pose. */
+    data class At(val transform: ClipTransform, val opacity: Double, val anim: Pose?, val source: Double)
+
+    /**
+     * Clip `c` at `local` seconds from its start on the timeline (the clip as given: with a transition's handles,
+     * `lead` / `trail` are how much of it is handle). The look comes from the keyframes at the frame's source time
+     * (Retime: local -> source), the in / out animation runs on the clip's own part (iOS clipImage).
+     */
+    fun at(c: Clip, local: Double, lead: Double = 0.0, trail: Double = 0.0): At {
+        val src = c.retime.source(local)
+        val look = c.look(src)
+        val own = local - lead
+        val length = maxOf(0.01, c.duration - lead - trail)
+        val anim = if (c.anim.isNone) null else c.anim.pose(own, length)
+        return At(look.transform, look.opacity * (anim?.opacity ?: 1.0), anim, src)
+    }
+
+    /**
+     * Source pixels (upright, y down, `w` x `h`) -> canvas pixels (y down, `cw` x `ch`): fitted (or filled for old
+     * projects' `fill`), as wide as an anamorphic picture really is, mirrored around its middle, stretched, scaled
+     * and turned around the anchor, moved by x / y from the canvas middle. iOS `placement` in y-down coordinates.
+     */
+    fun sourceToCanvas(w: Double, h: Double, fill: Boolean, t: ClipTransform, flipX: Boolean, flipY: Boolean,
+                       desqueeze: Double, cw: Double, ch: Double): Affine {
+        val d = maxOf(desqueeze, 0.01)
+        val sx = cw / maxOf(w * d, 1e-6); val sy = ch / maxOf(h, 1e-6)
+        val s = if (fill) maxOf(sx, sy) else minOf(sx, sy)
+        val bw = w * s * d; val bh = h * s
+        return Affine.scale(s * d, s)
+            .then(Affine.translation(-bw / 2, -bh / 2))
+            .then(Affine.scale(if (flipX) -1.0 else 1.0, if (flipY) -1.0 else 1.0))
+            .then(t.picture(bw, bh, yUp = false))
+            .then(Affine.translation(cw / 2 + t.x * cw, ch / 2 + t.y * ch))
+    }
+
+    /** The clip's own in / out animation on top of its placement, around the canvas middle (iOS clipImage). */
+    fun animated(m: Affine, a: Pose?, cw: Double, ch: Double): Affine {
+        if (a == null || (kotlin.math.abs(a.dx) <= 1e-4 && kotlin.math.abs(a.dy) <= 1e-4 && kotlin.math.abs(a.scale - 1) <= 1e-4)) return m
+        return m.then(Affine.translation(-cw / 2, -ch / 2))
+            .then(Affine.scale(a.scale, a.scale))
+            .then(Affine.translation(cw / 2 + a.dx * cw, ch / 2 + a.dy * ch))
+    }
+
+    /** The scale that makes a fitted clip fill the canvas (EditorModel.fitClip). */
+    fun fillScale(aspect: Double, canvasAspect: Double): Double {
+        val fit = Clip.baseFraction(aspect, false, canvasAspect)
+        val fill = Clip.baseFraction(aspect, true, canvasAspect)
+        return fill.first / maxOf(fit.first, 1e-6)
+    }
+
+    /** The clip's size on a `cw` x `ch` canvas before its scale (TransformEdits transformBase). */
+    fun base(c: Clip, cw: Double, ch: Double): Pair<Double, Double> {
+        val b = c.baseFraction(cw / maxOf(ch, 1e-6))
+        return b.first * cw to b.second * ch
+    }
+}
+
+// MARK: Looks and keyframes (EditorModel.swift)
+
+/** Changes the look at source time s: the static look, the keyframe there, or a new keyframe (iOS applyLook). */
+fun Clip.applyingLook(atSource: Double, change: (Look) -> Look): Clip {
+    if (keyframes.isEmpty()) return withStaticLook(change(staticLook))
+    val rt = retime
+    val here = rt.local(atSource)
+    val k = keyframes.indexOfFirst { kotlin.math.abs(rt.local(it.t) - here) < 0.025 }
+    if (k >= 0) return copy(keyframes = keyframes.toMutableList().also { it[k] = it[k].copy(look = change(it[k].look)) })
+    val n = Keyframe(t = atSource, look = change(look(atSource)))
+    return copy(keyframes = (keyframes + n).sortedBy { it.t })
+}
+
+/** Index of the keyframe sitting at `local` seconds into the clip (within about a frame at `fps`), or -1. */
+fun Clip.keyframeIndex(atLocal: Double, fps: Double = 30.0): Int {
+    val rt = retime
+    return keyframes.indexOfFirst { kotlin.math.abs(rt.local(it.t) - atLocal) < 0.5 / fps + 1e-3 }
+}
+
+/** Diamond button: a keyframe at source time s with the look there, or the one at `atLocal` removed. */
+fun Clip.togglingKeyframe(atLocal: Double, fps: Double = 30.0): Clip {
+    val k = keyframeIndex(atLocal, fps)
+    if (k >= 0) {
+        val removed = keyframes[k]
+        val rest = keyframes.toMutableList().also { it.removeAt(k) }
+        // last one gone: keep the picture as it was
+        return if (rest.isEmpty()) copy(keyframes = rest).withStaticLook(removed.look) else copy(keyframes = rest)
+    }
+    val s = retime.source(atLocal)
+    return copy(keyframes = (keyframes + Keyframe(t = s, look = look(s))).sortedBy { it.t })
+}
+
+/** Fit (scale 1) or fill the clip at source time s, centered and straight; an old "fill" mode is folded into the scale. */
+fun Clip.fitted(fill: Boolean, atSource: Double, canvasAspect: Double): Clip {
+    val k = ClipPlacement.fillScale(aspect ?: canvasAspect, canvasAspect)
+    var c = this
+    if (c.fill) {
+        // older clips stored "fill" as a mode: fold it into the scale so everything stays where it was
+        c = c.copy(fill = false, transform = c.transform.copy(scale = c.transform.scale * k),
+                   keyframes = c.keyframes.map { it.copy(look = it.look.copy(transform = it.look.transform.copy(scale = it.look.transform.scale * k))) })
+    }
+    return c.applyingLook(atSource) { it.copy(transform = ClipTransform(scale = if (fill) k else 1.0)) }
+}

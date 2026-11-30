@@ -3,6 +3,7 @@
 package cz.krechler.bombocut.model
 
 import cz.krechler.bombocut.app.Fmt
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -10,16 +11,60 @@ import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/** Move / scale / rotate applied to a clip on the canvas (after fit or fill). */
+/**
+ * Move / scale / rotate applied to a clip on the canvas (after fit or fill), plus stretch, the anchor point and the
+ * 3D turn (iOS 1.3.1). Like Swift, the 1.3.1 values are written only when they are set (old projects stay small).
+ * The geometry (anchorPoint, picture, onCanvas, moved...) is in Placement.kt.
+ */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
 @Serializable
 data class ClipTransform(
     val x: Double = 0.0,          // offset as a fraction of canvas width, + = right
     val y: Double = 0.0,          // offset as a fraction of canvas height, + = down
     val scale: Double = 1.0,
     val rotation: Double = 0.0,   // radians, + = clockwise
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stretchX: Double = 1.0,   // extra squeeze / stretch across (on top of scale)
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val stretchY: Double = 1.0,   // extra squeeze / stretch up and down
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val anchorX: Double = 0.0,    // pivot, fraction of the picture's width from its middle, + = right
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val anchorY: Double = 0.0,    // pivot, fraction of the picture's height from its middle, + = down
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tiltX: Double = 0.0,      // 3D: radians around the horizontal axis, + = the top goes away
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val tiltY: Double = 0.0,      // 3D: radians around the vertical axis, + = the right side goes away
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val roll: Double = 0.0,       // 3D: radians around the view axis, + = clockwise
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val perspective: Double = 0.5, // 3D: 0 = almost flat, 1 = a wide lens close up
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val depth: Double = 0.0,      // 3D: towards the viewer (+) or away (-), fraction of the canvas' long side
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val hideBack: Boolean = false, // 3D: the back of the card is not drawn
 ) {
     val isIdentity: Boolean
-        get() = abs(x) < 1e-4 && abs(y) < 1e-4 && abs(scale - 1) < 1e-4 && abs(rotation) < 1e-4
+        get() = abs(x) < 1e-4 && abs(y) < 1e-4 && abs(scale - 1) < 1e-4 && abs(rotation) < 1e-4 && !hasExtras
+
+    /** Stretch, anchor or a 3D turn are set (the 1.3.1 values). */
+    val hasExtras: Boolean get() = stretched || anchored || has3D
+    val stretched: Boolean get() = abs(stretchX - 1) > 1e-4 || abs(stretchY - 1) > 1e-4
+    val anchored: Boolean get() = abs(anchorX) > 1e-4 || abs(anchorY) > 1e-4
+    /** The picture is turned in 3D or moved in depth (a perspective alone changes nothing). */
+    val has3D: Boolean get() = abs(tiltX) > 1e-4 || abs(tiltY) > 1e-4 || abs(roll) > 1e-4 || abs(depth) > 1e-4
+
+    /** Only the flat placement (the 3D values back at their defaults). */
+    val flat: ClipTransform get() = copy(tiltX = 0.0, tiltY = 0.0, roll = 0.0, depth = 0.0)
+
+    companion object {
+        fun lerp(a: ClipTransform, b: ClipTransform, f: Double): ClipTransform {
+            fun m(p: Double, q: Double) = p + (q - p) * f
+            // zoom and stretch feel even when interpolated in log space
+            fun lg(p: Double, q: Double): Double {
+                val p0 = maxOf(p, 0.001); val q0 = maxOf(q, 0.001)
+                return kotlin.math.exp(kotlin.math.ln(p0) + (kotlin.math.ln(q0) - kotlin.math.ln(p0)) * f)
+            }
+            return ClipTransform(
+                x = m(a.x, b.x), y = m(a.y, b.y), scale = lg(a.scale, b.scale), rotation = m(a.rotation, b.rotation),
+                stretchX = lg(a.stretchX, b.stretchX), stretchY = lg(a.stretchY, b.stretchY),
+                anchorX = m(a.anchorX, b.anchorX), anchorY = m(a.anchorY, b.anchorY),
+                tiltX = m(a.tiltX, b.tiltX), tiltY = m(a.tiltY, b.tiltY), roll = m(a.roll, b.roll),
+                perspective = m(a.perspective, b.perspective), depth = m(a.depth, b.depth),
+                hideBack = if (f < 0.5) a.hideBack else b.hideBack,
+            )
+        }
+    }
 }
 
 /** One point of a custom speed curve. */
@@ -266,6 +311,8 @@ data class Clip(
     val fadeOut: Double = 0.0,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
+    /** Anamorphic de-squeeze (1.33, 1.5, 2...): `aspect` already includes it. */
+    val desqueeze: Double? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,

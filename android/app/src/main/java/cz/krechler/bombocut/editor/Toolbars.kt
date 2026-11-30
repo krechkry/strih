@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.FlipToBack
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Visibility
@@ -88,6 +91,8 @@ fun NothingTools(model: EditorModel, act: ToolActions) {
     ToolButton(Icons.Filled.TextFields, "Text") { act.pause(); model.addText(); act.open("text") }
     ToolButton(Icons.Filled.MusicNote, "Audio") { act.addSound() }
     ToolButton(Icons.Filled.Image, "Overlay") { act.addPicture() }
+    ToolButton(Icons.Filled.AspectRatio, "Aspect") { act.open("canvas") }
+    ToolButton(Icons.Filled.FlipToBack, "Background") { act.open("background") }
 }
 
 /** A clip in the main track (iOS clipTools). */
@@ -96,12 +101,15 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
     ToolButton(Icons.Filled.Tune, "Adjust") { act.pause(); act.open("adjust") }
     ToolButton(Icons.Filled.Speed, "Speed") { act.pause(); act.open("speed") }
+    ToolButton(Icons.Filled.OpenWith, "Transform") { act.pause(); act.open("transform") }
+    if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
     val rev = ReverseJob.progress
     if (rev != null) ToolButton(Icons.Filled.FastRewind, cz.krechler.bombocut.app.fmt("%d %%", (rev * 100).toInt()), Theme.accent) { ReverseJob.cancel() }
     else ToolButton(Icons.Filled.FastRewind, "Reverse", if (model.project.clips[i].reversed != null) Theme.accent else Color.White) {
         act.pause(); ReverseJob.start(model)
     }
-    if (!model.project.clips[i].still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { act.pause(); model.openClipCaptions(act.open) }
+    FillTool(model, act)
+    if (!model.project.clips[i].transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { act.pause(); model.resetTransform() }
     ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
     ToolButton(Icons.Filled.VolumeOff, "Remove silence") { act.pause(); act.open("silence") }
     ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { act.open("volume") }
