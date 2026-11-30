@@ -3,7 +3,14 @@
 # clips of 1 s, cuts of 0.4 s: Glitch (0.6-1.0 s), Flash (1.2-1.6), Light Leak (1.8-2.2), Zoom in with motion blur (2.4-2.8).
 # Short on purpose: the whole emulator job has to fit in 60 minutes.
 # The panels in the editor, then an export and frames from it (what the shaders really draw).
-open_project "Efekty"
+# the project list is longer than the screen now: scroll down until "Efekty" shows, then open it
+adb shell am force-stop $APP; adb shell am start -W -n $APP/.app.MainActivity > /dev/null; sleep 4
+for i in 1 2 3 4; do
+  tap "Efekty" && break
+  adb shell input swipe 540 1900 540 700 400; sleep 2
+done
+sleep 4
+shot s61-open
 # the first clip (VHS): its Effects panel
 adb shell input tap 620 2030; sleep 2
 shot s61-clip-tools
