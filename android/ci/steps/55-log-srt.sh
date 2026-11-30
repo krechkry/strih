@@ -19,6 +19,10 @@ tap "Convert to Rec.709"; sleep 4
 shot s55-log-editor
 # the newest project's clip should carry {"id":"logNeutral"}
 adb shell "run-as $APP sh -c 'grep -l logNeutral files/Projects/*.json'" > $OUT/s55-log-check.txt 2>&1 || echo "no project with logNeutral" >> $OUT/s55-log-check.txt
+ffprobe -v error -show_entries stream=codec_name,color_primaries,color_transfer,color_space -of default=nw=1 /tmp/applelog-test.mov >> $OUT/s55-log-check.txt 2>&1
+adb shell "run-as $APP ls -l files/Media" >> $OUT/s55-log-check.txt 2>&1
+adb logcat -d | grep -E "LOG check|AndroidRuntime" >> $OUT/s55-log-check.txt || true
+xxd /tmp/applelog-test.mov | grep -A1 colr >> $OUT/s55-log-check.txt || true
 
 # Settings > Defaults: the LOG footage row and its menu
 adb shell am force-stop $APP

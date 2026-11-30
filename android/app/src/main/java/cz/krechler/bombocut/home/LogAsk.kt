@@ -61,7 +61,13 @@ class LogAsk {
     suspend fun treat(clips: List<Clip>): List<Clip> {
         val choice = LogFootage.choice
         if (choice == LogFootage.Choice.keep || clips.isEmpty()) return clips
-        val ids = withContext(Dispatchers.IO) { LogFootage.logClips(clips) { MovColor.isAppleLog(Paths.mediaFile(it)) } }
+        val ids = withContext(Dispatchers.IO) {
+            LogFootage.logClips(clips) { name ->
+                val tags = MovColor.read(Paths.mediaFile(name))
+                android.util.Log.i("Bombocut", "LOG check: $name $tags")
+                tags?.looksAppleLog == true
+            }
+        }
         if (ids.isEmpty()) return clips
         val convert = if (choice == LogFootage.Choice.ask) ask(ids.size) else true
         return if (convert) LogFootage.converted(clips, ids) else clips
