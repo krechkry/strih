@@ -206,11 +206,37 @@ struct ClipAnimSheet: View {
         }
     }
 
+    /// A zoom / slide / pop setting: shows when it's let go (the transition plays again), double tap resets it.
+    private func motionSlider(_ title: String, value: Double, range: ClosedRange<Double>, text: String, reset: Double,
+                              set: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: text).font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { value }, set: set), in: range,
+                    onEditingChanged: { e in
+                        if !e {
+                            model.cutDurationEnded()
+                            model.previewCut()
+                        }
+                    })
+                .tint(Theme.accent)
+                .doubleTapReset {
+                    set(reset)
+                    model.cutDurationEnded()
+                    model.previewCut()
+                }
+        }
+    }
+
     /// The cut between clip k and k + 1: the clip after comes in over the clip before while both play.
     @ViewBuilder
     private func cutEditor(_ k: Int) -> some View {
         let cut = model.cutTransition(k)
         let current = cut?.kind ?? .none
+        let style = cut?.style
         let maxLen = model.maxCutDuration(k)
         let length = min(cut?.duration ?? 0.5, maxLen)
         ScrollView(.horizontal, showsIndicators: false) {
@@ -225,9 +251,26 @@ struct ClipAnimSheet: View {
                                 .font(.system(size: 17, weight: .semibold))
                             Text(loc(m == .fade ? "Crossfade" : m.title)).font(.caption2.weight(.bold)).lineLimit(1)
                         }
-                        .foregroundStyle(current == m ? .black : .white)
+                        .foregroundStyle(current == m && style == nil ? .black : .white)
                         .frame(width: 76, height: 58)
-                        .background(current == m ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+                        .background(current == m && style == nil ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+                // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
+                ForEach(CutStyleKind.allCases) { s in
+                    let on = style?.kind == s
+                    Button {
+                        model.setCutStyle(s)
+                        model.previewCut()
+                    } label: {
+                        VStack(spacing: 5) {
+                            Image(systemName: s.icon).font(.system(size: 17, weight: .semibold))
+                            Text(loc(s.title)).font(.caption2.weight(.bold)).lineLimit(1)
+                        }
+                        .foregroundStyle(on ? .black : .white)
+                        .frame(width: 76, height: 58)
+                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 }
@@ -254,6 +297,15 @@ struct ClipAnimSheet: View {
                     model.cutDurationEnded()
                     model.previewCut()
                 }
+            if let style {
+                CutStyleControls(model: model, style: style)
+            }
+            if let cut, cut.moves {
+                motionSlider("Snappiness", value: cut.snapAmount, range: 0...1, text: "\(Int((cut.snapAmount * 100).rounded()))",
+                             reset: CutTransition.defaultSnap) { model.cutMotionChanged(snap: $0) }
+                motionSlider("Motion blur", value: cut.shutterAngle, range: 0...360, text: "\(Int(cut.shutterAngle.rounded()))°",
+                             reset: CutTransition.defaultShutter) { model.cutMotionChanged(shutter: $0.rounded()) }
+            }
             if model.project.clips.count > 2 {
                 Button { model.applyCutToAll() } label: {
                     Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")
@@ -451,6 +503,8 @@ struct SpeechSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                     if forSound {
                         ApplyRow(model: model, kind: .soundSpeech)
+                    } else if model.selectedVideoLayerIndex != nil {
+                        EmptyView()
                     } else if model.selectedStackIndex == nil {
                         ApplyRow(model: model, kind: .speech)
                     } else {
@@ -462,8 +516,12 @@ struct SpeechSheet: View {
             .padding(20)
         }
         .scrollIndicators(.hidden)
-        .task(id: model.selectedClipID) {
+        .task(id: model.selectedClipID ?? model.selectedOverlayID) {
             spatial = false
+            if let oi = model.selectedVideoLayerIndex, let f = model.project.overlays[oi].kind.mediaFile {
+                spatial = await SpeechCleanup.hasSpatialAudio(Paths.mediaURL(f))
+                return
+            }
             guard !forSound, let i = model.selectedIndex else { return }
             spatial = await SpeechCleanup.hasSpatialAudio(Paths.mediaURL(model.project.clips[i].mediaFile))
         }
@@ -563,6 +621,7 @@ struct SpeechSheet: View {
     /// The settings shown: the selected sound's, or the selected clip's (a Stack: its first clip's).
     private var currentFX: SpeechFX? {
         if let ai = model.selectedAudioIndex { return model.project.audio[ai].speech ?? SpeechFX() }
+        if let oi = model.selectedVideoLayerIndex { return model.project.overlays[oi].speech ?? SpeechFX() }
         guard let i = model.selectedIndex ?? model.stackFirstIndex else { return nil }
         return model.project.clips[i].speech ?? SpeechFX()
     }
@@ -576,6 +635,9 @@ struct SpeechSheet: View {
         if let ai = model.selectedAudioIndex {
             let a = model.project.audio[ai]
             status(working: cleanup.isWorking(a), key: SpeechCleanup.key(a), ready: SpeechCleanup.readyURL(a) != nil)
+        } else if let oi = model.selectedVideoLayerIndex {
+            let o = model.project.overlays[oi]
+            status(working: cleanup.isWorking(o), key: SpeechCleanup.key(o), ready: SpeechCleanup.readyURL(o) != nil)
         } else if let i = model.selectedIndex ?? model.stackFirstIndex {
             let c = model.project.clips[i]
             status(working: cleanup.isWorking(c), key: SpeechCleanup.key(c), ready: SpeechCleanup.readyURL(c) != nil)

@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.engine.ThumbnailCache
+import cz.krechler.bombocut.engine.WaveformCache
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.engine.timelineBeats
 import cz.krechler.bombocut.model.AudioItem
@@ -152,15 +153,24 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         soundRows.forEachIndexed { r, row ->
             val y = stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * r
             row.forEach { a -> androidx.compose.runtime.key(a.id) {
+                // lime (a little dimmer until picked) with the real waveform in dark green and the fades as ramps (iOS soundBlock)
+                val picked = model.selectedAudioID == a.id
+                val peaks = WaveformCache.peaks(a.file)
+                val (fin, fout) = a.fades
+                val len = maxOf(a.duration, 0.01)
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
-                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px, off = a.isOff,
-                          drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
+                          Theme.accent.copy(alpha = if (picked) 1f else 0.78f), a.name, Color.Black, selected = picked, px = px, off = a.isOff,
+                          drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() }),
+                          edge = Color.White, draw = {
+                              if (peaks != null) waveform(peaks, a.inPoint, a.duration * a.speed, WaveInk, fin / len, fout / len)
+                              fadeRamps((fin * px).toFloat() * this.density, (fout * px).toFloat() * this.density)
+                          }) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
                 // beat ticks on the sound (iOS BeatTicks)
                 for (b in a.timelineBeats) {
                     Box(Modifier.offset(x = x0 + (b * px).dp - 0.5.dp, y = y + LaneLayout.sound - 7.dp).size(1.5.dp, 6.dp)
-                        .background(Theme.accent))
+                        .background(WaveInk))
                 }
             } }
         }
@@ -190,7 +200,9 @@ private fun Ruler(x0: Dp, px: Float, duration: Double) {
 
 @Composable
 private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, label: String, ink: Color,
-                      selected: Boolean = false, px: Float = 60f, off: Boolean = false, drag: LaneDragHandler? = null, tap: (() -> Unit)? = null) {
+                      selected: Boolean = false, px: Float = 60f, off: Boolean = false, drag: LaneDragHandler? = null,
+                      edge: Color = Theme.accent, draw: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null,
+                      tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
         Modifier
@@ -199,12 +211,14 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
             .disabledLook(off)
             .clip(RoundedCornerShape(4.dp))
             .background(fill)
-            .border(if (selected) 2.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, RoundedCornerShape(4.dp))
+            .border(if (selected) 2.dp else 0.dp, if (selected) edge else Color.Transparent, RoundedCornerShape(4.dp))
             .then(if (tap != null) Modifier.pointerInput(tap) { detectTapGestures { tap() } } else Modifier)
             // picked: slide it sideways to move it (iOS: select first, then hold and slide)
             .then(if (selected && drag != null) Modifier.laneDrag(drag, LaneDrag.move, px) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) {
+        // a waveform under the name (sounds)
+        draw?.let { d -> Canvas(Modifier.matchParentSize()) { d() } }
         androidx.compose.material3.Text(label, color = ink, maxLines = 1,
             fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -297,6 +311,14 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 Box(Modifier.size(tileW.dp, LaneLayout.strip)) {
                     img?.let { Image(it, null, Modifier.size(tileW.dp, LaneLayout.strip), contentScale = ContentScale.Crop) }
                 }
+            }
+        }
+        // the clip's sound as a thin waveform along its bottom edge (photos have none)
+        if (!c.still) {
+            val peaks = WaveformCache.peaks(c.mediaFile)
+            if (peaks != null) Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(16.dp)
+                .background(Color.Black.copy(alpha = 0.45f))) {
+                waveform(peaks, c.inPoint, c.outPoint - c.inPoint, Color.White.copy(alpha = if (c.volume < 0.01) 0.3f else 0.85f), c.fades.first / maxOf(c.duration, 0.01), c.fades.second / maxOf(c.duration, 0.01))
             }
         }
         c.speedLabel?.let {

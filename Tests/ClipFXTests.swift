@@ -1,0 +1,124 @@
+import XCTest
+@testable import Bombocut
+
+/// Effects (1.4 EFF): one per clip, saved with the clip, the shake stays inside the frame.
+final class ClipFXTests: XCTestCase {
+    func testClipKeepsItsEffect() throws {
+        var c = Clip(mediaFile: "a.mp4", sourceDuration: 5)
+        var fx = ClipFX.factory(.cameraShake)
+        fx.shake?.intensity = 0.8
+        fx.shake?.style = .impact
+        c.fx = fx
+        let back = try JSONDecoder().decode(Clip.self, from: JSONEncoder().encode(c))
+        XCTAssertEqual(back.fx, fx)
+        // a clip without one doesn't write the key (old files and Android stay the same)
+        let plain = String(decoding: try JSONEncoder().encode(Clip(mediaFile: "a.mp4", sourceDuration: 5)), as: UTF8.self)
+        XCTAssertFalse(plain.contains("\"fx\""))
+    }
+
+    func testMissingSettingsFallBack() throws {
+        let fx = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"cameraShake","shake":{"intensity":0.9}}"#.utf8))
+        XCTAssertEqual(fx.shakeSettings.intensity, 0.9)
+        XCTAssertEqual(fx.shakeSettings.shutter, 180)
+        XCTAssertEqual(fx.mosaicSettings, MosaicFX())
+    }
+
+    func testShakeIsRepeatableAndMoves() {
+        var s = CameraShakeFX()
+        s.intensity = 1
+        let a = ShakeMotion.offset(s, at: 1.234), b = ShakeMotion.offset(s, at: 1.234)
+        XCTAssertEqual(a.x, b.x)
+        XCTAssertEqual(a.rotation, b.rotation)
+        let moved = stride(from: 0.0, to: 2, by: 0.1).map { ShakeMotion.offset(s, at: $0).x }
+        XCTAssertGreaterThan((moved.max() ?? 0) - (moved.min() ?? 0), 0.005)
+        var other = s
+        other.seed = 2
+        XCTAssertNotEqual(ShakeMotion.offset(other, at: 1.234).x, a.x)
+        s.intensity = 0
+        XCTAssertEqual(ShakeMotion.offset(s, at: 1.234).x, 0)
+    }
+
+    /// Hide edges: the zoom covers the farthest the picture moves, for every style.
+    func testZoomCoversTheShake() {
+        for style in ShakeStyle.allCases {
+            var s = CameraShakeFX()
+            s.style = style
+            s.intensity = 1
+            s.rotation = 1
+            s.frequency = 1
+            let z = ShakeMotion.zoom(s, aspect: 9.0 / 16)
+            let far = stride(from: 0.0, to: 6, by: 1.0 / 60).map { t -> Double in
+                let o = ShakeMotion.offset(s, at: t)
+                return max(abs(o.x), abs(o.y))
+            }.max() ?? 0
+            // the picture grows by (z - 1) / 2 of the canvas on each side: more than it ever moves
+            XCTAssertGreaterThan((z - 1) / 2, far, "\(style)")
+        }
+    }
+
+    func testShutterTimes() {
+        XCTAssertEqual(FXRenderer.shutterTimes(1, shutter: 0, preview: true), [1])
+        let t = FXRenderer.shutterTimes(1, shutter: 180, preview: false)
+        XCTAssertEqual(t.count, 7)
+        XCTAssertEqual(t.first!, 1 - 1.0 / 120, accuracy: 1e-9)
+        XCTAssertEqual(t.last!, 1 + 1.0 / 120, accuracy: 1e-9)
+    }
+
+    // MARK: VHS (EFF-03)
+
+    func testVHSSettingsFallBack() throws {
+        let fx = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"vhs","vhs":{"noise":0.9,"text":"rec"}}"#.utf8))
+        XCTAssertEqual(fx.vhsSettings.noise, 0.9)
+        XCTAssertEqual(fx.vhsSettings.text, .rec)
+        XCTAssertEqual(fx.vhsSettings.scanlines, VHSFX().scanlines)
+        XCTAssertTrue(fx.vhsSettings.tracking)
+        XCTAssertEqual(ClipFX.factory(.vhs).vhs, VHSFX())
+    }
+
+    /// The tape look keeps the frame, keeps the picture recognisable, and the same frame always looks the same
+    /// (preview = export); off (intensity 0) it leaves the picture alone.
+    func testVHSRenders() throws {
+        let size = CGSize(width: 320, height: 180)
+        let rect = CGRect(origin: .zero, size: size)
+        let gray = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: rect)
+        var v = VHSFX()
+        v.intensity = 1
+        let a = FXRenderer.vhs(gray, v, at: 1.5, size: size)
+        XCTAssertEqual(a.extent, rect)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        func mean(_ img: CIImage) -> Double {
+            let avg = img.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: rect)])
+            var px = [UInt8](repeating: 0, count: 4)
+            ctx.render(avg, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+            return (Double(px[0]) + Double(px[1]) + Double(px[2])) / 3 / 255
+        }
+        let m = mean(a)
+        XCTAssertGreaterThan(m, 0.25)
+        XCTAssertLessThan(m, 0.75)
+        XCTAssertEqual(mean(FXRenderer.vhs(gray, v, at: 1.5, size: size)), m, accuracy: 1e-6)
+        v.intensity = 0
+        XCTAssertEqual(mean(FXRenderer.vhs(gray, v, at: 1.5, size: size)), mean(gray), accuracy: 1e-6)
+    }
+
+    /// The VHS filter: blacks lifted to a dull gray, whites a bit dimmer.
+    func testVHSFilterWashesOut() {
+        let black = FilterLooks.apply("vhs", (0, 0, 0))
+        let white = FilterLooks.apply("vhs", (1, 1, 1))
+        XCTAssertGreaterThan(black.1, 0.04)
+        XCTAssertLessThan(white.1, 0.95)
+    }
+
+    /// Averaging sub-frames for motion blur keeps the brightness (it once came out 1/n as bright).
+    func testAverageKeepsBrightness() {
+        let rect = CGRect(x: 0, y: 0, width: 8, height: 8)
+        let red = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: rect)
+        let blue = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(to: rect)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        var px = [UInt8](repeating: 0, count: 4)
+        let avg = FXRenderer.average([red, red, red, blue, blue, blue, red])
+        ctx.render(avg, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        XCTAssertEqual(Double(px[0]), 255 * 4 / 7, accuracy: 3)
+        XCTAssertEqual(Double(px[2]), 255 * 3 / 7, accuracy: 3)
+        XCTAssertEqual(Double(px[3]), 255, accuracy: 1)
+    }
+}

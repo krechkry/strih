@@ -1,1 +1,2 @@
 "CFBundleDisplayName" = "BOMBOCUT";
+"NSMicrophoneUsageDescription" = "BOMBOCUT records your voice when you record a voiceover over your video.";

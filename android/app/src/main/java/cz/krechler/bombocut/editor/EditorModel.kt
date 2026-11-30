@@ -45,6 +45,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     private val undoStack = ArrayDeque<Project>()
     private val redoStack = ArrayDeque<Project>()
+    /** How many undo steps there are (Speech's wait card undoes only its own change). */
+    val undoDepth: Int get() = undoStack.size
+    /** Speech: the wait for a voice change, a sound being reversed (SpeechTools.kt). */
+    val speechUi = SpeechUi()
 
     val duration: Double get() = project.duration
     val selectedIndex: Int? get() = selectedClipID?.let { id -> project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } }

@@ -79,7 +79,9 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.background, project.audio, TextLayer.hasAny(project), blends) {
+    // (and when a cleaned speech sound is ready: it plays instead of the file's own sound)
+    LaunchedEffect(project.clips, project.canvas, project.background, project.audio, TextLayer.hasAny(project), blends,
+                   cz.krechler.bombocut.engine.SpeechCleanup.made) {
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect

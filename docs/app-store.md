@@ -12,6 +12,7 @@ Ověřeno 2026-11-29 (1.3.2, build 2611291402): `./upload.sh` udělá archive, p
 - Podepisuje certifikát "Apple Distribution: KRYSTOF KRECHLER" (bez Š), vytvořený 2026-11-29 v Xcode (Settings, Accounts, Manage Certificates, +).
 - Starý certifikát "KRYŠTOF" (s Š) Apple odmítne s "Invalid Signature". Kdyby se Xcode vrátil k němu, v Manage Certificates ho smazat.
 - Logy každého nahrání jsou v `build/upload-*/` (mimo git).
+- Chyba "Failed to Use Accounts / App Store Connect access is required" (2026-11-29): Xcode ztratil přihlášení. Krystof otevře Xcode, Settings, Apple Accounts a klikne na svůj účet (stačilo otevřít detail s týmem KRYSTOF KRECHLER). Pak znovu jen odeslat hotový archiv: `xcodebuild -exportArchive -archivePath build/upload-.../Bombocut.xcarchive -exportOptionsPlist Config/ExportOptions.plist -exportPath build/upload-.../export -allowProvisioningUpdates`.
 
 ## API klíč místo přihlášení v Xcode (aby nahrávání nepadalo)
 

@@ -391,6 +391,46 @@
           }
         }
       }
+    },
+    "Everything runs on your phone. The cleaned sound is made once and kept, so playback and export use it right away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechno běží přímo v telefonu. Vyčištěný zvuk se udělá jednou a zůstane, takže přehrávání i export ho hned použijí."
+          }
+        }
+      }
+    },
+    "It runs right on your phone. Playback and editing wait until it's done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Běží přímo v telefonu. Přehrávání a úpravy počkají, než to bude hotové."
+          }
+        }
+      }
+    },
+    "Enhance voice and Audio Mix work on iPhone only. They stay in the project: the iPhone still plays them, Android plays the sound without them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vylepšit hlas a Audio Mix umí jen iPhone. V projektu zůstanou: iPhone je dál přehraje, Android pustí zvuk bez nich."
+          }
+        }
+      }
+    },
+    "Ceva. Noise removal for speech (Speech > Remove noise), from the DeepFilterNet family, run by sherpa-onnx. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ceva. Odstranění šumu z řeči (Řeč > Odstranit šum), z rodiny DeepFilterNet, spouští ho sherpa-onnx. Licence: Apache 2.0."
+          }
+        }
+      }
     }
   }
 }

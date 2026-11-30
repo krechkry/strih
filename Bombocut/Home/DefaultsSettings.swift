@@ -34,6 +34,8 @@ struct DefaultsSettings: View {
             OnOffRow(title: "Speed curves stick to frames", subtitle: "Trimming a clip keeps its speed points on their frames. Off: the curve stretches with the clip.",
                      isOn: stick) { v in stick = v; Defaults.stickSpeedCurve = v }
                 .padding(.vertical, 10)
+            line
+            LogFootageSetting()
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 4)
