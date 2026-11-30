@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.ContentCopy
@@ -162,6 +163,7 @@ fun ClipTools(model: EditorModel, act: ToolActions, i: Int) {
     ToolButton(Icons.Filled.GpsFixed, "Track", if (model.project.clips[i].tracking != null) Theme.accent else Color.White) {
         act.pause(); act.open("track"); if (model.editedTracking == null) model.startTrackPick(act.scrub)
     }
+    ToolButton(Icons.Filled.Person, "Mask", if (model.project.clips[i].mask != null) Theme.accent else Color.White) { act.pause(); act.open("mask") }
     if (!model.project.clips[i].still) ToolButton(Icons.Filled.Vibration, "Stabilize",
         if (model.project.clips[i].stabilization != null) Theme.accent else Color.White) { act.pause(); act.open("stabilize") }
     ToolButton(Icons.Filled.Compare, "Transition") { act.pause(); model.openTransitionForSelection(act.scrub); act.open("transition") }

@@ -196,6 +196,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     // a voice change being made covers everything (Stop undoes it)
     SpeechWaitCard(model)
+    // the Mask panel: the preview outlines the subject it found (never in an export)
+    LaunchedEffect(sheet, exporting, model.selectedClipID) {
+        cz.krechler.bombocut.engine.SubjectMaskEffect.outlineClip = if (sheet == "mask" && !exporting) model.selectedClipID else null
+    }
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
 }

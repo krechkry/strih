@@ -38,7 +38,7 @@ android {
     }
     testOptions { unitTests.isReturnDefaultValues = true }
     // fonts are read straight from the package (Typeface.Builder on the asset)
-    androidResources { noCompress += listOf("ttf", "otf") }
+    androidResources { noCompress += listOf("ttf", "otf", "tflite") }
 }
 
 kotlin {
@@ -107,8 +107,30 @@ if (!taggingArchive.exists() || sha256(taggingArchive) != taggingSha256) {
     check(sha256(tmp) == taggingSha256) { "CED model checksum mismatch" }
     tmp.renameTo(taggingArchive)
 }
+/**
+ * Subject mask (Mask > People / Main subject): two MediaPipe segmentation models (Google, Apache 2.0), run on the
+ * phone with LiteRT (TensorFlow Lite, Apache 2.0, no Google Play services, nothing sent). Fetched once into app/libs
+ * (not in git), checked by SHA-256 and bundled in the assets (segment/), uncompressed so they can be mapped.
+ */
+val segmentModels = listOf(
+    Triple("selfie_segmenter.tflite", "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
+           "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"),
+    Triple("deeplab_v3.tflite", "https://storage.googleapis.com/mediapipe-models/image_segmenter/deeplab_v3/float32/1/deeplab_v3.tflite",
+           "ff36e24d40547fe9e645e2f4e8745d1876d6e38b332d39a82f0bf0f5d1d561b3"),
+).map { (name, url, sum) ->
+    val f = file("libs/$name")
+    if (!f.exists() || sha256(f) != sum) {
+        f.parentFile.mkdirs()
+        val tmp = File(f.path + ".part")
+        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        check(sha256(tmp) == sum) { "$name checksum mismatch" }
+        tmp.renameTo(f)
+    }
+    f
+}
 tasks.named<Copy>("copyStrings") {
     from(denoiseModel) { into("denoise") }
+    from(segmentModels) { into("segment") }
     from(tarTree(resources.bzip2(taggingArchive))) {
         include("**/model.int8.onnx", "**/class_labels_indices.csv")
         eachFile { path = "tagging/" + (if (name.endsWith(".csv")) "labels.csv" else name) }
@@ -118,6 +140,8 @@ tasks.named<Copy>("copyStrings") {
 
 dependencies {
     implementation(files(sherpaAar))
+    // LiteRT (TensorFlow Lite) for the subject mask models, Apache 2.0, standalone (no Play services)
+    implementation("com.google.ai.edge.litert:litert:1.0.1")
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

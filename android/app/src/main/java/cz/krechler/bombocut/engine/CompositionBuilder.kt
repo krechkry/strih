@@ -125,7 +125,9 @@ object CompositionBuilder {
         val video = if (soundOnly != null) emptyList() else listOfNotNull(ClipOff.picture(c) ?: ClipColor.effect(c, at - h),
                                   if (ClipOff.picture(c) == null) stack?.let { ClipColor.stack(it) } else null,
                                   ClipPicture.effect(c, width, height, at = at, head = h, lead = lead, trail = trail, background = background,
-                                                     roll = roll, stack = stack, inStack = inStack))
+                                                     roll = roll, stack = stack, inStack = inStack),
+                                  // the subject mask on the placed picture (iOS: found on the canvas)
+                                  SubjectMaskEffect.effect(c.id, c.mask).takeIf { ClipOff.picture(c) == null })
         // a photo or a freeze frame: its picture at the project's frame rate (StillClip.kt)
         if (!removeVideo && soundOnly == null) stillPicture(c)?.let { return stillItem(c, it, length, stillFps, video) }
         val media = MediaItem.Builder()
