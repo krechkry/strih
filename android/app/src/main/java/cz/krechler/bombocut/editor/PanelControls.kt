@@ -11,6 +11,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -55,16 +64,56 @@ fun Panel(height: Dp, close: () -> Unit, content: @Composable ColumnScope.() -> 
     }
 }
 
-/** BSlider: lime on dark, `done` when the finger lifts (one undo step). */
+/**
+ * BSlider (iOS BSlider.swift): a thin track with the lime part up to the value and a round white handle with a soft
+ * shadow, a little bigger while it is held. Dragging is relative like iOS (a touch never makes the value jump,
+ * only movement changes it) and only a sideways drag grabs it, so a panel full of sliders still scrolls up and down.
+ * `done` when the finger lifts (one undo step).
+ */
 @Composable
 fun BSlider(value: Double, range: ClosedFloatingPointRange<Double>, change: (Double) -> Unit, done: () -> Unit = {}) {
-    Slider(
-        value = value.toFloat(),
-        onValueChange = { change(it.toDouble()) },
-        onValueChangeFinished = done,
-        valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Theme.accent, inactiveTrackColor = Theme.panel2),
-    )
+    val color = Theme.accent
+    val thumb = 28.dp
+    val span = maxOf(range.endInclusive - range.start, 1e-9)
+    val f = ((value.coerceIn(range.start, range.endInclusive) - range.start) / span).toFloat()
+    // the newest value and callbacks: the drag keeps going with them while the slider redraws
+    val now by androidx.compose.runtime.rememberUpdatedState(value)
+    val onChange by androidx.compose.runtime.rememberUpdatedState(change)
+    val onDone by androidx.compose.runtime.rememberUpdatedState(done)
+    var held by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val grow by androidx.compose.animation.core.animateFloatAsState(if (held) 1.08f else 1f, label = "thumb")
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth().height(34.dp)
+            .pointerInput(range) {
+                var start = 0.0
+                var moved = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { start = now; moved = 0f; held = true },
+                    onDragEnd = { held = false; onDone() },
+                    onDragCancel = { held = false; onDone() },
+                ) { ch, dx ->
+                    ch.consume()
+                    moved += dx
+                    val w = maxOf(1f, size.width - thumb.toPx())
+                    onChange((start + moved / w * span).coerceIn(range.start, range.endInclusive))
+                }
+            },
+    ) {
+        val w = maxWidth - thumb
+        val x = w * f
+        // the track, then the lime part up to the value
+        androidx.compose.foundation.layout.Box(Modifier.align(Alignment.CenterStart).padding(start = thumb / 2).width(w).height(4.dp)
+            .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(50)))
+        androidx.compose.foundation.layout.Box(Modifier.align(Alignment.CenterStart).padding(start = thumb / 2).width(x).height(4.dp)
+            .background(color, RoundedCornerShape(50)))
+        // the round handle
+        androidx.compose.foundation.layout.Box(
+            Modifier.align(Alignment.CenterStart).offset(x = x).size(thumb)
+                .graphicsLayer { scaleX = grow; scaleY = grow }
+                .shadow(3.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f))
+                .background(Color.White, CircleShape),
+        )
+    }
 }
 
 @Composable
