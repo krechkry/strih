@@ -121,5 +121,7 @@ jobs:
           echo "$SHA" > COMMIT
           git add -A
           git commit -qm "screens from $SHA"
-          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:android-screens
+          # main writes android-screens; every other branch its own screens/<branch> (parallel sessions don't overwrite each other)
+          DEST=android-screens; [ "${{ github.ref_name }}" != "main" ] && DEST="screens/${{ github.ref_name }}"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out:$DEST
 
