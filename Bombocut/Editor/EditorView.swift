@@ -52,6 +52,10 @@ struct EditorView: View {
     @State private var sideHeight: CGFloat = 400
     /// Typing in any text field: single-key shortcuts (space, arrows, delete) go to the text instead.
     @State private var textEditing = false
+    /// Mac: Storage and Settings, opened from the corner of the bottom strip.
+    @State private var showStorage = false
+    @State private var showSettings = false
+    private let store: ProjectStore
     /// Typing in a panel: it shrinks to the text field above the keyboard so the preview stays visible.
     private var typing: Bool { keyboard > 60 && sheet != nil && sheet != .export && !model.textMenuOpen }
     private let compactPanel: CGFloat = 150
@@ -287,6 +291,7 @@ struct EditorView: View {
 
     init(project: Project, store: ProjectStore, onClose: @escaping () -> Void) {
         _model = StateObject(wrappedValue: EditorModel(project: project, store: store))
+        self.store = store
         self.onClose = onClose
     }
 
@@ -510,6 +515,29 @@ struct EditorView: View {
 
     private var toolbarAbove: Bool { Device.mac && sheet != .trackPick }
 
+    /// Transport, tools and the timeline.
+    private var bottomStack: some View {
+        VStack(spacing: 0) {
+            // picking a subject: only the picture and the clips to scrub through stay alive
+            transport
+                .opacity(model.trackPick ? 0.2 : 1)
+                .allowsHitTesting(!model.trackPick)
+            // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
+            if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
+            let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
+            TimelineView(model: model)
+                .frame(height: lanes.total)
+                .overlay(alignment: .topLeading) {
+                    addIsland(lanes)
+                        .opacity(model.trackPick ? 0 : 1)
+                        .allowsHitTesting(!model.trackPick)
+                }
+                .padding(.bottom, toolbarAbove ? 8 : 0)
+            if !toolbarAbove { toolbar }
+        }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { bottomHeight = $0 }
+    }
+
     private var editor: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -519,25 +547,13 @@ struct EditorView: View {
                 previewRow
                 // an open panel covers the bottom: shrink the preview so it stays fully visible above it
                 Color.clear.frame(height: previewLift)
-                VStack(spacing: 0) {
-                    // picking a subject: only the picture and the clips to scrub through stay alive
-                    transport
-                        .opacity(model.trackPick ? 0.2 : 1)
-                        .allowsHitTesting(!model.trackPick)
-                    // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
-                    if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
-                    let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
-                    TimelineView(model: model)
-                        .frame(height: lanes.total)
-                        .overlay(alignment: .topLeading) {
-                            addIsland(lanes)
-                                .opacity(model.trackPick ? 0 : 1)
-                                .allowsHitTesting(!model.trackPick)
-                        }
-                        .padding(.bottom, toolbarAbove ? 8 : 0)
-                    if !toolbarAbove { toolbar }
+                bottomStack
+                // Mac: the bottom edge is where a hidden Dock slides up, so only a quiet info strip lives there
+                if Device.mac {
+                    MacStatusBar(projectName: model.project.name,
+                                 storage: { model.pause(); showStorage = true },
+                                 settings: { model.pause(); showSettings = true })
                 }
-                .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { bottomHeight = $0 }
             }
             .animation(.easeOut(duration: 0.25), value: previewLift)
             .background(Theme.bg.ignoresSafeArea())
@@ -579,6 +595,8 @@ struct EditorView: View {
         .persistentSystemOverlays(model.fullscreen ? .hidden : .automatic)
         .onDisappear { model.tearDown() }
         .task { await demoSetup() }
+        .sheet(isPresented: $showStorage) { StorageView().environmentObject(store) }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(item: exportBinding) { _ in
             ExportSheet(project: model.project).presentationDetents([.large])
         }
