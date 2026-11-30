@@ -14,6 +14,23 @@ struct HelperStep {
     var missing: String? = nil
     /// Goes into the text's %@ (an English UI name, translated too), for steps made from the knowledge.
     var arg: String? = nil
+    /// Controls whose tap does this step (nil: the anchor itself, when it's a button, see `HelperAnchor.taps`).
+    /// An empty list: a step to look at, done with Next.
+    var taps: [String]? = nil
+    /// Going back one step when this shows up again for a while (the user cancelled what the step before
+    /// started, e.g. closed the Photos picker without picking).
+    var redo: String? = nil
+
+    /// What tapping does this step.
+    var tapTargets: [String] {
+        if let taps { return taps }
+        guard let anchor, HelperAnchor.taps(anchor) else { return [] }
+        return [anchor]
+    }
+
+    /// The user does this step (a tap, or something that shows up), so there is no Next: the Helper moves on
+    /// by itself. Steps that only show something keep Next.
+    var waits: Bool { until != nil || !tapTargets.isEmpty }
 
     /// The text as shown, in the app's language.
     var display: String {
@@ -41,6 +58,8 @@ enum HelperAnchor {
     static let homeSettings = "home.settings"
     static let homeHelp = "home.help"
     static let homeProjects = "home.projects"
+    /// Clips are coming in (the import screen): the Helper steps aside.
+    static let homeBusy = "home.busy"
     static let editorBack = "editor.back"
     static let editorExport = "editor.export"
     static let editorHelp = "editor.help"
@@ -51,8 +70,22 @@ enum HelperAnchor {
     static let editorTimeline = "editor.timeline"
     static let editorAdd = "editor.add"
     static let editorTools = "editor.tools"
+    /// The clips themselves (the main strip), the caption lanes, the row of texts and pictures, the sound row.
+    static let editorClips = "editor.clips"
+    static let editorCaptions = "editor.captions"
+    static let editorLayers = "editor.layers"
+    static let editorSounds = "editor.sounds"
+    /// An open editor panel (it covers the tools and the timeline) and its check that closes it.
+    static let editorPanel = "editor.panel"
+    static let editorPanelDone = "editor.panel.done"
 
     static func tool(_ label: String) -> String { "tool." + label }
+
+    /// Buttons: tapping one is what its step asks for. The rest (the video, the timeline) are only looked at
+    /// or used with gestures.
+    static func taps(_ id: String) -> Bool {
+        id.hasPrefix("tool.") || [homePhotos, homeFiles, homeSettings, editorExport, editorPlay, editorBack].contains(id)
+    }
 }
 
 extension HelperStep {
@@ -60,10 +93,10 @@ extension HelperStep {
     static let openProject = HelperStep(anchor: HelperAnchor.homeProjects,
                                         text: "Open one of your projects: tap it in the list.",
                                         icon: "film.stack", until: HelperAnchor.editorTimeline,
-                                        missing: "No project yet? Start one with Photos, then ask me again.")
+                                        missing: "No project yet? Start one with Photos or Files, then ask me again.")
 
     /// Select a clip; done once the clip tools show up (Filters is only there for a selected clip).
-    static let selectClip = HelperStep(anchor: HelperAnchor.editorTimeline,
+    static let selectClip = HelperStep(anchor: HelperAnchor.editorClips,
                                        text: "Tap a clip on the timeline to select it.",
                                        icon: "hand.tap", until: HelperAnchor.tool("Filters"))
 
@@ -71,17 +104,33 @@ extension HelperStep {
     /// (from the knowledge, checked against the app in CI).
     static func select(_ context: String, until: String?) -> HelperStep? {
         let text: String
+        let anchor: String
+        var missing: String? = nil
         switch context {
         case "none": return .selectNothing
         case "clip": return .selectClip
-        case "layer": text = "Tap a text, picture or video above your clips to select it."
-        case "captions": text = "Tap the captions on the timeline to select them."
-        case "sound": text = "Tap a sound or song on the timeline to select it."
-        case "stack": text = "Tap a Stack on the timeline to select it."
-        case "adjustment": text = "Tap an adjustment layer on the timeline to select it."
+        case "layer":
+            text = "Tap a text, picture or video above your clips to select it."
+            anchor = HelperAnchor.editorLayers
+            missing = "No text, picture or video yet. Add one with the + left of your clips."
+        case "captions":
+            text = "Tap the captions on the timeline to select them."
+            anchor = HelperAnchor.editorCaptions
+            missing = "No captions yet. Make them first with Captions."
+        case "sound":
+            text = "Tap a sound or song on the timeline to select it."
+            anchor = HelperAnchor.editorSounds
+            missing = "No sound or song yet. Add one with the + left of your clips."
+        case "stack":
+            text = "Tap a Stack on the timeline to select it."
+            anchor = HelperAnchor.editorClips
+        case "adjustment":
+            text = "Tap an adjustment layer on the timeline to select it."
+            anchor = HelperAnchor.editorLayers
+            missing = "No adjustment layer yet. Add one with Adjustment, with nothing selected."
         default: return nil
         }
-        return HelperStep(anchor: HelperAnchor.editorTimeline, text: text, icon: "hand.tap", until: until)
+        return HelperStep(anchor: anchor, text: text, icon: "hand.tap", until: until, missing: missing)
     }
 
     /// Nothing selected; done once the main tools are back (Text is only there with nothing selected).
@@ -97,21 +146,22 @@ enum HelperGuides {
                     steps: [
                         .openProject,
                         HelperStep(anchor: HelperAnchor.editorPreview, text: "This is your video. Everything you change shows here right away.", icon: "play.rectangle"),
-                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play and pause.", icon: "play.fill"),
-                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Your clips, one after another. Swipe to move through the video, pinch to zoom in and out.", icon: "film"),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play and pause. Try it: tap Play.", icon: "play.fill"),
+                        HelperStep(anchor: HelperAnchor.editorClips, text: "Your clips, one after another. Swipe to move through the video, pinch to zoom in and out.", icon: "film"),
                         HelperStep(anchor: HelperAnchor.editorAdd, text: "Right next to your clips you add more: clips, texts, pictures and music.", icon: "plus"),
                         HelperStep(anchor: HelperAnchor.editorTools, text: "Tools. Select a clip and they change to tools for that clip.", icon: "slider.horizontal.3"),
                         HelperStep(anchor: HelperAnchor.editorUndo, text: "Made a mistake? Undo and Redo.", icon: "arrow.uturn.backward"),
-                        HelperStep(anchor: HelperAnchor.editorExport, text: "When you're happy, Export saves the video to Photos.", icon: "square.and.arrow.up"),
+                        HelperStep(anchor: HelperAnchor.editorExport, text: "When you're happy, Export saves the video to Photos.", icon: "square.and.arrow.up", taps: []),
                         HelperStep(anchor: HelperAnchor.editorHelp, text: "Need me again? I'm right here.", icon: "questionmark"),
                     ]),
         HelperGuide(id: "newProject", title: "Start a new project", icon: "plus.rectangle.on.rectangle",
                     keywords: "new project import clips photos files novy projekt import klipy fotky soubory",
                     steps: [
-                        HelperStep(anchor: HelperAnchor.homePhotos, text: "Tap Photos and pick your clips in the order you want them.", icon: "photo.on.rectangle",
-                                   missing: "Go back to your projects first: the arrow at the top left."),
-                        HelperStep(anchor: HelperAnchor.homeFiles, text: "Clips in the Files app or on a drive? Files works too.", icon: "folder",
-                                   missing: "Go back to your projects first: the arrow at the top left."),
+                        HelperStep(anchor: HelperAnchor.homeNew, text: "Where are your clips? Tap Photos, or Files for clips in the Files app or on a drive.",
+                                   icon: "photo.on.rectangle",
+                                   taps: [HelperAnchor.homePhotos, HelperAnchor.homeFiles]),
+                        HelperStep(anchor: nil, text: "Pick your clips in the order you want them and add them. Then name the project, or keep the name I suggest.",
+                                   icon: "hand.tap", until: HelperAnchor.editorTimeline, redo: HelperAnchor.homeNew),
                     ]),
         HelperGuide(id: "split", title: "Cut a clip in two", icon: "scissors",
                     keywords: "split cut trim scissors rozdelit strih stribnout nuzky rozstrihnout",

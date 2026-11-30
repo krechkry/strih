@@ -38,6 +38,22 @@ final class HelperBall {
 
     /// Which opening of the Helper it last came out for (`Helper.appearance`).
     var appearance = -1
+    /// The last cheer and nudge it reacted to (`Helper.cheerStart`, `Helper.nudgedAt`).
+    var cheered = Date.distantPast
+    var nudged = Date.distantPast
+    /// Happy eyes (^ ^) while it cheers.
+    var happy = false
+
+    /// A little jump for joy: it shoots up, the springs bring it back down with a squash.
+    func hop() {
+        vel.dy -= 620
+        stretchVel += 6
+    }
+
+    /// Shakes its head: a tap went somewhere the Helper doesn't show.
+    func shake() {
+        vel.dx += 520
+    }
 
     /// Starts from nothing at this point (the help button), then grows and flies to its goal.
     func appear(at p: CGPoint) {
@@ -170,6 +186,15 @@ final class HelperBall {
             for side in [-1.0, 1.0] {
                 let ex = CGFloat(side) * 5.5 * k + look.dx * 3.5 * k
                 let ey = -2 * k + look.dy * 3 * k
+                if happy {
+                    // ^ ^
+                    var arc = Path()
+                    arc.move(to: CGPoint(x: ex - 2.6 * k, y: ey + 1.4 * k))
+                    arc.addQuadCurve(to: CGPoint(x: ex + 2.6 * k, y: ey + 1.4 * k), control: CGPoint(x: ex, y: ey - 3.4 * k))
+                    ctx.stroke(arc.applying(transform), with: .color(.black.opacity(0.85 * a)),
+                               style: StrokeStyle(lineWidth: 1.8 * k, lineCap: .round))
+                    continue
+                }
                 let w = 4.2 * k, eh = 6.2 * k * CGFloat(blink)
                 let eye = Path(ellipseIn: CGRect(x: ex - w / 2, y: ey - eh / 2, width: w, height: eh)).applying(transform)
                 ctx.fill(eye, with: .color(.black.opacity(0.85 * a)))

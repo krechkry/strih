@@ -174,10 +174,13 @@ struct HomeView: View {
                     self.work = nil
                     importing = false
                 }
+                // the Helper steps aside while clips come in
+                .helperAnchor(HelperAnchor.homeBusy)
             } else if importing {
                 ProgressView { if let convertStatus { Text(convertStatus) } else { Text("Checking the files…") } }
                     .padding(24)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .helperAnchor(HelperAnchor.homeBusy)
             }
         }
     }

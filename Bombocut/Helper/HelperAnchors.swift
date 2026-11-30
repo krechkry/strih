@@ -19,10 +19,20 @@ final class HelperAnchors {
 private struct HelperAnchorModifier: ViewModifier {
     let id: String
     @State private var token = UUID()
+    /// The last place, kept without redrawing anything (a class in @State).
+    @State private var last = Place()
+
+    final class Place { var rect: CGRect? }
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { HelperAnchors.shared.set(id, $0, token: token) }
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) {
+                last.rect = $0
+                HelperAnchors.shared.set(id, $0, token: token)
+            }
+            // back from a screen that covered it (the Photos picker): the place didn't change, so the geometry
+            // doesn't report it again; put it back from here
+            .onAppear { if let r = last.rect { HelperAnchors.shared.set(id, r, token: token) } }
             .onDisappear { HelperAnchors.shared.remove(id, token: token) }
     }
 }

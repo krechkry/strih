@@ -13917,6 +13917,226 @@
           }
         }
       }
+    },
+    "Play and pause. Try it: tap Play.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát a zastavit. Zkus to: ťukni na Přehrát."
+          }
+        }
+      }
+    },
+    "No project yet? Start one with Photos or Files, then ask me again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ještě nemáš projekt? Založ ho přes Fotky nebo Soubory a pak se mě zeptej znovu."
+          }
+        }
+      }
+    },
+    "Where are your clips? Tap Photos, or Files for clips in the Files app or on a drive.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kde máš klipy? Ťukni na Fotky, nebo na Soubory, když jsou v appce Soubory nebo na disku."
+          }
+        }
+      }
+    },
+    "Pick your clips in the order you want them and add them. Then name the project, or keep the name I suggest.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klipy v pořadí, v jakém je chceš, a přidej je. Pak projekt pojmenuj, nebo nech jméno, které navrhnu."
+          }
+        }
+      }
+    },
+    "No text, picture or video yet. Add one with the + left of your clips.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím tu není žádný text, obrázek ani video. Přidáš je přes + vlevo od klipů."
+          }
+        }
+      }
+    },
+    "No captions yet. Make them first with Captions.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím tu nejsou titulky. Nejdřív je vytvoř nástrojem Titulky."
+          }
+        }
+      }
+    },
+    "No sound or song yet. Add one with the + left of your clips.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím tu není žádný zvuk ani písnička. Přidáš je přes + vlevo od klipů."
+          }
+        }
+      }
+    },
+    "No adjustment layer yet. Add one with Adjustment, with nothing selected.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím tu není vrstva úprav. Přidej ji nástrojem Vrstva úprav, když nic není vybrané."
+          }
+        }
+      }
+    },
+    "Finish typing first, I'll wait right here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív dopiš, počkám tady."
+          }
+        }
+      }
+    },
+    "Close this screen first, then I'll carry on.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív zavři tuhle obrazovku, pak budeme pokračovat."
+          }
+        }
+      }
+    },
+    "That's on the home screen: tap the arrow at the top left to get back to your projects.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To je na úvodní obrazovce: šipkou vlevo nahoře se vrátíš k projektům."
+          }
+        }
+      }
+    },
+    "That's in the editor: open a project first.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To je v editoru: nejdřív otevři projekt."
+          }
+        }
+      }
+    },
+    "This tool only shows in Advanced mode (Settings).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle nástroj je jen v režimu Pokročilý (Nastavení)."
+          }
+        }
+      }
+    },
+    "Select a clip first: tap it on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber klip: ťukni na něj na timeline."
+          }
+        }
+      }
+    },
+    "Tap an empty spot on the timeline first, so nothing is selected.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív ťukni na prázdné místo na timeline, ať není nic vybrané."
+          }
+        }
+      }
+    },
+    "Select a text, picture or video first: tap it above your clips.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber text, obrázek nebo video: ťukni na ně nad klipy."
+          }
+        }
+      }
+    },
+    "Select the captions first: tap them on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber titulky: ťukni na ně na timeline."
+          }
+        }
+      }
+    },
+    "Select a sound first: tap it on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber zvuk: ťukni na něj na timeline."
+          }
+        }
+      }
+    },
+    "Select a Stack first: tap it on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber Stack: ťukni na něj na timeline."
+          }
+        }
+      }
+    },
+    "Select an adjustment layer first: tap it on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber vrstvu úprav: ťukni na ni na timeline."
+          }
+        }
+      }
+    },
+    "I can't see this tool right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle nástroj teď nevidím."
+          }
+        }
+      }
+    },
+    "First close this panel: tap the check.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív zavři tenhle panel: ťukni na fajfku."
+          }
+        }
+      }
     }
   }
 }

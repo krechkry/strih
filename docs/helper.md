@@ -39,7 +39,18 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - zvuk: video je při otevřeném Helperovi pozastavené, po poslechu se vrátí audio session editoru. V režimu voiceoveru Helper neposlouchá a na session nesahá
   - oprávnění: `NSSpeechRecognitionUsageDescription` (EN + CS), text k mikrofonu zmiňuje i Helpera
   - kód: `Bombocut/Helper/HelperVoice.swift` (`HelperVoiceRules` jsou pravidla bez mikrofonu, testy v `Tests/HelperTests.swift`)
-- [ ] **05 Doladění a Android**
+- [x] **05 Průvodce učí a nerozbije se** (2026-12-01, feedback Krystofa z TestFlightu 2611302157)
+  - karta kroku bez názvu průvodce a bez tlačítka "zpět na seznam", jen text, poznámka, Zpět a křížek
+  - krok, ve kterém se něco dělá (ťuknout na nástroj, vybrat klip), nemá "Další": potvrdí ho jen ta akce. "Další" mají jen kroky, kde se jen kouká (prohlídka editoru)
+  - po splněném kroku kulička udělá radostný poskok (oči ^ ^, haptika) a po půl vteřině jde sama dál. Ťuknutí se pozná, i když se pak obrazovka změní (Titulky otevřou panel, Text otevře klávesnici)
+  - během průvodce jde ťuknout jen na to, co kulička ukazuje (a na kartu). Jinam ťuknutí zachytí, kulička zavrtí hlavou. Když kulička nemá na co ukázat (věc tu není, uživatel je jinde), ťuká se všude, aby se dalo vrátit
+  - nový projekt: "Fotky, nebo Soubory", pak počká na výběr klipů a pojmenování, hotovo, když se otevře editor. Když výběr zavře bez klipů, vrátí se o krok
+  - nerozbije se: když uživatel vrátí krok (zruší výběr klipu, odejde z editoru), průvodce se vrátí na ten krok. Když to udělá jinou cestou, počítá se to. Když je otevřený panel přes nástroje, kulička ukáže jeho fajfku ("nejdřív zavři panel"). Pod sheetem / výběrem: "nejdřív zavři tuhle obrazovku". Systémové okno (upozornění, systémový výběr fotek, Soubory, sdílení) nebo import klipů: Helper se schová a počká
+  - zvýrazňuje konkrétní věc: u výběru klipu přímo klipy, u textu / zvuku / titulků jejich řádek (když je prázdný, řekne, jak ho přidat)
+  - rady sedí: Export vpravo nahoře se už nehlásí jako "dál v nástrojích" (malá tlačítka se počítají jako vidět), "jen v Pokročilém" jen u nástrojů, které opravdu jsou jen v Pokročilém a jen v režimu Základní, jinak co vybrat. Domov z editoru: "šipka vlevo nahoře", editor z domova: "nejdřív otevři projekt"
+  - klávesnice: karta sedí nad klávesnicí, zmenšená (jen text), a místo rad "dopiš, počkám tady"
+  - kód: `HelperFlow.swift` (pravidla bez obrazovky: co je hotové, kdy zpět, co říct), testy v `Tests/HelperTests.swift`
+- [ ] **06 Doladění a Android**
   - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
   - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)
   - Android port podle iOS
@@ -47,9 +58,10 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
 ## Jak to funguje (pro další bloky)
 
 Soubory v `Bombocut/Helper/`:
-- `HelperAnchors.swift`: `.helperAnchor("id")` na libovolném view zapíše jeho místo na obrazovce. Úložiště není `@Published`, Helper si ho čte každý snímek, takže kotvy nic nestojí.
-- `HelperGuides.swift`: průvodci a jejich kroky. Krok = kotva + text (anglický klíč, překlad v `Localizable.xcstrings`) + ikona + `until` (kotva, která se objeví, když uživatel krok udělal) + `missing` (co říct, když kotva na obrazovce není). Id kotev jsou v `HelperAnchor`.
-- `Helper.swift`: stav (seznam, průvodce, krok), vlastní průhledné okno nad appkou (funguje i nad editorem, který je fullScreenCover), dotyky propouští do appky, kromě karet. Tlačítko `HelperButton`.
+- `HelperAnchors.swift`: `.helperAnchor("id")` na libovolném view zapíše jeho místo na obrazovce. Úložiště není `@Published`, Helper si ho čte každý snímek, takže kotvy nic nestojí. Po návratu z překryvu (výběr klipů) se kotva zapíše znovu.
+- `HelperGuides.swift`: průvodci a jejich kroky. Krok = kotva + text (anglický klíč, překlad v `Localizable.xcstrings`) + ikona + `until` (kotva, která se objeví, když uživatel krok udělal) + `taps` (na co ťuknout, výchozí: kotva, když je to tlačítko, `[]` = jen koukat, s "Další") + `redo` (když se tohle zase ukáže, zpět o krok) + `missing` (co říct, když kotva na obrazovce není). Id kotev jsou v `HelperAnchor`.
+- `HelperFlow.swift`: pravidla postupu bez obrazovky (přeskočit hotové, hotovo / zpět, poznámky, co je vidět), testované.
+- `Helper.swift`: stav (seznam, průvodce, krok), vlastní průhledné okno nad appkou. Během průvodce propouští dotyky jen tam, kam kulička ukazuje, ťuknutí v appce sleduje (nebere) gestem na oknech appky, hlídá klávesnici a co je navrchu (`HelperScreen`). Tlačítko `HelperButton`.
 - `HelperBall.swift`: fyzika a kreslení kuličky (pružiny, squash and stretch, oči), ztlumení s výřezem.
 - `HelperOverlay.swift`: Canvas s kuličkou, karta kroku (styl tipů appky) a panel se seznamem, hledáním a chatem.
 - `HelperKnowledge.swift`: znalostní báze (`Knowledge.json`) a hledání.
@@ -58,7 +70,10 @@ Soubory v `Bombocut/Helper/`:
 
 Kotvy, které už jsou:
 - domů: `home.projects` (seznam projektů), `home.new`, `home.photos`, `home.files`, `home.settings`, `home.help`
+- domů: `home.busy` (import klipů běží, Helper počká)
 - editor: `editor.back`, `editor.export`, `editor.help`, `editor.preview`, `editor.play`, `editor.undo`, `editor.timeline`, `editor.add`, `editor.tools`
+- timeline: `editor.clips` (řada klipů), `editor.captions`, `editor.layers` (texty, obrázky, videa), `editor.sounds` (prázdný řádek kotvu nemá)
+- panel: `editor.panel` (otevřený panel přes nástroje), `editor.panel.done` (jeho fajfka)
 - každý nástroj ve spodní liště editoru: `tool.` + anglický název (`tool.Speed`, `tool.Split`, `tool.Captions`...), přidává se samo v `ToolLabel`
 
 Nový průvodce: přidat `HelperGuide` do `HelperGuides.all`, texty přeložit do `Localizable.xcstrings` (cs). Chybí kotva? Přidat `.helperAnchor(...)` k danému view a id do `HelperAnchor`.
@@ -112,3 +127,17 @@ Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v b
 - otevřít voiceover (nahrávání komentáře), pak Helpera: mikrofon v Helperovi není. Po zavření Helpera nahrávání komentáře funguje
 - "Ukaž mi" nebo zavření Helpera během čtení: hlas hned ztichne
 - se zapnutým VoiceOverem: odpověď přečte VoiceOver, ne druhý hlas
+
+## Na iPhonu vyzkoušet (blok 05)
+
+- karta kroku: nahoře není název průvodce ani ikona seznamu, jen text a křížek
+- "Přidat titulky": ťuknout na Titulky, kulička poskočí (oči ^ ^, cvaknutí) a průvodce skončí. Stejně Filtry, Efekty, Rychlost, Hudba
+- "Přidat text": ťuknout na Text, kulička poskočí a průvodce skončí, klávesnice se s ničím nepere
+- kroky s akcí nemají "Další". Prohlídka editoru: "Další" u videa, timeline, nástrojů, Exportu; u Přehrát ne (ťuknout na Přehrát posune dál)
+- Export v prohlídce: kulička obkreslí Export vpravo nahoře, žádné "posuň nástroje"
+- ťuknout jinam, než kulička ukazuje: nic se nestane, kulička zavrtí hlavou (jemné cvaknutí)
+- "Nový projekt": zvýrazněná celá karta, jde Fotky i Soubory. Ve výběru klipů karta dole čeká, pojmenování projektu (klávesnice) Helper nerozbije, po otevření editoru poskok a konec. Zavřít výběr bez klipů: po chvilce zpět na "Fotky, nebo Soubory"
+- "Rozdělit klip": u "vyber klip" je obkreslená řada klipů, ne celá timeline
+- uprostřed "Filtry" zrušit výběr klipu (ťuknout na prázdné místo): průvodce se vrátí na "vyber klip"
+- otevřít jakýkoli panel a pak spustit průvodce s nástrojem: kulička ukáže fajfku panelu a karta řekne "nejdřív zavři panel"
+- režim Základní, průvodce s nástrojem jen pro Pokročilý (např. "Ukaž mi" u Masky): "jen v režimu Pokročilý". U Textu to nikdy neřekne

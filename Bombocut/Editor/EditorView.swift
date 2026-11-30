@@ -161,6 +161,8 @@ struct EditorView: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
             }
+            // the Helper knows a panel covers the tools: it shows the check first
+            .helperAnchor(HelperAnchor.editorPanel)
             // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
             .panelMenuHost()
             .overlay(alignment: .topTrailing) {
@@ -1824,6 +1826,7 @@ private struct Panel<Content: View>: View {
                 .overlay(alignment: .topTrailing) {
                     if check {
                         DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
+                            .helperAnchor(HelperAnchor.editorPanelDone)
                             .padding(.top, 8)
                             .padding(.trailing, 16)
                     }

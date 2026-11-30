@@ -18,8 +18,17 @@ struct HelperOverlay: View {
                             ball.appearance = helper.appearance
                             ball.appear(at: helper.home ?? CGPoint(x: canvasSize.width - 40, y: 80))
                         }
+                        if ball.cheered != helper.cheerStart, helper.cheering {
+                            ball.cheered = helper.cheerStart
+                            ball.hop()
+                        }
+                        if ball.nudged != helper.nudgedAt {
+                            ball.nudged = helper.nudgedAt
+                            ball.shake()
+                        }
                         ball.step(tl.date, goal: goal(canvasSize))
-                        let d = dimmer.step(tl.date, to: helper.active ? 1 : 0)
+                        ball.happy = helper.cheering
+                        let d = dimmer.step(tl.date, to: dims ? 1 : 0)
                         ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date)
                     }
                 }
@@ -33,7 +42,7 @@ struct HelperOverlay: View {
                     HelperPanel(helper: helper, screen: size, insets: insets)
                         .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
                 }
-                if let g = helper.guide, let s = helper.step {
+                if let g = helper.guide, let s = helper.step, !helper.systemUp {
                     stepCard(g, s, screen: size)
                 }
             }
@@ -45,6 +54,17 @@ struct HelperOverlay: View {
         UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
     }
 
+    /// The screen dims around what the ball shows (and behind the list). With nothing to show here, the user
+    /// has something to do on this screen, so it stays bright.
+    private var dims: Bool {
+        if helper.panelOpen { return true }
+        guard helper.guide != nil, !helper.systemUp else { return false }
+        switch helper.target {
+        case .rect, .covered: return true
+        default: return false
+        }
+    }
+
     /// Where the ball goes this frame: on the list, around the step's control, or on top of the step card.
     private func goal(_ size: CGSize) -> BallGoal {
         if helper.panelOpen {
@@ -52,8 +72,16 @@ struct HelperOverlay: View {
             if p.width > 0 { return .ball(CGPoint(x: p.minX + 34, y: p.minY - 4)) }
             return .ball(helper.home ?? CGPoint(x: size.width - 40, y: 80))
         }
-        if let s = helper.step {
-            if let a = s.anchor, let r = helper.visibleRect(a) { return .outline(r) }
+        if helper.cheering, let p = helper.cheerPoint { return .ball(p) }
+        if helper.systemUp, helper.guide != nil {
+            // a system screen is on top: the ball waits small at the side, out of the way
+            return .gone(CGPoint(x: size.width - 24, y: size.height * 0.5))
+        }
+        if helper.step != nil {
+            switch helper.target {
+            case .rect(let r), .covered(let r): return .outline(r)
+            default: break
+            }
             let c = helper.cardRect
             if c.width > 0 { return .ball(CGPoint(x: c.minX + 34, y: c.minY - 4)) }
             return .ball(CGPoint(x: size.width / 2, y: size.height * 0.45))
@@ -63,48 +91,42 @@ struct HelperOverlay: View {
 
     // MARK: Step card
 
-    @ViewBuilder
-    private func stepCard(_ g: HelperGuide, _ s: HelperStep, screen: CGSize) -> some View {
+    private func stepCard(_ g: HelperGuide, _ s: HelperStep, screen: CGSize) -> AnyView {
         let width = min(360, screen.width - 32)
-        let card = HelperStepCard(helper: helper, guide: g, step: s, note: note(s))
+        let typing = helper.keyboardTop != nil
+        let card = HelperStepCard(helper: helper, guide: g, step: s, note: helper.note(for: s), compact: typing)
             .frame(width: width)
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { helper.cardRect = $0 }
             .id(g.id + "\(helper.stepIndex)")
             .transition(.opacity.combined(with: .scale(scale: 0.96)))
         let gap: CGFloat = HelperBall.pad + 18
+        if let k = helper.keyboardTop {
+            // typing: the card sits right on the keyboard, never under it
+            return AnyView(card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, screen.height - k + 8))
+        }
+        if helper.step?.anchor == nil {
+            // nothing to point at, the user works on this screen (a picker): the card waits low, out of the way
+            return AnyView(card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, insets.bottom + 96))
+        }
         switch helper.target {
-        case .rect(let r):
+        case .rect(let r), .covered(let r):
             let x = min(max(r.midX, 16 + width / 2), screen.width - 16 - width / 2)
             if r.midY > screen.height * 0.5 {
                 // the control is low: the card goes above it
-                card.frame(maxWidth: .infinity)
+                return AnyView(card.frame(maxWidth: .infinity)
                     .offset(x: x - screen.width / 2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, max(insets.bottom + 8, screen.height - r.minY + gap))
+                    .padding(.bottom, max(insets.bottom + 8, screen.height - r.minY + gap)))
             } else {
-                card.frame(maxWidth: .infinity)
+                return AnyView(card.frame(maxWidth: .infinity)
                     .offset(x: x - screen.width / 2)
-                    .padding(.top, min(r.maxY + gap, screen.height - 220))
+                    .padding(.top, min(r.maxY + gap, screen.height - 220)))
             }
         default:
-            card.frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(y: screen.height * 0.08)
-        }
-    }
-
-    /// A line under the step when its control can't be pointed at.
-    private func note(_ s: HelperStep) -> String? {
-        switch helper.target {
-        case .offscreen:
-            return loc("It's further along the tools: swipe them to find it.")
-        case .missing:
-            if let m = s.missing { return loc(m) }
-            if s.anchor?.hasPrefix("tool.") == true {
-                return loc("I can't see this tool here. Some tools only show in Advanced mode (Settings).")
-            }
-            return loc("I can't see it on this screen.")
-        default:
-            return nil
+            return AnyView(card.frame(maxWidth: .infinity, maxHeight: .infinity)
+                .offset(y: screen.height * 0.08))
         }
     }
 }
@@ -123,66 +145,65 @@ final class HelperDimmer {
 }
 
 /// The card under (or over) the outlined control: what to do now, in the style of the app's tips.
+/// A step the user does (a tap, a selection) has no Next: doing it moves the guide on.
 struct HelperStepCard: View {
     @ObservedObject var helper: Helper
     let guide: HelperGuide
     let step: HelperStep
     let note: String?
+    /// The keyboard is up: just the words, small, so the card covers as little as it can.
+    var compact = false
 
     var body: some View {
         let last = helper.stepIndex + 1 >= guide.steps.count
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Text(loc(guide.title))
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Button { helper.showList() } label: {
-                    Image(systemName: "list.bullet").frame(width: 28, height: 24)
+        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Label {
+                    Text(step.display).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: step.icon).foregroundStyle(Theme.accent)
                 }
-                .accessibilityLabel(loc("All guides"))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button { helper.close() } label: {
-                    Image(systemName: "xmark").frame(width: 28, height: 24)
+                    Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 28, height: 24)
                 }
+                .tint(.white.opacity(0.75))
                 .accessibilityLabel(loc("Close"))
             }
-            .font(.caption.weight(.bold))
-            .tint(.white.opacity(0.75))
-
-            Label {
-                Text(step.display).fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: step.icon).foregroundStyle(Theme.accent)
-            }
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.white)
 
             if let note {
-                Label(note, systemImage: "eye.slash")
+                Label(note, systemImage: "hand.point.right")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            HStack(spacing: 8) {
-                Text(verbatim: "\(helper.stepIndex + 1) / \(guide.steps.count)")
-                    .font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.muted)
-                Spacer()
-                if helper.stepIndex > 0 {
-                    Button { withAnimation(.snappy(duration: 0.3)) { helper.back() } } label: {
-                        Text(loc("Back"))
-                            .font(.footnote.weight(.bold))
-                            .padding(.horizontal, 12).frame(height: 30)
-                            .background(Theme.panel, in: Capsule())
+            if !compact {
+                HStack(spacing: 8) {
+                    Text(verbatim: "\(helper.stepIndex + 1) / \(guide.steps.count)")
+                        .font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.muted)
+                    Spacer()
+                    if helper.stepIndex > 0 {
+                        Button { withAnimation(.snappy(duration: 0.3)) { helper.back() } } label: {
+                            Text(loc("Back"))
+                                .font(.footnote.weight(.bold))
+                                .padding(.horizontal, 12).frame(height: 30)
+                                .background(Theme.panel, in: Capsule())
+                        }
+                        .tint(.white)
                     }
-                    .tint(.white)
+                    if !step.waits {
+                        Button { withAnimation(.snappy(duration: 0.3)) { helper.next() } } label: {
+                            Text(loc(last ? "Done" : "Next"))
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(.black)
+                                .padding(.horizontal, 14).frame(height: 30)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                    }
                 }
-                Button { withAnimation(.snappy(duration: 0.3)) { helper.next() } } label: {
-                    Text(loc(last ? "Done" : "Next"))
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 14).frame(height: 30)
-                        .background(Theme.accent, in: Capsule())
-                }
+                .frame(minHeight: 30)
             }
         }
         .buttonStyle(.plain)
@@ -190,6 +211,7 @@ struct HelperStepCard: View {
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
         .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
+        .disabled(helper.cheering)
     }
 }
 

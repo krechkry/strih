@@ -141,4 +141,114 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(HelperVoiceRules.bestVoice(voices, for: Locale(identifier: "en-US")), "ava")
         XCTAssertNil(HelperVoiceRules.bestVoice(voices, for: Locale(identifier: "de-DE")))
     }
+
+    // MARK: Guides that teach and don't break (block 05)
+
+    func testSmallButtonsCountAsOnScreen() {
+        let screen = CGRect(x: 0, y: 0, width: 390, height: 844)
+        // Export at the top right is only 28 points tall: it's on screen (it used to say "swipe the tools")
+        let export = CGRect(x: 320, y: 70, width: 60, height: 28)
+        XCTAssertEqual(HelperFlow.visiblePart(of: export, on: screen, tool: false), export)
+        // a tool scrolled mostly out of the bar isn't
+        XCTAssertNil(HelperFlow.visiblePart(of: CGRect(x: 360, y: 780, width: 66, height: 60), on: screen, tool: true))
+        // a long timeline counts where it's on screen
+        XCTAssertEqual(HelperFlow.visiblePart(of: CGRect(x: -500, y: 600, width: 2000, height: 60), on: screen, tool: false)?.width, 390)
+    }
+
+    private func guide(_ id: String) -> HelperGuide { HelperGuides.all.first { $0.id == id }! }
+
+    func testStepsWithSomethingToDoHaveNoNext() {
+        for g in HelperGuides.all {
+            for s in g.steps where s.anchor?.hasPrefix("tool.") == true {
+                XCTAssertTrue(s.waits, "\(g.id): tapping \(s.anchor!) should move the guide on")
+            }
+        }
+        let tour = guide("tour").steps
+        XCTAssertFalse(tour.first { $0.anchor == HelperAnchor.editorPreview }!.waits)
+        XCTAssertFalse(tour.first { $0.anchor == HelperAnchor.editorExport }!.waits, "the tour only shows Export")
+        XCTAssertTrue(tour.first { $0.anchor == HelperAnchor.editorPlay }!.waits)
+        XCTAssertTrue(guide("export").steps.last!.waits)
+    }
+
+    func testNewProjectWithPhotosOrFiles() {
+        let first = guide("newProject").steps[0]
+        XCTAssertEqual(Set(first.tapTargets), [HelperAnchor.homePhotos, HelperAnchor.homeFiles])
+        XCTAssertEqual(guide("newProject").steps.last?.until, HelperAnchor.editorTimeline)
+        // the project got made another way (a shared project, the editor already open): no getting stuck
+        let steps = guide("newProject").steps
+        let editor: Set<String> = [HelperAnchor.editorTimeline]
+        XCTAssertEqual(HelperFlow.check(steps, at: 0, sees: editor.contains, tapped: false, pointable: false, aheadAtStart: false), .done)
+        // started from the editor: it says where to go instead of finishing by itself
+        XCTAssertEqual(HelperFlow.check(steps, at: 0, sees: editor.contains, tapped: false, pointable: false, aheadAtStart: true), .stay)
+    }
+
+    func testSelectingAClipPointsAtTheClips() {
+        XCTAssertEqual(HelperStep.selectClip.anchor, HelperAnchor.editorClips)
+        XCTAssertEqual(HelperStep.select("layer", until: "tool.Animation")?.anchor, HelperAnchor.editorLayers)
+    }
+
+    func testTappingTheToolMovesOn() {
+        let steps = guide("captions").steps
+        // in the editor with nothing selected: straight to Captions
+        let seen: Set<String> = [HelperAnchor.editorTimeline, "tool.Text", "tool.Captions"]
+        let i = HelperFlow.catchUp(steps, from: 0, sees: seen.contains)
+        XCTAssertEqual(steps[i].anchor, "tool.Captions")
+        XCTAssertEqual(HelperFlow.check(steps, at: i, sees: seen.contains, tapped: false, pointable: true), .stay)
+        XCTAssertEqual(HelperFlow.check(steps, at: i, sees: seen.contains, tapped: true, pointable: true), .done)
+    }
+
+    func testSelectingMovesOnByItself() {
+        let steps = guide("filters").steps
+        let before: Set<String> = [HelperAnchor.editorTimeline, "tool.Text"]
+        XCTAssertEqual(HelperFlow.catchUp(steps, from: 0, sees: before.contains), 1)
+        let after: Set<String> = [HelperAnchor.editorTimeline, "tool.Filters"]
+        XCTAssertEqual(HelperFlow.check(steps, at: 1, sees: after.contains, tapped: false, pointable: true), .done)
+    }
+
+    func testUndoneStepGoesBack() {
+        let steps = guide("filters").steps
+        // on "tap Filters", the user let go of the clip: back to "tap a clip"
+        let deselected: Set<String> = [HelperAnchor.editorTimeline, "tool.Text"]
+        XCTAssertEqual(HelperFlow.check(steps, at: 2, sees: deselected.contains, tapped: false, pointable: false), .back(1))
+        // left the editor altogether: back to opening a project
+        XCTAssertEqual(HelperFlow.check(steps, at: 2, sees: { _ in false }, tapped: false, pointable: false), .back(0))
+        // a tool still there but scrolled away doesn't undo anything
+        let selected: Set<String> = [HelperAnchor.editorTimeline, "tool.Filters"]
+        XCTAssertEqual(HelperFlow.check(steps, at: 2, sees: selected.contains, tapped: false, pointable: false), .stay)
+    }
+
+    func testNotesTellTheTruth() {
+        typealias F = HelperFlow
+        let text = guide("text").steps.last!
+        // typing (a new text, naming a project): wait, don't send the user anywhere
+        XCTAssertEqual(F.missingNote(for: text, on: .init(editor: true, keyboard: true)), "Finish typing first, I'll wait right here.")
+        // Text isn't an Advanced-only tool: never say it is
+        let basic = F.missingNote(for: text, on: .init(editor: true, pro: false))
+        XCTAssertFalse(basic.contains("Advanced"))
+        XCTAssertEqual(basic, "Tap an empty spot on the timeline first, so nothing is selected.")
+        // home screen controls from the editor, editor controls from home
+        let photos = guide("newProject").steps[0]
+        XCTAssertTrue(F.missingNote(for: photos, on: .init(editor: true)).contains("home screen"))
+        XCTAssertEqual(F.missingNote(for: text, on: .init(editor: false)), "That's in the editor: open a project first.")
+        XCTAssertEqual(F.missingNote(for: text, on: .init(editor: true, underAnotherScreen: true)), "Close this screen first, then I'll carry on.")
+    }
+
+    func testEveryNoteIsTranslated() {
+        guard let path = Bundle.main.path(forResource: "cs", ofType: "lproj"), let cs = Bundle(path: path) else {
+            return XCTFail("no Czech in the app")
+        }
+        let screens: [F.Screen] = [.init(editor: true, keyboard: true), .init(editor: true, underAnotherScreen: true),
+                                   .init(editor: false), .init(editor: true, pro: false), .init(editor: true)]
+        for g in HelperGuides.all {
+            for s in g.steps {
+                XCTAssertNotEqual(cs.localizedString(forKey: s.text, value: "??", table: nil), "??", s.text)
+                for sc in screens {
+                    let n = F.missingNote(for: s, on: sc)
+                    XCTAssertNotEqual(cs.localizedString(forKey: n, value: "??", table: nil), "??", n)
+                }
+            }
+        }
+    }
+
+    private typealias F = HelperFlow
 }

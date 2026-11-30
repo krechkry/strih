@@ -126,6 +126,7 @@ struct TimelineView: View {
                         // picking a subject: the lanes above the strip fold away, the strip moves up
                         .frame(height: model.trackPick ? 0 : lanes.captions, alignment: .top)
                         .clipped()
+                        .helperAnchor(HelperAnchor.editorCaptions)
                         .opacity(reorder == nil ? (model.trackPick ? 0 : 1) : 0)
                         .allowsHitTesting(reorder == nil && !model.trackPick)
                     }
@@ -133,6 +134,8 @@ struct TimelineView: View {
                     // the lowest sits right above the clips
                     lane(model.trackPick ? 0 : lanes.layers, empty: model.project.overlays.isEmpty, alignment: .bottom) {
                         OverlayLane(model: model)
+                            // the Helper points at the texts and pictures themselves (an empty row isn't marked)
+                            .helperAnchor(HelperAnchor.editorLayers)
                     }
                     .clipped()
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : (model.trackPick ? 0 : 0.3)) : 0)
@@ -195,6 +198,8 @@ struct TimelineView: View {
                     }
                     .opacity(model.mergePick == nil ? 1 : 0.3)   // merging caption lines: the rest of the timeline steps back
                     .gesture(SwipeUp(changed: swipeUp))
+                    // the Helper outlines the clips themselves ("tap a clip"), not the whole timeline
+                    .helperAnchor(HelperAnchor.editorClips)
                     .overlay(alignment: .leading) {
                         // transitions: a diagonal across the overlap, tap it to change the transition
                         if reorder == nil && model.pick == nil && shown.count > 1 && shown.map(\.id) == model.project.clips.map(\.id) {
@@ -237,6 +242,7 @@ struct TimelineView: View {
                     }
                     lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
+                            .helperAnchor(HelperAnchor.editorSounds)
                     }
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : 0.3) : 0)
                     .allowsHitTesting(reorder == nil && !model.trackPick)
