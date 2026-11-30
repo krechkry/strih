@@ -1,0 +1,60 @@
+11-30 13:53:18.483   521  2529 I ImeTracker: cz.krechler.bombocut:1fb0b67e: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+11-30 13:53:18.483   521  2529 I ImeTracker: cz.krechler.bombocut:1fb0b67e: onCancelled at PHASE_SERVER_SHOULD_HIDE
+11-30 13:53:18.488   521  1741 I WindowManager: WIN DEATH: Window{99c284f u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity}
+11-30 13:53:18.488   521  1741 W InputManager-JNI: Input channel object '99c284f cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity (client)' was disposed without first being removed with the input manager!
+11-30 13:53:18.598   521  1741 I ActivityTaskManager: Add Task{83217e4 #22 type=standard A=10192:cz.krechler.bombocut} to hidden list because adding Task{e57129b #23 type=standard A=10192:cz.krechler.bombocut}
+11-30 13:53:18.602   521  1741 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+11-30 13:53:18.611   521   551 I ActivityManager: Start proc 16724:cz.krechler.bombocut/u0a192 for next-top-activity {cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity}
+11-30 13:53:18.612   521  2392 D CoreBackPreview: Window{60a3d77 u0 Splash Screen cz.krechler.bombocut}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a56e24d, mPriority=0, mIsAnimationCallback=false}
+11-30 13:53:18.722 16724 16724 I echler.bombocut: Late-enabling -Xcheck:jni
+11-30 13:53:18.782 16724 16724 I echler.bombocut: Using CollectorTypeCC GC.
+11-30 13:53:18.784 16724 16724 W echler.bombocut: Unexpected CPU variant for x86: x86_64.
+11-30 13:53:18.784 16724 16724 W echler.bombocut: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+11-30 13:53:18.843 16724 16724 W ziparchive: Unable to open '/data/app/~~iuZbS9tQey9WpJAvtV4ngQ==/cz.krechler.bombocut-ddm_CuI10vZ5wSdVFhxEIw==/base.dm': No such file or directory
+11-30 13:53:18.843 16724 16724 W ziparchive: Unable to open '/data/app/~~iuZbS9tQey9WpJAvtV4ngQ==/cz.krechler.bombocut-ddm_CuI10vZ5wSdVFhxEIw==/base.dm': No such file or directory
+11-30 13:53:18.869   521   542 W WindowManager: Failed to deliver inset control state change to w=Window{99c284f u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity EXITING}
+11-30 13:53:18.870   521   538 V WindowManager: Sent Transition #28 createdAt=11-30 13:53:18.422 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=22 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} numActivities=0 lastActiveTime=1268349 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{8af6abd Task{83217e4 #22 type=standard A=10192:cz.krechler.bombocut}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+11-30 13:53:18.870   521   538 V WindowManager:     info={id=28 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{1f1f8bd Task{e57129b #23 type=standard A=10192:cz.krechler.bombocut}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=23)/@0x9c35626 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{8af6abd Task{83217e4 #22 type=standard A=10192:cz.krechler.bombocut}}} m=CLOSE f=NONE leash=Surface(name=Task=22)/@0x5bf1467 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{6cda4fe token=android.os.Binder@19ce8b9})/@0x365ae17 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+11-30 13:53:18.908   521  1947 W WindowManager: Exception thrown during dispatchAppVisibility Window{99c284f u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity EXITING}
+11-30 13:53:18.938   521  1947 W WindowManager: Failed to deliver inset control state change to w=Window{99c284f u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity EXITING}
+11-30 13:53:19.116 16724 16724 D nativeloader: Configuring clns-6 for other apk /data/app/~~iuZbS9tQey9WpJAvtV4ngQ==/cz.krechler.bombocut-ddm_CuI10vZ5wSdVFhxEIw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~iuZbS9tQey9WpJAvtV4ngQ==/cz.krechler.bombocut-ddm_CuI10vZ5wSdVFhxEIw==/lib/x86_64:/data/app/~~iuZbS9tQey9WpJAvtV4ngQ==/cz.krechler.bombocut-ddm_CuI10vZ5wSdVFhxEIw==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/cz.krechler.bombocut
+11-30 13:53:19.121 16724 16724 V GraphicsEnvironment: ANGLE GameManagerService for cz.krechler.bombocut: false
+11-30 13:53:19.121 16724 16724 V GraphicsEnvironment: cz.krechler.bombocut is not listed in per-application setting
+11-30 13:53:19.356 16724 16724 W echler.bombocut: Accessing hidden method Landroid/os/SystemProperties;->addChangeCallback(Ljava/lang/Runnable;)V (unsupported, reflection, allowed)
+11-30 13:53:19.420   521  1947 D CoreBackPreview: Window{f28df86 u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e8b89e3, mPriority=0, mIsAnimationCallback=false}
+11-30 13:53:19.938   521   538 W ziparchive: Unable to open '/data/app/~~iuZbS9tQey9WpJAvtV4ngQ==/cz.krechler.bombocut-ddm_CuI10vZ5wSdVFhxEIw==/base.dm': No such file or directory
+11-30 13:53:19.958   521   538 I ActivityTaskManager: Displayed cz.krechler.bombocut/.app.MainActivity for user 0: +1s352ms
+11-30 13:53:19.985   521  2549 D CoreBackPreview: Window{60a3d77 u0 Splash Screen cz.krechler.bombocut EXITING}: Setting back callback null
+11-30 13:53:19.988   521  2529 W InputManager-JNI: Input channel object '60a3d77 Splash Screen cz.krechler.bombocut (client)' was disposed without first being removed with the input manager!
+11-30 13:53:20.118   521  1741 I ImeTracker: cz.krechler.bombocut:b70e5519: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+11-30 13:53:20.118   521  1741 I ImeTracker: cz.krechler.bombocut:b70e5519: onCancelled at PHASE_SERVER_SHOULD_HIDE
+11-30 13:53:20.150  1566  1566 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=cz.krechler.bombocut fieldId=0 fieldName=null extras=null}, false)
+11-30 13:53:24.683 16724 16793 D ProfileInstaller: Installing profile for cz.krechler.bombocut
+11-30 13:53:26.223 16724 16724 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 13:53:26.460 16724 16724 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 13:53:26.512 16724 16724 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 13:53:28.886 16724 16809 W echler.bombocut: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+11-30 13:53:29.380 16724 16734 W echler.bombocut: Suspending all threads took: 32.925ms
+11-30 13:53:29.416 16724 16734 I echler.bombocut: Background concurrent copying GC freed 532206(16MB) AllocSpace objects, 29(968KB) LOS objects, 49% free, 12MB/24MB, paused 117us,33.370ms total 588.638ms
+11-30 13:53:30.635 16724 16875 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0 us, item at 0.0 s, clip local 0.0 s, source 360x640
+11-30 13:53:31.483 16724 16875 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 33333 us, item at 0.0 s, clip local 0.033333 s, source 360x640
+11-30 13:53:32.304 16724 16875 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 66666 us, item at 0.0 s, clip local 0.066666 s, source 360x640
+11-30 13:53:32.612 16724 16724 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 13:53:33.930 16724 16733 I echler.bombocut: Compiler allocated 6838KB to compile void cz.krechler.bombocut.editor.EditorViewKt.EditorView(cz.krechler.bombocut.model.Project, cz.krechler.bombocut.model.ProjectStore, boolean, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int, int)
+11-30 13:53:34.747 16724 16734 I echler.bombocut: Background young concurrent copying GC freed 426748(12MB) AllocSpace objects, 1(88KB) LOS objects, 49% free, 12MB/24MB, paused 268us,115us total 386.747ms
+11-30 13:53:36.516 16724 16875 I Bombocut: blend input 0 at 1033333 us: alpha 0.2976654046606314
+11-30 13:53:36.516 16724 16875 I Bombocut: layer input 0 at 1033333 us: RollPose(alpha=0.2976654046606314, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:36.577 16724 16875 I Bombocut: blend input 0 at 1066666 us: alpha 0.5294884224850473
+11-30 13:53:36.578 16724 16875 I Bombocut: layer input 0 at 1066666 us: RollPose(alpha=0.5294884224850473, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:36.742 16724 16875 I Bombocut: blend input 0 at 1100000 us: alpha 0.7037037037037042
+11-30 13:53:36.742 16724 16875 I Bombocut: layer input 0 at 1100000 us: RollPose(alpha=0.7037037037037042, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:36.810 16724 16875 I Bombocut: blend input 0 at 1133333 us: alpha 0.8285312071310011
+11-30 13:53:36.810 16724 16875 I Bombocut: layer input 0 at 1133333 us: RollPose(alpha=0.8285312071310011, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:36.970 16724 16875 I Bombocut: blend input 0 at 1166666 us: alpha 0.912207187922085
+11-30 13:53:36.970 16724 16875 I Bombocut: layer input 0 at 1166666 us: RollPose(alpha=0.912207187922085, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:37.044 16724 16875 I Bombocut: blend input 0 at 1200000 us: alpha 0.9629629629629629
+11-30 13:53:37.044 16724 16875 I Bombocut: layer input 0 at 1200000 us: RollPose(alpha=0.9629629629629629, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:37.078 16724 16875 I Bombocut: layer input 0 at 1233333 us: RollPose(alpha=0.9890258984902607, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:37.128 16724 16875 I Bombocut: layer input 0 at 1333333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:37.200 16724 16875 I Bombocut: layer input 0 at 1433333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
+11-30 13:53:37.250 16724 16875 I Bombocut: layer input 0 at 1533333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25)
