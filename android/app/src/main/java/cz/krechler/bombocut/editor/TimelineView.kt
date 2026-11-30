@@ -1,10 +1,17 @@
 // Ported in part from Bombocut/Editor/TimelineView.swift (iOS ad3827a): ruler, clip strip with a filmstrip,
 // fixed center playhead, pinch zoom, drag to scrub, tap to select, ripple trim handles, and the lanes in desktop
 // order (captions, layers, clips, sound) showing what is where.
-// Layers and sounds: tap to pick, slide to move, drag the lime ends to trim. Clips: hold and slide to reorder. Not yet: stacks, snapping lines.
+// Layers and sounds: tap to pick, slide to move, drag the lime ends to trim. Clips: hold and slide to reorder.
+// Stacks: a white frame around their clips (dashed when open) with a chip that opens / closes them; a closed Stack
+// is picked as one and moves as one block, its keyframes are white diamonds on it, its layers have a frame too.
+// Not yet: snapping lines, a Stack's outer trim handles.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,7 +117,11 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                     }
                 }
             }
-            .pointerInput(Unit) { detectTapGestures { model.selectedClipID = null; model.selectedOverlayID = null; model.selectedAudioID = null; model.selectedCue = null } },
+            .pointerInput(Unit) { detectTapGestures {
+                if (model.stackPick != null) return@detectTapGestures
+                model.selectedClipID = null; model.selectedOverlayID = null; model.selectedAudioID = null; model.selectedCue = null
+                model.selectedStackID = null
+            } },
     ) {
         val center = maxWidth / 2
         val px = tl.pxPerSec
@@ -118,8 +129,10 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         Ruler(x0, px, model.duration)
         val starts = model.project.clipStarts
         model.project.clips.forEachIndexed { i, c ->
-            ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY)
+            ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY, scrub)
         }
+        // the Stacks around their clips
+        if (model.layerUi.slip == null) StackFrames(model, x0, px, stripY, maxWidth, scrub)
         // the cuts: a transition's diagonal across it, or a small mark on a plain cut; tap to pick the transition
         if (model.layerUi.slip == null) CutMarks(model, x0, px, stripY, scrub, pick)
         // captions on top, one lane per track
@@ -140,12 +153,28 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         layerRows.forEachIndexed { r, row ->
             val y = LaneLayout.top + withGap(capH) + (LaneLayout.layer + LaneLayout.rowGap.dp) * r
             row.forEach { o -> androidx.compose.runtime.key(o.id) {
+                val picking = model.stackPick
+                // a layer of a Stack (iOS 1.4): a frame like its Stack's, lime with the Stack picked, dashed when open;
+                // in a closed Stack it isn't dragged on its own
+                val st = p.stackOfLayer(o.id)
+                val locked = st != null && !st.open
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id, px = px, off = o.isOff,
-                          drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
+                          selected = if (picking != null) o.id in picking else model.selectedOverlayID == o.id, px = px, off = o.isOff,
+                          drag = if (locked || picking != null) null else LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
+                    if (model.tapPickLayer(o.id)) return@LaneBlock
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
+                }
+                if (st != null && picking == null) {
+                    val color = if (model.selectedStackID == st.id) Theme.accent else Color.White.copy(alpha = 0.9f)
+                    Canvas(Modifier.offset(x = x0 + (o.start * px).dp, y = y).size(maxOf(4f, (o.duration * px).toFloat() - 1).dp, LaneLayout.layer)) {
+                        val w = 2 * this.density
+                        drawRoundRect(color, topLeft = Offset(w / 2, w / 2), size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                                      cornerRadius = androidx.compose.ui.geometry.CornerRadius(4 * this.density),
+                                      style = androidx.compose.ui.graphics.drawscope.Stroke(w,
+                                          pathEffect = if (st.open) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5 * this.density, 4 * this.density)) else null))
+                    }
                 }
             } }
         }
@@ -258,8 +287,10 @@ private fun Modifier.laneDrag(h: LaneDragHandler, mode: LaneDrag, px: Float): Mo
 }
 
 @Composable
-private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp) {
-    val selected = model.selectedClipID == c.id
+private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp, scrub: (Double) -> Unit) {
+    val picking = model.stackPick
+    // picking clips for a Stack: the picked ones lime
+    val selected = if (picking != null) c.id in picking else model.selectedClipID == c.id
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
@@ -277,14 +308,22 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
             .clip(shape)
             .background(Theme.panel2)
             .border(if (selected || held) 2.5.dp else 0.dp, if (selected || held) Theme.accent else Color.Transparent, shape)
-            .pointerInput(c.id) { detectTapGestures { model.selectClip(if (model.selectedClipID == c.id) null else c.id) } }
+            .pointerInput(c.id) { detectTapGestures { model.tapTimelineClip(c.id, scrub) } }
             .pointerInput(c.id) {
                 detectDragGesturesAfterLongPress(
-                    onDragStart = { held = true; heldDx = 0f; model.selectClip(c.id) },
+                    onDragStart = {
+                        held = true; heldDx = 0f
+                        val st = model.project.stack(c.id)
+                        if (st != null && !st.open) model.selectStack(st.id, scrub) else model.selectClip(c.id)
+                    },
                     onDragEnd = {
                         val p = model.project
                         val from = p.clips.indexOfFirst { it.id == c.id }
-                        if (from >= 0) {
+                        val st = p.stack(c.id)
+                        if (st != null && !st.open) {
+                            // a closed Stack moves as one block
+                            model.moveStackBlock(st.id, (heldDx / scale).toDouble())
+                        } else if (from >= 0) {
                             val starts = p.clipStarts
                             val mid = starts[from] + p.clips[from].duration / 2 + heldDx / scale
                             val to = p.clips.indices.count { k -> k != from && starts[k] + p.clips[k].duration / 2 < mid }
@@ -326,7 +365,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 modifier = Modifier.align(Alignment.TopStart).background(Theme.accent, RoundedCornerShape(bottomEnd = 4.dp)).offsetPad())
         }
     }
-    if (selected) {
+    if (selected && picking == null) {
         TrimHandle(model, c, x, leading = true, px, stripY)
         TrimHandle(model, c, x + widthDp.dp, leading = false, px, stripY)
     }
@@ -355,6 +394,58 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
             },
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(3.dp, 22.dp).background(Color.Black, RoundedCornerShape(2.dp))) }
+}
+
+/**
+ * Every Stack as a frame around its clips (iOS stackFrames): white and solid when closed, dashed when open, lime
+ * while picked; a chip in its top right corner (kept on screen) opens or closes it (named "Open stack" / "Close stack").
+ */
+@Composable
+private fun StackFrames(model: EditorModel, x0: Dp, px: Float, stripY: Dp, screen: Dp, scrub: (Double) -> Unit) {
+    val p = model.project
+    for (st in p.stacks) {
+        val (a, b) = p.stackTime(st) ?: continue
+        val w = maxOf(6f, ((b - a) * px).toFloat())
+        val picked = model.selectedStackID == st.id && model.stackPick == null
+        val color = if (picked) Theme.accent else Color.White.copy(alpha = 0.9f)
+        Canvas(Modifier.offset(x = x0 + (a * px).dp, y = stripY).size(w.dp, LaneLayout.strip)) {
+            val stroke = (if (picked) 3f else 2f) * density
+            drawRoundRect(color, topLeft = Offset(stroke / 2, stroke / 2),
+                          size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                          cornerRadius = androidx.compose.ui.geometry.CornerRadius(7 * density),
+                          style = androidx.compose.ui.graphics.drawscope.Stroke(stroke,
+                              pathEffect = if (st.open) androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5 * density, 4 * density)) else null))
+        }
+        // the Stack's own keyframes along its bottom edge, white (iOS jump(toStackKey:)): tap goes there
+        if (model.stackPick == null) for (kf in st.keyframes) {
+            Box(Modifier.offset(x = x0 + ((a + kf.t) * px).dp - 11.dp, y = stripY + LaneLayout.strip - 20.dp).size(22.dp)
+                .pointerInput(st.id, kf.id) { detectTapGestures { if (!st.open) model.selectStack(st.id, scrub); scrub(a + kf.t) } },
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.size(8.dp).graphicsLayer { rotationZ = 45f }.background(Color.White).border(0.5.dp, Color.Black.copy(alpha = 0.6f)))
+            }
+        }
+        if (w > 34 && model.stackPick == null) {
+            val label = loc(if (st.open) "Close stack" else "Open stack")
+            // at the Stack's right end, kept on screen while the Stack reaches past it
+            val left = x0 + (a * px).dp + 4.dp
+            val right = x0 + (a * px).dp + w.dp - 38.dp
+            val chipX = minOf(right, maxOf(left, screen - 46.dp))
+            Row(
+                Modifier.offset(x = chipX, y = stripY + 4.dp).size(34.dp, 18.dp)
+                    .background(if (st.open) Color.Black.copy(alpha = 0.65f) else Color.White, RoundedCornerShape(5.dp))
+                    .border(if (st.open) 1.dp else 0.dp, Color.White.copy(alpha = 0.75f), RoundedCornerShape(5.dp))
+                    .semantics { contentDescription = label }
+                    .pointerInput(st.id) { detectTapGestures { model.toggleStackOpen(st.id, scrub) } },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            ) {
+                val ink = if (st.open) Color.White else Color.Black
+                androidx.compose.material3.Icon(Icons.Filled.Layers, null, tint = ink, modifier = Modifier.size(11.dp))
+                androidx.compose.material3.Icon(if (st.open) Icons.Filled.LockOpen else Icons.Filled.Lock,
+                    null, tint = ink, modifier = Modifier.size(9.dp))
+            }
+        }
+    }
 }
 
 /** A disabled block (iOS DisabledLook): faded. */

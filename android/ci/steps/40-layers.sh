@@ -36,7 +36,7 @@ adb shell input keyevent 4; sleep 1
 tap "BOMBOCUT na Androidu"; sleep 1
 tap "Transition"; sleep 3
 shot s40-transition-picker
-tap "Slide left"; sleep 3
+n=$(ready_count); tap "Slide left"; settle $n
 shot s40-transition-slide-left
 adb shell input keyevent 4; sleep 1
 # the sound: Fades, Beats (1/8), Disable

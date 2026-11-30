@@ -6,6 +6,9 @@
 // model/LayerEdits.kt (unit tested).
 package cz.krechler.bombocut.editor
 
+import cz.krechler.bombocut.model.disablingStack
+import cz.krechler.bombocut.model.stackOff
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -41,10 +44,11 @@ val EditorModel.layerUi: LayerUi get() = synchronized(layerUis) { layerUis.getOr
 
 // MARK: Disable / Enable
 
-/** Whether what's picked is disabled (a layer, a sound, a clip); null: nothing that can be. */
+/** Whether what's picked is disabled (a layer, a sound, a Stack, a clip); null: nothing that can be. */
 val EditorModel.selectionOff: Boolean? get() {
     selectedOverlay?.let { return it.isOff }
     selectedAudio?.let { return it.isOff }
+    selectedStackID?.let { return project.stackOff(it) }
     selectedIndex?.let { return project.clips[it].isOff }
     return null
 }
@@ -57,6 +61,8 @@ fun EditorModel.toggleDisabled() {
     when {
         selectedOverlay != null -> mutate { p -> p.copy(overlays = p.overlays.map { if (it.id == o) it.copy(disabled = v) else it }) }
         selectedAudio != null -> mutate { p -> p.copy(audio = p.audio.map { if (it.id == a) it.copy(disabled = v) else it }) }
+        // a Stack: all its clips
+        selectedStackID != null -> selectedStackID?.let { sid -> mutate { p -> p.disablingStack(sid, !now) } }
         selectedIndex != null -> mutate { p -> p.copy(clips = p.clips.map { if (it.id == c) it.copy(disabled = v) else it }) }
     }
 }
