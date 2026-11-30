@@ -162,6 +162,21 @@ object CompositionBuilder {
         }
     }
 
+    private val sound = HashMap<String, Boolean>()
+
+    /** Whether the media file has a sound track (a reversed copy has none), asked once per file. */
+    fun hasSound(file: String): Boolean = synchronized(sound) {
+        sound.getOrPut(file) {
+            runCatching {
+                val x = android.media.MediaExtractor()
+                try {
+                    x.setDataSource(Paths.mediaFile(file).path)
+                    (0 until x.trackCount).any { x.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+                } finally { x.release() }
+            }.getOrDefault(true)
+        }
+    }
+
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
     fun soundItem(a: AudioItem, length: Double): EditedMediaItem {
         val media = MediaItem.Builder()
@@ -427,8 +442,8 @@ object CompositionBuilder {
         project.clips.forEachIndexed { k, c ->
             val head = project.overlap(k) / 2
             val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
-            // photos and freeze frames have no sound: silence for as long as they show
-            if (c.still) b.addGap(us(maxOf(0.01, c.duration - head - tail)))
+            // photos, freeze frames and files without sound (a reversed copy): silence for as long as they show
+            if (c.still || !hasSound(c.mediaFile)) b.addGap(us(maxOf(0.01, c.duration - head - tail)))
             else b.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true))
         }
         val clips = b.build()
@@ -466,10 +481,10 @@ object CompositionBuilder {
                 at += rt.outDuration - h - tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
                 one
             }
-            // a photo has no sound: with one in the row, the row says it carries both (silence where a photo is)
-            video = listOf(if (project.clips.any { it.still })
-                EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build()
-            else EditedMediaItemSequence.Builder(items).build())
+            // the row always says it carries picture and sound: silence where a clip has none (a photo, a reversed
+            // copy, footage without sound). Without it the export stopped at a silent first clip
+            // (SequenceAssetLoader: the sound of a later clip had nowhere to go).
+            video = listOf(EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).addItems(items).build())
         }
         val b = Composition.Builder(video + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }
