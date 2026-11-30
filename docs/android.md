@@ -46,7 +46,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 03 / AutoZoom, stabilizace (matematika 1:1 z iOS), sledování objektu (vlastní tracker) (sloučeno 2026-11-30); maska zatím ne
 - [x] 04 / Zvuk: úklid hlasu (offline DPDFNet), reverse, waveformy (sloučeno 2026-11-30)
 - [x] 05 / Vrstvy: blend módy (9 režimů), Adjust / Filtry / Transformace na vrstvách, 74 fontů z iPhonu + import, předvolby textů (sloučeno 2026-11-30); dál: video v horních stopách jako plnohodnotný klip (1.4)
-- [ ] 06 / Efekty a přechody 1.4 (FX, CutStyle, motion blur)
+- [ ] 06 / Efekty a přechody 1.4: hotové na větvi `claude/android-fx-transitions` (Camera Shake, Mosaic, VHS, filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem), čeká na sloučení s bloky 02 a 03
 - [ ] 07 / Zvuk 1.4: Auto Mix, živý voiceover, křivka zvuku (navazuje 04)
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
@@ -57,6 +57,9 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - 2026-11-30 Krystof: Avenir a Futura na Androidu vynechat; importované fonty a LUTy cestují v .bbc (hotovo); fonty (Google Fonts) zůstávají přibalené v appce.
 
 ## Otevřené otázky
+
+- Efekty na obrázkových vrstvách (iOS je má): hned, nebo později?
+- Posuvníky efektů platí po zvednutí prstu (náhled se při tahu nepřekresluje). Stačí to, nebo živě jako na iPhonu (dražší)?
 
 - AutoZoom: stačí posuvníky Vodorovně / Svisle, nebo tažení zeleného rámečku po náhledu jako na iPhonu?
 
