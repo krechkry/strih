@@ -101,9 +101,9 @@ fun EaseRow(ease: Ease, dir: EaseDir, set: (Ease, EaseDir) -> Unit) {
 
 @Composable
 fun AutoZoomSheet(model: EditorModel, scrub: (Double) -> Unit) {
-    val i = model.selectedIndex ?: return
-    val z = model.project.clips[i].autoZoom
-    LaunchedEffect(i) { if (z != null) model.selectAutoZoomFraming(false, scrub) }
+    val t = model.motionTarget ?: return
+    val z = t.data.autoZoom
+    LaunchedEffect(t.clipID, t.layerID) { if (z != null) model.selectAutoZoomFraming(false, scrub) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(loc("AutoZoom"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
         if (z != null) RoundButton(Icons.Filled.RestartAlt, "Reset") { model.setAutoZoom(AutoZoom()) }
@@ -140,7 +140,7 @@ fun AutoZoomSheet(model: EditorModel, scrub: (Double) -> Unit) {
 
 @Composable
 fun StabilizeSheet(model: EditorModel) {
-    val i = model.selectedIndex ?: return
+    val target = model.motionTarget ?: return
     PanelTitle("Stabilize")
     val st = model.editedStabilization
     val busy = model.motionUi.analysis != null
@@ -162,7 +162,7 @@ fun StabilizeSheet(model: EditorModel) {
         Muted(loc("Holds the shot still as if on a tripod. Where the camera really moves, it follows as little as the zoom allows."))
     }
     CommitSlider("Max zoom", st.maxZoom, 0.03..0.4, { "${(it * 100).roundToInt()} %" }) { v -> model.editStabilization { it.copy(maxZoom = v) } }
-    val aspect = model.project.clips[i].aspect ?: (16.0 / 9)
+    val aspect = target.aspect ?: (16.0 / 9)
     val crop = remember(st, aspect) { st.curve(aspect)?.crop }
     crop?.let { Muted(locf("Zoomed in %lld %% to hide the moving edges. More zoom lets it take out bigger shakes.", ((it - 1) * 100).roundToInt())) }
     if (st.path.none { it.a != 0.0 || it.z != 0.0 }) {

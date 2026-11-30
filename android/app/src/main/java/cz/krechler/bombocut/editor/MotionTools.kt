@@ -1,7 +1,9 @@
 // Ported from Bombocut/Editor/EditorModel.swift (setAutoZoom, editAutoZoom, analyzeStabilization,
 // removeStabilization, startTrackPick, runTracking, setFollow, setNoBorders, setRetainSize, onRetainFrame,
 // removeTracking, sourceToCanvas) and StackEdits.swift (editStabilization, editTracking): AutoZoom, Stabilize and
-// Track for the selected main-track clip. Each edit is one undo step. Stacks: later (they come with the Stacks).
+// Track. Each edit is one undo step. AutoZoom and Stabilize are written for a clip or a video layer (MotionTarget,
+// iOS 1.4); the layer's buttons and its drawing come with the video layers as full clips. Track: main-track clips.
+// Stacks: later (they come with the Stacks).
 // Android: the subject is followed as a textured patch (engine/Analyzer.kt), not by Apple Vision, and tracking
 // runs in one go (no stop where the subject is lost to fix the box).
 package cz.krechler.bombocut.editor
@@ -56,34 +58,77 @@ private fun EditorModel.changeClip(id: UUID, change: (Clip) -> Clip) {
     if (i >= 0) changeClip(i, change)
 }
 
+// MARK: What the tools work on (iOS 1.4: a video in an upper track can do what a clip does)
+
+/** AutoZoom, stabilization and tracking of a clip or a video layer. */
+data class MotionData(val autoZoom: AutoZoom?, val stabilization: Stabilization?, val tracking: Tracking?)
+
+/**
+ * What the motion panels work on: the selected main-track clip, or (`layerID`) the selected video layer. `file`
+ * and `from`...`to`: the part of the video it shows (source seconds); `start` / `length`: where it is on the timeline.
+ */
+data class MotionTarget(val clipID: UUID?, val layerID: UUID?, val data: MotionData, val file: String,
+                        val from: Double, val to: Double, val aspect: Double?, val start: Double, val length: Double)
+
+val EditorModel.motionTarget: MotionTarget?
+    get() {
+        selectedIndex?.let { i ->
+            val c = project.clips[i]
+            return MotionTarget(c.id, null, MotionData(c.autoZoom, c.stabilization, c.tracking), c.mediaFile, c.inPoint,
+                                c.outPoint, c.aspect, project.clipStarts[i], c.duration)
+        }
+        val o = selectedOverlay ?: return null
+        val v = o.kind as? cz.krechler.bombocut.model.OverlayKind.Video ?: return null
+        return MotionTarget(null, o.id, MotionData(o.autoZoom, o.stabilization, o.tracking), v.file, v.inPoint,
+                            o.sourceTime(o.end), o.aspect, o.start, o.duration)
+    }
+
+/** One undo step on the target's motion data (the clip or the video layer it names). */
+fun EditorModel.editMotion(t: MotionTarget, change: (MotionData) -> MotionData) {
+    t.clipID?.let { id ->
+        changeClip(id) { c ->
+            val d = change(MotionData(c.autoZoom, c.stabilization, c.tracking))
+            c.copy(autoZoom = d.autoZoom, stabilization = d.stabilization, tracking = d.tracking)
+        }
+    }
+    t.layerID?.let { id ->
+        changeOverlay(id) { o ->
+            val d = change(MotionData(o.autoZoom, o.stabilization, o.tracking))
+            o.copy(autoZoom = d.autoZoom, stabilization = d.stabilization, tracking = d.tracking)
+        }
+    }
+}
+
+/** Source time under the playhead for the target. */
+fun EditorModel.motionSource(t: MotionTarget): Double {
+    t.clipID?.let { id -> project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { return sourceTime(it) } }
+    return project.overlays.firstOrNull { it.id == t.layerID }?.sourceTime(currentTime.coerceIn(t.start, t.start + t.length)) ?: t.from
+}
+
 // MARK: AutoZoom
 
 fun EditorModel.setAutoZoom(z: AutoZoom?) {
-    val i = selectedIndex ?: return
-    if (project.clips[i].autoZoom == z) return
-    changeClip(i) { it.copy(autoZoom = z) }
+    val t = motionTarget ?: return
+    if (t.data.autoZoom == z) return
+    editMotion(t) { it.copy(autoZoom = z) }
 }
 
 /** Changes the framing being set (the first frame's or the last's). */
 fun EditorModel.editAutoZoomFraming(change: (AutoZoom.Framing) -> AutoZoom.Framing) {
-    val i = selectedIndex ?: return
-    val z = project.clips[i].autoZoom ?: return
+    val z = motionTarget?.data?.autoZoom ?: return
     setAutoZoom(if (motionUi.autoZoomEditsEnd) z.copy(end = change(z.end)) else z.copy(start = change(z.start)))
 }
 
-/** Start or End: the playhead goes to that frame of the clip, so the preview shows that framing. */
+/** Start or End: the playhead goes to that frame of the clip / layer, so the preview shows that framing. */
 fun EditorModel.selectAutoZoomFraming(end: Boolean, scrub: (Double) -> Unit) {
     motionUi.autoZoomEditsEnd = end
-    val i = selectedIndex ?: return
-    val start = project.clipStarts[i]
-    val d = project.clips[i].duration
-    scrub(if (end) maxOf(start, start + d - 1.0 / 30) else start + minOf(0.01, d / 2))
+    val t = motionTarget ?: return
+    scrub(if (end) maxOf(t.start, t.start + t.length - 1.0 / 30) else t.start + minOf(0.01, t.length / 2))
 }
 
 /** Zoom in: the last frame is the closer one. The other way swaps the two framings (iOS setDirection). */
 fun EditorModel.setAutoZoomDirection(zoomIn: Boolean) {
-    val i = selectedIndex ?: return
-    val z = project.clips[i].autoZoom ?: return
+    val z = motionTarget?.data?.autoZoom ?: return
     if ((z.end.zoom >= z.start.zoom) == zoomIn) return
     var n = z.copy(start = z.end, end = z.start)
     if (abs(n.end.zoom - n.start.zoom) < 0.01) {
@@ -95,18 +140,18 @@ fun EditorModel.setAutoZoomDirection(zoomIn: Boolean) {
 
 // MARK: Stabilize
 
-val EditorModel.editedStabilization: Stabilization? get() = selectedIndex?.let { project.clips[it].stabilization }
+val EditorModel.editedStabilization: Stabilization? get() = motionTarget?.data?.stabilization
 
 fun EditorModel.editStabilization(change: (Stabilization) -> Stabilization) {
-    val i = selectedIndex ?: return
-    val st = project.clips[i].stabilization ?: return
+    val t = motionTarget ?: return
+    val st = t.data.stabilization ?: return
     val n = change(st)
-    if (n != st) changeClip(i) { it.copy(stabilization = n) }
+    if (n != st) editMotion(t) { it.copy(stabilization = n) }
 }
 
 fun EditorModel.removeStabilization() {
-    val i = selectedIndex ?: return
-    changeClip(i) { it.copy(stabilization = null) }
+    val t = motionTarget ?: return
+    editMotion(t) { it.copy(stabilization = null) }
 }
 
 fun EditorModel.cancelAnalysis() {
@@ -115,27 +160,26 @@ fun EditorModel.cancelAnalysis() {
     motionUi.analysis = null
 }
 
-/** Measures how the camera shakes in the clip (its used part), then smooths it (iOS analyzeStabilization). */
+/** Measures how the camera shakes in the clip / layer (its used part), then smooths it (iOS analyzeStabilization). */
 fun EditorModel.analyzeStabilization() {
-    val i = selectedIndex ?: return
+    val t = motionTarget ?: return
     val ui = motionUi
     if (ui.analysis != null || locked) return
-    val c = project.clips[i]
-    val strength = c.stabilization?.strength ?: 0.6
+    val strength = t.data.stabilization?.strength ?: 0.6
     ui.note = null
     ui.analysis = MotionUi.Analysis(loc("Analyzing shake"), 0.0)
-    android.util.Log.i("Bombocut", "stabilize: analyzing ${c.mediaFile} ${c.inPoint}...${c.outPoint}")
+    android.util.Log.i("Bombocut", "stabilize: analyzing ${t.file} ${t.from}...${t.to}")
     ui.job = ui.scope.launch {
         try {
-            val path = Analyzer.cameraPath(Paths.mediaFile(c.mediaFile), c.inPoint, c.outPoint) { f ->
+            val path = Analyzer.cameraPath(Paths.mediaFile(t.file), t.from, t.to) { f ->
                 ui.scope.launch { ui.analysis = ui.analysis?.copy(progress = f) }
             }
             android.util.Log.i("Bombocut", "stabilize: ${path.size} samples, last ${path.lastOrNull()}")
-            if (path.size > 2) changeClip(c.id) { it.copy(stabilization = Stabilization(strength = strength, path = path)) }
+            if (path.size > 2) editMotion(t) { it.copy(stabilization = Stabilization(strength = strength, path = path)) }
             else ui.note = loc("Could not follow that point.")
         } catch (e: kotlinx.coroutines.CancellationException) {
-            // cancelled
-        } catch (e: Exception) {
+            android.util.Log.i("Bombocut", "stabilize: cancelled")
+        } catch (e: Throwable) {
             android.util.Log.w("Bombocut", "stabilization failed", e)
             ui.note = e.message ?: e.toString()
         } finally {
@@ -250,7 +294,7 @@ fun EditorModel.trackPicked() {
             } else ui.note = loc("Could not follow that point.")
         } catch (e: kotlinx.coroutines.CancellationException) {
             // cancelled
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             android.util.Log.w("Bombocut", "tracking failed", e)
             ui.note = loc("Could not follow that point.")
         } finally {
