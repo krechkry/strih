@@ -68,4 +68,3 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - EQ / komprese / de-esser na Androidu navíc (iOS je zrušil): chceš?
 - Odstranění šumu: model DPDFNet (Apache 2.0, 10,6 MB) přibalený v Android appce: v pořádku?
 
-- Parity test filtrů čeká na fixture z iPhonu (`Tests/ParityFixtures.swift`, `testWriteFilters`): spustit na Macu.
