@@ -2668,6 +2668,16 @@
         }
       }
     },
+    "Control size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost ovládání"
+          }
+        }
+      }
+    },
     "Converting %lld of %lld…": {
       "localizations": {
         "cs": {
@@ -6178,6 +6188,16 @@
         }
       }
     },
+    "Keyframe": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyframe"
+          }
+        }
+      }
+    },
     "Keyframes, transitions, text and overlays": {
       "localizations": {
         "cs": {
@@ -6194,6 +6214,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tyhle dva jazyky umí. Rychlé a nic se nestahuje."
+          }
+        }
+      }
+    },
+    "Larger": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Větší"
+          }
+        }
+      }
+    },
+    "Largest": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Největší"
           }
         }
       }

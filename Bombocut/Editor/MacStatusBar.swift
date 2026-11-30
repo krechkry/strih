@@ -9,11 +9,11 @@ struct MacStatusBar: View {
     let storage: () -> Void
     let settings: () -> Void
     @StateObject private var stats = SystemStats()
-
-    static let height: CGFloat = 30
+    /// Sizes from `MacMetrics` (View > Control size).
+    @Environment(\.mac) private var mac
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: mac.pt(12)) {
             Label(projectName, systemImage: "film")
                 .lineLimit(1)
                 .foregroundStyle(.white.opacity(0.75))
@@ -21,15 +21,15 @@ struct MacStatusBar: View {
             if let cpu = stats.cpu { item("cpu", String(format: loc("CPU %lld %%"), cpu)) }
             if let mem = stats.memory { item("memorychip", String(format: loc("Memory %@"), mem)) }
             if let free = stats.freeDisk { item("internaldrive", String(format: loc("%@ free"), free)) }
-            HStack(spacing: 4) {
+            HStack(spacing: mac.pt(4)) {
                 corner("internaldrive", "Storage", storage)
                 corner("gearshape", "Settings", settings)
             }
             .padding(.leading, 4)
         }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 14)
-        .frame(height: Self.height)
+        .font(.system(size: mac.small, weight: .semibold))
+        .padding(.horizontal, mac.pt(12))
+        .frame(height: mac.statusHeight)
         .background(Theme.panel.opacity(0.6))
         .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
         .onAppear { stats.start() }
@@ -47,9 +47,9 @@ struct MacStatusBar: View {
     private func corner(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: mac.statusIcon, weight: .bold))
                 .foregroundStyle(.white.opacity(0.8))
-                .frame(width: 30, height: 22)
+                .frame(width: mac.pt(28), height: mac.pt(20))
                 .background(Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)

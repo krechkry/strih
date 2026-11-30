@@ -279,11 +279,14 @@ struct SideSection<Content: View>: View {
     let title: String
     var line = true
     @ViewBuilder let content: () -> Content
+    /// Mac: the heading's size from `MacMetrics` (View > Control size).
+    @Environment(\.mac) private var mac
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if line { Rectangle().fill(Theme.line).frame(height: 1).padding(.bottom, 4) }
-            Text(loc(title)).font(.headline.weight(.heavy))
+            Text(loc(title))
+                .font(Device.mac ? .system(size: mac.title, weight: .heavy) : .headline.weight(.heavy))
             content()
         }
     }

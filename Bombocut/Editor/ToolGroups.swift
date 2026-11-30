@@ -64,6 +64,7 @@ extension View {
 struct ToolRow<Content: View>: View {
     var grouped: Bool
     @ViewBuilder var content: Content
+    @Environment(\.mac) private var mac
 
     var body: some View {
         if grouped {
@@ -74,8 +75,8 @@ struct ToolRow<Content: View>: View {
                         if item.lineBefore {
                             RoundedRectangle(cornerRadius: 0.5)
                                 .fill(Color.white.opacity(0.10))
-                                .frame(width: 1, height: 30)
-                                .padding(.horizontal, 7)
+                                .frame(width: 1, height: mac.pt(30))
+                                .padding(.horizontal, mac.pt(6))
                         }
                         item.view
                     }

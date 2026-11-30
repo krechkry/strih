@@ -111,18 +111,20 @@ struct Workspace: View {
 /// were too cryptic).
 struct WorkspaceTabs: View {
     @AppStorage("macWorkspaceTab") private var tabRaw = Workspace.Tab.media.rawValue
+    /// Sizes from `MacMetrics` (View > Control size).
+    @Environment(\.mac) private var mac
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: mac.pt(4)) {
             ForEach(Workspace.Tab.allCases) { t in
                 let on = t.rawValue == tabRaw || (Workspace.Tab(rawValue: tabRaw) == nil && t == .media)
                 Button { tabRaw = t.rawValue } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: t.icon).font(.system(size: 13, weight: .bold))
-                        Text(loc(t.title)).font(.footnote.weight(.bold)).lineLimit(1)
+                    HStack(spacing: mac.pt(6)) {
+                        Image(systemName: t.icon).font(.system(size: mac.tabIcon, weight: .bold))
+                        Text(loc(t.title)).font(.system(size: mac.tabFont, weight: .bold)).lineLimit(1)
                     }
                     .foregroundStyle(on ? .black : .white.opacity(0.85))
-                    .padding(.horizontal, 11).frame(height: 30)
+                    .padding(.horizontal, mac.pt(12)).frame(height: mac.tabHeight)
                     .background(on ? Theme.accent : Theme.panel2, in: Capsule())
                     .contentShape(Capsule())
                 }
