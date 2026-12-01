@@ -1618,10 +1618,10 @@ struct EditorView: View {
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: {
-                ToolLabel(icon: "music.note", label: "Audio")
+                ToolLabel(icon: "music.note", label: addSoundLabel)
             }
-            .toolGroup("Audio")
-            .toolItem(ToolItem(label: "Audio", icon: "music.note", children: [
+            .toolGroup(addSoundLabel)
+            .toolItem(ToolItem(label: addSoundLabel, icon: "music.note", children: [
                 ToolItem(label: "From Files", icon: "folder") {
                     model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
                 },
@@ -1757,6 +1757,10 @@ struct EditorView: View {
                        tint: off ? Theme.accent : .white) { model.toggleDisabled() }
         }
     }
+
+    /// The music / sound button with nothing selected. Mac: "Add sound", so it isn't "Sound" inside the Sound
+    /// category (Krystof 2026-12-01, block 26); it's named so in the Clip menu and Find a feature too. iPhone: "Audio".
+    private var addSoundLabel: String { Device.mac ? "Add sound" : "Audio" }
 
     /// What the bottom bar is showing tools for.
     private var toolbarKey: String {
