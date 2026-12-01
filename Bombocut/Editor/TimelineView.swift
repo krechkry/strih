@@ -215,6 +215,7 @@ struct TimelineView: View {
                                      onRoll: { leading, phase, delta, x in roll(clip.id, leading, phase, delta, x) },
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
+                                .macMenu { ClipContextMenu(model: model, id: clip.id) }   // Mac: right click (block 29)
                                 .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
                                 .overlay(alignment: .top) { mediaColorBar(clip, inset: gap) }
                                 .overlay {
@@ -270,6 +271,7 @@ struct TimelineView: View {
                                             .contentShape(Rectangle())
                                             .macPointer(.pointingHand)
                                             .onTapGesture { model.openTransition(cut: k - 1) }
+                                            .macMenu { TransitionContextMenu(model: model, cut: k - 1) }
                                             .allowsHitTesting(!busy && UIMode.isPro)   // Basic has no transitions
                                             .offset(x: slotX(shown, k) - CGFloat(sh.head) * model.pxPerSec)
                                     }
@@ -324,6 +326,7 @@ struct TimelineView: View {
                     .padding(.top, LaneLayout.top)
                     .frame(height: geo.size.height, alignment: .top)
                     .contentShape(Rectangle())
+                    .macMenu { TimelineContextMenu(model: model) }   // Mac: right click on an empty spot (block 29)
                     .onTapGesture(coordinateSpace: .local) { p in
                         if model.trackPick { return }
                         // Mac: a click on the ruler or an empty spot also puts the playhead there, like other
@@ -1632,6 +1635,7 @@ struct CaptionLane: View {
                 }
             }
             .contentShape(OutsetX(dx: tapped && model.mergePick == nil ? LaneEdge.width + 8 : 0))
+            .macMenu { CaptionContextMenu(model: model, cue: cue, track: track) }
             .onTapGesture {
                 switch role {
                 case .none: model.tapCaption(cue, track: track)
@@ -2070,6 +2074,7 @@ struct OverlayLane: View {
         }
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .macMenu { OverlayContextMenu(model: model, id: o.id) }
         .onTapGesture {
             if model.pick != nil { model.togglePick(o.id); return }
             // tap 1 selects, tap 2 deselects
@@ -2283,6 +2288,7 @@ struct AudioLane: View {
         }
         .overlay { if let pk = model.pick, pk.kind.forSounds { PickMark(source: pk.source == a.id, picked: pk.picked.contains(a.id)) } }
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .macMenu { AudioContextMenu(model: model, id: a.id) }
         .onTapGesture {
             if model.pick != nil { model.togglePick(a.id); return }
             // tap 1 selects, tap 2 deselects

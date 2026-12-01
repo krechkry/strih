@@ -15342,6 +15342,16 @@
         }
       }
     },
+    "Edit transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit přechod"
+          }
+        }
+      }
+    },
     "Fold": {
       "localizations": {
         "cs": {
@@ -15382,12 +15392,32 @@
         }
       }
     },
+    "New text in this style": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nový text v tomhle stylu"
+          }
+        }
+      }
+    },
     "Nothing selected: tools for the whole project. Click a clip for its tools.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nic není vybrané: nástroje pro celý projekt. Klikni na klip a uvidíš jeho nástroje."
+          }
+        }
+      }
+    },
+    "On every cut": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na každý střih"
           }
         }
       }
@@ -15408,6 +15438,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Obrázek ve vrstvě"
+          }
+        }
+      }
+    },
+    "Put on every clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na všechny klipy"
+          }
+        }
+      }
+    },
+    "Put on the captions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na titulky"
+          }
+        }
+      }
+    },
+    "Put on the selected clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na vybraný klip"
+          }
+        }
+      }
+    },
+    "Put on the selected text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na vybraný text"
+          }
+        }
+      }
+    },
+    "Remove transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat přechod"
           }
         }
       }
@@ -15438,6 +15518,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skupina"
+          }
+        }
+      }
+    },
+    "Take off the selected clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundat z vybraného klipu"
           }
         }
       }
@@ -15528,6 +15618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nahoře"
+          }
+        }
+      }
+    },
+    "Transition on every cut": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přechod na každý střih"
           }
         }
       }

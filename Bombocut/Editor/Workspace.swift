@@ -62,6 +62,14 @@ struct Workspace: View {
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(FXKind.allCases) { k in
                         tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
+                            .contextMenu {
+                                Button { model.putEffect(k) } label: {
+                                    Label(loc(model.pickedClip?.fx?.kind == k ? "Take off the selected clip" : "Put on the selected clip"),
+                                          systemImage: "sparkles")
+                                }
+                                .disabled(model.selectedIndex == nil)
+                                Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
+                            }
                     }
                 }
             }
@@ -78,9 +86,11 @@ struct Workspace: View {
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
                         tile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
+                            .contextMenu { transitionMenu { model.setCutTransition(k) } }
                     }
                     ForEach(CutStyleKind.allCases) { k in
                         tile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
+                            .contextMenu { transitionMenu { model.setCutStyle(k) } }
                     }
                 }
             }
@@ -89,6 +99,13 @@ struct Workspace: View {
     }
 
     // MARK: Pieces
+
+    /// Right click on a transition tile.
+    @ViewBuilder
+    private func transitionMenu(_ apply: @escaping () -> Void) -> some View {
+        Button { model.putTransition(apply) } label: { Label(loc("On the cut at the playhead"), systemImage: "scissors") }
+        Button { model.macTransitionEverywhere(apply) } label: { Label(loc("On every cut"), systemImage: "square.stack") }
+    }
 
     private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
 
@@ -503,6 +520,20 @@ extension EditorModel {
     func putEffect(_ k: FXKind) {
         guard selectedIndex != nil else { showToast(loc("Select a clip first")); return }
         setFX(pickedClip?.fx?.kind == k ? nil : k)
+    }
+
+    /// Right click on an effect: the same effect on every clip (photos too), one undo step.
+    func putEffectEverywhere(_ k: FXKind) {
+        guard !project.clips.isEmpty else { return }
+        pause()
+        let keep = selectedClipID
+        asOneStep {
+            for c in project.clips where c.fx?.kind != k {
+                selectedClipID = c.id
+                setFX(k)
+            }
+        }
+        selectedClipID = keep
     }
 
     /// Workspace click: the transition goes on the cut nearest the playhead.
