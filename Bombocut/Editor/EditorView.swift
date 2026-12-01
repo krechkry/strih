@@ -598,7 +598,7 @@ struct EditorView: View {
     private var previewRow: some View {
         HStack(spacing: 0) {
             if showWorkspace {
-                Workspace(model: model)
+                Workspace(model: model, tools: macTools)
                     .frame(width: workspaceNow)
                     .padding(.leading, 10)
                     .padding(.bottom, 8)
@@ -768,7 +768,7 @@ struct EditorView: View {
                 HStack(spacing: 10) {
                     if workspace {
                         // it takes whatever room the open panel leaves
-                        Workspace(model: model)
+                        Workspace(model: model, tools: macTools)
                             .frame(maxWidth: .infinity)
                             .transition(.opacity)
                     }

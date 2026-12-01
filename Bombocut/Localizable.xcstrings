@@ -15382,6 +15382,16 @@
         }
       }
     },
+    "Nothing selected: tools for the whole project. Click a clip for its tools.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic není vybrané: nástroje pro celý projekt. Klikni na klip a uvidíš jeho nástroje."
+          }
+        }
+      }
+    },
     "Open the %@ panel": {
       "localizations": {
         "cs": {
@@ -15448,6 +15458,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vrstva má rychlostní křivku. Změníš ji v panelu Rychlost u vrstvy."
+          }
+        }
+      }
+    },
+    "Tools for the captions.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro titulky."
+          }
+        }
+      }
+    },
+    "Tools for the selected clip. Click one to open it on the right.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybraný klip. Klik otevře nástroj vpravo."
+          }
+        }
+      }
+    },
+    "Tools for the selected group.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybranou skupinu."
+          }
+        }
+      }
+    },
+    "Tools for the selected layer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybranou vrstvu."
+          }
+        }
+      }
+    },
+    "Tools for the selected sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybraný zvuk."
+          }
+        }
+      }
+    },
+    "Tools for the selected text.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybraný text."
           }
         }
       }

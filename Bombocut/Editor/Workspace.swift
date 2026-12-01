@@ -7,13 +7,16 @@ import UIKit
 /// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
 struct Workspace: View {
     @ObservedObject var model: EditorModel
+    /// Mac (block 29): every tool the bar has for the selection (the Clip tab lists them, sorted the bar's way).
+    var tools: [ToolItem] = []
 
     enum Tab: String, CaseIterable, Identifiable {
-        case media, effects, transitions, assets
+        case media, clip, effects, transitions, assets
         var id: String { rawValue }
         var title: String {
             switch self {
             case .media: return "Media"
+            case .clip: return "Clip"
             case .effects: return "Effects"
             case .transitions: return "Transitions"
             case .assets: return "Assets"
@@ -22,6 +25,7 @@ struct Workspace: View {
         var icon: String {
             switch self {
             case .media: return "photo.on.rectangle.angled"
+            case .clip: return "slider.horizontal.below.rectangle"
             case .effects: return "sparkles"
             case .transitions: return "square.split.diagonal.2x2"
             case .assets: return "shippingbox"
@@ -37,6 +41,7 @@ struct Workspace: View {
             Group {
                 switch tab {
                 case .media: WorkspaceMedia(model: model)
+                case .clip: WorkspaceTools(model: model, tools: tools)
                 case .effects: effects
                 case .transitions: transitions
                 case .assets: AssetBrowser(model: model)
@@ -104,6 +109,96 @@ struct Workspace: View {
             .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Mac (block 29, Krystof 2026-12-02: "ať nástroje nejsou jen v liště dole"): the Clip tab. Every tool the bar has
+/// for what is selected (effects, speed and ramps, mask, colors, sound...), in the bar's groups, each a tile with
+/// its name. The list comes from the bar itself (`ToolItemsKey`), so the tab, the bar, the Clip menu and the right
+/// click always offer the same tools. A tool with a menu (Audio, Import SRT, Export) is a menu tile.
+struct WorkspaceTools: View {
+    @ObservedObject var model: EditorModel
+    let tools: [ToolItem]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                    if let g = group.first?.group {
+                        HStack(spacing: 6) {
+                            Image(systemName: g.icon).font(.system(size: 12, weight: .bold))
+                            Text(loc(g.title)).font(.subheadline.weight(.heavy))
+                        }
+                        .foregroundStyle(g.tint ?? .white)
+                        .padding(.top, 4)
+                    }
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        ForEach(Array(group.enumerated()), id: \.offset) { _, t in tile(t) }
+                    }
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    /// The bar's groups, cutting last: its tools are always in the bar, this tab is for the rest (Look first).
+    private var groups: [[ToolItem]] {
+        let order: [ToolGroup] = [.look, .frame, .sound, .text, .other, .cut]
+        return ToolMenuSections.split(tools).sorted { a, b in
+            (order.firstIndex(of: a.first?.group ?? .other) ?? 9) < (order.firstIndex(of: b.first?.group ?? .other) ?? 9)
+        }
+    }
+
+    /// What the tools are for.
+    private var subtitle: String {
+        if model.selectedStackIndex != nil { return "Tools for the selected group." }
+        if let o = model.selectedOverlayIndex {
+            return model.project.overlays[o].isText ? "Tools for the selected text." : "Tools for the selected layer."
+        }
+        if model.selectedAudioIndex != nil { return "Tools for the selected sound." }
+        if model.selectedIndex != nil { return "Tools for the selected clip. Click one to open it on the right." }
+        if model.captionsSelected { return "Tools for the captions." }
+        return "Nothing selected: tools for the whole project. Click a clip for its tools."
+    }
+
+    @ViewBuilder
+    private func tile(_ t: ToolItem) -> some View {
+        if t.children.isEmpty {
+            Button { t.action?() } label: { face(t) }
+                .buttonStyle(.plain)
+                .disabled(!t.enabled || t.action == nil)
+                .help(loc(t.label))
+        } else {
+            Menu {
+                ForEach(Array(t.children.enumerated()), id: \.offset) { _, c in ToolMenuEntry(item: c) }
+            } label: { face(t) }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .disabled(!t.enabled)
+        }
+    }
+
+    private func face(_ t: ToolItem) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: t.symbol).font(.system(size: 15, weight: .bold))
+                .foregroundStyle(t.on ? .black : (t.group.tint ?? Theme.accent))
+                .frame(width: 22)
+            Text(loc(t.label)).font(.caption.weight(.bold)).lineLimit(2).minimumScaleFactor(0.85)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(t.on ? .black : .white)
+            Spacer(minLength: 0)
+            if !t.children.isEmpty {
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(t.on ? .black : .white.opacity(0.6))
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+        .opacity(t.enabled ? 1 : 0.4)
+        .contentShape(Rectangle())
     }
 }
 
