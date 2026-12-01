@@ -14916,6 +14916,16 @@
         }
       }
     },
+    "Adjustment layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstva úprav"
+          }
+        }
+      }
+    },
     "Imported %lld subtitle lines": {
       "localizations": {
         "cs": {
@@ -15222,6 +15232,36 @@
         }
       }
     },
+    "Blend mode": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Režim prolnutí"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dole"
+          }
+        }
+      }
+    },
+    "Captions have their own panel: style, words, timing and translation.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky mají vlastní panel: styl, slova, časování a překlad."
+          }
+        }
+      }
+    },
     "On the cut at the playhead": {
       "localizations": {
         "cs": {
@@ -15268,6 +15308,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Změní se klipů: %lld"
+          }
+        }
+      }
+    },
+    "Click a clip, text or sound on the timeline: its position, scale, rotation, crop, opacity, speed and volume show up here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na klip, text nebo zvuk v timeline: tady uvidíš jeho pozici, velikost, natočení, ořez, krytí, rychlost a hlasitost."
+          }
+        }
+      }
+    },
+    "Cropped to a drawn shape. Change it in the Transform panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznuté do nakresleného tvaru. Změníš to v panelu Transformace."
+          }
+        }
+      }
+    },
+    "Cropped to an ellipse. Change it in the Transform panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznuté do elipsy. Změníš to v panelu Transformace."
+          }
+        }
+      }
+    },
+    "Fold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sbalit"
+          }
+        }
+      }
+    },
+    "Hide the Inspector": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrýt Inspector"
+          }
+        }
+      }
+    },
+    "Inspector": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspector"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlevo"
+          }
+        }
+      }
+    },
+    "Open the %@ panel": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřít panel %@"
+          }
+        }
+      }
+    },
+    "Picture layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázek ve vrstvě"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vpravo"
+          }
+        }
+      }
+    },
+    "Show or hide the Inspector": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat nebo skrýt Inspector"
+          }
+        }
+      }
+    },
+    "Stack group": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skupina"
+          }
+        }
+      }
+    },
+    "This clip has a speed curve. Change it in the Speed panel or in the Animation band.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip má rychlostní křivku. Změníš ji v panelu Rychlost nebo v pruhu Animace."
+          }
+        }
+      }
+    },
+    "This layer has a speed curve. Change it in the layer's Speed panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstva má rychlostní křivku. Změníš ji v panelu Rychlost u vrstvy."
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahoře"
+          }
+        }
+      }
+    },
+    "Unfold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozbalit"
+          }
+        }
+      }
+    },
+    "Video layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video vrstva"
           }
         }
       }

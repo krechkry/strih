@@ -96,6 +96,19 @@ struct EditorView: View {
         return max(min(min(max(want, r.lowerBound), r.upperBound), room), 360)
     }
 
+    /// Mac (block 29): the Inspector right of the video while no tool panel is open (top bar button, remembered).
+    @AppStorage("macInspector") private var inspectorOn = true
+    private var inspectorShown: Bool {
+        sideLayout && inspectorOn && sideSheet == nil && sheet != .trackPick && windowWidth >= 1100
+    }
+    /// The column right of the video holds something: a tool panel or the Inspector (same width, the video
+    /// doesn't jump when one replaces the other).
+    private var rightColumn: Bool { sideSheet != nil || inspectorShown }
+
+    private var inspector: some View {
+        MacInspector(model: model, open: { s in model.pause(); sheet = s }, close: { inspectorOn = false })
+    }
+
     /// The panel shown on the right (Mac). Picking a subject stays at the bottom: it covers the clips it scrubs.
     private var sideSheet: EditorSheet? {
         guard sideLayout, let s = sheet, s != .export, s != .trackPick else { return nil }
@@ -596,7 +609,7 @@ struct EditorView: View {
             }
             playerColumn
                 .padding(.leading, showWorkspace ? 0 : 12)
-                .padding(.trailing, sideSheet != nil ? 0 : 12)
+                .padding(.trailing, rightColumn ? 0 : 12)
                 .frame(maxHeight: .infinity)
                 .background { panelDismissArea }
             if let s = sideSheet {
@@ -607,9 +620,18 @@ struct EditorView: View {
                     .padding(.trailing, 10)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if inspectorShown {
+                WidthHandle(width: sidePanelWidth, grows: -1, set: setPanelWidth) { panelDragged = 0 }
+                    .padding(.bottom, 8)
+                inspector
+                    .frame(width: sidePanelWidth)
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.25), value: sideSheet)
+        .animation(.easeOut(duration: 0.25), value: inspectorShown)
     }
 
     /// The video; on the Mac with playing and the time right under it (the only place they are, plan of block 18).
@@ -650,7 +672,7 @@ struct EditorView: View {
         // one width for every tab, so the video never jumps when the tab changes (block 25a, K-13)
         var want = workspaceDragged > 0 ? mm.pt(workspaceDragged) : mm.workspaceDefault
         want = min(max(want, r.lowerBound), r.upperBound)
-        let room = windowWidth - (sideSheet == nil ? 0 : mm.panelRange.lowerBound + 22) - 440
+        let room = windowWidth - (rightColumn ? mm.panelRange.lowerBound + 22 : 0) - 440
         return max(min(want, room), 300)
     }
 
@@ -725,7 +747,7 @@ struct EditorView: View {
     private var tallWorkspace: Bool {
         let right = windowWidth - tallPreviewWidth
         let ws = mm.workspaceRange.lowerBound
-        return right >= (sideSheet == nil ? ws + 20 : ws + sidePanelWidth + 42)
+        return right >= (rightColumn ? ws + sidePanelWidth + 42 : ws + 20)
     }
 
     /// The workspace is on screen (its buttons are in the top bar then).
@@ -756,8 +778,14 @@ struct EditorView: View {
                         sidePanel(s)
                             .frame(width: sidePanelWidth)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
+                    } else if inspectorShown {
+                        WidthHandle(width: sidePanelWidth, grows: -1, set: setPanelWidth) { panelDragged = 0 }
+                            .padding(.horizontal, -10)
+                        inspector
+                            .frame(width: sidePanelWidth)
+                            .transition(.opacity)
                     }
-                    if !workspace && panel == nil { Color.clear }
+                    if !workspace && !rightColumn { Color.clear }
                 }
                 .padding(.trailing, 10)
                 .padding(.bottom, 8)
@@ -766,6 +794,23 @@ struct EditorView: View {
                 bottomStack
             }
         }
+    }
+
+    /// Mac (block 29): the Inspector on / off; lime while it's on.
+    private var inspectorButton: some View {
+        Button { withAnimation(.easeOut(duration: 0.25)) { inspectorOn.toggle() } } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "sidebar.right")
+                Text(loc("Inspector"))
+            }
+            .font(pillFont)
+            .foregroundStyle(inspectorOn ? .black : .white.opacity(0.85))
+            .padding(.horizontal, mm.pt(12)).frame(height: pillHeight)
+            .background(inspectorOn ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(loc("Show or hide the Inspector"))
+        .accessibilityLabel(loc("Inspector"))
     }
 
     /// Mac, vertical video: the big player on the left on / off; lime while it's on.
@@ -939,6 +984,7 @@ struct EditorView: View {
             if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
             if pro { guidesMenu }
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
+            if sideLayout && windowWidth >= 1100 { inspectorButton }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(pillFont)
