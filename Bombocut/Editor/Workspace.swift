@@ -88,7 +88,7 @@ struct Workspace: View {
     private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
 
     private func hint(_ s: String) -> some View {
-        Text(loc(s)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(s)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -97,7 +97,7 @@ struct Workspace: View {
             VStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 20, weight: .bold))
                     .foregroundStyle(on ? .black : Theme.accent)
-                Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
                     .foregroundStyle(on ? .black : .white)
             }
             .frame(maxWidth: .infinity, minHeight: 74)
@@ -153,10 +153,10 @@ private struct WorkspaceMedia: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(String(format: loc("%lld files"), items.count))
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     Spacer()
                     Button { newFolder() } label: {
-                        Label(loc("New folder"), systemImage: "folder.badge.plus").font(.caption.weight(.bold))
+                        Label(loc("New folder"), systemImage: "folder.badge.plus").font(.pCaption.weight(.bold))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
@@ -200,9 +200,9 @@ private struct WorkspaceMedia: View {
                 Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Theme.muted).frame(width: 12)
                 Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
-                Text(verbatim: f.name).font(.subheadline.weight(.bold)).lineLimit(1)
+                Text(verbatim: f.name).font(.pSubheadline.weight(.bold)).lineLimit(1)
                 Spacer()
-                Text(verbatim: "\(f.files.count)").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(verbatim: "\(f.files.count)").font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .padding(.vertical, 7).padding(.horizontal, 6)
             .contentShape(Rectangle())
@@ -228,11 +228,11 @@ private struct WorkspaceMedia: View {
                 Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                 Text(loc(empty ? "Clips, pictures and sounds you add show up here." : "Drag videos, pictures or sounds here from the Finder"))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(loc("or click to import (\u{2318}I)"))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .padding(.vertical, 22).padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 150)
@@ -258,8 +258,8 @@ private struct WorkspaceMedia: View {
                         if let color { Rectangle().fill(color.color).frame(height: 4) }
                     }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(verbatim: detail(item)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(verbatim: item.name).font(.pSubheadline.weight(.semibold)).lineLimit(1)
+                    Text(verbatim: detail(item)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if let color { Circle().fill(color.color).frame(width: 9, height: 9) }

@@ -93,7 +93,7 @@ private struct FileDropModifier: ViewModifier {
                             .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
                             .overlay {
                                 Label(loc(hint), systemImage: "plus.circle.fill")
-                                    .font(.headline.weight(.bold))
+                                    .font(.pHeadline.weight(.bold))
                                     .foregroundStyle(.black)
                                     .padding(.horizontal, 18).frame(height: 44)
                                     .background(Theme.accent, in: Capsule())

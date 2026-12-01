@@ -117,7 +117,7 @@ struct RotatingTip: View {
             if let i = index, !tips.isEmpty {
                 let tip = tips[i % tips.count]
                 Label(loc(tip.text), systemImage: tip.icon)
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(10)
                     .frame(maxWidth: 340, alignment: .leading)
@@ -370,17 +370,17 @@ final class BallGame {
 
     func draw(_ ctx: inout GraphicsContext, size: CGSize) {
         // the count, big and faint in the middle, the best one under it
-        ctx.draw(Text("\(score)").font(.system(size: 120, weight: .bold, design: .rounded)).foregroundColor(.white.opacity(0.12)),
+        ctx.draw(Text("\(score)").font(.ms(120, weight: .bold, design: .rounded)).foregroundColor(.white.opacity(0.12)),
                  at: CGPoint(x: size.width / 2, y: size.height * 0.55))
         if best > 0 {
-            ctx.draw(Text(String(format: loc("Best %lld"), best)).font(.subheadline.weight(.bold)).foregroundColor(.white.opacity(0.3)),
+            ctx.draw(Text(String(format: loc("Best %lld"), best)).font(.pSubheadline.weight(.bold)).foregroundColor(.white.opacity(0.3)),
                      at: CGPoint(x: size.width / 2, y: size.height * 0.55 + 80))
         }
         // the paddle
         let paddle = CGRect(x: paddleX - paddleW / 2, y: paddleY - paddleH / 2, width: paddleW, height: paddleH)
         ctx.fill(Path(roundedRect: paddle, cornerRadius: paddleH / 2), with: .color(Theme.accent))
         if !touched {
-            ctx.draw(Text(loc("Drag to move")).font(.footnote.weight(.semibold)).foregroundColor(.white.opacity(0.45)),
+            ctx.draw(Text(loc("Drag to move")).font(.pFootnote.weight(.semibold)).foregroundColor(.white.opacity(0.45)),
                      at: CGPoint(x: size.width / 2, y: paddleY + 30))
         }
         // the ball (shrinking into the card when it went in)

@@ -47,13 +47,13 @@ struct DefaultsSettings: View {
     private func stepRow(_ title: String, value: Double, range: ClosedRange<Double>, step: Double,
                          set: @escaping (Double) -> Void) -> some View {
         HStack(spacing: 10) {
-            Text(loc(title)).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc(title)).font(.pBody.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 6)
             stepButton("minus", enabled: value > range.lowerBound + 1e-6) {
                 set(max(range.lowerBound, ((value - step) / step).rounded() * step))
             }
             Text(verbatim: String(format: "%.1f s", value))
-                .font(.body.weight(.bold).monospacedDigit())
+                .font(.pBody.weight(.bold).monospacedDigit())
                 .frame(minWidth: 52)
             stepButton("plus", enabled: value < range.upperBound - 1e-6) {
                 set(min(range.upperBound, ((value + step) / step).rounded() * step))
@@ -64,7 +64,7 @@ struct DefaultsSettings: View {
 
     private func stepButton(_ icon: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 14, weight: .bold))
+            Image(systemName: icon).font(.ms(14, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 34, height: 34)
                 .background(Theme.panel2, in: Circle())
@@ -108,12 +108,12 @@ struct QuickMenuSettings: View {
             } isTargeted: { overRest = $0 }
             HStack(alignment: .top) {
                 Text(String(format: loc("Up to %lld, in this order. Hold a tool and drag it onto a spot, or tap to add or remove. Tap a selected clip again to open the menu."), QuickAction.most))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 if picked != QuickAction.standard {
                     Button(loc("Reset")) { save(QuickAction.standard) }
-                        .font(.footnote.weight(.bold)).tint(Theme.accent)
+                        .font(.pFootnote.weight(.bold)).tint(Theme.accent)
                 }
             }
         }
@@ -157,7 +157,7 @@ struct QuickMenuSettings: View {
         } else {
             RoundedRectangle(cornerRadius: 11)
                 .strokeBorder(lit ? Theme.accent : .white.opacity(0.25), style: StrokeStyle(lineWidth: lit ? 2 : 1.2, dash: [4, 3]))
-                .overlay { Image(systemName: "plus").font(.system(size: 13, weight: .bold)).foregroundStyle(.white.opacity(0.35)) }
+                .overlay { Image(systemName: "plus").font(.ms(13, weight: .bold)).foregroundStyle(.white.opacity(0.35)) }
                 .frame(maxWidth: .infinity)
                 .frame(height: QuickMenu.height - 6)
         }
@@ -166,8 +166,8 @@ struct QuickMenuSettings: View {
     /// One tool exactly as the quick menu draws it.
     private func menuItem(_ a: QuickAction) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: a.icon).font(.system(size: 17, weight: .semibold))
-            Text(loc(a.title)).font(.system(size: 10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Image(systemName: a.icon).font(.ms(17, weight: .semibold))
+            Text(loc(a.title)).font(.ms(10, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
         }
         .foregroundStyle(a == .delete ? Color(red: 1, green: 0.38, blue: 0.36) : .white)
         .frame(maxWidth: .infinity)
@@ -177,8 +177,8 @@ struct QuickMenuSettings: View {
 
     private func tile(_ a: QuickAction, inMenu: Bool) -> some View {
         VStack(spacing: 5) {
-            Image(systemName: a.icon).font(.system(size: 17, weight: .semibold))
-            Text(loc(a.title)).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Image(systemName: a.icon).font(.ms(17, weight: .semibold))
+            Text(loc(a.title)).font(.pCaption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6)
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, minHeight: 60)

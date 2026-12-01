@@ -1066,9 +1066,9 @@ struct EditorView: View {
                     if progress == nil && !done && tint != .red {
                         ProgressView().controlSize(.mini).tint(tint)
                     } else {
-                        Image(systemName: icon).font(.caption.weight(.bold)).foregroundStyle(tint)
+                        Image(systemName: icon).font(.pCaption.weight(.bold)).foregroundStyle(tint)
                     }
-                    Text(loc(text)).font(.caption.weight(.bold)).lineLimit(1)
+                    Text(loc(text)).font(.pCaption.weight(.bold)).lineLimit(1)
                 }
                 if let progress, bar {
                     ProgressView(value: progress).tint(tint).frame(width: 120)
@@ -1118,16 +1118,16 @@ struct EditorView: View {
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 Button { model.undo() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                    Image(systemName: "arrow.uturn.backward").font(.pBody.weight(.semibold)).frame(width: 36, height: 40)
                 }
                 .disabled(!model.canUndo)
                 Button { model.redo() } label: {
-                    Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold)).frame(width: 36, height: 40)
+                    Image(systemName: "arrow.uturn.forward").font(.pBody.weight(.semibold)).frame(width: 36, height: 40)
                 }
                 .disabled(!model.canRedo)
                 Button { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = true } } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.body.weight(.semibold))
+                        .font(.pBody.weight(.semibold))
                         .frame(width: 36, height: 40)
                 }
                 .disabled(model.project.clips.isEmpty)
@@ -1144,7 +1144,7 @@ struct EditorView: View {
             .fixedSize()
             .allowsHitTesting(false)
         }
-        .font(.footnote.monospacedDigit().weight(.semibold))
+        .font(.pFootnote.monospacedDigit().weight(.semibold))
         .padding(.horizontal, 12)
         .frame(height: 44)
     }
@@ -1991,31 +1991,31 @@ struct EditorView: View {
     private func pickBar(_ pk: EditorModel.PickSession) -> some View {
         HStack(spacing: 10) {
             Button { model.finishPick(apply: false) } label: {
-                Text("Cancel").font(.subheadline.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                Text("Cancel").font(.pSubheadline.weight(.bold)).foregroundStyle(.white.opacity(0.8))
                     .padding(.horizontal, 14).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(loc(pk.kind.title)).font(.subheadline.weight(.heavy))
+                Text(loc(pk.kind.title)).font(.pSubheadline.weight(.heavy))
                 Text(pk.kind == .captions ? "Tap the clips to listen to"
                      : pk.kind == .stack ? "Tap clips and layers to put together"
                      : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to" : "Tap the clips to apply it to")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)
             Spacer(minLength: 4)
             Button { model.pickAll() } label: {
-                Text("All").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                Text("All").font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                     .padding(.horizontal, 12).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
             let enough = model.pickIsEnough(pk)
             Button { model.finishPick(apply: true) } label: {
                 Text(String(format: loc(pk.kind == .stack ? "Stack (%lld)" : "Apply (%lld)"), pk.picked.count))
-                    .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+                    .font(.pSubheadline.weight(.heavy)).foregroundStyle(.black)
                     .padding(.horizontal, 14).frame(height: 40)
                     .background(Theme.accent.opacity(enough ? 1 : 0.4), in: Capsule())
             }
@@ -2040,7 +2040,7 @@ struct EditorView: View {
             }
             .accessibilityLabel(loc("Cancel"))
             Text(slipHint)
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity)
@@ -2897,7 +2897,7 @@ private struct TrackPickPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(loc(model.pickHint))
-                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if choosing && trackMethodsShown { methodSection }
@@ -2918,7 +2918,7 @@ private struct TrackPickPanel: View {
                 }
                 Button { model.trackPicked() } label: {
                     Label(loc(model.trackFix != nil ? "Continue" : "Start tracking"), systemImage: "scope")
-                        .font(.headline.weight(.bold)).foregroundStyle(.black)
+                        .font(.pHeadline.weight(.bold)).foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(Theme.accent.opacity(model.pickReady ? 1 : 0.4), in: Capsule())
                 }
@@ -2944,7 +2944,7 @@ private struct TrackPickPanel: View {
             Text(loc(precise
                      ? "Follows points on the surface, like a planar tracker. Best on flat, textured things."
                      : "Apple's tracker. Quick, good with people and things that turn."))
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             if precise { memoryRow }
         }
@@ -2954,12 +2954,12 @@ private struct TrackPickPanel: View {
     /// or changed (`TrackMemory`). Remembered for the next tracking.
     private var memoryRow: some View {
         HStack(spacing: 12) {
-            Text("Memory").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text("Memory").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 .lineLimit(1).fixedSize()
             BSlider(value: Binding(get: { memory }, set: { memory = ($0 / 5).rounded() * 5 }), in: TrackMemory.range)
                 .doubleTapReset { memory = TrackMemory.standard }
             Text(String(format: loc("%lld frames"), Int(memory)))
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.pSubheadline.weight(.bold).monospacedDigit())
                 .lineLimit(1).fixedSize()
         }
     }

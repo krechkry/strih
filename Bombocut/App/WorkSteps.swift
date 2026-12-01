@@ -144,17 +144,17 @@ struct WorkStepsView: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(loc(work.title)).font(.headline.weight(.bold))
+                Text(loc(work.title)).font(.pHeadline.weight(.bold))
                 Spacer(minLength: 8)
                 if work.steps.count > 1 {
                     Text(String(format: loc("%lld of %lld"), work.finished, work.steps.count))
-                        .font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(Theme.muted)
+                        .font(.pSubheadline.weight(.bold).monospacedDigit()).foregroundStyle(Theme.muted)
                         .contentTransition(.numericText())
                 }
                 if let cancel {
                     // stop: a small red cross in the corner
                     Button(action: cancel) {
-                        Image(systemName: "xmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(.white)
+                        Image(systemName: "xmark").font(.ms(12, weight: .heavy)).foregroundStyle(.white)
                             .frame(width: 28, height: 28)
                             .background(Color.red, in: Circle())
                     }
@@ -178,13 +178,13 @@ struct WorkStepsView: View {
             .animation(.snappy(duration: 0.35), value: focus)
             if let note {
                 Text(note)
-                    .font(.footnote.weight(.semibold)).foregroundStyle(lit ? Theme.accent : Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(lit ? Theme.accent : Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
             }
             if let tip {
                 Label(tip, systemImage: tipIcon)
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -223,12 +223,12 @@ struct WorkStepsView: View {
             mark(s.state).frame(width: 22, height: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(loc(s.title))
-                    .font(.subheadline.weight(.bold))
+                    .font(.pSubheadline.weight(.bold))
                     .foregroundStyle(s.state == .waiting ? Theme.muted : .white)
                     .lineLimit(1)
                 if let d = s.detail {
                     Text(d)
-                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .font(.pCaption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(s.state == .failed ? Color.red : Theme.muted)
                         .lineLimit(1)
                 }
@@ -254,9 +254,9 @@ struct WorkStepsView: View {
         case .working(nil):
             ProgressView().tint(Theme.accent).scaleEffect(0.8)
         case .done:
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Theme.accent)
+            Image(systemName: "checkmark.circle.fill").font(.ms(20)).foregroundStyle(Theme.accent)
         case .failed:
-            Image(systemName: "xmark.circle.fill").font(.system(size: 20)).foregroundStyle(.red)
+            Image(systemName: "xmark.circle.fill").font(.ms(20)).foregroundStyle(.red)
         }
     }
 }

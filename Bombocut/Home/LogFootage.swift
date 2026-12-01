@@ -143,14 +143,14 @@ private struct LogAskCard: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(count == 1 ? loc("This clip was shot in LOG")
                  : String(format: loc("%lld clips were shot in LOG"), count))
-                .font(.title3.weight(.heavy))
+                .font(.pTitle3.weight(.heavy))
             Text(loc("Apple Log looks flat and grey until it's graded. BOMBOCUT can turn it into normal colours for you."))
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Button { done(true, remember) } label: {
                 VStack(spacing: 2) {
-                    Text(loc("Convert to Rec.709")).font(.body.weight(.bold))
-                    Text(loc("The Log Neutral filter, you can change it in Filters")).font(.caption.weight(.semibold)).opacity(0.7)
+                    Text(loc("Convert to Rec.709")).font(.pBody.weight(.bold))
+                    Text(loc("The Log Neutral filter, you can change it in Filters")).font(.pCaption.weight(.semibold)).opacity(0.7)
                 }
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 58)
@@ -158,7 +158,7 @@ private struct LogAskCard: View {
             }
             .buttonStyle(.plain)
             Button { done(false, remember) } label: {
-                Text(loc("Don't convert, I'll grade it myself")).font(.body.weight(.bold))
+                Text(loc("Don't convert, I'll grade it myself")).font(.pBody.weight(.bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
@@ -167,11 +167,11 @@ private struct LogAskCard: View {
             Button { remember.toggle() } label: {
                 HStack(spacing: 10) {
                     Image(systemName: remember ? "checkmark.square.fill" : "square")
-                        .font(.title3.weight(.semibold))
+                        .font(.pTitle3.weight(.semibold))
                         .foregroundStyle(remember ? Theme.accent : Theme.muted)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(loc("Don't ask me again")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                        Text(loc("You can change it in Settings, Defaults.")).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        Text(loc("Don't ask me again")).font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
+                        Text(loc("You can change it in Settings, Defaults.")).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                 }
@@ -191,9 +191,9 @@ struct LogFootageSetting: View {
     var body: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(loc("LOG footage")).font(.body.weight(.semibold))
+                Text(loc("LOG footage")).font(.pBody.weight(.semibold))
                 Text(loc("Clips shot in Apple Log, also from the Blackmagic Camera app. Converting puts the Log Neutral filter on them."))
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
@@ -203,8 +203,8 @@ struct LogFootageSetting: View {
                 } label: { EmptyView() }
             } label: {
                 HStack(spacing: 4) {
-                    Text(loc(choice.title)).font(.subheadline.weight(.bold)).lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.bold))
+                    Text(loc(choice.title)).font(.pSubheadline.weight(.bold)).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.pCaption.weight(.bold))
                 }
                 .foregroundStyle(Theme.accent)
             }

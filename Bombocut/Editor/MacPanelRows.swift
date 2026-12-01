@@ -272,7 +272,7 @@ struct PanelLabel: View {
         if Device.mac {
             MacSectionHeader(title: title, reset: reset, canReset: canReset)
         } else {
-            Text(loc(title)).font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            Text(loc(title)).font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
         }
     }
 }

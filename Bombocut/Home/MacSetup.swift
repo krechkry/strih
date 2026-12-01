@@ -46,7 +46,7 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 if let back {
                     Button(action: back) {
                         Label(loc("Back"), systemImage: "chevron.left")
-                            .font(.subheadline.weight(.bold))
+                            .font(.pSubheadline.weight(.bold))
                             .foregroundStyle(.white.opacity(0.8))
                             .padding(.horizontal, 12).frame(height: 32)
                             .background(Theme.panel2, in: Capsule())
@@ -60,7 +60,7 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 if let secondary {
                     Button(action: secondary.action) {
                         Text(verbatim: secondary.title)
-                            .font(.headline.weight(.bold))
+                            .font(.pHeadline.weight(.bold))
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .padding(.horizontal, 20).frame(minWidth: 120, minHeight: MacSetup.button)
@@ -72,7 +72,7 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 }
                 Button(action: primary.action) {
                     Text(verbatim: primary.title)
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.black)
                         .lineLimit(1)
                         .padding(.horizontal, 24).frame(minWidth: 150, minHeight: MacSetup.button)
@@ -118,10 +118,10 @@ struct MacSetupTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: title).font(.system(size: 28, weight: .heavy))
+            Text(verbatim: title).font(.ms(28, weight: .heavy))
             if let subtitle {
                 Text(verbatim: subtitle)
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -143,7 +143,7 @@ struct MacHeaderArt: View {
             .frame(height: MacSetup.header)
             .overlay(alignment: .top) {
                 Text(verbatim: "BOMBOCUT")
-                    .font(.system(size: 84, weight: .black))
+                    .font(.ms(84, weight: .black))
                     .foregroundStyle(Theme.accent)
                     .padding(.top, 22)
             }
@@ -190,9 +190,9 @@ struct MacModeCards: View {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(on ? Theme.accent : Theme.muted)
                 }
-                .font(.title3.weight(.heavy))
+                .font(.pTitle3.weight(.heavy))
                 Text(verbatim: loc(m.summary))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(.white)

@@ -79,10 +79,10 @@ struct LanguageSetupView: View {
                         Button { toggle(o.code) } label: {
                             HStack(spacing: 8) {
                                 Text(o.flag)
-                                Text(verbatim: o.name).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                                Text(verbatim: o.name).font(.pSubheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
                                 Spacer(minLength: 4)
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                    .font(.body.weight(.semibold))
+                                    .font(.pBody.weight(.semibold))
                                     .foregroundStyle(on ? Theme.accent : Theme.muted)
                             }
                             .padding(.horizontal, 12).frame(height: 36)
@@ -94,9 +94,9 @@ struct LanguageSetupView: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    Image(systemName: "waveform.badge.mic").font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
-                    Text(verbatim: model.title).font(.subheadline.weight(.bold))
-                    modelState.font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "waveform.badge.mic").font(.pBody.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Text(verbatim: model.title).font(.pSubheadline.weight(.bold))
+                    modelState.font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
                 .lineLimit(1)
             }
@@ -119,11 +119,11 @@ struct LanguageSetupView: View {
     private var phoneBody: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
-                Text(firstLaunch ? "Your preferred languages" : "Captions").font(.title2.weight(.heavy))
+                Text(firstLaunch ? "Your preferred languages" : "Captions").font(.pTitle2.weight(.heavy))
                 Spacer()
                 if !firstLaunch {
                     Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.body.weight(.bold))
+                        Image(systemName: "xmark").font(.pBody.weight(.bold))
                             .frame(width: 36, height: 36)
                             .background(Theme.panel2, in: Circle())
                     }
@@ -131,7 +131,7 @@ struct LanguageSetupView: View {
                 }
             }
             Text("Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your iPhone.")
-                .font(.subheadline.weight(.semibold))
+                .font(.pSubheadline.weight(.semibold))
                 .foregroundStyle(Theme.muted)
 
             ScrollView {
@@ -140,11 +140,11 @@ struct LanguageSetupView: View {
                         let on = picked.contains(o.code)
                         Button { toggle(o.code) } label: {
                             HStack(spacing: 12) {
-                                Text(o.flag).font(.title3)
-                                Text(verbatim: o.name).font(.headline.weight(.bold))
+                                Text(o.flag).font(.pTitle3)
+                                Text(verbatim: o.name).font(.pHeadline.weight(.bold))
                                 Spacer()
                                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                                    .font(.title3.weight(.semibold))
+                                    .font(.pTitle3.weight(.semibold))
                                     .foregroundStyle(on ? Theme.accent : Theme.muted)
                             }
                             .padding(.horizontal, 16).frame(height: 50)
@@ -161,7 +161,7 @@ struct LanguageSetupView: View {
 
             Button(action: download) {
                 Text(speech.isReady(model) ? "Done" : "Download now")
-                    .font(.headline.weight(.bold))
+                    .font(.pHeadline.weight(.bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -171,7 +171,7 @@ struct LanguageSetupView: View {
             if !speech.isReady(model) {
                 Button(action: later) {
                     Text("Later")
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.white.opacity(0.75))
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
@@ -187,18 +187,18 @@ struct LanguageSetupView: View {
     private var modelCard: some View {
         HStack(spacing: 12) {
             Image(systemName: "waveform.badge.mic")
-                .font(.title2.weight(.semibold))
+                .font(.pTitle2.weight(.semibold))
                 .foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: model.title).font(.subheadline.weight(.bold))
+                Text(verbatim: model.title).font(.pSubheadline.weight(.bold))
                 modelState
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
             }
             Spacer()
             if case .ready = speech.state(model), !firstLaunch {
                 Button(role: .destructive) { speech.delete(model) } label: {
-                    Image(systemName: "trash").font(.body.weight(.semibold))
+                    Image(systemName: "trash").font(.pBody.weight(.semibold))
                 }
                 .tint(.red)
             }
