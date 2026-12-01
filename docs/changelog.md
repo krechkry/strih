@@ -7,7 +7,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
 - BOMBOCUT běží na Macu s čipem M (macOS 26 a novější), zatím jen testovací build
-- Mouse and trackpad in the timeline: the wheel moves along it, pinch zooms, Cmd or Option + wheel zooms around the pointer. Resize arrows over trim handles, J / K / L to play backwards, stop and play faster, a File menu with New project, Import and Export, Cmd+, for Settings
+- Mouse and trackpad in the timeline: pinch zooms, Cmd + wheel zooms around the pointer. Resize arrows over trim handles, J / K / L to play backwards, stop and play faster, a File menu with New project, Import and Export, Cmd+, for Settings
 - The window opens at a comfortable size, can't get too small for the editor, and shows the project's name. Texts say "on your Mac" (and "v Macu" in Czech)
 - Drag videos, pictures and music from the Finder into the window: on the home screen they make a new project, in the editor they're added. Save an export to any folder
 - The editor uses the wide window: tool panels open on the right next to the video, the timeline keeps the whole width
@@ -18,6 +18,11 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - A quiet strip along the bottom of the editor (where a hidden Dock slides up): the project's name, how busy the Mac is, memory and free disk, with Storage and Settings in the corner
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
+- The timeline works like a desktop editor (branch `mac-tracks`): time 0 sits at the left edge right after the track headers and the playhead moves along it. Playing past the right edge turns a page. The wheel and trackpad move the view, click or drag anywhere to move the playhead
+- Bigger rows you can read: clips, texts, sound and captions are taller and their labels bigger. Option + wheel or the slider above the track headers makes all rows taller or shorter
+- Captions have their own band at the top of the timeline, with a line under it
+- Drag the line above the tool bar to make the timeline taller or shorter (double click: back to the usual 38 % of the window). Rows that don't fit scroll up and down with the wheel
+- Bigger track headers. The + for clips, texts and pictures, and sound sit in the track headers
 - Track headers left of the timeline (branch `mac-tracks`, comes with video in upper tracks): V1 for the clips, V2, V3... for the layers, A1, A2... for sound, C1... for captions. Hide a video row or captions with the eye, lock any row, Mute, Solo and a volume bar for each sound row. The preview and the export follow, and so does the iPhone
 - Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
 - Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project
