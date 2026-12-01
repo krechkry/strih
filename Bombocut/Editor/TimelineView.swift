@@ -197,7 +197,14 @@ struct TimelineView: View {
                                      trail: edges?.trail ?? true,
                                      onTap: {
                                          if model.trackPick { return }
-                                         if model.pick != nil { model.togglePick(clip.id) } else { model.tapClip(clip.id) }
+                                         if model.pick != nil { model.togglePick(clip.id); return }
+                                         // Mac: Cmd-click adds a clip to the selection, Shift-click all up to it (block 27)
+                                         let keys = MacKeys.held
+                                         if !keys.isDisjoint(with: [.command, .shift]) && model.selectedClipID != nil {
+                                             model.extendSelection(to: clip.id, range: keys.contains(.shift))
+                                         } else {
+                                             model.tapClip(clip.id)
+                                         }
                                      },
                                      onKeyframe: { kf in model.jump(toKeyframe: kf, in: clip.id) },
                                      onTrim: { leading, phase, delta, x in trim(clip.id, leading, phase, delta, x) },
@@ -210,6 +217,14 @@ struct TimelineView: View {
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
                                 .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
                                 .overlay(alignment: .top) { mediaColorBar(clip, inset: gap) }
+                                .overlay {
+                                    // Mac: one of more selected clips (Cmd or Shift-click)
+                                    if model.moreClipIDs.contains(clip.id) && model.pick == nil {
+                                        RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.accent, lineWidth: 3)
+                                            .padding(.trailing, gap)
+                                            .allowsHitTesting(false)
+                                    }
+                                }
                                 .overlay(alignment: .topTrailing) {
                                     // a Stack: several clips in one
                                     if clip.stack != nil && width(clip) > 30 {

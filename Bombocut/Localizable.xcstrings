@@ -12,6 +12,26 @@
         }
       }
     },
+    "%@ is locked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ je zamčená"
+          }
+        }
+      }
+    },
+    "%@ is locked. Tap again to unlock": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ je zamčená. Klepni znovu a odemkne se"
+          }
+        }
+      }
+    },
     "%@ isn't downloaded yet. Download it once and captions translate offline, right here.": {
       "localizations": {
         "cs": {
@@ -70,6 +90,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%@ unlocked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ odemčená"
           }
         }
       }
@@ -2528,6 +2558,16 @@
         }
       }
     },
+    "Clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip"
+          }
+        }
+      }
+    },
     "Clip %lld": {
       "localizations": {
         "cs": {
@@ -3144,6 +3184,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vlastní fps"
+          }
+        }
+      }
+    },
+    "Cut": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střih"
           }
         }
       }
@@ -4038,6 +4088,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Táhni prstem"
+          }
+        }
+      }
+    },
+    "Drag videos, pictures or sounds here from the Finder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetáhni sem videa, obrázky nebo zvuky z Finderu"
           }
         }
       }
@@ -5234,6 +5294,16 @@
         }
       }
     },
+    "Frame": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rámeček"
+          }
+        }
+      }
+    },
     "Frame %lld of %lld": {
       "localizations": {
         "cs": {
@@ -5714,6 +5784,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skrýt animaci"
+          }
+        }
+      }
+    },
+    "Hide track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrýt stopu"
           }
         }
       }
@@ -6578,6 +6658,16 @@
         }
       }
     },
+    "Lock track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknout stopu"
+          }
+        }
+      }
+    },
     "Locked": {
       "localizations": {
         "cs": {
@@ -6624,6 +6714,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Log Neutrální"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzhled"
           }
         }
       }
@@ -7922,6 +8022,156 @@
         }
       }
     },
+    "Position X": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozice X"
+          }
+        }
+      }
+    },
+    "Position Y": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozice Y"
+          }
+        }
+      }
+    },
+    "Roll": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotace 3D"
+          }
+        }
+      }
+    },
+    "Select a clip, layer or Stack to see its animation.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klip, vrstvu nebo Stack a uvidíš jeho animaci."
+          }
+        }
+      }
+    },
+    "Show animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat animaci"
+          }
+        }
+      }
+    },
+    "Show or hide animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat nebo skrýt animaci"
+          }
+        }
+      }
+    },
+    "Show track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat stopu"
+          }
+        }
+      }
+    },
+    "Slow down at": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zpomalení"
+          }
+        }
+      }
+    },
+    "Solo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sólo"
+          }
+        }
+      }
+    },
+    "Start and End: the preview shows that frame, zoomed as set. It zooms around where the layer sits.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek a Konec: náhled ukáže ten snímek s nastaveným zoomem. Zoomuje kolem místa, kde vrstva leží."
+          }
+        }
+      }
+    },
+    "To layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do vrstvy"
+          }
+        }
+      }
+    },
+    "To main track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do hlavní stopy"
+          }
+        }
+      }
+    },
+    "Track volume": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitost stopy"
+          }
+        }
+      }
+    },
+    "Unlock track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odemknout stopu"
+          }
+        }
+      }
+    },
+    "or click to import (⌘I)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nebo klikni a importuj (⌘I)"
+          }
+        }
+      }
+    },
     "Or translate now with Apple's translator": {
       "localizations": {
         "cs": {
@@ -7948,6 +8198,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oranž / Tyrkys"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatní"
           }
         }
       }
@@ -8540,26 +8800,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pozice"
-          }
-        }
-      }
-    },
-    "Position X": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pozice X"
-          }
-        }
-      }
-    },
-    "Position Y": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pozice Y"
           }
         }
       }
@@ -9274,16 +9514,6 @@
         }
       }
     },
-    "Roll": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rotace 3D"
-          }
-        }
-      }
-    },
     "Rotate Z": {
       "localizations": {
         "cs": {
@@ -9626,16 +9856,6 @@
         }
       }
     },
-    "Select a clip, layer or Stack to see its animation.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vyber klip, vrstvu nebo Stack a uvidíš jeho animaci."
-          }
-        }
-      }
-    },
     "Select a spot": {
       "localizations": {
         "cs": {
@@ -9682,6 +9902,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybrat bod"
+          }
+        }
+      }
+    },
+    "Select something on the timeline": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber něco na timeline"
           }
         }
       }
@@ -9866,32 +10096,12 @@
         }
       }
     },
-    "Show animation": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ukázat animaci"
-          }
-        }
-      }
-    },
     "Show matte": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Ukázat masku"
-          }
-        }
-      }
-    },
-    "Show or hide animation": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ukázat nebo skrýt animaci"
           }
         }
       }
@@ -10052,16 +10262,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slip posouvá záběr uvnitř zkráceného klipu. Tenhle klip hraje celý záběr: nejdřív ho zkrať."
-          }
-        }
-      }
-    },
-    "Slow down at": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zpomalení"
           }
         }
       }
@@ -10518,16 +10718,6 @@
         }
       }
     },
-    "Start and End: the preview shows that frame, zoomed as set. It zooms around where the layer sits.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Začátek a Konec: náhled ukáže ten snímek s nastaveným zoomem. Zoomuje kolem místa, kde vrstva leží."
-          }
-        }
-      }
-    },
     "Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed.": {
       "localizations": {
         "cs": {
@@ -10844,6 +11034,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Systémové"
+          }
+        }
+      }
+    },
+    "Text & captions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text a titulky"
           }
         }
       }
@@ -12018,26 +12218,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Do černé"
-          }
-        }
-      }
-    },
-    "To layer": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Do vrstvy"
-          }
-        }
-      }
-    },
-    "To main track": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Do hlavní stopy"
           }
         }
       }
@@ -14776,32 +14956,58 @@
         }
       }
     },
-    "%@ unlocked": {
+    "Reset section": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ odemčená"
+            "value": "Vrátit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
           }
         }
       }
     },
-    "%@ is locked": {
+    "Double-click to reset": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ je zamčená"
+            "value": "Dvojklikem vrátíš výchozí hodnotu"
           }
         }
       }
     },
-    "%@ is locked. Tap again to unlock": {
+    "Drag sideways to change": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ je zamčená. Klepni znovu a odemkne se"
+            "value": "Táhni myší do strany"
+          }
+        }
+      }
+    },
+    "Click to type a number, drag sideways to change": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni a napiš číslo, nebo táhni myší do strany"
+          }
+        }
+      }
+    },
+    "Back to the default": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrátit výchozí hodnoty"
           }
         }
       }
@@ -14816,62 +15022,252 @@
         }
       }
     },
-    "Solo": {
+    "Unmute": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sólo"
+            "value": "Zapnout zvuk"
           }
         }
       }
     },
-    "Show track": {
+    "One weight only": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ukázat stopu"
+            "value": "Jen jeden řez"
           }
         }
       }
     },
-    "Hide track": {
+    "This font has only one weight. Pick another font to make it thinner or heavier.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skrýt stopu"
+            "value": "Tohle písmo má jen jeden řez. Pro tenčí nebo tučnější text vyber jiné písmo."
           }
         }
       }
     },
-    "Unlock track": {
+    "Nothing selected": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Odemknout stopu"
+            "value": "Nic není vybrané"
           }
         }
       }
     },
-    "Lock track": {
+    "Video clip": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamknout stopu"
+            "value": "Videoklip"
           }
         }
       }
     },
-    "Track volume": {
+    "Photo": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hlasitost stopy"
+            "value": "Fotka"
+          }
+        }
+      }
+    },
+    "Clips: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy: %lld"
+          }
+        }
+      }
+    },
+    "Selected Stack": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybraná skupina"
+          }
+        }
+      }
+    },
+    "Text and captions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text a titulky"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje"
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikace"
+          }
+        }
+      }
+    },
+    "Text style": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styl textu"
+          }
+        }
+      }
+    },
+    "Caption style": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styl titulků"
+          }
+        }
+      }
+    },
+    "Find a feature": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najít funkci"
+          }
+        }
+      }
+    },
+    "What it works on": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na co to platí"
+          }
+        }
+      }
+    },
+    "choose": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vybrat"
+          }
+        }
+      }
+    },
+    "apply": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použít"
+          }
+        }
+      }
+    },
+    "close": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zavřít"
+          }
+        }
+      }
+    },
+    "Before each clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Před každý klip"
+          }
+        }
+      }
+    },
+    "On the cut at the playhead": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na střih u playheadu"
+          }
+        }
+      }
+    },
+    "Comes in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástup"
+          }
+        }
+      }
+    },
+    "Goes out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odchod"
+          }
+        }
+      }
+    },
+    "Nothing like “%@”. Some things show once you select a clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic jako „%@“. Některé věci se ukážou, až vybereš klip."
+          }
+        }
+      }
+    },
+    "Changes %lld clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změní se klipů: %lld"
+          }
+        }
+      }
+    },
+    "⌘ or ⇧-click adds clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ nebo ⇧ + klik přidá klipy"
           }
         }
       }

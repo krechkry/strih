@@ -61,32 +61,36 @@ struct BSlider: View {
         return s
     }
 
-    private static let thumb: CGFloat = 28
+    /// Mac (block 25b): sized like a Mac slider and growing with Control size; iPhone and iPad as they always were.
+    @Environment(\.mac) private var mac
+    private var thumb: CGFloat { Device.mac ? mac.sliderThumb : 28 }
+    private var line: CGFloat { Device.mac ? mac.pt(3) : 4 }
+    private var height: CGFloat { Device.mac ? mac.pt(22) : 34 }
 
     var body: some View {
         let _ = live.update($value, onEditingChanged)
         GeometryReader { g in
-            let w = max(1, g.size.width - Self.thumb)
+            let w = max(1, g.size.width - thumb)
             let span = max(range.upperBound - range.lowerBound, 1e-9)
             let f = CGFloat((min(max(value, range.lowerBound), range.upperBound) - range.lowerBound) / span)
-            let x = Self.thumb / 2 + f * w
+            let x = thumb / 2 + f * w
             ZStack(alignment: .leading) {
                 if let trackColors {
                     Capsule().fill(LinearGradient(colors: trackColors, startPoint: .leading, endPoint: .trailing))
-                        .frame(height: 8)
-                        .padding(.horizontal, Self.thumb / 2)
+                        .frame(height: Device.mac ? line * 2 : 8)
+                        .padding(.horizontal, thumb / 2)
                 } else {
-                    Capsule().fill(Color.white.opacity(0.16)).frame(height: 4)
-                        .padding(.horizontal, Self.thumb / 2)
-                    Capsule().fill(color).frame(width: max(0, x - Self.thumb / 2), height: 4)
-                        .offset(x: Self.thumb / 2)
+                    Capsule().fill(Color.white.opacity(0.16)).frame(height: line)
+                        .padding(.horizontal, thumb / 2)
+                    Capsule().fill(color).frame(width: max(0, x - thumb / 2), height: line)
+                        .offset(x: thumb / 2)
                 }
                 Circle().fill(.white)
-                    .overlay { if keyed { Circle().fill(Theme.accent).padding(4) } }
-                    .frame(width: Self.thumb, height: Self.thumb)
+                    .overlay { if keyed { Circle().fill(Theme.accent).padding(Device.mac ? thumb * 0.2 : 4) } }
+                    .frame(width: thumb, height: thumb)
                     .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
                     .scaleEffect(editing ? 1.08 : 1)
-                    .offset(x: x - Self.thumb / 2)
+                    .offset(x: x - thumb / 2)
             }
             .frame(height: g.size.height)
             .contentShape(Rectangle())
@@ -116,7 +120,7 @@ struct BSlider: View {
             }
             .animation(.snappy(duration: 0.15), value: editing)
         }
-        .frame(height: 34)
+        .frame(height: height)
         .accessibilityElement()
         .accessibilityValue(Text(verbatim: "\(Int(((value - range.lowerBound) / max(range.upperBound - range.lowerBound, 1e-9) * 100).rounded())) %"))
         .accessibilityAdjustableAction { dir in

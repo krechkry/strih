@@ -584,7 +584,7 @@ struct AnimBand: View {
     }
 
     private func begin(_ start: CGPoint, _ now: CGPoint, _ tr: AnimTrack, _ shown: [AnimChannel]) {
-        let mods = ui.mods
+        let mods = Device.mac ? MacKeys.held : ui.mods   // the keys down right now (block 27)
         model.pause()
         let kind: Drag.Kind
         switch hit(start, tr, shown) {
@@ -610,7 +610,7 @@ struct AnimBand: View {
     /// The drag's movement: timeline seconds and shown units (or the speed scale's 0...1), Shift keeping one.
     private func moved(_ d: Drag) -> (dx: CGFloat, dy: CGFloat) {
         var dx = d.now.x - d.start.x, dy = d.now.y - d.start.y
-        if d.lock || ui.mods.contains(.shift) { if abs(dx) >= abs(dy) { dy = 0 } else { dx = 0 } }
+        if d.lock || MacKeys.held.contains(.shift) { if abs(dx) >= abs(dy) { dy = 0 } else { dx = 0 } }
         return (dx, dy)
     }
 
@@ -673,7 +673,7 @@ struct AnimBand: View {
     }
 
     private func click(_ p: CGPoint, _ tr: AnimTrack, _ shown: [AnimChannel]) {
-        let mods = ui.mods
+        let mods = Device.mac ? MacKeys.held : ui.mods   // the keys down right now (block 27)
         let now = Date()
         var double = false
         if let last = lastClick {
@@ -876,7 +876,8 @@ struct AnimHeader: View {
         .contentShape(Rectangle())
         .onTapGesture {
             let ids = model.animShown(tr).map(\.id)
-            if ui.mods.contains(.shift) || ui.mods.contains(.command) {
+            let mods = Device.mac ? MacKeys.held : ui.mods
+            if mods.contains(.shift) || mods.contains(.command) {
                 var list = ids
                 if let k = list.firstIndex(of: ch.id) { if list.count > 1 { list.remove(at: k) } } else { list.append(ch.id) }
                 ui.channels = list

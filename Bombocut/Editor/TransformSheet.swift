@@ -16,16 +16,22 @@ struct TransformRow: View {
     let reset: () -> Void
 
     var body: some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { slider }, set: changed), range: range,
+                         display: { v in v == slider ? text : "" },
+                         onEditingChanged: { e in if e { began() } else { ended() } },
+                         reset: reset, keyed: keyed, tap: type)
+        } else {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 Spacer(minLength: 4)
                 Button(action: type) {
                     Text(verbatim: text)
-                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .font(.pSubheadline.weight(.bold).monospacedDigit())
                         .foregroundStyle(keyed ? .black : .white)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                         .frame(minWidth: 58, minHeight: 30)
                         .padding(.horizontal, 6)
                         .background(keyed ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
@@ -37,7 +43,7 @@ struct TransformRow: View {
                     reset()
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 } label: {
-                    Image(systemName: "arrow.counterclockwise").font(.system(size: 12, weight: .bold))
+                    Image(systemName: "arrow.counterclockwise").font(.ms(12, weight: .bold))
                         .foregroundStyle(.white.opacity(0.75))
                         .frame(width: 30, height: 30)
                         .background(Theme.panel2, in: Circle())
@@ -49,6 +55,7 @@ struct TransformRow: View {
                     onEditingChanged: { e in if e { began() } else { ended() } })
                 .keyed(keyed)
                 .doubleTapReset(reset)
+        }
         }
     }
 }
@@ -66,11 +73,11 @@ struct TransformChip: View {
             action()
         } label: {
             HStack(spacing: 6) {
-                if let icon { Image(systemName: icon).font(.system(size: 13, weight: .bold)) }
-                Text(loc(title)).font(.subheadline.weight(.bold))
+                if let icon { Image(systemName: icon).font(.ms(13, weight: .bold)) }
+                Text(loc(title)).font(.pSubheadline.weight(.bold))
             }
             .foregroundStyle(on ? .black : .white)
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             .frame(maxWidth: .infinity, minHeight: 36)
             .padding(.horizontal, 4)
             .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -172,7 +179,7 @@ struct TransformTabView: View {
         VStack(alignment: .leading, spacing: 14) {
             // the mirror lives with the crop: pictures, videos, clips and Stacks (not texts)
             if model.editsCrop { mirrorRow }
-            Text(loc("Position")).font(.subheadline.weight(.heavy))
+            Text(loc("Position")).font(.pSubheadline.weight(.heavy))
             row("X", t.x * 100, "%", -100...100, keyed) { v, tr in tr.x = v / 100 }
             row("Y", t.y * 100, "%", -100...100, keyed) { v, tr in tr.y = v / 100 }
             scaleRow(t, keyed)
@@ -181,7 +188,7 @@ struct TransformTabView: View {
             anchorRows(t, keyed)
             if let d = model.editedDesqueeze { desqueezeRow(d) }
             Text(loc("Drag the crosshair on the preview to move the anchor point. Scale, rotation and the 3D turns go around it."))
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             // texts and layers: the same placement on others (all, or picked in the timeline)
             if model.selectedOverlayIndex != nil { ApplyRow(model: model, kind: .overlayTransform) }
@@ -220,15 +227,15 @@ struct TransformTabView: View {
     @ViewBuilder
     private func stretchRows(_ t: ClipTransform, _ keyed: Bool) -> some View {
         HStack {
-            Text(loc("Stretch")).font(.subheadline.weight(.heavy))
+            Text(loc("Stretch")).font(.pSubheadline.weight(.heavy))
             Spacer()
             Button {
                 linked.toggle()
                 UISelectionFeedbackGenerator().selectionChanged()
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: linked ? "link" : "link.badge.plus").font(.system(size: 12, weight: .bold))
-                    Text(loc("Link X and Y")).font(.footnote.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: linked ? "link" : "link.badge.plus").font(.ms(12, weight: .bold))
+                    Text(loc("Link X and Y")).font(.pFootnote.weight(.heavy)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 }
                 .foregroundStyle(linked ? .black : .white.opacity(0.9))
                 .padding(.horizontal, 11).frame(height: 28)
@@ -266,7 +273,7 @@ struct TransformTabView: View {
     /// The pivot, from the picture's middle (-50 % ... 50 % = its edges). Moving it never moves the picture.
     @ViewBuilder
     private func anchorRows(_ t: ClipTransform, _ keyed: Bool) -> some View {
-        Text(loc("Anchor point")).font(.subheadline.weight(.heavy))
+        Text(loc("Anchor point")).font(.pSubheadline.weight(.heavy))
         TransformRow(title: "X", text: label(t.anchorX * 100, "%"), keyed: keyed, slider: t.anchorX * 100, range: -50...50,
                      changed: { v in model.setAnchor(v / 100, model.editedTransform?.anchorY ?? 0) },
                      began: { model.lookEditBegan() }, ended: { model.lookEditEnded() },
@@ -283,7 +290,7 @@ struct TransformTabView: View {
     private func desqueezeRow(_ d: Double) -> some View {
         let factors: [Double] = [1, 1.33, 1.5, 1.55, 1.8, 2]
         return VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Anamorphic de-squeeze")).font(.subheadline.weight(.heavy))
+            Text(loc("Anamorphic de-squeeze")).font(.pSubheadline.weight(.heavy))
             HStack(spacing: 6) {
                 ForEach(factors.prefix(3), id: \.self) { f in desqueezeChip(f, d) }
             }
@@ -310,7 +317,7 @@ struct TransformTabView: View {
     private var mirrorRow: some View {
         let c = model.editedCrop ?? CropRect()
         return VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Mirror")).font(.subheadline.weight(.heavy))
+            Text(loc("Mirror")).font(.pSubheadline.weight(.heavy))
             HStack(spacing: 6) {
                 TransformChip(title: "Horizontal", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", on: c.flipX) {
                     var n = c

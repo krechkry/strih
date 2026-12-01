@@ -21,7 +21,7 @@ struct TranslateSheet: View {
             if let caps = model.project.captions {
                 VStack(alignment: .leading, spacing: 12) {
                     if !embedded {
-                        Text("Translate captions").font(.title3.weight(.heavy))
+                        Text("Translate captions").font(.pTitle3.weight(.heavy))
                     }
                     translator(caps)
                 }
@@ -93,7 +93,7 @@ struct TranslateSheet: View {
             Text(asNewTrack
                  ? "The translation becomes a second captions track, a line above these, with its own style. Both stay editable."
                  : "The translation replaces the captions, with the same style and timing. Undo brings the original back.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .task(id: caps.language + ">" + target) {
@@ -126,14 +126,14 @@ struct TranslateSheet: View {
         let name = TranslateLanguage.localName(target)
         VStack(alignment: .leading, spacing: 10) {
             Text(String(format: loc("%@ isn't downloaded yet. Download it once and captions translate offline, right here."), name))
-                .font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
             if let p = packs.progress {
                 HStack(spacing: 12) {
                     ProgressView(value: max(p, 0.01)).tint(.black)
-                    Text(verbatim: "\(Int(p * 100)) %").font(.headline.weight(.bold).monospacedDigit())
+                    Text(verbatim: "\(Int(p * 100)) %").font(.pHeadline.weight(.bold).monospacedDigit())
                     Button { packs.cancel() } label: {
-                        Image(systemName: "xmark").font(.system(size: 14, weight: .heavy))
+                        Image(systemName: "xmark").font(.ms(14, weight: .heavy))
                             .frame(width: 32, height: 32)
                     }
                     .buttonStyle(.plain)
@@ -147,8 +147,8 @@ struct TranslateSheet: View {
                 Button { packs.download(dirs) } label: {
                     Label(String(format: loc("Download (%@)"), TranslationPacks.sizeLabel(packs.downloadSize(dirs))),
                           systemImage: "arrow.down.circle.fill")
-                        .font(.headline.weight(.bold)).foregroundStyle(.black)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .font(.pHeadline.weight(.bold)).foregroundStyle(.black)
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
@@ -156,17 +156,17 @@ struct TranslateSheet: View {
                 .disabled(busy)
             } else {
                 Text(packs.catalog == nil ? (packs.catalogError ?? loc("Checking…")) : loc("Not available yet"))
-                    .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
             }
             if let e = packs.downloadError {
-                Text(e).font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                Text(e).font(.pFootnote.weight(.semibold)).foregroundStyle(.red)
             } else if appleCan && packs.progress == nil {
                 // it still translates without the download, with Apple's translator
                 Button { startTranslate(caps, target: target, dirs: dirs, usePacks: false) } label: {
                     Text("Or translate now with Apple's translator")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                         .underline()
                         .frame(maxWidth: .infinity)
                 }
@@ -181,17 +181,17 @@ struct TranslateSheet: View {
     private func jobStatus(usePacks: Bool) -> some View {
         if let job = model.translateJob {
             if let e = job.error {
-                Text(e).font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                Text(e).font(.pFootnote.weight(.semibold)).foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(String(format: loc("Translating %lld %%"), Int(job.progress * 100)))
-                            .font(.subheadline.weight(.bold))
+                            .font(.pSubheadline.weight(.bold))
                         Spacer()
                         if usePacks {
                             Button(loc("Cancel")) { model.cancelTranslation() }
-                                .font(.subheadline.weight(.bold)).tint(.white)
+                                .font(.pSubheadline.weight(.bold)).tint(.white)
                         }
                     }
                     ProgressView(value: max(job.progress, 0.02)).tint(Theme.accent)
@@ -206,9 +206,9 @@ struct TranslateSheet: View {
                                  busy: Bool, title: String) -> some View {
         Button { startTranslate(caps, target: target, dirs: dirs, usePacks: usePacks) } label: {
             Label(title, systemImage: "character.bubble.fill")
-                .font(.headline.weight(.bold))
+                .font(.pHeadline.weight(.bold))
                 .foregroundStyle(.black)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(Theme.accent.opacity(usePacks || appleCan ? 1 : 0.35), in: RoundedRectangle(cornerRadius: 16))
         }

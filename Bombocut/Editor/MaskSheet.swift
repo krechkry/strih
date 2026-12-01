@@ -40,7 +40,7 @@ struct MaskSheet: View {
 
     @ViewBuilder
     private func clipMask(_ i: Int) -> some View {
-        Text("Subject mask").font(.title3.weight(.heavy))
+        Text("Subject mask").font(.pTitle3.weight(.heavy))
         let m = model.project.clips[i].mask
         kindRow(m)
         if let m {
@@ -52,7 +52,7 @@ struct MaskSheet: View {
                 slider("Black & white", m.desaturate) { v in model.editMask { $0.desaturate = v } }
             }
             Text("Overlays set to “Behind subject” go between the background and the subject.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             ApplyRow(model: model, kind: .mask)
             group("Use the cut-out elsewhere") {
@@ -60,7 +60,7 @@ struct MaskSheet: View {
             }
         } else {
             Text("Finds people (fast) or the main subject in every frame, on your iPhone. Then blur, darken or drain the color from everything else, put text behind the subject, or save the cut-out as a transparent video.")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -68,7 +68,7 @@ struct MaskSheet: View {
     /// A Stack: the subject found in its whole picture (all its clips), on top of anything the clips do.
     @ViewBuilder
     private func stackMask(_ st: ClipStack) -> some View {
-        Text("Subject mask").font(.title3.weight(.heavy))
+        Text("Subject mask").font(.pTitle3.weight(.heavy))
         let m = st.mask
         kindRow(m)
         if let m {
@@ -79,11 +79,11 @@ struct MaskSheet: View {
                 slider("Black & white", m.desaturate) { v in model.editMask { $0.desaturate = v } }
             }
             Text("Overlays set to “Behind subject” go between the background and the subject.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             Text("Finds people or the main subject in the whole stack, on top of what its clips do. Then blur, darken or drain the color from everything else, or put text behind the subject.")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -91,7 +91,7 @@ struct MaskSheet: View {
     /// Pictures and videos above the clips: a cut-out, only the subject stays and the rest is see-through.
     @ViewBuilder
     private func overlayMask(_ o: Overlay) -> some View {
-        Text("Cut-out").font(.title3.weight(.heavy))
+        Text("Cut-out").font(.pTitle3.weight(.heavy))
         if o.isMedia {
             let m = o.mask
             kindRow(m)
@@ -101,7 +101,7 @@ struct MaskSheet: View {
                 if model.project.overlays.filter(\.isMedia).count > 1 { ApplyRow(model: model, kind: .overlayMask) }
             } else {
                 Text("Keeps only the people or the main subject, and makes the rest of the overlay see-through. Nothing is removed for good: switch it off any time.")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -126,7 +126,7 @@ struct MaskSheet: View {
         slider("Softness", m.feather, def: 0) { v in model.editMask { $0.feather = v } }
         slider("Shrink / grow", m.grow, range: -1...1, center: true) { v in model.editMask { $0.grow = v } }
         Toggle(isOn: Binding(get: { m.invert }, set: { v in model.maskOutlineHidden = true; model.setMask { $0.invert = v } })) {
-            Text("Invert (swap subject and background)").font(.subheadline.weight(.bold))
+            Text("Invert (swap subject and background)").font(.pSubheadline.weight(.bold))
         }
         .tint(Theme.accent)
     }
@@ -150,7 +150,7 @@ struct MaskSheet: View {
             } else if model.maskMoves {
                 if picks?.followed == true {
                     Label(loc("Followed through the clip"), systemImage: "checkmark.circle.fill")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+                        .font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.accent)
                 } else if !model.maskPaint {
                     HStack(spacing: 8) {
                         note("Only the painted frame so far.")
@@ -166,7 +166,7 @@ struct MaskSheet: View {
     }
 
     private func note(_ s: String) -> some View {
-        Text(loc(s)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(s)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -178,32 +178,32 @@ struct MaskSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(mode == .cutout ? "Making the transparent video…" : "Making the matte…")
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                     Spacer()
-                    Button("Cancel") { exporter?.cancel() }.font(.subheadline.weight(.bold)).tint(.white)
+                    Button("Cancel") { exporter?.cancel() }.font(.pSubheadline.weight(.bold)).tint(.white)
                 }
                 ProgressView(value: progress).tint(Theme.accent)
             }
         } else if let url = result {
             if let saved {
                 Label(saved, systemImage: "checkmark.circle.fill")
-                    .font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+                    .font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.accent)
             }
             HStack(spacing: 10) {
                 Button { askWhat = true } label: {
-                    Text("Save / use").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    Text("Save / use").font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Theme.panel2, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 ShareLink(item: url) {
                     Label("Save or share", systemImage: "square.and.arrow.up")
-                        .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+                        .font(.pSubheadline.weight(.heavy)).foregroundStyle(.black)
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Theme.accent, in: Capsule())
                 }
                 Button { result = nil } label: {
-                    Text("Done").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    Text("Done").font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Theme.panel2, in: Capsule())
                 }
@@ -216,10 +216,10 @@ struct MaskSheet: View {
                     action("Matte", "circle.lefthalf.filled") { start(.matte, i) }
                 }
                 Text("Exactly as the clip looks here: placement, tracking, crop, effects and speed included. Transparent video: the subject only, HEVC with alpha (.mov), for Final Cut, DaVinci Resolve, Keynote and other editors. Matte: white subject on black, to use as a mask anywhere.")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 if let failure {
-                    Text(failure).font(.caption.weight(.semibold)).foregroundStyle(.red)
+                    Text(failure).font(.pCaption.weight(.semibold)).foregroundStyle(.red)
                 }
             }
         }
@@ -290,7 +290,7 @@ struct MaskSheet: View {
     /// Green / blue screen: a color made see-through, with the usual keyer controls.
     @ViewBuilder
     private func keySection(_ k: ChromaKey?) -> some View {
-        Text("Chroma key").font(.title3.weight(.heavy)).padding(.top, 10)
+        Text("Chroma key").font(.pTitle3.weight(.heavy)).padding(.top, 10)
         PillRow {
             pill("Off", on: k == nil) { model.setKey(nil) }
             pill("Green", on: k?.screen == .green) { model.setKey(ChromaKey.green) }
@@ -311,15 +311,15 @@ struct MaskSheet: View {
             }
             Toggle(isOn: Binding(get: { model.keyMatteOn }, set: { model.keyMatteOn = $0 })) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Show matte").font(.subheadline.weight(.bold))
+                    Text("Show matte").font(.pSubheadline.weight(.bold))
                     Text("White stays, black goes. Grey is see-through.")
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
             }
             .tint(Theme.accent)
         } else {
             Text("Makes a green or blue screen see-through, so whatever is under it shows: the clips below, a layer under it, or the background. Pick any other color with the eyedropper.")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -334,9 +334,9 @@ struct MaskSheet: View {
                         .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
                 }
                 Image(systemName: "eyedropper")
-                Text(loc("Pick")).lineLimit(1).minimumScaleFactor(0.7)
+                Text(loc("Pick")).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             }
-            .font(.subheadline.weight(.bold))
+            .font(.pSubheadline.weight(.bold))
             .foregroundStyle(picked ? .black : .white)
             .padding(.horizontal, 14).frame(height: 36)
             .background(picked ? Theme.accent : Theme.panel2, in: Capsule())
@@ -348,7 +348,7 @@ struct MaskSheet: View {
 
     private func group<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(loc(title)).font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            PanelLabel(title: title)
             content()
         }
     }
@@ -356,8 +356,8 @@ struct MaskSheet: View {
     private func action(_ title: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Label(loc(title), systemImage: icon)
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
+                .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 38)
                 .background(Theme.panel2, in: Capsule())
         }
@@ -366,8 +366,8 @@ struct MaskSheet: View {
 
     private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(loc(title)).font(.subheadline.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc(title)).font(.pSubheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(on ? .black : .white)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -375,14 +375,23 @@ struct MaskSheet: View {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private func slider(_ title: String, _ value: Double, range: ClosedRange<Double> = 0...1, center: Bool = false,
                         def: Double = 0, _ set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: { v in set(center && abs(v) < 0.04 ? 0 : v) }), range: range,
+                         display: { center && $0 > 0.005 ? "+\(Int(($0 * 100).rounded()))" : "\(Int(($0 * 100).rounded()))" },
+                         onEditingChanged: { e in
+                // tuning the mask: the outline steps aside so the result shows
+                if e { model.maskOutlineHidden = true; model.liveEditBegan() } else { model.liveEditEnded() }
+            }, reset: { model.maskOutlineHidden = true; model.liveEditBegan(); set(def); model.liveEditEnded() })
+        } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
                 Text(center && value > 0.005 ? "+\(Int((value * 100).rounded()))" : "\(Int((value * 100).rounded()))")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .font(.pSubheadline.weight(.bold).monospacedDigit())
                     .doubleTapNumberReset { model.maskOutlineHidden = true; model.liveEditBegan(); set(def); model.liveEditEnded() }
             }
             BSlider(value: Binding(get: { value }, set: { v in set(center && abs(v) < 0.04 ? 0 : v) }), in: range,
@@ -391,6 +400,7 @@ struct MaskSheet: View {
                 if e { model.maskOutlineHidden = true; model.liveEditBegan() } else { model.liveEditEnded() }
             })
             .doubleTapReset { model.maskOutlineHidden = true; model.liveEditBegan(); set(def); model.liveEditEnded() }
+        }
         }
     }
 }

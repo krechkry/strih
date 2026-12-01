@@ -274,19 +274,24 @@ extension Device {
     }
 }
 
-/// One headed part of the Mac's side panel (what was a tab), with a quiet line above it.
+/// One headed part of the Mac's side panel (what was a tab), with a quiet line above it. The heading is the one
+/// every panel uses (block 25b, R-33): 13 points bold, a low row, Reset on the right when the section has one.
 struct SideSection<Content: View>: View {
     let title: String
     var line = true
+    var reset: (() -> Void)? = nil
+    var canReset = true
     @ViewBuilder let content: () -> Content
-    /// Mac: the heading's size from `MacMetrics` (View > Control size).
     @Environment(\.mac) private var mac
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if line { Rectangle().fill(Theme.line).frame(height: 1).padding(.bottom, 4) }
-            Text(loc(title))
-                .font(Device.mac ? .system(size: mac.title, weight: .heavy) : .headline.weight(.heavy))
+        VStack(alignment: .leading, spacing: Device.mac ? mac.pt(6) : 14) {
+            if line { Rectangle().fill(Theme.line).frame(height: 1).padding(.bottom, Device.mac ? mac.pt(2) : 4) }
+            if Device.mac {
+                MacSectionHeader(title: title, reset: reset, canReset: canReset)
+            } else {
+                Text(loc(title)).font(.headline.weight(.heavy))
+            }
             content()
         }
     }

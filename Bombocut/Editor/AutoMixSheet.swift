@@ -137,7 +137,7 @@ struct AutoMixSheet: View {
     var body: some View {
         let st = model.project.autoMix
         VStack(alignment: .leading, spacing: 16) {
-            Text("Auto Mix").font(.title3.weight(.heavy))
+            Text("Auto Mix").font(.pTitle3.weight(.heavy))
             tip
             if let w = model.autoMixWorking { working(w) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
@@ -157,7 +157,7 @@ struct AutoMixSheet: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lightbulb.fill").foregroundStyle(Theme.accent)
             Text("Best to use when the whole project is finished, right before export.")
-                .font(.subheadline.weight(.semibold))
+                .font(.pSubheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
@@ -174,11 +174,11 @@ struct AutoMixSheet: View {
     private func tile(_ t: LoudnessTarget, on: Bool) -> some View {
         Button { model.autoMix(for: t) } label: {
             VStack(spacing: 2) {
-                Text(loc(t.title)).font(.subheadline.weight(.bold))
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(loc(t.title)).font(.pSubheadline.weight(.bold))
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 Text(verbatim: detail(t))
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.pCaption.weight(.semibold).monospacedDigit())
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     .opacity(0.65)
             }
             .foregroundStyle(on ? .black : .white)
@@ -194,10 +194,10 @@ struct AutoMixSheet: View {
         HStack(spacing: 12) {
             ProgressView().tint(.black)
             Text(String(format: loc("Listening… %lld %%"), Int(w * 100)))
-                .font(.headline).foregroundStyle(.black).monospacedDigit()
+                .font(.pHeadline).foregroundStyle(.black).monospacedDigit()
             Spacer()
             Button { model.cancelAutoMix() } label: {
-                Image(systemName: "xmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.black)
+                Image(systemName: "xmark").font(.ms(14, weight: .heavy)).foregroundStyle(.black)
             }
             .accessibilityLabel(loc("Cancel"))
         }
@@ -210,9 +210,9 @@ struct AutoMixSheet: View {
     private func mixed(_ st: AutoMixState) -> some View {
         Button { withAnimation(.easeOut(duration: 0.2)) { details.toggle() } } label: {
             HStack {
-                Text("What Auto Mix heard").font(.subheadline.weight(.bold))
+                Text("What Auto Mix heard").font(.pSubheadline.weight(.bold))
                 Spacer()
-                Image(systemName: details ? "chevron.up" : "chevron.down").font(.system(size: 13, weight: .bold))
+                Image(systemName: details ? "chevron.up" : "chevron.down").font(.ms(13, weight: .bold))
             }
             .foregroundStyle(Theme.muted)
             .contentShape(Rectangle())
@@ -221,12 +221,12 @@ struct AutoMixSheet: View {
         if details {
             ForEach(st.sources) { src in row(src) }
             Text("Tap a category to fix what was heard wrong.")
-                .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         Button(role: .destructive) { model.removeAutoMix() } label: {
-            Text("Remove Auto Mix").font(.subheadline.weight(.semibold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text("Remove Auto Mix").font(.pSubheadline.weight(.semibold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .frame(maxWidth: .infinity).frame(height: 44)
                 .background(Theme.panel2, in: Capsule())
         }
@@ -239,12 +239,12 @@ struct AutoMixSheet: View {
             Image(systemName: src.isClip ? "film" : "music.note.list")
                 .foregroundStyle(Theme.muted).frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(src.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(src.name).font(.pSubheadline.weight(.semibold)).lineLimit(1)
                 if let l = src.category == .dialogue ? (src.speechLUFS ?? src.lufs) : src.lufs {
                     Text(String(format: loc("Was %lld LUFS"), Int(l.rounded())))
-                        .font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
+                        .font(.pCaption.monospacedDigit()).foregroundStyle(Theme.muted)
                 } else {
-                    Text("Silent").font(.caption).foregroundStyle(Theme.muted)
+                    Text("Silent").font(.pCaption).foregroundStyle(Theme.muted)
                 }
             }
             Spacer(minLength: 8)
@@ -256,8 +256,8 @@ struct AutoMixSheet: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: src.category.icon).font(.system(size: 12, weight: .bold))
-                    Text(loc(src.category.title)).font(.subheadline.weight(.bold)).lineLimit(1)
+                    Image(systemName: src.category.icon).font(.ms(12, weight: .bold))
+                    Text(loc(src.category.title)).font(.pSubheadline.weight(.bold)).lineLimit(1)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12).frame(height: 32)

@@ -80,9 +80,9 @@ struct OnOffRow: View {
     var body: some View {
         Toggle(isOn: Binding(get: { isOn }, set: set)) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(loc(title)).font(.body.weight(.semibold))
+                Text(loc(title)).font(.pBody.weight(.semibold))
                 if let subtitle {
-                    Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Text(loc(subtitle)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
             }
         }

@@ -16,37 +16,50 @@ struct StackSpeedView: View {
             PanelStack(spacing: 16, span: 1) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(Fmt.speed(v))
-                        .font(.system(size: 44, weight: .heavy).monospacedDigit())
+                        .font(.ms(44, weight: .heavy).monospacedDigit())
                         .doubleTapNumberReset { speed = nil; model.setStackSpeed(1) }
                     Spacer()
                     HStack(spacing: 6) {
                         Text(Fmt.duration(length * st.speed))
-                        Image(systemName: "arrow.right").font(.caption.weight(.bold))
+                        Image(systemName: "arrow.right").font(.pCaption.weight(.bold))
                         Text(Fmt.duration(length * st.speed / max(v, 0.01))).foregroundStyle(.white)
                     }
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .font(.pSubheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Theme.muted)
                 }
-                BSlider(value: Binding(
-                    get: { log10(max(v, 0.05)) },
-                    set: { x in
-                        var s = pow(10, x)
-                        var hit = false
-                        for t in Self.ticks where abs(log10(t) - x) < 0.025 { s = t; hit = true }
-                        if hit && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
-                        snapped = hit
-                        speed = s >= 10 ? s.rounded() : (s * 100).rounded() / 100
-                    }
-                ), in: Self.lo...Self.hi, onEditingChanged: { editing in
-                    if !editing, let s = speed { model.setStackSpeed(s); speed = nil }
-                })
-                .doubleTapReset { speed = nil; model.setStackSpeed(1) }
+                if Device.mac {
+                    MacSliderRow(title: "Speed", value: Binding(
+                        get: { log10(max(v, 0.05)) },
+                        set: { x in
+                            var s = pow(10, x)
+                            for t in Self.ticks where abs(log10(t) - x) < 0.025 { s = t }
+                            speed = s >= 10 ? s.rounded() : (s * 100).rounded() / 100
+                        }
+                    ), range: Self.lo...Self.hi, display: { Fmt.speed(pow(10, $0)) }, onEditingChanged: { editing in
+                        if !editing, let s = speed { model.setStackSpeed(s); speed = nil }
+                    }, reset: { speed = nil; model.setStackSpeed(1) }, typed: { log10(min(max($0, 0.05), 15)) })
+                } else {
+                    BSlider(value: Binding(
+                        get: { log10(max(v, 0.05)) },
+                        set: { x in
+                            var s = pow(10, x)
+                            var hit = false
+                            for t in Self.ticks where abs(log10(t) - x) < 0.025 { s = t; hit = true }
+                            if hit && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
+                            snapped = hit
+                            speed = s >= 10 ? s.rounded() : (s * 100).rounded() / 100
+                        }
+                    ), in: Self.lo...Self.hi, onEditingChanged: { editing in
+                        if !editing, let s = speed { model.setStackSpeed(s); speed = nil }
+                    })
+                    .doubleTapReset { speed = nil; model.setStackSpeed(1) }
+                }
                 HStack(spacing: 8) {
                     ForEach([0.25, 0.5, 1, 2, 4], id: \.self) { t in
                         let on = abs(v - t) < 0.001
                         Button { speed = nil; model.setStackSpeed(t) } label: {
-                            Text(verbatim: Fmt.speed(t)).font(.subheadline.weight(.bold).monospacedDigit())
-                                .lineLimit(1).minimumScaleFactor(0.7)
+                            Text(verbatim: Fmt.speed(t)).font(.pSubheadline.weight(.bold).monospacedDigit())
+                                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                 .foregroundStyle(on ? .black : .white)
                                 .frame(maxWidth: .infinity, minHeight: 36)
                                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -56,7 +69,7 @@ struct StackSpeedView: View {
                 }
                 PanelBreak()
                 Text("Goes on top of each clip's own speed (their speed curves keep their shape). Keyframes stay on the same moments.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)

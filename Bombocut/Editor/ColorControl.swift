@@ -176,13 +176,13 @@ struct ColorMenu: View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
                 HStack(spacing: 10) {
-                    Text("Color").font(.title3.weight(.heavy))
+                    Text("Color").font(.pTitle3.weight(.heavy))
                     Spacer()
                     DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
                 }
                 HStack(spacing: 10) {
                     TextField("#FFFFFF", text: $hexText)
-                        .font(.body.weight(.semibold))
+                        .font(.pBody.weight(.semibold))
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .focused($hexFocused)
@@ -201,10 +201,10 @@ struct ColorMenu: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("My colors").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    Text("My colors").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                     HStack(spacing: 8) {
                         Button(action: saveCurrent) {
-                            Image(systemName: "plus").font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+                            Image(systemName: "plus").font(.ms(20, weight: .bold)).foregroundStyle(.white)
                                 .frame(width: 32, height: 32)
                         }
                         .buttonStyle(.plain)
@@ -283,9 +283,25 @@ struct ColorMenu: View {
     }
 
     /// The app's own slider, its track showing the color each position gives.
+    @ViewBuilder
     private func slider(_ title: String, value: Binding<Double>, track: [Color]) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value.wrappedValue }, set: { v in
+                value.wrappedValue = v
+                hexText = color.hex
+                live?(color)
+            }), range: 0...1, display: { "\(Int(($0 * 100).rounded()))" }, onEditingChanged: { editing in
+                if editing {
+                    sliding = true
+                    began?()
+                } else {
+                    sliding = false
+                    if live != nil { ended?() } else { set(color) }
+                }
+            }, track: track)
+        } else {
         VStack(alignment: .leading, spacing: 4) {
-            Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             BSlider(value: Binding(get: { value.wrappedValue }, set: { v in
                 value.wrappedValue = v
                 hexText = color.hex
@@ -300,6 +316,7 @@ struct ColorMenu: View {
                 }
             })
             .track(track)
+        }
         }
     }
 }

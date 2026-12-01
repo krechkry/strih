@@ -36,10 +36,10 @@ struct CanvasSheet: View {
                             .aspectRatio(p.0 / p.1, contentMode: .fit)
                             .frame(width: 30, height: 30)
                         Text(verbatim: Canvas(ratioW: p.0, ratioH: p.1).label)
-                            .font(.system(size: 13, weight: .heavy).monospacedDigit())
+                            .font(.ms(13, weight: .heavy).monospacedDigit())
                             .foregroundStyle(on ? Theme.accent : .white)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .minimumScaleFactor(Device.mac ? max(0.8, 0.9) : 0.8)
                     }
                     .frame(maxWidth: .infinity, minHeight: 74)
                     .background(on ? Theme.accent.opacity(0.1) : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
@@ -69,14 +69,14 @@ struct BackgroundSheet: View {
 
     private func content(_ rgba: RGBA) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Background").font(.title3.weight(.heavy))
-            Text("Color").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text("Background").font(.pTitle3.weight(.heavy))
+            Text("Color").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             ColorControl(current: rgba, set: { c in model.setBackground([c.r, c.g, c.b]) },
                          began: { model.liveEditBegan() },
                          live: { c in model.editBackground([c.r, c.g, c.b]) },
                          ended: { model.liveEditEnded() })
             Text("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(20)
@@ -92,8 +92,24 @@ struct VolumeSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             if let v = model.editedVolume {
+                if Device.mac {
+                    // Mac: one row like the other sliders (the panel's title already says Volume, K-17)
+                    HStack(spacing: 8) {
+                        MacSliderRow(title: "Volume", value: Binding(get: { v }, set: { model.setVolume($0, live: true) }),
+                                     range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
+                                     onEditingChanged: { editing in model.volumeEditing(editing) },
+                                     reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) },
+                                     ink: abs(v - 1) < 0.005 ? .white : Theme.accent)
+                        Button { model.setVolume(v < 0.01 ? 1 : 0, live: false) } label: {
+                            Image(systemName: v < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                .font(.pBody).frame(width: 28)
+                        }
+                        .buttonStyle(.plain)
+                        .help(loc(v < 0.01 ? "Unmute" : "Mute"))
+                    }
+                } else {
                 HStack {
-                    Text("Volume").font(.headline)
+                    Text("Volume").font(.pHeadline)
                     Spacer()
                     Text("\(Int((v * 100).rounded())) %").monospacedDigit().foregroundStyle(Theme.muted)
                 }
@@ -104,6 +120,7 @@ struct VolumeSheet: View {
                     BSlider(value: Binding(get: { v }, set: { model.setVolume($0, live: true) }), in: 0...1,
                            onEditingChanged: { editing in model.volumeEditing(editing) })
                         .doubleTapReset { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) }
+                }
                 }
                 if let oi = model.selectedVideoLayerIndex {
                     // a video in an upper track: its sound fades like a clip's
@@ -277,12 +294,12 @@ struct ExportSheet: View {
 
     private var header: some View {
         ZStack {
-            Text("Export").font(.headline.weight(.bold))
+            Text("Export").font(.pHeadline.weight(.bold))
             HStack {
                 if showsClose {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.ms(15, weight: .bold))
                             .foregroundStyle(.white.opacity(0.8))
                             .frame(width: 34, height: 34)
                             .background(Theme.panel2, in: Circle())
@@ -352,13 +369,13 @@ struct ExportSheet: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 HStack(spacing: 6) {
-                    if let icon { Image(systemName: icon).font(.footnote.weight(.bold)) }
-                    Text(verbatim: title).font(.subheadline.weight(.bold))
+                    if let icon { Image(systemName: icon).font(.pFootnote.weight(.bold)) }
+                    Text(verbatim: title).font(.pSubheadline.weight(.bold))
                 }
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 Text(verbatim: detail)
-                    .font(.caption.weight(.semibold).monospacedDigit())
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.pCaption.weight(.semibold).monospacedDigit())
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     .opacity(0.65)
             }
             .foregroundStyle(on ? .black : .white)
@@ -400,12 +417,12 @@ struct ExportSheet: View {
             ChipRow(items: Self.rates.map { (String(format: "%g", $0), $0) }, selected: fps) { fps = $0; customFPS = ""; preset = nil }
             card {
                 HStack {
-                    Text("Custom fps").font(.body.weight(.semibold))
+                    Text("Custom fps").font(.pBody.weight(.semibold))
                     Spacer()
                     TextField("e.g. 18", text: $customFPS)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
-                        .font(.body.weight(.semibold).monospacedDigit())
+                        .font(.pBody.weight(.semibold).monospacedDigit())
                         .focused($typing)
                         .frame(width: 90)
                         .onChange(of: customFPS) { applyCustomFPS() }
@@ -429,10 +446,10 @@ struct ExportSheet: View {
                                   format: .number.precision(.fractionLength(0...1)))
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
-                            .font(.body.weight(.semibold).monospacedDigit())
+                            .font(.pBody.weight(.semibold).monospacedDigit())
                             .focused($typing)
                             .frame(width: 56)
-                        Text(verbatim: "Mbps").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                        Text(verbatim: "Mbps").font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     }
                 }
             }
@@ -478,7 +495,7 @@ struct ExportSheet: View {
                         HStack(spacing: 8) {
                             if purchases.busy { ProgressView().tint(.black) }
                             Text(String(format: loc("Buy for %@ to keep it off"), purchases.price))
-                                .font(.subheadline.weight(.heavy))
+                                .font(.pSubheadline.weight(.heavy))
                         }
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity).frame(height: 40)
@@ -500,12 +517,12 @@ struct ExportSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 numberField("Width", $customW)
-                Text(verbatim: "×").font(.headline).foregroundStyle(Theme.muted)
+                Text(verbatim: "×").font(.pHeadline).foregroundStyle(Theme.muted)
                 numberField("Height", $customH)
                 Button {
                     customH = Canvas.even(Double(customW) / project.canvas.aspect)
                 } label: {
-                    Text("Aspect").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    Text("Aspect").font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 44)
                         .background(Theme.panel2, in: Capsule())
                 }
@@ -513,7 +530,7 @@ struct ExportSheet: View {
             }
             if abs(Double(outSize.w) / Double(outSize.h) - project.canvas.aspect) > 0.01 {
                 Text("Different shape than the canvas (\(project.canvas.label)). Clips fit or fill this frame instead.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -523,7 +540,7 @@ struct ExportSheet: View {
         TextField(loc(title), value: value, format: .number.grouping(.never))
             .keyboardType(.numberPad)
             .multilineTextAlignment(.center)
-            .font(.body.weight(.semibold).monospacedDigit())
+            .font(.pBody.weight(.semibold).monospacedDigit())
             .focused($typing)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
@@ -532,9 +549,9 @@ struct ExportSheet: View {
     private var exportButton: some View {
         Button { typing = false; start() } label: {
             VStack(spacing: 2) {
-                Text("Export").font(.headline.weight(.bold))
+                Text("Export").font(.pHeadline.weight(.bold))
                 Text(verbatim: "\(outSize.w) × \(outSize.h) · \(String(format: "%g", fps)) fps · \(String(format: "%.1f", mbps)) Mbps · \(effectiveHEVC ? "HEVC" : "H.264")")
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(.pCaption.weight(.semibold).monospacedDigit())
                     .opacity(0.65)
             }
             .foregroundStyle(.black)
@@ -551,10 +568,10 @@ struct ExportSheet: View {
 
     private func group<C: View>(_ title: String, footer: String? = nil, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(loc(title)).font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            PanelLabel(title: title)
             content()
             if let footer {
-                Text(verbatim: footer).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(verbatim: footer).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -680,20 +697,20 @@ struct ExportSheet: View {
                 .frame(width: 230, height: 230)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.play)) }) { stage.home = $0 }
             Text(verbatim: "\(Int(p * 100)) %")
-                .font(.system(size: 40, weight: .heavy).monospacedDigit())
+                .font(.ms(40, weight: .heavy).monospacedDigit())
                 .contentTransition(.numericText())
                 .animation(.snappy, value: Int(p * 100))
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.play)) }) { stage.percent = $0 }
             progressBar(p)
             if let work { WorkStepsView(work: work, compact: true) }
             Text("Keep the app open while exporting.")
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
             RotatingTip()
             Spacer(minLength: 0)
             Button { cancelExport() } label: {
                 Text("Cancel")
-                    .font(.headline.weight(.bold))
+                    .font(.pHeadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
@@ -728,17 +745,17 @@ struct ExportSheet: View {
                 .frame(width: 250, height: 250)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.done)) }) { memeFrame = $0 }
             Text(verbatim: loc(saved ? "Saved to Photos" : "Export finished"))
-                .font(.title3.weight(.heavy))
+                .font(.pTitle3.weight(.heavy))
             if !saved, let note {
                 Text(verbatim: note)
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
             }
             HStack(spacing: 10) {
                 ShareLink(item: url) {
                     Label(loc("Share"), systemImage: "square.and.arrow.up")
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 18).frame(height: 40)
                         .background(Theme.panel2, in: Capsule())
@@ -747,7 +764,7 @@ struct ExportSheet: View {
                 if SaveAs.available {
                     Button { SaveAs.present(url) } label: {
                         Label(loc("Save to folder…"), systemImage: "folder")
-                            .font(.subheadline.weight(.bold))
+                            .font(.pSubheadline.weight(.bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 18).frame(height: 40)
                             .background(Theme.panel2, in: Capsule())
@@ -759,14 +776,14 @@ struct ExportSheet: View {
             HStack(spacing: 12) {
                 Button { phase = .setup } label: {
                     Text("Back")
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.white.opacity(0.85))
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
                 }
                 Button { dismiss() } label: {
                     Text("OK")
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -801,18 +818,18 @@ struct ExportSheet: View {
             Spacer()
             MemeView(meme: .shocked)
                 .frame(width: 200, height: 200)
-            Text("Too heavy for this iPhone").font(.title3.weight(.heavy))
+            Text("Too heavy for this iPhone").font(.pTitle3.weight(.heavy))
             Text(heavyFrames
                  ? "Motion blur or smooth slow motion at this length and size needs more memory than your iPhone has free, so the export stopped before the app could crash. The lighter version blends frames in a simpler way and uses far less memory."
                  : "This export needs more memory than your iPhone has free, so it stopped before the app could crash. A lower resolution or frame rate uses less.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
             if heavyFrames {
                 Button { start(light: true) } label: {
                     Text("Export the lighter version")
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -821,7 +838,7 @@ struct ExportSheet: View {
             }
             Button { phase = .setup } label: {
                 Text("Back to settings")
-                    .font(.headline.weight(.bold))
+                    .font(.pHeadline.weight(.bold))
                     .foregroundStyle(heavyFrames ? .white.opacity(0.85) : .black)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(heavyFrames ? Theme.panel2 : Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -835,13 +852,13 @@ struct ExportSheet: View {
     private func failedView(_ msg: String) -> some View {
         VStack(spacing: 14) {
             Spacer()
-            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 44)).foregroundStyle(.orange)
-            Text("Export failed").font(.title3.weight(.heavy))
-            Text(loc(msg)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            Image(systemName: "exclamationmark.triangle.fill").font(.ms(44)).foregroundStyle(.orange)
+            Text("Export failed").font(.pTitle3.weight(.heavy))
+            Text(loc(msg)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Spacer()
             Button { phase = .setup } label: {
                 Text("Back to settings")
-                    .font(.headline.weight(.bold))
+                    .font(.pHeadline.weight(.bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -865,9 +882,9 @@ struct ChipRow<V: Equatable>: View {
                     let on = items[i].1 == selected
                     Button { pick(items[i].1) } label: {
                         Text(items[i].0)
-                            .font(.subheadline.weight(on ? .bold : .regular))
+                            .font(.pSubheadline.weight(on ? .bold : .regular))
                             .foregroundStyle(on ? .black : .white)
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.8, 0.9) : 0.8)
                             .frame(maxWidth: .infinity).frame(height: 32)
                             .background(on ? Theme.accent : Theme.panel2, in: Capsule())
                     }
@@ -887,15 +904,15 @@ struct StabilizeSheet: View {
     var body: some View {
         ScrollView {
         PanelStack(spacing: 16, span: 1) {
-            Text("Stabilize").font(.title3.weight(.heavy))
+            Text("Stabilize").font(.pTitle3.weight(.heavy))
             if model.selectedIndex != nil || model.selectedStackIndex != nil || model.selectedVideoLayerIndex != nil {
                 let stack = model.selectedStackIndex != nil
                 if let st = model.editedStabilization {
                     HStack(spacing: 8) {
                         ForEach(StabMode.allCases, id: \.self) { m in
                             Button { model.liveEditBegan(); model.editStabilization { $0.mode = m }; model.liveEditEnded() } label: {
-                                Text(loc(m.title)).font(.subheadline.weight(.bold))
-                                    .lineLimit(1).minimumScaleFactor(0.7)
+                                Text(loc(m.title)).font(.pSubheadline.weight(.bold))
+                                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                     .foregroundStyle(st.mode == m ? .black : .white)
                                     .frame(maxWidth: .infinity, minHeight: 38)
                                     .background(st.mode == m ? Theme.accent : Theme.panel2, in: Capsule())
@@ -903,11 +920,17 @@ struct StabilizeSheet: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    if st.mode == .smooth {
+                    if st.mode == .smooth, Device.mac {
+                        MacSliderRow(title: "Strength", value: Binding(get: { st.strength }, set: { v in
+                            model.editStabilization { $0.strength = v }
+                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded()))" }, onEditingChanged: { e in
+                            if e { model.liveEditBegan() } else { model.liveEditEnded() }
+                        }, reset: { model.liveEditBegan(); model.editStabilization { $0.strength = 0.6 }; model.liveEditEnded() })
+                    } else if st.mode == .smooth {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("Strength").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                            Text("Strength").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                             Spacer()
-                            Text("\(Int((st.strength * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
+                            Text("\(Int((st.strength * 100).rounded()))").font(.pSubheadline.weight(.bold).monospacedDigit())
                         }
                         BSlider(value: Binding(get: { st.strength }, set: { v in
                             model.editStabilization { $0.strength = v }
@@ -918,14 +941,21 @@ struct StabilizeSheet: View {
                         .doubleTapReset { model.liveEditBegan(); model.editStabilization { $0.strength = 0.6 }; model.liveEditEnded() }
                     } else {
                         Text("Holds the shot still as if on a tripod. Where the camera really moves, it follows as little as the zoom allows.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     PanelBreak()
+                    if Device.mac {
+                        MacSliderRow(title: "Max zoom", value: Binding(get: { st.maxZoom }, set: { v in
+                            model.editStabilization { $0.maxZoom = v }
+                        }), range: 0.03...0.4, display: { "\(Int(($0 * 100).rounded())) %" }, onEditingChanged: { e in
+                            if e { model.liveEditBegan() } else { model.liveEditEnded() }
+                        }, reset: { model.liveEditBegan(); model.editStabilization { $0.maxZoom = 0.15 }; model.liveEditEnded() })
+                    } else {
                     HStack(alignment: .firstTextBaseline) {
-                        Text("Max zoom").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                        Text("Max zoom").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                         Spacer()
-                        Text(verbatim: "\(Int((st.maxZoom * 100).rounded())) %").font(.subheadline.weight(.bold).monospacedDigit())
+                        Text(verbatim: "\(Int((st.maxZoom * 100).rounded())) %").font(.pSubheadline.weight(.bold).monospacedDigit())
                     }
                     BSlider(value: Binding(get: { st.maxZoom }, set: { v in
                         model.editStabilization { $0.maxZoom = v }
@@ -934,23 +964,24 @@ struct StabilizeSheet: View {
                     })
                     .tint(Theme.accent)
                     .doubleTapReset { model.liveEditBegan(); model.editStabilization { $0.maxZoom = 0.15 }; model.liveEditEnded() }
+                    }
                     if let curve = st.curve(aspect: model.editedAspect) {
                         Text("Zoomed in \(Int(((curve.crop - 1) * 100).rounded())) % to hide the moving edges. More zoom lets it take out bigger shakes.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !st.path.contains(where: { $0.a != 0 || $0.z != 0 }) {
                         Text("Analyzed by an older version (shake only). Analyze again to also straighten tilting and zoom wobble.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                            .font(.pFootnote.weight(.semibold)).foregroundStyle(.orange)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack(spacing: 10) {
                         Button { model.analyzeStabilization(); dismiss() } label: {
-                            Label("Analyze again", systemImage: "arrow.clockwise").font(.subheadline.weight(.bold))
+                            Label("Analyze again", systemImage: "arrow.clockwise").font(.pSubheadline.weight(.bold))
                                 .padding(.horizontal, 14).frame(height: 38).background(Theme.panel2, in: Capsule())
                         }
                         Button(role: .destructive) { model.removeStabilization() } label: {
-                            Label("Remove", systemImage: "trash").font(.subheadline.weight(.bold))
+                            Label("Remove", systemImage: "trash").font(.pSubheadline.weight(.bold))
                                 .padding(.horizontal, 14).frame(height: 38).background(Theme.panel2, in: Capsule())
                         }
                     }
@@ -959,10 +990,10 @@ struct StabilizeSheet: View {
                 } else {
                     Text(loc(stack ? "BOMBOCUT measures how the picture of the whole stack shakes, tilts and wobbles (each shot on its own), then smooths it out on top of its clips and zooms in slightly to hide the edges."
                          : "BOMBOCUT measures how the camera shakes, tilts and wobbles in this clip (things moving in the shot are ignored), then smooths it out and zooms in slightly to hide the edges."))
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     Button { model.analyzeStabilization(); dismiss() } label: {
                         Label("Analyze & stabilize", systemImage: "gyroscope")
-                            .font(.headline.weight(.bold)).foregroundStyle(.black)
+                            .font(.pHeadline.weight(.bold)).foregroundStyle(.black)
                             .frame(maxWidth: .infinity, minHeight: 52)
                             .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                     }
@@ -986,8 +1017,8 @@ struct TrackSheet: View {
 
     private func edgePill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(loc(title)).font(.subheadline.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc(title)).font(.pSubheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(on ? .black : .white)
                 .padding(.horizontal, 12).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -999,8 +1030,8 @@ struct TrackSheet: View {
     /// another frame (tapping it there takes this frame instead).
     private func retainPill(on: Bool, here: Bool) -> some View {
         Button { model.setRetainSize() } label: {
-            Text(loc("Retain size")).font(.subheadline.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc("Retain size")).font(.pSubheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(on ? (here ? Color.black : Theme.accent) : .white)
                 .padding(.horizontal, 12).frame(height: 36)
                 .background(on && here ? Theme.accent : Theme.panel2, in: Capsule())
@@ -1012,17 +1043,17 @@ struct TrackSheet: View {
     var body: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 10) {
-                Text("Track subject").font(.title3.weight(.heavy))
+                Text("Track subject").font(.pTitle3.weight(.heavy))
                 Spacer(minLength: 8)
                 if model.editedTracking != nil {
                     // pick again / remove, next to the title
                     Button { model.startTrackPick() } label: {
-                        Label("Pick again", systemImage: "viewfinder").font(.subheadline.weight(.bold))
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Label("Pick again", systemImage: "viewfinder").font(.pSubheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                             .padding(.horizontal, 12).frame(height: 36).background(Theme.panel2, in: Capsule())
                     }
                     Button(role: .destructive) { model.removeTracking() } label: {
-                        Image(systemName: "trash").font(.system(size: 15, weight: .bold))
+                        Image(systemName: "trash").font(.ms(15, weight: .bold))
                             .frame(width: 36, height: 36).background(Theme.panel2, in: Circle())
                     }
                     .accessibilityLabel(loc("Remove"))
@@ -1031,12 +1062,12 @@ struct TrackSheet: View {
             .buttonStyle(.plain)
             .foregroundStyle(.white)
             if let tr = model.editedTracking {
-                Text("Follow").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text("Follow").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 HStack(spacing: 8) {
                     ForEach(FollowMode.allCases, id: \.self) { m in
                         Button { model.setFollow(m) } label: {
-                            Text(loc(m.title)).font(.subheadline.weight(.bold))
-                                .lineLimit(1).minimumScaleFactor(0.7)
+                            Text(loc(m.title)).font(.pSubheadline.weight(.bold))
+                                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                 .foregroundStyle(tr.mode == m ? .black : .white)
                                 .padding(.horizontal, 12).frame(height: 38)
                                 .background(tr.mode == m ? Theme.accent : Theme.panel2, in: Capsule())
@@ -1045,7 +1076,7 @@ struct TrackSheet: View {
                     }
                 }
                 if tr.mode != .off {
-                    Text("Edges").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    Text("Edges").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                     HStack(spacing: 8) {
                         edgePill("Keep borders", on: tr.retain == nil && tr.noBorders != true) { model.setNoBorders(false) }
                         edgePill("Fill, no borders", on: tr.retain == nil && tr.noBorders == true) { model.setNoBorders(true) }
@@ -1053,18 +1084,26 @@ struct TrackSheet: View {
                     }
                     if tr.retain != nil {
                         Text(model.onRetainFrame ? "The subject keeps its size from this frame" : "Tap Retain size to keep the size from this frame instead")
-                            .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                            .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 PanelBreak()
-                Text("Smoothness").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                if Device.mac {
+                    MacSliderRow(title: "Smoothness", value: Binding(get: { tr.smooth }, set: { v in
+                        model.editTracking { $0.smooth = v }
+                    }), range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" }, onEditingChanged: { e in
+                        if e { model.liveEditBegan() } else { model.liveEditEnded() }
+                    }, reset: { model.liveEditBegan(); model.editTracking { $0.smooth = 0.5 }; model.liveEditEnded() })
+                } else {
+                Text("Smoothness").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 BSlider(value: Binding(get: { tr.smooth }, set: { v in
                     model.editTracking { $0.smooth = v }
                 }), in: 0...1, onEditingChanged: { e in
                     if e { model.liveEditBegan() } else { model.liveEditEnded() }
                 })
                 .doubleTapReset { model.liveEditBegan(); model.editTracking { $0.smooth = 0.5 }; model.liveEditEnded() }
+                }
             } else {
                 // no tracking yet: picking the subject happens on the player (this panel is only for a tracked clip)
                 Color.clear.frame(height: 1).onAppear { model.startTrackPick() }
@@ -1084,8 +1123,8 @@ struct OverlayTrackSheet: View {
 
     private func chip(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(loc(title)).font(.subheadline.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc(title)).font(.pSubheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(on ? .black : .white)
                 .padding(.horizontal, 14).frame(height: 38)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -1095,9 +1134,9 @@ struct OverlayTrackSheet: View {
 
     var body: some View {
         PanelStack(spacing: 18, span: 1) {
-            Text("Track").font(.title3.weight(.heavy))
+            Text("Track").font(.pTitle3.weight(.heavy))
             if let i = model.selectedOverlayIndex, let pin = model.project.overlays[i].pin {
-                Text("Follow").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text("Follow").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 HStack(spacing: 8) {
                     chip("Position", on: pin.position) { model.setPinFollows(position: !pin.position) }
                     chip("Rotation", on: pin.rotation) { model.setPinFollows(rotation: !pin.rotation) }
@@ -1105,17 +1144,17 @@ struct OverlayTrackSheet: View {
                 }
                 PanelBreak()
                 Text("Move, turn or scale the overlay on the preview any time: it keeps sticking to the point.")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Button { model.startPinPick() } label: {
-                        Label("Pick again", systemImage: "viewfinder").font(.subheadline.weight(.bold))
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Label("Pick again", systemImage: "viewfinder").font(.pSubheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                             .padding(.horizontal, 14).frame(height: 38).background(Theme.panel2, in: Capsule())
                     }
                     Button(role: .destructive) { model.removePin() } label: {
-                        Label("Remove", systemImage: "trash").font(.subheadline.weight(.bold))
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Label("Remove", systemImage: "trash").font(.pSubheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                             .padding(.horizontal, 14).frame(height: 38).background(Theme.panel2, in: Capsule())
                     }
                 }
@@ -1123,12 +1162,12 @@ struct OverlayTrackSheet: View {
                 .foregroundStyle(.white)
             } else {
                 Text("Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size.")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 PanelBreak()
                 Button { model.startPinPick() } label: {
                     Label("Select point", systemImage: "viewfinder")
-                        .font(.headline.weight(.bold)).foregroundStyle(.black)
+                        .font(.pHeadline.weight(.bold)).foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }

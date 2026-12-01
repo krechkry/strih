@@ -65,40 +65,83 @@ struct MacMetrics: Equatable {
 
     // MARK: Top bar
 
-    var topBar: CGFloat { pt(52) }
+    // Block 25a (K-4, R-60): on a 13" MacBook (window about 1470 x 920) the bars together come near 130 points:
+    // top bar 44, tool bar 60, status strip 24, the player's row 36 under the video.
+    var topBar: CGFloat { pt(44) }
     /// Workspace buttons, Export and the other pills in the top bar.
-    var tabHeight: CGFloat { pt(32) }
+    var tabHeight: CGFloat { pt(30) }
     var tabFont: CGFloat { pt(13) }
     var tabIcon: CGFloat { pt(16) }
 
     // MARK: Tool bar (between the player and the timeline)
 
-    var barHeight: CGFloat { pt(76) }
+    var barHeight: CGFloat { pt(60) }
     var toolWidth: CGFloat { pt(68) }
-    var toolHeight: CGFloat { pt(60) }
-    var toolIcon: CGFloat { pt(22) }
+    /// Room for an icon and a name on two lines (11 points each).
+    var toolHeight: CGFloat { pt(54) }
+    var toolIcon: CGFloat { pt(20) }
+    /// A category's panel of tools above the bar (block 26): its corners and its padding.
+    var toolPanelRadius: CGFloat { pt(16) }
+    var toolPanelPadding: CGFloat { pt(8) }
+    /// A category button is this much wider than a tool (block 26).
+    var categoryExtra: CGFloat { pt(10) }
 
     // MARK: Player
 
-    var playCircle: CGFloat { pt(36) }
-    var playIcon: CGFloat { pt(18) }
+    var playCircle: CGFloat { pt(30) }
+    var playIcon: CGFloat { pt(15) }
     /// Previous / next cut, full screen.
-    var transportIcon: CGFloat { pt(15) }
-    var transportHeight: CGFloat { pt(48) }
+    var transportIcon: CGFloat { pt(14) }
+    var transportButton: CGFloat { pt(28) }
+    var transportHeight: CGFloat { pt(36) }
 
     // MARK: Status strip
 
-    var statusHeight: CGFloat { pt(26) }
+    var statusHeight: CGFloat { pt(24) }
     var statusIcon: CGFloat { pt(12) }
 
     // MARK: Side columns (widths can be dragged, remembered)
 
-    /// The workspace left of the video.
-    var workspaceRange: ClosedRange<CGFloat> { pt(300)...pt(420) }
-    var workspaceDefault: CGFloat { pt(320) }
-    /// The panel right of the video.
-    var panelRange: ClosedRange<CGFloat> { pt(360)...pt(440) }
-    var panelDefault: CGFloat { pt(380) }
+    /// The workspace left of the video: one width for every tab (block 25a, K-13), R-62.
+    var workspaceRange: ClosedRange<CGFloat> { pt(280)...pt(420) }
+    var workspaceDefault: CGFloat { pt(300) }
+    /// The panel right of the video (R-35, R-62: 340 to 360 on a 13" MacBook).
+    var panelRange: ClosedRange<CGFloat> { pt(340)...pt(440) }
+    var panelDefault: CGFloat { pt(360) }
+
+    // MARK: Inside panels (block 25b, R-10, R-11, R-30, R-33): grows with Control size like the bars
+
+    /// The smallest text anywhere (nothing on the Mac's screen is smaller, HIG).
+    var textMin: CGFloat { pt(10) }
+    /// Help under a control, notes, tile names.
+    var textHelp: CGFloat { pt(11) }
+    /// Slider and row labels, values.
+    var textLabel: CGFloat { pt(12) }
+    /// Ordinary text; section headings in bold.
+    var textBody: CGFloat { pt(13) }
+
+    /// One slider row: label, slider, value field (R-30).
+    var sliderRow: CGFloat { pt(28) }
+    /// The column the slider labels sit in.
+    var sliderLabel: CGFloat { pt(88) }
+    var sliderFieldWidth: CGFloat { pt(52) }
+    var sliderFieldHeight: CGFloat { pt(22) }
+    var sliderThumb: CGFloat { pt(18) }
+    /// A section heading's row (R-33).
+    var sectionRow: CGFloat { pt(32) }
+
+    /// The size picked in the View menu, read straight from the settings: for fonts, which can't reach the
+    /// environment (`Font.pBody` and friends). The panel is rebuilt when the size changes.
+    @MainActor
+    static var live: MacMetrics {
+        let raw = UserDefaults.standard.string(forKey: MacSize.key) ?? ""
+        if let s = MacSize(rawValue: raw) { return MacMetrics(size: s) }
+        if autoSize == nil { autoSize = MacSize.from("") }
+        return MacMetrics(size: autoSize ?? .normal)
+    }
+
+    /// Picked by the screen (nothing in the View menu yet), worked out once.
+    @MainActor private static var autoSize: MacSize?
 }
 
 private struct MacMetricsKey: EnvironmentKey {

@@ -207,15 +207,15 @@ struct VoiceoverBar: View {
     var body: some View {
         HStack(spacing: 10) {
             Button { model.closeVoiceover() } label: {
-                Image(systemName: "xmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
+                Image(systemName: "xmark").font(.ms(18, weight: .heavy)).foregroundStyle(.white)
                     .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
             }
             .accessibilityLabel(loc("Close"))
             Text(hint)
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(Device.mac ? max(0.8, 0.9) : 0.8)
                 .frame(maxWidth: .infinity)
             Button { model.toggleVoiceoverRecording() } label: { recordButton }
                 .accessibilityLabel(loc(state.busy ? "Stop" : "Record"))
@@ -251,7 +251,7 @@ struct VoiceoverBar: View {
             Toggle(loc("Mute project sound"), isOn: Binding(get: { state.muteSound }, set: { model.setVoiceoverMute($0) }))
             Toggle(loc("Countdown"), isOn: Binding(get: { state.countdownOn }, set: { model.setVoiceoverCountdown($0) }))
         } label: {
-            Image(systemName: "slider.horizontal.3").font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
+            Image(systemName: "slider.horizontal.3").font(.ms(17, weight: .bold)).foregroundStyle(.white)
                 .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
         }
         .accessibilityLabel(loc("Options"))
@@ -285,8 +285,8 @@ struct VoiceoverLiveRow: View {
                     }
                 }
                 HStack(spacing: 4) {
-                    Image(systemName: "mic.fill").font(.system(size: 10, weight: .bold))
-                    Text("REC").font(.system(size: 9, weight: .heavy))
+                    Image(systemName: "mic.fill").font(.ms(10, weight: .bold))
+                    Text("REC").font(.ms(9, weight: .heavy))
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
@@ -311,7 +311,7 @@ struct VoiceoverStatusView: View {
             EmptyView()
         case .countdown(let n):
             Text("\(n)")
-                .font(.system(size: 96, weight: .heavy, design: .rounded))
+                .font(.ms(96, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.5), radius: 12)
                 .contentTransition(.numericText(countsDown: true))
@@ -320,8 +320,8 @@ struct VoiceoverStatusView: View {
         case .recording:
             HStack(spacing: 8) {
                 Circle().fill(Color.red).frame(width: 10, height: 10)
-                Text("REC").font(.subheadline.weight(.heavy))
-                Text(Self.clock(now - state.from)).font(.subheadline.weight(.semibold).monospacedDigit())
+                Text("REC").font(.pSubheadline.weight(.heavy))
+                Text(Self.clock(now - state.from)).font(.pSubheadline.weight(.semibold).monospacedDigit())
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 14)

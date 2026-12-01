@@ -69,7 +69,7 @@ struct FXSheet: View {
     var body: some View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
-                Text("Effects").font(.title3.weight(.heavy))
+                Text("Effects").font(.pTitle3.weight(.heavy))
                 if model.editsFX {
                     let fx = model.selectedFX
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8),
@@ -86,14 +86,14 @@ struct FXSheet: View {
                         case .vhs: vhsControls(fx.vhsSettings)
                         }
                         Button { model.resetFX() } label: {
-                            Text("Reset").font(.subheadline.weight(.semibold))
+                            Text("Reset").font(.pSubheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity).frame(height: 40)
                                 .background(Theme.panel2, in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
                     Text("One effect per clip. It starts with the settings you used last.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -104,8 +104,8 @@ struct FXSheet: View {
     private func tile(icon: String, title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
-                Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: icon).font(.ms(18, weight: .semibold))
+                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             }
             .foregroundStyle(on ? .black : .white)
             .frame(maxWidth: .infinity, minHeight: 64)
@@ -122,8 +122,8 @@ struct FXSheet: View {
         HStack(spacing: 8) {
             ForEach(ShakeStyle.allCases, id: \.self) { st in
                 Button { model.changeFX { $0.shake = { var n = s; n.style = st; return n }() } } label: {
-                    Text(loc(st.title)).font(.subheadline.weight(.bold))
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Text(loc(st.title)).font(.pSubheadline.weight(.bold))
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                         .foregroundStyle(s.style == st ? .black : .white)
                         .frame(maxWidth: .infinity).frame(height: 36)
                         .background(s.style == st ? Theme.accent : Theme.panel2, in: Capsule())
@@ -139,7 +139,7 @@ struct FXSheet: View {
             model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
         }
         Button { model.changeFX { $0.shake = { var n = s; n.seed += 1; return n }() } } label: {
-            Label(loc("Shuffle"), systemImage: "dice").font(.subheadline.weight(.semibold))
+            Label(loc("Shuffle"), systemImage: "dice").font(.pSubheadline.weight(.semibold))
                 .frame(maxWidth: .infinity).frame(height: 40)
                 .background(Theme.panel2, in: Capsule())
         }
@@ -169,12 +169,12 @@ struct FXSheet: View {
             slider("Tracking", v.trackingAmount, 0...1, percent: true) { x in model.editFX { $0.vhs = { var n = v; n.trackingAmount = x; return n }() } }
         }
         VStack(alignment: .leading, spacing: 6) {
-            Text(loc("Screen text")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(loc("Screen text")).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 ForEach(VHSText.allCases, id: \.self) { tx in
                     Button { model.changeFX { $0.vhs = { var n = v; n.text = tx; return n }() } } label: {
-                        Text(loc(tx.title)).font(.subheadline.weight(.bold))
-                            .lineLimit(1).minimumScaleFactor(0.7)
+                        Text(loc(tx.title)).font(.pSubheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                             .foregroundStyle(v.text == tx ? .black : .white)
                             .frame(maxWidth: .infinity).frame(height: 36)
                             .background(v.text == tx ? Theme.accent : Theme.panel2, in: Capsule())
@@ -188,17 +188,24 @@ struct FXSheet: View {
         }
     }
 
+    @ViewBuilder
     private func slider(_ title: String, _ value: Double, _ range: ClosedRange<Double>, percent: Bool,
                         set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: range,
+                         display: { percent ? "\(Int(($0 * 100).rounded()))" : "\(Int($0.rounded()))°" },
+                         onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+        } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
                 Text(verbatim: percent ? "\(Int((value * 100).rounded()))" : "\(Int(value.rounded()))°")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { value }, set: set), in: range,
                     onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+        }
         }
     }
 }

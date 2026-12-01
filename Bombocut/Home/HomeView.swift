@@ -45,10 +45,19 @@ struct HomeView: View {
     @AppStorage("projectSort") private var sort = ProjectSort.modified
     /// Why a project's red cloud is red (tapped).
     @State private var syncTrouble: String?
+    /// Mac: the Find a feature window is open (block 27).
+    @State private var finding = false
 
     var body: some View {
         deleteDialogs(dialogs(stack))
             .modifier(ProjectTransferLayer(transfer: transfer, store: store) { openProject = $0 })
+            // Mac: Find a feature (Shift+Space) on the home screen: the app's own actions (block 27)
+            .overlay {
+                if finding && openProject == nil {
+                    FeatureFinderView(features: FeatureCatalog.home(homeKeys)) { finding = false }
+                        .environment(\.mac, MacMetrics.live)   // the View menu's Control size, like the editor
+                }
+            }
             .focusedSceneValue(\.homeKeys, homeKeys)
             .onAppear { linkForClaude() }
     }
@@ -63,11 +72,12 @@ struct HomeView: View {
     private var homeKeys: HomeKeys {
         let covered = showGallery || systemPicker || showFiles || importing || work != nil || exporting != nil
             || showSettings || showStorage || showAbout || showSetup || naming != nil || renaming != nil
-            || confirmConvert != nil || alreadyPicked != nil
+            || confirmConvert != nil || alreadyPicked != nil || finding
         return HomeKeys(enabled: !covered, canCreate: !exportOnly,
                         newProject: { fromHome { showGallery = true } },
                         importFiles: { fromHome { showFiles = true } },
-                        settings: { showSettings = true })
+                        settings: { showSettings = true },
+                        findFeature: Device.mac ? { finding = true } : nil)
     }
 
     /// Closes an open editor first (like its back button), then does `action` once home is showing again.
@@ -166,6 +176,7 @@ struct HomeView: View {
             .onAppear {
                 if Demo.mode == "setup" { showSetup = true }
                 if Demo.mode == "settings" { showSettings = true }
+                if Demo.mode == "findhome" { finding = true }
                 if Demo.mode == "storage" { showStorage = true }
             }
             .navigationDestination(item: $openProject) { p in
@@ -483,7 +494,7 @@ struct HomeView: View {
             store.save(np)
             p = np
         }
-        if mode != "home", mode != "settings", mode != "storage", let p { openProject = p }
+        if mode != "home", mode != "settings", mode != "storage", mode != "findhome", let p { openProject = p }
     }
 
     /// The import's card goes once it's over (a cancelled one may finish after a new one started: that one stays).

@@ -24,20 +24,20 @@ struct SpeechWaitCard: View {
                 .onTapGesture {}
             VStack(spacing: 14) {
                 ProgressView().tint(Theme.accent).scaleEffect(1.2)
-                Text(loc("Working on the voice")).font(.headline.weight(.heavy))
+                Text(loc("Working on the voice")).font(.pHeadline.weight(.heavy))
                 if wait.keys.count > 1 {
                     Text(String(format: loc("%lld of %lld sounds left"), left, wait.keys.count))
-                        .font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                        .font(.pSubheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
                 }
                 ProgressView(value: share).tint(Theme.accent)
                 Text(loc("It runs right on your iPhone. Playback and editing wait until it's done."))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Button { model.stopSpeechWait() } label: {
                     Text(loc("Stop"))
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                         .frame(maxWidth: .infinity).frame(height: 44)
                         .background(Theme.panel2, in: Capsule())
                 }

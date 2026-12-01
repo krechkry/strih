@@ -86,11 +86,11 @@ struct CaptionsSheet: View {
             HStack {
                 Text(newTrack ? "New captions track" : model.captionScope != nil ? "Captions for this clip"
                      : model.captionsGenerator && model.captionsGenerateReplaces ? "Generate again" : "Captions")
-                    .font(.title2.weight(.heavy))
+                    .font(.pTitle2.weight(.heavy))
                 Spacer()
                 if model.project.captions != nil && model.captionsGenerator && phase == nil {
                     Button { model.captionsGenerator = false; model.captionsNewTrack = false } label: {
-                        Text("Cancel").font(.subheadline.weight(.bold)).foregroundStyle(.white.opacity(0.85))
+                        Text("Cancel").font(.pSubheadline.weight(.bold)).foregroundStyle(.white.opacity(0.85))
                             .padding(.horizontal, 14).frame(height: 34)
                             .background(Theme.panel2, in: Capsule())
                     }
@@ -101,7 +101,7 @@ struct CaptionsSheet: View {
                 ForEach(languages, id: \.code) { l in
                     Button { language = l.code } label: {
                         Text(verbatim: l.name)
-                            .font(.subheadline.weight(.bold))
+                            .font(.pSubheadline.weight(.bold))
                             .foregroundStyle(language == l.code ? .black : .white)
                             .padding(.horizontal, 14).frame(height: 38)
                             .background(language == l.code ? Theme.accent : Theme.panel2, in: Capsule())
@@ -116,7 +116,7 @@ struct CaptionsSheet: View {
                     }
                 } label: {
                     Label("More", systemImage: "plus")
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Theme.panel2, in: Capsule())
@@ -126,18 +126,18 @@ struct CaptionsSheet: View {
             }
 
             TextField("Names & slang, comma separated", text: $names)
-                .font(.body.weight(.semibold))
+                .font(.pBody.weight(.semibold))
                 .padding(.horizontal, 14).frame(height: 46)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                 .disabled(phase != nil)
             Text("Words it should spell your way, split with commas. Example: Kryštof, BOMBOCUT, PVP")
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .padding(.top, -10)
 
             if model.captionScope != nil {
                 Text("Listens to this clip only. Captions on the other clips stay as they are.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             } else if model.project.clips.count > 1 && phase == nil {
                 listenTo
@@ -147,23 +147,23 @@ struct CaptionsSheet: View {
                 progress(phase)
             } else {
                 Text(loc(modelNote))
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                 if newTrack {
                     Text("Goes onto a captions track of its own, with its own style. The other captions stay as they are.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if model.captionsGenerator && model.captionsGenerateReplaces {
                     Text(model.captionClipsLive == nil ? "Replaces the captions and your text edits. Undo brings them back."
                          : "Replaces the captions on the picked clips. Undo brings them back.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button { generate() } label: {
                     Label(newTrack ? "Generate the new track"
                           : model.captionsGenerator && model.captionsGenerateReplaces ? "Generate again" : "Generate captions",
                           systemImage: "captions.bubble.fill")
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -174,7 +174,7 @@ struct CaptionsSheet: View {
                     // subtitles made elsewhere: the lines of an .srt, in the same style as generated ones
                     Button { model.pickSRT(model.srtModeForGenerator) } label: {
                         Label("Import SRT", systemImage: "doc.badge.plus")
-                            .font(.headline.weight(.bold))
+                            .font(.pHeadline.weight(.bold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
@@ -184,7 +184,7 @@ struct CaptionsSheet: View {
                 }
             }
             if let error {
-                Text(error).font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                Text(error).font(.pFootnote.weight(.semibold)).foregroundStyle(.red)
             }
         }
     }
@@ -193,7 +193,7 @@ struct CaptionsSheet: View {
     private var listenTo: some View {
         let some = model.captionClipsLive
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Listen to").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            PanelLabel(title: "Listen to")
             HStack(spacing: 8) {
                 chip("All clips", "square.stack.3d.up.fill", on: some == nil) { model.captionClips = nil }
                 chip(some.map { String(format: loc("Selected clips (%lld)"), $0.count) } ?? loc("Selected clips"),
@@ -208,10 +208,10 @@ struct CaptionsSheet: View {
     private func chip(_ title: String, _ icon: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(loc(title), systemImage: icon)
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(on ? .black : .white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(Device.mac ? max(0.8, 0.9) : 0.8)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
         }
@@ -240,14 +240,14 @@ struct CaptionsSheet: View {
             }
         }()
         return VStack(alignment: .leading, spacing: 10) {
-            Text(loc(label)).font(.subheadline.weight(.bold))
+            Text(loc(label)).font(.pSubheadline.weight(.bold))
             if let value {
                 ProgressView(value: value).tint(Theme.accent)
             } else {
                 ProgressView().tint(Theme.accent)
             }
             Text("You can close this and keep editing. The pill at the top shows when they're ready.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
         }
         .padding(16)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
@@ -270,7 +270,7 @@ struct CaptionsSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             if compact {
                 HStack {
-                    Text("Captions").font(.headline.weight(.heavy))
+                    Text("Captions").font(.pHeadline.weight(.heavy))
                     Spacer()
                     DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { focusedCue = nil }
                 }
@@ -383,7 +383,7 @@ struct CaptionsSheet: View {
             model.captionsGenerator = true
         } label: {
             Image(systemName: "arrow.clockwise")
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
                 .background(Theme.panel2, in: Circle())
@@ -395,7 +395,7 @@ struct CaptionsSheet: View {
     private func tabButton(_ title: String, _ i: Int) -> some View {
         Button { tab = i } label: {
             Text(loc(title))
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(shownTab == i ? .black : .white)
                 .lineLimit(1)
                 .padding(.horizontal, 14).frame(height: 36)
@@ -444,7 +444,7 @@ struct CaptionsSheet: View {
                 regenButton(cue, selected: selected) { select(cue, proxy) }
                 Button { select(cue, proxy) } label: {
                     Text(Fmt.time(cue.start))
-                        .font(.caption.weight(.bold).monospacedDigit())
+                        .font(.pCaption.weight(.bold).monospacedDigit())
                         .foregroundStyle(on ? .black : Theme.muted)
                         .padding(.horizontal, 6).padding(.vertical, 3)
                         .background(on ? Theme.accent : Color.clear, in: Capsule())
@@ -454,7 +454,7 @@ struct CaptionsSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 cueField(cue)
                 if let note = model.cueNote, note.id == cue.id {
-                    Text(verbatim: note.text).font(.footnote.weight(.semibold)).foregroundStyle(.red)
+                    Text(verbatim: note.text).font(.pFootnote.weight(.semibold)).foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -463,7 +463,7 @@ struct CaptionsSheet: View {
                 guard selected else { select(cue, proxy); return }
                 model.setCaptions({ var c = caps; c.cues.removeAll { $0.id == cue.id }; return c }())
             } label: {
-                Image(systemName: "xmark").font(.caption.weight(.bold))
+                Image(systemName: "xmark").font(.pCaption.weight(.bold))
                     .foregroundStyle(selected ? Color.white : Theme.muted)
                     .frame(width: 32, height: 32)
                     .background(Circle().fill(Color.white.opacity(selected ? 0.12 : 0)))
@@ -495,7 +495,7 @@ struct CaptionsSheet: View {
                 }
             }
         ), axis: .vertical)
-        .font(.body.weight(.semibold))
+        .font(.pBody.weight(.semibold))
         .focused($focusedCue, equals: cue.id)
         // only the words open the keyboard: the field itself takes touches only while typing in it,
         // a see-through copy of the text (as wide as its words) catches the tap that starts typing
@@ -503,7 +503,7 @@ struct CaptionsSheet: View {
         .overlay(alignment: .topLeading) {
             if focusedCue != cue.id {
                 Text(verbatim: cue.text.isEmpty ? " " : cue.text)
-                    .font(.body.weight(.semibold))
+                    .font(.pBody.weight(.semibold))
                     .foregroundStyle(.clear)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(minWidth: 44, alignment: .leading)
@@ -526,7 +526,7 @@ struct CaptionsSheet: View {
                 if running {
                     ProgressView().controlSize(.small).tint(.white)
                 } else {
-                    Image(systemName: "arrow.clockwise").font(.caption.weight(.bold))
+                    Image(systemName: "arrow.clockwise").font(.pCaption.weight(.bold))
                         .foregroundStyle(selected ? Color.white : Theme.muted)
                 }
             }
@@ -565,8 +565,8 @@ struct CaptionsSheet: View {
                 HStack(spacing: 6) {
                     ForEach(Self.styleSections.indices, id: \.self) { i in
                         Button { styleSection = i } label: {
-                            Text(loc(Self.styleSections[i])).font(.footnote.weight(.bold))
-                                .lineLimit(1).minimumScaleFactor(0.7)
+                            Text(loc(Self.styleSections[i])).font(.pFootnote.weight(.bold))
+                                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                 .foregroundStyle(styleSection == i ? .black : .white.opacity(0.85))
                                 .padding(.horizontal, 11).frame(height: 26)
                                 .background(styleSection == i ? Color.white : Theme.panel2, in: Capsule())
@@ -598,8 +598,8 @@ struct CaptionsSheet: View {
                 ForEach(templates) { t in templateCard(t, selected: caps.templateID == t.id) }
                 Button { templateName = ""; savingTemplate = true } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: "plus").font(.system(size: 22, weight: .bold))
-                        Text("Save").font(.caption2.weight(.bold))
+                        Image(systemName: "plus").font(.ms(22, weight: .bold))
+                        Text("Save").font(.pCaption2.weight(.bold))
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 84)
@@ -608,7 +608,7 @@ struct CaptionsSheet: View {
                 .buttonStyle(.plain)
             }
             Text("A preset holds the whole style: layout, font, colors, outline, shadow, box and animation. Save makes one from how your captions look now; hold a preset to update it with the current look or delete it.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -704,7 +704,7 @@ struct CaptionsSheet: View {
         PanelBreak()
         colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
         Text("Highlight colors the word being said (the Highlight animation).")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -756,7 +756,7 @@ struct CaptionsSheet: View {
         PanelBreak()
         if s.anim == .highlight { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
         Text("Tap one to see it on your video.")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
     }
 
     private func templateCard(_ t: CaptionTemplate, selected: Bool) -> some View {
@@ -787,7 +787,7 @@ struct CaptionsSheet: View {
                     .background(st.box ? Color(red: st.boxColor.r, green: st.boxColor.g, blue: st.boxColor.b).opacity(st.boxOpacity) : .clear,
                                 in: RoundedRectangle(cornerRadius: 6))
                     .shadow(color: st.strokeWidth > 0 ? .black : .clear, radius: 0, x: 1, y: 1)
-                Text(t.name).font(.caption2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+                Text(t.name).font(.pCaption2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 84)
             .background(Color.black, in: RoundedRectangle(cornerRadius: 14))
@@ -884,7 +884,7 @@ struct CaptionsSheet: View {
 
     private func section<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             content()
         }
     }
@@ -892,8 +892,8 @@ struct CaptionsSheet: View {
     private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(loc(title))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .font(.subheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(on ? .black : .white)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -904,8 +904,20 @@ struct CaptionsSheet: View {
     /// The style double tap on a slider goes back to (the default template).
     private static let base = CaptionTemplate.builtIns[0].style
 
+    @ViewBuilder
     private func slider(_ title: String, value: Double, def: Double, in range: ClosedRange<Double>,
                         _ make: @escaping (Double) -> (inout CaptionStyle) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: { v in
+                model.editCaptions { c in make(v)(&c.style); c.templateID = nil }
+            }), range: range, display: MacSliderRow.display(for: title), onEditingChanged: { editing in
+                if editing { model.liveEditBegan() } else { model.liveEditEnded() }
+            }, reset: {
+                model.liveEditBegan()
+                model.editCaptions { c in make(def)(&c.style); c.templateID = nil }
+                model.liveEditEnded()
+            })
+        } else {
         section(title) {
             BSlider(value: Binding(get: { value }, set: { v in
                 model.editCaptions { c in make(v)(&c.style); c.templateID = nil }
@@ -917,6 +929,7 @@ struct CaptionsSheet: View {
                 model.editCaptions { c in make(def)(&c.style); c.templateID = nil }
                 model.liveEditEnded()
             }
+        }
         }
     }
 

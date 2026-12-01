@@ -39,7 +39,7 @@ struct SilenceSheet: View {
                     row("Keep after speech", s.after, 0...0.5, "%.2f s") { s.after = $0 }
                     row("Soft cuts", s.fade, 0...0.2, "%.2f s") { s.fade = $0 }
                     Button { remove() } label: {
-                        Text("Remove silence").font(.headline.weight(.heavy)).foregroundStyle(.black)
+                        Text("Remove silence").font(.pHeadline.weight(.heavy)).foregroundStyle(.black)
                             .frame(maxWidth: .infinity, minHeight: 46)
                             .background(Theme.accent, in: Capsule())
                     }
@@ -47,7 +47,7 @@ struct SilenceSheet: View {
                     .disabled(totals.pauses == 0)
                     .opacity(totals.pauses == 0 ? 0.4 : 1)
                     Text("Captions, texts and sounds move along with their footage. Undo brings everything back.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 20)
@@ -59,7 +59,7 @@ struct SilenceSheet: View {
         // in the panel's check spot (top right): Remove does it and closes the panel
         .overlay(alignment: .topTrailing) {
             Button { remove() } label: {
-                Text("Remove").font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+                Text("Remove").font(.pSubheadline.weight(.heavy)).foregroundStyle(.black)
                     .padding(.horizontal, 16).frame(height: 32)
                     .background(Theme.accent, in: Capsule())
             }
@@ -152,7 +152,7 @@ struct SilenceSheet: View {
             if t.pauses == 0 { return loc("No pauses to cut with these settings.") }
             return String(format: loc("Pauses to cut: %d, %@ shorter."), t.pauses, Fmt.duration(t.seconds))
         }()
-        Text(verbatim: text).font(.subheadline.weight(.bold)).foregroundStyle(t.pauses > 0 ? .white : Theme.muted)
+        Text(verbatim: text).font(.pSubheadline.weight(.bold)).foregroundStyle(t.pauses > 0 ? .white : Theme.muted)
     }
 
     // MARK: Settings
@@ -161,23 +161,36 @@ struct SilenceSheet: View {
     private var thresholdRow: some View {
         let auto = s.threshold == nil
         let shown = s.threshold ?? autoShown
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Silence below").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                Spacer()
+        if Device.mac {
+            return AnyView(HStack(spacing: 8) {
+                MacSliderRow(title: "Silence below", value: Binding(get: { shown }, set: { s.threshold = $0 }), range: -70...(-10),
+                             display: { String(format: "%.0f dB", $0) }, reset: { s.threshold = nil })
                 Button { s.threshold = auto ? autoShown.rounded() : nil } label: {
-                    Text("Auto").font(.caption.weight(.heavy))
+                    Text("Auto").font(.pCaption.weight(.heavy))
                         .foregroundStyle(auto ? .black : .white)
                         .padding(.horizontal, 10).padding(.vertical, 4)
                         .background(auto ? Theme.accent : Theme.panel2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                Text(verbatim: String(format: "%.0f dB", shown)).font(.subheadline.weight(.bold).monospacedDigit())
+            })
+        }
+        return AnyView(VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Silence below").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Button { s.threshold = auto ? autoShown.rounded() : nil } label: {
+                    Text("Auto").font(.pCaption.weight(.heavy))
+                        .foregroundStyle(auto ? .black : .white)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(auto ? Theme.accent : Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                Text(verbatim: String(format: "%.0f dB", shown)).font(.pSubheadline.weight(.bold).monospacedDigit())
                     .frame(width: 64, alignment: .trailing)
             }
             BSlider(value: Binding(get: { shown }, set: { s.threshold = $0 }), in: -70...(-10))
                 .doubleTapReset { s.threshold = nil }
-        }
+        })
     }
 
     /// What Auto works out (the first target's), to start the slider from.
@@ -186,16 +199,23 @@ struct SilenceSheet: View {
         return -40
     }
 
+    @ViewBuilder
     private func row(_ title: String, _ value: Double, _ range: ClosedRange<Double>, _ format: String,
                      _ set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: range,
+                         display: { $0 < 0.005 && range.lowerBound == 0 ? loc("Off") : String(format: format, $0) },
+                         typed: { $0 })
+        } else {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
                 Text(verbatim: value < 0.005 && range.lowerBound == 0 ? loc("Off") : String(format: format, value))
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { value }, set: set), in: range)
+        }
         }
     }
 }
