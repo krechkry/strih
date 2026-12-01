@@ -1088,7 +1088,8 @@ private struct RulerView: View {
                 let x = CGFloat(t) * pxPerSec - offsetX + half
                 ctx.fill(Path(CGRect(x: x, y: size.height - 6, width: 1, height: 6)), with: .color(.white.opacity(0.35)))
                 let label = step < 1 ? String(format: "%.1f", t) : Fmt.duration(t).replacingOccurrences(of: ".0s", with: "s")
-                ctx.draw(Text(label).font(.system(size: 9, weight: .semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.5)),
+                ctx.draw(Text(label).font(.system(size: Device.mac ? TimelineRows.fixed(11) : 9, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(.white.opacity(Device.mac ? 0.6 : 0.5)),
                          at: CGPoint(x: x + 3, y: size.height - 12), anchor: .leading)
                 let hx = x + CGFloat(step / 2) * pxPerSec
                 ctx.fill(Path(ellipseIn: CGRect(x: hx - 1, y: size.height - 4, width: 2, height: 2)), with: .color(.white.opacity(0.25)))
@@ -1182,13 +1183,13 @@ struct ClipTile: View {
                     Text(Fmt.duration(clip.duration))
                     if let s = clip.speedLabel {
                         if clip.hasCurve {
-                            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").font(.system(size: 9, weight: .bold))
+                            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").font(.system(size: TimelineRows.label(9), weight: .bold))
                         } else {
                             Text(s)
                         }
                     }
                 }
-                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                .font(.system(size: TimelineRows.label(10), weight: .bold).monospacedDigit())
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 3))
                 .padding(4)
@@ -1198,7 +1199,7 @@ struct ClipTile: View {
         .overlay(alignment: .bottomLeading) {
             if clip.volume < 0.999 && w > 30 {
                 Image(systemName: clip.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.1.fill")
-                    .font(.system(size: 9))
+                    .font(.system(size: TimelineRows.label(9)))
                     .padding(4)
                     .background(.black.opacity(0.55), in: Circle())
                     .padding(4)
@@ -1948,11 +1949,11 @@ struct OverlayLane: View {
         let owner = model.layerStack(o.id)
         let locked = owner.map { !$0.open } ?? false
         return HStack(spacing: 4) {
-            if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: 8, weight: .bold)) }
-            Image(systemName: o.icon).font(.system(size: 9, weight: .bold))
+            if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
+            Image(systemName: o.icon).font(.system(size: TimelineRows.label(9), weight: .bold))
             // a text shows its words; the others their kind, in the app's language
             Text(o.isText ? o.title.replacingOccurrences(of: "\n", with: " ") : loc(o.title))
-                .font(.system(size: 9, weight: .bold)).lineLimit(1)
+                .font(.system(size: TimelineRows.label(9), weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(selected || slipping ? .black : .white)
         .padding(.horizontal, 5)
@@ -2193,10 +2194,10 @@ struct AudioLane: View {
         let selected = a.id == model.selectedAudioID && model.pick == nil && !slipping
         let w = max(10, CGFloat(a.duration) * px)
         return HStack(spacing: 4) {
-            Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "waveform").font(.system(size: 10, weight: .bold))
-            if a.reverse != nil { Image(systemName: "backward.fill").font(.system(size: 8, weight: .bold)) }
-            if a.speech != nil { Image(systemName: "person.wave.2.fill").font(.system(size: 8, weight: .bold)) }
-            Text(a.name).font(.system(size: 9, weight: .bold)).lineLimit(1)
+            Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "waveform").font(.system(size: TimelineRows.label(10), weight: .bold))
+            if a.reverse != nil { Image(systemName: "backward.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
+            if a.speech != nil { Image(systemName: "person.wave.2.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
+            Text(a.name).font(.system(size: TimelineRows.label(9), weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(.black)
         .padding(.horizontal, 5)
@@ -2693,11 +2694,15 @@ struct DiagonalStripes: Shape {
 /// Caption lane text: one font, widths measured once per string.
 @MainActor
 enum LaneText {
-    static let font = Font.system(size: 9, weight: .bold)
-    private static let uiFont = UIFont.systemFont(ofSize: 9, weight: .bold)
+    /// Mac: about 12 points on the screen, so a caption's words read in the timeline.
+    static var size: CGFloat { TimelineRows.label(10) * (Device.mac ? 1 : 0.9) }
+    static var font: Font { Font.system(size: size, weight: .bold) }
+    private static var uiFont: UIFont { UIFont.systemFont(ofSize: size, weight: .bold) }
     private static var cache: [String: CGFloat] = [:]
+    private static var cachedSize: CGFloat = 0
 
     static func width(_ s: String) -> CGFloat {
+        if cachedSize != size { cache.removeAll(); cachedSize = size }
         if let w = cache[s] { return w }
         let w = ceil((s as NSString).size(withAttributes: [.font: uiFont]).width)
         if cache.count > 4000 { cache.removeAll() }
