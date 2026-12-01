@@ -357,6 +357,8 @@ struct EditorView: View {
         macHandlers(keyHandlers(audioHandlers(importDialogs(touchLayers(editor)))))
             // Mac: the sizes of the bars, tools and panels (View > Control size)
             .environment(\.mac, mm)
+            // Mac: the first time a project opens, pick how big the controls are (block 30)
+            .modifier(MacSizeChooser())
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length

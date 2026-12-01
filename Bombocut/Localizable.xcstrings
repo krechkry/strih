@@ -15271,6 +15271,86 @@
           }
         }
       }
+    },
+    "How big should the controls be?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak velké má být ovládání?"
+          }
+        }
+      }
+    },
+    "Pick what reads well on this screen. You can change it any time in View > Control size.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber, co se na tomhle displeji dobře čte. Změníš to kdykoli v Zobrazení > Velikost ovládání."
+          }
+        }
+      }
+    },
+    "Like other Mac apps. Most room for the video and the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako ostatní appky na Macu. Nejvíc místa pro video a timeline."
+          }
+        }
+      }
+    },
+    "Easier to read from further away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líp se čte z větší dálky."
+          }
+        }
+      }
+    },
+    "Big text and buttons, for a TV or a big monitor far away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velký text a tlačítka, pro televizi nebo vzdálený velký monitor."
+          }
+        }
+      }
+    },
+    "Your projects show up here. Drop videos from the Finder anywhere in this window to start one.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tady budou tvoje projekty. Nový začneš i přetažením videí z Finderu kamkoli do okna."
+          }
+        }
+      }
+    },
+    "or drop videos here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nebo sem přetáhni videa"
+          }
+        }
+      }
+    },
+    "Original quality is kept.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kvalita zůstane původní."
+          }
+        }
+      }
     }
   }
 }

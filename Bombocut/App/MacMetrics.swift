@@ -25,12 +25,12 @@ enum MacSize: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The size picked in the View menu, or the one that fits the screen: Larger on a screen wider than 2000 points
-    /// (a 4K monitor at 2560 x 1440), Normal on a laptop.
+    /// The size picked in the View menu (or in the chooser the first time a project opens), else Normal. Block 19a
+    /// made Larger the default on a screen wider than 2000 points; with one type scale (block 30) Larger was too big
+    /// on a 4K monitor (Krystof 2026-12-02), so it is Normal everywhere and the chooser asks.
     @MainActor
     static func from(_ raw: String) -> MacSize {
-        if let s = MacSize(rawValue: raw) { return s }
-        return MacMetrics.screenWidth > 2000 ? .larger : .normal
+        MacSize(rawValue: raw) ?? .normal
     }
 }
 
