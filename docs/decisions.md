@@ -3,7 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-02
-- **iPhone: "Do vrstvy" zůstává jak je** (Krystof: "na ios magnetická a to rozdělení jak je teď, to bych neměnil. Ten usecase pro iphone je prostě jiný než na mac/ipad."). Na Macu se timeline mění na volný canvas (Mac 28), na iPhonu ne: hlavní stopa zůstává magnetická (bez mezer), horní stopy (vrstvy) zvlášť, zůstává i "Kopírovat jako vrstvu" a tah klipu nahoru do vrstev. Na iPhonu se nic nemění.
+- **iPhone: "Do vrstvy" zůstává jak je** (Krystof: "na ios magnetická a to rozdělení jak je teď, to bych neměnil. Ten usecase pro iphone je prostě jiný než na mac/ipad."). Na Macu se timeline mění na volný canvas (Mac 28), na iPhonu ne: hlavní stopa zůstává magnetická (bez mezer), horní stopy (vrstvy) zvlášť, tah klipu nahoru do vrstev zůstává. Jediná změna: tlačítko "Kopírovat jako vrstvu" z iPhonu zmizí (Krystof: "ano"), stačí Duplikovat a přetáhnout nahoru. Zmizí i z rychlého menu (uložená volba se tiše vynechá). Funkce `copyClipAsOverlay` v kódu zůstává kvůli Mac větvi.
 
 ## 2026-12-01
 - **Android: jemné barvy skupin u ikon v liště akcí jako na iPhonu a Macu** (inbox). Nový `editor/ToolGroups.kt` je kopie `Editor/ToolGroups.swift`: stejné skupiny podle anglického názvu nástroje, stejné barvy (Střih bílý, Vzhled levandulový, Rámeček nebeský, Text růžový, Zvuk jantarový). Barvu dostane jen ikona, popisek zůstává bílý jako na iPhonu. Limetková (zapnuté) má přednost. Pořadí a layout lišty beze změny. Vypnout jde jedním přepínačem `ToolGroup.colorsOn` (na iPhonu taky bez tlačítka v nastavení).

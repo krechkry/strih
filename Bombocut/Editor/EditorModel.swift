@@ -5881,6 +5881,7 @@ extension EditorModel {
     /// The selected clip as a video overlay right above it: the same file and the same part of it (not a render),
     /// where it sits, with what an overlay can carry: placement and opacity (with their keyframes), the Adjust
     /// effects, speed (a curve becomes its average), volume, in / out animation and the subject mask (as a cut-out).
+    /// Not on the iPhone toolbar any more (2026-12-02: Duplicate and drag up does it); kept for the Mac branch.
     func copyClipAsOverlay() {
         guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return }
         mutate { p in
@@ -6183,7 +6184,6 @@ extension EditorModel {
         case .reverse: reverseSelected()
         case .fill: fitClip(fill: true)
         case .duplicate: duplicateSelected()
-        case .copyAsOverlay: copyClipAsOverlay()
         case .soundFromVideo: pause(); Task { await extractClipAudio() }
         case .speech: panel(.speech)
         case .volume: pause(); openVolumePanel = true
