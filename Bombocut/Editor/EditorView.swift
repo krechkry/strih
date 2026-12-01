@@ -655,18 +655,25 @@ struct EditorView: View {
             }
             // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
             if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
+            // Mac: the timeline's rows and headers grow with the Control size (read before the lanes are measured)
+            let _ = Device.mac ? (TimelineRows.scale = MacMetrics.toCode * mm.size.factor) : ()
             let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
             HStack(spacing: 0) {
                 // Mac: a header for each row (V1, V2..., A1..., captions) with lock, eye, mute, solo, volume
-                if Device.mac { TrackHeaders(model: model, lanes: lanes).frame(height: lanes.total) }
+                if Device.mac { TrackHeaders(model: model, lanes: lanes, add: macAdd).frame(height: lanes.total) }
                 TimelineView(model: model)
                     .frame(height: lanes.total)
                     .overlay(alignment: .topLeading) {
-                        addIsland(lanes)
-                            .opacity(model.trackPick ? 0 : 1)
-                            .allowsHitTesting(!model.trackPick)
+                        // Mac: time 0 is at the left edge, the + buttons are in the track headers
+                        if !Device.mac {
+                            addIsland(lanes)
+                                .opacity(model.trackPick ? 0 : 1)
+                                .allowsHitTesting(!model.trackPick)
+                        }
                     }
             }
+            // a new Control size: the rows read their heights again
+            .id(mm.size)
             .padding(.bottom, toolbarAbove ? 8 : 0)
             if !toolbarAbove { toolbar }
         }
@@ -1811,6 +1818,41 @@ struct EditorView: View {
         .padding(.top, LaneLayout.top)
         .opacity(model.pick == nil ? 1 : 0.3)
         .allowsHitTesting(model.pick == nil && !model.edgeEditing)
+    }
+
+    /// Mac: the + in the track headers, doing what the iPhone's add island does.
+    private func macAdd(_ spot: TrackHeaders.AddSpot) -> AnyView {
+        switch spot {
+        case .clips:
+            return AnyView(Menu { addMenuItems } label: { headerPlus(nil) }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add")))
+        case .text:
+            return AnyView(Button { model.pause(); model.addText() } label: { headerPlus("textformat") }
+                .buttonStyle(.plain).help(loc("Text")))
+        case .overlay:
+            return AnyView(Button { model.pause(); pickOverlay = true } label: { headerPlus("photo") }
+                .buttonStyle(.plain).help(loc("Overlay")))
+        case .sound:
+            return AnyView(Menu {
+                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+            } label: { headerPlus("music.note") }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Audio")))
+        }
+    }
+
+    /// A + in a track header (with the row's icon beside it, or alone for clips).
+    private func headerPlus(_ icon: String?) -> some View {
+        HStack(spacing: 1) {
+            Image(systemName: "plus").font(.system(size: TrackHeaders.glyph * 0.8, weight: .heavy))
+            if let icon { Image(systemName: icon).font(.system(size: TrackHeaders.glyph, weight: .bold)) }
+        }
+        .foregroundStyle(.white.opacity(0.85))
+        .padding(.horizontal, 5)
+        .frame(height: TrackHeaders.button)
+        .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.07)))
+        .contentShape(Rectangle())
+        .macPointer(.pointingHand)
     }
 
     /// Add clips: our gallery or the Files app.

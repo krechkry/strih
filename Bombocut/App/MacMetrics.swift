@@ -125,3 +125,29 @@ struct MacSizeMenu: View {
         }
     }
 }
+
+/// Mac timeline (block 19b): the heights of its rows and the sizes of the track headers, in code points. The table
+/// in docs/mac.md is in points on the screen at Normal (ruler 24, V1 72, layers 44, sound 44, captions 50); the
+/// editor sets `scale` from the Control size and the rows grow with `zoom` (Option + wheel, the slider above the
+/// headers). Static, because the lanes read their heights in many places; the editor rebuilds the timeline when
+/// the Control size changes and the model publishes `rowZoom`. iPhone and iPad never read these.
+enum TimelineRows {
+    /// Code points per point on the screen, times the Control size.
+    static var scale: CGFloat = MacMetrics.toCode
+    /// The rows' vertical zoom: V1 from 48 to 120 points on the screen (72 at 1).
+    static var zoom: CGFloat = saved
+    static let zoomRange: ClosedRange<CGFloat> = (48.0 / 72)...(120.0 / 72)
+    static let zoomKey = "macRowZoom"
+
+    static var saved: CGFloat {
+        let v = CGFloat(UserDefaults.standard.double(forKey: zoomKey))
+        return v > 0 ? min(max(v, zoomRange.lowerBound), zoomRange.upperBound) : 1
+    }
+
+    /// A size that doesn't zoom (the ruler, the headers' buttons).
+    static func fixed(_ screen: CGFloat) -> CGFloat { (screen * scale).rounded() }
+    /// A row's height, zoomed.
+    static func row(_ screen: CGFloat) -> CGFloat { (screen * scale * zoom).rounded() }
+    /// A label on a clip or block: on the Mac about 11 points on the screen where the iPhone has 9 in code.
+    static func label(_ base: CGFloat) -> CGFloat { Device.mac ? (base * 1.2 * scale).rounded() : base }
+}

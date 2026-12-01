@@ -76,8 +76,17 @@ struct LockedRowCatcher: View {
 struct TrackHeaders: View {
     @ObservedObject var model: EditorModel
     let lanes: LaneLayout
+    /// The + buttons (the iPhone's add island; on the Mac time 0 sits where the island was).
+    var add: ((AddSpot) -> AnyView)? = nil
 
-    static let width: CGFloat = 132
+    enum AddSpot { case clips, text, overlay, sound }
+
+    /// Sizes from the table in docs/mac.md (column 150, text 13, buttons about 20 points on the screen).
+    static var width: CGFloat { TimelineRows.fixed(150) }
+    static var font: CGFloat { TimelineRows.fixed(13) }
+    static var button: CGFloat { TimelineRows.fixed(20) }
+    static var glyph: CGFloat { TimelineRows.fixed(11) }
+    static var labelWidth: CGFloat { TimelineRows.fixed(30) }
 
     var body: some View {
         let p = model.project
@@ -95,17 +104,20 @@ struct TrackHeaders: View {
             let rows = p.overlayRows().count
             VStack(spacing: 3) {
                 ForEach(0..<rows, id: \.self) { r in
-                    header(Project.layerKey(row: r, of: rows), height: OverlayLane.rowHeight, icon: nil, sound: false)
+                    header(Project.layerKey(row: r, of: rows), height: OverlayLane.rowHeight, icon: nil, sound: false,
+                           extra: r == 0 ? layerAdds : nil)
                 }
+                if rows == 0, let adds = layerAdds { placeholder("V2", height: lanes.layers, adds) }
             }
             .frame(height: model.trackPick ? 0 : lanes.layers, alignment: .bottom)
             .clipped()
-            header(TrackKey.main, height: LaneLayout.strip, icon: "film", sound: false)
+            header(TrackKey.main, height: LaneLayout.strip, icon: "film", sound: false, extra: add?(.clips))
             let sounds = Project.audioRows(p.audio).count
             VStack(spacing: 3) {
                 ForEach(0..<sounds, id: \.self) { r in
                     header(TrackKey.audio(r + 1), height: AudioLane.rowHeight, icon: nil, sound: true)
                 }
+                if sounds == 0, let a = add?(.sound) { placeholder("A1", height: lanes.music, a) }
             }
             .frame(height: lanes.music, alignment: .top)
         }
@@ -119,20 +131,45 @@ struct TrackHeaders: View {
         .allowsHitTesting(model.pick == nil && !model.edgeEditing)
     }
 
-    private func header(_ key: String, height: CGFloat, icon: String?, sound: Bool) -> some View {
+    /// The + for the layer rows: a text, and (Pro, or a project that has them) a picture or video.
+    private var layerAdds: AnyView? {
+        guard let add else { return nil }
+        return AnyView(HStack(spacing: 3) {
+            add(.text)
+            if lanes.showOverlay { add(.overlay) }
+        })
+    }
+
+    /// A row with nothing in it yet: its name, dim, and its +.
+    private func placeholder(_ name: String, height: CGFloat, _ adds: AnyView) -> some View {
+        HStack(spacing: 3) {
+            Text(name).font(.system(size: Self.font, weight: .heavy, design: .rounded))
+                .foregroundStyle(Theme.muted)
+                .frame(width: Self.labelWidth, alignment: .leading)
+            Spacer(minLength: 0)
+            adds
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 3)
+        .frame(height: height)
+        .background(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+    }
+
+    private func header(_ key: String, height: CGFloat, icon: String?, sound: Bool, extra: AnyView? = nil) -> some View {
         let s = model.project.trackState(key)
         let big = height >= 40
         let heard = !sound || model.project.audioRowGain((Int(key.dropFirst()) ?? 1) - 1) > 0.001
         return HStack(spacing: 3) {
             HStack(spacing: 3) {
-                if big, let icon { Image(systemName: icon).font(.system(size: 9, weight: .bold)) }
-                Text(TrackKey.label(key)).font(.system(size: 10, weight: .heavy, design: .rounded)).monospacedDigit()
+                if big, let icon { Image(systemName: icon).font(.system(size: Self.glyph, weight: .bold)) }
+                Text(TrackKey.label(key)).font(.system(size: Self.font, weight: .heavy, design: .rounded)).monospacedDigit()
             }
             .foregroundStyle(s.isHidden || !heard ? Theme.muted : .white)
-            .frame(width: big ? 36 : 24, alignment: .leading)
+            .frame(width: big && icon != nil ? Self.labelWidth + Self.glyph + 3 : Self.labelWidth, alignment: .leading)
+            if let extra { extra }
             Spacer(minLength: 0)
             if sound {
-                if height >= 26 { TrackVolumeBar(model: model, key: key, value: s.gain, dim: !heard) }
+                if height >= Self.button + 6 { TrackVolumeBar(model: model, key: key, value: s.gain, dim: !heard) }
                 letter("M", on: s.isMuted, tint: Color(red: 1, green: 0.42, blue: 0.38), help: "Mute") {
                     model.toggleTrack(key, \.muted)
                 }
@@ -151,13 +188,11 @@ struct TrackHeaders: View {
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.06), lineWidth: 1))
     }
 
-    private static let button: CGFloat = 17
-
     /// M or S: a letter in a small square, filled with its color when on.
     private func letter(_ t: String, on: Bool, tint: Color, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(t)
-                .font(.system(size: 9.5, weight: .black, design: .rounded))
+                .font(.system(size: Self.glyph * 1.05, weight: .black, design: .rounded))
                 .foregroundStyle(on ? .black : Theme.muted)
                 .frame(width: Self.button, height: Self.button)
                 .background(RoundedRectangle(cornerRadius: 4).fill(on ? tint : .white.opacity(0.07)))
@@ -173,7 +208,7 @@ struct TrackHeaders: View {
     private func symbol(_ name: String, on: Bool, tint: Color, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: name)
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: Self.glyph, weight: .bold))
                 .foregroundStyle(on ? .black : Theme.muted)
                 .frame(width: Self.button, height: Self.button)
                 .background(RoundedRectangle(cornerRadius: 4).fill(on ? tint : .white.opacity(0.07)))
@@ -194,7 +229,7 @@ struct TrackVolumeBar: View {
     var dim = false
     @State private var start: Double?
 
-    static let width: CGFloat = 30
+    static var width: CGFloat { TimelineRows.fixed(26) }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -202,7 +237,7 @@ struct TrackVolumeBar: View {
             Capsule().fill(dim ? Theme.muted : Theme.accent)
                 .frame(width: max(3, Self.width * value))
         }
-        .frame(width: Self.width, height: 6)
+        .frame(width: Self.width, height: TimelineRows.fixed(5))
         .overlay(alignment: .top) {
             if start != nil {
                 Text("\(Int((value * 100).rounded())) %")
@@ -215,7 +250,7 @@ struct TrackVolumeBar: View {
                     .allowsHitTesting(false)
             }
         }
-        .frame(height: 17)
+        .frame(height: TrackHeaders.button)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)

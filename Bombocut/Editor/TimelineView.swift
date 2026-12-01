@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Timeline: fixed playhead in the middle, the strip scrolls under it.
 /// Swipe to scrub, pinch to zoom, tap a clip to select, drag its edges to ripple-trim.
+/// Mac (block 19b): like a desktop editor instead. Time 0 sits at the left edge, the playhead moves along the strip
+/// and the strip pages on when the playhead runs off the right edge; scrolling only moves the view.
 struct TimelineView: View {
     @ObservedObject var model: EditorModel
     @State private var scrollPos = ScrollPosition(edge: .leading)
@@ -22,6 +24,13 @@ struct TimelineView: View {
     @State private var trimAuto: Double = 0
     /// Mac, dragging with the mouse: the time where the drag started (nil when no mouse scrub is going on).
     @State private var mouseFrom: Double?
+    /// Mac, zooming with Cmd and the wheel: the spot that stays put (its x in the view and its time).
+    @State private var zoomPivot: (x: CGFloat, t: Double)?
+
+    /// Mac: time 0 at the left edge and a moving playhead (desktop), not the iPhone's playhead in the middle.
+    static var desk: Bool { Device.mac }
+    /// Mac: the room before time 0, so the first clip doesn't touch the track headers.
+    static let deskLead: CGFloat = 14
 
     private let stripHeight: CGFloat = 60
     private let gap: CGFloat = 2
@@ -100,7 +109,9 @@ struct TimelineView: View {
         guard shown.count == clips.count, zip(shown, clips).allSatisfy({ $0.id == $1.id }) else { return nil }
         let starts = model.project.clipStarts
         let reach = Double(half * 3 / max(model.pxPerSec, 0.001))
-        let t = zoomAnchor ?? model.currentTime
+        // Mac: around the middle of what is in view (the playhead can be anywhere, or off screen)
+        let t = Self.desk ? Double((offsetX + half - Self.deskLead) / max(model.pxPerSec, 0.001))
+            : (zoomAnchor ?? model.currentTime)
         return clips.indices.map { k in
             let s = starts[k]
             return s + clips[k].duration >= t - reach && s <= t + reach
@@ -110,10 +121,12 @@ struct TimelineView: View {
     var body: some View {
         GeometryReader { geo in
             let half = geo.size.width / 2
+            // where time 0 is in the strip: half the view in (iPhone, the playhead in the middle), or just in (Mac)
+            let lead = Self.desk ? Self.deskLead : half
             let shift = headShift
             let shown = shownClips
             ZStack(alignment: .top) {
-                RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: half)
+                RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: lead)
                     .frame(height: 20)
                     .allowsHitTesting(false)
 
@@ -276,7 +289,7 @@ struct TimelineView: View {
                                 .allowsHitTesting(false)
                         }
                     }
-                    .padding(.leading, max(0, half + shift))
+                    .padding(.leading, max(0, lead + shift))
                     // the + after the last clip sits inside the trailing room, so the strip stops with the
                     // playhead on the end of the last clip instead of scrolling past it
                     .padding(.trailing, half)
@@ -289,7 +302,7 @@ struct TimelineView: View {
                         // editors (the strip slides so that spot comes under the playhead). The ruler keeps the selection.
                         if Device.mac && mouseScrubFree {
                             model.pause()
-                            model.scrubFrame(to: Self.mouseTime(atContentX: p.x, lead: half + shift, pxPerSec: model.pxPerSec,
+                            model.scrubFrame(to: Self.mouseTime(atContentX: p.x, lead: lead + shift, pxPerSec: model.pxPerSec,
                                                                 duration: model.lastFrameTime))
                             if p.y < LaneLayout.top { return }
                         }
@@ -311,13 +324,19 @@ struct TimelineView: View {
                                 || model.slip != nil)
                 .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in
                     offsetX = x
-                    if reorder == nil && zoomAnchor == nil && (phase == .interacting || phase == .decelerating) {
+                    // Mac: scrolling only moves the view, the playhead stays at its time
+                    if !Self.desk && reorder == nil && zoomAnchor == nil && (phase == .interacting || phase == .decelerating) {
                         model.scrubFrame(to: Double(max(0, x) / model.pxPerSec))
                     }
                 }
                 .onScrollPhaseChange { _, new in
                     phase = new
                     let user = new == .interacting || new == .decelerating
+                    if Self.desk {
+                        if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
+                        if user && model.quickMenuStackID != nil { model.quickMenuStackID = nil }
+                        return
+                    }
                     if user && !model.isScrubbing && model.isPlaying { model.pause() }
                     if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
                     if user && model.quickMenuStackID != nil { model.quickMenuStackID = nil }
@@ -327,7 +346,7 @@ struct TimelineView: View {
                 if let qid = model.quickMenuClipID, reorder == nil, !model.edgeEditing, model.pick == nil,
                    let k = shown.firstIndex(where: { $0.id == qid }) {
                     // over the visible part of the clip, kept on screen
-                    let x0 = half + shift + slotX(shown, k) - offsetX
+                    let x0 = lead + shift + slotX(shown, k) - offsetX
                     let mid = (max(x0, 0) + min(x0 + width(shown[k]), geo.size.width)) / 2
                     let stacked = shown[k].stack != nil
                     let actions = model.quickActions(for: shown[k])
@@ -348,8 +367,8 @@ struct TimelineView: View {
                    let k0 = shown.firstIndex(where: { st.clipIDs.contains($0.id) }),
                    let k1 = shown.lastIndex(where: { st.clipIDs.contains($0.id) }) {
                     // the Stack's own quick menu, over the visible part of the Stack
-                    let x0 = half + shift + slotX(shown, k0) - offsetX
-                    let x1 = half + shift + slotX(shown, k1) + width(shown[k1]) - offsetX
+                    let x0 = lead + shift + slotX(shown, k0) - offsetX
+                    let x1 = lead + shift + slotX(shown, k1) + width(shown[k1]) - offsetX
                     let mid = (max(x0, 0) + min(x1, geo.size.width)) / 2
                     let items = stackQuickItems(st)
                     let w = QuickMenu.width(count: items.count)
@@ -369,12 +388,20 @@ struct TimelineView: View {
                 .padding(.bottom, 6)
                 .shadow(color: .black.opacity(0.6), radius: 2)
                 .opacity(!model.edgeEditing && reorder == nil ? 1 : 0.25)
+                // Mac: the playhead moves along the strip (hidden while its time is scrolled out of view)
+                .offset(x: Self.desk ? headX(lead + shift) - half : 0)
+                .opacity(Self.desk && !(-4...(geo.size.width + 4)).contains(headX(lead + shift)) ? 0 : 1)
                 .allowsHitTesting(false)
             }
             .simultaneousGesture(
                 MagnifyGesture()
                     .onChanged { v in
                         guard reorder == nil else { return }
+                        if zoomAnchor == nil && Self.desk {
+                            // Mac: zoom around the playhead (it stays where it is on screen)
+                            zoomAnchor = model.currentTime
+                            zoomBase = model.pxPerSec
+                        }
                         if zoomAnchor == nil {
                             // freeze the strip where it is (stops a fling) and zoom around that spot
                             let t = min(max(0, Double(offsetX / model.pxPerSec)), model.duration)
@@ -386,18 +413,18 @@ struct TimelineView: View {
                     }
                     .onEnded { _ in
                         zoomBase = model.pxPerSec
-                        if let t = zoomAnchor { model.scrubFrame(to: t) }
+                        if !Self.desk, let t = zoomAnchor { model.scrubFrame(to: t) }
                         zoomAnchor = nil
                     }
             )
             // mouse wheel / trackpad (iPad, Mac): scrolling up and down moves along the timeline like sideways does,
             // with ⌘ or ⌥ it zooms around the pointer
             .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, zoom, x in
-                wheel(dy, zoom: zoom, at: x - half)
+                wheel(dy, zoom: zoom, at: x - half, x: x)
             })
             // Mac: click and drag anywhere on the timeline (ruler, empty rows, over a clip) moves the playhead
             .gesture(MouseScrub(enabled: Device.mac, canStart: { mouseScrubFree }) { phase, startX, dx in
-                mouseScrub(phase, startX: startX, dx: dx, half: half)
+                mouseScrub(phase, startX: startX, dx: dx, half: lead)
             })
             .onAppear { screenW = geo.size.width }
             .onChange(of: geo.size.width) { _, w in screenW = w }
@@ -406,8 +433,10 @@ struct TimelineView: View {
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
         .onAppear { zoomBase = model.pxPerSec; follow() }
         .onChange(of: model.currentTime) { follow() }
-        .onChange(of: model.pxPerSec) {
-            if reorder == nil { scrollPos.scrollTo(x: CGFloat(zoomAnchor ?? model.currentTime) * model.pxPerSec) }
+        .onChange(of: model.pxPerSec) { old, new in
+            guard reorder == nil else { return }
+            if Self.desk { deskZoomed(from: old, to: new); return }
+            scrollPos.scrollTo(x: CGFloat(zoomAnchor ?? model.currentTime) * model.pxPerSec)
         }
         .onChange(of: model.project.clips) { if !model.edgeEditing { follow() } }
         .task(id: reorder != nil) { await autoScroll() }
@@ -421,6 +450,7 @@ struct TimelineView: View {
             // the strip scrolled along with a dragged block: the playhead stays where the view is now
             if ended && abs(model.laneAuto) > 1e-6 {
                 model.laneAuto = 0
+                if Self.desk { return }   // Mac: the playhead doesn't sit on the view
                 model.scrub(to: Double(max(0, offsetX) / model.pxPerSec))
             }
         }
@@ -582,13 +612,62 @@ struct TimelineView: View {
     /// The playhead `dx` points after `t0`, and the strip slides along right away (`follow` waits while scrubbing).
     private func mouseScrubTo(_ t0: Double, _ dx: CGFloat) {
         model.scrubFrame(to: min(max(0, t0 + Double(dx / max(model.pxPerSec, 0.001))), model.lastFrameTime))
+        if Self.desk {
+            // Mac: the strip stands still, it only slides when the playhead reaches an edge of the view
+            let x = headX(Self.deskLead)
+            if x > screenW - 16 { deskScroll(offsetX + x - (screenW - 16)) } else if x < Self.deskLead { deskScroll(offsetX - (Self.deskLead - x)) }
+            return
+        }
         scrollPos.scrollTo(x: CGFloat(model.currentTime) * model.pxPerSec)
+    }
+
+    /// Mac: where the playhead is across the view (`lead`: where time 0 is in the strip).
+    private func headX(_ lead: CGFloat) -> CGFloat { lead + CGFloat(model.currentTime) * model.pxPerSec - offsetX }
+
+    /// Mac: scrolls the view to `x` (never before the start) and keeps `offsetX` up to date right away.
+    private func deskScroll(_ x: CGFloat) {
+        let v = max(0, x)
+        scrollPos.scrollTo(x: v)
+        offsetX = v
+    }
+
+    /// Mac: scrolls so time `t` is `at` points across the view.
+    private func deskShow(_ t: Double, at: CGFloat) { deskScroll(Self.deskLead + CGFloat(t) * model.pxPerSec - at) }
+
+    /// Mac, the zoom changed: the spot under the pointer (wheel), else the playhead, else the middle stays put.
+    private func deskZoomed(from old: CGFloat, to new: CGFloat) {
+        let lead = Self.deskLead
+        var pivot: (x: CGFloat, t: Double)
+        if let p = zoomPivot {
+            pivot = p
+            zoomPivot = nil
+        } else {
+            let hx = lead + CGFloat(model.currentTime) * old - offsetX
+            pivot = (0...screenW).contains(hx) ? (hx, model.currentTime)
+                : (screenW / 2, Double((offsetX + screenW / 2 - lead) / max(old, 0.001)))
+        }
+        deskScroll(lead + CGFloat(pivot.t) * new - pivot.x)
     }
 
     /// A mouse wheel or trackpad scroll over the timeline: down moves forward in time. With ⌘ or ⌥ it zooms, and
     /// the spot under the pointer stays under the pointer (`fromHead`: how far the pointer is from the playhead).
     /// The playhead stays in the middle, so that moves the playhead. While playing it zooms around the playhead.
-    private func wheel(_ dy: CGFloat, zoom: Bool, at fromHead: CGFloat) {
+    private func wheel(_ dy: CGFloat, zoom: Bool, at fromHead: CGFloat, x: CGFloat) {
+        if Self.desk {
+            if zoom {
+                // Mac: the spot under the pointer stays under the pointer, the playhead keeps its time
+                let old = model.pxPerSec
+                let px = min(max(old * exp(-dy / 200), 6), 800)
+                guard px != old else { return }
+                zoomPivot = (x, Double((offsetX + x - Self.deskLead) / max(old, 0.001)))
+                model.pxPerSec = px
+                zoomBase = px
+            } else {
+                // Mac: the wheel moves the view along the timeline, not the playhead
+                deskScroll(offsetX - dy)
+            }
+            return
+        }
         if zoom {
             let k: CGFloat = exp(-dy / 200)
             let old = model.pxPerSec
@@ -611,6 +690,14 @@ struct TimelineView: View {
     /// Keeps the strip under the playhead when time changes from playback, edits or undo.
     private func follow() {
         guard !model.isScrubbing, !model.edgeEditing, reorder == nil else { return }
+        if Self.desk {
+            // Mac: the view only moves when the playhead leaves it. Playing on past the right edge turns a page
+            // (the playhead starts again at the left, like Final Cut), a jump elsewhere puts it a third in.
+            let x = headX(Self.deskLead)
+            guard x < Self.deskLead - 1 || x > screenW - 24 else { return }
+            deskShow(model.currentTime, at: model.isPlaying && x > screenW - 24 ? Self.deskLead + 24 : screenW * 0.3)
+            return
+        }
         scrollPos.scrollTo(x: CGFloat(model.currentTime) * model.pxPerSec)
     }
 
@@ -726,7 +813,9 @@ struct TimelineView: View {
             let px = min(saved, max(fitAll, fitNear * 0.4))
             // bring the dragged block's middle under the playhead line
             model.pxPerSec = max(px, 2)
-            let target = slotX(clips, i) + blockWidth(clips, ids) / 2
+            var target = slotX(clips, i) + blockWidth(clips, ids) / 2
+            // Mac: the block's middle in the middle of the view
+            if Self.desk { target = max(0, Self.deskLead + target - screenW / 2) }
             scrollPos.scrollTo(x: target)
             reorder = Reorder(id: id, ids: ids, from: i, to: i, savedPx: saved, fingerX: fingerX, scrollX: target)
         case .changed:
@@ -763,6 +852,14 @@ struct TimelineView: View {
             // land on the moved block: the playhead on its start, once the strip has its normal zoom again
             let land = model.project.clips.firstIndex(where: { r.ids.contains($0.id) }).map { model.project.clipStarts[$0] } ?? model.currentTime
             model.scrub(to: land)
+            if Self.desk {
+                deskShow(land, at: screenW * 0.3)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(60))
+                    deskShow(land, at: screenW * 0.3)
+                }
+                return
+            }
             scrollPos.scrollTo(x: CGFloat(land) * model.pxPerSec)
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(60))
