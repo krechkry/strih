@@ -611,7 +611,7 @@ struct SpeechSheet: View {
         }
         // the model just arrived: clips waiting for it get their restored sound
         .onChange(of: voice.isReady) { _, ready in if ready { model.rebuild() } }
-        .alert("Download on mobile data?", isPresented: $askMobile) {
+        .alert(loc("Download on mobile data?"), isPresented: $askMobile) {
             Button("Download anyway") { voice.start() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         } message: {

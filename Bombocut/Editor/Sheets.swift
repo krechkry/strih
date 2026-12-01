@@ -507,7 +507,7 @@ struct ExportSheet: View {
                 }
             }
         }
-        .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil && cardForgotten },
+        .alert(loc("BOMBOCUT"), isPresented: Binding(get: { purchases.error != nil && cardForgotten },
                                                 set: { if !$0 { purchases.error = nil } })) {
             Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(purchases.error ?? "") }

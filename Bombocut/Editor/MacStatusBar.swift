@@ -91,12 +91,19 @@ final class SystemStats: ObservableObject {
             let gb = Double(1 << 30)
             memory = String(format: "%.1f / %.0f GB", Double(used) / gb, total / gb)
         }
-        let home = URL(fileURLWithPath: NSHomeDirectory())
-        if let v = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
-           let free = v.volumeAvailableCapacityForImportantUsage {
-            freeDisk = ByteCountFormatter.string(fromByteCount: free, countStyle: .file)
+        // free space: asking macOS takes a long while (hundreds of ms), which blocked the main thread every two
+        // seconds and made playback and zooming stutter (block 28). In the background, every 30 s.
+        diskTick += 1
+        guard diskTick % 15 == 1 else { return }
+        Task.detached(priority: .utility) { [weak self] in
+            let home = URL(fileURLWithPath: NSHomeDirectory())
+            guard let v = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
+                  let free = v.volumeAvailableCapacityForImportantUsage else { return }
+            let text = ByteCountFormatter.string(fromByteCount: free, countStyle: .file)
+            await MainActor.run { if self?.freeDisk != text { self?.freeDisk = text } }
         }
     }
+    private var diskTick = 0
 
     private static func cpuTicks() -> (busy: UInt64, total: UInt64)? {
         var info = host_cpu_load_info()

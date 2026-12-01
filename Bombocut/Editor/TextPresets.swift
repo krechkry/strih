@@ -55,12 +55,12 @@ struct TextPresetsTab: View {
                 .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .alert("Save preset", isPresented: $saving) {
+        .alert(loc("Save preset"), isPresented: $saving) {
             TextField("Name", text: $name)
             Button("Save") { save() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+        .alert(loc("Rename"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $name)
             Button("Save") { rename() }.macDefaultAction()
             Button("Cancel", role: .cancel) { renaming = nil }

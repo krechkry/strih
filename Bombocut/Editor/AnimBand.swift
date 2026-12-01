@@ -196,6 +196,8 @@ enum AnimLook {
 // MARK: The band (in the timeline, under the clips)
 
 struct AnimBand: View {
+    /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
+    @ObservedObject private var zoom = TimelineZoom.shared
     @ObservedObject var model: EditorModel
     @ObservedObject var ui: AnimUI
     /// x of timeline time 0 in the band (the band is as wide as the view and stays put while the strip scrolls).

@@ -354,6 +354,7 @@ struct EditorView: View {
     }
 
     var body: some View {
+        let _ = ZoomBench.count("editor")
         macHandlers(keyHandlers(audioHandlers(importDialogs(touchLayers(editor)))))
             // Mac: the sizes of the bars, tools and panels (View > Control size)
             .environment(\.mac, mm)
@@ -383,7 +384,7 @@ struct EditorView: View {
         v
         // files from the Finder: clips go to the end, sound to the sound rows
         .fileDrop("Drop to add to the project") { urls in dropped(urls) }
-        .confirmationDialog("Import SRT", isPresented: Binding(get: { droppedSRT != nil }, set: { if !$0 { droppedSRT = nil } }),
+        .confirmationDialog(loc("Import SRT"), isPresented: Binding(get: { droppedSRT != nil }, set: { if !$0 { droppedSRT = nil } }),
                             titleVisibility: .visible) {
             let k = model.project.activeCaption
             Button("Replace the captions in this track") { importDroppedSRT(.replace(k)) }
@@ -446,7 +447,7 @@ struct EditorView: View {
         } message: {
             Text("You imported them before. Skip them, or use them again: nothing gets converted or copied twice.")
         }
-        .alert("BOMBOCUT needs to convert your old ass files to a usable format, proceed?",
+        .alert(loc("BOMBOCUT needs to convert your old ass files to a usable format, proceed?"),
                isPresented: Binding(get: { confirmConvert != nil }, set: { if !$0 { confirmConvert = nil } })) {
             Button("Proceed") {
                 let files = confirmConvert ?? []
@@ -458,7 +459,7 @@ struct EditorView: View {
         } message: {
             Text("It can take a little while. Your original files stay as they are.")
         }
-        .alert("Not everything came in", isPresented: Binding(get: { importProblems != nil }, set: { if !$0 { importProblems = nil } })) {
+        .alert(loc("Not everything came in"), isPresented: Binding(get: { importProblems != nil }, set: { if !$0 { importProblems = nil } })) {
             Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(importProblems ?? "") }
     }
@@ -507,7 +508,7 @@ struct EditorView: View {
                 }
             }
         }
-        .alert("Audio", isPresented: Binding(get: { model.audioError != nil }, set: { if !$0 { model.audioError = nil } })) {
+        .alert(loc("Audio"), isPresented: Binding(get: { model.audioError != nil }, set: { if !$0 { model.audioError = nil } })) {
             Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(model.audioError ?? "") }
     }
@@ -544,7 +545,7 @@ struct EditorView: View {
                       matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
         .photosPicker(isPresented: $systemAddClips, selection: $addItems, maxSelectionCount: 50, selectionBehavior: .ordered,
                       matching: .any(of: [.videos, .images]), preferredItemEncoding: .current)
-        .confirmationDialog("Delete", isPresented: $confirmRemoveCaptions, titleVisibility: .visible) {
+        .confirmationDialog(loc("Delete"), isPresented: $confirmRemoveCaptions, titleVisibility: .visible) {
             if model.tappedCaption != nil {
                 Button("Delete one line", role: .destructive) { model.deleteTappedCue() }
             }
@@ -892,7 +893,7 @@ struct EditorView: View {
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
             }
         }
-        .alert("Rename project", isPresented: $renaming) {
+        .alert(loc("Rename project"), isPresented: $renaming) {
             TextField("Name", text: $renameText)
             Button("Save") { model.rename(renameText) }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
@@ -1174,7 +1175,8 @@ struct EditorView: View {
             }
             HStack(spacing: 0) {
                 HStack(spacing: m.pt(5)) {
-                    Text(Fmt.time(model.currentTime)).foregroundStyle(.white)
+                    // every frame while playing, without redrawing the editor (block 28)
+                    ClockTime(clock: model.clock).foregroundStyle(.white)
                     Text(verbatim: "/ " + Fmt.time(model.duration)).foregroundStyle(Theme.muted)
                 }
                 .font(.system(size: m.time, weight: .bold).monospacedDigit())
@@ -2184,6 +2186,9 @@ struct EditorView: View {
         model.scrub(to: min(2.2, model.duration))
         let clips = model.project.clips
         switch mode {
+        case "zoombench":
+            // block 28: how smooth zooming is while playing (`App/ZoomBench.swift`)
+            await ZoomBench.run(model)
         case "zoom":
             guard clips.count > 1 else { break }
             let id = clips[1].id

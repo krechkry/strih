@@ -80,7 +80,7 @@ struct FiltersSheet: View {
             FilterAdjustMenu(model: model)
         }
         // a new LUT: which category it goes in
-        .confirmationDialog("Put it in", isPresented: Binding(get: { !placing.isEmpty && !askName },
+        .confirmationDialog(loc("Put it in"), isPresented: Binding(get: { !placing.isEmpty && !askName },
                                                               set: { if !$0 && !askName { placing = [] } }),
                             titleVisibility: .visible) {
             Button(loc("Mine")) { place(FilterFolders.mine) }

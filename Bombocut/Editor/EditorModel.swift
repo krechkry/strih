@@ -85,13 +85,52 @@ struct LiveTransform {
     var flip: (x: CGFloat, y: CGFloat) = (1, 1)   // its mirror (the grabbed frame is the raw footage)
 }
 
+/// Mac (block 28): the playhead's time on every frame, for the few views that move with it (the playhead line,
+/// the time readout). Its own object, so a tick only redraws those, not the whole editor.
+@MainActor
+final class PlayClock: ObservableObject {
+    @Published var time: Double = 0
+}
+
+/// Mac (block 28): the timeline's zoom, for the timeline's views only (see `EditorModel.pxPerSec`).
+@MainActor
+final class TimelineZoom: ObservableObject {
+    static let shared = TimelineZoom()
+    @Published var px: CGFloat = 60 { didSet { changedAt = CACurrentMediaTime() } }
+    /// When the zoom last changed (the editor hears the playhead's time less often while zooming).
+    private(set) var changedAt: CFTimeInterval = 0
+}
+
 /// Everything the editor screen works with: the project, playback, selection, undo.
 @MainActor
 final class EditorModel: ObservableObject {
     @Published var project: Project
     /// A selected clip being swiped up into an overlay (see `liftBegin`).
     @Published var clipLift: ClipLift?
-    @Published var currentTime: Double = 0
+    /// The playhead's time. Mac (block 28): while playing, the editor's views hear about it about 15 times a second
+    /// instead of 60 (every change redrew the whole editor, and playback and zooming stuttered). What has to move
+    /// smoothly (the playhead line, the time readout) watches `clock` instead, which changes every time. The value
+    /// itself is always exact. iPhone and iPad: every change, as before (the strip scrolls under the playhead).
+    var currentTime: Double = 0 {
+        willSet { if timeHeard(newValue) { objectWillChange.send() } }
+        didSet { if Device.mac, clock.time != currentTime { clock.time = currentTime } }
+    }
+    /// Mac: the playhead's time for what moves with it on every frame (see `currentTime`).
+    let clock = PlayClock()
+    private var timeHeardAt: CFTimeInterval = 0
+
+    /// Whether this change of `currentTime` is passed on to the views (Mac, playing: at most ~15 times a second).
+    private func timeHeard(_ t: Double) -> Bool {
+        guard t != currentTime else { return false }
+        guard Device.mac, isPlaying, !isScrubbing else { return true }
+        let now = CACurrentMediaTime()
+        // zooming right now: 4 times a second (each time redraws the editor and with it the whole timeline again,
+        // which halved the frame rate of zooming while playing; measured with `scripts/zoom-bench.sh`)
+        let zooming = now - TimelineZoom.shared.changedAt < 0.4
+        guard now - timeHeardAt >= (zooming ? 0.25 : 1.0 / 15) else { return false }
+        timeHeardAt = now
+        return true
+    }
     @Published private(set) var isPlaying = false {
         didSet {
             if isPlaying != oldValue {
@@ -99,6 +138,8 @@ final class EditorModel: ObservableObject {
                 ThumbnailCache.shared.playing = isPlaying   // leave the decoders to the player
                 Proxies.shared.playing = isPlaying
                 if !isPlaying { applyDeferredRebuild() }
+                // stopped between two heard ticks: the views get the time it stopped at
+                if !isPlaying && Device.mac { objectWillChange.send() }
                 if !isPlaying { voiceoverPlaybackStopped() }
             }
         }
@@ -155,7 +196,13 @@ final class EditorModel: ObservableObject {
             p.captions?.style.rotation = 0
         }
     }
-    @Published var pxPerSec: CGFloat = 60
+    /// The timeline's zoom (points per second). Mac (block 28): only the timeline's views hear about a change (they
+    /// watch `TimelineZoom.shared`), not the whole editor: zooming redrew everything and stuttered. iPhone and iPad:
+    /// the whole editor, as before.
+    var pxPerSec: CGFloat = 60 {
+        willSet { if !Device.mac && newValue != pxPerSec { objectWillChange.send() } }
+        didSet { if Device.mac && TimelineZoom.shared.px != pxPerSec { TimelineZoom.shared.px = pxPerSec } }
+    }
     /// Mac: how tall the timeline's rows are (Shift + wheel, the slider above the track headers), remembered.
     /// Published so every lane draws again at its new height (`TimelineRows`).
     @Published var rowZoom: CGFloat = TimelineRows.zoom {

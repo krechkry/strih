@@ -65,12 +65,12 @@ struct CaptionsSheet: View {
         }
         .onChange(of: model.captionFocus) { if model.captionFocus != nil { tab = 0 } }
         .onChange(of: model.captionTab) { if let t = model.captionTab { tab = t; model.captionTab = nil } }
-        .alert("Save template", isPresented: $savingTemplate) {
+        .alert(loc("Save template"), isPresented: $savingTemplate) {
             TextField("Name", text: $templateName)
             Button("Save") { saveTemplate() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
-        .alert("Download on mobile data?", isPresented: $askCellular) {
+        .alert(loc("Download on mobile data?"), isPresented: $askCellular) {
             Button("Download anyway") { askedCellular = true; generate() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         } message: {

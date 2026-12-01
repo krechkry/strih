@@ -6,6 +6,8 @@ import SwiftUI
 /// and the strip pages on when the playhead runs off the right edge; scrolling only moves the view.
 struct TimelineView: View {
     @ObservedObject var model: EditorModel
+    /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
+    @ObservedObject private var zoom = TimelineZoom.shared
     @State private var scrollPos = ScrollPosition(edge: .leading)
     @State private var phase: ScrollPhase = .idle
     @State private var offsetX: CGFloat = 0
@@ -121,6 +123,7 @@ struct TimelineView: View {
     }
 
     var body: some View {
+        let _ = ZoomBench.count("timeline")
         GeometryReader { geo in
             let half = geo.size.width / 2
             // where time 0 is in the strip: half the view in (iPhone, the playhead in the middle), or just in (Mac)
@@ -215,6 +218,7 @@ struct TimelineView: View {
                                      onRoll: { leading, phase, delta, x in roll(clip.id, leading, phase, delta, x) },
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
+                                .equatable()
                                 .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
                                 .overlay(alignment: .top) { mediaColorBar(clip, inset: gap) }
                                 .overlay {
@@ -431,18 +435,22 @@ struct TimelineView: View {
                 }
 
                 // Playhead
-                VStack(spacing: 0) {
-                    Circle().fill(.white).frame(width: 8, height: 8)
-                    Rectangle().fill(.white).frame(width: 2)
+                if Self.desk {
+                    // Mac: moves along the strip on every frame by itself (block 28: the rest of the timeline hears
+                    // the time while playing only ~15 times a second), hidden while its time is scrolled out of view
+                    DeskPlayhead(clock: model.clock, x0: lead + shift - offsetX, px: model.pxPerSec, half: half,
+                                 width: geo.size.width, dim: model.edgeEditing || reorder != nil)
+                } else {
+                    VStack(spacing: 0) {
+                        Circle().fill(.white).frame(width: 8, height: 8)
+                        Rectangle().fill(.white).frame(width: 2)
+                    }
+                    .padding(.top, 18)
+                    .padding(.bottom, 6)
+                    .shadow(color: .black.opacity(0.6), radius: 2)
+                    .opacity(!model.edgeEditing && reorder == nil ? 1 : 0.25)
+                    .allowsHitTesting(false)
                 }
-                .padding(.top, 18)
-                .padding(.bottom, 6)
-                .shadow(color: .black.opacity(0.6), radius: 2)
-                .opacity(!model.edgeEditing && reorder == nil ? 1 : 0.25)
-                // Mac: the playhead moves along the strip (hidden while its time is scrolled out of view)
-                .offset(x: Self.desk ? headX(lead + shift) - half : 0)
-                .opacity(Self.desk && !(-4...(geo.size.width + 4)).contains(headX(lead + shift)) ? 0 : 1)
-                .allowsHitTesting(false)
             }
             .simultaneousGesture(
                 MagnifyGesture()
@@ -1087,6 +1095,38 @@ struct TimelineView: View {
 }
 
 /// Slip: the clip's whole footage, dimmed, behind the clip, lined up so the part that plays sits in the clip.
+/// Mac: the playhead line, drawn from `PlayClock` so it moves on every frame while playing without redrawing the
+/// timeline (block 28). `x0`: where time 0 is across the view.
+struct DeskPlayhead: View {
+    @ObservedObject var clock: PlayClock
+    let x0: CGFloat
+    let px: CGFloat
+    let half: CGFloat
+    let width: CGFloat
+    let dim: Bool
+
+    var body: some View {
+        let x = x0 + CGFloat(clock.time) * px
+        VStack(spacing: 0) {
+            Circle().fill(.white).frame(width: 8, height: 8)
+            Rectangle().fill(.white).frame(width: 2)
+        }
+        .padding(.top, 18)
+        .padding(.bottom, 6)
+        .shadow(color: .black.opacity(0.6), radius: 2)
+        .opacity(dim ? 0.25 : 1)
+        .offset(x: x - half)
+        .opacity((-4...(width + 4)).contains(x) ? 1 : 0)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Mac: the playhead's time as text, from `PlayClock` (every frame while playing, block 28).
+struct ClockTime: View {
+    @ObservedObject var clock: PlayClock
+    var body: some View { Text(Fmt.time(clock.time)) }
+}
+
 private struct SlipStrip: View {
     let clip: Clip
     let pxPerSec: CGFloat
@@ -1177,7 +1217,7 @@ private struct RulerView: View {
 }
 
 /// One clip on the strip: filmstrip thumbnails, duration and speed labels, trim handles when selected.
-struct ClipTile: View {
+struct ClipTile: View, Equatable {
     enum TrimPhase { case began, changed, ended }
 
     let clip: Clip
@@ -1232,7 +1272,17 @@ struct ClipTile: View {
 
     private let handleW: CGFloat = 16
 
+    /// Only what it draws (the closures always do the same for this clip): playback ticks redraw the timeline
+    /// 60 times a second, and a tile whose clip, zoom and state didn't change is skipped (block 28).
+    static func == (a: ClipTile, b: ClipTile) -> Bool {
+        a.clip == b.clip && a.pxPerSec == b.pxPerSec && a.height == b.height && a.inset == b.inset
+            && a.selected == b.selected && a.trim == b.trim && a.lifted == b.lifted && a.lead == b.lead
+            && a.trail == b.trail && a.rollLead == b.rollLead && a.rollTrail == b.rollTrail && a.rollEdge == b.rollEdge
+            && a.rollAtLimit == b.rollAtLimit && a.rollDelta == b.rollDelta && a.showFrames == b.showFrames
+    }
+
     var body: some View {
+        let _ = ZoomBench.count("clip")
         let w = max(6, CGFloat(clip.duration) * pxPerSec - inset)
         let strip = filmstrip(width: w)
         let rt = clip.retime
@@ -1566,6 +1616,8 @@ struct ClipTile: View {
 /// One caption track under the clips. Once it is selected (tap a line), its lines can be held and moved, the
 /// tapped line's ends dragged, and a line held and pulled down into the layers becomes a text with the captions' look.
 struct CaptionLane: View {
+    /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
+    @ObservedObject private var zoom = TimelineZoom.shared
     @ObservedObject var model: EditorModel
     let track: Int
     /// How far down the layer rows are (a line pulled down past this becomes a text).
@@ -1920,6 +1972,8 @@ struct HoldToDrag: UIGestureRecognizerRepresentable {
 /// screen edge the strip keeps scrolling.
 struct OverlayLane: View {
     @ObservedObject var model: EditorModel
+    /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
+    @ObservedObject private var zoom = TimelineZoom.shared
     @State private var dragStart: (start: Double, duration: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
@@ -1941,6 +1995,7 @@ struct OverlayLane: View {
     }
 
     var body: some View {
+        let _ = ZoomBench.count("layers")
         let px = model.pxPerSec
         let rows = model.project.overlayRows()
         VStack(alignment: .leading, spacing: 3) {
@@ -2224,6 +2279,8 @@ struct OverlayLane: View {
 /// playhead, the clips and the other sounds; at the screen edge the strip keeps scrolling.
 struct AudioLane: View {
     @ObservedObject var model: EditorModel
+    /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
+    @ObservedObject private var zoom = TimelineZoom.shared
     @ObservedObject private var waves = WaveformCache.shared
     @ObservedObject private var beatCache = BeatCache.shared
     @State private var dragStart: (start: Double, duration: Double, inPoint: Double)?
@@ -2242,6 +2299,7 @@ struct AudioLane: View {
     }
 
     var body: some View {
+        let _ = ZoomBench.count("sound")
         let px = model.pxPerSec
         VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(Self.rows(model.project.audio).enumerated()), id: \.offset) { r, row in
