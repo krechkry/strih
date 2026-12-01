@@ -250,5 +250,102 @@ final class HelperTests: XCTestCase {
         }
     }
 
+    // MARK: First launch and opening screens (block 06)
+
+    func testWelcomeTourIsShortAndSkippable() {
+        let g = guide("welcome")
+        XCTAssertTrue(g.skippable)
+        XCTAssertLessThanOrEqual(g.steps.count, 6)
+        // only looking: every step has Next, nothing waits for a tap
+        XCTAssertTrue(g.steps.allSatisfy { !$0.waits })
+        // home screen only, and it points at Storage and Settings
+        XCTAssertTrue(g.steps.allSatisfy { $0.anchor?.hasPrefix("home.") == true })
+        XCTAssertTrue(g.steps.contains { $0.anchor == HelperAnchor.homeStorage })
+        XCTAssertTrue(g.steps.contains { $0.anchor == HelperAnchor.homeSettings })
+        XCTAssertEqual(HelperWelcome.guide, g.id)
+        XCTAssertEqual(HelperGuides.search("prohlidka domovske obrazovky").first?.id, "welcome")
+    }
+
+    func testWelcomeComesOnce() {
+        let d = UserDefaults.standard
+        let before = d.object(forKey: HelperWelcome.key)
+        defer { d.set(before, forKey: HelperWelcome.key) }
+        HelperWelcome.reset()
+        XCTAssertTrue(HelperWelcome.due)
+        HelperWelcome.done()
+        XCTAssertFalse(HelperWelcome.due)
+    }
+
+    func testOptionalStepWithNothingToShowIsSkipped() {
+        let g = guide("welcome")
+        // no projects yet: the project list step goes by quietly
+        let i = g.steps.firstIndex { $0.anchor == HelperAnchor.homeProjects }!
+        XCTAssertEqual(F.catchUp(g.steps, from: i, sees: { $0 != HelperAnchor.homeProjects }), i + 1)
+        XCTAssertEqual(F.catchUp(g.steps, from: i, sees: { _ in true }), i)
+        // a normal step whose control isn't here is not skipped (the card says where it is)
+        let split = guide("split").steps
+        XCTAssertEqual(F.catchUp(split, from: 3, sees: { _ in false }), 3)
+    }
+
+    func testHelperOpensTheStepsScreen() {
+        let export = guide("export").steps[1]
+        XCTAssertEqual(export.go, .export)
+        XCTAssertEqual(F.way(for: export, on: .init(editor: true)), .export)
+        // not before the ball has shown the button for a moment, not twice, not when it isn't there
+        XCTAssertFalse(F.opensNow(export, on: .init(editor: true), pointing: true, waited: 0.5, already: false))
+        XCTAssertTrue(F.opensNow(export, on: .init(editor: true), pointing: true, waited: 2.1, already: false))
+        XCTAssertFalse(F.opensNow(export, on: .init(editor: true), pointing: true, waited: 5, already: true))
+        XCTAssertFalse(F.opensNow(export, on: .init(editor: true), pointing: false, waited: 5, already: false))
+        // never while typing or with another screen open
+        XCTAssertNil(F.way(for: export, on: .init(editor: true, keyboard: true)))
+        XCTAssertNil(F.way(for: export, on: .init(editor: true, underAnotherScreen: true)))
+
+        let settings = guide("settings").steps[0]
+        XCTAssertEqual(F.way(for: settings, on: .init(editor: false)), .settings)
+        // Settings live on the home screen: from the editor the Helper goes home first, by button, not by itself
+        XCTAssertEqual(F.way(for: settings, on: .init(editor: true)), .home)
+        XCTAssertFalse(F.opensNow(settings, on: .init(editor: true), pointing: true, waited: 5, already: false))
+        XCTAssertEqual(F.way(for: guide("storage").steps[0], on: .init(editor: false)), .storage)
+
+        // home screen steps from the editor: "Take me there" goes home
+        XCTAssertEqual(F.way(for: guide("newProject").steps[0], on: .init(editor: true)), .home)
+        // editor steps without a screen of their own: nothing to open
+        XCTAssertNil(F.way(for: guide("split").steps[3], on: .init(editor: true)))
+        XCTAssertNil(F.way(for: guide("split").steps[3], on: .init(editor: false)))
+    }
+
+    func testOpeningIsNeverAnEdit() {
+        // every screen a guide opens is one that its own button opens; panels only from their tool
+        for g in HelperGuides.all {
+            for s in g.steps {
+                guard let go = s.go else { continue }
+                switch go {
+                case .panel(let name, let tool):
+                    XCTAssertNotNil(EditorSheet(rawValue: name), name)
+                    XCTAssertEqual(s.anchor, HelperAnchor.tool(tool))
+                    XCTAssertNotNil(s.until, "a panel step moves on when the panel is open")
+                case .export: XCTAssertEqual(s.anchor, HelperAnchor.editorExport)
+                case .settings: XCTAssertEqual(s.anchor, HelperAnchor.homeSettings)
+                case .storage: XCTAssertEqual(s.anchor, HelperAnchor.homeStorage)
+                case .home: XCTFail("going home is only a button")
+                }
+                // what it opens shows up: the step is done then
+                XCTAssertNotNil(s.until, s.text)
+            }
+        }
+    }
+
+    func testSheetAnchors() {
+        XCTAssertTrue(HelperAnchor.onSheet(HelperAnchor.settingsMode))
+        XCTAssertTrue(HelperAnchor.onSheet(HelperAnchor.exportStart))
+        XCTAssertFalse(HelperAnchor.onSheet(HelperAnchor.homeSettings))
+        XCTAssertFalse(HelperAnchor.onSheet(HelperAnchor.editorExport))
+        // inside Settings from the editor: home first; inside Export from home: open a project
+        let mode = guide("settings").steps[1]
+        XCTAssertTrue(F.missingNote(for: mode, on: .init(editor: true)).contains("home screen"))
+        let start = guide("export").steps[2]
+        XCTAssertEqual(F.missingNote(for: start, on: .init(editor: false)), "That's in the editor: open a project first.")
+    }
+
     private typealias F = HelperFlow
 }

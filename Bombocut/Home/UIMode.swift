@@ -457,6 +457,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 26) {
                     group("Interface") {
                         UIModeSwitch(mode: $mode)
+                            .helperAnchor(HelperAnchor.settingsMode)
                         Text(loc((UIMode(rawValue: mode) ?? .pro).summary))
                             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -478,6 +479,7 @@ struct SettingsView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                        .helperAnchor(HelperAnchor.settingsLanguage)
                     }
                     group("Defaults") { DefaultsSettings() }
                     group("Quick menu") { QuickMenuSettings() }
@@ -526,7 +528,10 @@ struct SettingsView: View {
             .navigationTitle(loc("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.body.weight(.bold)) }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(loc("Done")) { dismiss() }.font(.body.weight(.bold))
+                        .helperAnchor(HelperAnchor.settingsDone)
+                }
             }
             .sheet(isPresented: $showLanguages) { LanguageSetupView().presentationDetents([.large]) }
         }

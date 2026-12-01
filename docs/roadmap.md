@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-01 (větev `v1.5`, Helper blok 05). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-01 (větev `v1.5`, Helper blok 06). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -79,9 +79,9 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Helper 03: otázky vlastními slovy přes Apple Foundation Models (iPhone 15 Pro a novější), česky připravené odpovědi (Apple Intelligence češtinu neumí) (2026-11-30)
 - [x] Helper 04: hlas, poslouchá (offline rozpoznání řeči, mikrofon v poli) i mluví (hlasy systému, dá se vypnout) (2026-11-30)
 - [x] Helper 05: průvodce učí a nerozbije se (feedback z TestFlightu 2611302157): bez "Další" u kroků s akcí, radostný poskok a sám dál, ťuká se jen na ukázanou věc, nový projekt přes Fotky i Soubory, zvýraznění klipů, rady podle obrazovky, karta nad klávesnicí (2026-12-01)
-- [ ] Helper další bloky z téhož feedbacku: otevřít Helpera při prvním spuštění s krátkou prohlídkou domovské obrazovky, kulička naznačí gesto (posun, pinch), Helper sám přepne obrazovku (Nastavení, Export, efekt)
-- [ ] Helper 06: doladění (kotvy v panelech, popisy panelů v bázi) a Android
-- [ ] Helper 05: doladění, kotvy v panelech, Android
+- [x] Helper 06: prohlídka domovské obrazovky sama při prvním spuštění (a jednou po updatu), jde přeskočit; Helper sám otevře Nastavení, Úložiště, Export a panel Efekty, "Vezmi mě tam"; průvodci Nastavení a Uvolnit místo (2026-12-01)
+- [ ] Helper 07: kulička naznačí gesto (posun, pinch) (z téhož feedbacku)
+- [ ] Helper 08: doladění (kotvy v panelech, popisy panelů v bázi) a Android
 
 Čeká na Krystofa:
 - [ ] Otestovat Helper 01 až 04 na iPhonu: TestFlight build 2611302157 (2026-11-30, v TestFlightu vedený jako 1.4, protože `v1.5` ještě nezvedla číslo verze). Seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md)

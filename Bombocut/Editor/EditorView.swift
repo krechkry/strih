@@ -476,6 +476,24 @@ struct EditorView: View {
         .persistentSystemOverlays(model.fullscreen ? .hidden : .automatic)
         .onDisappear { model.tearDown() }
         .task { await demoSetup() }
+        // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits
+        .onReceive(HelperRouter.shared.requests) { r in
+            switch r {
+            case .home:
+                onClose()
+            case .export:
+                guard !model.project.clips.isEmpty else { return }
+                model.pause(); sheet = .export
+            case .panel(let name, let tool):
+                // only while its tool is in the bar (the right thing is selected)
+                guard let s = EditorSheet(rawValue: name), HelperAnchors.shared.rect(HelperAnchor.tool(tool)) != nil else { return }
+                model.pause()
+                if s == .fx || s == .crop { model.playheadIntoSelected() }
+                sheet = s
+            default:
+                break
+            }
+        }
         .sheet(item: exportBinding) { _ in
             ExportSheet(project: model.project).presentationDetents([.large])
         }

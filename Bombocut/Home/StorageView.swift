@@ -36,6 +36,7 @@ struct StorageView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     total
+                        .helperAnchor(HelperAnchor.storageTotal)
                     section("Clean up") {
                         cleanAllButton
                         row(icon: "clock.arrow.circlepath", title: "Temporary files",

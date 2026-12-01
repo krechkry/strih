@@ -130,6 +130,7 @@ struct HomeView: View {
                     HStack(spacing: 4) {
                         SyncActivity { showSettings = true }
                         Button { showStorage = true } label: { Image(systemName: "internaldrive") }
+                            .helperAnchor(HelperAnchor.homeStorage)
                         Button { showSettings = true } label: { Image(systemName: "gearshape") }
                             .helperAnchor(HelperAnchor.homeSettings)
                         HelperButton(anchor: HelperAnchor.homeHelp, compact: true)
@@ -148,6 +149,17 @@ struct HomeView: View {
                     .toolbar(.hidden, for: .navigationBar)
             }
             .task { await runDemoIfRequested() }
+            // the first time (and once after the update that brought the Helper): the home screen tour
+            .task { if !exportOnly && onboarded { await Helper.shared.welcomeIfDue() } }
+            // a guide needs Settings or Storage: the Helper opens them like the buttons do (only on home)
+            .onReceive(HelperRouter.shared.requests) { r in
+                guard openProject == nil else { return }
+                switch r {
+                case .settings: showSettings = true
+                case .storage: showStorage = true
+                default: break
+                }
+            }
             .onChange(of: pickerItems) { _, items in
                 guard !items.isEmpty else { return }
                 pickerItems = []

@@ -50,7 +50,13 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - rady sedí: Export vpravo nahoře se už nehlásí jako "dál v nástrojích" (malá tlačítka se počítají jako vidět), "jen v Pokročilém" jen u nástrojů, které opravdu jsou jen v Pokročilém a jen v režimu Základní, jinak co vybrat. Domov z editoru: "šipka vlevo nahoře", editor z domova: "nejdřív otevři projekt"
   - klávesnice: karta sedí nad klávesnicí, zmenšená (jen text), a místo rad "dopiš, počkám tady"
   - kód: `HelperFlow.swift` (pravidla bez obrazovky: co je hotové, kdy zpět, co říct), testy v `Tests/HelperTests.swift`
-- [ ] **06 Doladění a Android**
+- [x] **06 První spuštění a obrazovky** (2026-12-01, body 1 a 9 z feedbacku Krystofa z TestFlightu)
+  - první spuštění: po úvodním nastavení (a jednou po updatu s Helperem i všem, kdo appku už mají) se sám spustí průvodce "Rychlá prohlídka domovské obrazovky": Helper se představí, pak Nový projekt, Projekty (jen když nějaké jsou), Úložiště, Nastavení a `?`. Jen koukání s "Další", 5 až 6 kroků, vlevo dole "Přeskočit" (a křížek). Pamatuje si, že se ukázal (`helper.welcomed`), i když ho uživatel přeskočí. Počká, až nad domovem nic není (stránka iCloudu, import klipů). Xcode buildy ho ukážou po každém buildu znovu, jako úvod
+  - Helper smí sám otevřít obrazovku, kde se krok dělá: Nastavení, Úložiště, Export, panel Efekty. Kulička nejdřív 2 s ukazuje tlačítko (ať se uživatel naučí, kde je), pak ho Helper otevře sám. Jen jednou za krok: když uživatel obrazovku zavře, Helper ji znovu neotvírá, karta nabídne "Vezmi mě tam". Nikdy nic nestřihne ani nezmění, otevře jen to, co otevře stejné tlačítko. Panel jen když je jeho nástroj v liště (vybraná správná věc)
+  - "Vezmi mě tam" na kartě, když věc na obrazovce není a Helper ví, kam jít: z editoru zpět domů (věci z domovské obrazovky, Nastavení, Úložiště), nástroj dál v liště s vlastní obrazovkou (Efekty). Při psaní a pod jinou obrazovkou ne
+  - noví průvodci: "Změnit nastavení" (otevře Nastavení, ukáže Základní / Pokročilý, jazyk appky, Hotovo), "Uvolnit místo" (otevře Úložiště, ukáže, kolik zabírá a co jde uklidit). Export: Helper otevře Export a ukáže tlačítko Export dole. Efekty: Helper otevře panel a čeká na fajfku
+  - kód: `HelperGo` (kam smí jít) a `HelperRouter` (předá to domovské obrazovce nebo editoru) v `HelperGuides.swift`, krok má `go` (otevře sám) a `optional` (přeskočí se, když tu není), průvodce `skippable`. Pravidla `HelperFlow.way` a `opensNow`, první spuštění `HelperWelcome` + `Helper.welcomeIfDue`. Kotvy uvnitř obrazovek přes appku (`settings.`, `storage.`, `export.`) se ukazují, když je ta obrazovka nahoře
+- [ ] **08 Doladění a Android**
   - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
   - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)
   - Android port podle iOS
@@ -74,7 +80,11 @@ Kotvy, které už jsou:
 - editor: `editor.back`, `editor.export`, `editor.help`, `editor.preview`, `editor.play`, `editor.undo`, `editor.timeline`, `editor.add`, `editor.tools`
 - timeline: `editor.clips` (řada klipů), `editor.captions`, `editor.layers` (texty, obrázky, videa), `editor.sounds` (prázdný řádek kotvu nemá)
 - panel: `editor.panel` (otevřený panel přes nástroje), `editor.panel.done` (jeho fajfka)
+- domů: `home.storage` (Úložiště)
+- obrazovky přes appku: `settings.mode` (Základní / Pokročilý), `settings.language`, `settings.done`, `storage.total`, `export.start` (tlačítko Export dole v Exportu)
 - každý nástroj ve spodní liště editoru: `tool.` + anglický název (`tool.Speed`, `tool.Split`, `tool.Captions`...), přidává se samo v `ToolLabel`
+
+Helper otevře obrazovku sám: krok s `go: .settings / .storage / .export / .panel("fx", tool: "Effects")` a `until` na kotvu, která se v té obrazovce objeví. Nová obrazovka = případ v `HelperGo` a jeho obsluha v `HomeView` (Nastavení, Úložiště) nebo `EditorView` (Export, panely, zpět domů), vždy jen to, co dělá jeho tlačítko.
 
 Nový průvodce: přidat `HelperGuide` do `HelperGuides.all`, texty přeložit do `Localizable.xcstrings` (cs). Chybí kotva? Přidat `.helperAnchor(...)` k danému view a id do `HelperAnchor`.
 
@@ -141,3 +151,18 @@ Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v b
 - uprostřed "Filtry" zrušit výběr klipu (ťuknout na prázdné místo): průvodce se vrátí na "vyber klip"
 - otevřít jakýkoli panel a pak spustit průvodce s nástrojem: kulička ukáže fajfku panelu a karta řekne "nejdřív zavři panel"
 - režim Základní, průvodce s nástrojem jen pro Pokročilý (např. "Ukaž mi" u Masky): "jen v režimu Pokročilý". U Textu to nikdy neřekne
+
+## Na iPhonu vyzkoušet (blok 06)
+
+- update z TestFlightu na iPhonu, kde appka už je: po otevření se za chvilku sama spustí prohlídka domovské obrazovky (kulička vyletí z `?`). Jednou: po zavření a novém spuštění appky už ne
+- prohlídka: Ahoj, Nový projekt, Projekty, Úložiště, Nastavení, `?`. Všude "Další", vlevo dole "Přeskočit". "Přeskočit" v prvním kroku prohlídku zavře a už se neukáže
+- čistá instalace (nebo smazat appku): prohlídka přijde až po úvodním nastavení a stránce iCloudu, ne přes ně. Bez projektů krok "Projekty" chybí
+- prohlídka jde spustit i ručně: `?` > "Rychlá prohlídka domovské obrazovky"
+- "Změnit nastavení": kulička obkreslí ozubené kolečko, po 2 s se Nastavení otevřou sama (nebo dřív, když ťukneš). Pak Základní / Pokročilý, jazyk appky, Hotovo. Ťuknutí na Hotovo průvodce dokončí
+- "Změnit nastavení" spuštěné z editoru: karta řekne "je to na domovské obrazovce" a má "Vezmi mě tam", to tě vrátí z editoru domů a průvodce pokračuje
+- uprostřed "Změnit nastavení" Nastavení zavřít: průvodce se vrátí na kolečko a Nastavení už sám neotevře
+- "Uvolnit místo": otevře Úložiště a ukáže velikost nahoře
+- "Uložit video" (Export): kulička ukáže Export vpravo nahoře, po 2 s se Export otevře sám a kulička obkreslí velké tlačítko Export dole. Ťuknutí na něj průvodce dokončí (a export začne)
+- "Přidat efekt": po výběru klipu kulička ukáže Efekty, po 2 s se panel otevře sám, karta "Vyber efekt" čeká, až ťukneš na fajfku. Když jsou Efekty dál v liště (nejsou vidět), karta má "Vezmi mě tam"
+- Helper nikdy sám nic nestřihne, nesmaže ani nezmění: jen otevírá obrazovky
+

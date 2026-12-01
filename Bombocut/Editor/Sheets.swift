@@ -537,6 +537,7 @@ struct ExportSheet: View {
             .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .helperAnchor(HelperAnchor.exportStart)
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 8)

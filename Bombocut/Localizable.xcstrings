@@ -14137,6 +14137,206 @@
           }
         }
       }
+    },
+    "Quick tour of the home screen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rychlá prohlídka domovské obrazovky"
+          }
+        }
+      }
+    },
+    "Hi, I'm the Helper! Let me show you around, it takes a few seconds.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahoj, já jsem Helper! Ukážu ti, co kde je, zabere to pár vteřin."
+          }
+        }
+      }
+    },
+    "Every video starts here: pick your clips from Photos, or from Files.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každé video začíná tady: vyber klipy z Fotek, nebo ze Souborů."
+          }
+        }
+      }
+    },
+    "Your projects. Tap one to keep editing, hold it to rename, share or delete it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje projekty. Ťukni na projekt a stříháš dál. Když na něm podržíš prst, můžeš ho přejmenovat, sdílet nebo smazat."
+          }
+        }
+      }
+    },
+    "Storage: how much space BOMBOCUT takes, and cleaning up when your phone is full.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úložiště: kolik místa BOMBOCUT zabírá a úklid, když máš plný telefon."
+          }
+        }
+      }
+    },
+    "Settings: the app's language, Basic or Advanced, iCloud and more.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavení: jazyk appky, Základní nebo Pokročilý, iCloud a další."
+          }
+        }
+      }
+    },
+    "Stuck? Tap the question mark and ask me. Have fun editing!": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nevíš si rady? Ťukni na otazník a zeptej se mě. Ať tě stříhání baví!"
+          }
+        }
+      }
+    },
+    "Effects are in the tools. I'll open them for you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efekty jsou v nástrojích. Otevřu ti je."
+          }
+        }
+      }
+    },
+    "Pick an effect. One per clip, and it remembers your last settings. Tap the check when you're happy.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber efekt. Jeden na klip a pamatuje si tvoje poslední nastavení. Až budeš spokojený, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Export is at the top right. I'll open it for you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export je vpravo nahoře. Otevřu ti ho."
+          }
+        }
+      }
+    },
+    "Pick the quality, or keep what I chose for your clips. Then tap Export and the video goes to Photos.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber kvalitu, nebo nech tu, kterou jsem vybral podle tvých klipů. Pak ťukni na Export a video půjde do Fotek."
+          }
+        }
+      }
+    },
+    "Change the settings": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změnit nastavení"
+          }
+        }
+      }
+    },
+    "Settings are behind the gear. I'll open them for you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavení je pod ozubeným kolečkem. Otevřu ti ho."
+          }
+        }
+      }
+    },
+    "Basic shows the tools you need most, Advanced shows all of them. Switch any time.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Základní ukáže nástroje, které potřebuješ nejčastěji, Pokročilý ukáže všechny. Přepnout jde kdykoli."
+          }
+        }
+      }
+    },
+    "The app's language. Subtitles have their own languages further down.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jazyk appky. Titulky mají vlastní jazyky níž."
+          }
+        }
+      }
+    },
+    "Tap Done when you're finished.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Až budeš hotový, ťukni na Hotovo."
+          }
+        }
+      }
+    },
+    "Free up space": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uvolnit místo"
+          }
+        }
+      }
+    },
+    "Storage is behind the drive icon. I'll open it for you.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úložiště je pod ikonou disku. Otevřu ti ho."
+          }
+        }
+      }
+    },
+    "How much space BOMBOCUT takes. Below you can clean up temporary files and caches, and delete AI models you don't use. Your projects stay.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kolik místa BOMBOCUT zabírá. Níž můžeš uklidit dočasné soubory a mezipaměť a smazat AI modely, které nepoužíváš. Projekty zůstanou."
+          }
+        }
+      }
+    },
+    "Take me there": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vezmi mě tam"
+          }
+        }
+      }
     }
   }
 }

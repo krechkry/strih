@@ -179,10 +179,28 @@ struct HelperStepCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if !compact, helper.way(for: step) != nil {
+                // the Helper can open the screen where this step happens (it never edits for the user)
+                Button { withAnimation(.snappy(duration: 0.3)) { helper.takeThere() } } label: {
+                    Label(loc("Take me there"), systemImage: "arrow.turn.up.right")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 14).frame(height: 30)
+                        .background(Theme.accent, in: Capsule())
+                }
+            }
+
             if !compact {
                 HStack(spacing: 8) {
                     Text(verbatim: "\(helper.stepIndex + 1) / \(guide.steps.count)")
                         .font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.muted)
+                    if guide.skippable && !last {
+                        Button { helper.close() } label: {
+                            Text(loc("Skip"))
+                                .font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
+                                .padding(.horizontal, 10).frame(height: 30)
+                        }
+                    }
                     Spacer()
                     if helper.stepIndex > 0 {
                         Button { withAnimation(.snappy(duration: 0.3)) { helper.back() } } label: {

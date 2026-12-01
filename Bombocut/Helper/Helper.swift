@@ -51,6 +51,11 @@ final class Helper: ObservableObject {
     private var redoSince: Date?
     /// The next step was already done when this one began (`HelperFlow.check`).
     private var aheadAtStart = true
+    /// When the current step began (the Helper opens a step's screen after a moment, `HelperFlow.goAfter`).
+    private var stepStart = Date()
+    /// Steps whose screen the Helper already opened in this guide: it doesn't open it again when the user
+    /// closes it (then the card offers "Take me there").
+    private var opened: Set<Int> = []
     private var cheerTask: Task<Void, Never>?
     private var tapWatchers: [(window: UIWindow, recognizer: UITapGestureRecognizer)] = []
     private let tapWatcher = HelperTapWatcher()
@@ -149,6 +154,7 @@ final class Helper: ObservableObject {
         cheering = false
         guide = g
         stepIndex = 0
+        opened = []
         withAnimation(.snappy(duration: 0.35)) { panelOpen = false }
         watchTaps()
         enter(0)
@@ -164,7 +170,7 @@ final class Helper: ObservableObject {
         guard let g = guide, !cheering else { return }
         // back to the last step that isn't done already (going back to a done one would only skip forward again)
         var j = stepIndex - 1
-        while j >= 0, let u = g.steps[j].until, sees(u) { j -= 1 }
+        while j >= 0, HelperFlow.skips(g.steps[j], sees: sees) { j -= 1 }
         guard j >= 0 else { return }
         stepIndex = j
         began()
@@ -184,6 +190,7 @@ final class Helper: ObservableObject {
     /// A step begins: remember what's already done after it.
     private func began() {
         redoSince = nil
+        stepStart = Date()
         guard let g = guide, stepIndex + 1 < g.steps.count, let u = g.steps[stepIndex + 1].until else {
             aheadAtStart = true
             return
@@ -299,7 +306,9 @@ final class Helper: ObservableObject {
         guard let a = s.anchor else { return .none }
         let panel = visibleRect(HelperAnchor.editorPanel)
         let raw = HelperAnchors.shared.rect(a)
-        if let panel, let raw, a != HelperAnchor.editorPanelDone, a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
+        let sheet = HelperAnchor.onSheet(a)
+        if !sheet, let panel, let raw, a != HelperAnchor.editorPanelDone, a != HelperAnchor.editorPanel,
+           a.hasPrefix("tool.") || raw.maxY > panel.minY + 4 {
             // an open panel covers the tools and the timeline: first close it (its check)
             if let d = visibleRect(HelperAnchor.editorPanelDone) { return .covered(d) }
             return .hidden
@@ -307,6 +316,7 @@ final class Helper: ObservableObject {
         guard let r = visibleRect(a) else {
             return a.hasPrefix("tool.") && raw != nil ? .offscreen : .missing
         }
+        if sheet { return HelperScreen.sheetOnTop(appWindow) ? .rect(r) : .hidden }
         return HelperScreen.mainOnTop(appWindow) ? .rect(r) : .hidden
     }
 
@@ -374,7 +384,64 @@ final class Helper: ObservableObject {
             tapRects = []
         }
         if !new.same(as: target) { withAnimation(.snappy(duration: 0.35)) { target = new } }
+
+        // the step happens on another screen (Settings, Export, a panel): the ball has shown where it opens,
+        // now the Helper opens it (once; it only opens screens, never edits)
+        var pointingHere = false
+        if case .rect = new { pointingHere = true }
+        if !up, HelperFlow.opensNow(s, on: screenNow(), pointing: pointingHere,
+                                    waited: Date().timeIntervalSince(stepStart), already: opened.contains(stepIndex)),
+           let g = s.go {
+            opened.insert(stepIndex)
+            HelperRouter.shared.go(g)
+        }
     }
+
+    /// What the rules need to know about the screen now.
+    private func screenNow(underAnotherScreen: Bool = false) -> HelperFlow.Screen {
+        HelperFlow.Screen(editor: HelperAnchors.shared.rect(HelperAnchor.editorTimeline) != nil,
+                          keyboard: keyboardTop != nil,
+                          pro: UIMode.isPro,
+                          underAnotherScreen: underAnotherScreen)
+    }
+
+    /// "Take me there" on the card: the screen the Helper can open when the step's control isn't here.
+    func way(for s: HelperStep) -> HelperGo? {
+        switch target {
+        case .missing, .offscreen: return HelperFlow.way(for: s, on: screenNow())
+        default: return nil
+        }
+    }
+
+    func takeThere() {
+        guard let s = step, let g = way(for: s), !cheering else { return }
+        opened.insert(stepIndex)
+        HelperRouter.shared.go(g)
+    }
+
+    // MARK: The first time
+
+    /// The first time the app opens (and once after the update that brought the Helper, for everyone), the
+    /// home screen tour starts by itself. Waits until nothing is open over home (the iCloud page, a sheet).
+    func welcomeIfDue() async {
+        guard HelperWelcome.due, Demo.mode == nil else { return }
+        try? await Task.sleep(for: .seconds(1.2))
+        for _ in 0..<240 {
+            guard HelperWelcome.due, !Task.isCancelled else { return }
+            if !active, appClear, HelperAnchors.shared.rect(HelperAnchor.homeNew) != nil,
+               HelperAnchors.shared.rect(HelperAnchor.homeBusy) == nil,
+               let g = HelperGuides.all.first(where: { $0.id == HelperWelcome.guide }) {
+                HelperWelcome.done()
+                home = HelperAnchors.shared.rect(HelperAnchor.homeHelp).map { CGPoint(x: $0.midX, y: $0.midY) }
+                start(g)
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+    }
+
+    /// Nothing is open over the app's main screen, and no system screen either.
+    private var appClear: Bool { HelperScreen.mainOnTop(appWindow) && keyboardTop == nil }
 
     /// The line under the step when the ball can't point at its control.
     func note(for s: HelperStep) -> String? {
@@ -384,11 +451,7 @@ final class Helper: ObservableObject {
         case .covered:
             return loc("First close this panel: tap the check.")
         case .hidden, .missing:
-            let screen = HelperFlow.Screen(editor: HelperAnchors.shared.rect(HelperAnchor.editorTimeline) != nil,
-                                           keyboard: keyboardTop != nil,
-                                           pro: UIMode.isPro,
-                                           underAnotherScreen: target == .hidden)
-            return loc(HelperFlow.missingNote(for: s, on: screen))
+            return loc(HelperFlow.missingNote(for: s, on: screenNow(underAnotherScreen: target == .hidden)))
         default:
             return nil
         }
@@ -444,6 +507,17 @@ final class Helper: ObservableObject {
     private func giveBackKeyboard() {
         scene?.windows.first { !($0 is HelperWindow) && !$0.isHidden }?.makeKey()
     }
+}
+
+/// The first time: the home screen tour opens by itself once, for new users and, in the update that brought
+/// the Helper, for everyone who had the app already.
+enum HelperWelcome {
+    static let key = "helper.welcomed"
+    static let guide = "welcome"
+    static var due: Bool { !UserDefaults.standard.bool(forKey: key) }
+    static func done() { UserDefaults.standard.set(true, forKey: key) }
+    /// Xcode builds show it again after each build, like the first-launch screens (`FirstLaunch`).
+    static func reset() { UserDefaults.standard.set(false, forKey: key) }
 }
 
 /// What the current step points at.
@@ -513,6 +587,12 @@ enum HelperScreen {
     static func mainOnTop(_ w: UIWindow?) -> Bool {
         guard let w, let root = w.rootViewController else { return true }
         return top(w) === root
+    }
+
+    /// One of the app's own screens is open right over the main one (Settings, Storage, Export), nothing on it.
+    static func sheetOnTop(_ w: UIWindow?) -> Bool {
+        guard let root = w?.rootViewController, let top = top(w), top !== root else { return false }
+        return root.presentedViewController === top && !systemOnTop(w)
     }
 
 }

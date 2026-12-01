@@ -31,8 +31,38 @@ enum HelperFlow {
     /// `steps.count` means everything is done already.
     static func catchUp(_ steps: [HelperStep], from i: Int, sees: (String) -> Bool) -> Int {
         var i = i
-        while i < steps.count, let u = steps[i].until, sees(u) { i += 1 }
+        while i < steps.count, skips(steps[i], sees: sees) { i += 1 }
         return i
+    }
+
+    /// Already done (its `until` is there), or an optional step with nothing to show here.
+    static func skips(_ s: HelperStep, sees: (String) -> Bool) -> Bool {
+        if let u = s.until, sees(u) { return true }
+        if s.optional, let a = s.anchor, !sees(a) { return true }
+        return false
+    }
+
+    // MARK: Opening screens (the Helper may open a screen, never edit)
+
+    /// The screen the Helper can open to get the user to this step, nil when it can't (or needn't).
+    /// From the editor, home-screen things go home first (the arrow at the top left); the step's own screen
+    /// (Settings, Export, a panel) opens from where it lives.
+    static func way(for step: HelperStep, on screen: Screen) -> HelperGo? {
+        let a = step.anchor ?? ""
+        guard !screen.keyboard, !screen.underAnotherScreen else { return nil }
+        let homeThing = a.hasPrefix("home.") || (step.go?.fromHome ?? false)
+        if homeThing && screen.editor { return .home }
+        guard let g = step.go else { return nil }
+        return g.fromHome == !screen.editor ? g : nil
+    }
+
+    /// The Helper opens the step's screen by itself: once per step, after the ball has shown the button for a
+    /// moment (so the user learns where it is), only when the button is right there and nothing is in the way.
+    static let goAfter: TimeInterval = 2.0
+
+    static func opensNow(_ step: HelperStep, on screen: Screen, pointing: Bool, waited: TimeInterval, already: Bool) -> Bool {
+        guard let g = step.go, !already, pointing, waited >= goAfter else { return false }
+        return way(for: step, on: screen) == g
     }
 
     /// What happens on the current step now. `tapped`: the user tapped one of the step's controls.
@@ -71,10 +101,10 @@ enum HelperFlow {
         if screen.keyboard { return "Finish typing first, I'll wait right here." }
         if screen.underAnotherScreen { return "Close this screen first, then I'll carry on." }
         let a = step.anchor ?? ""
-        if a.hasPrefix("home.") && screen.editor {
+        if (a.hasPrefix("home.") || a.hasPrefix("settings.") || a.hasPrefix("storage.")) && screen.editor {
             return "That's on the home screen: tap the arrow at the top left to get back to your projects."
         }
-        if (a.hasPrefix("editor.") || a.hasPrefix("tool.")) && !screen.editor {
+        if (a.hasPrefix("editor.") || a.hasPrefix("tool.") || a.hasPrefix("export.")) && !screen.editor {
             return "That's in the editor: open a project first."
         }
         if let m = step.missing { return m }

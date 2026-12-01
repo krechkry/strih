@@ -81,7 +81,10 @@ enum FirstLaunch {
         let stamp = buildStamp
         guard d.string(forKey: key) != stamp else { return }
         d.set(stamp, forKey: key)
-        if isTestBuild { d.set(false, forKey: "onboarded") }
+        if isTestBuild {
+            d.set(false, forKey: "onboarded")
+            HelperWelcome.reset()
+        }
     }
 }
 

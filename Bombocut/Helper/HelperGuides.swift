@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// One step of a guide: what to point at and what to tell the user. The Helper only shows, it never taps.
@@ -20,6 +21,11 @@ struct HelperStep {
     /// Going back one step when this shows up again for a while (the user cancelled what the step before
     /// started, e.g. closed the Photos picker without picking).
     var redo: String? = nil
+    /// The Helper opens this screen itself a moment after the step begins (Settings, Export, a panel), so the
+    /// user lands where the next step happens. It only opens screens, it never changes the video.
+    var go: HelperGo? = nil
+    /// Skipped quietly when its control isn't on this screen (a tour: no projects yet, no project list).
+    var optional = false
 
     /// What tapping does this step.
     var tapTargets: [String] {
@@ -47,6 +53,34 @@ struct HelperGuide: Identifiable {
     /// Extra words people might search with, in English and Czech (matched without accents).
     var keywords = ""
     let steps: [HelperStep]
+    /// The card has Skip (the tour that opens by itself the first time).
+    var skippable = false
+}
+
+/// A screen the Helper may open by itself when a guide needs it. Never an edit: only what tapping the same
+/// button would open (`HelperRouter` hands it to the home screen or the editor).
+enum HelperGo: Equatable {
+    /// Back to the home screen from the editor (the arrow at the top left).
+    case home
+    case settings
+    case storage
+    case export
+    /// An editor panel ("fx", the raw value of `EditorSheet`), opened like its tool in the bottom bar does.
+    /// Only while that tool is there (the right thing is selected).
+    case panel(String, tool: String)
+
+    /// Opened from the home screen (else from the editor).
+    var fromHome: Bool { self == .settings || self == .storage }
+}
+
+/// Carries a screen the Helper wants opened to the view that can open it (home: Settings, Storage; the
+/// editor: Export, panels, back home). Not kept: a view that comes later never gets an old request.
+@MainActor
+final class HelperRouter {
+    static let shared = HelperRouter()
+    let requests = PassthroughSubject<HelperGo, Never>()
+
+    func go(_ g: HelperGo) { requests.send(g) }
 }
 
 /// Anchor ids used by the guides. The views mark themselves with these (`.helperAnchor`).
@@ -58,6 +92,7 @@ enum HelperAnchor {
     static let homeSettings = "home.settings"
     static let homeHelp = "home.help"
     static let homeProjects = "home.projects"
+    static let homeStorage = "home.storage"
     /// Clips are coming in (the import screen): the Helper steps aside.
     static let homeBusy = "home.busy"
     static let editorBack = "editor.back"
@@ -78,13 +113,25 @@ enum HelperAnchor {
     /// An open editor panel (it covers the tools and the timeline) and its check that closes it.
     static let editorPanel = "editor.panel"
     static let editorPanelDone = "editor.panel.done"
+    /// Inside screens that open over the app: Settings, Storage, Export.
+    static let settingsMode = "settings.mode"
+    static let settingsLanguage = "settings.language"
+    static let settingsDone = "settings.done"
+    static let storageTotal = "storage.total"
+    static let exportStart = "export.start"
 
     static func tool(_ label: String) -> String { "tool." + label }
 
     /// Buttons: tapping one is what its step asks for. The rest (the video, the timeline) are only looked at
     /// or used with gestures.
     static func taps(_ id: String) -> Bool {
-        id.hasPrefix("tool.") || [homePhotos, homeFiles, homeSettings, editorExport, editorPlay, editorBack].contains(id)
+        id.hasPrefix("tool.") || [homePhotos, homeFiles, homeSettings, homeStorage, editorExport, editorPlay, editorBack,
+                                  settingsDone, exportStart].contains(id)
+    }
+
+    /// Lives on a screen that opens over the app (Settings, Storage, Export), not on home or in the editor.
+    static func onSheet(_ id: String) -> Bool {
+        ["settings.", "storage.", "export."].contains { id.hasPrefix($0) }
     }
 }
 
@@ -154,6 +201,17 @@ enum HelperGuides {
                         HelperStep(anchor: HelperAnchor.editorExport, text: "When you're happy, Export saves the video to Photos.", icon: "square.and.arrow.up", taps: []),
                         HelperStep(anchor: HelperAnchor.editorHelp, text: "Need me again? I'm right here.", icon: "questionmark"),
                     ]),
+        HelperGuide(id: "welcome", title: "Quick tour of the home screen", icon: "hand.wave",
+                    keywords: "home screen tour welcome hello first domovska obrazovka prohlidka uvod ahoj vitej poprve",
+                    steps: [
+                        HelperStep(anchor: HelperAnchor.homeHelp, text: "Hi, I'm the Helper! Let me show you around, it takes a few seconds.", icon: "hand.wave", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeNew, text: "Every video starts here: pick your clips from Photos, or from Files.", icon: "plus.rectangle.on.rectangle", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, share or delete it.", icon: "film.stack", taps: [], optional: true),
+                        HelperStep(anchor: HelperAnchor.homeStorage, text: "Storage: how much space BOMBOCUT takes, and cleaning up when your phone is full.", icon: "internaldrive", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings: the app's language, Basic or Advanced, iCloud and more.", icon: "gearshape", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeHelp, text: "Stuck? Tap the question mark and ask me. Have fun editing!", icon: "questionmark", taps: []),
+                    ],
+                    skippable: true),
         HelperGuide(id: "newProject", title: "Start a new project", icon: "plus.rectangle.on.rectangle",
                     keywords: "new project import clips photos files novy projekt import klipy fotky soubory",
                     steps: [
@@ -212,13 +270,36 @@ enum HelperGuides {
                     steps: [
                         .openProject,
                         .selectClip,
-                        HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Tap Effects. One effect per clip, and it remembers your last settings.", icon: "wand.and.rays"),
+                        HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Effects are in the tools. I'll open them for you.", icon: "wand.and.rays",
+                                   until: HelperAnchor.editorPanel, go: .panel("fx", tool: "Effects")),
+                        HelperStep(anchor: HelperAnchor.editorPanel, text: "Pick an effect. One per clip, and it remembers your last settings. Tap the check when you're happy.",
+                                   icon: "wand.and.rays", taps: [HelperAnchor.editorPanelDone]),
                     ]),
         HelperGuide(id: "export", title: "Save the video", icon: "square.and.arrow.up",
                     keywords: "export save share render ulozit export sdilet vyrenderovat",
                     steps: [
                         .openProject,
-                        HelperStep(anchor: HelperAnchor.editorExport, text: "Tap Export, pick the quality and the video goes to Photos.", icon: "square.and.arrow.up"),
+                        HelperStep(anchor: HelperAnchor.editorExport, text: "Export is at the top right. I'll open it for you.", icon: "square.and.arrow.up",
+                                   until: HelperAnchor.exportStart, go: .export),
+                        HelperStep(anchor: HelperAnchor.exportStart, text: "Pick the quality, or keep what I chose for your clips. Then tap Export and the video goes to Photos.",
+                                   icon: "square.and.arrow.up"),
+                    ]),
+        HelperGuide(id: "settings", title: "Change the settings", icon: "gearshape",
+                    keywords: "settings language basic advanced mode nastaveni jazyk zakladni pokrocily rezim",
+                    steps: [
+                        HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings are behind the gear. I'll open them for you.", icon: "gearshape",
+                                   until: HelperAnchor.settingsMode, go: .settings),
+                        HelperStep(anchor: HelperAnchor.settingsMode, text: "Basic shows the tools you need most, Advanced shows all of them. Switch any time.", icon: "slider.horizontal.3", taps: []),
+                        HelperStep(anchor: HelperAnchor.settingsLanguage, text: "The app's language. Subtitles have their own languages further down.", icon: "globe", taps: []),
+                        HelperStep(anchor: HelperAnchor.settingsDone, text: "Tap Done when you're finished.", icon: "checkmark"),
+                    ]),
+        HelperGuide(id: "storage", title: "Free up space", icon: "internaldrive",
+                    keywords: "storage space full memory clean delete uloziste misto plny pamet uklidit smazat",
+                    steps: [
+                        HelperStep(anchor: HelperAnchor.homeStorage, text: "Storage is behind the drive icon. I'll open it for you.", icon: "internaldrive",
+                                   until: HelperAnchor.storageTotal, go: .storage),
+                        HelperStep(anchor: HelperAnchor.storageTotal, text: "How much space BOMBOCUT takes. Below you can clean up temporary files and caches, and delete AI models you don't use. Your projects stay.",
+                                   icon: "internaldrive", taps: []),
                     ]),
     ]
 
