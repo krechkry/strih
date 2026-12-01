@@ -152,9 +152,9 @@ Krystof: "Funkčně zatím super, ale nedá se to používat." Vizuál a UX jsou
 - [ ] **19b doplněk z inboxu 2026-12-01** (patří do 19b na `mac-tracks`): stopy textů a titulků rozhodně vyšší, stopa titulků oddělená od ostatních stop, vertikální zoom timeline. Nejmenší displej je 13" MacBook.
 
 #### Inbox 2026-12-01 (Krystof: "Super", ale pořád "daleko od použitelného")
-- [ ] **23 Hloubkový research "Desktop Editing Software UI and UX"** (navazuje na 18, jde víc do hloubky: proporce, hustota, panely, inspektory, slidery, menu, timeline, keyframy, chování na malém a velkém displeji). Výstup do tohoto souboru.
-- [ ] **24 KRITIK** (po 23): opakovatelný postup, který udělá snímky Mac verze (13" MacBook i 4K, hlavní obrazovky a panely) a porovná je s researchem, výstup = seznam, co je špatně, seřazený podle závažnosti. Jen skript a zadání v `docs/` (žádné změny nastavení Clauda), pouštět po každé větší změně.
-- [ ] **25 Doladit všechny workspaces, menu, slidery a panely** (po 24, podle výstupu KRITIKA): velikost, proporce, UX, UI. Nejmenší displej je 13" MacBook (okno zhruba 1470 x 920 bodů): tam musí workspace dávat smysl, víc místa už jen přidává.
+- [x] **23 Hloubkový research "Desktop Editing Software UI and UX"** (hotovo 2026-12-01): sekce "Research z bloku 23" níž, pravidla R-01 až R-74 v bodech obrazovky se zdroji (HIG, FCP, Resolve, Blender, Premiere, AE, CapCut, iMovie, Screen Studio, Descript) a návrh graf editoru napojený na data v `EditorModel` (část I).
+- [x] **24 KRITIK** (hotovo 2026-12-01): `scripts/mac-kritik.sh` (36 snímků, 13" 1470 x 920 a široké okno 2560, úvod), zadání a formát v [mac-kritik.md](mac-kritik.md), první výsledek níž v sekci "KRITIK (blok 24)" (24 nálezů, 2 x P1). Pouštět po každé větší změně Mac UI.
+- [ ] **25 Doladit všechny workspaces, menu, slidery a panely** (po 24, podle výstupu KRITIKA, návrh rozdělení 25a až 25d je na konci sekce "KRITIK (blok 24)"): velikost, proporce, UX, UI. Nejmenší displej je 13" MacBook (okno zhruba 1470 x 920 bodů): tam musí workspace dávat smysl, víc místa už jen přidává.
 
 #### Plán z bloku 18 (research 2026-11-30)
 
@@ -394,7 +394,201 @@ Zdroje grafu: Blender manuál (graph_editor/introduction: navigace, Home, Normal
 
 #### KRITIK (blok 24)
 
-(doplní se po běhu kritika)
+Poslední běh: 2026-12-01, commit ffa28499 (= `origin/mac` 7e362bb + jen Debug změny bloku 24), snímky `BOMBOCUT/assets/mac-kritik/2026-12-01-0141-ffa28499/` (mimo git). Postup a zadání: [mac-kritik.md](mac-kritik.md). Nový běh tuhle sekci nahradí.
+
+Omezení tohoto běhu: displej Mac Studia byl nastavený na 1920 x 1080, takže okno "4K" má 2560 x 1051 místo 2560 x 1400 (šířka a velikosti platí, svislé proporce ne). Nastavení a Export (sheety) DebugSnap zatím nezachytí. Kritik hodnotil 32 snímků editoru a domova a 4 snímky úvodu.
+
+Shrnutí kritika: Horní lišta, lišta nástrojů a úvodní okno už vypadají jako Mac, ale všechno pod nimi je pořád iPhone: timeline, obsah panelů a workspace mají iPhone velikosti, písmo 7 až 10 bodů a s volbou Větší nerostou. Největší problém je lišta nástrojů na 13", která bez náznaku schovává 10 nástrojů, druhý je timeline (135 bodů z 920, řady 14 až 17 bodů). Dobře: záložky a Export 31 bodů s písmem 13, lišta nástrojů ikony 22 a popisky 11, zpět, klíčový snímek a koš na jednom místě, panel zavírá jen křížek.
+
+**Top 10**
+1. K-1 Na 13" nejsou vidět Maska, Stabilizace, Hlasitost a 7 dalších nástrojů a nic nenaznačuje, že tam jsou.
+2. K-2 Timeline má 15 % výšky, řady 14 až 17 bodů a playhead uprostřed.
+3. K-3 Text pod 10 bodů je skoro v každém panelu, ve workspace i v timeline.
+4. K-4 Lišty berou 226 bodů z 920 a ubírají místo timeline.
+5. K-5 Volba Větší zvětší rám, ale obsah panelů, workspace i timeline zůstane stejný.
+6. K-6 Slidery jsou iPhonové (60 bodů na řádek, bez čísla), v panelu se vejde málo a nejde zadat přesná hodnota.
+7. K-8 Asi 35 textů na Macu radí klepat a sahat prstem.
+8. K-7 Rychlost má vlastní zpět a přehrávání, Efekty, Přechody a Filtry jsou na dvou až třech místech.
+9. K-12 Levý sloupec a malé panely jsou ze 70 až 85 % prázdné, zatímco timeline je zmáčknutá.
+10. K-14 Nápověda v panelech leze pod posuvník a k okraji, vypadá to rozbitě.
+
+**Problémy podle závažnosti** (P1 brání práci nebo vypadá rozbitě, P2 zdržuje nebo mate, P3 kosmetika; míry v bodech obrazovky)
+
+K-1. [P1] Lišta nástrojů na 13" tiše schovává 10 nástrojů
+- Snímek: 13-03, 13-04, 13-10, 13-12 proti 4k-03, 4k-10
+- Co je špatně: s vybraným klipem 4k ukazuje 27 nástrojů, 13" jen 17. Filtry, Efekty, Maska, Stabilizace, Motion blur, Přechod, Zvuk z videa, Řeč, Hlasitost, Odstranit ticho jsou za vodorovným posunem bez posuvníku a bez náznaku (27 x 68 = 1836 bodů, okno 1470).
+- Pravidlo: R-03, R-60, plán 18 B
+- Návrh: změřit šířku prostřední skupiny, co se nevejde, dát pod tlačítko "Další" (ellipsis.circle, 68 x 60) s nabídkou; všechny nástroje i do lišty menu (menu Klip, R-40). `EditorView.swift` `toolScroller` (ř. 1377), `ToolGroups.swift`.
+- Blok: 25
+
+K-2. [P1] Timeline je pořád iPhonová: nízká, drobné řady, playhead uprostřed
+- Snímek: 13-02, 13-08, 13-16, 4k-02, 4k-16
+- Co je špatně: výška 135 z 920 (15 %), na 4k 136 (neroste). Pravítko asi 16, V1 46, text a vrstvy 15 až 17, titulky 14, zvuk 15. Playhead uprostřed, 43 % šířky na začátku prázdné, hlavičky stop chybí, písmo štítků 7 až 8.
+- Pravidlo: R-60, R-61, R-70, R-74, R-11
+- Návrh: podle plánu 19b táhlo výšky (38 %, na 13" nejméně 300), čas 0 vlevo, jezdící playhead, výšky řad z `MacMetrics` místo konstant v `TimelineView.swift` (`LaneLayout` ř. 2206, `OverlayLane.rowHeight` 22, `CaptionLane.height` 18, `AudioLane.rowHeight` 30, `stripHeight` 60): pt(24), pt(72), pt(48), pt(48), pt(40).
+- Blok: 19b
+
+K-3. [P2] Písmo pod 10 bodů skoro všude mimo lišty
+- Snímek: všechny 13-* a 4k-*, setup-3
+- Co je špatně: "Souborů: 3" asi 9, podtitul média 9,5, nápovědy v Efektech a Přechodech 9, popisky dlaždic 9, nápovědy v panelech 10, podtitulky přepínačů v Rychlosti 8,5, osa grafu rychlosti 7, "Kopírovat jako překrytí" a "Odstranit ticho" zmenšené na 8,5, "+ Aa" v timeline 7, náhled Pokročilý v úvodu 5,5.
+- Pravidlo: R-10, R-11, R-12
+- Návrh: textové styly v `MacMetrics` (`caption` pt(11), `label` pt(12), `body` pt(13), `heading` pt(13)), na Macu jimi nahradit `.caption`, `.caption2`, `.footnote` a `.system(size: <11)` (nejvíc `TimelineView` 20, `CaptionsSheet` 18, `MotionBlurSheet` 16, `Sheets` 15, `UIMode` 11, `Onboarding` 10, `AdjustSheet` 9, `FiltersSheet` 8, `Workspace` 7, `SpeedSheet` 7). Dlouhé popisky v liště zalomit na dva řádky místo zmenšování.
+- Blok: 25
+
+K-4. [P2] Lišty berou čtvrtinu výšky 13"
+- Snímek: 13-02 a všechny 13-*
+- Co je špatně: horní pruh 84 (pilulky 31 sedí až na y 42), přehrávání 40 až 48, lišta nástrojů 75, stavový pruh 27, dohromady asi 226 (25 %), timeline 135. Panel 380 (na 13" má být 340 až 360).
+- Pravidlo: R-60, R-62
+- Návrh: Normální v `MacMetrics`: `barHeight` pt(60), `toolHeight` pt(52), `toolIcon` pt(20), `transportHeight` pt(36), `statusHeight` pt(24), `panelDefault` pt(360). Zjistit, proč je nad pilulkami 40 bodů volna (titulková lišta okna?), horní lištu na 44.
+- Blok: 25
+
+K-5. [P2] S volbou Větší roste jen rám, obsah ne
+- Snímek: 4k-02, 4k-07, 4k-12 proti 13-02, 13-07, 13-12
+- Co je špatně: roste lišta nástrojů (75 na 89), záložky a nadpis panelu. Řádek média 40 na obou, nápověda v panelu Text na 4k 8,5 (menší než na 13"), graf rychlosti 145 a 143, timeline 135 a 136, dlaždice stejné. Panel na 4k 452 široký, písmo stejné.
+- Pravidlo: R-12, R-61
+- Návrh: `@Environment(\.mac)` v panelech (`PanelControls`, `BSlider`, `AdjustSheet`, `SpeedSheet`, `CaptionsSheet`, `OverlaySheet`, `FiltersSheet`) a v obsahu workspace (`Workspace.swift` ř. 91 až 205, `AssetBrowser.swift`), výšky grafů z `mac.pt(150)`.
+- Blok: 25
+
+K-6. [P2] Řádky sliderů jsou iPhonové, bez pole s hodnotou a každý jinak
+- Snímek: 13-07, 13-10, 13-13, 4k-10
+- Co je špatně: popisek nad sliderem, řádek 55 až 60, v Úpravách se na 13" vejdou 2 slidery HSL. Hodnota jen někde (Hlasitost "100 %", Úpravy "0", Text nic), pole na přesné číslo chybí všude.
+- Pravidlo: R-30, R-31
+- Návrh: jeden `MacSliderRow` (popisek vlevo, `BSlider`, pole s hodnotou, které jde táhnout a psát) ve všech panelech. `BSlider.swift`, `PanelControls.swift`.
+- Blok: 25
+
+K-7. [P2] Zdvojené ovládání a tři cesty k témuž
+- Snímek: 13-12, 4k-03, 13-06
+- Co je špatně: panel Rychlost má vlastní Zpět, Znovu a Přehrát. Efekty jsou záložka, nástroj v liště i kategorie v Assetech, Přechody taky, Filtry nástroj i kategorie.
+- Pravidlo: plán 18 B, R-50
+- Návrh: v `SpeedSheet` na Macu schovat panelové zpět, znovu a přehrát. Z Assetů na Macu vyřadit Efekty a Přechody, nebo sloučit záložky do "Efekty a přechody".
+- Blok: 25
+
+K-8. [P2] Na Macu se pořád "klepe" a "dotýká prstem"
+- Snímek: 13-01 (Beta karta), 13-10 ("Dotkni se křivky..."), 13-12 ("Klepnutím na čáru..."), 13-09, 13-08 (demo titulek "přímo v iPhonu")
+- Co je špatně: asi 35 českých textů s "klepni", "prst", "dotkni". Efekty a Přechody už mají "Klikni".
+- Pravidlo: plán 18, HIG (jazyk platformy)
+- Návrh: Mac verze textů (jako blok 02, klíč s "mac"), slova "klikni", "dvojklik", "táhni myší". Beta kartu na Macu přepsat (Nápověda > Poslat zpětnou vazbu).
+- Blok: 25
+
+K-9. [P2] Ikony bez popisku
+- Snímek: 13-01 (Info, Úložiště, Nastavení), 13-02 (mřížka a rozložení v horní liště, disk a kolečko ve stavovém pruhu), 13-10 a 13-16 (oko v náhledu), 13-08 (kruhová šipka u titulků), 13-11 (postava a srdce ve filtrech)
+- Pravidlo: R-23, R-20, HIG toolbars
+- Návrh: ikonám v horní liště a na domově krátký text, všude `.help("...")`, kruhovou šipku u titulku pojmenovat, oko v náhledu jako pilulka s textem.
+- Blok: 25
+
+K-10. [P2] Tlačítka pro přidání vrstvy v timeline jsou mikro
+- Snímek: 13-02, 4k-02
+- Co je špatně: "+ Aa", "+ obrázek", "+ nota" 32 x 15, písmo asi 7, na 4k stejné.
+- Pravidlo: R-20, R-74
+- Návrh: do hlaviček stop z 19b, "+" 28 x 28 s tooltipem, nebo jedno "+ Přidat" s nabídkou.
+- Blok: 19b
+
+K-11. [P2] Výchozí zoom timeline neukáže celý projekt
+- Snímek: 13-16, 4k-16, 13-02
+- Co je špatně: projekt 16,7 s zabírá na 13" 385 z 1470 bodů, na 4k 384 z 2560.
+- Pravidlo: R-73
+- Návrh: při otevření a změně velikosti okna (dokud uživatel nezoomoval) `pxPerSec` tak, aby projekt zabral asi 90 % šířky.
+- Blok: 19b
+
+K-12. [P2] Prázdná místa v levém sloupci a panelech, timeline nemá místo
+- Snímek: 13-02, 13-04, 13-13, 13-08, 4k-02
+- Co je špatně: Média 3 řádky ve sloupci 320 x 590 (80 % prázdné), Efekty 85 % prázdné, Hlasitost 70 %, Titulky Text 50 %. Na 4k náhled 9:16 jen 360 z asi 1750 bodů šířky.
+- Pravidlo: R-03, R-61, R-53
+- Návrh: řádek média 44 s náhledem 40 x 40 a pod seznamem plocha "Přetáhni sem videa z Finderu", víc výšky pro timeline (K-2), malé panely nižší.
+- Blok: 25 a 19b
+
+K-13. [P2] Záložka Assety mění šířku sloupce a video poskočí
+- Snímek: 13-06 proti 13-04, 4k-06
+- Co je špatně: sloupec z 320 na 380 (4k 384 na 463), video se posune o 30 bodů.
+- Pravidlo: R-35, R-37, R-62
+- Návrh: jedna šířka pro všechny záložky, kategorie Assetů jako pilulky nahoře nebo sloupec ikon 44 široký.
+- Blok: 25
+
+K-14. [P2] Nápověda v panelu leze pod posuvník a k okraji
+- Snímek: 13-07, 13-09
+- Co je špatně: odstavec bez pravého odsazení, text na x 1443 a 1444, posuvník na 1440.
+- Pravidlo: R-22
+- Návrh: obsahu panelu vpravo pt(12), posuvníku vlastní okraj (`EditorView.swift` ř. 239). Pětiřádkové nápovědy zkrátit na větu, zbytek do `.help()`.
+- Blok: 25
+
+K-15. [P2] Domov neroste a je to ostrůvek uprostřed prázdna
+- Snímek: 13-01, 4k-01
+- Co je špatně: obsah 498 x 320, pod ním 56 % výšky prázdné, na 4k stejně široký a stejné písmo, popis "Vyber klipy..." asi 9, žádná nápověda k přetažení z Finderu.
+- Pravidlo: R-12, R-61, R-10
+- Návrh: `HomeView` na Macu přes `MacMetrics`, sloupec 50 % okna (nejvíc 900), projekty jako mřížka náhledů, plocha "Přetáhni sem videa".
+- Blok: 25 (domov)
+
+K-16. [P2] Paywall: chybí Zpět a podmínka koncové karty je schovaná
+- Snímek: setup-4
+- Co je špatně: v liště jen tečky a "Obnovit nákup", Zpět chybí. Že se ve zkušební verzi koncová karta vypíná u každého exportu, je uprostřed šedého odstavce o 7 řádcích v písmu asi 10.
+- Pravidlo: plán 18 C, R-10
+- Návrh: Zpět jako v ostatních krocích, podmínka jako vlastní řádek v seznamu vlevo s ikonou, písmo 13.
+- Blok: 25 (úvod)
+
+K-17. [P3] Nadpisy: panel a první sekce se opakují, sekce mají dva styly
+- Snímek: 13-07 (Text / Text), 13-13 (Hlasitost / Hlasitost), 13-11, 13-12 a 13-13 ("POUŽÍT NA"), 13-01 ("PROJEKTY")
+- Co je špatně: nadpis sekce jednou 15 tučně (stejně jako název panelu), jinde 9 verzálkami šedě.
+- Pravidlo: R-11, R-33
+- Návrh: jedna komponenta nadpisu sekce v `PanelControls.swift` (13 tučně, výška 32, vpravo Vrátit a sbalení), vypustit první sekci se stejným jménem jako panel.
+- Blok: 25
+
+K-18. [P3] Vrácení na výchozí hodnotu je v každém panelu jinak
+- Snímek: 13-10, 13-11, 13-08, 13-12, 13-13
+- Pravidlo: R-32
+- Návrh: všude textové "Vrátit" vpravo v nadpisu sekce, zešedlé, když není co vracet.
+- Blok: 25
+
+K-19. [P3] Čeština smíchaná s angličtinou
+- Snímek: 13-13 (Fade in, Fade out), 13-03 (Keyframe, Tracking, AutoZoom), 4k-03 (Motion blur), 13-05 (Light leak, Glitch), 4k-09 (Layout), 13-11 (LUTy)
+- Pravidlo: R-41
+- Návrh: nejdřív Fade in a Fade out. Pozor: "Keyframe" a "Motion blur" zůstávají anglicky záměrně (decisions 2026-10-21), ostatní rozhodnout s Krystofem.
+- Blok: 25
+
+K-20. [P3] Slider Tloušťka vypadá jinak než ostatní
+- Snímek: 13-07, 4k-07
+- Co je špatně: šedý palec asi 22 a zelenavá dráha, ostatní bílý palec 28, působí jako vypnutý.
+- Pravidlo: R-30
+- Návrh: stejný `BSlider` styl, nebo napsat, proč je vypnutý (systémové písmo).
+- Blok: 25
+
+K-21. [P3] Graf rychlosti: drobné popisky a "1x" pod bodem
+- Snímek: 13-12, 4k-12
+- Co je špatně: popisky osy asi 7, "1x" překrývá krajní bod, graf 350 x 145 na 4k neroste.
+- Pravidlo: R-11, R-61, část I
+- Návrh: popisky pt(10), osa vlevo mimo plochu bodů, výška mac.pt(150), v bloku 22 sdílet kreslení osy s pruhem Animace.
+- Blok: 22
+
+K-22. [P3] Dvě tlačítka Smazat s jiným významem
+- Snímek: 13-12
+- Co je špatně: "Smazat" v panelu Rychlost maže bod křivky, "Smazat" v liště klip.
+- Pravidlo: plán 18 B
+- Návrh: v panelu "Smazat bod", Delete při vybraném bodu maže bod.
+- Blok: 25 (v 22 se přesune do grafu)
+
+K-23. [P3] Otevření Titulků posune celý editor o 17 bodů
+- Snímek: 13-08 proti 13-07
+- Co je špatně: přibude řada titulků, timeline vyroste a náhled i lišta vyjedou nahoru.
+- Pravidlo: R-71, plán 18 B
+- Návrh: řada titulků v timeline vždy (prázdná 24), nebo pevná výška timeline.
+- Blok: 19b
+
+K-24. [P3] Úvod: prázdná místa, drobné popisky, různé výšky tlačítek
+- Snímek: setup-1, setup-2, setup-3
+- Co je špatně: ve Vítej mezera asi 105 mezi textem a jazykem, v kroku režimu 185 bodů prázdných pod kartami, náhled Pokročilý popisky 5,5, Zpět 25 vysoké a ostatní 30.
+- Pravidlo: R-10, R-20, plán 18 C
+- Návrh: tlačítka lišty 30, náhled Pokročilý bez popisků nebo s popisky 10, karty vyšší (asi 300), jazyk ve Vítej pod text s mezerou 24.
+- Blok: 25 (úvod)
+
+**Co je dobře** (při opravách nerozbít): horní lišta (záložky 31, písmo 13, limetková pilulka, Export jako jediná kapsle vpravo, na 4k roste); lišta nástrojů (ikony 22, popisky 11, skupiny, zpět a znovu vlevo, klíčový snímek a šedý koš vpravo, panel jen s křížkem); úvod 720 x 560 (jazyky 3 sloupce bez posouvání, hlavní tlačítko vpravo dole); panel Filtry (3 sloupce dlaždic asi 112 s živým náhledem); čas pod videem 15 tučně se stejně širokými číslicemi.
+
+**Nejde posoudit ze snímků**: Nastavení a Export (viz omezení), lišta menu a kontextová menu (R-40 až R-43), hover a tooltipy, tažení (sloupce, slidery, klipy, Finder), klávesy (Esc, Enter, Cmd-4, Shift-Z), úchyty transformace v náhledu, svislé proporce na 4k a velikost Největší, náhledy animací v Titulky > Styl (na 13" zachycené uprostřed animace), hudba v bohatém projektu (zvuková řada není vidět).
+
+**Návrh rozsahu bloku 25** (z K-čísel, nejmenší displej první):
+- 25a Lišta a místo na 13" (jedna session): K-1 (tlačítko Další a menu Klip), K-4 (míry lišt a panelu na Normální), K-7 (zdvojené ovládání), K-13 (jedna šířka workspace), K-22.
+- 25b Panely (jedna až dvě sessions): K-3 a K-5 (textové styly v `MacMetrics`, růst s Větší), K-6 (`MacSliderRow` s polem pro číslo), K-14, K-17, K-18, K-20.
+- 25c Texty a ikony (jedna session): K-8 (Mac texty bez klepání), K-9 (popisky a tooltipy), K-19.
+- 25d Domov a úvod (jedna session): K-15, K-16, K-24, K-12 (prázdná místa, plocha pro přetažení).
+- Do 19b: K-2, K-10, K-11, K-23. Do 22: K-21.
 
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.

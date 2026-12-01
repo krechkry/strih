@@ -22,6 +22,8 @@ scripts/mac-kritik.sh
 - Appka běží s vlastním testovacím domovem v dočasné složce (`CFFIXED_USER_HOME`, mimo Plochu: z Plochy macOS appce nedovolí číst videa a demo projekt by nevznikl). Napřed se jednou spustí naprázdno, aby demo projekt (3 klipy z `art/store/footage/`) vznikl.
 - Kontroly v `index.md`: "STEJNÝ JAKO DOMOV" (demo se neotevřelo), "okno je jen ..." (displej je menší než okno; sada 4K potřebuje displej 2560 x 1440 bodů, na 1920 x 1080 vyjde okno 2560 x 1051), "demo projekt nevznikl". S takovým varováním snímky kritikovi neposílat, nejdřív opravit.
 
+Známá mezera (2026-12-01): Nastavení (`13-14`, `4k-14`) a Export (`*-15`) jsou sheety a DebugSnap je zatím nezachytí, na snímku je domov nebo editor bez nich. Zkoušel jsem kreslit všechna okna scény, nepomohlo. Opravit v DebugSnap (najít, kde Catalyst sheet kreslí), pak jde snímek pustit samostatně: `KRITIK_MATCH='nastaveni|export' KRITIK_SKIP_BUILD=1 scripts/mac-kritik.sh`.
+
 Co skript neumí: kontextová menu (pravé tlačítko), menu v liště, hover, tažení, přehrávání. To kritik hodnotí z kódu a z popisu v `docs/mac.md`, nebo to zapíše jako "nejde posoudit ze snímku".
 
 ## 2. Kritik

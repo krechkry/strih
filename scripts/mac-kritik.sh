@@ -7,6 +7,7 @@
 #   KRITIK_SKIP_BUILD=1  použije poslední build (rychlejší, když se kód nezměnil)
 #   KRITIK_LANG=en       jazyk appky (výchozí cs)
 #   KRITIK_ONLY=13       jen 13" sada (nebo 4k, nebo setup)
+#   KRITIK_MATCH=vzor    jen snímky se jménem podle vzoru (např. "nastaveni|export"), do nové složky
 #
 # Snímky: 1 pixel = 1 bod obrazovky Macu (BOMBO_SNAP_PX = šířka okna), takže míry jdou číst přímo v pixelech.
 #   13" MacBook: okno 1470 x 920, Velikost ovládání Normální (výchozí na displeji užším než 2000 bodů)
@@ -59,6 +60,8 @@ INDEX="$OUT/index.md"
 snap() {
   local name=$1 w=$2 h=$3 size=$4 what=$5; shift 6
   local file="$OUT/$name.png"
+  # KRITIK_MATCH=vzor: jen snímky, jejichž jméno vzoru odpovídá (např. "nastaveni|export")
+  if [[ -n ${KRITIK_MATCH:-} && ! $name =~ ${KRITIK_MATCH} ]]; then return; fi
   rm -f "$file"
   # každý snímek začíná ze stejného čistého demo projektu (demo režimy projekt mění, např. "pro")
   if [[ -d "$HOMEDIR/pristine" ]]; then
