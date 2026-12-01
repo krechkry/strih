@@ -17,7 +17,10 @@ enum DebugSnap {
                 try? await Task.sleep(for: .seconds(1))
                 let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
                 #if targetEnvironment(macCatalyst)
-                scene?.requestGeometryUpdate(.Mac(systemFrame: CGRect(x: 80, y: 80, width: size[0], height: size[1]))) { _ in }
+                // a tall window (2560 x 1400 on a 1440 screen, the critic's 4K set) moves up so macOS doesn't shrink it
+                let screenH = scene?.screen.bounds.height ?? 0
+                let y = max(0, min(80, screenH - size[1] - 30))
+                scene?.requestGeometryUpdate(.Mac(systemFrame: CGRect(x: min(80, max(0, (scene?.screen.bounds.width ?? 0) - size[0])), y: y, width: size[0], height: size[1]))) { _ in }
                 #endif
             }
             try? await Task.sleep(for: .seconds(after))

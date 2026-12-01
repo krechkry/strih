@@ -276,6 +276,126 @@ Jedno místo pro každou věc:
 
 Poznámka pro snímky: DebugSnap funguje jen přes `open -n -W --env CFFIXED_USER_HOME=... --env BOMBO_SNAP=... Bombocut.app --args -demo adjust`. Přímé spuštění binárky z terminálu okno neukáže a snímek nevznikne.
 
+#### Research z bloku 23 (2026-12-01)
+
+Navazuje na "Plán z bloku 18" (ten říká, co a kam, tohle říká, jak velké a jak se to chová). Pravidla mají číslo R-xx, aby se na ně dal odvolat KRITIK (`docs/mac-kritik.md`). Všechna čísla jsou **body na obrazovce Macu** (v kódu x 1,3, viz `App/MacMetrics.swift`), pro Normální velikost; Větší = x 1,2. Zdroje: HIG = Apple Human Interface Guidelines pro macOS (developer.apple.com/design/human-interface-guidelines, stránka v závorce), FCP = Final Cut Pro User Guide (support.apple.com/guide/final-cut-pro), Blender = docs.blender.org/manual (editors/graph_editor), Resolve = DaVinci Resolve manuál, Premiere a AE = helpx.adobe.com. Co výrobci nedokumentují (výšky stop, šířky inspektorů v bodech), je označené "naše volba" a odvozené z HIG.
+
+**A. Displeje a měřítko**
+- R-01 Nejmenší cíl: 13" MacBook Air, výchozí zobrazení "jako 1470 x 956" (hlášeno uživateli, Apple uvádí jen panel 2560 x 1664, apple.com/macbook-air/specs). Okno bez lišty menu a Docku je asi **1470 x 920**. 14" MacBook Pro 1512 x 982 (9to5mac 2021). Velký monitor 2560 x 1440.
+- R-02 Catalyst "jako iPad" zmenšuje na 77 %: 100 bodů v kódu = 77 na obrazovce, 17 bodů iOS textu = 13 bodů Mac textu (WWDC20 10056, Apple "Choosing a user interface idiom for your Mac app"). Každé číslo v kódu = cíl x 1,3.
+- R-03 Na 13" musí být vidět bez posouvání: náhled, lišta akcí, aspoň 3 řady timeline (V1, jedna vrstva, zvuk) a otevřený panel. Víc místa na velkém monitoru jde do náhledu a timeline, ne do větších mezer (Resolve: menší obrazovky dostávají zkrácené názvy a ikony, rozložení zůstává, forum.blackmagicdesign.com).
+
+**B. Písmo**
+- R-10 Běžný text 13 bodů, nejmenší 10 (HIG accessibility, typography). Textové styly macOS (velikost / řádek): nadpis okna 22/26, Title2 17/22, **Title3 15/20 (nadpis sekce)**, **Headline 13/16 tučně (název řádku, záložka)**, **Body 13/16**, Callout 12/15, Subheadline 11/14, Footnote a Caption 10/13 (HIG typography).
+- R-11 Kde co: název panelu 15 tučně, nadpis sekce 13 tučně, popisek slideru 12, hodnota 12 s číslicemi stejné šířky, nápověda pod ovládáním 11, popisek pod ikonou v liště 11, pravítko a štítky na klipech 10 až 11. Nic pod 10 (HIG).
+- R-12 macOS nemá Dynamic Type (HIG typography), proto musí každé písmo v panelech jít přes `MacMetrics` (v Catalystu "jako iPad" `dynamicTypeSize` nefunguje, decisions 2026-12-01). Text uvnitř panelů roste s volbou Velikost ovládání stejně jako lišty.
+
+**C. Ovládání a mezery**
+- R-20 Klikací plocha: výchozí 28 x 28, nejmenší 20 x 20 bodů (HIG accessibility). Ikonové tlačítko v liště 28 až 32 vysoké. Kolem ovládání s rámečkem 12 bodů volna, kolem bez rámečku 24 (HIG accessibility).
+- R-21 macOS 26 zvedl výšky ovládání (mini až medium "o něco vyšší", nová velikost extra large pro hlavní akci, velké jsou kapsle; WWDC25 310). Náš limetkový Export jako kapsle a jediná hlavní akce vpravo v horní liště odpovídá (HIG toolbars: jedna zvýrazněná akce, na konci lišty).
+- R-22 Mřížka 4 bodů (naše volba, HIG číslo neuvádí): odsazení obsahu panelu 12, mezi řádky 4 až 8, mezi sekcemi 16, okraj okna 8.
+- R-23 Horní lišta okna: nejvýš 3 skupiny (navigace a workspace, střed, akce vpravo), názvy do 15 znaků, každá věc z lišty musí být i v menu (HIG toolbars).
+
+**D. Panely a inspektory (pravý panel)**
+- R-30 Řádek slideru (naše volba z HIG sliders + FCP + CapCut): výška **28**, zleva popisek 12 bodů ve sloupci **88** široký (zarovnaný doleva, ukončený bez dvojtečky, jak to dělá FCP), slider přes zbytek, pole s hodnotou **52 x 22** vpravo, za ním kosočtverec klíčového snímku 16 (jen když panel klíčové snímky umí). Minimum vlevo, maximum vpravo (HIG sliders).
+- R-31 Pole s hodnotou: tažení myší do strany mění hodnotu (Blender a AE "scrubby" pole), dvojklik = psaní čísla, Return potvrdí, Esc vrátí. Šipky nahoru dolů o krok, se Shiftem 10 kroků. Nad sliderem při tažení bublina s hodnotou (HIG sliders: ukázat hodnotu, pro přesnost dát pole s číslem).
+- R-32 Dvojklik na slider vrátí výchozí hodnotu (dnes `BSlider` umí). Změněná hodnota je vidět (limetková ikonka, blok 16) a sekce má vpravo v nadpisu "Vrátit" (FCP: Reset u každého efektu).
+- R-33 Sekce: nadpis 13 tučně, výška řádku nadpisu **32**, šipka sbalení vpravo (zavřená ukazuje doprava, otevřená dolů), pamatuje se. Nejčastější sekce otevřené, pokročilé sbalené (HIG disclosure-controls; FCP Show / Hide u efektu, Resolve skupiny v Inspectoru). Nejvýš jedna úroveň sbalování.
+- R-34 Klíčové snímky v panelu: tlačítko je **u nadpisu panelu nebo sekce, ne u každého řádku.** Důvod v datech: jeden klíčový snímek nese celý vzhled najednou (`Keyframe.look`, viz H), takže kosočtverec u řádku "Krytí" by ve skutečnosti přidal snímek všem hodnotám (Resolve to dělá stejně: kosočtverec skupiny přidá snímek všem parametrům skupiny). Řádky, které se mezi snímky mění, mají u hodnoty malou tečku. Vedle kosočtverce šipky na předchozí a další snímek (FCP Option-; a Option-'). Změna hodnoty, když už klip snímky má, přidá nebo upraví snímek na playheadu sama (FCP, dnes `applyLook`).
+- R-35 Šířka panelu: 340 až 440, výchozí 360 na 13" a 400 na velkém monitoru (naše volba; FCP inspektor jde přepnout na půl a celou výšku Ctrl-Cmd-4). Mřížky dlaždic v panelu: dlaždice 72 až 96 široká, 3 sloupce na 360, 4 na 440 (blok 16 má 3 a 4).
+- R-36 Panel se schová a ukáže zkratkou a příkazem v menu Zobrazení (HIG split-views: schovatelné části mají tlačítko a příkaz s klávesou; FCP Cmd-4 inspektor). Návrh: Cmd-4 panel, Ctrl-Cmd-1 workspace (FCP prohlížeč), Esc zavře panel.
+- R-37 Dělicí čára mezi sloupci 1 bod, táhlo hrany s plochou aspoň 8 bodů, nejmenší a největší šířka, aby čára nezmizela (HIG split-views).
+
+**E. Menu a kontextová menu**
+- R-40 Pořadí lišty menu: BOMBOCUT, File, Edit, View, (Clip / Mark, vlastní menu), Playback, Window, Help (HIG the-menu-bar). Window menu musí být i s jedním oknem, View musí mít Enter / Exit Full Screen.
+- R-41 Nedostupné položky v liště menu zešednout, ne schovat (HIG the-menu-bar). Popisky jsou slovesa, "..." když následuje další volba, skupiny oddělené čárou, podmenu jen jedna úroveň a když má víc než asi 5 položek, patří do vlastního menu (HIG menus).
+- R-42 Kontextové menu (pravé tlačítko): málo položek, nejvýš asi 3 skupiny, nedostupné **schovat** (kromě Vyjmout, Kopírovat, Vložit), bez zkratek, jedna úroveň podmenu, a každá položka musí být i v liště menu (HIG context-menus). Na klipu tedy jen to, co se s klipem dělá nejčastěji (Rozdělit, Rychlost, Duplikovat, Smazat; Ukázat animaci; Barva klipu).
+- R-43 Přepínače v menu mají fajfku nebo text "Ukázat X / Skrýt X" (HIG menus). Velikost ovládání, Ukázat animaci, Ukázat titulky.
+
+**F. Workspaces a přepínání**
+- R-50 Naše workspace záložky (Média, Efekty, Přechody, Assety) jsou obsah levého sloupce, ne rozložení okna. FCP rozložení ukládá zvlášť v Window > Workspaces (support.apple.com/guide/final-cut-pro ver6b3626147). Pro BOMBOCUT: žádné vlastní ukládání rozložení (jednoduché), jen Window > Původní rozložení (iMovie) a velký přehrávač vlevo (blok 14).
+- R-51 Přepínání záložek i z klávesnice: Option-Cmd-1 až 4 (naše volba, Cmd-1 až 4 nechat na menu Window) a v menu View. Aktivní záložka limetková pilulka (dnes), ostatní text 13 a ikona 16.
+- R-52 Levý sloupec se sám sbalí, když by náhledu zbylo méně než **640 bodů šířky** (HIG sidebars: sbalit při zúžení okna; nesbalovat ve výchozím stavu). Sbalený = jen záložky v horní liště, klik ho vrátí.
+- R-53 Sidebar: nejvýš 2 úrovně (složky v Médiích jsou jedna), důležité věci ne dole (HIG sidebars). Řádek položky v Médiích 44 s náhledem 40 x 40 (naše volba, macOS má velké řádky sidebaru až kolem 32 bez náhledu).
+
+**G. 13" MacBook proti velkému monitoru (rozpočet výšky)**
+- R-60 Na 13" (okno 920 vysoké) se výška dělí takhle (naše volba z R-03): horní lišta 44, náhled s přehráváním aspoň 400, lišta akcí 60, timeline aspoň 300, stavový pruh 24. Lišty dohromady nejvýš 130 (14 %). Dnes (19a, Normální) mají horní lišta 52 + přehrávání 48 + lišta akcí 76 + stavový pruh 26 = 202 bodů (22 %), na timeline zbývá málo: zmenšit lištu akcí na 13" (ikona 20, popisek 11, výška 60) a přehrávání dát na jeden řádek s časem (36).
+- R-61 Na velkém monitoru (1400 vysoké, Větší) roste: písmo a ovládání x 1,2, timeline na 38 až 45 % výšky (FCP, iMovie, CapCut 35 až 45 %, blok 18), náhled bere zbytek. Mezery a okraje x 1,2, ne víc.
+- R-62 Šířka na 13": workspace 280 až 320, panel 340 až 360, náhled zbytek (nejmíň 640, jinak R-52). Video na výšku (9:16) dostane víc výšky volbou velký přehrávač vlevo (blok 14).
+
+**H. Timeline**
+- R-70 Výšky řad (Normální, z bloku 18 a inboxu 2026-12-01: text a titulky výrazně vyšší): pravítko 24, V1 72 (posuvník 48 až 120, FCP Clip Height ve Vzhledu klipů), vrstvy a texty **48**, zvuk 48, titulky **40**. Štítky na klipech 11.
+- R-71 Titulky mají vlastní řadu **nahoře nad videem**, oddělenou čárou, nejvýš 25 % výšky timeline (Premiere: stopa titulků je vždy nahoře a max 25 % výšky; Resolve: stopa titulků nad video stopami).
+- R-72 Svislý zoom: Shift + kolečko mění výšku všech řad, Option + kolečko nad hlavičkou jen té řady (Premiere, Resolve), posuvník výšky klipů v liště nebo menu (FCP Clip Height, Resolve Track Height), Option-Shift-Z svisle vše do okna (FCP).
+- R-73 Vodorovný zoom: Cmd-= a Cmd-- (dnes), Shift-Z celý projekt do okna (FCP, plán 18), Cmd + kolečko a sevření prstů kolem kurzoru (dnes, blok 01).
+- R-74 Hlavičky stop 150 široké (blok 18), písmo 13, ikony 16 (zámek, oko, M, S). Výška hlavičky = výška řady.
+
+**I. Graf editor (návrh UI pro blok 22, hlavní vzor Blender Graph Editor)**
+
+Co je dnes v datech (ověřeno v kódu na `mac`, 2026-12-01). Graf musí kreslit přesně tohle, nic si nevymýšlet:
+
+| Co | Kde | Čas | Hodnota | Mezi body |
+|---|---|---|---|---|
+| Klíčový snímek klipu | `Clip.keyframes: [Keyframe]` (`Model/Look.swift`) | `t` = sekundy ve zdrojovém souboru (po střihu i změně rychlosti zůstane na stejném políčku) | celý `Look`: `transform` (x, y, scale, rotation, stretch, anchor, 3D tilt, roll, depth...), `opacity`, `effects` (expozice, kontrast... všech asi 20 posuvníků) | `ease` (Linear, Ease, Quad, Bezier) a `easeDir` (In, Out, Both) platí pro celý úsek k dalšímu snímku a pro **všechny** hodnoty najednou; `LookState.look(atSource:)` = `Look.lerp(a, b, ease.apply(f))` |
+| Klíčový snímek vrstvy (text, obrázek, video) | `Overlay.keys: [OverlayKey]` (`Model/Overlay.swift`) | `t` = sekundy od začátku vrstvy | `transform` a `opacity` | stejně jako u klipu (`pose(at:)`) |
+| Klíčový snímek Stacku | `Stack.keyframes` (`Model/Stack.swift`) | sekundy od začátku Stacku | celý `Look` | stejně |
+| Rychlostní křivka | `Clip.speedCurve: [SpeedPoint]` (`Model/Models.swift`), u video vrstev `Overlay.speedCurve` | `t` = 0 až 1 přes zdrojový úsek klipu (in až out) | `v` = násobek rychlosti 0,05x až 15x | hladká monotónní kubika v log2 (`SpeedCurve.value`, Fritsch a Carlson: nikdy nepřestřelí bod), z ní `Retime` skládá až 240 úseků, a ty dávají délku klipu |
+
+Důsledky pro návrh:
+1. **Čas je společný, hodnoty ne.** Jeden klíčový snímek nese všechny hodnoty najednou. Posun kosočtverce do strany posune čas pro všechny kanály (jako sloupec v Dope Sheetu Blenderu), nahoru a dolů se mění jen hodnota jednoho kanálu. Kanál (řádek v grafu) = jedna hodnota, která se mezi snímky opravdu mění (např. Velikost a Krytí), ostatní se neukazují.
+2. **Úchyty nejsou za bod, ale za úsek.** Tvar mezi dvěma snímky je jedna časová křivka 0 až 1 (easing), společná pro všechny kanály, tak jako "Influence" v After Effects nebo `cubic-bezier` v CSS. V grafu se proto ukážou dva úchyty na úsek (odchod z levého snímku, příchod do pravého) a jejich tvar platí pro všechny kanály toho úseku. Typy z Blenderu se mapují: Constant = (zatím není, návrh "Držet"), Linear = Linear, Bezier = Bezier, Ease In / Out / In-Out = `easeDir`, Sine = Ease, Quad = Quad. Ostatní Blender typy (Back, Bounce, Elastic) nedělat.
+3. **Volné úchyty potřebují nové pole.** Dnešní data mají jen 4 hotové tvary. Tažení úchytu by uložilo vlastní tvar: návrh `Keyframe.bez: [Double]?` (x1, y1, x2, y2 jako `Ease.cubicBezier`), stejně u `OverlayKey`. Starší appka nové pole přeskočí a použije `ease`, projekt se neotevře rozbitý, jen s hotovým tvarem. Rozhodnutí pro blok 22 (zeptat se Krystofa), v první verzi stačí hotové tvary.
+4. **Rychlost má úchyty automaticky** (jako Auto Clamped v Blenderu): křivka mezi body se počítá sama a nepřestřelí. Žádné úchyty k tažení, jen body. To je správně a jednoduché, nechat.
+5. **Osa času v timeline není lineární vůči datům.** Klíčové snímky jsou ve zdrojovém čase, rychlost v 0 až 1 zdroje. Na timeline se kreslí přes `Retime.local(atSource:)` (zdroj na čas v klipu) a zpět `source(atLocal:)`. U klipu s rychlostní křivkou se tedy body hustí tam, kde je klip zrychlený.
+6. **Tažení rychlosti mění délku klipu.** Během tažení bodu nahoru a dolů zůstane měřítko osy x zamčené (kreslit podle zdrojového času klipu, jako je teď v panelu), nová délka klipu se ukáže číslem ("4,2 s, bylo 6,0 s") a timeline se přepočítá až po puštění. Jinak by graf pod myší ujížděl.
+
+Rozložení (Mac, pod vybraným klipem v timeline, z plánu bloku 18 část D, upřesněno):
+
+```
++--------------------+-------------------------------------------------------------------+
+| V1 [klip ........] |                                                                   |
++--------------------+-------------------------------------------------------------------+
+| Animace        [x] |  0s        1s        2s        3s        4s   (čas = timeline)   |
+| ( ) Rychlost   2,0x|        o----------\                                               |
+| (*) Velikost  135 %|  <>----------------<>-------------<>      <- kosočtverce = snímky  |
+| ( ) Krytí      80 %|           ___/----\___                     <- rozbalený kanál      |
+| ( ) Expozice  +0,3 |  ___/                  \___                   s úchyty úseku       |
+| [Plynule v]  [A] []|  osa hodnot vlevo: 100 % ... 150 %  (svislý zoom vlastní)        |
++--------------------+-------------------------------------------------------------------+
+```
+
+- Vlevo seznam kanálů (jako kanály v Blenderu), šířka stejná jako hlavičky stop. Kanál: barevná tečka (Pozice X červená, Y zelená jako v Blenderu, Velikost nebeská, Krytí bílá, Úpravy levandulová podle skupin lišty, Rychlost jantarová), název, hodnota na playheadu (dá se přepsat číslem). Klik vybere kanál, Shift a Cmd přidá další, oko skryje. Víc kanálů se kreslí přes sebe, každý v rámci své normalizované výšky (Blender Normalize), aby Krytí 0 až 100 % a Pozice -0,2 až 0,2 byly vidět najednou; s jedním kanálem jsou osy ve skutečných jednotkách.
+- Jednotky jako v panelech, ne vnitřní čísla: Pozice v % šířky plátna, Velikost v %, Otočení ve stupních (v datech radiány), Krytí v %, Úpravy -100 až +100 jako slider. Rychlost na ose v násobcích 0,05x až 15x se stejnou logaritmickou osou jako panel Rychlost (`SpeedSheet.graphY`, 1x je vodorovná čára, nad ní rychleji, pod ní pomaleji), takže iPhone a Mac ukazují stejný tvar.
+
+Ovládání (Blender jako vzor, zjednodušené, vše i myší bez klávesnice):
+
+| Akce | Myš | Klávesa | Pozn. |
+|---|---|---|---|
+| Vybrat snímek | klik | | Shift+klik přidá, Cmd+klik přepne |
+| Vybrat víc | tažení obdélníku z prázdna | B (Blender), Cmd+A vše, Esc nic | |
+| Posun v čase | tažení kosočtverce do strany | G pak myš (Blender), šipky vlevo vpravo o snímek | nejde přes sousední snímek, přichytí se k playheadu a střihům (magnet jako v timeline) |
+| Změna hodnoty | tažení bodu nahoru a dolů | šipky nahoru dolů, Shift = 10x | Shift při tažení = zamknout osu (jen čas nebo jen hodnota, jako X a Y v Blenderu) |
+| Přesná hodnota | dvojklik na bod: pole s číslem | Return potvrdí | |
+| Přidat snímek | dvojklik na křivku | Cmd+K (už existuje) | nový snímek bere hodnotu z křivky v tom místě, nic neposkočí |
+| Smazat | | Delete | stejné jako dnes kosočtverec |
+| Typ úseku | pravé tlačítko na úseku nebo snímku: Linear, Plynule, Quad, Bezier a In / Out / Oba (dnešní `EaseGrid` jako malá ikonková nabídka) | T (Blender) | platí pro úsek od vybraného snímku dál |
+| Úchyty úseku | tažení úchytu (jen u Bezier, bod 3 výš) | V: typ úchytů | v první verzi bez volných úchytů |
+| Zoom času | Cmd+kolečko, sevření prstů | Cmd+= / Cmd+- | sdílený s timeline (graf je pod klipem) |
+| Zoom hodnot | Option+kolečko nad grafem, tažení osy hodnot | | jen svisle, vlastní pro graf |
+| Vše do okna | dvojklik na prázdné místo | Home nebo Shift+Z (Blender Home, FCP Shift+Z) | vybrané do okna: F |
+| Výška pruhu | tažení spodní hrany | | výchozí 160 bodů (13") až 220 (4K), nejmíň 100, pamatuje se |
+| Zavřít | křížek, Esc | Ctrl+V (FCP Show Video Animation) | |
+
+Co v první verzi neumět (držet jednoduché): grafy víc klipů najednou, kopírování křivek, modifikátory (Blender Noise, Cycles), Back / Bounce / Elastic, volné úchyty pro každý kanál zvlášť.
+
+Postup stavby pro blok 22: (a) jen čtení: pruh, kanály, kosočtverce, správně nakreslené křivky přes `look(atSource:)` a `SpeedCurve.value` (test: graf v každém pixelu = hodnota, kterou vykreslí náhled); (b) výběr, posun v čase, změna hodnoty, typ úseku; (c) rychlost v grafu; (d) případně volné úchyty s novým polem. Každá úprava přes `EditorModel` (`mutateLook`, `setCurve`) jako jeden krok zpět.
+
+Zdroje grafu: Blender manuál (graph_editor/introduction: navigace, Home, Normalize, výběr A / B / Alt-A; fcurves/editing: G, S, T interpolace, V úchyty, Shift pomaleji; fcurves/properties: Constant, Linear, Bezier, easing In / Out / In-Out, typy úchytů Automatic, Auto Clamped "bez přestřelení, doporučený výchozí", Vector, Aligned, Free; channels: skrýt, zamknout, Ctrl-klik sólo), FCP (Ctrl-V Video Animation, Option-klik přidá snímek, bílé kosočtverce, Cmd-R retime), Resolve (Curve Editor tlačítkem na klipu nebo Shift-C, Bezier úchyty u snímků s easingem), After Effects (Value a Speed graph, Easy Ease F9 = rychlost 0 a vliv 33,33 % na obou stranách).
+
+#### KRITIK (blok 24)
+
+(doplní se po běhu kritika)
+
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
 

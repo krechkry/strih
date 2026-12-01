@@ -2153,11 +2153,12 @@ struct EditorView: View {
             model.selectedClipID = first.id
             try? await Task.sleep(for: .seconds(0.6))
             sheet = mode == "filters" ? .filters : mode == "fx" ? .fx : .volume
-        case "textanim", "textblend":
+        case "text", "textanim", "textblend":
+            // "text": the Text panel as it opens (the Mac critic's snapshots, docs/mac-kritik.md)
             model.scrub(to: 1.0)
             model.addText()
             model.editOverlay { $0.kind = .text("BIG UP!") }
-            model.overlayTab = mode == "textanim" ? "animation" : "blend"
+            if mode != "text" { model.overlayTab = mode == "textanim" ? "animation" : "blend" }
         default:
             break
         }
