@@ -1,0 +1,300 @@
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:     [X] Track:0, id=2:1, mimeType=video/avc, container=video/mp4, bitrate=83973, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und, supported=YES
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:   group [ id=1:
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:   Metadata [
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:     Mp4AlternateGroup: 1
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:     TSSE: description=null: values=[Lavf62.3.100]
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0: ]
+12-01 00:15:00.357  5243  5243 D CompositionPlayer-0: loading [eventTime=0.14, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:00.362  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=0.14, mediaPos=3.00, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:00.364  5243  5243 D CompositionPlayer-1: rendererReady [eventTime=0.14, mediaPos=3.00, window=0, period=1, rendererIndex=0, audio, true]
+12-01 00:15:00.365  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=0.15, mediaPos=3.00, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=833370, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:00.441  5243  5243 D CompositionPlayer-1: videoDecoderInitialized [eventTime=0.22, mediaPos=3.00, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:00.441  5243  5243 D CompositionPlayer-1: videoInputFormat [eventTime=0.22, mediaPos=3.00, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=833370, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:00.441  5243  5243 D CompositionPlayer-1: loading [eventTime=0.22, mediaPos=3.00, window=0, period=1, true]
+12-01 00:15:00.443  5243  5243 D CompositionPlayer-3: downstreamFormat [eventTime=0.22, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:00.457  5243  5243 D CompositionPlayer-3: audioDecoderInitialized [eventTime=0.23, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:00.459  5243  5243 D CompositionPlayer-3: audioInputFormat [eventTime=0.23, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:00.459  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=0.25, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69000, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:00.470  5243  5243 D CompositionPlayer-0: audioDecoderInitialized [eventTime=0.26, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:00.470  5243  5243 D CompositionPlayer-0: audioInputFormat [eventTime=0.26, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=69000, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:00.470  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=0.26, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=83973, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:00.485  5243  5243 D CompositionPlayer-0: videoDecoderInitialized [eventTime=0.27, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:00.485  5243  5243 D CompositionPlayer-0: videoInputFormat [eventTime=0.27, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=83973, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:00.486  5243  5243 D CompositionPlayer-0: loading [eventTime=0.27, mediaPos=2.35, window=0, period=1, true]
+12-01 00:15:00.486  5243  5243 D CompositionPlayer-0: rendererReady [eventTime=0.27, mediaPos=2.35, window=0, period=1, rendererIndex=0, audio, true]
+12-01 00:15:00.488  5243  5243 D CompositionPlayer-2: loading [eventTime=0.27, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:00.489  5243  5243 D CompositionPlayer-1: loading [eventTime=0.27, mediaPos=3.00, window=0, period=1, false]
+12-01 00:15:00.489  5243  5243 D CompositionPlayer-0: loading [eventTime=0.28, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:00.492  5243  5243 D CompositionPlayer: videoEnabled [eventTime=15.64, mediaPos=3.00, window=0]
+12-01 00:15:00.527  5243  5243 D CompositionPlayer-2: videoEnabled [eventTime=0.27, mediaPos=2.35, window=0, period=1]
+12-01 00:15:00.602  5243  5243 D CompositionPlayer-2: downstreamFormat [eventTime=0.31, mediaPos=2.35, window=0, period=2, id=1, mimeType=video/avc, container=video/mp4, bitrate=96074, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:00.729  5243  5243 D CompositionPlayer-2: videoDecoderInitialized [eventTime=0.51, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:00.732  5243  5243 D CompositionPlayer-2: videoInputFormat [eventTime=0.51, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=96074, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:00.739  5243  5243 D CompositionPlayer: videoEnabled [eventTime=15.89, mediaPos=3.00, window=0]
+12-01 00:15:00.739  5243  5243 D CompositionPlayer-1: videoEnabled [eventTime=0.52, mediaPos=3.00, window=0, period=1]
+12-01 00:15:00.806  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=0.59, mediaPos=3.00, window=0, period=2, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:00.839  5243  5243 D CompositionPlayer-1: videoDecoderInitialized [eventTime=0.62, mediaPos=3.00, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:00.839  5243  5243 D CompositionPlayer-1: videoInputFormat [eventTime=0.62, mediaPos=3.00, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:00.842  5243  5243 D CompositionPlayer: videoEnabled [eventTime=15.99, mediaPos=3.00, window=0]
+12-01 00:15:00.843  5243  5243 D CompositionPlayer-0: videoEnabled [eventTime=0.63, mediaPos=2.35, window=0, period=1]
+12-01 00:15:00.843  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=0.63, mediaPos=2.35, window=0, period=2, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:01.252  5243  5243 D CompositionPlayer-0: videoDecoderInitialized [eventTime=1.04, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:01.253  5243  5243 D CompositionPlayer-0: videoInputFormat [eventTime=1.04, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:01.261  5243  5243 D CompositionPlayer-2: rendererReady [eventTime=1.04, mediaPos=2.35, window=0, period=1, rendererIndex=1, video, true]
+12-01 00:15:02.750  5243  5243 W Bombocut: preview stuck buffering at 2.350632406771183 s: a new player
+12-01 00:15:02.872  5243  5243 I ExoPlayerImpl: Release 4fba9d5 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-01 00:15:03.182  5243  5243 I ExoPlayerImpl: Release 55a0e51 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-01 00:15:03.262  5243  5243 I ExoPlayerImpl: Release fc0c324 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-01 00:15:03.330  5243  5243 I ExoPlayerImpl: Release 2309053 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.effect]
+12-01 00:15:03.349  5243  5243 D CompositionPlayer-0: audioDisabled [eventTime=3.14, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.350  5243  5243 D CompositionPlayer-0: rendererReady [eventTime=3.14, mediaPos=2.35, window=0, period=1, rendererIndex=0, audio, false]
+12-01 00:15:03.351  5243  5243 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..2.350632406771183, plays 2.350632406771183 s (head 0.0, tail 0.0)
+12-01 00:15:03.351  5243  5243 I Bombocut: clip 17da5d1b-4f71-4597-aa93-a7dc96dfddfd: source 2.350632406771183..3.0, plays 0.649367593228817 s (head 0.0, tail 0.0)
+12-01 00:15:03.352  5243  5243 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-01 00:15:03.352  5243  5243 I Bombocut: preview rebuild: 3 clips, canvas 720x1280, at 2.350632406771183 s
+12-01 00:15:03.358  5243  5243 I ExoPlayerImpl: Init c33df7e [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0: timeline [eventTime=0.00, mediaPos=2.35, window=0, periodCount=3, windowCount=1, reason=PLAYLIST_CHANGED
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0:   period [?]
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0:   period [?]
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0:   period [?]
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0:   window [3.96, seekable=true, dynamic=true]
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0: ]
+12-01 00:15:03.361  5243  5243 D CompositionPlayer-0: mediaItem [eventTime=0.00, mediaPos=2.35, window=0, reason=PLAYLIST_CHANGED]
+12-01 00:15:03.361  5243  5243 I ExoPlayerImpl: Init 57b3f5 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-01 00:15:03.363  5243  5243 D CompositionPlayer-1: timeline [eventTime=0.00, mediaPos=2.35, window=0, periodCount=3, windowCount=1, reason=PLAYLIST_CHANGED
+12-01 00:15:03.363  5243  5243 D CompositionPlayer-1:   period [?]
+12-01 00:15:03.364  5243  5243 D CompositionPlayer-1:   period [?]
+12-01 00:15:03.364  5243  5243 D CompositionPlayer-1:   period [?]
+12-01 00:15:03.364  5243  5243 D CompositionPlayer-1:   window [3.96, seekable=true, dynamic=true]
+12-01 00:15:03.364  5243  5243 D CompositionPlayer-1: ]
+12-01 00:15:03.365  5243  5243 D CompositionPlayer-1: mediaItem [eventTime=0.00, mediaPos=2.35, window=0, reason=PLAYLIST_CHANGED]
+12-01 00:15:03.365  5243  5243 I ExoPlayerImpl: Init bcf5018 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-01 00:15:03.367  5243  5243 D CompositionPlayer-2: timeline [eventTime=0.00, mediaPos=2.35, window=0, periodCount=3, windowCount=1, reason=PLAYLIST_CHANGED
+12-01 00:15:03.367  5243  5243 D CompositionPlayer-2:   period [?]
+12-01 00:15:03.367  5243  5243 D CompositionPlayer-2:   period [?]
+12-01 00:15:03.367  5243  5243 D CompositionPlayer-2:   period [?]
+12-01 00:15:03.367  5243  5243 D CompositionPlayer-2:   window [3.96, seekable=true, dynamic=true]
+12-01 00:15:03.367  5243  5243 D CompositionPlayer-2: ]
+12-01 00:15:03.368  5243  5243 D CompositionPlayer-2: mediaItem [eventTime=0.00, mediaPos=2.35, window=0, reason=PLAYLIST_CHANGED]
+12-01 00:15:03.368  5243  5243 I ExoPlayerImpl: Init b2168d7 [AndroidXMedia3/1.11.1] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-01 00:15:03.369  5243  5243 D CompositionPlayer-3: timeline [eventTime=0.00, mediaPos=2.35, window=0, periodCount=2, windowCount=1, reason=PLAYLIST_CHANGED
+12-01 00:15:03.369  5243  5243 D CompositionPlayer-3:   period [?]
+12-01 00:15:03.369  5243  5243 D CompositionPlayer-3:   period [?]
+12-01 00:15:03.370  5243  5243 D CompositionPlayer-3:   window [3.50, seekable=true, dynamic=true]
+12-01 00:15:03.370  5243  5243 D CompositionPlayer-3: ]
+12-01 00:15:03.370  5243  5243 D CompositionPlayer-3: mediaItem [eventTime=0.00, mediaPos=2.35, window=0, reason=PLAYLIST_CHANGED]
+12-01 00:15:03.371  5243  5243 D CompositionPlayer-0: state [eventTime=0.01, mediaPos=2.35, window=0, BUFFERING]
+12-01 00:15:03.372  5243  5243 D CompositionPlayer-1: state [eventTime=0.01, mediaPos=2.35, window=0, BUFFERING]
+12-01 00:15:03.372  5243  5243 D CompositionPlayer-2: state [eventTime=0.01, mediaPos=2.35, window=0, BUFFERING]
+12-01 00:15:03.373  5243  5243 D CompositionPlayer-3: state [eventTime=0.00, mediaPos=2.35, window=0, BUFFERING]
+12-01 00:15:03.373  5243  5243 D CompositionPlayer: timeline [eventTime=0.03, mediaPos=2.35, window=0, periodCount=1, windowCount=1, reason=PLAYLIST_CHANGED
+12-01 00:15:03.373  5243  5243 D CompositionPlayer:   period [3.96]
+12-01 00:15:03.373  5243  5243 D CompositionPlayer:   window [3.96, seekable=false, dynamic=false]
+12-01 00:15:03.373  5243  5243 D CompositionPlayer: ]
+12-01 00:15:03.374  5243  5243 D CompositionPlayer: mediaItem [eventTime=0.03, mediaPos=2.35, window=0, reason=PLAYLIST_CHANGED]
+12-01 00:15:03.374  5243  5243 D CompositionPlayer: state [eventTime=0.03, mediaPos=2.35, window=0, BUFFERING]
+12-01 00:15:03.374  5243  5243 I Bombocut: preview state 2, player duration 3957 ms, project 3.957784583047032 s, at 2350 ms
+12-01 00:15:03.376  5243  5243 D CompositionPlayer-0: videoDisabled [eventTime=3.16, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.376  5243  5243 D CompositionPlayer-0: videoDisabled [eventTime=3.16, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.377  5243  5243 D CompositionPlayer-0: videoDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.377  5243  5243 D CompositionPlayer-0: audioDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:03.378  5243  5243 D CompositionPlayer-0: videoDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.378  5243  5243 D CompositionPlayer-1: audioDisabled [eventTime=3.16, mediaPos=3.00, window=0, period=1]
+12-01 00:15:03.378  5243  5243 D CompositionPlayer-1: rendererReady [eventTime=3.16, mediaPos=3.00, window=0, period=1, rendererIndex=0, audio, false]
+12-01 00:15:03.378  5243  5243 D CompositionPlayer-1: videoDisabled [eventTime=3.16, mediaPos=3.00, window=0, period=1]
+12-01 00:15:03.379  5243  5243 D CompositionPlayer-1: videoDisabled [eventTime=3.16, mediaPos=3.00, window=0, period=1]
+12-01 00:15:03.379  5243  5243 D CompositionPlayer-1: videoDecoderReleased [eventTime=3.16, mediaPos=3.00, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.381  5243  5243 D CompositionPlayer-1: videoDecoderReleased [eventTime=3.16, mediaPos=3.00, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.381  5243  5243 D CompositionPlayer-2: audioDisabled [eventTime=3.16, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.382  5243  5243 D CompositionPlayer-2: videoDisabled [eventTime=3.16, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.382  5243  5243 D CompositionPlayer-2: videoDisabled [eventTime=3.16, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.382  5243  5243 D CompositionPlayer-2: videoDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.382  5243  5243 D CompositionPlayer-2: rendererReady [eventTime=3.16, mediaPos=2.35, window=0, period=1, rendererIndex=1, video, false]
+12-01 00:15:03.383  5243  5243 D CompositionPlayer-2: audioDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:03.383  5243  5243 D CompositionPlayer-2: videoDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.383  5243  5243 D CompositionPlayer-3: audioDisabled [eventTime=3.16, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.384  5243  5243 D CompositionPlayer-3: audioDecoderReleased [eventTime=3.16, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:03.385  5243  5243 D CompositionPlayer-0: audioSessionId [eventTime=0.03, mediaPos=2.35, window=0, 393]
+12-01 00:15:03.385  5243  5243 D CompositionPlayer-1: audioSessionId [eventTime=0.02, mediaPos=2.35, window=0, 401]
+12-01 00:15:03.385  5243  5243 D CompositionPlayer-2: audioSessionId [eventTime=0.02, mediaPos=2.35, window=0, 409]
+12-01 00:15:03.386  5243  5243 D CompositionPlayer-3: audioSessionId [eventTime=0.02, mediaPos=2.35, window=0, 417]
+12-01 00:15:03.391  5243  5243 D CompositionPlayer-0: loading [eventTime=0.03, mediaPos=2.35, window=0, period=1, true]
+12-01 00:15:03.393  5243  5243 D CompositionPlayer-1: loading [eventTime=0.03, mediaPos=2.35, window=0, period=1, true]
+12-01 00:15:03.394  5243  5243 D CompositionPlayer-2: loading [eventTime=0.03, mediaPos=2.35, window=0, period=1, true]
+12-01 00:15:03.396  5243  5243 D CompositionPlayer-3: loading [eventTime=0.03, mediaPos=2.35, window=0, period=1, true]
+12-01 00:15:03.401  5243  5243 D CompositionPlayer-0: timeline [eventTime=0.04, mediaPos=2.35, window=0, period=1, periodCount=3, windowCount=1, reason=SOURCE_UPDATE
+12-01 00:15:03.401  5243  5243 D CompositionPlayer-0:   period [1.00]
+12-01 00:15:03.402  5243  5243 D CompositionPlayer-0:   period [1.40]
+12-01 00:15:03.403  5243  5243 D CompositionPlayer-0:   period [1.56]
+12-01 00:15:03.403  5243  5243 D CompositionPlayer-0:   window [3.96, seekable=true, dynamic=false]
+12-01 00:15:03.403  5243  5243 D CompositionPlayer-0: ]
+12-01 00:15:03.405  5243  5243 D CompositionPlayer-1: timeline [eventTime=0.04, mediaPos=2.35, window=0, period=1, periodCount=3, windowCount=1, reason=SOURCE_UPDATE
+12-01 00:15:03.406  5243  5243 D CompositionPlayer-1:   period [2.35]
+12-01 00:15:03.406  5243  5243 D CompositionPlayer-1:   period [0.65]
+12-01 00:15:03.406  5243  5243 D CompositionPlayer-1:   period [0.96]
+12-01 00:15:03.406  5243  5243 D CompositionPlayer-1:   window [3.96, seekable=true, dynamic=false]
+12-01 00:15:03.406  5243  5243 D CompositionPlayer-1: ]
+12-01 00:15:03.409  5243  5243 D CompositionPlayer-2: timeline [eventTime=0.04, mediaPos=2.35, window=0, period=1, periodCount=3, windowCount=1, reason=SOURCE_UPDATE
+12-01 00:15:03.409  5243  5243 D CompositionPlayer-2:   period [2.00]
+12-01 00:15:03.409  5243  5243 D CompositionPlayer-2:   period [0.71]
+12-01 00:15:03.409  5243  5243 D CompositionPlayer-2:   period [1.25]
+12-01 00:15:03.409  5243  5243 D CompositionPlayer-2:   window [3.96, seekable=true, dynamic=false]
+12-01 00:15:03.409  5243  5243 D CompositionPlayer-2: ]
+12-01 00:15:03.410  5243  5243 D CompositionPlayer-3: timeline [eventTime=0.04, mediaPos=2.35, window=0, period=1, periodCount=2, windowCount=1, reason=SOURCE_UPDATE
+12-01 00:15:03.410  5243  5243 D CompositionPlayer-3:   period [1.00]
+12-01 00:15:03.410  5243  5243 D CompositionPlayer-3:   period [2.50]
+12-01 00:15:03.410  5243  5243 D CompositionPlayer-3:   window [3.50, seekable=true, dynamic=false]
+12-01 00:15:03.410  5243  5243 D CompositionPlayer-3: ]
+12-01 00:15:03.417  5243  5243 D CompositionPlayer-0: audioEnabled [eventTime=0.06, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.418  5243  5243 D CompositionPlayer: videoEnabled [eventTime=0.07, mediaPos=2.35, window=0]
+12-01 00:15:03.419  5243  5243 D CompositionPlayer-0: videoEnabled [eventTime=0.06, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0: tracks [eventTime=0.08, mediaPos=2.35, window=0, period=1
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   group [ id=0:
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   group [ id=2:1
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     [X] Track:0, id=2:2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=2:0, bitrate=69000, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und, supported=YES
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   group [ id=2:0
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     [X] Track:0, id=2:1, mimeType=video/avc, container=video/mp4, bitrate=83973, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und, supported=YES
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   group [ id=1:
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   Metadata [
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     Mp4AlternateGroup: 1
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     TSSE: description=null: values=[Lavf62.3.100]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0:   ]
+12-01 00:15:03.433  5243  5243 D CompositionPlayer-0: ]
+12-01 00:15:03.448  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=0.09, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69000, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:03.487  5243  5243 D CompositionPlayer-0: audioDecoderInitialized [eventTime=0.13, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:03.488  5243  5243 D CompositionPlayer-0: audioInputFormat [eventTime=0.13, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=69000, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:03.489  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=0.13, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=83973, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:03.539  5243  5243 D CompositionPlayer-0: videoDecoderInitialized [eventTime=0.18, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.540  5243  5243 D CompositionPlayer-0: videoInputFormat [eventTime=0.18, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=83973, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:03.556  5243  5243 D CompositionPlayer-2: audioEnabled [eventTime=0.18, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.562  5243  5243 D CompositionPlayer: videoEnabled [eventTime=0.21, mediaPos=2.35, window=0]
+12-01 00:15:03.562  5243  5243 D CompositionPlayer-2: videoEnabled [eventTime=0.19, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.562  5243  5243 D CompositionPlayer-2: tracks [eventTime=0.20, mediaPos=2.35, window=0, period=1
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   group [ id=0:
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   ]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   group [ id=2:1
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     [X] Track:0, id=2:2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=2:0, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und, supported=YES
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   ]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   group [ id=2:0
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     [X] Track:0, id=2:1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und, supported=YES
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   ]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   group [ id=1:
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   ]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   Metadata [
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     Mp4AlternateGroup: 1
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     TSSE: description=null: values=[Lavf60.16.100]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2:   ]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2: ]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-2: loading [eventTime=0.20, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:03.563  5243  5243 D CompositionPlayer-0: rendererReady [eventTime=0.20, mediaPos=2.35, window=0, period=1, rendererIndex=0, audio, true]
+12-01 00:15:03.592  5243  5243 D CompositionPlayer-1: audioEnabled [eventTime=0.23, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.593  5243  5243 D CompositionPlayer: videoEnabled [eventTime=0.25, mediaPos=2.35, window=0]
+12-01 00:15:03.594  5243  5243 D CompositionPlayer-1: videoEnabled [eventTime=0.23, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1: tracks [eventTime=0.23, mediaPos=3.00, window=0, period=1
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   group [ id=0:
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   ]
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   group [ id=2:1
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:     [X] Track:0, id=2:2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=2:0, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und, supported=YES
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   ]
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   group [ id=2:0
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:     [X] Track:0, id=2:1, mimeType=video/avc, container=video/mp4, bitrate=833370, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=30.0, language=und, supported=YES
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   ]
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   group [ id=1:
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:     [ ] Track:0, id=1:, mimeType=composition_player_blank_frames, supported=YES
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   ]
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:   Metadata [
+12-01 00:15:03.596  5243  5243 D CompositionPlayer-1:     Mp4AlternateGroup: 1
+12-01 00:15:03.597  5243  5243 D CompositionPlayer-1:     TSSE: description=null: values=[Lavf62.3.100]
+12-01 00:15:03.597  5243  5243 D CompositionPlayer-1:     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-01 00:15:03.597  5243  5243 D CompositionPlayer-1:   ]
+12-01 00:15:03.597  5243  5243 D CompositionPlayer-1: ]
+12-01 00:15:03.598  5243  5243 D CompositionPlayer-1: loading [eventTime=0.24, mediaPos=3.00, window=0, period=1, false]
+12-01 00:15:03.601  5243  5243 D CompositionPlayer-3: audioEnabled [eventTime=0.23, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.602  5243  5243 D CompositionPlayer-3: tracks [eventTime=0.23, mediaPos=2.35, window=0, period=1
+12-01 00:15:03.602  5243  5243 D CompositionPlayer-3:   group [ id=0:
+12-01 00:15:03.602  5243  5243 D CompositionPlayer-3:     [ ] Track:0, id=0:, mimeType=audio/raw, channels=2, sample_rate=44100, supported=NO
+12-01 00:15:03.602  5243  5243 D CompositionPlayer-3:   ]
+12-01 00:15:03.602  5243  5243 D CompositionPlayer-3:   group [ id=1:1
+12-01 00:15:03.602  5243  5243 D CompositionPlayer-3:     [X] Track:0, id=1:2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=1:0, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und, supported=YES
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3:   ]
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3:   Metadata [
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3:     Mp4AlternateGroup: 1
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3:     TSSE: description=null: values=[Lavf62.3.100]
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3:     Mp4Timestamp: creation time=0, modification time=0, timescale=1000
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3:   ]
+12-01 00:15:03.603  5243  5243 D CompositionPlayer-3: ]
+12-01 00:15:03.604  5243  5243 D CompositionPlayer-3: loading [eventTime=0.23, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:03.616  5243  5243 D CompositionPlayer-0: loading [eventTime=0.25, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:03.616  5243  5243 D CompositionPlayer-2: downstreamFormat [eventTime=0.25, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und]
+12-01 00:15:03.697  5243  5243 D CompositionPlayer-2: audioDecoderInitialized [eventTime=0.33, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:03.697  5243  5243 D CompositionPlayer-2: audioInputFormat [eventTime=0.33, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und]
+12-01 00:15:03.698  5243  5243 D CompositionPlayer-2: downstreamFormat [eventTime=0.33, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:03.784  5243  5243 D CompositionPlayer-2: videoDecoderInitialized [eventTime=0.42, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.844  5243  5243 D CompositionPlayer-2: videoInputFormat [eventTime=0.42, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:03.855  5243  5243 D CompositionPlayer-2: loading [eventTime=0.49, mediaPos=2.35, window=0, period=1, true]
+12-01 00:15:03.858  5243  5243 D CompositionPlayer: videoEnabled [eventTime=0.51, mediaPos=3.00, window=0]
+12-01 00:15:03.862  5243  5243 D CompositionPlayer-0: videoEnabled [eventTime=0.50, mediaPos=2.35, window=0, period=1]
+12-01 00:15:03.863  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=0.50, mediaPos=2.35, window=0, period=2, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:03.946  5243  5243 D CompositionPlayer-0: videoDecoderInitialized [eventTime=0.58, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:03.952  5243  5243 D CompositionPlayer-0: videoInputFormat [eventTime=0.59, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:04.024  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=0.62, mediaPos=3.00, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:04.025  5243  5243 D CompositionPlayer-1: rendererReady [eventTime=0.66, mediaPos=3.00, window=0, period=1, rendererIndex=0, audio, true]
+12-01 00:15:04.038  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=0.67, mediaPos=3.00, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=833370, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:04.074  5243  5243 D CompositionPlayer-1: videoDecoderInitialized [eventTime=0.71, mediaPos=3.00, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:04.075  5243  5243 D CompositionPlayer-1: videoInputFormat [eventTime=0.71, mediaPos=3.00, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=833370, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:04.075  5243  5243 D CompositionPlayer-1: loading [eventTime=0.71, mediaPos=3.00, window=0, period=1, true]
+12-01 00:15:04.076  5243  5243 D CompositionPlayer-3: downstreamFormat [eventTime=0.71, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:04.084  5243  5243 D CompositionPlayer-3: audioDecoderInitialized [eventTime=0.72, mediaPos=2.35, window=0, period=1, c2.android.aac.decoder]
+12-01 00:15:04.088  5243  5243 D CompositionPlayer-3: audioInputFormat [eventTime=0.72, mediaPos=2.35, window=0, period=1, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=69594, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:04.093  5243  5243 D CompositionPlayer-2: loading [eventTime=0.73, mediaPos=2.35, window=0, period=1, false]
+12-01 00:15:04.098  5243  5243 D CompositionPlayer-1: loading [eventTime=0.74, mediaPos=3.00, window=0, period=1, false]
+12-01 00:15:04.099  5243  5243 D CompositionPlayer: videoEnabled [eventTime=0.75, mediaPos=3.00, window=0]
+12-01 00:15:04.099  5243  5243 D CompositionPlayer-2: videoEnabled [eventTime=0.73, mediaPos=2.35, window=0, period=1]
+12-01 00:15:04.099  5243  5243 D CompositionPlayer-2: downstreamFormat [eventTime=0.73, mediaPos=2.35, window=0, period=2, id=1, mimeType=video/avc, container=video/mp4, bitrate=96074, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:04.340  5243  5243 D CompositionPlayer-2: videoDecoderInitialized [eventTime=0.98, mediaPos=2.35, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:04.341  5243  5243 D CompositionPlayer-2: videoInputFormat [eventTime=0.98, mediaPos=2.35, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=96074, codecs=avc1.64001E, res=360x640, color=NA/NA/NA/8/8, fps=29.670332, language=und]
+12-01 00:15:04.351  5243  5243 D CompositionPlayer: videoEnabled [eventTime=1.00, mediaPos=3.00, window=0]
+12-01 00:15:04.387  5243  5243 D CompositionPlayer-1: videoEnabled [eventTime=0.99, mediaPos=3.00, window=0, period=1]
+12-01 00:15:04.388  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=1.02, mediaPos=3.00, window=0, period=2, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:04.999  5243  5243 D CompositionPlayer-1: videoDecoderInitialized [eventTime=1.64, mediaPos=3.00, window=0, period=1, c2.goldfish.h264.decoder]
+12-01 00:15:05.000  5243  5243 D CompositionPlayer-1: videoInputFormat [eventTime=1.64, mediaPos=3.00, window=0, period=1, id=1, mimeType=video/avc, container=video/mp4, bitrate=6564, codecs=avc1.64000A, res=64x64, color=NA/NA/NA/8/8, fps=30.0, language=und]
+12-01 00:15:05.045  5243  5243 D CompositionPlayer-2: rendererReady [eventTime=1.68, mediaPos=2.35, window=0, period=1, rendererIndex=1, video, true]
+12-01 00:15:06.184  5243  5243 D CompositionPlayer-0: rendererReady [eventTime=2.83, mediaPos=2.35, window=0, period=1, rendererIndex=1, video, true]
+12-01 00:15:06.222  5243  5243 D CompositionPlayer-0: state [eventTime=2.83, mediaPos=2.35, window=0, period=1, READY]
+12-01 00:15:06.223  5243  5243 D CompositionPlayer-0: downstreamFormat [eventTime=2.87, mediaPos=2.35, window=0, period=2, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und]
+12-01 00:15:06.224  5243  5243 D CompositionPlayer-0: audioInputFormat [eventTime=2.87, mediaPos=2.35, window=0, period=2, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und]
+12-01 00:15:06.333  5243  5243 D CompositionPlayer-2: rendererReady [eventTime=2.97, mediaPos=2.35, window=0, period=1, rendererIndex=0, audio, true]
+12-01 00:15:06.335  5243  5243 D CompositionPlayer-2: state [eventTime=2.97, mediaPos=2.35, window=0, period=1, READY]
+12-01 00:15:06.340  5243  5243 D CompositionPlayer-3: rendererReady [eventTime=2.97, mediaPos=2.35, window=0, period=1, rendererIndex=0, audio, true]
+12-01 00:15:06.345  5243  5243 D CompositionPlayer-3: state [eventTime=2.98, mediaPos=2.35, window=0, period=1, READY]
+12-01 00:15:07.111  5243  5243 D CompositionPlayer-1: rendererReady [eventTime=3.75, mediaPos=3.00, window=0, period=1, rendererIndex=1, video, true]
+12-01 00:15:07.113  5243  5243 D CompositionPlayer-1: state [eventTime=3.75, mediaPos=3.00, window=0, period=1, READY]
+12-01 00:15:07.115  5243  5243 D CompositionPlayer: state [eventTime=3.77, mediaPos=3.00, window=0, READY]
+12-01 00:15:07.116  5243  5243 I Bombocut: preview state 3, player duration 3957 ms, project 3.957784583047032 s, at 2999 ms
+12-01 00:15:07.120  5243  5243 D CompositionPlayer-1: downstreamFormat [eventTime=3.76, mediaPos=3.00, window=0, period=2, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und]
+12-01 00:15:07.142  5243  5243 D CompositionPlayer-1: audioDecoderInitialized [eventTime=3.78, mediaPos=3.00, window=0, period=2, c2.android.aac.decoder]
+12-01 00:15:07.143  5243  5243 D CompositionPlayer-1: audioInputFormat [eventTime=3.78, mediaPos=3.00, window=0, period=2, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=16000, codecs=mp4a.40.2, channels=2, sample_rate=44100, language=und]
+12-01 00:15:07.176  5243  5243 D CompositionPlayer-0: audioDecoderReleased [eventTime=3.82, mediaPos=2.35, window=0, period=2, c2.android.aac.decoder]
+12-01 00:15:07.204  5243  5243 D CompositionPlayer-0: audioDecoderInitialized [eventTime=3.85, mediaPos=2.35, window=0, period=2, c2.android.aac.decoder]
+12-01 00:15:07.248  5243  5243 D CompositionPlayer-2: downstreamFormat [eventTime=3.88, mediaPos=2.35, window=0, period=2, id=2, mimeType=audio/mp4a-latm, container=video/mp4, primaryGroupId=0, bitrate=69689, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:07.250  5243  5243 D CompositionPlayer-2: audioInputFormat [eventTime=3.88, mediaPos=2.35, window=0, period=2, id=2, mimeType=audio/mp4a-latm, container=video/mp4, bitrate=69689, codecs=mp4a.40.2, channels=1, sample_rate=44100, language=und]
+12-01 00:15:07.264  5243  7393 I Bombocut: clip placement 17da5d1b-4f71-4597-aa93-a7dc96dfddfd: frame at 2.966666 s, clip local 0.616033593228817 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:15:07.632  5243  7393 I Bombocut: blend input 1 at 2966666 us: alpha 0.03606939388873853
+12-01 00:15:07.657  5243  5243 D CompositionPlayer-2: audioDecoderReleased [eventTime=4.29, mediaPos=2.35, window=0, period=2, c2.android.aac.decoder]
+12-01 00:15:07.679  5243  5243 D CompositionPlayer-2: audioDecoderInitialized [eventTime=4.31, mediaPos=2.35, window=0, period=2, c2.android.aac.decoder]

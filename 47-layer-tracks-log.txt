@@ -1,0 +1,134 @@
+12-01 00:42:14.843 I/Bombocut(23463): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:14.850 I/Bombocut(23463): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+12-01 00:42:14.889 I/Bombocut(23463): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:42:17.304 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:17.695 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:17.860 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:18.039 I/Bombocut(23463): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:42:18.664 I/Bombocut(23463): preview state 3, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:42:18.870 I/Bombocut(23463): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:42:28.984 I/Bombocut(23463): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:29.120 I/Bombocut(23463): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:42:30.838 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:31.323 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:31.385 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:31.637 W/Bombocut(23463): preview stuck buffering at 0.0 s: a new player
+12-01 00:42:31.783 I/Bombocut(23463): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:31.783 I/Bombocut(23463): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+12-01 00:42:31.818 I/Bombocut(23463): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:42:33.620 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:34.030 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:34.202 I/Bombocut(23463): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:34.447 I/Bombocut(23463): layers at 0 us: tile 1 screen, 1 on a bitmap normal, 1 on a bitmap difference, 1 on a bitmap multiply
+12-01 00:42:34.935 I/Bombocut(23463): preview state 3, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:42:35.171 I/Bombocut(23463): layers at 33333 us: tile 1 screen, 1 on a bitmap normal, 1 on a bitmap difference, 1 on a bitmap multiply
+12-01 00:42:46.144 I/Bombocut(23463): clip d8c8268b-345a-4b08-af12-5486e133211b: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:46.149 I/Bombocut(23463): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:46.150 I/Bombocut(23463): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+12-01 00:42:46.160 I/Bombocut(23463): preview state 2, player duration 6000 ms, project 6.0 s, at 0 ms
+12-01 00:42:46.411 I/Bombocut(23463): clip d8c8268b-345a-4b08-af12-5486e133211b: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:46.412 I/Bombocut(23463): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:47.967 I/Bombocut(23463): clip placement d8c8268b-345a-4b08-af12-5486e133211b: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:48.687 I/Bombocut(23463): clip placement d8c8268b-345a-4b08-af12-5486e133211b: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:48.716 I/Bombocut(23463): preview state 3, player duration 6000 ms, project 6.0 s, at 0 ms
+12-01 00:42:48.851 I/Bombocut(23463): clip placement d8c8268b-345a-4b08-af12-5486e133211b: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:42:57.239 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:42:57.251 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-01 00:42:57.258 I/Bombocut(23943): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+12-01 00:42:57.382 I/Bombocut(23943): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+12-01 00:43:00.171 I/Bombocut(23943): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:43:01.484 I/Bombocut(23943): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:43:01.774 I/Bombocut(23943): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:43:03.649 I/Bombocut(23943): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+12-01 00:43:05.387 I/Bombocut(23943): layers at 233333 us: 1 on a bitmap normal
+12-01 00:43:05.590 I/Bombocut(23943): layers at 266666 us: 1 on a bitmap normal
+12-01 00:43:05.941 I/Bombocut(23943): layers at 300000 us: 1 on a bitmap normal
+12-01 00:43:06.141 I/Bombocut(23943): layers at 333333 us: 1 on a bitmap normal, 1 on a bitmap normal
+12-01 00:43:24.856 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:43:24.857 I/Bombocut(23943): preview rebuild: 1 clips, canvas 720x1280, at 3.061 s
+12-01 00:43:25.057 I/Bombocut(23943): preview state 2, player duration 3000 ms, project 3.0 s, at 3061 ms
+12-01 00:43:25.371 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:43:26.431 I/Bombocut(23943): preview state 3, player duration 3000 ms, project 3.0 s, at 2999 ms
+12-01 00:43:27.001 I/Bombocut(23943): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:43:30.153 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:43:30.154 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-01 00:43:30.155 I/Bombocut(23943): preview rebuild: 2 clips, canvas 720x1280, at 3.061 s
+12-01 00:43:30.284 I/Bombocut(23943): preview state 2, player duration 3750 ms, project 3.75 s, at 3061 ms
+12-01 00:43:30.539 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:43:30.539 I/Bombocut(23943): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-01 00:43:31.174 E/CompositionPlayer(23943): playerFailed [eventTime=34.03, mediaPos=3.06, window=0, errorCode=ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED
+12-01 00:43:31.174 E/CompositionPlayer(23943):   androidx.media3.common.PlaybackException: Error processing video frames
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.transformer.CompositionPlayer$InternalListener.lambda$onError$2$androidx-media3-transformer-CompositionPlayer$InternalListener(CompositionPlayer.java:2595)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.transformer.CompositionPlayer$InternalListener$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at android.os.Handler.handleCallback(Handler.java:958)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at android.os.Handler.dispatchMessage(Handler.java:99)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at android.os.Looper.loopOnce(Looper.java:205)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at android.os.Looper.loop(Looper.java:294)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.lang.reflect.Method.invoke(Native Method)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-01 00:43:31.174 E/CompositionPlayer(23943):   Caused by: androidx.media3.common.VideoFrameProcessingException:  @UNSET
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.VideoFrameProcessingTaskExecutor.handleException(VideoFrameProcessingTaskExecutor.java:307)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.VideoFrameProcessingTaskExecutor.lambda$wrapTaskAndSubmitToExecutorService$3$androidx-media3-effect-VideoFrameProcessingTaskExecutor(VideoFrameProcessingTaskExecutor.java:293)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.VideoFrameProcessingTaskExecutor$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at java.lang.Thread.run(Thread.java:1012)
+12-01 00:43:31.174 E/CompositionPlayer(23943):   Caused by: java.lang.IllegalStateException
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at com.google.common.base.Preconditions.checkState(Preconditions.java:497)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.DefaultVideoCompositor.queueInputTexture(DefaultVideoCompositor.java:193)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.MultipleInputVideoGraph.queuePreProcessingOutputToCompositor(MultipleInputVideoGraph.java:458)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.MultipleInputVideoGraph.lambda$registerInput$0$androidx-media3-effect-MultipleInputVideoGraph(MultipleInputVideoGraph.java:284)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.MultipleInputVideoGraph$$ExternalSyntheticLambda3.onTextureRendered(D8$$SyntheticClass:0)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.FinalShaderProgramWrapper.renderFrameToOutputTexture(FinalShaderProgramWrapper.java:548)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.FinalShaderProgramWrapper.renderFrame(FinalShaderProgramWrapper.java:495)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.FinalShaderProgramWrapper.queueInputFrame(FinalShaderProgramWrapper.java:264)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.FrameConsumptionManager.lambda$queueInputFrame$1$androidx-media3-effect-FrameConsumptionManager(FrameConsumptionManager.java:93)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.FrameConsumptionManager$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       at androidx.media3.effect.VideoFrameProcessingTaskExecutor.lambda$wrapTaskAndSubmitToExecutorService$3$androidx-media3-effect-VideoFrameProcessingTaskExecutor(VideoFrameProcessingTaskExecutor.java:291)
+12-01 00:43:31.174 E/CompositionPlayer(23943):       ... 7 more
+12-01 00:43:31.174 E/CompositionPlayer(23943): ]
+12-01 00:43:31.178 E/Bombocut(23943): preview error ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED
+12-01 00:43:31.178 E/Bombocut(23943): androidx.media3.common.PlaybackException: Error processing video frames
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.transformer.CompositionPlayer$InternalListener.lambda$onError$2$androidx-media3-transformer-CompositionPlayer$InternalListener(CompositionPlayer.java:2595)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.transformer.CompositionPlayer$InternalListener$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+12-01 00:43:31.178 E/Bombocut(23943): 	at android.os.Handler.handleCallback(Handler.java:958)
+12-01 00:43:31.178 E/Bombocut(23943): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-01 00:43:31.178 E/Bombocut(23943): 	at android.os.Looper.loopOnce(Looper.java:205)
+12-01 00:43:31.178 E/Bombocut(23943): 	at android.os.Looper.loop(Looper.java:294)
+12-01 00:43:31.178 E/Bombocut(23943): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.lang.reflect.Method.invoke(Native Method)
+12-01 00:43:31.178 E/Bombocut(23943): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+12-01 00:43:31.178 E/Bombocut(23943): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+12-01 00:43:31.178 E/Bombocut(23943): Caused by: androidx.media3.common.VideoFrameProcessingException:  @UNSET
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.VideoFrameProcessingTaskExecutor.handleException(VideoFrameProcessingTaskExecutor.java:307)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.VideoFrameProcessingTaskExecutor.lambda$wrapTaskAndSubmitToExecutorService$3$androidx-media3-effect-VideoFrameProcessingTaskExecutor(VideoFrameProcessingTaskExecutor.java:293)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.VideoFrameProcessingTaskExecutor$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:307)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-01 00:43:31.178 E/Bombocut(23943): 	at java.lang.Thread.run(Thread.java:1012)
+12-01 00:43:31.178 E/Bombocut(23943): Caused by: java.lang.IllegalStateException
+12-01 00:43:31.178 E/Bombocut(23943): 	at com.google.common.base.Preconditions.checkState(Preconditions.java:497)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.DefaultVideoCompositor.queueInputTexture(DefaultVideoCompositor.java:193)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.MultipleInputVideoGraph.queuePreProcessingOutputToCompositor(MultipleInputVideoGraph.java:458)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.MultipleInputVideoGraph.lambda$registerInput$0$androidx-media3-effect-MultipleInputVideoGraph(MultipleInputVideoGraph.java:284)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.MultipleInputVideoGraph$$ExternalSyntheticLambda3.onTextureRendered(D8$$SyntheticClass:0)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.FinalShaderProgramWrapper.renderFrameToOutputTexture(FinalShaderProgramWrapper.java:548)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.FinalShaderProgramWrapper.renderFrame(FinalShaderProgramWrapper.java:495)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.FinalShaderProgramWrapper.queueInputFrame(FinalShaderProgramWrapper.java:264)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.FrameConsumptionManager.lambda$queueInputFrame$1$androidx-media3-effect-FrameConsumptionManager(FrameConsumptionManager.java:93)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.FrameConsumptionManager$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-01 00:43:31.178 E/Bombocut(23943): 	at androidx.media3.effect.VideoFrameProcessingTaskExecutor.lambda$wrapTaskAndSubmitToExecutorService$3$androidx-media3-effect-VideoFrameProcessingTaskExecutor(VideoFrameProcessingTaskExecutor.java:291)
+12-01 00:43:31.178 E/Bombocut(23943): 	... 7 more
+12-01 00:43:31.179 I/Bombocut(23943): preview state 1, player duration 3750 ms, project 3.75 s, at 3061 ms

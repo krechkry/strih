@@ -1,0 +1,8 @@
+12-01 00:33:48.930 19138 19307 I Bombocut: layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:33:49.766 19138 19307 I Bombocut: layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:33:53.966 19138 19307 I Bombocut: layers at 66666 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:33:54.245 19138 19307 I Bombocut: layers at 100000 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:10.893 19138 19481 I Bombocut: layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:12.059 19138 19481 I Bombocut: layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:12.682 19138 19481 I Bombocut: layers at 66666 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:13.262 19138 19481 I Bombocut: layers at 100000 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference

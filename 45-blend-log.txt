@@ -1,0 +1,28 @@
+12-01 00:33:45.663 I/Bombocut(19138): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:33:45.674 I/Bombocut(19138): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+12-01 00:33:45.727 I/Bombocut(19138): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:33:48.165 I/Bombocut(19138): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:33:48.581 I/Bombocut(19138): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:33:48.748 I/Bombocut(19138): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:33:48.930 I/Bombocut(19138): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:33:49.572 I/Bombocut(19138): preview state 3, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:33:49.766 I/Bombocut(19138): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:33:53.966 I/Bombocut(19138): layers at 66666 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:33:54.245 I/Bombocut(19138): layers at 100000 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:07.705 I/Bombocut(19138): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:34:09.846 I/Bombocut(19138): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:34:10.374 I/Bombocut(19138): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:34:10.658 I/Bombocut(19138): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:34:10.893 I/Bombocut(19138): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:12.059 I/Bombocut(19138): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:12.682 I/Bombocut(19138): layers at 66666 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:34:13.262 I/Bombocut(19138): layers at 100000 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:35:15.868 I/Bombocut(19671): clip 00000000-0000-0000-0000-0000000004c1: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-01 00:35:15.878 I/Bombocut(19671): preview rebuild: 1 clips, canvas 720x1280, at 0.0 s
+12-01 00:35:15.929 I/Bombocut(19671): preview state 2, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:35:18.278 I/Bombocut(19671): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:35:18.654 I/Bombocut(19671): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:35:18.824 I/Bombocut(19671): clip placement 00000000-0000-0000-0000-0000000004c1: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:35:19.004 I/Bombocut(19671): layers at 0 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference
+12-01 00:35:19.646 I/Bombocut(19671): preview state 3, player duration 3000 ms, project 3.0 s, at 0 ms
+12-01 00:35:19.845 I/Bombocut(19671): layers at 33333 us: 1 on a bitmap normal, tile 1 screen, 1 on a bitmap multiply, 1 on a bitmap difference

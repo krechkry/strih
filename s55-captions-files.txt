@@ -1,0 +1,17 @@
+cache/share:
+total 24
+drwx--S--- 3 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 .
+drwxrws--x 5 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 ..
+drwx--S--- 3 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 captions
+
+cache/share/captions:
+total 24
+drwx--S--- 3 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 .
+drwx--S--- 3 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 ..
+drwx--S--- 2 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 e9e0d020-4eca-421c-a0ef-d45e7c8afd86
+
+cache/share/captions/e9e0d020-4eca-421c-a0ef-d45e7c8afd86:
+total 24
+drwx--S--- 2 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 .
+drwx--S--- 3 u0_a192 u0_a192_cache 4096 2026-12-01 00:47 ..
+-rw------- 1 u0_a192 u0_a192_cache   99 2026-12-01 00:47 Z iPhonu.srt

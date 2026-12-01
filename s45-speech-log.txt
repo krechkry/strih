@@ -1,0 +1,3 @@
+12-01 00:36:32.439 20135 20170 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/offline-speech-denoiser.cc:Java_com_k2fsa_sherpa_onnx_OfflineSpeechDenoiser_newFromAsset:30
+12-01 00:36:32.439 20135 20170 W sherpa-onnx: config:
+12-01 00:36:32.439 20135 20170 W sherpa-onnx: OfflineSpeechDenoiserConfig(model=OfflineSpeechDenoiserModelConfig(gtcrn=OfflineSpeechDenoiserGtcrnModelConfig(model=""), dpdfnet=OfflineSpeechDenoiserDpdfNetModelConfig(model="denoise/dpdfnet2_48khz_hr.onnx", attenuation_limit_db=0), voxlock=OfflineSpeechDenoiserVoxLockModelConfig(enroll_model="", chunk_model="", voice_sample=""), num_threads=1, debug=False, provider="cpu"))
