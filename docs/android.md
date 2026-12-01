@@ -49,6 +49,7 @@ Vzor je iOS 1.4 s horními stopami (větev `v1.4-tracks`, sloučená do Android 
 - [x] 06 / Efekty a přechody 1.4: Camera Shake, Mosaic, VHS (i na obrázkových vrstvách), filtr VHS, přechody Flash / Shake / Light Leak / Glitch, nový Zoom / Slide / Pop s motion blurem, živé posuvníky (sloučeno 2026-11-30)
 - [x] 07 / Zvuk 1.4: Auto Mix (model CED tiny, doladěný na skutečných nahrávkách: 31 z 31 správně, `bench/automix-android`), živý komentář, vlna zvuku u klipů (sloučeno 2026-11-30)
 - [x] 08 / LOG záběry (otázka při importu, Výchozí hodnoty) a export titulků (SRT, text) (sloučeno 2026-11-30)
+- [x] 09 / Vzhled jako iPhone: písmo Inter (nejbližší SF Pro, které Apple na Androidu nedovoluje), přepínače, panely s fajfkou, obrysové ikony, posuvníky s kuličkou, transport, export (sloučeno 2026-12-01)
 - [ ] Později: export (end card, HDR), přesný trim, celá obrazovka, plynulé zpomalení
 
 ## Rozhodnuto
