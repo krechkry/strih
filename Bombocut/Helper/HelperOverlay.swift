@@ -6,6 +6,7 @@ struct HelperOverlay: View {
     @ObservedObject var helper: Helper
     @State private var ball = HelperBall()
     @State private var dimmer = HelperDimmer()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -26,10 +27,12 @@ struct HelperOverlay: View {
                             ball.nudged = helper.nudgedAt
                             ball.shake()
                         }
-                        ball.step(tl.date, goal: goal(canvasSize))
+                        let acting = mime(tl.date)
+                        ball.step(tl.date, goal: reduceMotion ? goal(canvasSize) : (acting.map { .mime($0.rect, $0.gesture, $0.pose) } ?? goal(canvasSize)))
                         ball.happy = helper.cheering
                         let d = dimmer.step(tl.date, to: dims ? 1 : 0)
                         ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date)
+                        if reduceMotion, let acting { badge(&ctx, acting.gesture, on: acting.rect) }
                     }
                 }
                 .allowsHitTesting(false)
@@ -63,6 +66,40 @@ struct HelperOverlay: View {
         case .rect, .covered: return true
         default: return false
         }
+    }
+
+    /// The gesture the ball acts out this frame, and on what (`HelperMime`): only while a step's control is
+    /// in view (or the tools, for a tool further along the bar), after the ball got there, until the user did it.
+    private func mime(_ now: Date) -> (rect: CGRect, gesture: HelperGesture, pose: HelperMimePose)? {
+        guard let s = helper.step, !helper.panelOpen, !helper.cheering, !helper.systemUp, helper.keyboardTop == nil else { return nil }
+        let rect: CGRect
+        var off = false
+        switch helper.target {
+        case .rect(let r): rect = r
+        case .offscreen:
+            guard let r = helper.visibleRect(HelperAnchor.editorTools) else { return nil }
+            rect = r; off = true
+        default: return nil
+        }
+        let t = now.timeIntervalSince(helper.stepStart) - HelperMime.lead
+        guard t >= 0, let g = HelperMime.gesture(for: s, offscreen: off, done: helper.gestured) else { return nil }
+        return (rect, g, HelperMime.pose(g, at: t))
+    }
+
+    /// Reduce Motion: no acting, a still sign at the control's corner says which gesture it wants.
+    private func badge(_ ctx: inout GraphicsContext, _ g: HelperGesture, on r: CGRect) {
+        let symbol: String
+        switch g {
+        case .tap: return   // the outline already says "tap here"
+        case .hold: symbol = "hand.tap.fill"
+        case .swipe: symbol = "arrow.left.and.right"
+        case .pinch: symbol = "arrow.up.left.and.arrow.down.right"
+        }
+        let c = CGPoint(x: r.maxX + HelperBall.pad - 2, y: r.minY - HelperBall.pad + 2)
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - 14, y: c.y - 14, width: 28, height: 28)), with: .color(Theme.accent))
+        var img = ctx.resolve(Image(systemName: symbol))
+        img.shading = .color(.black)
+        ctx.draw(img, at: c, anchor: .center)
     }
 
     /// Where the ball goes this frame: on the list, around the step's control, or on top of the step card.

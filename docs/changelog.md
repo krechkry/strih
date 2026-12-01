@@ -16,6 +16,7 @@ NEW IN 1.5 (zatím, EN)
 - The Helper's guides wait for you: do the step and the little ball jumps for joy and moves on. Tapped something else by mistake? Nothing breaks, it shows you the way back.
 - A quick tour the first time you open BOMBOCUT: the Helper says hi and shows you where everything is. Skip it any time.
 - The Helper takes you there: it opens Settings, Storage, Export or the Effects panel for you when a guide needs it. It only opens screens, your edit is all yours.
+- The Helper acts it out: the little ball slides like a finger where you should swipe, splits in two halves to show a pinch, and presses where you tap or hold, until you do it.
 
 NOVINKY V 1.5 (zatím, CS)
 - Seznam se s Helperem: ťukni na ? vpravo nahoře, vyber, co chceš udělat, a malá limetková kulička ti ukáže cestu krok po kroku. Jen ukazuje, ťukáš ty.
@@ -25,6 +26,7 @@ NOVINKY V 1.5 (zatím, CS)
 - Průvodci Helpera na tebe počkají: udělej krok a kulička radostně poskočí a jde dál. Ťukl jsi omylem jinam? Nic se nerozbije, ukáže ti cestu zpátky.
 - Krátká prohlídka při prvním spuštění: Helper se představí a ukáže ti, co kde je. Přeskočit jde kdykoli.
 - Helper tě tam vezme: když to průvodce potřebuje, sám otevře Nastavení, Úložiště, Export nebo panel Efekty. Jen otevírá obrazovky, stříháš ty.
+- Helper to předvede: kulička jezdí jako prst, kde máš posunout, rozdělí se na dvě půlky, když máš roztáhnout dvěma prsty, a zamáčkne se, kde máš ťuknout nebo podržet. Dokud to neuděláš.
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

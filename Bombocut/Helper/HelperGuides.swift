@@ -26,6 +26,9 @@ struct HelperStep {
     var go: HelperGo? = nil
     /// Skipped quietly when its control isn't on this screen (a tour: no projects yet, no project list).
     var optional = false
+    /// What the user does with their finger (the ball acts it out). nil: a tap when the step is done on its
+    /// control, nothing on steps that only show (`hint`).
+    var gesture: HelperGesture? = nil
 
     /// What tapping does this step.
     var tapTargets: [String] {
@@ -194,7 +197,8 @@ enum HelperGuides {
                         .openProject,
                         HelperStep(anchor: HelperAnchor.editorPreview, text: "This is your video. Everything you change shows here right away.", icon: "play.rectangle"),
                         HelperStep(anchor: HelperAnchor.editorPlay, text: "Play and pause. Try it: tap Play.", icon: "play.fill"),
-                        HelperStep(anchor: HelperAnchor.editorClips, text: "Your clips, one after another. Swipe to move through the video, pinch to zoom in and out.", icon: "film"),
+                        HelperStep(anchor: HelperAnchor.editorClips, text: "Your clips, one after another. Swipe to move through the video.", icon: "film", gesture: .swipe),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Pinch with two fingers to zoom the timeline in and out.", icon: "arrow.up.left.and.arrow.down.right", gesture: .pinch),
                         HelperStep(anchor: HelperAnchor.editorAdd, text: "Right next to your clips you add more: clips, texts, pictures and music.", icon: "plus"),
                         HelperStep(anchor: HelperAnchor.editorTools, text: "Tools. Select a clip and they change to tools for that clip.", icon: "slider.horizontal.3"),
                         HelperStep(anchor: HelperAnchor.editorUndo, text: "Made a mistake? Undo and Redo.", icon: "arrow.uturn.backward"),
@@ -206,7 +210,7 @@ enum HelperGuides {
                     steps: [
                         HelperStep(anchor: HelperAnchor.homeHelp, text: "Hi, I'm the Helper! Let me show you around, it takes a few seconds.", icon: "hand.wave", taps: []),
                         HelperStep(anchor: HelperAnchor.homeNew, text: "Every video starts here: pick your clips from Photos, or from Files.", icon: "plus.rectangle.on.rectangle", taps: []),
-                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, share or delete it.", icon: "film.stack", taps: [], optional: true),
+                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, share or delete it.", icon: "film.stack", taps: [], optional: true, gesture: .hold),
                         HelperStep(anchor: HelperAnchor.homeStorage, text: "Storage: how much space BOMBOCUT takes, and cleaning up when your phone is full.", icon: "internaldrive", taps: []),
                         HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings: the app's language, Basic or Advanced, iCloud and more.", icon: "gearshape", taps: []),
                         HelperStep(anchor: HelperAnchor.homeHelp, text: "Stuck? Tap the question mark and ask me. Have fun editing!", icon: "questionmark", taps: []),
@@ -226,7 +230,7 @@ enum HelperGuides {
                     steps: [
                         .openProject,
                         .selectClip,
-                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline until the white line sits where you want the cut.", icon: "arrow.left.and.right"),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline until the white line sits where you want the cut.", icon: "arrow.left.and.right", gesture: .swipe),
                         HelperStep(anchor: HelperAnchor.tool("Split"), text: "Tap Split. The clip is cut in two at the white line.", icon: "scissors"),
                     ]),
         HelperGuide(id: "speed", title: "Speed up or slow down a clip", icon: "speedometer",
@@ -248,7 +252,7 @@ enum HelperGuides {
                     steps: [
                         .openProject,
                         .selectNothing,
-                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline to where the text should start.", icon: "arrow.left.and.right"),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline to where the text should start.", icon: "arrow.left.and.right", gesture: .swipe),
                         HelperStep(anchor: HelperAnchor.tool("Text"), text: "Tap Text. A new text appears on your video, ready to type.", icon: "textformat"),
                     ]),
         HelperGuide(id: "music", title: "Add music", icon: "music.note",

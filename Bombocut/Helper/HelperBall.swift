@@ -8,6 +8,9 @@ enum BallGoal {
     case outline(CGRect)
     /// Gone (shrinks away at this point).
     case gone(CGPoint)
+    /// Acting out a gesture on this control (`HelperMime`): a tap or hold presses the outline, a swipe is a
+    /// finger sliding over the lit-up area, a pinch splits the ball into two halves that move apart and back.
+    case mime(CGRect, HelperGesture, HelperMimePose)
 }
 
 /// The Helper's lime ball, all springs: it never jumps, it always flies. On the way it stretches along its
@@ -31,6 +34,19 @@ final class HelperBall {
     private(set) var stretch: CGFloat = 0
     private var stretchVel: CGFloat = 0
     private(set) var angle: CGFloat = 0
+    /// Pinch: how far apart the two halves are (0: one ball).
+    private(set) var split: CGFloat = 0
+    private var splitVel: CGFloat = 0
+    /// Tap and hold: pressed in.
+    private(set) var press: CGFloat = 0
+    private var pressVel: CGFloat = 0
+    /// Swipe: the finger is up in the air (fainter).
+    private(set) var lift: CGFloat = 0
+    private var liftVel: CGFloat = 0
+    /// The control's area stays lit while the ball acts over it (a swipe, a pinch).
+    private(set) var area = CGRect.zero
+    private(set) var areaAlpha: CGFloat = 0
+    private var areaVel: CGFloat = 0
     /// Where the eyes look (unit-ish vector).
     private(set) var look = CGVector(dx: 0, dy: 0.4)
     private var placed = false
@@ -62,6 +78,8 @@ final class HelperBall {
         corner = 0; cornerVel = 0
         fill = 1; fillVel = 0
         stretch = 0; stretchVel = 0
+        split = 0; splitVel = 0; press = 0; pressVel = 0; lift = 0; liftVel = 0
+        areaAlpha = 0; areaVel = 0
         placed = true
     }
 
@@ -76,6 +94,15 @@ final class HelperBall {
         var wantCorner: CGFloat
         var wantFill: CGFloat
         let ball = CGSize(width: Self.ballSize, height: Self.ballSize)
+        var wantSplit: CGFloat = 0, wantPress: CGFloat = 0, wantLift: CGFloat = 0, wantArea: CGFloat = 0
+        var pressK: CGFloat = 700
+        // a tap or hold acts on the outline itself
+        var goal = goal
+        if case .mime(let r, let g, let pose) = goal, g == .tap || g == .hold {
+            goal = .outline(r)
+            wantPress = pose.press
+            if g == .hold { pressK = 90 }   // held: it sinks in slowly and stays
+        }
         switch goal {
         case .ball(let p):
             // a gentle float while waiting
@@ -95,7 +122,32 @@ final class HelperBall {
                 wantSize = CGSize(width: r.width + Self.pad * 2, height: r.height + Self.pad * 2)
                 wantCorner = min(16, wantSize.height / 2)
                 wantFill = 0
+                if wantPress > 0 {
+                    // pressed: the outline sinks in a little and fills up a bit
+                    let inset = min(7, wantSize.width * 0.12, wantSize.height * 0.12) * wantPress
+                    wantSize = CGSize(width: wantSize.width - inset * 2, height: wantSize.height - inset * 2)
+                    wantFill = 0.32 * wantPress
+                }
             }
+        case .mime(let r, let g, let pose):
+            area = r.insetBy(dx: -Self.pad, dy: -Self.pad)
+            wantArea = 1
+            let finger = Self.ballSize * 0.8
+            if g == .pinch {
+                wantPos = CGPoint(x: r.midX, y: r.midY)
+                wantSize = CGSize(width: finger, height: finger)
+                wantSplit = pose.split
+            } else {
+                // a swipe from the right to the left, at most a good thumb's length
+                let span = min(220, max(0, r.width - finger * 2))
+                let x = r.midX + span / 2 - span * pose.along
+                wantPos = CGPoint(x: x, y: r.midY - pose.lift * 10)
+                let k = 1 - 0.35 * pose.lift
+                wantSize = CGSize(width: finger * k, height: finger * k)
+                wantLift = pose.lift
+            }
+            wantCorner = wantSize.width / 2
+            wantFill = 1
         }
 
         if !placed {
@@ -115,6 +167,10 @@ final class HelperBall {
             spring(&size.height, &sizeVel.dy, to: wantSize.height, k: 260, zeta: 0.62, h: h)
             spring(&corner, &cornerVel, to: wantCorner, k: 260, zeta: 0.9, h: h)
             spring(&fill, &fillVel, to: wantFill, k: 220, zeta: 1, h: h)
+            spring(&split, &splitVel, to: wantSplit, k: 160, zeta: 0.75, h: h)
+            spring(&press, &pressVel, to: wantPress, k: pressK, zeta: 0.8, h: h)
+            spring(&lift, &liftVel, to: wantLift, k: 220, zeta: 1, h: h)
+            spring(&areaAlpha, &areaVel, to: wantArea, k: 160, zeta: 1, h: h)
             // stretch follows speed; it's a loose spring, so a sudden stop overshoots into a squash
             let speed = hypot(vel.dx, vel.dy)
             let wantStretch = min(0.55, speed / 1900)
@@ -122,6 +178,7 @@ final class HelperBall {
         }
         size.width = max(0, size.width); size.height = max(0, size.height)
         fill = min(1, max(0, fill))
+        split = min(1.15, max(0, split)); lift = min(1, max(0, lift)); areaAlpha = min(1, max(0, areaAlpha))
         stretch = min(0.7, max(-0.35, stretch))
 
         let speed = hypot(vel.dx, vel.dy)
@@ -160,25 +217,71 @@ final class HelperBall {
     /// The ball on its own, no outline (for the dimmed layer's hole while it flies).
     var visible: Bool { size.width > 0.5 && size.height > 0.5 }
 
+    /// The pinch axis: one half goes up and right, the other down and left, like two fingers.
+    private static let pinchAxis = CGVector(dx: 0.7071, dy: -0.7071)
+
+    /// The two halves of a split ball (pinch), each with its centre.
+    private var halves: [(path: Path, center: CGPoint)] {
+        let r = size.width / 2
+        let gap = split * 46 + min(split, 0.1) * 20
+        let a = atan2(Self.pinchAxis.dy, Self.pinchAxis.dx)
+        return [1.0, -1.0].map { side in
+            let c = CGPoint(x: pos.x + Self.pinchAxis.dx * gap * CGFloat(side), y: pos.y + Self.pinchAxis.dy * gap * CGFloat(side))
+            let start = side > 0 ? a - .pi / 2 : a + .pi / 2
+            var p = Path()
+            p.addArc(center: c, radius: r, startAngle: .radians(Double(start)), endAngle: .radians(Double(start + .pi)), clockwise: false)
+            p.closeSubpath()
+            let mid = CGPoint(x: c.x + Self.pinchAxis.dx * r * 0.42 * CGFloat(side), y: c.y + Self.pinchAxis.dy * r * 0.42 * CGFloat(side))
+            return (p, mid)
+        }
+    }
+
+    private var areaPath: Path {
+        Path(roundedRect: area, cornerRadius: min(16, area.height / 2), style: .continuous)
+    }
+
     func draw(_ ctx: inout GraphicsContext, in size: CGSize, dim: CGFloat, now: Date) {
+        let pinching = split > 0.02
         let shape = path
-        // the dimmed screen with a hole where the ball or outline is
+        let alpha = Double(1 - 0.45 * lift)
+        // the dimmed screen with a hole where the ball, the outline or the acted-on area is
         if dim > 0.001 {
-            var hole = Path(CGRect(origin: .zero, size: size))
-            if visible { hole.addPath(shape) }
-            ctx.fill(hole, with: .color(.black.opacity(0.58 * dim)), style: FillStyle(eoFill: true))
+            ctx.drawLayer { l in
+                l.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.58 * dim)))
+                l.blendMode = .destinationOut
+                if areaAlpha > 0.01 { l.fill(areaPath, with: .color(.black.opacity(Double(areaAlpha)))) }
+                if visible {
+                    if pinching { for h in halves { l.fill(h.path, with: .color(.black)) } } else { l.fill(shape, with: .color(.black)) }
+                }
+            }
+        }
+        let lime = Theme.accent
+        if areaAlpha > 0.01 {
+            ctx.stroke(areaPath, with: .color(lime.opacity(0.18 * Double(areaAlpha))), lineWidth: 8)
+            ctx.stroke(areaPath, with: .color(lime.opacity(0.55 * Double(areaAlpha))), lineWidth: 1.5)
         }
         guard visible else { return }
-        let lime = Theme.accent
+        if pinching {
+            // two halves, one eye each
+            let k = self.size.width / Self.ballSize
+            for h in halves {
+                ctx.fill(h.path, with: .color(lime.opacity(alpha)))
+                ctx.stroke(h.path, with: .color(lime.opacity(0.95)), lineWidth: 1.5)
+                let w = 4.2 * k, eh = 6.2 * k
+                ctx.fill(Path(ellipseIn: CGRect(x: h.center.x - w / 2, y: h.center.y - eh / 2 - 1 * k, width: w, height: eh)),
+                         with: .color(.black.opacity(0.85)))
+            }
+            return
+        }
         // a soft glow, then the line, then the filled ball
         ctx.stroke(shape, with: .color(lime.opacity(0.22 * (1 - fill))), lineWidth: 10)
-        ctx.stroke(shape, with: .color(lime.opacity(0.95)), lineWidth: 2.5)
+        ctx.stroke(shape, with: .color(lime.opacity(0.95 * alpha)), lineWidth: 2.5)
         if fill > 0.01 {
-            ctx.fill(shape, with: .color(lime.opacity(Double(fill))))
+            ctx.fill(shape, with: .color(lime.opacity(Double(fill) * alpha)))
         }
         // the eyes, only on the ball
         if fill > 0.45 && self.size.width > 14 {
-            let a = Double(min(1, (fill - 0.45) / 0.4))
+            let a = Double(min(1, (fill - 0.45) / 0.4)) * alpha
             let t = now.timeIntervalSinceReferenceDate
             // a blink every few seconds
             let blink = t.truncatingRemainder(dividingBy: 3.7) < 0.13 ? 0.15 : 1.0

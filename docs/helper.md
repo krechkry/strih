@@ -56,6 +56,15 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - "Vezmi mě tam" na kartě, když věc na obrazovce není a Helper ví, kam jít: z editoru zpět domů (věci z domovské obrazovky, Nastavení, Úložiště), nástroj dál v liště s vlastní obrazovkou (Efekty). Při psaní a pod jinou obrazovkou ne
   - noví průvodci: "Změnit nastavení" (otevře Nastavení, ukáže Základní / Pokročilý, jazyk appky, Hotovo), "Uvolnit místo" (otevře Úložiště, ukáže, kolik zabírá a co jde uklidit). Export: Helper otevře Export a ukáže tlačítko Export dole. Efekty: Helper otevře panel a čeká na fajfku
   - kód: `HelperGo` (kam smí jít) a `HelperRouter` (předá to domovské obrazovce nebo editoru) v `HelperGuides.swift`, krok má `go` (otevře sám) a `optional` (přeskočí se, když tu není), průvodce `skippable`. Pravidla `HelperFlow.way` a `opensNow`, první spuštění `HelperWelcome` + `Helper.welcomeIfDue`. Kotvy uvnitř obrazovek přes appku (`settings.`, `storage.`, `export.`) se ukazují, když je ta obrazovka nahoře
+- [x] **07 Kulička naznačí gesto** (2026-12-01, bod 8 z feedbacku Krystofa z TestFlightu)
+  - kulička akci zahraje, ne jen ukáže místo. Ťuknutí: obrys se krátce zamáčkne (a trochu naplní). Podržení: zamáčkne se pomalu a chvíli drží
+  - posun prstem (timeline, slider): kulička se zmenší do "prstu" a jezdí přes zvýrazněné místo zprava doleva, pak se zvedne (menší, průsvitnější), vrátí se vzduchem a znovu. Nástroj dál v liště: kulička takhle jezdí po liště nástrojů
+  - pinch: kulička se rozdělí na dvě půlky (každá s jedním okem), rozjedou se šikmo od sebe (přiblížení) a zase k sobě (oddálení)
+  - opakuje se, dokud to uživatel neudělá (posun, pinch nebo podržení na ukázaném místě), pak se kulička zase rozevře do obrysu. Ťuknutí krok rovnou dokončí jako dřív
+  - začne až kulička doletí (0,9 s po začátku kroku). Všechno na pružinách, cíle se mění plynule, nic neskáče
+  - Snížit pohyb: kulička nic nehraje, jen obkreslí místo a v rohu má stojící značku gesta (šipky pro posun, šipky do rohů pro pinch, ruka pro podržení)
+  - krok má `gesture` (`.tap`, `.hold`, `.swipe`, `.pinch`), výchozí: ťuknutí u kroků, které se dělají na ukázané věci, nic u kroků jen na koukání. Doplněno: prohlídka editoru (klipy = posun, nový krok s pinch zoomem na timeline), prohlídka domova (projekty = podržení), Rozdělit klip a Přidat text (posun timeline)
+  - kód: `HelperMime.swift` (gesto, časování, co hrát, testované), `HelperBall` cíl `.mime`, Helper vidí posun, pinch a podržení gesty na oknech appky (nic nebere)
 - [ ] **08 Doladění a Android**
   - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
   - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)
@@ -68,7 +77,8 @@ Soubory v `Bombocut/Helper/`:
 - `HelperGuides.swift`: průvodci a jejich kroky. Krok = kotva + text (anglický klíč, překlad v `Localizable.xcstrings`) + ikona + `until` (kotva, která se objeví, když uživatel krok udělal) + `taps` (na co ťuknout, výchozí: kotva, když je to tlačítko, `[]` = jen koukat, s "Další") + `redo` (když se tohle zase ukáže, zpět o krok) + `missing` (co říct, když kotva na obrazovce není). Id kotev jsou v `HelperAnchor`.
 - `HelperFlow.swift`: pravidla postupu bez obrazovky (přeskočit hotové, hotovo / zpět, poznámky, co je vidět), testované.
 - `Helper.swift`: stav (seznam, průvodce, krok), vlastní průhledné okno nad appkou. Během průvodce propouští dotyky jen tam, kam kulička ukazuje, ťuknutí v appce sleduje (nebere) gestem na oknech appky, hlídá klávesnici a co je navrchu (`HelperScreen`). Tlačítko `HelperButton`.
-- `HelperBall.swift`: fyzika a kreslení kuličky (pružiny, squash and stretch, oči), ztlumení s výřezem.
+- `HelperBall.swift`: fyzika a kreslení kuličky (pružiny, squash and stretch, oči), ztlumení s výřezem. Cíl `.mime` = zahrané gesto.
+- `HelperMime.swift`: gesta kroků (`HelperGesture`, `HelperStep.hint`) a jejich časování (`HelperMime.pose`).
 - `HelperOverlay.swift`: Canvas s kuličkou, karta kroku (styl tipů appky) a panel se seznamem, hledáním a chatem.
 - `HelperKnowledge.swift`: znalostní báze (`Knowledge.json`) a hledání.
 - `HelperVoice.swift`: hlas. `HelperVoice.shared.ear` řekne, jestli a jak poslouchá (mikrofon se podle toho ukáže), `listen` / `stopListening`, `say` přečte odpověď, `speaks` je přepínač. `HelperVoiceRules` jsou pravidla (jazyk, kdy přestat poslouchat, co přečíst, výběr hlasu).
@@ -166,3 +176,12 @@ Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v b
 - "Přidat efekt": po výběru klipu kulička ukáže Efekty, po 2 s se panel otevře sám, karta "Vyber efekt" čeká, až ťukneš na fajfku. Když jsou Efekty dál v liště (nejsou vidět), karta má "Vezmi mě tam"
 - Helper nikdy sám nic nestřihne, nesmaže ani nezmění: jen otevírá obrazovky
 
+## Na iPhonu vyzkoušet (blok 07)
+
+- "Rychlá prohlídka editoru": u klipů kulička zmenšená jako prst jezdí zprava doleva přes klipy, zvedne se a znovu. Posuň timeline prstem: přestane a obkreslí klipy. Další krok: kulička se rozdělí na dvě půlky, rozjedou se od sebe a k sobě. Udělej pinch na timeline: přestane
+- "Rozdělit klip" a "Přidat text": u "posuň timeline" stejné ježdění, dokud timeline neposuneš
+- kroky s ťuknutím (Přehrát, nástroje, Export...): obrys se každé 2 s krátce zamáčkne. Prohlídka domova, krok Projekty: pomalé dlouhé zamáčknutí (podržení)
+- nástroj dál v liště (např. "Ukaž mi" u nástroje vzadu): kulička jezdí po liště nástrojů. Posuň lištu, nástroj se objeví a kulička ho obkreslí
+- nic neskáče: kulička plynule přejde z obrysu do prstu a zpátky, i když se mezitím změní krok
+- Nastavení iPhonu > Zpřístupnění > Pohyb > Snížit pohyb: kulička nic nehraje, jen obkreslí místo a v rohu má limetkovou značku gesta
+- ťuknutí a posouvání v appce fungují jako dřív (timeline, lišta, seznamy), Helper gesta jen vidí

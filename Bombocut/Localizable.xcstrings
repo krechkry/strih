@@ -13388,12 +13388,22 @@
         }
       }
     },
-    "Your clips, one after another. Swipe to move through the video, pinch to zoom in and out.": {
+    "Your clips, one after another. Swipe to move through the video.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tvoje klipy, jeden za druhým. Posunem prstu se pohybuješ videem, dvěma prsty přibližuješ a oddaluješ."
+            "value": "Tvoje klipy, jeden za druhým. Posunem prstu se pohybuješ videem."
+          }
+        }
+      }
+    },
+    "Pinch with two fingers to zoom the timeline in and out.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvěma prsty časovou osu přiblížíš a oddálíš."
           }
         }
       }

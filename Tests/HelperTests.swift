@@ -348,4 +348,71 @@ final class HelperTests: XCTestCase {
     }
 
     private typealias F = HelperFlow
+    // MARK: The ball acts out gestures (block 07)
+
+    private func guideStep(_ id: String, _ text: String) -> HelperStep? {
+        HelperGuides.all.first { $0.id == id }?.steps.first { $0.text.hasPrefix(text) }
+    }
+
+    func testStepsGetTheirGesture() {
+        // a step done on its control is a tap by default, a step that only shows has none
+        XCTAssertEqual(HelperStep.selectClip.hint, .tap)
+        XCTAssertEqual(guideStep("speed", "Tap Speed")?.hint, .tap)
+        XCTAssertNil(guideStep("tour", "This is your video")?.hint)
+        XCTAssertNil(guideStep("newProject", "Pick your clips")?.hint)   // nothing to point at
+        XCTAssertEqual(guideStep("split", "Swipe the timeline")?.hint, .swipe)
+        XCTAssertEqual(guideStep("text", "Swipe the timeline")?.hint, .swipe)
+        XCTAssertEqual(guideStep("tour", "Your clips")?.hint, .swipe)
+        XCTAssertEqual(guideStep("tour", "Pinch")?.hint, .pinch)
+        XCTAssertEqual(guideStep("welcome", "Your projects")?.hint, .hold)
+        // gesture steps you only look at still have Next
+        XCTAssertFalse(guideStep("tour", "Pinch")?.waits ?? true)
+    }
+
+    func testWhatTheBallActsOut() {
+        let pinch = guideStep("tour", "Pinch")!
+        XCTAssertEqual(HelperMime.gesture(for: pinch, offscreen: false, done: false), .pinch)
+        XCTAssertNil(HelperMime.gesture(for: pinch, offscreen: false, done: true))   // the user did it
+        // a tool further along the bar: a swipe on the tools
+        XCTAssertEqual(HelperMime.gesture(for: guideStep("speed", "Tap Speed")!, offscreen: true, done: false), .swipe)
+        XCTAssertNil(HelperMime.gesture(for: guideStep("tour", "This is your video")!, offscreen: false, done: false))
+    }
+
+    func testSwipeGoesRightToLeftThenLiftsBack() {
+        let m = HelperMime.self
+        XCTAssertEqual(m.pose(.swipe, at: -0.5), HelperMimePose())   // still flying there
+        XCTAssertEqual(m.pose(.swipe, at: 0.1).along, 0)
+        let mid = m.pose(.swipe, at: 0.85)
+        XCTAssertGreaterThan(mid.along, 0.2); XCTAssertLessThan(mid.along, 0.8); XCTAssertEqual(mid.lift, 0)
+        XCTAssertEqual(m.pose(.swipe, at: 1.4).along, 1)
+        XCTAssertEqual(m.pose(.swipe, at: 2.0).lift, 1)   // back in the air, not swiping back
+        XCTAssertEqual(m.pose(.swipe, at: 2.4).lift, 0)
+        // it repeats
+        XCTAssertEqual(m.pose(.swipe, at: 0.85 + m.cycle(.swipe)).along, mid.along, accuracy: 0.001)
+        // slides smoothly forward, never back while touching
+        var last: CGFloat = -1
+        for i in 0...27 {
+            let p = m.pose(.swipe, at: 0.35 + Double(i) * 0.037)
+            XCTAssertGreaterThanOrEqual(p.along, last); last = p.along
+        }
+    }
+
+    func testPinchSplitsApartAndBack() {
+        let m = HelperMime.self
+        XCTAssertEqual(m.pose(.pinch, at: 0.2).split, 0)
+        XCTAssertGreaterThan(m.pose(.pinch, at: 1.0).split, 0.2)
+        XCTAssertEqual(m.pose(.pinch, at: 1.8).split, 1)
+        XCTAssertLessThan(m.pose(.pinch, at: 2.5).split, 1)
+        XCTAssertEqual(m.pose(.pinch, at: 3.0).split, 0)
+    }
+
+    func testHoldPressesLongerThanTap() {
+        func pressed(_ g: HelperGesture) -> Double {
+            let n = 1000
+            let c = HelperMime.cycle(g)
+            return (0..<n).reduce(0.0) { $0 + Double(HelperMime.pose(g, at: c * Double($1) / Double(n)).press) * c / Double(n) }
+        }
+        XCTAssertGreaterThan(pressed(.tap), 0.1); XCTAssertLessThan(pressed(.tap), 0.3)
+        XCTAssertGreaterThan(pressed(.hold), 0.9)
+    }
 }

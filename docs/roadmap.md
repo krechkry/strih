@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-01 (větev `v1.5`, Helper blok 06). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-01 (větev `v1.5`, Helper blok 07). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -80,7 +80,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Helper 04: hlas, poslouchá (offline rozpoznání řeči, mikrofon v poli) i mluví (hlasy systému, dá se vypnout) (2026-11-30)
 - [x] Helper 05: průvodce učí a nerozbije se (feedback z TestFlightu 2611302157): bez "Další" u kroků s akcí, radostný poskok a sám dál, ťuká se jen na ukázanou věc, nový projekt přes Fotky i Soubory, zvýraznění klipů, rady podle obrazovky, karta nad klávesnicí (2026-12-01)
 - [x] Helper 06: prohlídka domovské obrazovky sama při prvním spuštění (a jednou po updatu), jde přeskočit; Helper sám otevře Nastavení, Úložiště, Export a panel Efekty, "Vezmi mě tam"; průvodci Nastavení a Uvolnit místo (2026-12-01)
-- [ ] Helper 07: kulička naznačí gesto (posun, pinch) (z téhož feedbacku)
+- [x] Helper 07: kulička naznačí gesto: posun jezdí jako prst, pinch se rozdělí na dvě půlky, ťuknutí a podržení zamáčkne; Snížit pohyb jen značka (2026-12-01)
 - [ ] Helper 08: doladění (kotvy v panelech, popisy panelů v bázi) a Android
 
 Čeká na Krystofa:

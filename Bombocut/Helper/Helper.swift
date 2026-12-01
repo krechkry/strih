@@ -52,12 +52,14 @@ final class Helper: ObservableObject {
     /// The next step was already done when this one began (`HelperFlow.check`).
     private var aheadAtStart = true
     /// When the current step began (the Helper opens a step's screen after a moment, `HelperFlow.goAfter`).
-    private var stepStart = Date()
+    private(set) var stepStart = Date()
+    /// The user already did the step's swipe, pinch or hold: the ball stops acting it out.
+    private(set) var gestured = false
     /// Steps whose screen the Helper already opened in this guide: it doesn't open it again when the user
     /// closes it (then the card offers "Take me there").
     private var opened: Set<Int> = []
     private var cheerTask: Task<Void, Never>?
-    private var tapWatchers: [(window: UIWindow, recognizer: UITapGestureRecognizer)] = []
+    private var tapWatchers: [(window: UIWindow, recognizers: [UIGestureRecognizer])] = []
     private let tapWatcher = HelperTapWatcher()
 
     private var window: HelperWindow?
@@ -191,6 +193,7 @@ final class Helper: ObservableObject {
     private func began() {
         redoSince = nil
         stepStart = Date()
+        gestured = false
         guard let g = guide, stepIndex + 1 < g.steps.count, let u = g.steps[stepIndex + 1].until else {
             aheadAtStart = true
             return
@@ -223,6 +226,15 @@ final class Helper: ObservableObject {
     func tapped(at p: CGPoint) {
         guard guide != nil, !cheering, !systemUp else { return }
         if tapRects.contains(where: { $0.insetBy(dx: -6, dy: -6).contains(p) }) { complete() }
+    }
+
+    /// A swipe, pinch or hold in the app (seen, never taken): on what the ball shows, it stops acting it out.
+    func gestured(_ g: HelperGesture, at p: CGPoint) {
+        guard guide != nil, !gestured, let s = step, let allowed = allowedRect,
+              allowed.insetBy(dx: -8, dy: -8).contains(p) else { return }
+        var off = false
+        if case .offscreen = target { off = true }
+        if HelperMime.gesture(for: s, offscreen: off, done: false) == g { gestured = true }
     }
 
     func close() {
@@ -275,18 +287,27 @@ final class Helper: ObservableObject {
     private func watchTaps() {
         guard let scene else { return }
         for w in scene.windows where !(w is HelperWindow) && !tapWatchers.contains(where: { $0.window === w }) {
-            let g = UITapGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.tap(_:)))
-            g.cancelsTouchesInView = false
-            g.delaysTouchesBegan = false
-            g.delaysTouchesEnded = false
-            g.delegate = tapWatcher
-            w.addGestureRecognizer(g)
-            tapWatchers.append((w, g))
+            let hold = UILongPressGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.hold(_:)))
+            hold.minimumPressDuration = 0.45
+            let all: [UIGestureRecognizer] = [
+                UITapGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.tap(_:))),
+                UIPanGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.pan(_:))),
+                UIPinchGestureRecognizer(target: tapWatcher, action: #selector(HelperTapWatcher.pinch(_:))),
+                hold,
+            ]
+            for g in all {
+                g.cancelsTouchesInView = false
+                g.delaysTouchesBegan = false
+                g.delaysTouchesEnded = false
+                g.delegate = tapWatcher
+                w.addGestureRecognizer(g)
+            }
+            tapWatchers.append((w, all))
         }
     }
 
     private func stopWatchingTaps() {
-        for t in tapWatchers { t.window.removeGestureRecognizer(t.recognizer) }
+        for t in tapWatchers { t.recognizers.forEach(t.window.removeGestureRecognizer) }
         tapWatchers = []
     }
 
@@ -555,12 +576,33 @@ final class HelperWindow: UIWindow {
     }
 }
 
-/// Sees taps in the app's windows without taking them (`Helper.tapped`).
+/// Sees taps, swipes, pinches and holds in the app's windows without taking them (`Helper.tapped`,
+/// `Helper.gestured`).
 final class HelperTapWatcher: NSObject, UIGestureRecognizerDelegate {
     @objc func tap(_ g: UITapGestureRecognizer) {
         guard g.state == .ended, let w = g.view else { return }
         let p = g.location(in: w)
         MainActor.assumeIsolated { Helper.shared.tapped(at: p) }
+    }
+
+    @objc func pan(_ g: UIPanGestureRecognizer) {
+        guard g.state == .changed, let w = g.view else { return }
+        let t = g.translation(in: w)
+        guard hypot(t.x, t.y) > 24 else { return }
+        let p = g.location(in: w)
+        MainActor.assumeIsolated { Helper.shared.gestured(.swipe, at: p) }
+    }
+
+    @objc func pinch(_ g: UIPinchGestureRecognizer) {
+        guard g.state == .changed, abs(g.scale - 1) > 0.12, let w = g.view else { return }
+        let p = g.location(in: w)
+        MainActor.assumeIsolated { Helper.shared.gestured(.pinch, at: p) }
+    }
+
+    @objc func hold(_ g: UILongPressGestureRecognizer) {
+        guard g.state == .began, let w = g.view else { return }
+        let p = g.location(in: w)
+        MainActor.assumeIsolated { Helper.shared.gestured(.hold, at: p) }
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
