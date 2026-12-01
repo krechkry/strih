@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-01
+- Mac, odpovědi Krystofa na otázky z bloků 23 a 24: lišta nástrojů na 13" schová, co se nevejde, do tlačítka "Další" (a všechno je i v menu Klip), ne do dvou řad. Graf editor (22) zatím jen hotové tvary křivek (Lineárně, Plynule, Quad, Bezier), volné úchyty jako v Blenderu až v dalším kroku. Monitor u Mac Studia přepne na 2560 x 1440. Názvy Fade in a out, Tracking, AutoZoom, Light leak zůstávají v češtině anglicky (jako Keyframe a Motion blur).
 - **Mac: pravidla UI v číslech (R-xx) v `docs/mac.md`, sekce "Research z bloku 23"** (blok 23). Míry jsou v bodech obrazovky Macu, základ je HIG pro macOS (text 13, nejmenší 10, ovládání 28, nejmenší 20), co výrobci nedokumentují (výšky stop, šířky panelů), je označené jako naše volba. Proč: KRITIK a bloky 25, 19b a 22 se musí mít o co opřít, dojmy nejdou porovnat.
 - **Mac: kosočtverec klíčového snímku u nadpisu panelu nebo sekce, ne u každého slideru** (blok 23, R-34). Proč: v datech nese jeden klíčový snímek celý vzhled klipu najednou (`Keyframe.look`), kosočtverec u jednoho řádku by klamal. Stejně to dělá Resolve u skupin.
 - **Mac: graf editor kreslí skutečná data, úchyty jsou za úsek, ne za bod** (blok 23, návrh pro 22). Tvar mezi dvěma snímky je dnes jeden easing pro všechny hodnoty (`ease`, `easeDir`), rychlost má automatické hladké úchyty bez přestřelení (jako Auto Clamped v Blenderu). Volné úchyty by potřebovaly nové volitelné pole v projektu (`Keyframe.bez`), to rozhodne Krystof v bloku 22, první verze jen hotové tvary.
