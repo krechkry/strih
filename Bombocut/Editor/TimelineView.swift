@@ -32,7 +32,7 @@ struct TimelineView: View {
     /// Mac: the room before time 0, so the first clip doesn't touch the track headers.
     static let deskLead: CGFloat = 14
 
-    private let stripHeight: CGFloat = 60
+    private var stripHeight: CGFloat { LaneLayout.strip }
     private let gap: CGFloat = 2
 
     /// Hold a clip, then slide it: the strip zooms out so the neighbours are in view.
@@ -126,9 +126,14 @@ struct TimelineView: View {
             let shift = headShift
             let shown = shownClips
             ZStack(alignment: .top) {
-                RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: lead)
-                    .frame(height: 20)
-                    .allowsHitTesting(false)
+                if Self.desk {
+                    // Mac: the captions' band behind their rows, with a line under it
+                    captionBand(geo.size.height)
+                } else {
+                    RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: lead)
+                        .frame(height: 20)
+                        .allowsHitTesting(false)
+                }
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: LaneLayout.gap) {
@@ -157,6 +162,8 @@ struct TimelineView: View {
                         // picking a subject: the lanes above the strip fold away, the strip moves up
                         .frame(height: model.trackPick ? 0 : lanes.captions, alignment: .top)
                         .clipped()
+                        // Mac: the captions' own band, apart from the video rows
+                        .padding(.bottom, model.trackPick ? 0 : LaneLayout.captionGap - LaneLayout.gap)
                         .opacity(reorder == nil ? (model.trackPick ? 0 : 1) : 0)
                         .allowsHitTesting(reorder == nil && !model.trackPick)
                     }
@@ -278,6 +285,7 @@ struct TimelineView: View {
                     .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : 0.3) : 0)
                     .allowsHitTesting(reorder == nil && !model.trackPick)
                     }
+                    .modifier(RowOffset(scroll: model.rowScroll, limit: rowLimit(geo.size.height)))
                     .overlay(alignment: .topLeading) {
                         // the edge a dragged block snapped to
                         if let t = model.snapTime {
@@ -379,6 +387,22 @@ struct TimelineView: View {
                         .zIndex(5)
                 }
 
+                if Self.desk {
+                    // Mac: the ruler on top, the rows scroll under it. A click puts the playhead there (a drag goes on
+                    // with `MouseScrub`), the selection stays.
+                    RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: lead)
+                        .frame(height: LaneLayout.top)
+                        .background(Theme.bg)
+                        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+                        .contentShape(Rectangle())
+                        .onTapGesture(coordinateSpace: .local) { p in
+                            guard mouseScrubFree, !model.trackPick else { return }
+                            model.pause()
+                            model.scrubFrame(to: Self.mouseTime(atContentX: offsetX + p.x, lead: lead + shift,
+                                                                pxPerSec: model.pxPerSec, duration: model.lastFrameTime))
+                        }
+                }
+
                 // Playhead
                 VStack(spacing: 0) {
                     Circle().fill(.white).frame(width: 8, height: 8)
@@ -419,8 +443,10 @@ struct TimelineView: View {
             )
             // mouse wheel / trackpad (iPad, Mac): scrolling up and down moves along the timeline like sideways does,
             // with ⌘ or ⌥ it zooms around the pointer
-            .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, zoom, x in
-                wheel(dy, zoom: zoom, at: x - half, x: x)
+            .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, mods, x in
+                // Mac: Option + wheel makes the rows taller or shorter, a plain wheel scrolls rows that don't fit
+                if Self.desk && model.wheelRows(dy, mods: mods, limit: rowLimit(geo.size.height)) { return }
+                wheel(dy, zoom: !mods.intersection([.command, .alternate]).isEmpty, at: x - half, x: x)
             })
             // Mac: click and drag anywhere on the timeline (ruler, empty rows, over a clip) moves the playhead
             .gesture(MouseScrub(enabled: Device.mac, canStart: { mouseScrubFree }) { phase, startX, dx in
@@ -462,6 +488,29 @@ struct TimelineView: View {
             reorderEvent(c[0].id, .began, 0, 150)
             try? await Task.sleep(for: .seconds(0.5))
             reorderEvent(c[0].id, .changed, 70, 220)
+        }
+    }
+
+    /// Mac: how far the rows can scroll up (what doesn't fit under the ruler).
+    private func rowLimit(_ height: CGFloat) -> CGFloat {
+        guard Self.desk else { return 0 }
+        let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
+        return max(0, lanes.total - height)
+    }
+
+    /// Mac: a faint band behind the caption rows and a line under it, across the whole width.
+    @ViewBuilder
+    private func captionBand(_ height: CGFloat) -> some View {
+        let lanes = LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane)
+        if lanes.captions > 0 && !model.trackPick {
+            VStack(spacing: 0) {
+                Rectangle().fill(TrackHeaders.captionTint).frame(height: lanes.captions + LaneLayout.captionGap / 2 + 4)
+                Rectangle().fill(Theme.line).frame(height: 1)
+            }
+            .padding(.top, LaneLayout.top - 4)
+            .modifier(RowOffset(scroll: model.rowScroll, limit: rowLimit(height)))
+            .frame(maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(false)
         }
     }
 
@@ -1447,7 +1496,8 @@ struct CaptionLane: View {
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     @State private var lift: CGFloat = 0
 
-    static let height: CGFloat = 18
+    /// Mac: 50 points on the screen, so a caption's words can be read in the timeline.
+    static var height: CGFloat { Device.mac ? TimelineRows.row(50) : 18 }
 
     private var captions: Captions? { model.project.captionTracks.indices.contains(track) ? model.project.captionTracks[track] : nil }
     private var selected: Bool { model.captionsSelected && model.project.activeCaption == track }
@@ -1802,8 +1852,9 @@ struct OverlayLane: View {
     /// The precise trim popup took over the held edge: it does nothing until the finger lifts.
     @State private var handedOver: UUID?
 
-    static let rowHeight: CGFloat = 22
-    static let rowStep: CGFloat = rowHeight + 3
+    /// Mac: 44 points on the screen (taller with the rows' zoom), so a text reads like a row of its own.
+    static var rowHeight: CGFloat { Device.mac ? TimelineRows.row(44) : 22 }
+    static var rowStep: CGFloat { rowHeight + 3 }
 
     /// Rows times their height, with the 3 pt gaps between them (one row per track).
     static func height(_ list: [Overlay]) -> CGFloat {
@@ -2100,7 +2151,7 @@ struct AudioLane: View {
     @State private var dragStart: (start: Double, duration: Double, inPoint: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
 
-    static let rowHeight: CGFloat = 30
+    static var rowHeight: CGFloat { Device.mac ? TimelineRows.row(44) : 30 }
     static let maxRows = Project.audioMaxRows
     /// Sound blocks: lime (a little dimmer until selected), the waveform dark green.
     static let ink = Color(red: 0.16, green: 0.30, blue: 0.04)
@@ -2308,11 +2359,14 @@ struct TransitionMark: View {
 /// Heights of the timeline's lanes, top to bottom: clips, layers (texts, pictures, videos), sound, captions.
 /// Shared by the timeline and the add island on its left, so each + sits on its own lane.
 struct LaneLayout {
-    static let top: CGFloat = 26       // ruler
-    static let strip: CGFloat = 60     // clips
+    // Mac (block 19b): the sizes from the table in docs/mac.md, the rows grow with their zoom
+    static var top: CGFloat { Device.mac ? TimelineRows.fixed(24) : 26 }       // ruler
+    static var strip: CGFloat { Device.mac ? TimelineRows.row(72) : 60 }       // clips
     static let gap: CGFloat = 4
-    static let empty: CGFloat = 20     // a lane with nothing in it yet
+    static var empty: CGFloat { Device.mac ? TimelineRows.row(30) : 20 }       // a lane with nothing in it yet
     static let bottom: CGFloat = 10
+    /// Between the captions and the other rows. Mac: a band of its own with a line, captions are not a video row.
+    static var captionGap: CGFloat { Device.mac ? TimelineRows.fixed(14) : gap }
 
     let layers: CGFloat
     let music: CGFloat
@@ -2325,7 +2379,8 @@ struct LaneLayout {
     init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false) {
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
-        let least = showOverlay ? Self.empty * 2 + Self.gap : Self.empty
+        // (Mac: no island, its + buttons are in the track headers)
+        let least = showOverlay && !Device.mac ? Self.empty * 2 + Self.gap : Self.empty
         layers = max(least, OverlayLane.height(p.overlays))
         let rows: CGFloat = p.audio.isEmpty ? 0 : AudioLane.height(p.audio)
         let gap: CGFloat = rows > 0 ? 3 : 0
@@ -2336,16 +2391,16 @@ struct LaneLayout {
     }
 
     var total: CGFloat {
-        Self.top + Self.strip + Self.gap + layers + Self.gap + music + (captions > 0 ? Self.gap + captions : 0) + Self.bottom
+        Self.top + Self.strip + Self.gap + layers + Self.gap + music + (captions > 0 ? Self.captionGap + captions : 0) + Self.bottom
     }
 
     /// Captions and layers sit above the clip strip: how far down (below the ruler) the strip starts.
-    var aboveStrip: CGFloat { (captions > 0 ? captions + Self.gap : 0) + layers + Self.gap }
+    var aboveStrip: CGFloat { (captions > 0 ? captions + Self.captionGap : 0) + layers + Self.gap }
 
     /// From the top of caption track k down to the layers lane (a line pulled down past this becomes a text).
     func captionToLayers(_ k: Int) -> CGFloat {
         let n = captions > 0 ? Int(((captions + 3) / (CaptionLane.height + 3)).rounded()) : 0
-        return CGFloat(max(0, n - k)) * (CaptionLane.height + 3) + Self.gap
+        return CGFloat(max(0, n - k)) * (CaptionLane.height + 3) + Self.captionGap
     }
 }
 
@@ -2454,7 +2509,8 @@ struct QuickMenu: View {
 /// Sideways trackpad scrolling stays with the strip itself.
 struct WheelScrub: UIGestureRecognizerRepresentable {
     var enabled = true
-    let changed: (_ dy: CGFloat, _ zoom: Bool, _ x: CGFloat) -> Void
+    /// `mods`: the keys held (Cmd or Option zooms; on the Mac Option makes the rows taller instead).
+    let changed: (_ dy: CGFloat, _ mods: UIKeyModifierFlags, _ x: CGFloat) -> Void
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var last: CGFloat = 0
@@ -2498,7 +2554,7 @@ struct WheelScrub: UIGestureRecognizerRepresentable {
             let along: CGFloat = c.vertical == true ? t.y : t.x
             let dy: CGFloat = along - c.last
             c.last = along
-            if dy != 0 { changed(dy, zoom, context.converter.localLocation.x) }
+            if dy != 0 { changed(dy, g.modifierFlags.intersection([.command, .alternate]), context.converter.localLocation.x) }
         default:
             c.last = 0
             c.vertical = nil

@@ -68,6 +68,92 @@ struct LockedRowCatcher: View {
     }
 }
 
+// MARK: The Mac timeline's rows: vertical zoom and scroll (block 19b)
+
+/// Mac: how far the timeline's rows (and their headers) are scrolled up. Its own object, so a scroll only draws the
+/// rows' offset again, not the whole editor.
+final class RowScroll: ObservableObject {
+    @Published var y: CGFloat = 0
+}
+
+/// Mac: moves the timeline's rows (or their headers) up by the scroll, never past what doesn't fit.
+struct RowOffset: ViewModifier {
+    @ObservedObject var scroll: RowScroll
+    let limit: CGFloat
+
+    func body(content: Content) -> some View {
+        content.offset(y: -min(max(0, scroll.y), limit))
+    }
+}
+
+extension EditorModel {
+    /// Mac, the wheel over the timeline or its headers: Option makes the rows taller or shorter, a plain wheel
+    /// scrolls rows that don't fit. False when it's not for the rows (then it moves along the timeline or zooms).
+    func wheelRows(_ dy: CGFloat, mods: UIKeyModifierFlags, limit: CGFloat) -> Bool {
+        if mods.contains(.alternate) {
+            setRowZoom(rowZoom * exp(-dy / 200))
+            return true
+        }
+        guard mods.isEmpty, limit > 0 else { return false }
+        let y = min(max(0, min(rowScroll.y, limit) - dy), limit)
+        if y != rowScroll.y { rowScroll.y = y }
+        return true
+    }
+
+    func setRowZoom(_ z: CGFloat) {
+        let r = TimelineRows.zoomRange
+        let v = min(max(z, r.lowerBound), r.upperBound)
+        if abs(v - rowZoom) > 0.001 { rowZoom = v }
+    }
+}
+
+/// Mac, above the track headers (next to the ruler): how tall the rows are. Drag the knob, double click for the
+/// usual height. Option + wheel over the timeline does the same.
+struct RowZoomSlider: View {
+    @ObservedObject var model: EditorModel
+    @State private var start: CGFloat?
+
+    var body: some View {
+        let r = TimelineRows.zoomRange
+        let f = (model.rowZoom - r.lowerBound) / (r.upperBound - r.lowerBound)
+        HStack(spacing: TimelineRows.fixed(5)) {
+            Image(systemName: "arrow.up.and.down")
+                .font(.system(size: TrackHeaders.glyph * 0.9, weight: .bold))
+                .foregroundStyle(Theme.muted)
+            GeometryReader { g in
+                let w = g.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.12)).frame(height: 3)
+                    Capsule().fill(.white.opacity(0.45)).frame(width: max(3, w * f), height: 3)
+                    Circle().fill(.white)
+                        .frame(width: TimelineRows.fixed(10), height: TimelineRows.fixed(10))
+                        .offset(x: w * f - TimelineRows.fixed(5))
+                }
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { v in
+                            let s = start ?? model.rowZoom
+                            start = s
+                            let s0 = (s - r.lowerBound) / (r.upperBound - r.lowerBound)
+                            let nf = min(max(s0 + v.translation.width / max(w, 1), 0), 1)
+                            model.setRowZoom(r.lowerBound + nf * (r.upperBound - r.lowerBound))
+                        }
+                        .onEnded { _ in start = nil }
+                )
+                .simultaneousGesture(TapGesture(count: 2).onEnded { model.setRowZoom(1) })
+            }
+        }
+        .macPointer(.resizeLeftRight)
+        .help(loc("Track height"))
+        .accessibilityElement()
+        .accessibilityLabel(loc("Track height"))
+        .accessibilityValue("\(Int((model.rowZoom * 72).rounded()))")
+        .accessibilityAdjustableAction { d in model.setRowZoom(model.rowZoom + (d == .increment ? 0.1 : -0.1)) }
+    }
+}
+
 // MARK: The Mac's track headers
 
 /// Left of the Mac timeline: one header per row, lined up with the rows. Captions on top, then the layer rows
@@ -79,7 +165,14 @@ struct TrackHeaders: View {
     /// The + buttons (the iPhone's add island; on the Mac time 0 sits where the island was).
     var add: ((AddSpot) -> AnyView)? = nil
 
-    enum AddSpot { case clips, text, overlay, sound }
+    /// The timeline's height on screen (its rows scroll when they don't fit). 0: as tall as the rows.
+    var height: CGFloat = 0
+
+    /// `layers`: a text, or (Pro) a picture or video, both land in the layer rows.
+    enum AddSpot { case clips, layers, sound }
+
+    /// The captions' band (headers and rows): a faint violet, so captions read apart from the video rows.
+    static let captionTint = Color(red: 0.62, green: 0.5, blue: 1).opacity(0.07)
 
     /// Sizes from the table in docs/mac.md (column 150, text 13, buttons about 20 points on the screen).
     static var width: CGFloat { TimelineRows.fixed(150) }
@@ -89,8 +182,35 @@ struct TrackHeaders: View {
     static var labelWidth: CGFloat { TimelineRows.fixed(30) }
 
     var body: some View {
+        let limit = height > 0 ? max(0, lanes.total - height) : 0
+        ZStack(alignment: .top) {
+            rows
+                .padding(.top, LaneLayout.top)
+                .modifier(RowOffset(scroll: model.rowScroll, limit: limit))
+                .frame(maxHeight: .infinity, alignment: .top)
+            // next to the ruler: how tall the rows are (covers the headers scrolled up under it)
+            RowZoomSlider(model: model)
+                .padding(.horizontal, TimelineRows.fixed(8))
+                .frame(height: LaneLayout.top)
+                .background(Theme.panel)
+                .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+                .opacity(model.pick == nil ? 1 : 0.3)
+        }
+        // as tall as the timeline (the rows inside may be taller: they scroll)
+        .frame(width: Self.width, height: height > 0 ? height : nil, alignment: .topLeading)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .clipped()
+        .contentShape(Rectangle())
+        .background(Theme.panel)
+        .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
+        .allowsHitTesting(!model.edgeEditing)
+        // the wheel over the headers scrolls the rows too (Option: their height)
+        .gesture(WheelScrub { dy, mods, _ in _ = model.wheelRows(dy, mods: mods, limit: limit) })
+    }
+
+    private var rows: some View {
         let p = model.project
-        VStack(alignment: .leading, spacing: LaneLayout.gap) {
+        return VStack(alignment: .leading, spacing: LaneLayout.gap) {
             if !p.captionTracks.isEmpty {
                 VStack(spacing: 3) {
                     ForEach(Array(p.captionTracks.indices), id: \.self) { k in
@@ -99,6 +219,18 @@ struct TrackHeaders: View {
                 }
                 .frame(height: model.trackPick ? 0 : lanes.captions, alignment: .top)
                 .clipped()
+                // the captions' own band: a tint behind them and a line under it, like in the timeline
+                .padding(.bottom, model.trackPick ? 0 : LaneLayout.captionGap - LaneLayout.gap)
+                .background(alignment: .top) {
+                    if !model.trackPick {
+                        VStack(spacing: 0) {
+                            Rectangle().fill(Self.captionTint).frame(height: lanes.captions + LaneLayout.captionGap / 2 + 4)
+                            Rectangle().fill(Theme.line).frame(height: 1)
+                        }
+                        .padding(.horizontal, -4)
+                        .padding(.top, -4)
+                    }
+                }
             }
             // layer rows, top row first: the top one has the highest number
             let rows = p.overlayRows().count
@@ -121,24 +253,13 @@ struct TrackHeaders: View {
             }
             .frame(height: lanes.music, alignment: .top)
         }
-        .padding(.top, LaneLayout.top)
-        .padding(.horizontal, 6)
-        .frame(width: Self.width, alignment: .topLeading)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(Theme.panel)
-        .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
+        .padding(.horizontal, 4)
         .opacity(model.pick == nil ? 1 : 0.3)
-        .allowsHitTesting(model.pick == nil && !model.edgeEditing)
+        .allowsHitTesting(model.pick == nil)
     }
 
     /// The + for the layer rows: a text, and (Pro, or a project that has them) a picture or video.
-    private var layerAdds: AnyView? {
-        guard let add else { return nil }
-        return AnyView(HStack(spacing: 3) {
-            add(.text)
-            if lanes.showOverlay { add(.overlay) }
-        })
-    }
+    private var layerAdds: AnyView? { add?(.layers) }
 
     /// A row with nothing in it yet: its name, dim, and its +.
     private func placeholder(_ name: String, height: CGFloat, _ adds: AnyView) -> some View {

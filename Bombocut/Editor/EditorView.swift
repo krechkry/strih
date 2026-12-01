@@ -654,15 +654,24 @@ struct EditorView: View {
                     .allowsHitTesting(!model.trackPick)
             }
             // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
-            if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
+            if toolbarAbove {
+                toolbar
+                    .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+                    // Mac: drag the line between the video and the tools to make the timeline taller or shorter
+                    .overlay(alignment: .top) {
+                        HeightHandle(height: macTimelineHeight(nil), set: setTimelineHeight) { timelineShare = 0.38 }
+                            .offset(y: -7)
+                    }
+            }
             // Mac: the timeline's rows and headers grow with the Control size (read before the lanes are measured)
             let _ = Device.mac ? (TimelineRows.scale = MacMetrics.toCode * mm.size.factor) : ()
             let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
             HStack(spacing: 0) {
                 // Mac: a header for each row (V1, V2..., A1..., captions) with lock, eye, mute, solo, volume
-                if Device.mac { TrackHeaders(model: model, lanes: lanes, add: macAdd).frame(height: lanes.total) }
+                let tall = macTimelineHeight(lanes)
+                if Device.mac { TrackHeaders(model: model, lanes: lanes, add: macAdd, height: tall).frame(height: tall) }
                 TimelineView(model: model)
-                    .frame(height: lanes.total)
+                    .frame(height: tall)
                     .overlay(alignment: .topLeading) {
                         // Mac: time 0 is at the left edge, the + buttons are in the track headers
                         if !Device.mac {
@@ -1820,18 +1829,46 @@ struct EditorView: View {
         .allowsHitTesting(model.pick == nil && !model.edgeEditing)
     }
 
+    /// Mac: the timeline's share of the window's height (dragged at the line above the tools), remembered.
+    @AppStorage("macTimelineShare") private var timelineShare: Double = 0.38
+
+    /// The timeline's height (ruler and rows): on the Mac 38 % of the window or what was dragged, at least 220
+    /// points on the screen and never so tall that the video gets squeezed; the rows scroll when they don't fit.
+    /// iPhone, iPad and picking a subject: as tall as the rows.
+    private func macTimelineHeight(_ lanes: LaneLayout?) -> CGFloat {
+        guard Device.mac, sheet != .trackPick else { return lanes?.total ?? 0 }
+        let h = windowHeight > 0 ? windowHeight : Device.window.height
+        let least = (220 * MacMetrics.toCode).rounded()
+        let most = max(least, h - mm.topBar - mm.statusHeight - mm.barHeight - mm.transportHeight - 220 * MacMetrics.toCode)
+        return min(max((h * CGFloat(timelineShare)).rounded(), least), most)
+    }
+
+    private func setTimelineHeight(_ v: CGFloat) {
+        let h = windowHeight > 0 ? windowHeight : Device.window.height
+        guard h > 0 else { return }
+        let least = (220 * MacMetrics.toCode).rounded()
+        let most = max(least, h - mm.topBar - mm.statusHeight - mm.barHeight - mm.transportHeight - 220 * MacMetrics.toCode)
+        timelineShare = Double(min(max(v, least), most) / h)
+    }
+
     /// Mac: the + in the track headers, doing what the iPhone's add island does.
     private func macAdd(_ spot: TrackHeaders.AddSpot) -> AnyView {
         switch spot {
         case .clips:
             return AnyView(Menu { addMenuItems } label: { headerPlus(nil) }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add")))
-        case .text:
-            return AnyView(Button { model.pause(); model.addText() } label: { headerPlus("textformat") }
-                .buttonStyle(.plain).help(loc("Text")))
-        case .overlay:
-            return AnyView(Button { model.pause(); pickOverlay = true } label: { headerPlus("photo") }
-                .buttonStyle(.plain).help(loc("Overlay")))
+        case .layers:
+            // Basic mode has no picture / video overlays (unless the project already has some)
+            let pictures = pro || model.project.overlays.contains { !$0.isText }
+            if !pictures {
+                return AnyView(Button { model.pause(); model.addText() } label: { headerPlus("textformat") }
+                    .buttonStyle(.plain).help(loc("Text")))
+            }
+            return AnyView(Menu {
+                Button("Text", systemImage: "textformat") { model.pause(); model.addText() }
+                Button("Overlay", systemImage: "photo") { model.pause(); pickOverlay = true }
+            } label: { headerPlus(nil) }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add")))
         case .sound:
             return AnyView(Menu {
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
@@ -1844,12 +1881,12 @@ struct EditorView: View {
     /// A + in a track header (with the row's icon beside it, or alone for clips).
     private func headerPlus(_ icon: String?) -> some View {
         HStack(spacing: 1) {
-            Image(systemName: "plus").font(.system(size: TrackHeaders.glyph * 0.8, weight: .heavy))
+            Image(systemName: "plus").font(.system(size: TrackHeaders.glyph * (icon == nil ? 1 : 0.8), weight: .heavy))
             if let icon { Image(systemName: icon).font(.system(size: TrackHeaders.glyph, weight: .bold)) }
         }
         .foregroundStyle(.white.opacity(0.85))
-        .padding(.horizontal, 5)
-        .frame(height: TrackHeaders.button)
+        .padding(.horizontal, icon == nil ? 0 : 5)
+        .frame(minWidth: TrackHeaders.button, minHeight: TrackHeaders.button, maxHeight: TrackHeaders.button)
         .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.07)))
         .contentShape(Rectangle())
         .macPointer(.pointingHand)
@@ -2516,6 +2553,42 @@ private struct WidthHandle: View {
             )
             .onTapGesture(count: 2) { reset() }
             .animation(.easeOut(duration: 0.15), value: hover)
+    }
+}
+
+/// Mac: the line between the video and the tools. Drag it up for a taller timeline, double click for the usual.
+private struct HeightHandle: View {
+    /// The timeline's height now (code points).
+    let height: CGFloat
+    let set: (CGFloat) -> Void
+    let reset: () -> Void
+    @State private var start: CGFloat?
+    @State private var hover = false
+
+    var body: some View {
+        Color.clear
+            .frame(height: 14)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .overlay {
+                Capsule()
+                    .fill(Color.white.opacity(start != nil ? 0.5 : hover ? 0.3 : 0))
+                    .frame(width: 56, height: 3)
+            }
+            .onHover { hover = $0 }
+            .macPointer(.resizeUpDown)
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { v in
+                        let s = start ?? height
+                        start = s
+                        set(s - v.translation.height)
+                    }
+                    .onEnded { _ in start = nil }
+            )
+            .onTapGesture(count: 2) { reset() }
+            .animation(.easeOut(duration: 0.15), value: hover)
+            .help(loc("Drag to change the timeline's height"))
     }
 }
 

@@ -151,6 +151,16 @@ final class EditorModel: ObservableObject {
         }
     }
     @Published var pxPerSec: CGFloat = 60
+    /// Mac: how tall the timeline's rows are (Option + wheel, the slider above the track headers), remembered.
+    /// Published so every lane draws again at its new height (`TimelineRows`).
+    @Published var rowZoom: CGFloat = TimelineRows.zoom {
+        didSet {
+            TimelineRows.zoom = rowZoom
+            UserDefaults.standard.set(Double(rowZoom), forKey: TimelineRows.zoomKey)
+        }
+    }
+    /// Mac: how far the timeline's rows are scrolled up (rows that don't fit under the ruler).
+    let rowScroll = RowScroll()
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var buildError: String?
