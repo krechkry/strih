@@ -250,6 +250,8 @@ struct EditorView: View {
 
     var body: some View {
         keyHandlers(audioHandlers(importDialogs(touchLayers(editor))))
+            // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits
+            .onReceive(HelperRouter.shared.requests, perform: helperGo)
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
@@ -405,6 +407,25 @@ struct EditorView: View {
         if model.eyedropper != nil { model.finishEyedropper(nil) }
     }
 
+    /// The Helper opens a screen a guide needs, like its button does (never an edit).
+    private func helperGo(_ r: HelperGo) {
+        switch r {
+        case .home:
+            onClose()
+        case .export:
+            guard !model.project.clips.isEmpty else { return }
+            model.pause(); sheet = .export
+        case .panel(let name, let tool):
+            // only while its tool is in the bar (the right thing is selected)
+            guard let s = EditorSheet(rawValue: name), HelperAnchors.shared.rect(HelperAnchor.tool(tool)) != nil else { return }
+            model.pause()
+            if s == .fx || s == .crop { model.playheadIntoSelected() }
+            sheet = s
+        default:
+            break
+        }
+    }
+
     private var editor: some View {
         ZStack {
             VStack(spacing: 0) {
@@ -476,24 +497,6 @@ struct EditorView: View {
         .persistentSystemOverlays(model.fullscreen ? .hidden : .automatic)
         .onDisappear { model.tearDown() }
         .task { await demoSetup() }
-        // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits
-        .onReceive(HelperRouter.shared.requests) { r in
-            switch r {
-            case .home:
-                onClose()
-            case .export:
-                guard !model.project.clips.isEmpty else { return }
-                model.pause(); sheet = .export
-            case .panel(let name, let tool):
-                // only while its tool is in the bar (the right thing is selected)
-                guard let s = EditorSheet(rawValue: name), HelperAnchors.shared.rect(HelperAnchor.tool(tool)) != nil else { return }
-                model.pause()
-                if s == .fx || s == .crop { model.playheadIntoSelected() }
-                sheet = s
-            default:
-                break
-            }
-        }
         .sheet(item: exportBinding) { _ in
             ExportSheet(project: model.project).presentationDetents([.large])
         }
