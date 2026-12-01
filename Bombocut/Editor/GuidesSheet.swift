@@ -49,7 +49,7 @@ struct GuidesSheet: View {
         let picked = FrameGuide.parse(stored)
         VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text("Guides").font(.title3.weight(.heavy))
+                    Text("Guides").font(.pTitle3.weight(.heavy))
                     Spacer()
                     Toggle("", isOn: $on).labelsHidden().tint(Theme.accent)
                 }
@@ -58,12 +58,12 @@ struct GuidesSheet: View {
                         guideChip(g, on: on && picked.contains(g), picked: picked)
                     }
                 }
-                Text("Frame for").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text("Frame for").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 PillRow(spacing: 6) {
                     ForEach(GuideFrame.allCases) { f in frameChip(f) }
                 }
                 Text("Dims what a crop to that shape would cut off, the guides fit inside it. Only you see the guides, they never go into the export.")
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
         }
@@ -81,8 +81,8 @@ struct GuidesSheet: View {
         } label: {
             HStack(spacing: 8) {
                 guideIcon(g, lit: lit)
-                Text(loc(g.title)).font(.subheadline.weight(.bold))
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(loc(g.title)).font(.pSubheadline.weight(.bold))
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(lit ? .black : .white)
@@ -112,7 +112,7 @@ struct GuidesSheet: View {
             if f != .off { on = true }
             UISelectionFeedbackGenerator().selectionChanged()
         } label: {
-            Text(f == .off ? loc(f.title) : f.title).font(.subheadline.weight(.bold).monospacedDigit())
+            Text(f == .off ? loc(f.title) : f.title).font(.pSubheadline.weight(.bold).monospacedDigit())
                 .lineLimit(1)
                 .foregroundStyle(lit ? .black : .white)
                 .padding(.horizontal, 14)

@@ -35,9 +35,9 @@ struct TwoSideToggle: View {
                       _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(loc(s.title), systemImage: s.icon)
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(on ? Color.white : Color.white.opacity(0.4))
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .padding(.horizontal, 6)
                 .frame(width: width, height: height)
                 .contentShape(Rectangle())
@@ -112,7 +112,7 @@ struct NumberWheel: View {
     private func number(_ v: Int) -> some View {
         let on = v == shown
         return Text(verbatim: "\(v)")
-            .font(.title3.weight(.heavy).monospacedDigit())
+            .font(.pTitle3.weight(.heavy).monospacedDigit())
             .foregroundStyle(on ? Color.black : Color.white)
             .frame(width: itemW, height: height)
             .contentShape(Rectangle())

@@ -19,7 +19,7 @@ struct CaptionAnimTile: View {
             .frame(height: 64)
             .clipped()
             Text(loc(anim.title))
-                .font(.caption.weight(.bold))
+                .font(.pCaption.weight(.bold))
                 .foregroundStyle(selected ? Theme.accent : .white.opacity(0.75))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)

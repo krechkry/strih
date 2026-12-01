@@ -102,13 +102,29 @@ struct FontMenu: View {
 
     var body: some View {
         let cur = FontCatalog.lookup(style.fontName, weight: style.fontWeight)
-        // one row: the font bubble, its thickness next to it, an italic button when the font has italics
-        HStack(spacing: 12) {
-            Button { browsing = true } label: { bubble(cur) }
-                .buttonStyle(.plain)
-                .frame(width: 158)
-            thickness(cur)
-            if let cur, cur.family.hasItalic { italicButton(cur) }
+        // one row: the font bubble, its thickness next to it, an italic button when the font has italics.
+        // Mac: the thickness gets its own slider row under the font (block 25b)
+        Group {
+            if Device.mac {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        Button { browsing = true } label: { bubble(cur) }
+                            .buttonStyle(.plain)
+                            .frame(width: 158)
+                        if let cur, cur.family.hasItalic { italicButton(cur) }
+                        Spacer(minLength: 0)
+                    }
+                    thickness(cur)
+                }
+            } else {
+                HStack(spacing: 12) {
+                    Button { browsing = true } label: { bubble(cur) }
+                        .buttonStyle(.plain)
+                        .frame(width: 158)
+                    thickness(cur)
+                    if let cur, cur.family.hasItalic { italicButton(cur) }
+                }
+            }
         }
         .panelMenu(isPresented: $browsing, height: panelHeight) {
             FontBrowser(style: style, sample: sample, pick: pick)
@@ -121,7 +137,7 @@ struct FontMenu: View {
             pick(FontChoice(font: style.font, name: r.face.ps, weight: r.weight))
         } label: {
             Image(systemName: "italic")
-                .font(.system(size: 17, weight: .bold))
+                .font(.ms(17, weight: .bold))
                 .foregroundStyle(cur.italic ? Color.black : .white)
                 .frame(width: 42, height: 42)
                 .background(cur.italic ? Theme.accent : Theme.panel2, in: Circle())
@@ -147,9 +163,9 @@ struct FontMenu: View {
         return HStack(spacing: 6) {
             Text(verbatim: title)
                 .font(Font(ui as CTFont))
-                .lineLimit(1).minimumScaleFactor(0.5)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.5, 0.9) : 0.5)
             Spacer(minLength: 2)
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.muted)
+            Image(systemName: "chevron.right").font(.ms(12, weight: .bold)).foregroundStyle(Theme.muted)
         }
         .foregroundStyle(.white)
         .padding(.leading, 16).padding(.trailing, 12)
@@ -166,10 +182,31 @@ struct FontMenu: View {
         let usable = cur != nil && ws.count > 1
         // the weight's name above the slider (Light, Bold...), "Thickness" when the font has only one
         let label: String = usable ? weightLabel(cur) : loc("Thickness")
+        if Device.mac && !usable {
+            // K-20: no greyed slider, just say why there is nothing to change
+            HStack(spacing: 8) {
+                Text(loc("Thickness")).font(.pSubheadline.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+                Text(loc("One weight only")).font(.pSubheadline).foregroundStyle(Theme.muted)
+                Spacer(minLength: 0)
+            }
+            .help(loc("This font has only one weight. Pick another font to make it thinner or heavier."))
+        } else if Device.mac {
+            MacSliderRow(title: "Thickness", value: Binding(get: { cur.map { nearest($0.weight, in: ws) } ?? 0.5 }, set: { w in
+                guard let cur else { return }
+                let snapped = nearest(w, in: ws)
+                guard abs(snapped - nearest(cur.weight, in: ws)) > 0.5 else { return }
+                let r = cur.family.resolve(weight: snapped, italic: cur.italic)
+                let choice = FontChoice(font: style.font, name: r.face.ps, weight: r.weight)
+                if let live { live(choice) } else { pick(choice) }
+            }), range: range, display: { _ in usable ? label : loc("One weight only") },
+                         onEditingChanged: { e in if e { began?() } else { ended?() } })
+            .disabled(!usable)
+            .help(usable ? "" : loc("This font has only one weight. Pick another font to make it thinner or heavier."))
+        } else {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: label)
-                .font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .font(.pCaption.weight(.bold)).foregroundStyle(Theme.muted)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             BSlider(value: Binding(get: { cur.map { nearest($0.weight, in: ws) } ?? 0.5 }, set: { w in
                 guard let cur else { return }
                 let snapped = nearest(w, in: ws)
@@ -180,6 +217,7 @@ struct FontMenu: View {
                 if let live { live(choice) } else { pick(choice) }
             }), in: range, onEditingChanged: { e in if e { began?() } else { ended?() } })
             .disabled(!usable)
+        }
         }
     }
 
@@ -226,7 +264,7 @@ struct FontBrowser: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Text("Fonts").font(.title3.weight(.heavy))
+                Text("Fonts").font(.pTitle3.weight(.heavy))
                 Spacer()
                 DoneCheck(size: 36, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
@@ -254,9 +292,9 @@ struct FontBrowser: View {
         Button { tabRaw = t.key } label: {
             Group {
                 switch t {
-                case .liked: Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
-                case .imported: Image(systemName: "folder.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
-                case .look(let l): Text(loc(l.title)).font(.footnote.weight(.bold)).lineLimit(1)
+                case .liked: Image(systemName: "heart.fill").font(.ms(12, weight: .bold)).frame(width: 16)
+                case .imported: Image(systemName: "folder.fill").font(.ms(12, weight: .bold)).frame(width: 16)
+                case .look(let l): Text(loc(l.title)).font(.pFootnote.weight(.bold)).lineLimit(1)
                 }
             }
             .foregroundStyle(on ? .black : .white.opacity(0.85))
@@ -321,7 +359,7 @@ struct FontBrowser: View {
     }
 
     private func note(_ text: String) -> some View {
-        Text(loc(text)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(text)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -342,8 +380,8 @@ struct FontBrowser: View {
     private var importTile: some View {
         Button { importing = true } label: {
             VStack(spacing: 4) {
-                Image(systemName: "plus").font(.system(size: 20, weight: .bold))
-                Text("Add font").font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).opacity(0.7)
+                Image(systemName: "plus").font(.ms(20, weight: .bold))
+                Text("Add font").font(.pCaption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7).opacity(0.7)
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 60)
@@ -382,9 +420,9 @@ struct FontBrowser: View {
         return VStack(spacing: 4) {
             Text(verbatim: shown)
                 .font(Font(font as CTFont))
-                .lineLimit(1).minimumScaleFactor(0.4)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.4, 0.9) : 0.4)
                 .frame(maxWidth: .infinity)
-            Text(verbatim: title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: title).font(.pCaption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .opacity(0.7)
         }
         .foregroundStyle(on ? .black : .white)
@@ -393,7 +431,7 @@ struct FontBrowser: View {
         .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         .overlay(alignment: .topTrailing) {
             if isLiked {
-                Image(systemName: "heart.fill").font(.system(size: 8, weight: .bold))
+                Image(systemName: "heart.fill").font(.ms(8, weight: .bold))
                     .foregroundStyle(on ? .black : Theme.accent)
                     .padding(5)
             }

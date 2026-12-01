@@ -15,10 +15,10 @@ struct BeatsSheet: View {
                 strip(a)
                 notes(a)
                 Text(verbatim: note(a))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Select a sound first.").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text("Select a sound first.").font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
             }
         }
         .padding(.horizontal, 20)
@@ -40,8 +40,8 @@ struct BeatsSheet: View {
     private func pill(_ title: String, lit: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(verbatim: title)
-                .font(.subheadline.weight(.bold).monospacedDigit())
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .font(.pSubheadline.weight(.bold).monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(lit ? .black : .white)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(lit ? Theme.accent : Theme.panel2, in: Capsule())

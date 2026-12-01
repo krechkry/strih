@@ -22,14 +22,18 @@ struct CropSheet: View {
                     if crops { panelTab("Crop", .crop, shown: tab) }
                     panelTab("3D", .threeD, shown: tab)
                     Spacer(minLength: 4)
+                    if Device.mac {
+                        MacResetButton { reset(c, tab) }
+                    } else {
                     Button { reset(c, tab) } label: {
-                        Image(systemName: "arrow.counterclockwise").font(.subheadline.weight(.bold))
+                        Image(systemName: "arrow.counterclockwise").font(.pSubheadline.weight(.bold))
                             .foregroundStyle(.white.opacity(0.8))
                             .frame(width: 36, height: 36)
                             .background(Theme.panel2, in: Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(loc("Reset this tab"))
+                    }
                 }
                 switch tab {
                 case .transform:
@@ -55,9 +59,9 @@ struct CropSheet: View {
             UISelectionFeedbackGenerator().selectionChanged()
             model.transformTab = tab
         } label: {
-            Text(loc(title)).font(.subheadline.weight(on ? .heavy : .bold))
+            Text(loc(title)).font(.pSubheadline.weight(on ? .heavy : .bold))
                 .foregroundStyle(on ? .black : .white)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .padding(.horizontal, 13).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }
@@ -100,11 +104,11 @@ struct CropSheet: View {
             model.setCropShape(n)
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 12, weight: .bold))
-                Text(loc(title)).font(.subheadline.weight(.bold))
+                Image(systemName: icon).font(.ms(12, weight: .bold))
+                Text(loc(title)).font(.pSubheadline.weight(.bold))
             }
             .foregroundStyle(on ? .black : .white)
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }
@@ -160,21 +164,29 @@ struct CropSheet: View {
 
     private func hint(_ s: String) -> some View {
         Text(loc(s))
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    @ViewBuilder
     private func slider(_ title: String, _ value: Double, _ set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: 0...1,
+                         display: { "\(Int(($0 * 100).rounded()))" },
+                         onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } },
+                         reset: { model.liveEditBegan(); set(0); model.liveEditEnded() })
+        } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(verbatim: "\(Int((value * 100).rounded()))").font(.subheadline.weight(.bold).monospacedDigit())
+                Text(verbatim: "\(Int((value * 100).rounded()))").font(.pSubheadline.weight(.bold).monospacedDigit())
                     .doubleTapNumberReset { model.liveEditBegan(); set(0); model.liveEditEnded() }
             }
             BSlider(value: Binding(get: { value }, set: set), in: 0...1,
                     onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
                 .doubleTapReset { model.liveEditBegan(); set(0); model.liveEditEnded() }
+        }
         }
     }
 }

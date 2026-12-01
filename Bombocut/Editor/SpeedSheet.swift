@@ -31,22 +31,22 @@ struct SpeedSheet: View {
                     tabButton("Constant", 0)
                     tabButton("Curve", 1)
                 } else {
-                    Text("Speed").font(.title3.weight(.heavy))
+                    Text("Speed").font(.pTitle3.weight(.heavy))
                 }
                 Spacer()
                 Button { undoSpeed() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 40)
+                    Image(systemName: "arrow.uturn.backward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
                 }
                 .tint(.white)
                 .disabled(past.isEmpty)
                 Button { redoSpeed() } label: {
-                    Image(systemName: "arrow.uturn.forward").font(.system(size: 16, weight: .bold)).frame(width: 36, height: 40)
+                    Image(systemName: "arrow.uturn.forward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
                 }
                 .tint(.white)
                 .disabled(future.isEmpty)
                 Button { model.previewSelected() } label: {
                     Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.ms(16, weight: .bold))
                         .foregroundStyle(.black)
                         .frame(width: 40, height: 40)
                         .background(Theme.accent, in: Circle())
@@ -59,8 +59,8 @@ struct SpeedSheet: View {
 
             VStack(spacing: 0) {
                 HStack {
-                    Image(systemName: "waveform").font(.body.weight(.semibold)).frame(width: 24)
-                    Text("Keep pitch").font(.body.weight(.semibold))
+                    Image(systemName: "waveform").font(.pBody.weight(.semibold)).frame(width: 24)
+                    Text("Keep pitch").font(.pBody.weight(.semibold))
                     Spacer()
                     Toggle("", isOn: Binding(get: { clip?.pitchCorrect ?? true }, set: { model.setPitch($0) }))
                         .labelsHidden()
@@ -69,12 +69,12 @@ struct SpeedSheet: View {
                 Divider().overlay(Theme.line)
                 if tab == 1 {
                     HStack {
-                        Image(systemName: "pin").font(.body.weight(.semibold)).frame(width: 24)
+                        Image(systemName: "pin").font(.pBody.weight(.semibold)).frame(width: 24)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Stick to frames").font(.body.weight(.semibold))
+                            Text("Stick to frames").font(.pBody.weight(.semibold))
                             Text(loc(clip?.sticksCurve ?? false ? "Trimming keeps the points on their frames" : "The curve stretches with the clip"))
-                                .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
+                                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                         }
                         Spacer()
                         Toggle("", isOn: Binding(get: { clip?.sticksCurve ?? false }, set: { model.setCurveSticks($0) }))
@@ -84,10 +84,10 @@ struct SpeedSheet: View {
                     Divider().overlay(Theme.line)
                 }
                 HStack {
-                    Image(systemName: "wand.and.rays").font(.body.weight(.semibold)).frame(width: 24)
+                    Image(systemName: "wand.and.rays").font(.pBody.weight(.semibold)).frame(width: 24)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Smooth slow motion").font(.body.weight(.semibold))
-                        Text("Invents in-between frames").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        Text("Smooth slow motion").font(.pBody.weight(.semibold))
+                        Text("Invents in-between frames").font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     Toggle("", isOn: Binding(get: { clip?.smoothSlowMo ?? false }, set: { model.setSmoothSlowMo($0) }))
@@ -164,8 +164,8 @@ struct SpeedSheet: View {
             }
         } label: {
             Text(loc(title))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .font(.subheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
                 .padding(.horizontal, 16).frame(height: 36)
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
@@ -177,11 +177,11 @@ struct SpeedSheet: View {
     private func durationLine(newDuration: Double) -> some View {
         HStack(spacing: 6) {
             Text(Fmt.duration(originalDuration))
-            Image(systemName: "arrow.right").font(.caption.weight(.bold))
+            Image(systemName: "arrow.right").font(.pCaption.weight(.bold))
             Button { askLength(newDuration) } label: {
                 HStack(spacing: 4) {
                     Text(Fmt.duration(newDuration))
-                    Image(systemName: "pencil").font(.caption2.weight(.heavy)).foregroundStyle(Theme.muted)
+                    Image(systemName: "pencil").font(.pCaption2.weight(.heavy)).foregroundStyle(Theme.muted)
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9).frame(height: 28)
@@ -190,7 +190,7 @@ struct SpeedSheet: View {
             .buttonStyle(.plain)
             .accessibilityHint(loc("Type the clip's length"))
         }
-        .font(.subheadline.weight(.semibold).monospacedDigit())
+        .font(.pSubheadline.weight(.semibold).monospacedDigit())
         .foregroundStyle(Theme.muted)
     }
 
@@ -258,29 +258,42 @@ struct SpeedSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text(Fmt.speed(speed))
-                    .font(.system(size: 44, weight: .heavy).monospacedDigit())
+                    .font(.ms(44, weight: .heavy).monospacedDigit())
                     .doubleTapNumberReset { speed = 1; commitSpeed(1) }
                 Spacer()
                 durationLine(newDuration: originalDuration / max(speed * outer, 0.01))
             }
-            BSlider(value: Binding(
-                get: { Self.position(speed) },
-                set: { v in
-                    var s = Self.speed(at: v)
-                    var hit = false
-                    for t in Self.ticks where abs(Self.position(t) - v) < 0.0125 { s = t; hit = true }
-                    if hit && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
-                    snapped = hit
-                    speed = s >= 10 ? s.rounded() : (s * 100).rounded() / 100
-                }
-            ), in: 0...1, onEditingChanged: { editing in
-                if !editing { commitSpeed(speed) }
-            })
-            .doubleTapReset { speed = 1; commitSpeed(1) }
+            if Device.mac {
+                MacSliderRow(title: "Speed", value: Binding(
+                    get: { Self.position(speed) },
+                    set: { v in
+                        var s = Self.speed(at: v)
+                        for t in Self.ticks where abs(Self.position(t) - v) < 0.0125 { s = t }
+                        speed = s >= 10 ? s.rounded() : (s * 100).rounded() / 100
+                    }
+                ), range: 0...1, display: { Fmt.speed(Self.speed(at: $0)) }, onEditingChanged: { editing in
+                    if !editing { commitSpeed(speed) }
+                }, reset: { speed = 1; commitSpeed(1) }, typed: { Self.position(min(max($0, 0.1), 100)) })
+            } else {
+                BSlider(value: Binding(
+                    get: { Self.position(speed) },
+                    set: { v in
+                        var s = Self.speed(at: v)
+                        var hit = false
+                        for t in Self.ticks where abs(Self.position(t) - v) < 0.0125 { s = t; hit = true }
+                        if hit && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
+                        snapped = hit
+                        speed = s >= 10 ? s.rounded() : (s * 100).rounded() / 100
+                    }
+                ), in: 0...1, onEditingChanged: { editing in
+                    if !editing { commitSpeed(speed) }
+                })
+                .doubleTapReset { speed = 1; commitSpeed(1) }
+            }
             GeometryReader { g in
                 ForEach([0.1, 0.5, 1, 2, 10, 100], id: \.self) { t in
                     Text(verbatim: Fmt.speed(t))
-                        .font(.caption.weight(.bold).monospacedDigit())
+                        .font(.pCaption.weight(.bold).monospacedDigit())
                         .foregroundStyle(abs(speed - t) < 0.001 ? Theme.accent : Theme.muted)
                         .fixedSize()
                         .position(x: 14 + (g.size.width - 28) * CGFloat(Self.position(t)), y: 8)
@@ -301,7 +314,7 @@ struct SpeedSheet: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Tap the line to add · slide to scrub")
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
                 durationLine(newDuration: preview)
@@ -317,7 +330,7 @@ struct SpeedSheet: View {
                     commitCurve()
                 } label: {
                     Image(systemName: "arrow.counterclockwise")
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                         .frame(width: 36, height: 36)
                         .background(Theme.panel2, in: Circle())
                 }
@@ -341,7 +354,7 @@ struct SpeedSheet: View {
     private func pill(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(loc(title), systemImage: icon)
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .lineLimit(1)
                 .padding(.horizontal, 12).frame(height: 36)
                 .background(Theme.panel2, in: Capsule())
@@ -424,7 +437,7 @@ struct SpeedSheet: View {
                     line.addLine(to: CGPoint(x: w, y: yy))
                     ctx.stroke(line, with: .color(.white.opacity(v == 1 ? 0.3 : 0.12)),
                                style: StrokeStyle(lineWidth: 1, dash: v == 1 ? [] : [4, 4]))
-                    ctx.draw(Text(loc(label)).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.45)),
+                    ctx.draw(Text(loc(label)).font(.ms(10, weight: .bold)).foregroundStyle(.white.opacity(0.45)),
                              at: CGPoint(x: 8, y: min(max(yy - 8, 8), h - 8)), anchor: .leading)
                 }
                 var curve = Path()
@@ -455,7 +468,7 @@ struct SpeedSheet: View {
             // the speed under your finger, just above it (below it near the top, so it never leaves the screen)
             if let f = fingerAt, let i = dragIndex, i >= 0, i < points.count {
                 Text(verbatim: Self.label(points[i].v))
-                    .font(.system(size: 15, weight: .heavy).monospacedDigit())
+                    .font(.ms(15, weight: .heavy).monospacedDigit())
                     .foregroundStyle(.black)
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Theme.accent, in: Capsule())

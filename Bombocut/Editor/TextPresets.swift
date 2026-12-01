@@ -52,7 +52,7 @@ struct TextPresetsTab: View {
                 saveTile
             }
             Text("A preset holds the whole look of the text: size, spacing, font, colors, outline, shadow and box. Save makes one from this text; hold a preset to update it with the current look, rename it or delete it.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .alert("Save preset", isPresented: $saving) {
@@ -73,8 +73,8 @@ struct TextPresetsTab: View {
             saving = true
         } label: {
             VStack(spacing: 6) {
-                Image(systemName: "plus").font(.system(size: 22, weight: .bold))
-                Text("Save").font(.caption2.weight(.bold)).lineLimit(1)
+                Image(systemName: "plus").font(.ms(22, weight: .bold))
+                Text("Save").font(.pCaption2.weight(.bold)).lineLimit(1)
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 84)
@@ -89,8 +89,8 @@ struct TextPresetsTab: View {
         return Button { apply(p) } label: {
             VStack(spacing: 6) {
                 sample(st)
-                Text(verbatim: p.name).font(.caption2.weight(.bold)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(verbatim: p.name).font(.pCaption2.weight(.bold)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     .padding(.horizontal, 6)
             }
             .frame(maxWidth: .infinity, minHeight: 84)

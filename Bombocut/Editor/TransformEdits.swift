@@ -304,14 +304,14 @@ struct SpinTriggerPill: View {
                 model.setSpinTrigger(!on)
             } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: on ? "tornado" : "tornado").font(.system(size: 15, weight: .heavy))
-                    Text(loc("Spin-That-Shit trigger")).font(.subheadline.weight(.heavy))
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: on ? "tornado" : "tornado").font(.ms(15, weight: .heavy))
+                    Text(loc("Spin-That-Shit trigger")).font(.pSubheadline.weight(.heavy))
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     Spacer(minLength: 4)
                     if let f = model.spinListening {
                         ProgressView(value: f).progressViewStyle(.linear).tint(.black).frame(width: 54)
                     } else {
-                        Text(loc(on ? "On" : "Off")).font(.footnote.weight(.heavy))
+                        Text(loc(on ? "On" : "Off")).font(.pFootnote.weight(.heavy))
                     }
                 }
                 .foregroundStyle(on ? .black : .white)
@@ -322,7 +322,7 @@ struct SpinTriggerPill: View {
             .buttonStyle(.plain)
             Text(verbatim: model.spinListening != nil ? loc("Listening to the timeline…")
                  : (model.spinNote ?? loc("Say “spin that shit” in the video: the picture spins for a second on every axis and lands where it was.")))
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }

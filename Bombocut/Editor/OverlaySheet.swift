@@ -71,18 +71,19 @@ struct OverlaySheet: View {
                         DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { typing = false }
                     } else {
                         if stacked {
-                            Text(loc("Text")).font(.title3.weight(.heavy))
+                            // Mac: the panel's title already says Text (K-17)
+                            if !Device.mac { Text(loc("Text")).font(.pTitle3.weight(.heavy)) }
                             Spacer()
                         } else if tabs(o).count == 1 {
-                            Text(loc(title(shown, o))).font(.title3.weight(.heavy))
+                            Text(loc(title(shown, o))).font(.pTitle3.weight(.heavy))
                             Spacer()
                         } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
                                 ForEach(tabs(o), id: \.self) { t in
                                     Button { tab = t } label: {
-                                        Text(loc(t.title)).font(.subheadline.weight(.bold))
-                                            .lineLimit(1).minimumScaleFactor(0.7)
+                                        Text(loc(t.title)).font(.pSubheadline.weight(.bold))
+                                            .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                             .foregroundStyle(shown == t ? .black : .white)
                                             .padding(.horizontal, 14).frame(height: 34)
                                             .background(shown == t ? Theme.accent : Theme.panel2, in: Capsule())
@@ -92,7 +93,7 @@ struct OverlaySheet: View {
                             }
                         }
                         }
-                        Text(Fmt.duration(o.duration)).font(.subheadline.weight(.bold).monospacedDigit())
+                        Text(Fmt.duration(o.duration)).font(.pSubheadline.weight(.bold).monospacedDigit())
                             .foregroundStyle(Theme.muted)
                     }
                 }
@@ -157,7 +158,7 @@ struct OverlaySheet: View {
             model.liveEditBegan()
             model.editOverlay { $0.kind = .text(t) }
         }), axis: .vertical)
-        .font(.title3.weight(.bold))
+        .font(.pTitle3.weight(.bold))
         .lineLimit(1...4)
         .focused($typing)
         .padding(12)
@@ -268,7 +269,7 @@ struct OverlaySheet: View {
         slider("Opacity", value: o.pose(at: model.currentTime).opacity, def: 1, in: 0...1,
                keyed: model.isKeyed(.opacity)) { v in model.editOverlayOpacity(v) }
         Text("Changes everything under it: the clips and the layers in the rows below. Layers above it stay as they are.")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
         HStack(spacing: 10) {
             pill("Duplicate", on: false) { model.duplicateOverlay() }
@@ -309,32 +310,45 @@ struct OverlaySheet: View {
         let full = o.isCurved ? o.sourceTime(at: o.end) - o.sourceTime(at: o.start) : o.duration * o.speed
         if o.isCurved {
             Label(loc("Plays the speed curve of its clip. Pick a speed to replace it."), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                .font(.footnote.weight(.bold)).foregroundStyle(Theme.accent)
+                .font(.pFootnote.weight(.bold)).foregroundStyle(Theme.accent)
                 .fixedSize(horizontal: false, vertical: true)
         }
         HStack(alignment: .firstTextBaseline) {
             Text(Fmt.speed(v))
-                .font(.system(size: 44, weight: .heavy).monospacedDigit())
+                .font(.ms(44, weight: .heavy).monospacedDigit())
                 .doubleTapNumberReset { model.setOverlaySpeed(1) }
             Spacer()
             Text(verbatim: "\(Fmt.duration(o.duration)) → \(Fmt.duration(full / max(v, 0.01)))")
-                .font(.subheadline.weight(.bold).monospacedDigit())
+                .font(.pSubheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(Theme.muted)
         }
-        BSlider(value: Binding(
-            get: { log10(max(v, 0.1)) },
-            set: { x in
-                var s = pow(10, x)
-                var hit = false
-                for t in Self.ticks where abs(log10(t) - x) < 0.025 { s = t; hit = true }
-                if hit && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
-                snapped = hit
-                speed = (s * 100).rounded() / 100
-            }
-        ), in: -1...1, onEditingChanged: { editing in
-            if !editing, let s = speed { model.setOverlaySpeed(s); speed = nil }
-        })
-        .doubleTapReset { speed = nil; model.setOverlaySpeed(1) }
+        if Device.mac {
+            MacSliderRow(title: "Speed", value: Binding(
+                get: { log10(max(v, 0.1)) },
+                set: { x in
+                    var s = pow(10, x)
+                    for t in Self.ticks where abs(log10(t) - x) < 0.025 { s = t }
+                    speed = (s * 100).rounded() / 100
+                }
+            ), range: -1...1, display: { Fmt.speed(pow(10, $0)) }, onEditingChanged: { editing in
+                if !editing, let s = speed { model.setOverlaySpeed(s); speed = nil }
+            }, reset: { speed = nil; model.setOverlaySpeed(1) }, typed: { log10(min(max($0, 0.1), 10)) })
+        } else {
+            BSlider(value: Binding(
+                get: { log10(max(v, 0.1)) },
+                set: { x in
+                    var s = pow(10, x)
+                    var hit = false
+                    for t in Self.ticks where abs(log10(t) - x) < 0.025 { s = t; hit = true }
+                    if hit && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
+                    snapped = hit
+                    speed = (s * 100).rounded() / 100
+                }
+            ), in: -1...1, onEditingChanged: { editing in
+                if !editing, let s = speed { model.setOverlaySpeed(s); speed = nil }
+            })
+            .doubleTapReset { speed = nil; model.setOverlaySpeed(1) }
+        }
         HStack(spacing: 8) {
             ForEach(Self.ticks, id: \.self) { t in
                 pill(Fmt.speed(t), on: !o.isCurved && abs(v - t) < 0.001) { speed = nil; model.setOverlaySpeed(t) }
@@ -342,7 +356,7 @@ struct OverlaySheet: View {
         }
         PanelBreak()
         Text("The video overlay plays faster or slower; its sound keeps its pitch.")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
         if UIMode.isPro && model.project.overlays.filter({ $0.kind.isVideo }).count > 1 {
             ApplyRow(model: model, kind: .overlaySpeed)
@@ -353,15 +367,15 @@ struct OverlaySheet: View {
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             content()
         }
     }
 
     private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(loc(title)).font(.subheadline.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc(title)).font(.pSubheadline.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(on ? .black : .white)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
@@ -369,14 +383,22 @@ struct OverlaySheet: View {
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private func slider(_ title: String, value: Double, def: Double, in range: ClosedRange<Double>, keyed: Bool = false,
                         _ set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: range,
+                         display: MacSliderRow.display(for: title), onEditingChanged: { e in
+                if e { model.liveEditBegan() } else { model.liveEditEnded() }
+            }, reset: { model.liveEditBegan(); set(def); model.liveEditEnded() }, keyed: keyed)
+        } else {
         section(title) {
             BSlider(value: Binding(get: { value }, set: set), in: range, onEditingChanged: { e in
                 if e { model.liveEditBegan() } else { model.liveEditEnded() }
             })
             .keyed(keyed)
             .doubleTapReset { model.liveEditBegan(); set(def); model.liveEditEnded() }
+        }
         }
     }
 
@@ -423,8 +445,8 @@ struct AnimEditor: View {
     private func tile(_ a: MotionAnim, _ current: MotionAnim, pick: @escaping (MotionAnim) -> Void) -> some View {
         Button { pick(a) } label: {
             VStack(spacing: 5) {
-                Image(systemName: a.icon).font(.system(size: 17, weight: .semibold))
-                Text(loc(a.title)).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: a.icon).font(.ms(17, weight: .semibold))
+                Text(loc(a.title)).font(.pCaption2.weight(.bold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             }
             .foregroundStyle(current == a ? .black : .white)
             .frame(width: side ? nil : 72, height: 58)
@@ -439,10 +461,10 @@ struct AnimEditor: View {
                      pick: @escaping (MotionAnim) -> Void, dur: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
                 if current != .none {
-                    Text(String(format: "%.1fs", duration)).font(.subheadline.weight(.bold).monospacedDigit())
+                    Text(String(format: "%.1fs", duration)).font(.pSubheadline.weight(.bold).monospacedDigit())
                 }
             }
             if side {
@@ -458,9 +480,16 @@ struct AnimEditor: View {
                 }
             }
             if current != .none {
-                BSlider(value: Binding(get: { duration }, set: dur), in: 0.1...max(0.2, min(2, maxLength / 2)),
-                       onEditingChanged: { e in if e { began() } else { ended(); preview() } })
-                    .doubleTapReset { began(); dur(0.4); ended(); preview() }
+                if Device.mac {
+                    MacSliderRow(title: "Length", value: Binding(get: { duration }, set: dur), range: 0.1...max(0.2, min(2, maxLength / 2)),
+                                 display: { String(format: "%.1f s", $0) },
+                                 onEditingChanged: { e in if e { began() } else { ended(); preview() } },
+                                 reset: { began(); dur(0.4); ended(); preview() }, typed: { $0 })
+                } else {
+                    BSlider(value: Binding(get: { duration }, set: dur), in: 0.1...max(0.2, min(2, maxLength / 2)),
+                           onEditingChanged: { e in if e { began() } else { ended(); preview() } })
+                        .doubleTapReset { began(); dur(0.4); ended(); preview() }
+                }
             }
         }
     }

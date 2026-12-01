@@ -41,7 +41,7 @@ struct ThreeDTabView: View {
     }
 
     private func hint(_ s: String) -> some View {
-        Text(loc(s)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(s)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -130,7 +130,7 @@ struct TrackballView: View {
             }
             .stroke(ink, style: StrokeStyle(lineWidth: on ? 3 : 2, lineCap: .round))
             Text(verbatim: name)
-                .font(.system(size: 12, weight: .heavy))
+                .font(.ms(12, weight: .heavy))
                 .foregroundStyle(on ? .black : .black.opacity(0.8))
                 .frame(width: 22, height: 22)
                 .background(ink, in: Circle())

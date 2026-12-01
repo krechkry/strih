@@ -115,7 +115,7 @@ struct EditorToastView: View {
 
     var body: some View {
         Text(toast.text)
-            .font(.subheadline.weight(.semibold))
+            .font(.pSubheadline.weight(.semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.7)

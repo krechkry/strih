@@ -19,7 +19,7 @@ struct CutStyleControls: View {
                 model.resetCutStyle()
                 model.previewCut()
             } label: {
-                Text("Reset").font(.subheadline.weight(.semibold))
+                Text("Reset").font(.pSubheadline.weight(.semibold))
                     .frame(maxWidth: .infinity).frame(height: 40)
                     .background(Theme.panel2, in: Capsule())
             }
@@ -32,7 +32,7 @@ struct CutStyleControls: View {
     @ViewBuilder
     private func flash(_ f: FlashCut) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(loc("Color")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(loc("Color")).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             ColorControl(current: f.color, set: { c in tap { $0.flash = { var n = f; n.color = c; return n }() } })
         }
         slider("Intensity", f.intensity) { v in model.cutStyleChanged { $0.flash = { var n = f; n.intensity = v; return n }() } }
@@ -67,7 +67,7 @@ struct CutStyleControls: View {
                                 Circle().fill(pal.colors[k].color).frame(width: 12, height: 12)
                             }
                         }
-                        Text(loc(pal.title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(loc(pal.title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     }
                     .foregroundStyle(on ? .black : .white)
                     .frame(maxWidth: .infinity).frame(height: 36)
@@ -106,21 +106,32 @@ struct CutStyleControls: View {
 
     private func shuffle(_ change: @escaping (inout CutStyle) -> Void) -> some View {
         Button { tap(change) } label: {
-            Label(loc("Shuffle"), systemImage: "dice").font(.subheadline.weight(.semibold))
+            Label(loc("Shuffle"), systemImage: "dice").font(.pSubheadline.weight(.semibold))
                 .frame(maxWidth: .infinity).frame(height: 40)
                 .background(Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private func slider(_ title: String, _ value: Double, range: ClosedRange<Double> = 0...1, degrees: Bool = false,
                         whole: Bool = false, set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: range,
+                         display: { degrees ? "\(Int($0.rounded()))°" : (whole ? "\(Int($0.rounded()))" : "\(Int(($0 * 100).rounded()))") },
+                         onEditingChanged: { e in
+                if !e {
+                    model.cutDurationEnded()
+                    model.previewCut()
+                }
+            })
+        } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
                 Text(verbatim: degrees ? "\(Int(value.rounded()))°" : (whole ? "\(Int(value.rounded()))" : "\(Int((value * 100).rounded()))"))
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { value }, set: set), in: range,
                     onEditingChanged: { e in
@@ -130,6 +141,7 @@ struct CutStyleControls: View {
                         }
                     })
                 .tint(Theme.accent)
+        }
         }
     }
 }

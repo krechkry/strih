@@ -99,16 +99,22 @@ struct FiltersSheet: View {
     /// "Filters", and Reset (takes the filter off) where the filter's name used to be.
     private var header: some View {
         HStack(spacing: 10) {
-            Text("Filters & LUTs").font(.title3.weight(.heavy))
+            Text("Filters & LUTs").font(.pTitle3.weight(.heavy))
             Spacer()
+            if Device.mac {
+                // Mac: the same quiet Reset as every panel's section heading (K-18)
+                MacResetButton(enabled: active != nil) {
+                    model.setFilter(nil)
+                }
+            } else {
             Button {
                 model.setFilter(nil)
                 UISelectionFeedbackGenerator().selectionChanged()
             } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: "arrow.counterclockwise").font(.system(size: 12, weight: .heavy))
-                    Text("Reset").font(.footnote.weight(.heavy)).textCase(.uppercase)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Image(systemName: "arrow.counterclockwise").font(.ms(12, weight: .heavy))
+                    Text("Reset").font(.pFootnote.weight(.heavy)).textCase(.uppercase)
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 }
                 .foregroundStyle(.white.opacity(0.85))
                 .padding(.horizontal, 12).frame(height: 30)
@@ -118,6 +124,7 @@ struct FiltersSheet: View {
             .disabled(active == nil)
             .opacity(active == nil ? 0.35 : 1)
             .accessibilityLabel(loc("Reset"))
+            }
         }
     }
 
@@ -149,17 +156,17 @@ struct FiltersSheet: View {
         // Mac: the categories wrap onto more lines, all in view (and all there to drop a filter on)
         PillRow(spacing: 6, inset: 2) {
             tabButton(FilterFolders.mine, label: loc("Mine")) {
-                Image(systemName: "person.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
+                Image(systemName: "person.fill").font(.ms(12, weight: .bold)).frame(width: 16)
             }
             tabButton(FilterFolders.liked, label: loc("Liked")) {
-                Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
+                Image(systemName: "heart.fill").font(.ms(12, weight: .bold)).frame(width: 16)
             }
-            tabButton(FilterFolders.all, label: loc("All")) { Text("All").font(.footnote.weight(.bold)).lineLimit(1) }
+            tabButton(FilterFolders.all, label: loc("All")) { Text("All").font(.pFootnote.weight(.bold)).lineLimit(1) }
             tabButton(FilterFolders.log, label: "Apple Log") {
-                Text(verbatim: "Apple Log").font(.footnote.weight(.bold)).lineLimit(1)
+                Text(verbatim: "Apple Log").font(.pFootnote.weight(.bold)).lineLimit(1)
             }
             ForEach(categories, id: \.self) { n in
-                tabButton(FilterFolders.key(n), label: n) { Text(verbatim: n).font(.footnote.weight(.bold)).lineLimit(1) }
+                tabButton(FilterFolders.key(n), label: n) { Text(verbatim: n).font(.pFootnote.weight(.bold)).lineLimit(1) }
                     .contextMenu {
                         Button { renaming = n; typedName = n; askName = true } label: {
                             Label(loc("Rename"), systemImage: "pencil")
@@ -171,7 +178,7 @@ struct FiltersSheet: View {
             }
             Button { importing = true; model.requestLUTImport = true } label: {
                 Label(loc("Import"), systemImage: "plus")
-                    .font(.footnote.weight(.bold)).lineLimit(1)
+                    .font(.pFootnote.weight(.bold)).lineLimit(1)
                     .foregroundStyle(.white.opacity(0.85))
                     .padding(.horizontal, 11).frame(height: 26)
                     .background(Theme.panel2, in: Capsule())
@@ -258,7 +265,7 @@ struct FiltersSheet: View {
     }
 
     private func note(_ text: String) -> some View {
-        Text(loc(text)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(text)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -268,14 +275,14 @@ struct FiltersSheet: View {
         return VStack(spacing: 5) {
             picture(d)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
-            Text(verbatim: loc(d.name)).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: loc(d.name)).font(.pCaption2.weight(.bold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
         }
         .foregroundStyle(on ? .black : .white)
         .padding(5)
         .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         .overlay(alignment: .topTrailing) {
             if isLiked {
-                Image(systemName: "heart.fill").font(.system(size: 9, weight: .bold))
+                Image(systemName: "heart.fill").font(.ms(9, weight: .bold))
                     .foregroundStyle(Theme.accent)
                     .padding(4)
                     .background(.black.opacity(0.55), in: Circle())
@@ -321,7 +328,7 @@ struct FiltersSheet: View {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         } label: {
             Image(systemName: "slider.horizontal.3")
-                .font(.system(size: 15, weight: .bold))
+                .font(.ms(15, weight: .bold))
                 .foregroundStyle(.black)
                 .frame(width: 38, height: 38)
                 .background(Theme.accent, in: Circle())
@@ -537,10 +544,10 @@ struct FilterAdjustMenu: View {
         HStack(spacing: 10) {
             let f = model.editedFilter
             let name = f?.own?.name ?? f.flatMap { FilterLibrary.def($0.id) }.map { loc($0.name) } ?? loc("Filters")
-            Text(verbatim: name).font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: name).font(.pTitle3.weight(.heavy)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             Spacer(minLength: 4)
             Button { model.resetFilterSettings() } label: {
-                Image(systemName: "arrow.counterclockwise").font(.subheadline.weight(.bold))
+                Image(systemName: "arrow.counterclockwise").font(.pSubheadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.8))
                     .frame(width: 36, height: 36)
                     .background(Theme.panel2, in: Circle())
@@ -570,29 +577,36 @@ struct FilterAdjustMenu: View {
         }
         Button { confirmDelete = f.id } label: {
             Label(loc("Delete filter"), systemImage: "trash")
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(.white)
-                .lineLimit(1).minimumScaleFactor(0.7)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
     }
 
+    @ViewBuilder
     private func paramSlider(_ f: LookFilter, _ p: LookParam, title: String, own: MyFilter) -> some View {
         let value = f.ownValue(p) ?? p.neutral
-        var saved = Look()
-        saved.effects = own.effects
-        let def = p.get(saved)
-        return VStack(alignment: .leading, spacing: 6) {
+        let def = p.get({ var saved = Look(); saved.effects = own.effects; return saved }())
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { f.ownValue(p) ?? p.neutral }, set: { model.editFilterTweak(p, $0) }),
+                         range: p.range, display: { p.display($0) },
+                         onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } },
+                         reset: { model.liveEditBegan(); model.editFilterTweak(p, def); model.liveEditEnded() },
+                         ink: abs(value - def) < 0.005 ? Theme.muted : Theme.accent)
+        } else {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(verbatim: p.display(value)).font(.subheadline.weight(.bold).monospacedDigit())
+                Text(verbatim: p.display(value)).font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { f.ownValue(p) ?? p.neutral }, set: { model.editFilterTweak(p, $0) }), in: p.range,
                     onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
                 .doubleTapReset { model.liveEditBegan(); model.editFilterTweak(p, def); model.liveEditEnded() }
+        }
         }
     }
 
@@ -615,9 +629,9 @@ struct FilterAdjustMenu: View {
         if f.id.hasPrefix("lut:") {
             Button { removeLUT(f.id) } label: {
                 Label(loc("Remove LUT"), systemImage: "trash")
-                    .font(.subheadline.weight(.bold))
+                    .font(.pSubheadline.weight(.bold))
                     .foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     .frame(maxWidth: .infinity, minHeight: 40)
                     .background(Theme.panel2, in: Capsule())
             }
@@ -625,16 +639,25 @@ struct FilterAdjustMenu: View {
         }
     }
 
+    @ViewBuilder
     private func slider(_ title: String, _ value: Double, def: Double, _ set: @escaping (Double) -> Void) -> some View {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: 0...1,
+                         display: { "\(Int(($0 * 100).rounded())) %" },
+                         onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } },
+                         reset: { model.liveEditBegan(); set(def); model.liveEditEnded() },
+                         ink: abs(value - def) < 0.005 ? Theme.muted : Theme.accent)
+        } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(verbatim: "\(Int((value * 100).rounded())) %").font(.subheadline.weight(.bold).monospacedDigit())
+                Text(verbatim: "\(Int((value * 100).rounded())) %").font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             BSlider(value: Binding(get: { value }, set: set), in: 0...1,
                     onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
                 .doubleTapReset { model.liveEditBegan(); set(def); model.liveEditEnded() }
+        }
         }
     }
 

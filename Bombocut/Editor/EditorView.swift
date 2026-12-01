@@ -2451,6 +2451,10 @@ private struct Panel<Content: View>: View {
             .frame(maxWidth: .infinity, minHeight: max(Self.header, mac.pt(40)), maxHeight: max(Self.header, mac.pt(40)))
             content()
                 .environment(\.closePanel, close)
+                // block 25b: text never runs under the scroll bar (K-14), and the panel is drawn anew when Control
+                // size changes (its text sizes come from MacMetrics.live)
+                .contentMargins(.trailing, mac.pt(8), for: .scrollContent)
+                .id(mac.size)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

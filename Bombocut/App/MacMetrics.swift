@@ -99,6 +99,40 @@ struct MacMetrics: Equatable {
     /// The panel right of the video.
     var panelRange: ClosedRange<CGFloat> { pt(360)...pt(440) }
     var panelDefault: CGFloat { pt(380) }
+
+    // MARK: Inside panels (block 25b, R-10, R-11, R-30, R-33): grows with Control size like the bars
+
+    /// The smallest text anywhere (nothing on the Mac's screen is smaller, HIG).
+    var textMin: CGFloat { pt(10) }
+    /// Help under a control, notes, tile names.
+    var textHelp: CGFloat { pt(11) }
+    /// Slider and row labels, values.
+    var textLabel: CGFloat { pt(12) }
+    /// Ordinary text; section headings in bold.
+    var textBody: CGFloat { pt(13) }
+
+    /// One slider row: label, slider, value field (R-30).
+    var sliderRow: CGFloat { pt(28) }
+    /// The column the slider labels sit in.
+    var sliderLabel: CGFloat { pt(88) }
+    var sliderFieldWidth: CGFloat { pt(52) }
+    var sliderFieldHeight: CGFloat { pt(22) }
+    var sliderThumb: CGFloat { pt(18) }
+    /// A section heading's row (R-33).
+    var sectionRow: CGFloat { pt(32) }
+
+    /// The size picked in the View menu, read straight from the settings: for fonts, which can't reach the
+    /// environment (`Font.pBody` and friends). The panel is rebuilt when the size changes.
+    @MainActor
+    static var live: MacMetrics {
+        let raw = UserDefaults.standard.string(forKey: MacSize.key) ?? ""
+        if let s = MacSize(rawValue: raw) { return MacMetrics(size: s) }
+        if autoSize == nil { autoSize = MacSize.from("") }
+        return MacMetrics(size: autoSize ?? .normal)
+    }
+
+    /// Picked by the screen (nothing in the View menu yet), worked out once.
+    @MainActor private static var autoSize: MacSize?
 }
 
 private struct MacMetricsKey: EnvironmentKey {

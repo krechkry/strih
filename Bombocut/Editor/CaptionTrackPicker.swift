@@ -31,10 +31,10 @@ struct CaptionTrackPicker: View {
                 circleButton("xmark", fill: Theme.panel2, ink: .white, label: "Cancel") { model.captionTrackPick = nil }
                 Spacer()
                 VStack(spacing: 1) {
-                    Text(loc(pick?.clip != nil ? "Captions for this clip" : "Captions")).font(.headline.weight(.heavy))
+                    Text(loc(pick?.clip != nil ? "Captions for this clip" : "Captions")).font(.pHeadline.weight(.heavy))
                     Text(loc("Pick a captions track or make a new one"))
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 }
                 Spacer()
                 circleButton("checkmark", fill: Theme.check, ink: Theme.bg, label: "OK") { model.confirmCaptionTrackPick() }
@@ -48,7 +48,7 @@ struct CaptionTrackPicker: View {
                 }
             }
             Text(loc(note))
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(model.captionTrackPickReplaces ? .orange : Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -93,7 +93,7 @@ struct CaptionTrackPicker: View {
     private func chip(_ title: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .lineLimit(1)
                 .foregroundStyle(on ? .black : .white)
                 .padding(.horizontal, 14).frame(height: 38)
@@ -104,7 +104,7 @@ struct CaptionTrackPicker: View {
 
     private func circleButton(_ icon: String, fill: Color, ink: Color, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 15, weight: .bold)).foregroundStyle(ink)
+            Image(systemName: icon).font(.ms(15, weight: .bold)).foregroundStyle(ink)
                 .frame(width: 36, height: 36)
                 .background(fill, in: Circle())
         }
@@ -128,7 +128,7 @@ struct CaptionPickMark: View {
             .overlay(alignment: .leading) {
                 if let label {
                     Label(label, systemImage: "plus")
-                        .font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.accent)
+                        .font(.ms(9, weight: .heavy)).foregroundStyle(Theme.accent)
                         .lineLimit(1)
                         .padding(.leading, 5)
                 }

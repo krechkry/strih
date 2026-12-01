@@ -14555,6 +14555,102 @@
           }
         }
       }
+    },
+    "Reset section": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrátit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "Double-click to reset": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvojklikem vrátíš výchozí hodnotu"
+          }
+        }
+      }
+    },
+    "Drag sideways to change": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Táhni myší do strany"
+          }
+        }
+      }
+    },
+    "Click to type a number, drag sideways to change": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni a napiš číslo, nebo táhni myší do strany"
+          }
+        }
+      }
+    },
+    "Back to the default": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrátit výchozí hodnoty"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit"
+          }
+        }
+      }
+    },
+    "Unmute": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnout zvuk"
+          }
+        }
+      }
+    },
+    "One weight only": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen jeden řez"
+          }
+        }
+      }
+    },
+    "This font has only one weight. Pick another font to make it thinner or heavier.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle písmo má jen jeden řez. Pro tenčí nebo tučnější text vyber jiné písmo."
+          }
+        }
+      }
     }
   }
 }

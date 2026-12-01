@@ -26,9 +26,9 @@ struct AdjustSheet: View {
 
             HStack(spacing: 8) {
                 Text(loc(hint))
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 Spacer(minLength: 4)
                 if model.hasAdjustTarget { saveFilterButton }
             }
@@ -61,11 +61,19 @@ struct AdjustSheet: View {
                 Label(loc("Reset all adjustments"), systemImage: "arrow.counterclockwise")
             }
         } label: {
+            if Device.mac {
+                // Mac: the quiet text Reset every panel has (K-18); the menu still holds Reset all
+                Text(loc("Reset section"))
+                    .font(.pSubheadline.weight(.semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 6)
+            } else {
             Image(systemName: "arrow.counterclockwise")
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(width: 36, height: 36)
                 .background(Theme.panel2, in: Circle())
+            }
         } primaryAction: {
             model.resetLookTab(LookTab(rawValue: tab) ?? .basic)
         }
@@ -80,8 +88,8 @@ struct AdjustSheet: View {
         let any = !MyFilter.changed(e).isEmpty || e.hasCurves || e.hasHSL
         return Button { savingFilter = true } label: {
             HStack(spacing: 5) {
-                Image(systemName: "camera.filters").font(.system(size: 11, weight: .heavy))
-                Text("Save as filter").font(.footnote.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: "camera.filters").font(.ms(11, weight: .heavy))
+                Text("Save as filter").font(.pFootnote.weight(.heavy)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             }
             .foregroundStyle(.white.opacity(0.9))
             .padding(.horizontal, 11).frame(height: 28)
@@ -101,7 +109,7 @@ struct AdjustSheet: View {
 
     private func tabButton(_ title: String, _ i: Int) -> some View {
         Button { tab = i } label: {
-            Text(loc(title)).font(.subheadline.weight(.bold))
+            Text(loc(title)).font(.pSubheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
                 .lineLimit(1)
                 .padding(.horizontal, 13).frame(height: 36)
@@ -121,10 +129,10 @@ struct AdjustSheet: View {
         let value = param.get(model.adjustLook())
         let keyed = model.isKeyed(param)
         HStack(alignment: .firstTextBaseline) {
-            Text(loc(param.title)).font(.title3.weight(.bold))
+            Text(loc(param.title)).font(.pTitle3.weight(.bold))
             Spacer()
             Text(param.display(value))
-                .font(.system(size: 28, weight: .heavy).monospacedDigit())
+                .font(.ms(28, weight: .heavy).monospacedDigit())
                 .foregroundStyle(valueInk(value, param, keyed: keyed, on: Theme.accent))
                 .keyedValue(keyed)
                 .doubleTapNumberReset { model.resetParam(param) }
@@ -151,56 +159,39 @@ struct AdjustSheet: View {
     /// Mac: every slider of the tab one under the other, each with its icon, name and value. An effect's own
     /// extra controls (Bloom: size, threshold...) show under it once the effect is on.
     private func allSliders(_ params: [LookParam]) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(params) { p in
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
                     sideRow(p)
                     if abs(p.get(model.adjustLook()) - p.neutral) > 0.005, !p.subParams.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
                             ForEach(p.subParams) { sub in subSlider(sub) }
                         }
-                        .padding(.leading, 40)
+                        .padding(.leading, 16)
                     }
                 }
             }
         }
     }
 
+    /// Mac: one low row per slider (block 25b): icon and name, slider, a value field to type into.
     private func sideRow(_ p: LookParam) -> some View {
         let v = p.get(model.adjustLook())
         let keyed = model.isKeyed(p)
         let changed = abs(v - p.neutral) > 0.005
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                Image(systemName: p.icon)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(changed ? .black : .white)
-                    .frame(width: 30, height: 30)
-                    .background(changed ? Theme.accent : Theme.panel2, in: Circle())
-                Text(loc(p.title)).font(.subheadline.weight(.bold))
-                Spacer()
-                Text(p.display(v))
-                    .font(.subheadline.weight(.heavy).monospacedDigit())
-                    .foregroundStyle(valueInk(v, p, keyed: keyed, on: Theme.accent))
-                    .keyedValue(keyed)
-                    .doubleTapNumberReset { model.resetParam(p) }
+        return MacSliderRow(title: p.title, value: Binding(
+            get: { p.get(model.adjustLook()) },
+            set: { nv in
+                var nv = nv
+                let near = abs(nv - p.neutral) < 0.03
+                if near { nv = p.neutral }
+                snapped = near
+                model.editLook { p.set(&$0, nv) }
             }
-            BSlider(value: Binding(
-                get: { p.get(model.adjustLook()) },
-                set: { nv in
-                    var nv = nv
-                    let near = abs(nv - p.neutral) < 0.03
-                    if near { nv = p.neutral }
-                    if near && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
-                    snapped = near
-                    model.editLook { p.set(&$0, nv) }
-                }
-            ), in: p.range, onEditingChanged: { editing in
-                if editing { model.lookEditBegan() } else { model.lookEditEnded() }
-            })
-            .keyed(keyed)
-            .doubleTapReset { model.resetParam(p) }
-        }
+        ), range: p.range, display: { p.display($0) }, onEditingChanged: { editing in
+            if editing { model.lookEditBegan() } else { model.lookEditEnded() }
+        }, reset: { model.resetParam(p) }, keyed: keyed, ink: valueInk(v, p, keyed: keyed, on: Theme.accent),
+           icon: p.icon, changed: changed)
     }
 
     /// The value's color: muted at neutral, dark on its lime capsule when keyframed here.
@@ -209,14 +200,22 @@ struct AdjustSheet: View {
         return abs(v - p.neutral) < 0.005 ? Theme.muted : on
     }
 
+    @ViewBuilder
     private func subSlider(_ p: LookParam) -> some View {
         let v = p.get(model.adjustLook())
         let keyed = model.isKeyed(p)
-        return VStack(alignment: .leading, spacing: 4) {
+        if side {
+            MacSliderRow(title: p.subTitle, value: Binding(get: { p.get(model.adjustLook()) },
+                                                           set: { nv in model.editLook { p.set(&$0, nv) } }),
+                         range: p.range, display: { p.display($0) }, onEditingChanged: { editing in
+                if editing { model.lookEditBegan() } else { model.lookEditEnded() }
+            }, reset: { model.resetParam(p) }, keyed: keyed, ink: valueInk(v, p, keyed: keyed, on: .white))
+        } else {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(loc(p.subTitle)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(p.subTitle)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text(p.display(v)).font(.subheadline.weight(.bold).monospacedDigit())
+                Text(p.display(v)).font(.pSubheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(valueInk(v, p, keyed: keyed, on: .white))
                     .keyedValue(keyed)
                     .doubleTapNumberReset { model.resetParam(p) }
@@ -227,6 +226,7 @@ struct AdjustSheet: View {
             })
             .keyed(keyed)
             .doubleTapReset { model.resetParam(p) }
+        }
         }
     }
 
@@ -255,7 +255,7 @@ struct AdjustSheet: View {
             VStack(spacing: 6) {
                 ZStack(alignment: .topTrailing) {
                     Image(systemName: p.icon)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.ms(18, weight: .semibold))
                         .foregroundStyle(on ? .black : .white)
                         .frame(width: 48, height: 48)
                         .background(on ? Theme.accent : Theme.panel2, in: Circle())
@@ -264,7 +264,7 @@ struct AdjustSheet: View {
                     }
                 }
                 Text(loc(p.title))
-                    .font(.caption2.weight(.bold))
+                    .font(.pCaption2.weight(.bold))
                     .foregroundStyle(on ? .white : Theme.muted)
                     .lineLimit(1)
                     .fixedSize()
@@ -306,8 +306,8 @@ private struct AdvancedAdjust: View {
 
     private func pill(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(loc(title)).font(.footnote.weight(.bold))
-                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(loc(title)).font(.pFootnote.weight(.bold))
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .foregroundStyle(on ? .black : .white.opacity(0.85))
                 .padding(.horizontal, 12).frame(height: 30)
                 .background(on ? Color.white : Theme.panel2, in: Capsule())
@@ -349,7 +349,7 @@ private struct AdvancedAdjust: View {
                     model.lookEditEnded()
                 } label: {
                     Label(loc("Reset curve"), systemImage: "arrow.counterclockwise")
-                        .font(.footnote.weight(.bold))
+                        .font(.pFootnote.weight(.bold))
                         .foregroundStyle(.white.opacity(0.85))
                         .padding(.horizontal, 12).frame(height: 32)
                         .background(Theme.panel2, in: Capsule())
@@ -362,7 +362,7 @@ private struct AdvancedAdjust: View {
                        ended: { model.lookEditEnded() })
                 .frame(height: 200)
             Text("Touch the curve and drag: a point appears under your finger. Drag points anywhere. Double tap to straighten it.")
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
         }
     }
@@ -397,15 +397,28 @@ private struct AdvancedAdjust: View {
         }
     }
 
+    @ViewBuilder
     private func row(_ title: String, _ key: WritableKeyPath<Effects, [Double]>) -> some View {
         let k = band.rawValue
         let v = effects[keyPath: key][k]
-        return VStack(alignment: .leading, spacing: 4) {
+        if Device.mac {
+            MacSliderRow(title: title, value: Binding(get: { effects[keyPath: key][k] }, set: { nv in
+                let nv = abs(nv) < 0.03 ? 0 : nv
+                model.editLook { $0.effects[keyPath: key][k] = nv }
+            }), range: -1...1, display: { $0 > 0.005 ? "+\(Int(($0 * 100).rounded()))" : "\(Int(($0 * 100).rounded()))" },
+                         onEditingChanged: { e in if e { model.lookEditBegan() } else { model.lookEditEnded() } },
+                         reset: {
+                model.lookEditBegan()
+                model.editLook { $0.effects[keyPath: key][k] = 0 }
+                model.lookEditEnded()
+            }, tint: Self.swatch(band), ink: abs(v) < 0.005 ? Theme.muted : Theme.accent)
+        } else {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
                 Text(verbatim: v > 0.005 ? "+\(Int((v * 100).rounded()))" : "\(Int((v * 100).rounded()))")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .font(.pSubheadline.weight(.bold).monospacedDigit())
                     .foregroundStyle(abs(v) < 0.005 ? Theme.muted : Theme.accent)
                     .doubleTapNumberReset {
                         model.lookEditBegan()
@@ -426,6 +439,7 @@ private struct AdvancedAdjust: View {
                 model.lookEditEnded()
             }
         }
+     }
     }
 }
 
@@ -536,7 +550,7 @@ private struct CurveGraph: View {
                         ended()
                     } label: {
                         Label("Delete point", systemImage: "trash")
-                            .font(.caption.weight(.bold)).foregroundStyle(.white)
+                            .font(.pCaption.weight(.bold)).foregroundStyle(.white)
                             .padding(.horizontal, 10).frame(height: 30)
                             .background(Color.red.opacity(0.85), in: Capsule())
                     }
@@ -614,11 +628,11 @@ struct SaveFilterMenu: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 TextField(defaultName, text: $name)
-                    .font(.body.weight(.semibold))
+                    .font(.pBody.weight(.semibold))
                     .submitLabel(.done)
                     .padding(.horizontal, 14).frame(height: 46)
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-                Text("Editable in Filter").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                PanelLabel(title: "Editable in Filter")
                     .padding(.top, 4)
                 row(loc("Strength"), on: true, value: "100 %", locked: true) {}
                 ForEach(changed) { p in
@@ -629,7 +643,7 @@ struct SaveFilterMenu: View {
                     }
                 }
                 Text(canSave ? loc(note) : loc("Change something in Adjust first."))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
@@ -649,10 +663,10 @@ struct SaveFilterMenu: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text("Save as filter").font(.title3.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
+            Text("Save as filter").font(.pTitle3.weight(.heavy)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
             Spacer(minLength: 4)
             Button { close() } label: {
-                Image(systemName: "xmark").font(.subheadline.weight(.bold))
+                Image(systemName: "xmark").font(.pSubheadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.8))
                     .frame(width: 36, height: 36)
                     .background(Theme.panel2, in: Circle())
@@ -675,12 +689,12 @@ struct SaveFilterMenu: View {
         Button(action: tap) {
             HStack(spacing: 12) {
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.ms(22, weight: .semibold))
                     .foregroundStyle(on ? Theme.accent : .white.opacity(0.45))
-                Text(verbatim: title).font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.7)
+                Text(verbatim: title).font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 Spacer(minLength: 4)
-                Text(verbatim: value).font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(Theme.muted)
+                Text(verbatim: value).font(.pSubheadline.weight(.bold).monospacedDigit()).foregroundStyle(Theme.muted)
             }
             .padding(.horizontal, 14).frame(minHeight: 46)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
