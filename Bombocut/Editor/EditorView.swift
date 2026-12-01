@@ -980,9 +980,9 @@ struct EditorView: View {
                 pill
             }
             Spacer()
-            // the apps' layouts are for vertical videos only
-            if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
-            if pro { guidesMenu }
+            // the apps' layouts are for vertical videos only (Mac, block 29: both live under the video, `macTransport`)
+            if !Device.mac && pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu() }
+            if !Device.mac && pro { guidesMenu }
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
             if sideLayout && windowWidth >= 1100 { inspectorButton }
             Button { model.pause(); sheet = .export } label: {
@@ -1001,17 +1001,18 @@ struct EditorView: View {
     }
 
     /// Opens the social layout panel; shows which app's layout is on.
-    private var safeZoneMenu: some View {
+    private func safeZoneMenu(short: Bool = false) -> some View {
         let on = safeZoneAlways && safeZone != .off
         return HStack(spacing: 5) {
             Image(systemName: "rectangle.dashed")
-            Text(loc(on ? safeZone.short : "Socials overlay"))
+            if !short { Text(loc(on ? safeZone.short : "Socials overlay")).lineLimit(1) }
         }
         .font(pillFont)
         .foregroundStyle(on ? .black : .white.opacity(0.85))
         .padding(.horizontal, Device.mac ? mm.pt(12) : 10).frame(height: pillHeight)
         .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         .contentShape(Capsule())
+        .help(loc("Socials overlay"))
         // tap: the layout panel; hold: switch the layout on / off right here
         .onTapGesture { model.pause(); sheet = sheet == .layout ? nil : .layout }
         .onLongPressGesture(minimumDuration: 0.22) {
@@ -1200,7 +1201,14 @@ struct EditorView: View {
     private var macTransport: some View {
         let m = mm
         return HStack(spacing: 0) {
-            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            // block 29 (Krystof 2026-12-02): the socials overlay and the guides belong to the player, so they sit
+            // right under it, left of playing (short when the player is narrow)
+            ViewThatFits(in: .horizontal) {
+                playerLooks(short: false)
+                playerLooks(short: true)
+                Color.clear.frame(width: 1, height: 1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: m.pt(10)) {
                 transportButton("backward.end.fill", "Previous cut") { jumpToCut(-1) }
                 Button { model.togglePlay() } label: {
@@ -1236,6 +1244,21 @@ struct EditorView: View {
         }
         .disabled(model.project.clips.isEmpty)
         .frame(height: m.transportHeight)
+    }
+
+    /// Mac: the socials overlay and the guides under the video (Pro only, like before in the top bar).
+    @ViewBuilder
+    private func playerLooks(short: Bool) -> some View {
+        if pro {
+            HStack(spacing: mm.pt(6)) {
+                if SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu(short: short) }
+                guidesMenu.help(loc("Guides"))
+            }
+            .fixedSize()
+            .padding(.leading, mm.pt(4))
+        } else {
+            Color.clear.frame(width: 1, height: 1)
+        }
     }
 
     private func transportButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
