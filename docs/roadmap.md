@@ -78,6 +78,10 @@ Průběžně:
 
 Viz [android.md](android.md).
 
+## iPad
+
+- [ ] Nápad (Krystof, 2026-12-02, nestavět): iPad by měl mít layout spíš jako Mac verze než jako zvětšený iPhone: rozložení oken (panely, inspector, timeline), práce s myší a trackpadem, klávesové zkratky. iPhone zůstává jak je (magnetická hlavní stopa, vrstvy zvlášť, viz decisions 2026-12-02).
+
 ## macOS
 
 - [ ] Zpětná vazba od uživatele (2026-11-29): appka na MacBooku. Nejrychlejší cesta: iPhone/iPad appka na Macu s Apple čipem ("Designed for iPad"). Krystof v App Store Connect (Pricing and Availability) zkontroluje, že je dostupnost na Macu zapnutá. Pak vyzkoušet na Macu: import z Fotek a Souborů, export, klávesové zkratky, velikost okna. Vlastní Mac verze zatím ne.

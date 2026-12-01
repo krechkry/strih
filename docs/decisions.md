@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-02
+- **iPhone: "Do vrstvy" zůstává jak je** (Krystof: "na ios magnetická a to rozdělení jak je teď, to bych neměnil. Ten usecase pro iphone je prostě jiný než na mac/ipad."). Na Macu se timeline mění na volný canvas (Mac 28), na iPhonu ne: hlavní stopa zůstává magnetická (bez mezer), horní stopy (vrstvy) zvlášť, zůstává i "Kopírovat jako vrstvu" a tah klipu nahoru do vrstev. Na iPhonu se nic nemění.
+
 ## 2026-12-01
 - **Android: jemné barvy skupin u ikon v liště akcí jako na iPhonu a Macu** (inbox). Nový `editor/ToolGroups.kt` je kopie `Editor/ToolGroups.swift`: stejné skupiny podle anglického názvu nástroje, stejné barvy (Střih bílý, Vzhled levandulový, Rámeček nebeský, Text růžový, Zvuk jantarový). Barvu dostane jen ikona, popisek zůstává bílý jako na iPhonu. Limetková (zapnuté) má přednost. Pořadí a layout lišty beze změny. Vypnout jde jedním přepínačem `ToolGroup.colorsOn` (na iPhonu taky bez tlačítka v nastavení).
 - **Masky (ořez: obdélník, elipsa, křivka) se keyframují s klipem a Stackem** (inbox, Krystof: "vypadá to že dají, ale nic to nedělá"). Každý keyframe si pamatuje svůj ořez, mezi keyframy se plynule přelije se stejným easingem jako vzhled. Keyframy bez vlastního ořezu (starší projekty) berou pevný ořez klipu. Druh tvaru, Invert a zrcadlení se přepnou až na dalším keyframu, křivka se hýbe jen se stejným počtem bodů. Úprava ořezu s keyframy mění keyframe pod playheadem (nebo přidá nový), jako u vzhledu. Vrstvy (overlay) mají vlastní keyframy a zatím zůstávají s pevným ořezem. Android projekty se starým formátem dál otevře (neznámé klíče ignoruje), přenést na Android později.
