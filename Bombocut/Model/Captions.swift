@@ -614,7 +614,11 @@ enum TemplateStore {
         if let data = try? Data(contentsOf: url) {
             list = (try? JSONDecoder().decode([CaptionTemplate].self, from: data)) ?? []
         }
-        if !UserDefaults.standard.bool(forKey: seededKey) {
+        // A device without the file gets the starters too, even when the flag says they were copied in: the flag
+        // syncs through iCloud before the file does (or without it), and a new Mac then had no presets at all
+        // (block 30). Deleting every preset leaves an empty file, so that choice stays.
+        let noFile = !FileManager.default.fileExists(atPath: url.path)
+        if !UserDefaults.standard.bool(forKey: seededKey) || noFile {
             let starters = CaptionTemplate.builtIns.map { t -> CaptionTemplate in var c = t; c.builtIn = false; return c }
             list = starters.filter { s in !list.contains { $0.id == s.id } } + list
             save(list)
