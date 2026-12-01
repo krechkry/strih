@@ -374,6 +374,9 @@ final class EditorModel: ObservableObject {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         buildTask?.cancel()
+        // this project's filmstrip frames leave memory (they come back from disk): a big project followed by
+        // another one kept both in memory on 4 GB iPhones
+        ThumbnailCache.shared.trim()
     }
 
     // MARK: Playback
@@ -1224,7 +1227,10 @@ final class EditorModel: ObservableObject {
         } else {
             var l = c.look(atSource: s)
             change(&l)
-            c.keyframes.append(Keyframe(t: s, look: l))
+            var kf = Keyframe(t: s, look: l)
+            // a keyframe added for the look keeps the crop showing there (no jump when crops have keys)
+            if c.keyframes.contains(where: { $0.crop != nil }) { kf.crop = c.crop(atSource: s) }
+            c.keyframes.append(kf)
             c.keyframes.sort { $0.t < $1.t }
         }
     }
@@ -1376,13 +1382,18 @@ final class EditorModel: ObservableObject {
         if let k = keyframeAtPlayhead(i) {
             mutateLook { p in
                 let removed = p.clips[i].keyframes.remove(at: k)
-                // last one gone: keep the picture as it was
-                if p.clips[i].keyframes.isEmpty { p.clips[i].staticLook = removed.look }
+                // last one gone: keep the picture as it was (its crop too)
+                if p.clips[i].keyframes.isEmpty {
+                    p.clips[i].staticLook = removed.look
+                    if let c = removed.crop { p.clips[i].crop = c.isEmpty ? nil : c }
+                }
             }
         } else {
             let look = lookAtPlayhead(i)
+            var key = Keyframe(t: s, look: look)
+            key.crop = project.clips[i].crop(atSource: s)
             mutateLook { p in
-                p.clips[i].keyframes.append(Keyframe(t: s, look: look))
+                p.clips[i].keyframes.append(key)
                 p.clips[i].keyframes.sort { $0.t < $1.t }
             }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -1806,6 +1817,8 @@ final class EditorModel: ObservableObject {
 
     func startCaptions(language: String, names: String, accurate: Bool = false) {
         if let j = captionJob, j.error == nil { return }   // already running
+        // playback stops: on 4 GB iPhones the player and the speech model shouldn't fight for memory
+        pause()
         captionTask?.cancel()
         captionsReady = false
         captionJob = CaptionJob(phase: .preparingAudio)
@@ -5446,13 +5459,26 @@ extension EditorModel {
             return
         }
         if let k = selectedStackIndex {
-            guard project.stacks[k].crop != v else { return }
-            mutateLook { $0.stacks[k].crop = v }
+            let here = stackLocal(k)
+            if project.stacks[k].keyframes.isEmpty {
+                guard project.stacks[k].crop != v else { return }
+                mutateLook { $0.stacks[k].crop = v }
+            } else {
+                guard project.stacks[k].crop(at: here) != v else { return }
+                mutateLook { $0.stacks[k].editCrop(at: here) { $0 = v ?? CropRect() } }
+            }
             return
         }
         guard let i = selectedIndex else { return }
-        guard project.clips[i].crop != v else { return }
-        mutateLook { $0.clips[i].crop = v }
+        let s = sourceTime(i)
+        if project.clips[i].keyframes.isEmpty {
+            guard project.clips[i].crop != v else { return }
+            mutateLook { $0.clips[i].crop = v }
+        } else {
+            // with keyframes the crop belongs to the keyframe at the playhead, so it can change over time
+            guard project.clips[i].crop(atSource: s) != v else { return }
+            mutateLook { $0.clips[i].editCrop(atSource: s) { $0 = v ?? CropRect() } }
+        }
     }
 
     /// Live change (dragging an edge, a slider); pair with liveEditBegan / liveEditEnded.
@@ -5466,16 +5492,12 @@ extension EditorModel {
             return
         }
         if let k = selectedStackIndex {
-            var c = project.stacks[k].crop ?? CropRect()
-            change(&c)
-            project.stacks[k].crop = c
+            project.stacks[k].editCrop(at: stackLocal(k), change)
             publishLook()
             return
         }
         guard let i = selectedIndex else { return }
-        var c = project.clips[i].crop ?? CropRect()
-        change(&c)
-        project.clips[i].crop = c
+        project.clips[i].editCrop(atSource: sourceTime(i), change)
         publishLook()
     }
 
@@ -6104,8 +6126,8 @@ extension EditorModel {
 
     var editedCrop: CropRect? {
         if let oi = selectedOverlayIndex { return project.overlays[oi].crop }
-        if let st = selectedStack { return st.crop }
-        return selectedIndex.flatMap { project.clips[$0].crop }
+        if let k = selectedStackIndex { return project.stacks[k].crop(at: stackLocal(k)) }
+        return selectedIndex.flatMap { project.clips[$0].crop(atSource: sourceTime($0)) }
     }
 
     var editedAutoZoom: AutoZoom? {

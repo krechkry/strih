@@ -1,10 +1,10 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-29 (plán 1.4 převzatý z claude.ai Projektu). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-01. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
-1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3 (zatím: malé iPhony SE a mini, pády na 4 GB iPhonech), novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`.
+1.3.2 je venku v App Store (2026-11-30, build 2611290909). Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
 
 ## 1.4 (větev `v1.4`)
 

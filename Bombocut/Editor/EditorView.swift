@@ -560,11 +560,14 @@ struct EditorView: View {
             }
             Spacer()
             // the apps' layouts are for vertical videos only
-            if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
+            // first pick of the free room (before the spacer), so the full label shows whenever it fits
+            if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu.layoutPriority(1) }
             if pro { guidesMenu }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(.footnote.weight(.bold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(.black)
                     .padding(.horizontal, 11).frame(height: 28)
                     .background(Theme.accent, in: Capsule())
@@ -580,9 +583,14 @@ struct EditorView: View {
     /// Opens the social layout panel; shows which app's layout is on.
     private var safeZoneMenu: some View {
         let on = safeZoneAlways && safeZone != .off
-        return HStack(spacing: 5) {
+        // a narrow screen with a status pill: just the icon, so Export always stays in view
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+                Image(systemName: "rectangle.dashed")
+                Text(loc(on ? safeZone.short : "Socials overlay")).lineLimit(1)
+            }
+            .fixedSize()
             Image(systemName: "rectangle.dashed")
-            Text(loc(on ? safeZone.short : "Socials overlay"))
         }
         .font(.footnote.weight(.bold))
         .foregroundStyle(on ? .black : .white.opacity(0.85))

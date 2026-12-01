@@ -42,6 +42,8 @@ targets:
         com.apple.developer.icloud-services: [CloudDocuments]
         com.apple.developer.ubiquity-container-identifiers: [iCloud.cz.krechler.bombocut]
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        # iOS lets BOMBOCUT use more memory before it closes the app (4 GB iPhones: captions on big projects)
+        com.apple.developer.kernel.increased-memory-limit: true
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
