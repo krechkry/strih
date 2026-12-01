@@ -90,6 +90,11 @@ extension EditorModel {
     /// Mac, the wheel over the timeline or its headers: Option makes the rows taller or shorter, a plain wheel
     /// scrolls rows that don't fit. False when it's not for the rows (then it moves along the timeline or zooms).
     func wheelRows(_ dy: CGFloat, mods: UIKeyModifierFlags, limit: CGFloat) -> Bool {
+        // over the Animation band (block 22) Option zooms its values instead
+        if mods.contains(.alternate) && animOpen && animUI.hover {
+            animWheel(dy)
+            return true
+        }
         if mods.contains(.alternate) {
             setRowZoom(rowZoom * exp(-dy / 200))
             return true
@@ -244,6 +249,8 @@ struct TrackHeaders: View {
             .frame(height: model.trackPick ? 0 : lanes.layers, alignment: .bottom)
             .clipped()
             header(TrackKey.main, height: LaneLayout.strip, icon: "film", sound: false, extra: add?(.clips))
+            // Mac (block 22): the Animation band's values, next to the band itself
+            if lanes.anim > 0 { AnimHeader(model: model, ui: model.animUI, height: lanes.anim) }
             let sounds = Project.audioRows(p.audio).count
             VStack(spacing: 3) {
                 ForEach(0..<sounds, id: \.self) { r in

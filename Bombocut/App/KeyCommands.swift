@@ -16,6 +16,7 @@ enum EditorKey {
     case zoom(Int)           // timeline in / out
     case export, fullscreen
     case importClips         // the same as the timeline's add button
+    case animation           // Mac: the Animation band under the clips (block 22)
 }
 
 /// The open editor's keys, handed to the app's menus (iPad menu bar, the list that shows when ⌘ is held).
@@ -29,6 +30,8 @@ struct EditorKeys {
     var canDuplicate: Bool
     var canDelete: Bool
     var canKeyframe: Bool
+    /// Mac: the Animation band can open (Pro mode).
+    var canAnimation = false
     let run: (EditorKey) -> Void
 }
 
@@ -103,6 +106,8 @@ struct EditorCommands: Commands {
             item("Duplicate", "d", .command, .duplicate, keys?.canDuplicate)
             item("Delete", .delete, [], .delete, keys?.canDelete)
             item("Add or delete keyframe", "k", .command, .keyframe, keys?.canKeyframe)
+            // Mac (block 22): like Final Cut's Show Video Animation
+            if Device.mac { item("Show or hide animation", "v", .control, .animation, keys?.canAnimation) }
         }
         // Mac: View > Control size (Normal, Larger, Largest), empty on iPhone and iPad
         CommandGroup(after: .toolbar) {

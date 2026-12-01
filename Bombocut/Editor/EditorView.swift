@@ -665,7 +665,8 @@ struct EditorView: View {
             }
             // Mac: the timeline's rows and headers grow with the Control size (read before the lanes are measured)
             let _ = Device.mac ? (TimelineRows.scale = MacMetrics.toCode * mm.size.factor) : ()
-            let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
+            let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane,
+                                   anim: model.animBandHeight)
             HStack(spacing: 0) {
                 // Mac: a header for each row (V1, V2..., A1..., captions) with lock, eye, mute, solo, volume
                 let tall = macTimelineHeight(lanes)
@@ -1286,11 +1287,12 @@ struct EditorView: View {
                 }
                 .help(loc(here ? "Delete keyframe" : "Add keyframe") + " (\u{2318}K)")
                 smallBarButton("chevron.right", "Next keyframe", on: keys && model.canStepKey(1)) { model.stepAnyKeyframe(1) }
-                ToolButton(icon: "point.bottomleft.forward.to.point.topright.scurvepath", label: "Easing",
-                           tint: sheet == .easing ? Theme.accent : .white) {
-                    model.pause(); sheet = sheet == .easing ? nil : .easing
+                // block 22: the curve opens the Animation band under the clips (its shapes are set there)
+                ToolButton(icon: "point.bottomleft.forward.to.point.topright.scurvepath", label: "Animation",
+                           tint: model.animOpen ? Theme.accent : .white) {
+                    model.toggleAnimBand()
                 }
-                .disabled(!model.canEase)
+                .help(loc("Show or hide animation") + " (\u{2303}V)")
             }
             .disabled(!keys)
             .opacity(keys ? 1 : 0)
@@ -1304,7 +1306,8 @@ struct EditorView: View {
                     .padding(.horizontal, mm.pt(6))
                     .transition(.opacity)
             }
-            MacDeleteTool(action: pinnedDelete)
+            // keyframes picked in the Animation band (block 22) go first, then what is selected
+            MacDeleteTool(action: pinnedDelete.map { del in { if !model.animDeleteSelection() { del() } } })
             barLine
             smallBarButton("minus.magnifyingglass", "Zoom timeline out", on: !model.project.clips.isEmpty) { zoomKey(-1) }
             smallBarButton("plus.magnifyingglass", "Zoom timeline in", on: !model.project.clips.isEmpty) { zoomKey(1) }
@@ -2300,6 +2303,50 @@ struct EditorView: View {
             sheet = .mask
         case "pro":
             await proDemo()
+        case "anim", "animspeed", "animedit":
+            // Mac (block 22): the Animation band under a clip with keyframes and a speed curve
+            guard clips.count > 1 else { break }
+            let id = clips[1].id
+            model.mutate { p in
+                guard let i = p.clips.firstIndex(where: { $0.id == id }) else { return }
+                let a = p.clips[i].inPoint
+                var k0 = Look(), k1 = Look(), k2 = Look(), k3 = Look()
+                k0.transform = ClipTransform(x: -0.12, y: 0, scale: 1, rotation: 0)
+                k1.transform = ClipTransform(x: 0.08, y: -0.05, scale: 1.45, rotation: 0.12)
+                k1.opacity = 0.8
+                k2.transform = ClipTransform(x: 0.1, y: 0.04, scale: 1.2, rotation: -0.05)
+                k2.opacity = 0.55
+                k3.transform = ClipTransform(x: 0, y: 0, scale: 0.9, rotation: 0)
+                p.clips[i].keyframes = [Keyframe(t: a + 0.3, look: k0, ease: .smooth),
+                                        Keyframe(t: a + 1.6, look: k1, ease: .bezier, easeDir: .out),
+                                        Keyframe(t: a + 2.8, look: k2, ease: .linear),
+                                        Keyframe(t: a + 3.9, look: k3)]
+                p.clips[i].speedCurve = [SpeedPoint(t: 0, v: 1), SpeedPoint(t: 0.35, v: 2.5), SpeedPoint(t: 0.6, v: 0.4),
+                                         SpeedPoint(t: 1, v: 1)]
+            }
+            model.pxPerSec = Device.mac ? 160 : 90
+            model.selectedClipID = id
+            model.scrub(to: model.project.clipStarts[1] + 1.2)
+            model.animOpen = true
+            model.animSync()
+            if let k = model.project.clips.first(where: { $0.id == id })?.keyframes.dropFirst().first {
+                model.animUI.keys = [k.id]
+            }
+            model.animUI.channels = mode == "animspeed" ? ["speed"] : ["scale", "x"]
+            if mode == "animedit" {
+                // the band's edits through the model (what a drag, right click, Delete and double click do), each
+                // one undo step: the second keyframe later and bigger, linear from the first, the last gone, a new
+                // one, a faster speed point
+                try? await Task.sleep(for: .seconds(0.5))
+                guard let tr = model.animTrack, tr.keys.count == 4, let scale = AnimChannel.named("scale") else { break }
+                let steps = model.undoDepth
+                model.animMoveKeys([tr.keys[1].id], by: 0.4, channel: scale, dv: 25)
+                model.animSetEase([tr.keys[0].id], .linear, .both)
+                model.animDeleteKeys([tr.keys[3].id])
+                model.animAddKey(at: (tr.keys[0].time + tr.keys[1].time) / 2)
+                if let s = model.animTrack?.speed { model.animSetSpeed(AnimSpeed.moved(s.points, [1], du: 0, dy: -0.1)) }
+                print("ANIMEDIT undo steps", model.undoDepth - steps, "keys", model.animTrack?.keys.count ?? -1)
+            }
         case "layout":
             safeZone = .tiktok
             safeZoneAlways = true
@@ -2962,8 +3009,9 @@ extension EditorView {
             canRedo: model.canRedo,
             canSplit: editing && (clip || overlay || nothing || model.selectedAudioIndex != nil) && !model.project.clips.isEmpty,
             canDuplicate: editing && (clip || overlay || model.selectedAudioIndex != nil),
-            canDelete: pinnedDelete != nil,
+            canDelete: pinnedDelete != nil || model.animHasSelection,
             canKeyframe: pro && (clip || overlay || model.selectedStackIndex != nil),
+            canAnimation: Device.mac && pro,
             run: runKey)
     }
 
@@ -2980,7 +3028,8 @@ extension EditorView {
         case .redo: model.redo()
         case .split: splitKey()
         case .duplicate: duplicateKey()
-        case .delete: pinnedDelete?()
+        case .delete: if !model.animDeleteSelection() { pinnedDelete?() }
+        case .animation: model.toggleAnimBand()
         case .keyframe: keyframeKey()
         case .done: doneKey()
         case .close: closeKey()
@@ -3043,7 +3092,10 @@ extension EditorView {
         if model.slip != nil { model.finishSlip(apply: false); return }
         if model.pick != nil { model.finishPick(apply: false); return }
         if model.fullscreen { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = false }; return }
+        // the Animation band (block 22): first its picked keyframes go, then an open panel, then the band
+        if model.animHasSelection { model.animUI.clear(); return }
         if sheet != nil { sheet = nil; return }
+        if model.animOpen && Device.mac { model.animOpen = false; return }
         finishSelection?()
     }
 

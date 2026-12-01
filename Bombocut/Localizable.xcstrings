@@ -1012,6 +1012,26 @@
         }
       }
     },
+    "Anchor X": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotva X"
+          }
+        }
+      }
+    },
+    "Anchor Y": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kotva Y"
+          }
+        }
+      }
+    },
     "Anchor point": {
       "localizations": {
         "cs": {
@@ -2498,6 +2518,16 @@
         }
       }
     },
+    "Click: show this value. Shift-click: show it with the others.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klik: ukázat jen tuhle hodnotu. Shift a klik: přidat k ostatním."
+          }
+        }
+      }
+    },
     "Clip %lld": {
       "localizations": {
         "cs": {
@@ -3078,6 +3108,16 @@
         }
       }
     },
+    "Curve shape": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvar křivky"
+          }
+        }
+      }
+    },
     "Curves": {
       "localizations": {
         "cs": {
@@ -3348,6 +3388,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smazat keyframe"
+          }
+        }
+      }
+    },
+    "Delete keyframes": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat keyframy"
           }
         }
       }
@@ -5658,6 +5708,16 @@
         }
       }
     },
+    "Hide animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrýt animaci"
+          }
+        }
+      }
+    },
     "Highlight": {
       "localizations": {
         "cs": {
@@ -6688,6 +6748,16 @@
         }
       }
     },
+    "Make the band taller to see every value": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvětši pruh, ať vidíš všechny hodnoty"
+          }
+        }
+      }
+    },
     "Makes a green or blue screen see-through, so whatever is under it shows: the clips below, a layer under it, or the background. Pick any other color with the eyedropper.": {
       "localizations": {
         "cs": {
@@ -7340,6 +7410,16 @@
         }
       }
     },
+    "No keyframes yet. Add one with the diamond (⌘K) or double click here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné keyframy. Přidej je kosočtvercem (⌘K) nebo dvojklikem sem."
+          }
+        }
+      }
+    },
     "No new fonts in those files.": {
       "localizations": {
         "cs": {
@@ -7616,6 +7696,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Není co přehrát."
+          }
+        }
+      }
+    },
+    "Nothing to show.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není co ukázat."
           }
         }
       }
@@ -8454,6 +8544,26 @@
         }
       }
     },
+    "Position X": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozice X"
+          }
+        }
+      }
+    },
+    "Position Y": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozice Y"
+          }
+        }
+      }
+    },
     "Precise": {
       "localizations": {
         "cs": {
@@ -9164,6 +9274,16 @@
         }
       }
     },
+    "Roll": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotace 3D"
+          }
+        }
+      }
+    },
     "Rotate Z": {
       "localizations": {
         "cs": {
@@ -9506,6 +9626,16 @@
         }
       }
     },
+    "Select a clip, layer or Stack to see its animation.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klip, vrstvu nebo Stack a uvidíš jeho animaci."
+          }
+        }
+      }
+    },
     "Select a spot": {
       "localizations": {
         "cs": {
@@ -9736,12 +9866,32 @@
         }
       }
     },
+    "Show animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat animaci"
+          }
+        }
+      }
+    },
     "Show matte": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Ukázat masku"
+          }
+        }
+      }
+    },
+    "Show or hide animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat nebo skrýt animaci"
           }
         }
       }
@@ -9902,6 +10052,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slip posouvá záběr uvnitř zkráceného klipu. Tenhle klip hraje celý záběr: nejdřív ho zkrať."
+          }
+        }
+      }
+    },
+    "Slow down at": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zpomalení"
           }
         }
       }
@@ -13012,6 +13172,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "použito jednou"
+          }
+        }
+      }
+    },
+    "was %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bylo %@"
           }
         }
       }

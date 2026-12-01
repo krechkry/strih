@@ -139,7 +139,8 @@ struct TimelineView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: LaneLayout.gap) {
-                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
+                    let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane,
+                                         anim: model.animBandHeight)
                     // desktop order, top to bottom: captions, layers (texts, pictures, videos), clips, sound.
                     // While clips are reordered the other lanes only fade, so the strip stays where it is.
                     if !model.project.captionTracks.isEmpty {
@@ -219,6 +220,15 @@ struct TimelineView: View {
                                             .allowsHitTesting(false)
                                     }
                                 }
+                                .overlay(alignment: .bottomTrailing) {
+                                    // Mac (block 22): open or close the Animation band under the selected clip
+                                    if Self.desk && UIMode.isPro && clip.id == model.selectedClipID && width(clip) > 80
+                                        && reorder == nil && model.pick == nil && model.slip == nil && !model.edgeEditing {
+                                        AnimToggle(on: model.animOpen) { model.toggleAnimBand() }
+                                            .padding(.trailing, gap + 4)
+                                            .padding(.bottom, 4)
+                                    }
+                                }
                                 .background(alignment: .leading) { if slipping { SlipStrip(clip: clip, pxPerSec: model.pxPerSec, height: stripHeight) } }
                                 .overlay {
                                     if slipping {
@@ -281,6 +291,20 @@ struct TimelineView: View {
                     .opacity(model.project.mainHidden ? 0.35 : 1)
                     .allowsHitTesting(!model.trackLocked(TrackKey.main))
                     .overlay { LockedRowCatcher(model: model, key: TrackKey.main) }
+                    if lanes.anim > 0 {
+                        // Mac (block 22): the Animation band, as wide as the view and pinned to it while the strip
+                        // scrolls (its curves are drawn for the time in view only)
+                        let x0 = max(0, lead + shift)
+                        Color.clear
+                            .frame(width: 1, height: lanes.anim)
+                            .overlay(alignment: .topLeading) {
+                                AnimBand(model: model, ui: model.animUI, origin: x0 - offsetX, width: screenW, height: lanes.anim)
+                                    .offset(x: offsetX - x0)
+                            }
+                            .opacity(reorder == nil ? 1 : 0)
+                            .allowsHitTesting(reorder == nil && model.pick == nil && !model.trackPick)
+                            .zIndex(2)
+                    }
                     lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
                     }
@@ -461,6 +485,14 @@ struct TimelineView: View {
             })
             .onAppear { screenW = geo.size.width }
             .onChange(of: geo.size.width) { _, w in screenW = w }
+            // Mac: the Animation band opened under the clips: the rows scroll up so it shows (never past the clips)
+            .onChange(of: model.animOpen) { _, open in
+                guard open, Self.desk else { return }
+                let lanes = LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane, anim: model.animBandHeight)
+                let bottom = LaneLayout.top + lanes.aboveStrip + LaneLayout.strip + LaneLayout.gap + lanes.anim + LaneLayout.gap
+                let need = min(max(0, bottom - geo.size.height), lanes.aboveStrip)
+                if need > model.rowScroll.y { withAnimation(.easeOut(duration: 0.2)) { model.rowScroll.y = need } }
+            }
         }
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuClipID)
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
@@ -501,7 +533,8 @@ struct TimelineView: View {
     /// Mac: how far the rows can scroll up (what doesn't fit under the ruler).
     private func rowLimit(_ height: CGFloat) -> CGFloat {
         guard Self.desk else { return 0 }
-        let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
+        let lanes = LaneLayout(model.project, pro: UIMode.isPro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane,
+                                         anim: model.animBandHeight)
         return max(0, lanes.total - height)
     }
 
@@ -633,7 +666,7 @@ struct TimelineView: View {
     private var mouseScrubFree: Bool {
         reorder == nil && !model.edgeEditing && model.slip == nil && model.pick == nil && model.laneFinger == nil
             && model.clipLift == nil && model.preciseTrim == nil && zoomAnchor == nil && !paintingPick
-            && !model.project.clips.isEmpty
+            && !model.project.clips.isEmpty && !(model.animOpen && model.animUI.hover)
     }
 
     /// The timeline time at `x` in the strip's content (`lead`: the room before time 0).
@@ -2379,12 +2412,15 @@ struct LaneLayout {
     let layers: CGFloat
     let music: CGFloat
     let captions: CGFloat
+    /// Mac (block 22): the Animation band under the clips, 0 when it is closed.
+    let anim: CGFloat
     /// Basic mode has no picture / video overlays (unless the project already has some): no + for them.
     let showOverlay: Bool
 
     /// `liveTake`: a voiceover is recording, its block gets a sound row of its own.
     /// `newCaption`: a dashed lane for a captions track about to be made (picking where captions go).
-    init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false) {
+    init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false, anim: CGFloat = 0) {
+        self.anim = anim
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
         // (Mac: no island, its + buttons are in the track headers)
@@ -2399,7 +2435,8 @@ struct LaneLayout {
     }
 
     var total: CGFloat {
-        Self.top + Self.strip + Self.gap + layers + Self.gap + music + (captions > 0 ? Self.captionGap + captions : 0) + Self.bottom
+        Self.top + Self.strip + Self.gap + layers + Self.gap + music + (captions > 0 ? Self.captionGap + captions : 0)
+            + (anim > 0 ? anim + Self.gap : 0) + Self.bottom
     }
 
     /// Captions and layers sit above the clip strip: how far down (below the ruler) the strip starts.

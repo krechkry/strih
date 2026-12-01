@@ -161,6 +161,15 @@ final class EditorModel: ObservableObject {
     }
     /// Mac: how far the timeline's rows are scrolled up (rows that don't fit under the ruler).
     let rowScroll = RowScroll()
+    /// Mac (block 22): the Animation band under the clips is open (Ctrl+V, the curve button, the button on a clip).
+    @Published var animOpen = false
+    /// Mac: the Animation band's height in points on the screen (dragged at its bottom edge), remembered.
+    @Published var animScreenHeight: CGFloat = AnimUI.savedHeight {
+        didSet { UserDefaults.standard.set(Double(animScreenHeight), forKey: AnimUI.heightKey) }
+    }
+    /// Mac: what the Animation band has selected and how it is zoomed (its own object: a click there only draws
+    /// the band again, not the whole editor).
+    let animUI = AnimUI()
     @Published private(set) var canUndo = false
     @Published private(set) var canRedo = false
     @Published private(set) var buildError: String?
@@ -216,6 +225,8 @@ final class EditorModel: ObservableObject {
     private var playerCancellables = Set<AnyCancellable>()
     private let store: ProjectStore
     private var undoStack: [Project] = []
+    /// How many steps undo can go back (the Mac Animation band demo counts its edits with it).
+    var undoDepth: Int { undoStack.count }
     private var redoStack: [Project] = []
     private var timeObserver: Any?
     private var cancellables = Set<AnyCancellable>()
