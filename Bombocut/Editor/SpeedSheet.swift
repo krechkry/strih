@@ -349,30 +349,10 @@ struct SpeedSheet: View {
     }
 
     // Graph mapping: x = position in clip's source (0...1), y = speed on a log scale, 15x at top, 0.05x at bottom.
-    // Below 1x the scale is stretched (power `graphBend` on the log): 0.5x sits where 0.25x used to, so the
-    // slow motion range gets more room (user, 2026-11-21).
-    private static let logTop = log10(SpeedCurve.maxV), logBottom = log10(SpeedCurve.minV)
-    private static let graphBend = 0.53
-    /// Where 1x is, from the top (0...1).
-    private static var oneAt: Double { logTop / (logTop - logBottom) }
-
-    static func graphY(_ v: Double) -> Double {
-        let l = log10(max(v, 1e-6))
-        if l >= 0 { return (logTop - l) / (logTop - logBottom) }
-        let f = pow(min(-l / -logBottom, 1), graphBend)
-        return oneAt + f * (1 - oneAt)
-    }
-
-    static func graphValue(_ y: Double) -> Double {
-        let y = min(max(y, 0), 1)
-        let l: Double
-        if y <= oneAt {
-            l = logTop - y * (logTop - logBottom)
-        } else {
-            l = -pow((y - oneAt) / (1 - oneAt), 1 / graphBend) * -logBottom
-        }
-        return min(max(pow(10, l), SpeedCurve.minV), SpeedCurve.maxV)
-    }
+    // Below 1x the scale is stretched: 0.5x sits where 0.25x used to, so the slow motion range gets more room
+    // (user, 2026-11-21). The scale itself is `SpeedGraph` (shared with the Mac's Animation band).
+    static func graphY(_ v: Double) -> Double { SpeedGraph.y(v) }
+    static func graphValue(_ y: Double) -> Double { SpeedGraph.value(y) }
 
     private func y(for v: Double, h: CGFloat) -> CGFloat { CGFloat(Self.graphY(v)) * h }
     private func v(for y: CGFloat, h: CGFloat) -> Double { Self.graphValue(Double(y / max(h, 1))) }
