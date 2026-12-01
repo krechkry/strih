@@ -512,6 +512,16 @@
         }
       }
     },
+    "Add sound": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat zvuk"
+          }
+        }
+      }
+    },
     "AI Models": {
       "localizations": {
         "cs": {
