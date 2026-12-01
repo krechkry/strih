@@ -2324,6 +2324,8 @@ struct ToolLabel: View {
     let icon: String
     let label: String
     var tint: Color = .white
+    /// Mac: how far a long name may shrink before it wraps (a category's name wraps, block 26, K-4).
+    var shrink: CGFloat = 0.8
     @Environment(\.isEnabled) private var enabled
     @Environment(\.mac) private var mac
 
@@ -2355,7 +2357,7 @@ struct ToolLabel: View {
             Text(loc(label))
                 .font(Device.mac ? .system(size: mac.small, weight: .semibold) : .caption2.weight(.semibold))
                 .lineLimit(Device.mac ? 2 : nil)
-                .minimumScaleFactor(Device.mac ? 0.8 : 1)
+                .minimumScaleFactor(Device.mac ? shrink : 1)
                 .multilineTextAlignment(.center)
         }
         .padding(.top, Device.mac ? mac.pt(4) : 8)

@@ -254,12 +254,14 @@ struct ToolRow<Content: View>: View {
     private func fits(_ groups: [ToolSet], foldCut: Bool) -> Bool {
         guard let room, room > 0 else { return true }
         var buttons = 0
+        var cats = 0
         var hasLine = false
         for g in groups {
             // cutting tool by tool (unless folded), every other group is one button (its category or its one tool)
             if g.group == .cut && !foldCut { buttons += g.tools.count; hasLine = groups.count > 1 } else { buttons += 1 }
+            if g.tools.count > 1 && (g.group != .cut || foldCut) { cats += 1 }
         }
-        let w = CGFloat(buttons) * mac.toolWidth + CGFloat(max(0, buttons - 1)) * spacing + (hasLine ? lineWidth + spacing : 0)
+        let w = CGFloat(buttons) * mac.toolWidth + CGFloat(cats) * mac.categoryExtra + CGFloat(max(0, buttons - 1)) * spacing + (hasLine ? lineWidth + spacing : 0)
         return w <= room
     }
 
@@ -289,7 +291,7 @@ extension Array where Element == ToolItem {
 }
 
 /// Mac: which category of the tool bar is open, and the pointer's comings and goings that open and close it.
-/// Open on hover after a short wait (passing over the bar doesn't flash panels), straight away on a click or when
+/// Open on hover after a short wait (0.25 s, passing over the bar doesn't flash panels), straight away on a click or when
 /// another category is already open (like the menu bar); closed a moment after the pointer leaves both the button
 /// and its panel, so a slightly crooked path up into the panel doesn't lose it.
 @MainActor @Observable
@@ -302,6 +304,7 @@ final class ToolCategories {
     var rowWidth: CGFloat = 0
     @ObservationIgnored private var over: Set<String> = []
     @ObservationIgnored private var wait: Task<Void, Never>?
+    @ObservationIgnored private var openedAt = Date.distantPast
 
     init() {
         #if DEBUG
@@ -321,7 +324,7 @@ final class ToolCategories {
             guard open != g, !panel else { return }
             if open != nil { show(g); return }
             wait = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(150))
+                try? await Task.sleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { return }
                 self?.show(g)
             }
@@ -336,10 +339,11 @@ final class ToolCategories {
         }
     }
 
-    /// A click on the category: open (it never closes on a click, the pointer leaving does that).
+    /// A click on the category: opens it. A click on the open one closes it, unless the pointer opened it just now
+    /// (then the click was meant to open it, block 26 critic K-9).
     func click(_ g: ToolGroup) {
         wait?.cancel()
-        show(g)
+        if open == g, Date().timeIntervalSince(openedAt) > 0.6 { show(nil) } else if open != g { show(g) }
     }
 
     /// A tool in the panel is pressed: hold the panel while the press (or the menu it opens) goes on.
@@ -361,6 +365,7 @@ final class ToolCategories {
 
     private func show(_ g: ToolGroup?) {
         holding = false
+        openedAt = Date()
         withAnimation(.easeOut(duration: 0.14)) { open = g }
     }
 }
@@ -397,25 +402,28 @@ struct ToolCategory: View {
                 }
             }
             .zIndex(isOpen ? 1 : 0)
+            .hoverEffect(.highlight)
+            .help(loc(group.title) + ": " + items.map { loc($0.label) }.joined(separator: ", "))
             .accessibilityLabel(loc(group.title))
             .accessibilityHint(items.map { loc($0.label) }.joined(separator: ", "))
     }
 
     /// The category: icon and name, on a soft pill of its color (lighter while open). Lime when a tool in it is on.
     private var label: some View {
-        ToolLabel(icon: group.icon, label: group.title, tint: anyOn ? Theme.accent : color)
+        ToolLabel(icon: group.icon, label: group.title, tint: anyOn ? Theme.accent : color, shrink: 1)
             .overlay(alignment: .topTrailing) {
                 // a small arrow: there is more behind this button
                 Image(systemName: "chevron.up")
-                    .font(.system(size: mac.pt(7), weight: .heavy))
-                    .foregroundStyle((anyOn ? Theme.accent : color).opacity(isOpen ? 0.9 : 0.5))
-                    .padding(.top, mac.pt(5))
+                    .font(.system(size: mac.pt(9), weight: .heavy))
+                    .foregroundStyle((anyOn ? Theme.accent : color).opacity(isOpen ? 1 : 0.8))
+                    .padding(.top, mac.pt(4))
                     .padding(.trailing, mac.pt(7))
             }
+            // a little wider than a tool: room for a two-word name, and it reads as a button of its own
+            .padding(.horizontal, mac.categoryExtra / 2)
             .background {
                 RoundedRectangle(cornerRadius: mac.pt(10), style: .continuous)
                     .fill(color.opacity(isOpen ? 0.22 : 0.09))
-                    .padding(.horizontal, mac.pt(2))
             }
     }
 
@@ -442,7 +450,7 @@ struct ToolCategory: View {
                 .fill(Theme.panel2)
                 .overlay {
                     RoundedRectangle(cornerRadius: mac.toolPanelRadius, style: .continuous)
-                        .strokeBorder(color.opacity(0.45), lineWidth: 1.5)
+                        .strokeBorder(color.opacity(0.7), lineWidth: 1.5)
                 }
                 .shadow(color: .black.opacity(0.45), radius: mac.pt(14), y: mac.pt(4))
         }

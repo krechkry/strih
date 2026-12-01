@@ -83,6 +83,8 @@ struct MacMetrics: Equatable {
     /// A category's panel of tools above the bar (block 26): its corners and its padding.
     var toolPanelRadius: CGFloat { pt(16) }
     var toolPanelPadding: CGFloat { pt(8) }
+    /// A category button is this much wider than a tool (block 26).
+    var categoryExtra: CGFloat { pt(10) }
 
     // MARK: Player
 

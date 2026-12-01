@@ -40,6 +40,13 @@ final class ToolMenuTests: XCTestCase {
         c.used(menu: false)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertNil(c.open)
+        // a click right after opening keeps it, a later click on the open category closes it
+        c.click(.sound)
+        c.click(.sound)
+        XCTAssertEqual(c.open, .sound)
+        try await Task.sleep(for: .milliseconds(700))
+        c.click(.sound)
+        XCTAssertNil(c.open)
     }
 
     @MainActor
@@ -48,7 +55,7 @@ final class ToolMenuTests: XCTestCase {
         c.open = nil
         c.hover(.sound, panel: false, true)
         XCTAssertNil(c.open, "opens after a short wait, not while passing over")
-        try await Task.sleep(for: .milliseconds(300))
+        try await Task.sleep(for: .milliseconds(450))
         XCTAssertEqual(c.open, .sound)
         // another category opens straight away while one is open
         c.hover(.sound, panel: false, false)
