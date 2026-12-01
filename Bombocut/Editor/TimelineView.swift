@@ -220,15 +220,7 @@ struct TimelineView: View {
                                             .allowsHitTesting(false)
                                     }
                                 }
-                                .overlay(alignment: .bottomTrailing) {
-                                    // Mac (block 22): open or close the Animation band under the selected clip
-                                    if Self.desk && UIMode.isPro && clip.id == model.selectedClipID && width(clip) > 80
-                                        && reorder == nil && model.pick == nil && model.slip == nil && !model.edgeEditing {
-                                        AnimToggle(on: model.animOpen) { model.toggleAnimBand() }
-                                            .padding(.trailing, gap + 4)
-                                            .padding(.bottom, 4)
-                                    }
-                                }
+                                .overlay(alignment: .bottomTrailing) { animToggle(clip) }
                                 .background(alignment: .leading) { if slipping { SlipStrip(clip: clip, pxPerSec: model.pxPerSec, height: stripHeight) } }
                                 .overlay {
                                     if slipping {
@@ -291,20 +283,7 @@ struct TimelineView: View {
                     .opacity(model.project.mainHidden ? 0.35 : 1)
                     .allowsHitTesting(!model.trackLocked(TrackKey.main))
                     .overlay { LockedRowCatcher(model: model, key: TrackKey.main) }
-                    if lanes.anim > 0 {
-                        // Mac (block 22): the Animation band, as wide as the view and pinned to it while the strip
-                        // scrolls (its curves are drawn for the time in view only)
-                        let x0 = max(0, lead + shift)
-                        Color.clear
-                            .frame(width: 1, height: lanes.anim)
-                            .overlay(alignment: .topLeading) {
-                                AnimBand(model: model, ui: model.animUI, origin: x0 - offsetX, width: screenW, height: lanes.anim)
-                                    .offset(x: offsetX - x0)
-                            }
-                            .opacity(reorder == nil ? 1 : 0)
-                            .allowsHitTesting(reorder == nil && model.pick == nil && !model.trackPick)
-                            .zIndex(2)
-                    }
+                    if lanes.anim > 0 { animRow(lanes.anim, x0: max(0, lead + shift)) }
                     lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
                     }
@@ -527,6 +506,31 @@ struct TimelineView: View {
             reorderEvent(c[0].id, .began, 0, 150)
             try? await Task.sleep(for: .seconds(0.5))
             reorderEvent(c[0].id, .changed, 70, 220)
+        }
+    }
+
+    /// Mac (block 22): the Animation band under the clips, as wide as the view and pinned to it while the strip
+    /// scrolls (its curves are drawn for the time in view only). `x0`: where time 0 is in the strip.
+    private func animRow(_ height: CGFloat, x0: CGFloat) -> some View {
+        Color.clear
+            .frame(width: 1, height: height)
+            .overlay(alignment: .topLeading) {
+                AnimBand(model: model, ui: model.animUI, origin: x0 - offsetX, width: screenW, height: height)
+                    .offset(x: offsetX - x0)
+            }
+            .opacity(reorder == nil ? 1 : 0)
+            .allowsHitTesting(reorder == nil && model.pick == nil && !model.trackPick)
+            .zIndex(2)
+    }
+
+    /// Mac (block 22): the button on the selected clip that opens or closes the Animation band under it.
+    @ViewBuilder
+    private func animToggle(_ clip: Clip) -> some View {
+        let free = reorder == nil && model.pick == nil && model.slip == nil && !model.edgeEditing
+        if Self.desk && UIMode.isPro && clip.id == model.selectedClipID && width(clip) > 80 && free {
+            AnimToggle(on: model.animOpen) { model.toggleAnimBand() }
+                .padding(.trailing, gap + 4)
+                .padding(.bottom, 4)
         }
     }
 

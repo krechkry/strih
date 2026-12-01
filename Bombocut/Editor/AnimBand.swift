@@ -675,7 +675,11 @@ struct AnimBand: View {
     private func click(_ p: CGPoint, _ tr: AnimTrack, _ shown: [AnimChannel]) {
         let mods = ui.mods
         let now = Date()
-        let double = lastClick.map { now.timeIntervalSince($0.at) < 0.4 && hypot($0.p.x - p.x, $0.p.y - p.y) < 6 } ?? false
+        var double = false
+        if let last = lastClick {
+            let near: Bool = hypot(last.p.x - p.x, last.p.y - p.y) < 6
+            double = near && now.timeIntervalSince(last.at) < 0.4
+        }
         lastClick = double ? nil : (now, p)
         let adding = mods.contains(.shift) || mods.contains(.command)
         switch hit(p, tr, shown) {

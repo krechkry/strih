@@ -37,9 +37,14 @@ struct AnimChannel: Identifiable, Hashable {
 
     /// "135 %", "12°", "+0.30".
     func text(_ v: Double) -> String {
-        let r = abs(v) >= 100 ? 0 : (abs(v) >= 10 ? 1 : 2)
-        let n = String(format: "%.\(unit == "%" || unit == "°" ? min(r, 1) : r)f", v)
-        return unit.isEmpty ? n : (unit == "°" ? n + unit : n + " " + unit)
+        var digits = 2
+        if abs(v) >= 10 { digits = 1 }
+        if abs(v) >= 100 { digits = 0 }
+        if unit == "%" || unit == "°" { digits = min(digits, 1) }
+        let n = String(format: "%.\(digits)f", v)
+        if unit.isEmpty { return n }
+        if unit == "°" { return n + unit }
+        return n + " " + unit
     }
 
     private static func tr(_ id: String, _ title: String, _ unit: String, _ scale: Double, _ g: Group,
@@ -178,8 +183,9 @@ struct AnimTrack {
             let state = c.lookState
             start = s0
             end = s0 + c.duration
-            keys = c.keyframes.map {
-                Key(id: $0.id, time: s0 + rt.local(atSource: $0.t), look: $0.look, ease: $0.ease, dir: $0.easeDir ?? .both)
+            keys = c.keyframes.map { (k: Keyframe) -> Key in
+                let time: Double = s0 + rt.local(atSource: k.t)
+                return Key(id: k.id, time: time, look: k.look, ease: k.ease, dir: k.easeDir ?? EaseDir.both)
             }
             // what the compositor does for every frame (FrameCompositor.prepare)
             lookAt = { t in state.look(atSource: rt.source(atLocal: t - s0)) }
@@ -196,10 +202,10 @@ struct AnimTrack {
             guard let o = p.overlays.first(where: { $0.id == id }) else { return nil }
             start = o.start
             end = o.end
-            keys = o.keys.map {
-                Key(id: $0.id, time: o.start + $0.t,
-                    look: Look(transform: $0.transform, opacity: $0.opacity, effects: $0.effects ?? o.effects),
-                    ease: $0.ease, dir: $0.easeDir ?? .both)
+            keys = o.keys.map { (k: OverlayKey) -> Key in
+                let fx: Effects = k.effects ?? o.effects
+                let look = Look(transform: k.transform, opacity: k.opacity, effects: fx)
+                return Key(id: k.id, time: o.start + k.t, look: look, ease: k.ease, dir: k.easeDir ?? EaseDir.both)
             }
             // what the layer renderer does (OverlayRenderer: pose and Adjust at the frame's time)
             lookAt = { t in
@@ -211,8 +217,8 @@ struct AnimTrack {
             guard let st = p.stacks.first(where: { $0.id == id }), let span = p.stackTime(st) else { return nil }
             start = span.start
             end = span.end
-            keys = st.keyframes.map {
-                Key(id: $0.id, time: span.start + $0.t, look: $0.look, ease: $0.ease, dir: $0.easeDir ?? .both)
+            keys = st.keyframes.map { (k: Keyframe) -> Key in
+                Key(id: k.id, time: span.start + k.t, look: k.look, ease: k.ease, dir: k.easeDir ?? EaseDir.both)
             }
             lookAt = { t in st.look(at: t - span.start) }
             speed = nil
@@ -277,8 +283,13 @@ extension Project {
         var lo = -Double.infinity, hi = Double.infinity
         let keys = tr.keys
         for (k, key) in keys.enumerated() where ids.contains(key.id) {
-            let prev = keys[..<k].last { !ids.contains($0.id) }?.time ?? (tr.start - animKeyGap)
-            let next = keys[(k + 1)...].first { !ids.contains($0.id) }?.time ?? (tr.end + animKeyGap)
+            // the nearest keyframe before and after that stays (or the item's ends)
+            var prev: Double = tr.start - animKeyGap
+            var j = k - 1
+            while j >= 0 { if !ids.contains(keys[j].id) { prev = keys[j].time; break }; j -= 1 }
+            var next: Double = tr.end + animKeyGap
+            j = k + 1
+            while j < keys.count { if !ids.contains(keys[j].id) { next = keys[j].time; break }; j += 1 }
             lo = max(lo, prev + animKeyGap - key.time)
             hi = min(hi, next - animKeyGap - key.time)
         }
@@ -386,8 +397,13 @@ enum AnimSpeed {
         // how far all inner selected points can go without passing an unselected one
         var lo = -Double.infinity, hi = Double.infinity
         for i in sel where i > 0 && i < pts.count - 1 {
-            let prev = (0..<i).last { !sel.contains($0) || $0 == 0 }.map { pts[$0].t } ?? 0
-            let next = ((i + 1)..<pts.count).first { !sel.contains($0) || $0 == pts.count - 1 }.map { pts[$0].t } ?? 1
+            // the nearest point before and after that stays (the ends always stay put)
+            var p = i - 1
+            while p > 0 && sel.contains(p) { p -= 1 }
+            var n = i + 1
+            while n < pts.count - 1 && sel.contains(n) { n += 1 }
+            let prev: Double = pts[p].t
+            let next: Double = pts[n].t
             lo = max(lo, prev + gap - pts[i].t)
             hi = min(hi, next - gap - pts[i].t)
         }
