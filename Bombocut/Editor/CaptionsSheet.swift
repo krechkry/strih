@@ -342,7 +342,7 @@ struct CaptionsSheet: View {
         var lo: Double, hi = c.end - 0.15
         switch anim {
         case .none: lo = c.start + 0.01; hi = c.end - 0.01
-        case .words, .typewriter: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
+        case .words, .typewriter, .popWords: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
         default: lo = c.start + 0.25
         }
         if lo > hi { lo = mid; hi = mid }
@@ -352,7 +352,7 @@ struct CaptionsSheet: View {
     private static func bestFrame(_ c: CaptionCue, _ anim: CaptionAnim) -> Double {
         let w = fullyShown(c, anim)
         switch anim {
-        case .words, .typewriter: return w.upperBound
+        case .words, .typewriter, .popWords: return w.upperBound
         default: return min(max((c.start + c.end) / 2, w.lowerBound), w.upperBound)
         }
     }
@@ -668,6 +668,8 @@ struct CaptionsSheet: View {
         colorRow("Text", s.text) { c in { $0.text = c } }
         PanelBreak()
         colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
+        OnOffRow(title: "Colorful words", subtitle: "Every other word purple or yellow",
+                 isOn: s.wordColors != nil) { v in setStyle { $0.wordColors = v ? CaptionStyle.brainrotColors : nil } }
         Text("Highlight colors the word being said (the Highlight animation).")
             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -702,7 +704,14 @@ struct CaptionsSheet: View {
             colorRow("Box color", s.boxColor) { c in { $0.boxColor = c } }
             PanelBreak()
             slider("Box opacity", value: s.boxOpacity, def: Self.base.boxOpacity, in: 0.1...1) { v in { $0.boxOpacity = v } }
+            OnOffRow(title: "Square corners", isOn: s.boxRadius == 0) { v in setStyle { $0.boxRadius = v ? 0 : nil } }
         }
+        PanelBreak()
+        OnOffRow(title: "Box on the spoken word", subtitle: "In the highlight color, with the Highlight animation",
+                 isOn: s.wordBox == true) { v in
+            setStyle { $0.wordBox = v ? true : nil; if v { $0.anim = .highlight } }
+        }
+        if s.wordBox == true { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
     }
 
     @ViewBuilder
@@ -745,17 +754,25 @@ struct CaptionsSheet: View {
             }())
         } label: {
             VStack(spacing: 6) {
-                Text(st.caps ? "AA" : "Aa")
-                    .font(Font(CaptionRenderer.uiFont(st, size: 24) as CTFont))
-                    .foregroundStyle(Color(red: st.text.r, green: st.text.g, blue: st.text.b))
-                    .padding(.horizontal, 8).padding(.vertical, 2)
-                    .background(st.box ? Color(red: st.boxColor.r, green: st.boxColor.g, blue: st.boxColor.b).opacity(st.boxOpacity) : .clear,
-                                in: RoundedRectangle(cornerRadius: 6))
-                    .shadow(color: st.strokeWidth > 0 ? .black : .clear, radius: 0, x: 1, y: 1)
+                // drawn by the caption renderer itself: font, colors, outline, shadow or glow, box, word colors
+                if let img = PresetSample.image(st) {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 40)
+                        .padding(.horizontal, 4)
+                } else {
+                    Text(st.caps ? "AA" : "Aa")
+                        .font(Font(CaptionRenderer.uiFont(st, size: 24) as CTFont))
+                        .foregroundStyle(Color(red: st.text.r, green: st.text.g, blue: st.text.b))
+                }
                 Text(t.name).font(.caption2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 84)
-            .background(Color.black, in: RoundedRectangle(cornerRadius: 14))
+            // a dim gray like footage, so black boxes and outlines show
+            .background(LinearGradient(colors: [Color(white: 0.3), Color(white: 0.17)], startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Theme.accent : Theme.line, lineWidth: selected ? 2.5 : 1))
         }
         .buttonStyle(.plain)
@@ -893,5 +910,19 @@ struct CaptionsSheet: View {
                          live: { c in model.editCaptions { cap in make(c)(&cap.style); cap.templateID = nil } },
                          ended: { model.liveEditEnded() })
         }
+    }
+}
+
+/// The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs.
+@MainActor
+enum PresetSample {
+    private static var cache: [CaptionStyle: UIImage] = [:]
+
+    static func image(_ style: CaptionStyle) -> UIImage? {
+        if let img = cache[style] { return img }
+        let img = CaptionRenderer.shared.sample(style, text: "Aa Bb")
+        if cache.count > 60 { cache.removeAll() }
+        cache[style] = img
+        return img
     }
 }

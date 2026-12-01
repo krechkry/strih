@@ -25,6 +25,7 @@ NEW IN 1.4 (zatím, EN)
 - Shot in Apple Log (iPhone or Blackmagic Camera)? BOMBOCUT spots it on import and can turn it into normal colours right away. Or leave it flat and grade it yourself.
 - Import subtitles: bring in an .srt file as a new captions track, or replace or add to a track. They get the same look as your generated captions and stay fully editable. On a Mac, just drop the .srt on the editor.
 - The tool icons at the bottom get a soft color by what they do: cutting white, look lavender, frame sky blue, text pink, sound amber. Lime still means it's on. On Android too.
+- Eight caption presets: Clean, Brainrot (bold capitals, purple and yellow words, the spoken word jumps), Box highlight (a box behind the spoken word), Mixed font (narrow, warm white, soft glow), Cinematic (classic yellow subtitles), Cinematic 2 (yellow on a black block), Write on basic (the letters type on) and Popping (words pop in one by one). Each card shows the real look. Projects with the old Punch or Box keep their look.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -43,6 +44,7 @@ NOVINKY V 1.4 (zatím, CS)
 - Přechody Zoom, Posun a Pop jsou předělané: ostrý pohyb se skutečným motion blurem. Nastavíš si ostrost pohybu i sílu bluru.
 - Import titulků: přidej soubor .srt jako novou stopu titulků, nebo jím nahraď či doplň stopu. Dostanou stejný vzhled jako vygenerované titulky a dají se dál upravovat. Na Macu stačí .srt přetáhnout do střižny.
 - Ikony nástrojů dole mají jemnou barvu podle toho, co dělají: střih bílý, vzhled levandulový, rámeček nebesky modrý, text růžový, zvuk jantarový. Limetková dál znamená, že je to zapnuté. I na Androidu.
+- Osm presetů titulků: Clean, Brainrot (tučné verzálky, fialová a žlutá slova, mluvené slovo poskočí), Box highlight (pozadí za mluveným slovem), Mixed font (úzké písmo, teplá bílá, jemná záře), Cinematic (klasické žluté titulky), Cinematic 2 (žlutá na černém pruhu), Write on basic (písmena se dopíšou) a Popping (slova vyskakují jedno po druhém). Každá karta ukazuje skutečný vzhled. Projekty se starým Punch nebo Box si vzhled nechají.
 
 ## 1.3.3 (rozpracováno, z commitů na `main`)
 

@@ -73,6 +73,20 @@ struct CaptionAnimTile: View {
             line { i in i == k && t < 0.82 ? accent : ink }.opacity(out)
         case .words:
             line { _ in ink } visible: { i in t >= Double(i) * 0.2 }.opacity(out)
+        case .bounce:
+            // the spoken word jumps, one after another
+            let k = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
+            let local = t / 0.82 * Double(words.count) - Double(k)
+            let jump = t < 0.82 ? sin(.pi * min(1, local / 0.45)) : 0
+            line(color: { i in wordColor(i) }, lift: { i in i == k ? jump * 7 : 0 },
+                 scale: { i in i == k ? 1 + 0.12 * jump : 1 }).opacity(out)
+        case .popWords:
+            // each word pops in when it is said
+            line(color: { i in wordColor(i) }, visible: { i in t >= Double(i) * 0.2 },
+                 scale: { i in
+                     let p = (t - Double(i) * 0.2) / 0.16
+                     return p >= 1 ? 1 : 0.5 + 0.5 * backOut(max(0, p))
+                 }).opacity(out)
         case .typewriter:
             let text = words.joined(separator: " ")
             let n = Int((min(1, t / 0.7)) * Double(text.count))
@@ -87,15 +101,24 @@ struct CaptionAnimTile: View {
         }
     }
 
-    /// The words side by side, each in its own color (and only once it is visible).
-    private func line(color: @escaping (Int) -> Color, visible: @escaping (Int) -> Bool = { _ in true }) -> some View {
+    /// A word in the style's own word colors (Colorful words), else the text color.
+    private func wordColor(_ i: Int) -> Color {
+        guard let p = style.wordColors, !p.isEmpty, let c = p[i % p.count] else { return ink }
+        return Color(red: c.r, green: c.g, blue: c.b)
+    }
+
+    /// The words side by side, each in its own color (and only once it is visible), optionally lifted or scaled.
+    private func line(color: @escaping (Int) -> Color, visible: @escaping (Int) -> Bool = { _ in true },
+                      lift: @escaping (Int) -> Double = { _ in 0 },
+                      scale: @escaping (Int) -> Double = { _ in 1 }) -> some View {
         HStack(spacing: 5) {
             ForEach(Array(words.enumerated()), id: \.offset) { i, w in
                 Text(verbatim: w)
                     .font(font)
                     .foregroundStyle(color(i))
                     .opacity(visible(i) ? 1 : 0)
-                    .scaleEffect(visible(i) ? 1 : 0.8)
+                    .scaleEffect(visible(i) ? scale(i) : 0.8)
+                    .offset(y: -lift(i))
             }
         }
         .lineLimit(1)
