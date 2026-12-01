@@ -229,15 +229,10 @@ struct AssetBrowser: View {
     }
 
     private func loadFilterThumbs() async {
-        guard category == .filters, let cg = await model.filterSourceFrame() else { return }
-        let img = CIImage(cgImage: cg)
-        let e = img.extent
-        let side = min(e.width, e.height)
-        let sq = img.cropped(to: CGRect(x: e.midX - side / 2, y: e.midY - side / 2, width: side, height: side))
-        let src = sq.transformed(by: CGAffineTransform(translationX: -sq.extent.minX, y: -sq.extent.minY))
+        guard category == .filters else { return }
         let ids = (FilterLibrary.builtIn + FilterLibrary.appleLog).map(\.id) + luts.map(FilterLibrary.lutID)
         let list = ids.map { LookFilter(id: $0) } + myFilters.map { LookFilter(id: $0.id, own: $0) }
-        filterThumbs = await Task.detached(priority: .userInitiated) { FilterThumbs.render(src, list) }.value
+        filterThumbs = await model.filterTilePictures(list)
     }
 
     // MARK: Effects and transitions
@@ -474,14 +469,15 @@ struct AssetBrowser: View {
     }
 }
 
-/// "Aa" in a text or caption style's font and colors.
-private struct StyleSample: View {
+/// "Aa" in a text or caption style's font and colors (the asset browser, Find a feature).
+struct StyleSample: View {
     let style: CaptionStyle
+    var size: CGFloat = 24
 
     var body: some View {
         let st = style
         Text(verbatim: st.caps ? "AA" : "Aa")
-            .font(Font(CaptionRenderer.uiFont(st, size: 24) as CTFont))
+            .font(Font(CaptionRenderer.uiFont(st, size: size) as CTFont))
             .foregroundStyle(Color(red: st.text.r, green: st.text.g, blue: st.text.b))
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(st.box ? Color(red: st.boxColor.r, green: st.boxColor.g, blue: st.boxColor.b).opacity(st.boxOpacity) : .clear,

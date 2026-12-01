@@ -32,6 +32,8 @@ struct EditorView: View {
     @State private var toolRowWidth: CGFloat = 0
     /// Mac: the tools the bar shows now (all of them, also those inside categories), for the Clip menu.
     @State private var macTools: [ToolItem] = []
+    /// Mac: the Find a feature window is open (Shift+Space, block 27), with what it was opened with typed in.
+    @State private var finding: String?
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
     /// Picked files imported before: waiting for "skip them / use them again".
     @State private var alreadyPicked: AlreadyPicked?
@@ -397,6 +399,16 @@ struct EditorView: View {
             BomboLink.showExport = { model.pause(); sheet = .export }
         }
         .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
+        // Mac: Find a feature (Shift+Space) over the whole editor
+        .overlay {
+            if let finding {
+                FeatureFinderView(features: FeatureCatalog.editor(model, tools: macTools, actions: FinderActions(
+                                    export: { sheet = .export }, settings: { showSettings = true })),
+                                  selection: model.finderSelection.title,
+                                  filterPictures: { await model.filterTilePictures($0) },
+                                  initialQuery: finding, clipsHint: model.finderSelection.isClips ? model.finderClipIDs.count : 0) { self.finding = nil }
+            }
+        }
         .onDisappear {
             MacWindow.title(nil)
             if BomboLink.editor === model { BomboLink.editor = nil; BomboLink.showExport = nil }
@@ -2028,6 +2040,19 @@ struct EditorView: View {
                 try? await Task.sleep(for: .seconds(2))
                 model.scrub(to: model.project.clipStarts[1] + 0.6)
             }
+        case "find", "findclip", "findclips", "findsearch", "findtext":
+            // Mac, block 27: the Find a feature window with nothing selected, a clip, three clips, a search, a text
+            if mode == "findclip" || mode == "findsearch", clips.count > 1 {
+                model.selectedClipID = clips[1].id
+                model.scrub(to: model.project.clipStarts[1] + 1.0)
+            }
+            if mode == "findclips", clips.count > 2 {
+                model.selectedClipID = clips[0].id
+                model.extendSelection(to: clips[2].id, range: true)
+            }
+            if mode == "findtext" { model.addText("BOMBOCUT") }
+            try? await Task.sleep(for: .seconds(0.8))
+            finding = mode == "findsearch" ? "prolin" : ""
         case "quickmenu":
             guard clips.count > 1 else { break }
             model.selectedClipID = clips[1].id
@@ -2772,7 +2797,7 @@ extension EditorView {
         let dialog = showStorage || showSettings || confirmConvert != nil || alreadyPicked != nil || importProblems != nil
             || confirmRemoveCaptions || droppedSRT != nil || model.audioError != nil
         let covered = sheet == .export || showAddClips || pickOverlay || renaming || adding || systemAddClips || systemOverlay
-            || dialog
+            || dialog || finding != nil
         let editing = model.pick == nil && model.slip == nil
         let clip = model.selectedIndex != nil
         let overlay = model.selectedOverlayIndex != nil
@@ -2812,6 +2837,7 @@ extension EditorView {
         case .export: model.pause(); sheet = .export
         case .importClips: model.requestAddClips()
         case .fullscreen: withAnimation(.easeOut(duration: 0.2)) { model.fullscreen.toggle() }
+        case .findFeature: if Device.mac && model.pick == nil && model.slip == nil { finding = "" }
         }
     }
 

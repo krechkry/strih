@@ -14741,6 +14741,226 @@
           }
         }
       }
+    },
+    "Nothing selected": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic není vybrané"
+          }
+        }
+      }
+    },
+    "Video clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videoklip"
+          }
+        }
+      }
+    },
+    "Photo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotka"
+          }
+        }
+      }
+    },
+    "Clips: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klipy: %lld"
+          }
+        }
+      }
+    },
+    "Selected Stack": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybraná skupina"
+          }
+        }
+      }
+    },
+    "Text and captions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text a titulky"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje"
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikace"
+          }
+        }
+      }
+    },
+    "Text style": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styl textu"
+          }
+        }
+      }
+    },
+    "Caption style": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styl titulků"
+          }
+        }
+      }
+    },
+    "Find a feature": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najít funkci"
+          }
+        }
+      }
+    },
+    "What it works on": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na co to platí"
+          }
+        }
+      }
+    },
+    "choose": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vybrat"
+          }
+        }
+      }
+    },
+    "apply": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použít"
+          }
+        }
+      }
+    },
+    "close": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zavřít"
+          }
+        }
+      }
+    },
+    "Before each clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Před každý klip"
+          }
+        }
+      }
+    },
+    "On the cut at the playhead": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na střih u playheadu"
+          }
+        }
+      }
+    },
+    "Comes in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástup"
+          }
+        }
+      }
+    },
+    "Goes out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odchod"
+          }
+        }
+      }
+    },
+    "Nothing like “%@”. Some things show once you select a clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic jako „%@“. Některé věci se ukážou, až vybereš klip."
+          }
+        }
+      }
+    },
+    "Changes %lld clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změní se klipů: %lld"
+          }
+        }
+      }
+    },
+    "⌘ or ⇧-click adds clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ nebo ⇧ + klik přidá klipy"
+          }
+        }
+      }
     }
   }
 }

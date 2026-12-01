@@ -105,6 +105,8 @@ final class EditorModel: ObservableObject {
     }
     @Published var selectedClipID: UUID? {
         didSet {
+            // another clip (or none): the clips added with Cmd or Shift go (Mac, block 27)
+            if !moreClipIDs.isEmpty && selectedClipID != oldValue { moreClipIDs = [] }
             if quickMenuClipID != nil && quickMenuClipID != selectedClipID { quickMenuClipID = nil }
             if selectedClipID != nil {
                 if selectedStackID != nil { selectedStackID = nil }
@@ -117,6 +119,9 @@ final class EditorModel: ObservableObject {
             if autoZoomPanelOpen { updateFraming() }
         }
     }
+    /// Mac: more clips selected with Cmd-click or Shift-click next to `selectedClipID` (block 27). Find a feature
+    /// (Shift+Space) puts an effect, filter, animation or transition on all of them as one undo step.
+    @Published var moreClipIDs: Set<UUID> = []
     /// The captions track is selected: fingers on the preview move the captions.
     /// Merge was tapped on this caption line: its neighbours light up, tap one to merge with it (the rest of the
     /// timeline dims). nil: not picking.
@@ -719,6 +724,17 @@ final class EditorModel: ObservableObject {
         change(&project)
         followFootage(from: before)
         commit()
+    }
+
+    /// Several edits as one undo step (Find a feature on more clips at once, block 27).
+    func asOneStep(_ edits: () -> Void) {
+        let n = undoStack.count
+        edits()
+        // (a full undo stack drops its oldest steps as it goes: then the steps stay as they are)
+        guard n < 190, undoStack.count > n + 1 else { return }
+        undoStack.removeSubrange((n + 1)...)
+        canUndo = !undoStack.isEmpty
+        updatePanelUndo()
     }
 
     /// Captions and overlays stick to the footage they belong to.

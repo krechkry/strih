@@ -38,7 +38,8 @@ if [[ -z "${KRITIK_SKIP_BUILD:-}" || ! -d "$APP" ]]; then
   (cd "$REPO" && xcodebuild -project Bombocut.xcodeproj -scheme Bombocut -configuration Debug \
       -destination 'platform=macOS,variant=Mac Catalyst' -derivedDataPath "$DD" \
       CODE_SIGNING_ALLOWED=NO build) > "$LOG" 2>&1
-  if [[ ! -x "$APP/Contents/MacOS/Bombocut" ]]; then
+  # (a failed build leaves the previous app in place: check the log, not just the file)
+  if ! grep -q "BUILD SUCCEEDED" "$LOG" || [[ ! -x "$APP/Contents/MacOS/Bombocut" ]]; then
     echo "Build selhal, viz $LOG"; grep -E ": error:" "$LOG" | sort -u | head -20; exit 1
   fi
   # bez podpisu by macOS appku nespustil: ad hoc podpis jen na tomhle Macu
@@ -127,6 +128,13 @@ sada() {
   snap "$p-17-kategorie-vzhled" $w $h $s "Lišta: vybraný klip, rozbalená kategorie Vzhled" -- -demo selected -macWorkspaceTab media -macOpenCategory look
   snap "$p-18-kategorie-zvuk"   $w $h $s "Lišta: bez výběru, rozbalená kategorie Zvuk" -- -demo editor -macWorkspaceTab media -macOpenCategory sound
   snap "$p-19-kategorie-text"   $w $h $s "Lišta: vybrané titulky, rozbalená kategorie Text a titulky" -- -demo captionsel -macOpenCategory text
+  # blok 27: okno Najít funkci (Shift+Space)
+  snap "$p-20-najit-nic"        $w $h $s "Najít funkci (Shift+Space), nic nevybrané" -- -demo find
+  snap "$p-21-najit-klip"       $w $h $s "Najít funkci, vybraný klip" -- -demo findclip
+  snap "$p-22-najit-klipy"      $w $h $s "Najít funkci, tři vybrané klipy (Shift+klik)" -- -demo findclips
+  snap "$p-23-najit-hledani"    $w $h $s "Najít funkci, hledání \"prolin\" (bez diakritiky)" -- -demo findsearch
+  snap "$p-24-najit-text"       $w $h $s "Najít funkci, vybraný text" -- -demo findtext
+  snap "$p-25-najit-domov"      $w $h $s "Najít funkci na domovské obrazovce" -- -demo findhome
 }
 
 echo "Snímky do $OUT"

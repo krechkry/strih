@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// What a key on a hardware keyboard (iPad Magic Keyboard, any Bluetooth keyboard) does in the editor.
 enum EditorKey {
@@ -16,6 +17,23 @@ enum EditorKey {
     case zoom(Int)           // timeline in / out
     case export, fullscreen
     case importClips         // the same as the timeline's add button
+    case findFeature         // Mac: Shift+Space, the Find a feature window (block 27)
+}
+
+/// Mac: the modifier keys held right now. Catalyst has no AppKit to import, so AppKit's NSEvent is asked by name
+/// (like the cursor in `MacPointer`). Empty on iPhone and iPad.
+enum MacKeys {
+    static var held: UIKeyModifierFlags {
+        guard Device.mac, let cls = NSClassFromString("NSEvent") as? NSObject.Type,
+              cls.responds(to: NSSelectorFromString("modifierFlags")),
+              let raw = (cls.value(forKey: "modifierFlags") as? NSNumber)?.uintValue else { return [] }
+        var f: UIKeyModifierFlags = []
+        if raw & (1 << 17) != 0 { f.insert(.shift) }
+        if raw & (1 << 18) != 0 { f.insert(.control) }
+        if raw & (1 << 19) != 0 { f.insert(.alternate) }
+        if raw & (1 << 20) != 0 { f.insert(.command) }
+        return f
+    }
 }
 
 /// The open editor's keys, handed to the app's menus (iPad menu bar, the list that shows when ⌘ is held).
@@ -49,6 +67,8 @@ struct HomeKeys {
     /// The Files picker for a new project (videos, pictures, or a .bbc project).
     let importFiles: () -> Void
     let settings: () -> Void
+    /// Mac: the Find a feature window with the app's own actions (block 27).
+    var findFeature: (() -> Void)? = nil
 }
 
 private struct HomeKeysKey: FocusedValueKey {
@@ -105,6 +125,15 @@ struct EditorCommands: Commands {
             item("Duplicate", "d", .command, .duplicate, keys?.canDuplicate)
             item("Delete", .delete, [], .delete, keys?.canDelete)
             item("Add or delete keyframe", "k", .command, .keyframe, keys?.canKeyframe)
+            // Mac: every effect, transition, filter and tool for what is selected, in one search (block 27)
+            if Device.mac {
+                Divider()
+                Button(loc("Find a feature") + "\u{2026}") {
+                    if let keys { keys.run(.findFeature) } else { home?.findFeature?() }
+                }
+                .keyboardShortcut(.space, modifiers: .shift)
+                .disabled(keys.map { !$0.enabled } ?? (!homeFree || home?.findFeature == nil))
+            }
         }
         // Mac: View > Control size (Normal, Larger, Largest), empty on iPhone and iPad
         CommandGroup(after: .toolbar) {
