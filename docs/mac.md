@@ -590,6 +590,11 @@ K-24. [P3] Úvod: prázdná místa, drobné popisky, různé výšky tlačítek
 - 25d Domov a úvod (jedna session): K-15, K-16, K-24, K-12 (prázdná místa, plocha pro přetažení).
 - Do 19b: K-2, K-10, K-11, K-23. Do 22: K-21.
 
+**Stav 25b (panely, 2026-12-01, větev `mac`)**: písmo v panelech přes `Font.pCaption`, `.pSubheadline`, `.pBody`... a `.ms()` (`App/MacText.swift`, velikosti z `MacMetrics.live`), řádek slideru `MacSliderRow` s polem pro číslo, `MacSectionHeader` a textové "Vrátit" (`Editor/MacPanelRows.swift`), `BSlider` na Macu menší a roste s velikostí. Snímky `BOMBOCUT/assets/mac-kritik/2026-12-01-0848-27fce53d-25b/` (jen panely, 13" a 2560). Kritik panelů:
+- Vyřešeno: K-3 (nic pod 10 bodů, nápověda 11), K-6 (jeden řádek slideru s polem 52 x 22 všude), K-14 (nápověda 8 bodů před posuvníkem).
+- Částečně: K-5 (písmo a pole rostou, dlaždice, grafy a mezery ne), K-17 (Text a Hlasitost bez zdvojení; Efekty, Přechod, Stabilizace a Motion blur mají nadpis panelu ještě jednou uvnitř), K-18 ("Vrátit" v Úpravách, Filtrech a Transformu; Rychlost a Titulky mají dál kruhovou šipku, Křivky "Resetovat křivku"), K-20 (Text i Titulky: "Jen jeden řez" místo šedého slideru).
+- Zbývá (návrh 25e nebo k 25c): P-1 mezery mezi řádky sliderů se liší panel od panelu (32 až 42, cíl 28 přes `MacMetrics`), P-2 nadpisy na snímcích nevypadají tučně a mají pět podob (ověřit váhu písma v Catalystu, vše přes `MacSectionHeader`), P-4 čísla bez jednotky (Velikost textu), P-5 graf rychlosti uřezává krajní body (blok 22, K-21), P-8 desetinná tečka v češtině ("1.2 s"), P-9 dlaždice a mezery s Větší nerostou (`mac.pt` v `Sheets.swift` a dalších), P-10 panel Text: presety a nápověda zaberou třetinu výšky na 13". Celý výstup kritika: sdílené poznámky `mac-25b-panely.md`.
+
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.
 

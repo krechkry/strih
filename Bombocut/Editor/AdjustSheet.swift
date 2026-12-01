@@ -190,7 +190,7 @@ struct AdjustSheet: View {
             }
         ), range: p.range, display: { p.display($0) }, onEditingChanged: { editing in
             if editing { model.lookEditBegan() } else { model.lookEditEnded() }
-        }, reset: { model.resetParam(p) }, keyed: keyed, ink: valueInk(v, p, keyed: keyed, on: Theme.accent),
+        }, reset: { model.resetParam(p) }, keyed: keyed, ink: changed ? Theme.accent : .white,
            icon: p.icon, changed: changed)
     }
 
@@ -209,7 +209,7 @@ struct AdjustSheet: View {
                                                            set: { nv in model.editLook { p.set(&$0, nv) } }),
                          range: p.range, display: { p.display($0) }, onEditingChanged: { editing in
                 if editing { model.lookEditBegan() } else { model.lookEditEnded() }
-            }, reset: { model.resetParam(p) }, keyed: keyed, ink: valueInk(v, p, keyed: keyed, on: .white))
+            }, reset: { model.resetParam(p) }, keyed: keyed)
         } else {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -411,7 +411,7 @@ private struct AdvancedAdjust: View {
                 model.lookEditBegan()
                 model.editLook { $0.effects[keyPath: key][k] = 0 }
                 model.lookEditEnded()
-            }, tint: Self.swatch(band), ink: abs(v) < 0.005 ? Theme.muted : Theme.accent)
+            }, tint: Self.swatch(band), ink: abs(v) < 0.005 ? .white : Theme.accent)
         } else {
         VStack(alignment: .leading, spacing: 4) {
             HStack {

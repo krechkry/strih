@@ -595,7 +595,7 @@ struct FilterAdjustMenu: View {
                          range: p.range, display: { p.display($0) },
                          onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } },
                          reset: { model.liveEditBegan(); model.editFilterTweak(p, def); model.liveEditEnded() },
-                         ink: abs(value - def) < 0.005 ? Theme.muted : Theme.accent)
+                         ink: abs(value - def) < 0.005 ? .white : Theme.accent)
         } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -646,7 +646,7 @@ struct FilterAdjustMenu: View {
                          display: { "\(Int(($0 * 100).rounded())) %" },
                          onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } },
                          reset: { model.liveEditBegan(); set(def); model.liveEditEnded() },
-                         ink: abs(value - def) < 0.005 ? Theme.muted : Theme.accent)
+                         ink: abs(value - def) < 0.005 ? .white : Theme.accent)
         } else {
         VStack(alignment: .leading, spacing: 6) {
             HStack {

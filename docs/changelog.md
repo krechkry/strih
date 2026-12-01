@@ -27,6 +27,9 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Bigger controls on big screens: View > Control size (Normal, Larger, Largest). On a monitor wider than 2000 points it starts at Larger. The top bar, the tool bar, the workspace buttons, the time under the video, the status strip and the panel titles grow with it
 - Each control in one place: play, previous and next cut, the time and full screen sit under the video. Undo and redo are buttons on the left of the tool bar (Cmd+Z still works), the keyframe, the easing curve, delete and timeline zoom on its right. Panels have their name and a cross on top, no check and no floating buttons
 - Drag the edge of the workspace or of a panel to make it wider or narrower, double-click the edge to put it back
+- Panels like a Mac inspector: every slider is one low row with its name on the left and a number field on the right. Click the number to type a value (Return sets it, Esc leaves it), drag it sideways to change it, use the arrow keys while typing. Double-click a slider or its name to put it back
+- Text inside the panels follows View > Control size too: at Larger and Largest everything in Adjust, Text, Captions, Filters, Speed, Volume and the other panels grows, not just the frame. Nothing in a panel is smaller than 10 points
+- Section headings and "Reset" look the same in every panel, and help text no longer runs under the scroll bar
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

@@ -411,7 +411,7 @@ struct AudioSheet: View {
                              display: { "\(Int(($0 * 100).rounded())) %" },
                              onEditingChanged: { e in if !e { model.audioVolumeDone() } },
                              reset: { model.setAudioVolume(1, done: true) },
-                             ink: abs(a.volume - 1) < 0.005 ? Theme.muted : Theme.accent)
+                             ink: abs(a.volume - 1) < 0.005 ? .white : Theme.accent)
                 Button { model.setAudioVolume(a.volume < 0.01 ? 1 : 0, done: true) } label: {
                     Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.pBody).frame(width: 28)
                 }
@@ -484,7 +484,7 @@ struct FadeSliders: View {
                          display: { $0 < 0.05 ? loc("Off") : String(format: "%.1f s", $0) },
                          onEditingChanged: { e in if e { began() } else { done() } },
                          reset: { began(); change(0); done() }, typed: { $0 },
-                         ink: value < 0.05 ? Theme.muted : Theme.accent)
+                         ink: value < 0.05 ? .white : Theme.accent)
         } else {
         VStack(alignment: .leading, spacing: 8) {
             HStack {

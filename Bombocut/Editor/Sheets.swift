@@ -99,7 +99,7 @@ struct VolumeSheet: View {
                                      range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
                                      onEditingChanged: { editing in model.volumeEditing(editing) },
                                      reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) },
-                                     ink: abs(v - 1) < 0.005 ? Theme.muted : Theme.accent)
+                                     ink: abs(v - 1) < 0.005 ? .white : Theme.accent)
                         Button { model.setVolume(v < 0.01 ? 1 : 0, live: false) } label: {
                             Image(systemName: v < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
                                 .font(.pBody).frame(width: 28)

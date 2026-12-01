@@ -77,6 +77,7 @@ extension MacSliderRow {
     static func display(for title: String) -> (Double) -> String {
         let t = title.lowercased()
         if t.contains("opacity") { return { "\(Int(($0 * 100).rounded())) %" } }
+        if t.contains("line spacing") { return { String(format: "%.1fx", $0) } }
         if t.contains("angle") { return { "\(Int($0.rounded()))°" } }
         return { "\(Int(($0 * 100).rounded()))" }
     }
@@ -127,7 +128,8 @@ struct MacValueField: View {
             }
         }
         .padding(.horizontal, mac.pt(4))
-        .frame(minWidth: mac.sliderFieldWidth, minHeight: mac.sliderFieldHeight, maxHeight: mac.sliderFieldHeight)
+        // one width in every row, so the sliders line up under each other (K-6)
+        .frame(width: mac.sliderFieldWidth, height: mac.sliderFieldHeight)
         .background(keyed && !editing ? Theme.accent : Color.white.opacity(editing ? 0.16 : 0.08),
                     in: RoundedRectangle(cornerRadius: mac.pt(5)))
         .overlay {
