@@ -1,0 +1,2 @@
+11-30 23:46:33.141 22462 22573 W sherpa-onnx: /home/runner/work/sherpa-onnx/sherpa-onnx/sherpa-onnx/jni/audio-tagging.cc:Java_com_k2fsa_sherpa_onnx_AudioTagging_newFromAsset:73
+11-30 23:46:33.142 22462 22573 W sherpa-onnx: AudioTaggingConfig(model=AudioTaggingModelConfig(zipformer=OfflineZipformerAudioTaggingModelConfig(model=""), ced="tagging/model.int8.onnx", num_threads=1, debug=False, provider="cpu"), labels="tagging/labels.csv", top_k=527)

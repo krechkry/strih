@@ -1,0 +1,353 @@
+11-30 23:53:10.036 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:53:10.046 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:53:10.051 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 23:53:10.149 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 23:53:14.782 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:16.600 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:17.917 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:19.747 I/Bombocut(27247): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 23:53:27.889 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 23:53:28.894 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:53:28.896 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247): playerFailed [eventTime=19.42, mediaPos=0.01, window=0, period=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at android.os.Looper.loop(Looper.java:294)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:53:29.515 E/CompositionPlayer-0(27247):       ... 25 more
+11-30 23:53:29.515 E/CompositionPlayer-0(27247): ]
+11-30 23:53:29.525 E/CompositionPlayer(27247): playerFailed [eventTime=19.63, mediaPos=0.01, window=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 23:53:29.525 E/CompositionPlayer(27247):   androidx.media3.common.PlaybackException: error from player 0
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at android.os.Looper.loop(Looper.java:294)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 23:53:29.525 E/CompositionPlayer(27247):   Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       ... 25 more
+11-30 23:53:29.525 E/CompositionPlayer(27247):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 23:53:29.525 E/CompositionPlayer(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:53:29.525 E/CompositionPlayer(27247):       ... 25 more
+11-30 23:53:29.525 E/CompositionPlayer(27247): ]
+11-30 23:53:29.527 E/Bombocut(27247): preview error ERROR_CODE_TIMEOUT
+11-30 23:53:29.527 E/Bombocut(27247): androidx.media3.common.PlaybackException: error from player 0
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 23:53:29.527 E/Bombocut(27247): 	at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:53:29.527 E/Bombocut(27247): 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 23:53:29.527 E/Bombocut(27247): 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 23:53:29.527 E/Bombocut(27247): 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 23:53:29.527 E/Bombocut(27247): 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 23:53:29.527 E/Bombocut(27247): 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 23:53:29.527 E/Bombocut(27247): 	at android.os.Looper.loop(Looper.java:294)
+11-30 23:53:29.527 E/Bombocut(27247): 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 23:53:29.527 E/Bombocut(27247): 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 23:53:29.527 E/Bombocut(27247): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 23:53:29.527 E/Bombocut(27247): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 23:53:29.527 E/Bombocut(27247): Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 23:53:29.527 E/Bombocut(27247): 	... 25 more
+11-30 23:53:29.527 E/Bombocut(27247): Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 23:53:29.527 E/Bombocut(27247): 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:53:29.527 E/Bombocut(27247): 	... 25 more
+11-30 23:53:29.528 I/Bombocut(27247): preview state 1, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 23:53:30.093 E/CompositionPlayer-1(27247): playerFailed [eventTime=19.98, mediaPos=0.01, window=0, period=0, errorCode=ERROR_CODE_TIMEOUT
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at android.os.Looper.loop(Looper.java:294)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at java.lang.reflect.Method.invoke(Native Method)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:53:30.093 E/CompositionPlayer-1(27247):       ... 25 more
+11-30 23:53:30.093 E/CompositionPlayer-1(27247): ]
+11-30 23:53:30.611 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:53:30.613 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:53:30.618 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 0.01 s
+11-30 23:53:30.658 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 10 ms
+11-30 23:53:34.190 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:35.061 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:36.145 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.1 s, clip local 0.1 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:42.073 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:42.707 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:42.922 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:43.335 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:53:45.687 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:53:45.953 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:53:45.954 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:53:45.956 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:53:45.988 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:53:49.454 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:50.768 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:50.769 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:51.389 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:53:51.431 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:52.680 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:53:52.681 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:53:52.683 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:53:56.024 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:56.610 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:56.750 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:53:57.523 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 23:53:58.211 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:00.993 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:54:01.097 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:54:01.097 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:54:01.098 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:54:01.166 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:54:05.436 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:06.329 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 23:54:07.215 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:07.217 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:07.327 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:13.865 I/Bombocut(27247): stabilize: analyzing red.mp4 0.0...3.0
+11-30 23:54:16.190 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:54:16.406 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:54:16.407 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:54:16.408 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:54:16.433 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:54:19.827 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:21.593 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 23:54:21.595 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:22.467 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:22.476 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:31.448 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:54:31.699 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:54:31.700 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:54:31.701 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:54:31.735 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:54:35.041 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:36.243 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:36.412 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:36.765 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab false, track false
+11-30 23:54:37.631 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:40.655 I/Bombocut(27247): stabilize: 90 samples, last PathSample(t=2.966666, x=-0.025677702754005077, y=-0.007863477139492217, a=0.06255188744089465, z=0.008645593984663667)
+11-30 23:54:40.963 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:54:40.964 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:54:40.967 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:54:43.838 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:45.239 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:45.563 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:46.063 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 23:54:46.641 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:46.740 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:54:46.910 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:54:46.912 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:54:46.913 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:54:46.946 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:54:50.807 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:54:50.808 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:54:50.810 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:54:50.879 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:51.753 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 23:54:52.519 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:52.520 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:52.631 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:55.725 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:57.143 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 23:54:57.145 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:54:57.660 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:54:57.703 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:01.978 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:55:02.084 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:55:02.085 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:55:02.087 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:55:02.112 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:55:05.379 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:06.200 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:06.363 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:07.340 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 23:55:07.829 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:55:17.156 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:55:17.321 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:55:17.322 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:55:17.323 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:55:17.358 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:55:20.857 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:21.703 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:22.097 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:22.698 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track false
+11-30 23:55:23.432 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:55:28.799 I/Bombocut(27247): tracking: 90 samples, first TrackSample(t=0.0, x=0.6386316065063058, y=0.6161473971940046, w=0.32382203161161977, h=0.25240501120277964), last TrackSample(t=2.966666, x=0.592542975950636, y=0.3485544171145478, w=0.3367040939239336, h=0.2624460113968433)
+11-30 23:55:29.058 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:55:29.059 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:55:29.061 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:55:32.393 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:55:33.139 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:55:33.140 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:55:33.141 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:55:33.174 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:55:36.999 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:55:37.491 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:38.160 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:55:38.278 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:38.409 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:40.659 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:55:40.660 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:55:40.662 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:55:43.718 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:45.239 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:45.416 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:45.796 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:55:46.505 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:55:48.193 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:55:48.315 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:55:48.316 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:55:48.317 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:55:48.353 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:55:52.301 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:52.914 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:55:53.697 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:55:53.704 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:53.809 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:03.361 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:56:03.573 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:03.574 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:03.575 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:03.613 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:56:07.725 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:08.073 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:08.671 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:56:08.803 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:08.930 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:11.385 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:11.385 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:11.386 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:15.405 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:17.055 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:17.826 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:56:17.949 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:18.075 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:18.640 W/Bombocut(27247): preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:56:18.810 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:18.811 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:18.812 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:18.839 I/Bombocut(27247): preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:56:19.104 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:19.105 I/Bombocut(27247): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:19.106 I/Bombocut(27247): preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:23.360 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:25.147 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:25.644 I/Bombocut(27247): blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:56:25.775 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:25.916 I/Bombocut(27247): clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:37.944 I/Bombocut(29630): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:37.958 I/Bombocut(29630): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:37.965 I/Bombocut(29630): preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 23:56:38.295 I/Bombocut(29630): preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 23:56:42.660 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:46.573 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:47.500 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:49.511 I/Bombocut(29630): preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 23:56:56.166 I/Bombocut(29630): clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:56.166 I/Bombocut(29630): clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:59.004 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:57:01.417 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:57:02.126 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:57:10.546 I/Bombocut(29630): layers at 233333 us: 1 on a bitmap normal
+11-30 23:57:11.609 I/Bombocut(29630): layers at 266666 us: 1 on a bitmap normal
+11-30 23:57:12.569 I/Bombocut(29630): layers at 300000 us: 1 on a bitmap normal
+11-30 23:57:13.527 I/Bombocut(29630): layers at 333333 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 23:58:38.912 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.5 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:58:40.198 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.516667 s, clip local 0.016666999999999987 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:58:40.785 I/Bombocut(29630): blend input 1 at 2533333 us: alpha 0.9872595081469927
+11-30 23:58:41.474 I/Bombocut(29630): clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.533333 s, clip local 0.033332999999999835 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:58:42.103 I/Bombocut(29630): blend input 1 at 2566666 us: alpha 0.9514083318479406
+11-30 23:58:43.795 I/Bombocut(29630): blend input 1 at 2600000 us: alpha 0.8959999999999998
+11-30 23:58:44.897 I/Bombocut(29630): blend input 1 at 2633333 us: alpha 0.8245933748141927
+11-30 23:58:46.821 I/Bombocut(29630): blend input 1 at 2666666 us: alpha 0.7407425185167402
+11-30 23:58:48.423 I/Bombocut(29630): blend input 1 at 2700000 us: alpha 0.6479999999999995
+11-30 23:58:49.663 I/Bombocut(29630): blend input 1 at 2733333 us: alpha 0.5499269214813925
+11-30 23:58:51.473 I/Bombocut(29630): blend input 1 at 2766666 us: alpha 0.4500760651855411
+11-30 23:58:53.618 I/Bombocut(29630): blend input 1 at 2800000 us: alpha 0.3520000000000004
+11-30 23:58:54.944 I/Bombocut(29630): blend input 1 at 2833333 us: alpha 0.25926014814859233
+11-30 23:58:56.660 I/Bombocut(29630): blend input 1 at 2866666 us: alpha 0.1754089718543409
+11-30 23:58:58.269 I/Bombocut(29630): blend input 1 at 2900000 us: alpha 0.1040000000000002

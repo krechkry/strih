@@ -1,0 +1,200 @@
+11-30 23:55:48.436 27247 29148 E EGL_emulation: tid 29148: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:55:48.438 27247 29148 E EGL_emulation: tid 29148: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:55:48.605 27247 29148 E EGL_emulation: tid 29148: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:55:48.649 27247 29148 E EGL_emulation: tid 29148: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:55:48.849 27247 29177 E EGL_emulation: tid 29177: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:55:52.301 27247 29148 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:52.914 27247 29148 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:55:53.697 27247 29148 I Bombocut: blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:55:53.704 27247 29148 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:55:53.809 27247 29148 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:03.361 27247 27247 W Bombocut: preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:56:03.378 27247 29282 E EGL_emulation: tid 29282: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.403 27247 29285 E EGL_emulation: tid 29285: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.485 27247 29289 E EGL_emulation: tid 29289: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.573 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:03.574 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:03.575 27247 27247 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:03.613 27247 27247 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:56:03.747 27247 29316 E EGL_emulation: tid 29316: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.750 27247 29316 E EGL_emulation: tid 29316: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.765 27247 29316 E EGL_emulation: tid 29316: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.792 27247 29327 E EGL_emulation: tid 29327: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:03.806 27247 29316 E EGL_emulation: tid 29316: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:07.725 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:08.073 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:08.671 27247 29316 I Bombocut: blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:56:08.803 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:08.930 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:11.385 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:11.385 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:11.386 27247 27247 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:11.425 27247 29381 E EGL_emulation: tid 29381: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:11.469 27247 29384 E EGL_emulation: tid 29384: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:11.476 27247 29328 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {cfe7ab7} sending message to a Handler on a dead thread
+11-30 23:56:11.478 27247 29328 W MessageQueue: java.lang.IllegalStateException: Handler (android.media.MediaCodec$EventHandler) {cfe7ab7} sending message to a Handler on a dead thread
+11-30 23:56:11.509 27247 29388 E EGL_emulation: tid 29388: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:12.565 27247 29429 E EGL_emulation: tid 29429: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:15.405 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:17.055 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:17.826 27247 29316 I Bombocut: blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:56:17.949 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:18.075 27247 29316 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:18.640 27247 27247 W Bombocut: preview stuck buffering at 2.966666666666667 s: a new player
+11-30 23:56:18.659 27247 29461 E EGL_emulation: tid 29461: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:18.685 27247 29464 E EGL_emulation: tid 29464: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:18.778 27247 29468 E EGL_emulation: tid 29468: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:18.810 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:18.811 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:18.812 27247 27247 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:18.839 27247 27247 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 2966 ms
+11-30 23:56:18.973 27247 29498 E EGL_emulation: tid 29498: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:18.979 27247 29498 E EGL_emulation: tid 29498: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:19.010 27247 29498 E EGL_emulation: tid 29498: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:19.104 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:19.105 27247 27247 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:19.106 27247 27247 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 2.966666666666667 s
+11-30 23:56:19.115 27247 29498 E EGL_emulation: tid 29498: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:19.303 27247 29519 E EGL_emulation: tid 29519: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:19.458 27247 29522 E EGL_emulation: tid 29522: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:19.528 27247 29525 E EGL_emulation: tid 29525: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:19.738 27247 27254 I echler.bombocut: Background concurrent copying GC freed 124447(6439KB) AllocSpace objects, 88(5548KB) LOS objects, 49% free, 12MB/25MB, paused 24us,11us total 141.140ms
+11-30 23:56:20.540 27247 29565 E EGL_emulation: tid 29565: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:23.360 27247 29498 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 2.966666 s, clip local 2.966666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:25.147 27247 29498 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.966667 s, clip local 0.46666700000000017 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:25.644 27247 29498 I Bombocut: blend input 1 at 2966666 us: alpha 0.012741238523140686
+11-30 23:56:25.775 27247 29498 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.983333 s, clip local 0.483333 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:25.916 27247 29498 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 3.0 s, clip local 0.5 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:56:28.643   520  2119 I ActivityManager: Force stopping cz.krechler.bombocut appid=10192 user=0: from pid 29607
+11-30 23:56:28.644   520  2119 I ActivityManager: Killing 27247:cz.krechler.bombocut/u0a192 (adj 0): stop cz.krechler.bombocut due to from pid 29607
+11-30 23:56:28.644   520  2119 W ActivityTaskManager: Force removing ActivityRecord{42606ae u0 cz.krechler.bombocut/.app.MainActivity t40 f}}: app died, no saved state
+11-30 23:56:28.646   836   872 V WindowManagerShell: Transition requested: android.os.BinderProxy@36243ea TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=40 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} numActivities=0 lastActiveTime=2498711 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@28466db} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+11-30 23:56:28.652   352 29539 W Codec2-types: registerSender -- returned error: 4.
+11-30 23:56:28.652   352 29539 E Codec2-types: Failed to send buffer with BufferPool. Error: 4.
+11-30 23:56:28.658   352 29562 W Codec2-types: registerSender -- returned error: 4.
+11-30 23:56:28.658   352 29562 E Codec2-types: Failed to send buffer with BufferPool. Error: 4.
+11-30 23:56:28.658   352 29568 W Codec2-types: registerSender -- returned error: 4.
+11-30 23:56:28.658   352 29568 E Codec2-types: Failed to send buffer with BufferPool. Error: 4.
+11-30 23:56:28.670   520  1625 W AppSearchIcing: icing-search-engine.cc:283: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+11-30 23:56:28.725  1048  1048 D CarrierSvcBindHelper: onHandleForceStop: [cz.krechler.bombocut]
+11-30 23:56:28.740   520  2223 I ImeTracker: cz.krechler.bombocut:2d6f2c2d: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+11-30 23:56:28.745   520   909 I WindowManager: WIN DEATH: Window{95e2e4b u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity}
+11-30 23:56:28.751   520   909 W InputManager-JNI: Input channel object '95e2e4b cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity (client)' was disposed without first being removed with the input manager!
+11-30 23:56:28.756   520  2223 I ImeTracker: cz.krechler.bombocut:2d6f2c2d: onCancelled at PHASE_SERVER_SHOULD_HIDE
+11-30 23:56:28.775   520  1874 V ActivityManager: Got obituary of 27247:cz.krechler.bombocut
+11-30 23:56:28.906   520   540 V WindowManager: Sent Transition #61 createdAt=11-30 23:56:28.644 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=40 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} numActivities=0 lastActiveTime=2498711 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{270a73f Task{2ce0c4f #40 type=standard A=10192:cz.krechler.bombocut}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+11-30 23:56:28.907   520   540 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+11-30 23:56:28.907   520   540 V WindowManager:     info={id=61 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{270a73f Task{2ce0c4f #40 type=standard A=10192:cz.krechler.bombocut}}} m=CLOSE f=NONE leash=Surface(name=Task=40)/@0x19b0899 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{85a5cd4 Task{ebd175c #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x76da8e6 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{41bc204 token=android.os.Binder@368de17})/@0xa274c9a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+11-30 23:56:28.965   520  1393 W WindowManager: Exception thrown during dispatchAppVisibility Window{95e2e4b u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity EXITING}
+11-30 23:56:28.965   520  1393 W WindowManager: android.os.DeadObjectException
+11-30 23:56:29.169   520   822 I ActivityManager: Force stopping cz.krechler.bombocut appid=10192 user=0: from pid 29622
+11-30 23:56:29.285  1048  1048 D CarrierSvcBindHelper: onHandleForceStop: [cz.krechler.bombocut]
+11-30 23:56:29.372   520   822 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity} with LAUNCH_MULTIPLE from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+11-30 23:56:29.378   836   872 V WindowManagerShell: Transition requested: android.os.BinderProxy@6c8cefa TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=41 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity } baseActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} topActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} origActivity=null realActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} numActivities=1 lastActiveTime=2706451 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@1ec7cab} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{6ef5f08 cz.krechler.bombocut.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+11-30 23:56:29.396   520   552 I ActivityManager: Start proc 29630:cz.krechler.bombocut/u0a192 for next-top-activity {cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity}
+11-30 23:56:29.399   520  1393 D CoreBackPreview: Window{63a50fd u0 Splash Screen cz.krechler.bombocut}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@998043, mPriority=0, mIsAnimationCallback=false}
+11-30 23:56:29.422 29630 29630 I echler.bombocut: Late-enabling -Xcheck:jni
+11-30 23:56:29.436 29630 29630 I echler.bombocut: Using CollectorTypeCC GC.
+11-30 23:56:29.437 29630 29630 W echler.bombocut: Unexpected CPU variant for x86: x86_64.
+11-30 23:56:29.437 29630 29630 W echler.bombocut: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+11-30 23:56:29.736   520   540 V WindowManager: Sent Transition #62 createdAt=11-30 23:56:29.349 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=41 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=cz.krechler.bombocut/.app.MainActivity } baseActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} topActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} origActivity=null realActivity=ComponentInfo{cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity} numActivities=1 lastActiveTime=2706451 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{4181dd8 Task{b9ad9c1 #41 type=standard A=10192:cz.krechler.bombocut}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 136 - 0, 0) topActivityInfo=ActivityInfo{46cb531 cz.krechler.bombocut.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+11-30 23:56:29.736   520   540 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+11-30 23:56:29.736   520   540 V WindowManager:     info={id=62 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{4181dd8 Task{b9ad9c1 #41 type=standard A=10192:cz.krechler.bombocut}}} m=OPEN f=NONE leash=Surface(name=Task=41)/@0xe740b3e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{85a5cd4 Task{ebd175c #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x76da8e6 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+11-30 23:56:29.802 29630 29630 W ziparchive: Unable to open '/data/app/~~-BdyvS2r6ks7FAN2Sjqy2w==/cz.krechler.bombocut-sqcmPb20-_VKShKY1ljFng==/base.dm': No such file or directory
+11-30 23:56:29.802 29630 29630 W ziparchive: Unable to open '/data/app/~~-BdyvS2r6ks7FAN2Sjqy2w==/cz.krechler.bombocut-sqcmPb20-_VKShKY1ljFng==/base.dm': No such file or directory
+11-30 23:56:30.044 29630 29630 D nativeloader: Configuring clns-6 for other apk /data/app/~~-BdyvS2r6ks7FAN2Sjqy2w==/cz.krechler.bombocut-sqcmPb20-_VKShKY1ljFng==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~-BdyvS2r6ks7FAN2Sjqy2w==/cz.krechler.bombocut-sqcmPb20-_VKShKY1ljFng==/lib/x86_64:/data/app/~~-BdyvS2r6ks7FAN2Sjqy2w==/cz.krechler.bombocut-sqcmPb20-_VKShKY1ljFng==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/cz.krechler.bombocut
+11-30 23:56:30.050 29630 29630 V GraphicsEnvironment: ANGLE GameManagerService for cz.krechler.bombocut: false
+11-30 23:56:30.050 29630 29630 V GraphicsEnvironment: cz.krechler.bombocut is not listed in per-application setting
+11-30 23:56:30.470 29630 29652 W BillingClient: There was an exception while unbinding service!
+11-30 23:56:30.470 29630 29652 W BillingClient: java.lang.IllegalArgumentException: Service not registered: com.android.billingclient.api.zzbw@d46e065
+11-30 23:56:30.614 29630 29630 W echler.bombocut: Accessing hidden method Landroid/os/SystemProperties;->addChangeCallback(Ljava/lang/Runnable;)V (unsupported, reflection, allowed)
+11-30 23:56:30.711   520   534 D CoreBackPreview: Window{c3aad08 u0 cz.krechler.bombocut/cz.krechler.bombocut.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@25811dd, mPriority=0, mIsAnimationCallback=false}
+11-30 23:56:30.932 29630 29646 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 23:56:31.444   520   540 W ziparchive: Unable to open '/data/app/~~-BdyvS2r6ks7FAN2Sjqy2w==/cz.krechler.bombocut-sqcmPb20-_VKShKY1ljFng==/base.dm': No such file or directory
+11-30 23:56:31.448   520   540 I ActivityTaskManager: Displayed cz.krechler.bombocut/.app.MainActivity for user 0: +2s96ms
+11-30 23:56:31.481 29630 29652 W BillingClient: There was an exception while unbinding service!
+11-30 23:56:31.481 29630 29652 W BillingClient: java.lang.IllegalArgumentException: Service not registered: com.android.billingclient.api.zzbw@7e28483
+11-30 23:56:31.484   520   534 D CoreBackPreview: Window{63a50fd u0 Splash Screen cz.krechler.bombocut EXITING}: Setting back callback null
+11-30 23:56:31.484   520   822 W InputManager-JNI: Input channel object '63a50fd Splash Screen cz.krechler.bombocut (client)' was disposed without first being removed with the input manager!
+11-30 23:56:31.541   520   534 I ImeTracker: cz.krechler.bombocut:6a15e2ce: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+11-30 23:56:31.541   520   534 I ImeTracker: cz.krechler.bombocut:6a15e2ce: onCancelled at PHASE_SERVER_SHOULD_HIDE
+11-30 23:56:31.565  1516  1516 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=cz.krechler.bombocut fieldId=0 fieldName=null extras=null}, false)
+11-30 23:56:32.998   520  3290 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+11-30 23:56:33.493 29630 29652 W BillingClient: There was an exception while unbinding service!
+11-30 23:56:33.493 29630 29652 W BillingClient: java.lang.IllegalArgumentException: Service not registered: com.android.billingclient.api.zzbw@f8d1554
+11-30 23:56:35.894 29630 29708 D ProfileInstaller: Installing profile for cz.krechler.bombocut
+11-30 23:56:37.944 29630 29630 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:37.958 29630 29630 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:37.965 29630 29630 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.0 s
+11-30 23:56:38.295 29630 29630 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 23:56:38.946 29630 29768 E EGL_emulation: tid 29768: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:39.171 29630 29768 E EGL_emulation: tid 29768: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:39.520 29630 29768 E EGL_emulation: tid 29768: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:39.608 29630 29768 E EGL_emulation: tid 29768: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:39.641 29630 29637 I echler.bombocut: Background concurrent copying GC freed 147836(7778KB) AllocSpace objects, 35(1000KB) LOS objects, 49% free, 9930KB/19MB, paused 28us,15us total 152.516ms
+11-30 23:56:40.029 29630 29812 E EGL_emulation: tid 29812: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:40.610 29630 29819 E EGL_emulation: tid 29819: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:40.853 29630 29825 E EGL_emulation: tid 29825: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:41.948 29630 29719 W echler.bombocut: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (unsupported, reflection, allowed)
+11-30 23:56:42.660 29630 29768 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:44.648 29630 29637 I echler.bombocut: Background young concurrent copying GC freed 99639(2889KB) AllocSpace objects, 10(360KB) LOS objects, 7% free, 18MB/19MB, paused 79us,25us total 473.361ms
+11-30 23:56:46.573 29630 29768 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:47.500 29630 29768 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:56:47.722 29630 29637 I echler.bombocut: Background concurrent copying GC freed 21768(1036KB) AllocSpace objects, 3(608KB) LOS objects, 49% free, 17MB/35MB, paused 150us,36us total 147.814ms
+11-30 23:56:47.733  1764  2278 W CorpusConfigHelper: android.util.MalformedJsonException: Use JsonReader.setLenient(true) to accept malformed JSON at line 123 column 2
+11-30 23:56:47.733  1764  2278 W CorpusConfigHelper: 	at android.util.JsonReader.syntaxError(JsonReader.java:1162)
+11-30 23:56:49.511 29630 29630 I Bombocut: preview state 3, player duration 3750 ms, project 3.75 s, at 0 ms
+11-30 23:56:56.166 29630 29630 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:56:56.166 29630 29630 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:56:56.372 29630 29933 E EGL_emulation: tid 29933: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:56.375 29630 29933 E EGL_emulation: tid 29933: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:56.647 29630 29933 E EGL_emulation: tid 29933: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:56.648 29630 29921 W echler.bombocut: Long monitor contention with owner ExoPlayer:Playback (29922) at androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format)(TransformerInternal.java:709) waiters=2 in androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format) for 194ms
+11-30 23:56:57.297 29630 29933 E EGL_emulation: tid 29933: eglQueryContext(2146): error 0x3004 (EGL_BAD_ATTRIBUTE)
+11-30 23:56:57.298 29630 29920 W echler.bombocut: Long monitor contention with owner ExoPlayer:Playback (29921) at androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format)(TransformerInternal.java:709) waiters=1 in androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format) for 640ms
+11-30 23:56:57.299 29630 29922 W echler.bombocut: Long monitor contention with owner ExoPlayer:Playback (29921) at androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format)(TransformerInternal.java:709) waiters=2 in androidx.media3.transformer.SampleConsumer androidx.media3.transformer.TransformerInternal$SequenceAssetLoaderListener.onOutputFormat(androidx.media3.common.Format) for 635ms
+11-30 23:56:59.004 29630 29933 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:57:01.417 29630 29933 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:57:02.126 29630 29933 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b001: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom true, stab true, track true
+11-30 23:57:05.882 29630 29636 I echler.bombocut: JIT allocated 63KB for compiled code of void cz.krechler.bombocut.editor.ExportSheetKt.ExportSheet(cz.krechler.bombocut.model.Project, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int)
+11-30 23:57:05.890 29630 29636 I echler.bombocut: Compiler allocated 10227KB to compile void cz.krechler.bombocut.editor.ExportSheetKt.ExportSheet(cz.krechler.bombocut.model.Project, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int)
+11-30 23:57:10.546 29630 29933 I Bombocut: layers at 233333 us: 1 on a bitmap normal
+11-30 23:57:11.609 29630 29933 I Bombocut: layers at 266666 us: 1 on a bitmap normal
+11-30 23:57:12.569 29630 29933 I Bombocut: layers at 300000 us: 1 on a bitmap normal
+11-30 23:57:13.527 29630 29933 I Bombocut: layers at 333333 us: 1 on a bitmap normal, 1 on a bitmap normal
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:   androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.transformer.ExoPlayerAssetLoader.release(ExoPlayerAssetLoader.java:352)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.transformer.SequenceAssetLoader$SampleConsumerWrapper.lambda$switchAssetLoader$0$androidx-media3-transformer-SequenceAssetLoader$SampleConsumerWrapper(SequenceAssetLoader.java:678)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.transformer.SequenceAssetLoader$SampleConsumerWrapper$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at android.os.Handler.handleCallback(Handler.java:958)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at android.os.Looper.loopOnce(Looper.java:205)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at android.os.Looper.loop(Looper.java:294)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:   Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 23:58:24.970 29630 29920 E ExoPlayerAssetLoader:       at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:58:38.912 29630 29933 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.5 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:58:40.198 29630 29933 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.516667 s, clip local 0.016666999999999987 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:58:40.785 29630 29933 I Bombocut: blend input 1 at 2533333 us: alpha 0.9872595081469927
+11-30 23:58:41.474 29630 29933 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b002: frame at 2.533333 s, clip local 0.033332999999999835 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:58:42.103 29630 29933 I Bombocut: blend input 1 at 2566666 us: alpha 0.9514083318479406
+11-30 23:58:43.795 29630 29933 I Bombocut: blend input 1 at 2600000 us: alpha 0.8959999999999998
+11-30 23:58:44.897 29630 29933 I Bombocut: blend input 1 at 2633333 us: alpha 0.8245933748141927
+11-30 23:58:46.821 29630 29933 I Bombocut: blend input 1 at 2666666 us: alpha 0.7407425185167402
+11-30 23:58:48.423 29630 29933 I Bombocut: blend input 1 at 2700000 us: alpha 0.6479999999999995
+11-30 23:58:49.663 29630 29933 I Bombocut: blend input 1 at 2733333 us: alpha 0.5499269214813925
+11-30 23:58:51.473 29630 29933 I Bombocut: blend input 1 at 2766666 us: alpha 0.4500760651855411
+11-30 23:58:53.618 29630 29933 I Bombocut: blend input 1 at 2800000 us: alpha 0.3520000000000004
+11-30 23:58:54.944 29630 29933 I Bombocut: blend input 1 at 2833333 us: alpha 0.25926014814859233
+11-30 23:58:56.660 29630 29933 I Bombocut: blend input 1 at 2866666 us: alpha 0.1754089718543409
+11-30 23:58:58.269 29630 29933 I Bombocut: blend input 1 at 2900000 us: alpha 0.1040000000000002
+11-30 23:59:21.629  1630  1673 I MediaProvider: Open with lower FS for /storage/emulated/0/Movies/BOMBOCUT/.pending-1796687961-Z iPhonu.mp4. Uid: 10192
+11-30 23:59:21.648  1630  1673 D MediaProvider: Moving /storage/emulated/0/Movies/BOMBOCUT/.pending-1796687961-Z iPhonu.mp4 to /storage/emulated/0/Movies/BOMBOCUT/Z iPhonu.mp4

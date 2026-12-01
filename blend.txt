@@ -1,0 +1,37 @@
+12-01 00:03:09.596 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b401: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:09.609 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b403: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:09.614 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b405: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:09.615 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b402: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:09.616 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b404: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:13.473 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b401: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:14.658 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b401: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:16.501 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b401: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:33.384 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.4 s, clip local 0.19999999999999973 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:34.589 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 1.4 s, clip local 0.7999999999999999 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:35.025 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b401: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:35.026 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b403: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:35.027 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b405: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:35.028 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b402: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:35.029 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b404: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:35.559 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.433333 s, clip local 0.2333329999999998 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:37.002 32613   647 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 1.433333 s, clip local 0.833333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:39.806 32613   999 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.4 s, clip local 0.19999999999999973 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:41.272 32613   999 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 1.4 s, clip local 0.7999999999999999 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:42.055 32613   999 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.433333 s, clip local 0.2333329999999998 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:43.084 32613   999 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 1.433333 s, clip local 0.833333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:43.511 32613   999 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.466666 s, clip local 0.26666599999999985 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:43.937 32613   999 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 1.466666 s, clip local 0.866666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:52.559 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b401: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:52.560 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b403: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:52.561 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b405: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:52.562 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b402: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:52.563 32613 32613 I Bombocut: clip 00000000-0000-0000-0000-00000000b404: source 0.0..1.0, plays 1.0 s (head 0.0, tail 0.0)
+12-01 00:03:54.171 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b401: frame at 0.0 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:57.526 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b401: frame at 0.033333 s, clip local 0.033333 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:03:58.547 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b401: frame at 0.066666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:04:27.117 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 0.6 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:04:30.144 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 0.633333 s, clip local 0.03333300000000006 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:04:32.615 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b402: frame at 0.666666 s, clip local 0.066666 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:05:18.465 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.2 s, clip local 0.0 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:05:20.969 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.233333 s, clip local 0.033332999999999835 s, source 360x640, autoZoom false, stab false, track false
+12-01 00:05:22.097 32613  1325 I Bombocut: clip placement 00000000-0000-0000-0000-00000000b403: frame at 1.266666 s, clip local 0.06666599999999989 s, source 360x640, autoZoom false, stab false, track false

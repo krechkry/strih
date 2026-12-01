@@ -1,0 +1,60 @@
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.maybeUpdatePlaybackError(CompositionPlayer.java:2040)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.access$3300(CompositionPlayer.java:165)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer$PlayerListener.onPlayerError(CompositionPlayer.java:2319)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.common.util.ListenerSet$ListenerHolder.invoke(ListenerSet.java:466)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.common.util.ListenerSet.lambda$queueEvent$0(ListenerSet.java:334)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.common.util.ListenerSet$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.common.util.ListenerSet.flushEvents(ListenerSet.java:358)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.common.util.ListenerSet.sendEvent(ListenerSet.java:386)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.release(ExoPlayerImpl.java:1157)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.release(CompositionPlayer.java:2400)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer$SequencePlayerHolder.access$2300(CompositionPlayer.java:2352)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.setCompositionInternal(CompositionPlayer.java:1568)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.transformer.CompositionPlayer.setComposition(CompositionPlayer.java:863)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:101)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.compose.ui.platform.AndroidUiDispatcher.performTrampolineDispatch(AndroidUiDispatcher.android.kt:79)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.compose.ui.platform.AndroidUiDispatcher.access$performTrampolineDispatch(AndroidUiDispatcher.android.kt:41)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.compose.ui.platform.AndroidUiDispatcher$dispatchCallback$1.run(AndroidUiDispatcher.android.kt:57)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at android.os.Handler.handleCallback(Handler.java:958)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at android.os.Looper.loopOnce(Looper.java:205)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at android.os.Looper.loop(Looper.java:294)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at android.app.ActivityThread.main(ActivityThread.java:8177)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+11-30 23:51:15.880 25314 25314 E Bombocut: Caused by: androidx.media3.exoplayer.ExoPlaybackException: Unexpected runtime error
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1161)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	... 25 more
+11-30 23:51:15.880 25314 25314 E Bombocut: Caused by: androidx.media3.exoplayer.ExoTimeoutException: Player release timed out.
+11-30 23:51:15.880 25314 25314 E Bombocut: 	at androidx.media3.exoplayer.ExoPlayerImpl.lambda$release$9(ExoPlayerImpl.java:1160)
+11-30 23:51:15.880 25314 25314 E Bombocut: 	... 25 more
+11-30 23:51:15.881 25314 25314 I Bombocut: preview state 1, player duration 5750 ms, project 5.75 s, at 722 ms
+11-30 23:51:16.395 25314 25314 E CompositionPlayer-3:       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:51:16.404 25314 25314 W CompositionPlayer:       at cz.krechler.bombocut.editor.PreviewKt$PreviewView$5$1.invokeSuspend(Preview.kt:119)
+11-30 23:51:16.426 25314 25465 I Bombocut: clip placement 523db2be-3d41-4943-af38-e7c1e21038b5: frame at 1.478293 s, clip local 0.7553329302244187 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:51:16.585 25314 25465 I Bombocut: clip placement 523db2be-3d41-4943-af38-e7c1e21038b5: frame at 1.511627 s, clip local 0.7886669302244187 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:51:16.787 25314 25314 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..0.7229600697755814, plays 0.7229600697755814 s (head 0.0, tail 0.0)
+11-30 23:51:16.788 25314 25314 I Bombocut: clip 523db2be-3d41-4943-af38-e7c1e21038b5: source 0.0..2.0, plays 2.0 s (head 0.0, tail 0.0)
+11-30 23:51:16.789 25314 25314 I Bombocut: clip fa6d04f4-bc49-4f32-b373-01dcd5efd1d1: source 0.7229600697755814..3.0, plays 2.2770399302244186 s (head 0.0, tail 0.0)
+11-30 23:51:16.790 25314 25314 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:51:16.791 25314 25314 I Bombocut: preview rebuild: 4 clips, canvas 720x1280, at 0.7229600697755814 s
+11-30 23:51:16.837 25314 25314 I Bombocut: preview state 2, player duration 5750 ms, project 5.75 s, at 722 ms
+11-30 23:51:19.605 25314 25914 I Bombocut: clip placement 523db2be-3d41-4943-af38-e7c1e21038b5: frame at 1.44496 s, clip local 0.7219999302244187 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:51:21.148 25314 25914 I Bombocut: clip placement 523db2be-3d41-4943-af38-e7c1e21038b5: frame at 1.478293 s, clip local 0.7553329302244187 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:51:22.181 25314 25914 I Bombocut: clip placement 523db2be-3d41-4943-af38-e7c1e21038b5: frame at 1.511627 s, clip local 0.7886669302244187 s, source 360x640, autoZoom false, stab false, track false
+11-30 23:51:22.786 25314 25914 I Bombocut: layers at 733333 us: 1 on a bitmap normal
+11-30 23:51:23.710 25314 25314 I Bombocut: preview state 3, player duration 5750 ms, project 5.75 s, at 1444 ms
+11-30 23:51:23.877 25314 25914 I Bombocut: layers at 766666 us: 1 on a bitmap normal
+11-30 23:51:26.141 25314 25323 I echler.bombocut: JIT allocated 60KB for compiled code of void cz.krechler.bombocut.editor.EditorViewKt.EditorView(cz.krechler.bombocut.model.Project, cz.krechler.bombocut.model.ProjectStore, boolean, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int, int)
+11-30 23:51:26.142 25314 25323 I echler.bombocut: Compiler allocated 10MB to compile void cz.krechler.bombocut.editor.EditorViewKt.EditorView(cz.krechler.bombocut.model.Project, cz.krechler.bombocut.model.ProjectStore, boolean, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int, int)
+11-30 23:51:26.223 25314 25314 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:51:26.224 25314 25314 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+11-30 23:51:26.226 25314 25314 I Bombocut: preview rebuild: 2 clips, canvas 720x1280, at 0.7229600697755814 s
+11-30 23:51:26.554 25314 25314 I Bombocut: preview state 2, player duration 3750 ms, project 3.75 s, at 722 ms
+11-30 23:51:26.840 25314 25314 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+11-30 23:51:26.841 25314 25314 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
