@@ -110,7 +110,7 @@ struct EditorCommands: Commands {
         CommandGroup(after: .toolbar) {
             MacSizeMenu()
         }
-        // Mac: every tool of the tool bar, also those under its More button (block 25a, K-1). They change with
+        // Mac: every tool of the tool bar, also those inside its categories (block 25a K-1, 26). They change with
         // what is selected, like the bar. iPhone and iPad have no such menu.
         if Device.mac {
             CommandMenu(loc("Clip")) {

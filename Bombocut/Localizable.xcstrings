@@ -3118,6 +3118,16 @@
         }
       }
     },
+    "Cut": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střih"
+          }
+        }
+      }
+    },
     "Cut and arrange clips, add text and music, automatic subtitles, speed, volume and the video shape. Nothing else in the way.": {
       "localizations": {
         "cs": {
@@ -5184,6 +5194,16 @@
         }
       }
     },
+    "Frame": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rámeček"
+          }
+        }
+      }
+    },
     "Frame %lld of %lld": {
       "localizations": {
         "cs": {
@@ -6568,6 +6588,16 @@
         }
       }
     },
+    "Look": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzhled"
+          }
+        }
+      }
+    },
     "Look of the overlay": {
       "localizations": {
         "cs": {
@@ -6584,16 +6614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Světlost"
-          }
-        }
-      }
-    },
-    "More tools": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Další nástroje"
           }
         }
       }
@@ -7878,6 +7898,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oranž / Tyrkys"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ostatní"
           }
         }
       }
@@ -10704,6 +10734,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Systémové"
+          }
+        }
+      }
+    },
+    "Text & captions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text a titulky"
           }
         }
       }

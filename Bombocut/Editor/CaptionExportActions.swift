@@ -109,7 +109,7 @@ struct CaptionExportButton: View {
         .toolItem(macItem)
     }
 
-    /// Mac: the same menu as an entry under the tool bar's More and in the Clip menu.
+    /// Mac: the same menu as an entry in the Clip menu.
     private var macItem: ToolItem {
         let tracks = model.captionExportTracks
         let share = "Share file (SRT)", copy = "Copy as text"

@@ -27,13 +27,50 @@ enum ToolGroup: Int, Comparable {
             return .look
         case "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame
-        case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions":
+        case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
+             "Captions":
             return .text
         case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Voiceover",
              "Auto Mix":
             return .sound
         default:
             return .other
+        }
+    }
+
+    /// Mac (block 26): the name of the group's category button in the tool bar.
+    var title: String {
+        switch self {
+        case .cut: return "Cut"
+        case .text: return "Text & captions"
+        case .frame: return "Frame"
+        case .look: return "Look"
+        case .sound: return "Sound"
+        case .other: return "Other"
+        }
+    }
+
+    /// Mac (block 26): the category button's icon.
+    var icon: String {
+        switch self {
+        case .cut: return "scissors"
+        case .text: return "text.bubble"
+        case .frame: return "crop"
+        case .look: return "paintpalette"
+        case .sound: return "waveform"
+        case .other: return "ellipsis.circle"
+        }
+    }
+
+    /// Debug: `-macOpenCategory look` opens that category for screenshots (`scripts/mac-kritik.sh`).
+    var key: String {
+        switch self {
+        case .cut: return "cut"
+        case .text: return "text"
+        case .frame: return "frame"
+        case .look: return "look"
+        case .sound: return "sound"
+        case .other: return "other"
         }
     }
 
@@ -59,9 +96,8 @@ extension View {
     func toolGroup(_ label: String) -> some View { containerValue(\.toolGroup, ToolGroup.of(label)) }
 }
 
-/// Mac: one tool as a menu entry, for the tool bar's More menu and the menu bar's Clip menu (block 25a, K-1).
-/// Every tool in the bar carries one (`ToolButton` by itself, menus with `.toolItem`), so the menus always list
-/// exactly what the bar has.
+/// Mac: one tool as a menu entry, for the menu bar's Clip menu (block 25a, K-1). Every tool in the bar carries one
+/// (`ToolButton` by itself, menus with `.toolItem`), so the menu always lists exactly what the bar has.
 struct ToolItem: Equatable {
     var label: String
     var icon: String
@@ -113,7 +149,7 @@ struct ToolItemsKey: PreferenceKey {
     }
 }
 
-/// Mac: a tool (or a submenu of its entries) in the More menu and the Clip menu.
+/// Mac: a tool (or a submenu of its entries) in the Clip menu.
 struct ToolMenuEntry: View {
     let item: ToolItem
 
@@ -138,7 +174,7 @@ struct ToolMenuEntry: View {
     }
 }
 
-/// Mac: tools sorted into the bar's groups, a divider between groups (the More menu, the Clip menu).
+/// Mac: tools sorted into the bar's groups, a divider between groups (the Clip menu).
 struct ToolMenuSections: View {
     let items: [ToolItem]
 
@@ -163,18 +199,20 @@ struct ToolMenuSections: View {
     }
 }
 
-/// The row of tools. Grouped (Mac): sorted by group, each group keeps its own order, a faint line between groups.
-/// With `room` (Mac): what doesn't fit goes under a More button at the row's end (Krystof 2026-12-01: More, not two
-/// rows), in groups, and nothing is ever hidden without a trace. The full list goes up as `ToolItemsKey`.
-/// Not grouped: the plain row, exactly as before.
+/// The row of tools. Grouped (Mac, block 26): sorted by group. Cutting (the everyday tools) stays in the row; every
+/// other group is one category button in its color, and its tools open in a small panel above the bar when the
+/// pointer is over it (or on a click). A group with a single tool shows that tool, a category for one tool is only
+/// a detour. If even that doesn't fit `room` (Largest size on a small screen), cutting folds into a category too.
+/// The full list goes up as `ToolItemsKey` (the Clip menu). Not grouped: the plain row, exactly as before.
 struct ToolRow<Content: View>: View {
     var grouped: Bool
-    /// Mac: the width the row may take (code points), nil = as wide as it likes (it scrolls).
+    /// Mac: the width the row may take (code points), nil = as wide as it likes.
     var room: CGFloat? = nil
     /// Mac: what the tools are for (the selection), handed up with them.
     var key = ""
     @ViewBuilder var content: Content
     @Environment(\.mac) private var mac
+    @State private var cats = ToolCategories()
 
     private var spacing: CGFloat { 4 }
     private var lineWidth: CGFloat { 1 + 2 * mac.pt(6) }
@@ -182,21 +220,23 @@ struct ToolRow<Content: View>: View {
     var body: some View {
         if grouped {
             Group(subviews: content) { subs in
-                let items = Self.items(subs)
-                let shown = fitting(items)
-                let rest = items.dropFirst(shown)
+                let groups = Self.groups(subs)
+                let foldCut = !fits(groups, foldCut: false)
                 HStack(spacing: spacing) {
-                    ForEach(items.prefix(shown)) { item in
-                        if item.lineBefore { line }
-                        item.view
-                    }
-                    if !rest.isEmpty {
-                        line
-                        more(rest.compactMap(\.view.containerValues.toolItem))
+                    ForEach(Array(groups.enumerated()), id: \.element.group) { n, g in
+                        // one faint line after cutting, the categories are buttons of their own
+                        if n > 0, groups[n - 1].group == .cut, !foldCut { line }
+                        if g.tools.count == 1 || (g.group == .cut && !foldCut) {
+                            ForEach(g.tools) { $0 }
+                        } else {
+                            ToolCategory(group: g.group, tools: g.tools, state: cats)
+                        }
                     }
                 }
+                .coordinateSpace(.named(ToolCategory.space))
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cats.rowWidth = $0 }
                 .preference(key: ToolItemsKey.self,
-                            value: ToolList(key: key, items: items.compactMap(\.view.containerValues.toolItem)))
+                            value: ToolList(key: key, items: subs.compactMap(\.containerValues.toolItem).sortedByGroup))
             }
         } else {
             HStack(spacing: spacing) { content }
@@ -210,55 +250,204 @@ struct ToolRow<Content: View>: View {
             .padding(.horizontal, mac.pt(6))
     }
 
-    /// How many of the tools fit in `room`, keeping space for the More button when not all of them do.
-    private func fitting(_ items: [Item]) -> Int {
-        guard let room, room > 0 else { return items.count }
-        func width(_ list: ArraySlice<Item>) -> CGFloat {
-            list.enumerated().reduce(0) { sum, e in
-                sum + mac.toolWidth + (e.offset > 0 ? spacing : 0) + (e.element.lineBefore && e.offset > 0 ? lineWidth + spacing : 0)
+    /// The row fits `room`: cutting's tools one by one (or folded), one button for every other group.
+    private func fits(_ groups: [ToolSet], foldCut: Bool) -> Bool {
+        guard let room, room > 0 else { return true }
+        var buttons = 0
+        var hasLine = false
+        for g in groups {
+            // cutting tool by tool (unless folded), every other group is one button (its category or its one tool)
+            if g.group == .cut && !foldCut { buttons += g.tools.count; hasLine = groups.count > 1 } else { buttons += 1 }
+        }
+        let w = CGFloat(buttons) * mac.toolWidth + CGFloat(max(0, buttons - 1)) * spacing + (hasLine ? lineWidth + spacing : 0)
+        return w <= room
+    }
+
+    struct ToolSet {
+        let group: ToolGroup
+        var tools: [Subview]
+    }
+
+    /// The tools by group, in the bar's order; each group keeps its tools' own order.
+    static func groups(_ subs: SubviewsCollection) -> [ToolSet] {
+        var out: [ToolSet] = []
+        for s in subs {
+            let g = s.containerValues.toolGroup ?? .other
+            if let i = out.firstIndex(where: { $0.group == g }) { out[i].tools.append(s) } else { out.append(ToolSet(group: g, tools: [s])) }
+        }
+        return out.sorted { $0.group < $1.group }
+    }
+}
+
+extension Array where Element == ToolItem {
+    /// In the bar's order: by group, each group in its own order.
+    var sortedByGroup: [ToolItem] {
+        enumerated().sorted { a, b in
+            a.element.group != b.element.group ? a.element.group < b.element.group : a.offset < b.offset
+        }.map(\.element)
+    }
+}
+
+/// Mac: which category of the tool bar is open, and the pointer's comings and goings that open and close it.
+/// Open on hover after a short wait (passing over the bar doesn't flash panels), straight away on a click or when
+/// another category is already open (like the menu bar); closed a moment after the pointer leaves both the button
+/// and its panel, so a slightly crooked path up into the panel doesn't lose it.
+@MainActor @Observable
+final class ToolCategories {
+    var open: ToolGroup?
+    /// A menu inside the panel was clicked (Audio, Import SRT, Export): the pointer leaves the panel for the menu,
+    /// so leaving doesn't close it until the pointer has been back.
+    var holding = false
+    /// The row's width, so a panel opens toward the middle of the bar.
+    var rowWidth: CGFloat = 0
+    @ObservationIgnored private var over: Set<String> = []
+    @ObservationIgnored private var wait: Task<Void, Never>?
+
+    init() {
+        #if DEBUG
+        // screenshots: `-macOpenCategory look`
+        if let k = UserDefaults.standard.string(forKey: "macOpenCategory") {
+            open = [ToolGroup.cut, .text, .frame, .look, .sound, .other].first { $0.key == k }
+        }
+        #endif
+    }
+
+    func hover(_ g: ToolGroup, panel: Bool, _ inside: Bool) {
+        let spot = "\(g.rawValue)\(panel ? "p" : "b")"
+        wait?.cancel()
+        if inside {
+            over.insert(spot)
+            holding = false
+            guard open != g, !panel else { return }
+            if open != nil { show(g); return }
+            wait = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                self?.show(g)
+            }
+        } else {
+            over.remove(spot)
+            guard over.isEmpty, open != nil, !holding else { return }
+            wait = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(350))
+                guard !Task.isCancelled, let self, self.over.isEmpty, !self.holding else { return }
+                self.show(nil)
             }
         }
-        if width(items[...]) <= room { return items.count }
-        let left = room - mac.moreWidth - lineWidth - 2 * spacing
-        var n = 0
-        while n < items.count, width(items.prefix(n + 1)) <= left { n += 1 }
-        return n
     }
 
-    /// The tools that didn't fit, in their groups.
-    private func more(_ tools: [ToolItem]) -> some View {
-        Menu {
-            ToolMenuSections(items: tools)
-        } label: {
-            // lime when a tool under it is on (its effect, fades, beats...), so it never hides that
-            ToolLabel(icon: "ellipsis.circle", label: "More", tint: tools.contains(where: \.on) ? Theme.accent : .white)
+    /// A click on the category: open (it never closes on a click, the pointer leaving does that).
+    func click(_ g: ToolGroup) {
+        wait?.cancel()
+        show(g)
+    }
+
+    /// A tool in the panel is pressed: hold the panel while the press (or the menu it opens) goes on.
+    func pressed() {
+        wait?.cancel()
+        holding = true
+    }
+
+    /// A tool in the panel was clicked: a plain tool closes the panel, a menu keeps it while the menu is open.
+    func used(menu: Bool) {
+        wait?.cancel()
+        if menu {
+            holding = true
+        } else {
+            // after the tool's own action
+            Task { @MainActor [weak self] in self?.show(nil) }
         }
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .hoverEffect(.highlight)
-        .help(tools.map { loc($0.label) }.joined(separator: ", "))
-        .accessibilityLabel(loc("More tools"))
     }
 
-    private struct Item: Identifiable {
-        let view: Subview
-        let lineBefore: Bool
-        var id: Subview.ID { view.id }
+    private func show(_ g: ToolGroup?) {
+        holding = false
+        withAnimation(.easeOut(duration: 0.14)) { open = g }
+    }
+}
+
+/// Mac: one category of the tool bar (Text & captions, Frame, Look, Sound...): a button in the group's color, and
+/// the group's tools in a rounded panel just above it while it is open. Lime when one of its tools is on.
+struct ToolCategory: View {
+    let group: ToolGroup
+    let tools: [Subview]
+    let state: ToolCategories
+    @Environment(\.mac) private var mac
+    @State private var midX: CGFloat = 0
+    @State private var panelHeight: CGFloat = 0
+
+    static let space = "toolRow"
+
+    private var isOpen: Bool { state.open == group }
+    private var items: [ToolItem] { tools.compactMap(\.containerValues.toolItem) }
+    private var anyOn: Bool { items.contains(where: \.on) }
+    private var color: Color { group.tint ?? .white }
+
+    var body: some View {
+        Button { state.click(group) } label: { label }
+            .buttonStyle(.plain)
+            .onHover { state.hover(group, panel: false, $0) }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).midX } action: { midX = $0 }
+            .overlay(alignment: overlayAlignment) {
+                if isOpen {
+                    panel
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelHeight = $0 }
+                        // the panel's bottom on the button's top, reaching a little down so the way up is unbroken
+                        .offset(y: -panelHeight + mac.pt(4))
+                        .transition(.opacity.combined(with: .scale(scale: 0.94, anchor: panelAnchor)))
+                }
+            }
+            .zIndex(isOpen ? 1 : 0)
+            .accessibilityLabel(loc(group.title))
+            .accessibilityHint(items.map { loc($0.label) }.joined(separator: ", "))
     }
 
-    private static func items(_ subs: SubviewsCollection) -> [Item] {
-        let sorted = subs.enumerated().sorted { a, b in
-            let ga = a.element.containerValues.toolGroup ?? .other
-            let gb = b.element.containerValues.toolGroup ?? .other
-            return ga != gb ? ga < gb : a.offset < b.offset
-        }.map(\.element)
-        var out: [Item] = []
-        var last: ToolGroup?
-        for s in sorted {
-            let g = s.containerValues.toolGroup ?? .other
-            out.append(Item(view: s, lineBefore: last != nil && last != g))
-            last = g
+    /// The category: icon and name, on a soft pill of its color (lighter while open). Lime when a tool in it is on.
+    private var label: some View {
+        ToolLabel(icon: group.icon, label: group.title, tint: anyOn ? Theme.accent : color)
+            .overlay(alignment: .topTrailing) {
+                // a small arrow: there is more behind this button
+                Image(systemName: "chevron.up")
+                    .font(.system(size: mac.pt(7), weight: .heavy))
+                    .foregroundStyle((anyOn ? Theme.accent : color).opacity(isOpen ? 0.9 : 0.5))
+                    .padding(.top, mac.pt(5))
+                    .padding(.trailing, mac.pt(7))
+            }
+            .background {
+                RoundedRectangle(cornerRadius: mac.pt(10), style: .continuous)
+                    .fill(color.opacity(isOpen ? 0.22 : 0.09))
+                    .padding(.horizontal, mac.pt(2))
+            }
+    }
+
+    /// Left half of the row: the panel grows to the right of the button, right half to the left, so it stays over
+    /// the bar's middle and never runs out of the window.
+    private var leftHalf: Bool { state.rowWidth <= 0 || midX < state.rowWidth / 2 }
+    private var overlayAlignment: Alignment { leftHalf ? .topLeading : .topTrailing }
+    private var panelAnchor: UnitPoint { leftHalf ? .bottomLeading : .bottomTrailing }
+
+    private var panel: some View {
+        HStack(spacing: 4) {
+            ForEach(tools) { tool in
+                let menu = !(tool.containerValues.toolItem?.children.isEmpty ?? true)
+                // on press already (a menu opens on press and takes the pointer away), then on release
+                tool.simultaneousGesture(DragGesture(minimumDistance: 0)
+                    .onChanged { _ in state.pressed() }
+                    .onEnded { _ in state.used(menu: menu) })
+            }
         }
-        return out
+        .padding(.horizontal, mac.toolPanelPadding)
+        .padding(.vertical, mac.pt(6))
+        .background {
+            RoundedRectangle(cornerRadius: mac.toolPanelRadius, style: .continuous)
+                .fill(Theme.panel2)
+                .overlay {
+                    RoundedRectangle(cornerRadius: mac.toolPanelRadius, style: .continuous)
+                        .strokeBorder(color.opacity(0.45), lineWidth: 1.5)
+                }
+                .shadow(color: .black.opacity(0.45), radius: mac.pt(14), y: mac.pt(4))
+        }
+        .fixedSize()
+        .offset(x: leftHalf ? -mac.toolPanelPadding : mac.toolPanelPadding)
+        .onHover { state.hover(group, panel: true, $0) }
     }
 }

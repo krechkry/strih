@@ -30,7 +30,7 @@ struct EditorView: View {
     @State private var adding = false
     /// Mac: width of the tool bar's scroll area, so a short row of tools sits in the middle.
     @State private var toolRowWidth: CGFloat = 0
-    /// Mac: the tools the bar shows now (all of them, also those under More), for the Clip menu.
+    /// Mac: the tools the bar shows now (all of them, also those inside categories), for the Clip menu.
     @State private var macTools: [ToolItem] = []
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
     /// Picked files imported before: waiting for "skip them / use them again".
@@ -1378,187 +1378,27 @@ struct EditorView: View {
     /// Mac: the tool bar shows the grouped tools (not the voiceover, slip and pick bars, which are their own rows).
     private var macGrouped: Bool { Device.mac && model.voiceover == nil && model.slip == nil && model.pick == nil }
 
+    @ViewBuilder
     private var toolScroller: some View {
+        if macGrouped {
+            // Mac (block 26): cutting in the row, every other group a category that opens above the bar on hover
+            // (`ToolGroups.swift`). No scroll view: it would clip the open category's panel and its clicks.
+            ToolRow(grouped: true, room: max(0, toolRowWidth - 20), key: toolbarKey) { toolContent }
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { toolRowWidth = $0 }
+                .onPreferenceChange(ToolItemsKey.self) { list in macTools = list.items }
+                // a new selection starts with every category closed
+                .id(toolbarKey)
+        } else {
+            toolScrollView
+        }
+    }
+
+    private var toolScrollView: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            // Mac: tools sorted into groups with a faint line between (`ToolGroups.swift`), not in the
-            // voiceover, slip and pick bars, which are their own small rows
-            // Mac: what doesn't fit goes under More at the row's end (block 25a), so the row never scrolls
-            ToolRow(grouped: macGrouped, room: macGrouped ? max(0, toolRowWidth - 20) : nil, key: toolbarKey) {
-                if let vo = model.voiceover {
-                    VoiceoverBar(model: model, state: vo)
-                } else if model.slip != nil {
-                    slipBar
-                } else if let pk = model.pick {
-                    pickBar(pk)
-                } else if let ai = model.selectedAudioIndex {
-                    soundTools(model.project.audio[ai])
-                } else if model.selectedOverlayIndex.map({ model.project.overlays[$0].isAdjustment }) == true {
-                    adjustmentTools
-                } else if let oi = model.selectedOverlayIndex {
-                    let o = model.project.overlays[oi]
-                    ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
-                    if o.isText {
-                        ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
-                    }
-                    ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
-                    ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
-                    if o.kind.isVideo {
-                        ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
-                            model.pause(); sheet = .volume
-                        }
-                        ToolButton(icon: "speedometer", label: "Speed") { openOverlay(.speed) }
-                        if model.canSlip {
-                            ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") {
-                                sheet = nil; model.startSlip()
-                            }
-                        }
-                    }
-                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
-                    if o.isMedia {
-                        ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
-                    }
-                    if !o.isAdjustment {
-                        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
-                    }
-                    if pro && o.isMedia {
-                        ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
-                    }
-                    if pro {
-                        ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
-                    }
-                    ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
-                    disableButton
-                } else if model.captionsSelected, model.project.captions != nil {
-                    ToolButton(icon: "scissors", label: "Split") { model.splitCaption() }
-                        .disabled(!model.canSplitCaption)
-                    ToolButton(icon: "arrow.triangle.merge", label: "Merge",
-                               tint: model.mergePick != nil ? Theme.accent : .white) { model.mergeCaption() }
-                        .disabled(!model.canMergeCaption)
-                    ToolButton(icon: "text.cursor", label: "Edit text") {
-                        model.pause(); model.captionTab = 0; model.captionFocus = model.captionLineForEditing; sheet = .captions
-                    }
-                    ToolButton(icon: "paintbrush", label: "Style") { model.pause(); model.captionTab = 1; sheet = .captions }
-                    ToolButton(icon: "character.bubble", label: "Translate") { model.pause(); model.captionTab = 3; sheet = .captions }
-                    ToolButton(icon: "square.grid.2x2", label: "Presets") { model.pause(); model.captionTab = 4; sheet = .captions }
-                    ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
-                        model.pause(); model.captionsGenerator = true; sheet = .captions
-                    }
-                    CaptionImportButton(model: model)
-                    CaptionExportButton(model: model)
-                    if model.captionsMoved {
-                        ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
-                    }
-                    disableButton
-                } else if let k = model.selectedStackIndex {
-                    stackTools(model.project.stacks[k])
-                } else if let i = model.selectedIndex {
-                    let clip = model.project.clips[i]
-                    if let st = model.project.stack(of: clip.id) {
-                        // a clip inside an open Stack: close it again from here
-                        ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
-                    }
-                    ToolButton(icon: "scissors", label: "Split") { model.split() }
-                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
-                    ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
-                    ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
-                        model.pause(); model.playheadIntoSelected(); sheet = .fx
-                    }
-                    if clip.stack != nil {
-                        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
-                    }
-                    ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
-                    if model.canSlip {
-                        ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
-                    }
-                    ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
-                    if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
-                    if !clip.still {
-                        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
-                    }
-                    if pro {
-                        ToolButton(icon: "scope", label: "Track") { openTrack() }
-                        ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
-                        if !clip.still {
-                            ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
-                            ToolButton(icon: "wind", label: "Motion blur") { model.pause(); sheet = .motionBlur }
-                        }
-                    }
-                    if pro { ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { model.openTransitionForSelection() } }
-                    if !clip.still {
-                        ToolButton(icon: "snowflake", label: "Freeze") { model.freezeFrame() }
-                            .opacity(model.freezing ? 0.4 : 1)
-                        ToolButton(icon: clip.reversed == nil ? "backward" : "backward.fill",
-                                   label: clip.reversed == nil ? "Reverse" : "Forward") { model.reverseSelected() }
-                            .opacity(model.reversing != nil ? 0.4 : 1)
-                    }
-                    ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fitClip(fill: true) }
-                        .contextMenu {
-                            Button("Fill all clips", systemImage: "square.stack.3d.up.fill") { model.fitAll(fill: true) }
-                            Button("Fit all clips", systemImage: "square.stack.3d.up") { model.fitAll(fill: false) }
-                        }
-                    if !clip.transform.isIdentity {
-                        ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetTransform() }
-                    }
-                    ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
-                    if pro {
-                        ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
-                    }
-                    if pro && !clip.still {
-                        ToolButton(icon: "waveform.badge.plus", label: "Sound from video") {
-                            model.pause()
-                            Task { await model.extractClipAudio() }
-                        }
-                    }
-                    if !clip.still {
-                        ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
-                        ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
-                        ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
-                    }
-                    disableButton
-                } else {
-                    // nothing selected: everything under the playhead (not the captions).
-                    // Adding clips lives on the timeline's big + only.
-                    ToolButton(icon: "scissors", label: "Split") { model.splitAll() }
-                    if pro {
-                        ToolButton(icon: ToolLabel.adjustmentLayer, label: "Adjustment") {
-                            model.pause(); model.addAdjustment(); sheet = .adjust
-                        }
-                    }
-                    ToolButton(icon: "textformat", label: "Text") { model.pause(); model.addText() }
-                    if pro && model.project.clips.count > 1 {
-                        ToolButton(icon: "square.stack.3d.up", label: "Stack") { sheet = nil; model.startStackPick() }
-                    }
-                    if pro {
-                        ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
-                    }
-                    Menu {
-                        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
-                        Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
-                    } label: {
-                        ToolLabel(icon: "music.note", label: "Audio")
-                    }
-                    .toolGroup("Audio")
-                    .toolItem(ToolItem(label: "Audio", icon: "music.note", children: [
-                        ToolItem(label: "From Files", icon: "folder") {
-                            model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
-                        },
-                        ToolItem(label: "From a video in Photos", icon: "photo.on.rectangle") { model.pause(); showAudioVideo = true },
-                    ]))
-                    if !model.project.clips.isEmpty {
-                        ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
-                        ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
-                    }
-                    ToolButton(icon: "captions.bubble", label: "Captions") {
-                        model.pause()
-                        if model.project.captions == nil { sheet = .captions } else { model.startCaptionTrackPick() }
-                    }
-                    if !model.project.clips.isEmpty {
-                        ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
-                    }
-                    ToolButton(icon: "aspectratio", label: "Aspect") { sheet = .canvas }
-                    ToolButton(icon: "square.fill.on.square", label: "Background") { sheet = .background }
-                }
-            }
+            // voiceover, slip and pick bars (and iPhone, iPad): the plain row, it scrolls
+            ToolRow(grouped: false) { toolContent }
             .padding(.horizontal, 10)
             // Mac: a row shorter than the bar sits in the middle (a longer one still scrolls from the left)
             .frame(minWidth: Device.mac ? toolRowWidth : 0)
@@ -1581,6 +1421,185 @@ struct EditorView: View {
         }
         // a new selection starts the bar from its left end, never where the last one was scrolled to
         .id(toolbarKey)
+    }
+
+    /// The tools for what is selected (in the bar's own order; the Mac sorts them into groups).
+    @ViewBuilder
+    private var toolContent: some View {
+        if let vo = model.voiceover {
+            VoiceoverBar(model: model, state: vo)
+        } else if model.slip != nil {
+            slipBar
+        } else if let pk = model.pick {
+            pickBar(pk)
+        } else if let ai = model.selectedAudioIndex {
+            soundTools(model.project.audio[ai])
+        } else if model.selectedOverlayIndex.map({ model.project.overlays[$0].isAdjustment }) == true {
+            adjustmentTools
+        } else if let oi = model.selectedOverlayIndex {
+            let o = model.project.overlays[oi]
+            ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
+            if o.isText {
+                ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
+            }
+            ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
+            ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
+            if o.kind.isVideo {
+                ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
+                    model.pause(); sheet = .volume
+                }
+                ToolButton(icon: "speedometer", label: "Speed") { openOverlay(.speed) }
+                if model.canSlip {
+                    ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") {
+                        sheet = nil; model.startSlip()
+                    }
+                }
+            }
+            if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+            if o.isMedia {
+                ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+            }
+            if !o.isAdjustment {
+                ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+            }
+            if pro && o.isMedia {
+                ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+            }
+            if pro {
+                ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
+            }
+            ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
+            disableButton
+        } else if model.captionsSelected, model.project.captions != nil {
+            ToolButton(icon: "scissors", label: "Split") { model.splitCaption() }
+                .disabled(!model.canSplitCaption)
+            ToolButton(icon: "arrow.triangle.merge", label: "Merge",
+                       tint: model.mergePick != nil ? Theme.accent : .white) { model.mergeCaption() }
+                .disabled(!model.canMergeCaption)
+            ToolButton(icon: "text.cursor", label: "Edit text") {
+                model.pause(); model.captionTab = 0; model.captionFocus = model.captionLineForEditing; sheet = .captions
+            }
+            ToolButton(icon: "paintbrush", label: "Style") { model.pause(); model.captionTab = 1; sheet = .captions }
+            ToolButton(icon: "character.bubble", label: "Translate") { model.pause(); model.captionTab = 3; sheet = .captions }
+            ToolButton(icon: "square.grid.2x2", label: "Presets") { model.pause(); model.captionTab = 4; sheet = .captions }
+            ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
+                model.pause(); model.captionsGenerator = true; sheet = .captions
+            }
+            CaptionImportButton(model: model)
+            CaptionExportButton(model: model)
+            if model.captionsMoved {
+                ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
+            }
+            disableButton
+        } else if let k = model.selectedStackIndex {
+            stackTools(model.project.stacks[k])
+        } else if let i = model.selectedIndex {
+            let clip = model.project.clips[i]
+            if let st = model.project.stack(of: clip.id) {
+                // a clip inside an open Stack: close it again from here
+                ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
+            }
+            ToolButton(icon: "scissors", label: "Split") { model.split() }
+            if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+            ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+            ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .fx
+            }
+            if clip.stack != nil {
+                ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+            }
+            ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
+            if model.canSlip {
+                ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
+            }
+            ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+            if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
+            if !clip.still {
+                ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
+            }
+            if pro {
+                ToolButton(icon: "scope", label: "Track") { openTrack() }
+                ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+                if !clip.still {
+                    ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
+                    ToolButton(icon: "wind", label: "Motion blur") { model.pause(); sheet = .motionBlur }
+                }
+            }
+            if pro { ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { model.openTransitionForSelection() } }
+            if !clip.still {
+                ToolButton(icon: "snowflake", label: "Freeze") { model.freezeFrame() }
+                    .opacity(model.freezing ? 0.4 : 1)
+                ToolButton(icon: clip.reversed == nil ? "backward" : "backward.fill",
+                           label: clip.reversed == nil ? "Reverse" : "Forward") { model.reverseSelected() }
+                    .opacity(model.reversing != nil ? 0.4 : 1)
+            }
+            ToolButton(icon: "arrow.up.left.and.arrow.down.right", label: "Fill") { model.fitClip(fill: true) }
+                .contextMenu {
+                    Button("Fill all clips", systemImage: "square.stack.3d.up.fill") { model.fitAll(fill: true) }
+                    Button("Fit all clips", systemImage: "square.stack.3d.up") { model.fitAll(fill: false) }
+                }
+            if !clip.transform.isIdentity {
+                ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetTransform() }
+            }
+            ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
+            if pro {
+                ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
+            }
+            if pro && !clip.still {
+                ToolButton(icon: "waveform.badge.plus", label: "Sound from video") {
+                    model.pause()
+                    Task { await model.extractClipAudio() }
+                }
+            }
+            if !clip.still {
+                ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+                ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
+                ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
+            }
+            disableButton
+        } else {
+            // nothing selected: everything under the playhead (not the captions).
+            // Adding clips lives on the timeline's big + only.
+            ToolButton(icon: "scissors", label: "Split") { model.splitAll() }
+            if pro {
+                ToolButton(icon: ToolLabel.adjustmentLayer, label: "Adjustment") {
+                    model.pause(); model.addAdjustment(); sheet = .adjust
+                }
+            }
+            ToolButton(icon: "textformat", label: "Text") { model.pause(); model.addText() }
+            if pro && model.project.clips.count > 1 {
+                ToolButton(icon: "square.stack.3d.up", label: "Stack") { sheet = nil; model.startStackPick() }
+            }
+            if pro {
+                ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
+            }
+            Menu {
+                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+            } label: {
+                ToolLabel(icon: "music.note", label: "Audio")
+            }
+            .toolGroup("Audio")
+            .toolItem(ToolItem(label: "Audio", icon: "music.note", children: [
+                ToolItem(label: "From Files", icon: "folder") {
+                    model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
+                },
+                ToolItem(label: "From a video in Photos", icon: "photo.on.rectangle") { model.pause(); showAudioVideo = true },
+            ]))
+            if !model.project.clips.isEmpty {
+                ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
+                ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
+            }
+            ToolButton(icon: "captions.bubble", label: "Captions") {
+                model.pause()
+                if model.project.captions == nil { sheet = .captions } else { model.startCaptionTrackPick() }
+            }
+            if !model.project.clips.isEmpty {
+                ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
+            }
+            ToolButton(icon: "aspectratio", label: "Aspect") { sheet = .canvas }
+            ToolButton(icon: "square.fill.on.square", label: "Background") { sheet = .background }
+        }
     }
 
     /// A selected sound on the sound lane.

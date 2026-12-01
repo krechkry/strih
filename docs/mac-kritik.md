@@ -8,7 +8,7 @@ Blok 24 (2026-12-01). Postup, který po každé větší změně Mac verze uděl
 scripts/mac-kritik.sh
 ```
 
-- Postaví Mac Debug build (Mac Catalyst, bez podpisu, derived data v `BOMBOCUT/backups/mac-kritik-build/`) a udělá 36 snímků přes DebugSnap (`App/DebugSnap.swift`). Trvá zhruba 10 minut (build 3 až 5, snímky po 12 s).
+- Postaví Mac Debug build (Mac Catalyst, bez podpisu, derived data v `BOMBOCUT/backups/mac-kritik-build/`) a udělá 42 snímků přes DebugSnap (`App/DebugSnap.swift`). Trvá zhruba 10 minut (build 3 až 5, snímky po 12 s).
 - Snímky jdou mimo git do `BOMBOCUT/assets/mac-kritik/<datum-čas>-<commit>/`, seznam je v `index.md` v té složce.
 - **1 pixel snímku = 1 bod obrazovky Macu** (`BOMBO_SNAP_PX` = šířka okna). Velikost písma, tlačítek a řádků jde tak měřit přímo v pixelech a porovnat s pravidly v bodech.
 - Dvě velikosti okna:
@@ -17,7 +17,7 @@ scripts/mac-kritik.sh
 - Obrazovky v obou velikostech: domov, editor bez výběru, vybraný klip, workspace Efekty, Přechody a Assety, panely Text, Titulky (Text a Styl), Úpravy, Filtry, Rychlost, Hlasitost, Nastavení, Export a bohatý projekt (`-demo pro`). Navíc úvod v malém okně: Vítej, jazyky, režim, paywall.
 - Volby: `KRITIK_SKIP_BUILD=1` (bez nového buildu), `KRITIK_LANG=en` (anglicky, výchozí čeština, která je delší a víc prověří místo), `KRITIK_ONLY=13` / `4k` / `setup`, první argument = jiná výstupní složka.
 - Úvodní okno si velikost určuje samo (720 x 560), jeho snímky skript zmenší z bodů appky na body obrazovky (x 0,77).
-- Demo režimy jsou jen v Debug buildu (`Demo.mode`, v TestFlightu a App Store nejsou). Pro kritika přibyl jediný: `-demo text` (panel Text tak, jak se otevře). DebugSnap navíc posune vysoké okno výš, aby ho macOS na monitoru 1440 nezmenšil (dřív vždy na pozici 80, 80). Workspace záložka se vybírá argumentem `-macWorkspaceTab media|effects|transitions|assets`, velikost ovládání `-macControlSize normal|larger|largest`.
+- Demo režimy jsou jen v Debug buildu (`Demo.mode`, v TestFlightu a App Store nejsou). Pro kritika přibyl `-demo text` (panel Text tak, jak se otevře) a v bloku 26 `-macOpenCategory look|text|frame|sound|other` (rozbalená kategorie lišty nástrojů, snímky `*-17` až `*-19`, jinak se kategorie otevírá jen najetím myši). DebugSnap vkládá obraz videa do vrstvy přehrávače, takže co leží nad videem (otevřená kategorie), je na snímku nad ním. DebugSnap navíc posune vysoké okno výš, aby ho macOS na monitoru 1440 nezmenšil (dřív vždy na pozici 80, 80). Workspace záložka se vybírá argumentem `-macWorkspaceTab media|effects|transitions|assets`, velikost ovládání `-macControlSize normal|larger|largest`.
 - Když snímek chybí (`CHYBÍ` v `index.md`), appka do 60 s neuložila okno. Obvykle stačí skript pustit znovu s `KRITIK_SKIP_BUILD=1`.
 - Appka běží s vlastním testovacím domovem v dočasné složce (`CFFIXED_USER_HOME`, mimo Plochu: z Plochy macOS appce nedovolí číst videa a demo projekt by nevznikl). Napřed se jednou spustí naprázdno, aby demo projekt (3 klipy z `art/store/footage/`) vznikl.
 - Kontroly v `index.md`: "STEJNÝ JAKO DOMOV" (demo se neotevřelo), "okno je jen ..." (displej je menší než okno; sada 4K potřebuje displej 2560 x 1440 bodů, na 1920 x 1080 vyjde okno 2560 x 1051), "demo projekt nevznikl". S takovým varováním snímky kritikovi neposílat, nejdřív opravit.

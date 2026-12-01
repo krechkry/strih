@@ -1,8 +1,8 @@
 import XCTest
 @testable import Bombocut
 
-/// Mac block 25a: the tool bar's More menu and the Clip menu list the bar's tools in its groups, and the asset
-/// browser leaves out what has its own place (effects, transitions, filters).
+/// Mac block 25a and 26: the Clip menu lists the bar's tools in its groups, the bar's categories open and close as
+/// they should, and the asset browser leaves out what has its own place (effects, transitions, filters).
 final class ToolMenuTests: XCTestCase {
     func testToolsSplitIntoTheBarsGroups() {
         let tools = ["Split", "Speed", "Text", "Transform", "Adjust", "Filters", "Volume"].map {
@@ -11,6 +11,57 @@ final class ToolMenuTests: XCTestCase {
         let groups = ToolMenuSections.split(tools).map { $0.map(\.label) }
         XCTAssertEqual(groups, [["Split", "Speed"], ["Text"], ["Transform"], ["Adjust", "Filters"], ["Volume"]])
         XCTAssertTrue(ToolMenuSections.split([]).isEmpty)
+    }
+
+    func testClipMenuListsToolsInTheBarsOrder() {
+        let tools = ["Volume", "Split", "Adjust", "Text", "Speed", "Import SRT"].map { ToolItem(label: $0, icon: "circle") }
+        XCTAssertEqual(tools.sortedByGroup.map(\.label), ["Split", "Speed", "Text", "Import SRT", "Adjust", "Volume"])
+    }
+
+    func testEveryCategoryHasANameAndIcon() {
+        let all: [ToolGroup] = [.cut, .text, .frame, .look, .sound, .other]
+        XCTAssertEqual(Set(all.map(\.title)).count, all.count)
+        XCTAssertEqual(Set(all.map(\.key)).count, all.count)
+        XCTAssertTrue(all.allSatisfy { !$0.icon.isEmpty })
+    }
+
+    @MainActor
+    func testCategoryOpensOnClickAndClosesAfterATool() async throws {
+        let c = ToolCategories()
+        c.open = nil
+        c.click(.look)
+        XCTAssertEqual(c.open, .look)
+        // a menu in the panel keeps it open while the pointer is away in the menu
+        c.used(menu: true)
+        c.hover(.look, panel: true, false)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(c.open, .look)
+        // a plain tool closes it
+        c.used(menu: false)
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertNil(c.open)
+    }
+
+    @MainActor
+    func testCategoryClosesAfterThePointerLeaves() async throws {
+        let c = ToolCategories()
+        c.open = nil
+        c.hover(.sound, panel: false, true)
+        XCTAssertNil(c.open, "opens after a short wait, not while passing over")
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(c.open, .sound)
+        // another category opens straight away while one is open
+        c.hover(.sound, panel: false, false)
+        c.hover(.look, panel: false, true)
+        XCTAssertEqual(c.open, .look)
+        // up into the panel: stays open
+        c.hover(.look, panel: false, false)
+        c.hover(.look, panel: true, true)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(c.open, .look)
+        c.hover(.look, panel: true, false)
+        try await Task.sleep(for: .milliseconds(600))
+        XCTAssertNil(c.open)
     }
 
     func testToolItemsCompareWithoutTheirActions() {

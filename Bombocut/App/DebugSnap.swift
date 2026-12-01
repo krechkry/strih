@@ -30,7 +30,7 @@ enum DebugSnap {
             let format = UIGraphicsImageRendererFormat()
             format.scale = (Double(env["BOMBO_SNAP_PX"] ?? "") ?? w.bounds.width) / w.bounds.width
             // the video itself isn't in a window picture: draw each player's current frame where it shows
-            var frames: [(CGImage, CGRect)] = []
+            var frames: [(AVPlayerLayer, CGImage)] = []
             for pl in playerLayers(w.layer) {
                 guard let item = pl.player?.currentItem else { continue }
                 let gen = AVAssetImageGenerator(asset: item.asset)
@@ -39,13 +39,24 @@ enum DebugSnap {
                 gen.requestedTimeToleranceAfter = .zero
                 gen.maximumSize = CGSize(width: 2400, height: 2400)
                 if let (cg, _) = try? await gen.image(at: item.currentTime()) {
-                    frames.append((cg, pl.convert(pl.videoRect, to: w.layer)))
+                    frames.append((pl, cg))
                 }
+            }
+            // each frame goes into its player as a picture layer, so what lies above the video in the app (the tool
+            // bar's open category, block 26) stays above it in the picture too
+            var shown: [CALayer] = []
+            for (pl, cg) in frames {
+                let l = CALayer()
+                l.contents = cg
+                l.contentsGravity = .resize
+                l.frame = pl.videoRect
+                pl.addSublayer(l)
+                shown.append(l)
             }
             let img = UIGraphicsImageRenderer(bounds: w.bounds, format: format).image { _ in
                 w.drawHierarchy(in: w.bounds, afterScreenUpdates: true)
-                for (cg, r) in frames { UIImage(cgImage: cg).draw(in: r) }
             }
+            shown.forEach { $0.removeFromSuperlayer() }
             try? img.pngData()?.write(to: URL(fileURLWithPath: path))
             print("SNAP", w.bounds.size, w.windowScene?.screen.bounds.size ?? .zero)
             exit(0)

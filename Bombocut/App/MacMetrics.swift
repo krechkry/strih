@@ -80,8 +80,9 @@ struct MacMetrics: Equatable {
     /// Room for an icon and a name on two lines (11 points each).
     var toolHeight: CGFloat { pt(54) }
     var toolIcon: CGFloat { pt(20) }
-    /// The tool bar's More button at its end (what doesn't fit, block 25a).
-    var moreWidth: CGFloat { pt(68) }
+    /// A category's panel of tools above the bar (block 26): its corners and its padding.
+    var toolPanelRadius: CGFloat { pt(16) }
+    var toolPanelPadding: CGFloat { pt(8) }
 
     // MARK: Player
 

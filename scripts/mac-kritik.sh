@@ -123,6 +123,10 @@ sada() {
   snap "$p-14-nastaveni"        $w $h $s "Nastavení (z domovské obrazovky)" -- -demo settings
   snap "$p-15-export"           $w $h $s "Export" -- -demo export
   snap "$p-16-pro-projekt"      $w $h $s "Bohatý projekt: střihy, přechody, keyframy, titulky, texty, hudba" -- -demo pro
+  # blok 26: kategorie lišty nástrojů rozbalená (Debug volba -macOpenCategory, jinak se otevírá najetím myši)
+  snap "$p-17-kategorie-vzhled" $w $h $s "Lišta: vybraný klip, rozbalená kategorie Vzhled" -- -demo selected -macWorkspaceTab media -macOpenCategory look
+  snap "$p-18-kategorie-zvuk"   $w $h $s "Lišta: bez výběru, rozbalená kategorie Zvuk" -- -demo editor -macWorkspaceTab media -macOpenCategory sound
+  snap "$p-19-kategorie-text"   $w $h $s "Lišta: vybrané titulky, rozbalená kategorie Text a titulky" -- -demo captionsel -macOpenCategory text
 }
 
 echo "Snímky do $OUT"

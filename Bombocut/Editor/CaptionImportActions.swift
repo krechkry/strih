@@ -93,7 +93,8 @@ struct CaptionImportButton: View {
             ToolLabel(icon: "doc.badge.plus", label: "Import SRT")
         }
         .hoverEffect(.highlight)
-        // Mac: the same two entries under the tool bar's More and in the Clip menu
+        // Mac: in the tool bar's Text & captions category (block 26), the same two entries in the Clip menu
+        .toolGroup("Import SRT")
         .toolItem(ToolItem(label: "Import SRT", icon: "doc.badge.plus", children: [
             ToolItem(label: "Replace the captions in this track", icon: "arrow.triangle.2.circlepath") {
                 model.pickSRT(.replace(model.project.activeCaption))
