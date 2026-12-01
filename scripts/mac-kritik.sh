@@ -42,8 +42,8 @@ if [[ -z "${KRITIK_SKIP_BUILD:-}" || ! -d "$APP" ]]; then
   codesign --force --deep --sign - "$APP" >/dev/null 2>&1
 fi
 
-HOMEDIR="$OUT/.home"
-rm -rf "$HOMEDIR"
+# domov appky v dočasné složce: z Plochy (kde leží BOMBOCUT) macOS appce videa číst nedovolí a demo projekt by nevznikl
+HOMEDIR=$(mktemp -d "${TMPDIR:-/tmp}/bombocut-kritik.XXXXXX")
 mkdir -p "$HOMEDIR/Documents/Media"
 cp "$REPO"/art/store/footage/demo*.mp4 "$HOMEDIR/Documents/Media/" 2>/dev/null
 
@@ -60,6 +60,10 @@ snap() {
   local name=$1 w=$2 h=$3 size=$4 what=$5; shift 6
   local file="$OUT/$name.png"
   rm -f "$file"
+  # každý snímek začíná ze stejného čistého demo projektu (demo režimy projekt mění, např. "pro")
+  if [[ -d "$HOMEDIR/pristine" ]]; then
+    rm -rf "$HOMEDIR/Documents/Projects"; cp -R "$HOMEDIR/pristine" "$HOMEDIR/Documents/Projects"
+  fi
   local envs=(--env "CFFIXED_USER_HOME=$HOMEDIR" --env "BOMBO_SNAP=$file" --env "BOMBO_SNAP_AFTER=9")
   if [[ $w != 0 ]]; then envs+=(--env "BOMBO_SNAP_SIZE=${w}x${h}" --env "BOMBO_SNAP_PX=$w"); fi
   local sizeArgs=()
@@ -78,6 +82,11 @@ snap() {
   if [[ -f "$file" ]]; then
     local px=$(sips -g pixelWidth -g pixelHeight "$file" 2>/dev/null | awk '/pixel/{printf "%s ", $2}')
     echo "- \`$name.png\` ($px px): $what" >> "$INDEX"
+    # snímek editoru stejný jako domov = demo se neotevřelo
+    local home="$OUT/${name%%-*}-01-domov.png"
+    if [[ $name != *-01-domov && -f $home ]] && [[ $(md5 -q "$file") == $(md5 -q "$home") ]]; then
+      echo "  - POZOR: STEJNÝ JAKO DOMOV, demo se neotevřelo" >> "$INDEX"; echo "  POZOR $name = domov"
+    fi
     # macOS okno větší než displej zmenší (4K sada potřebuje displej aspoň 2560 x 1440 bodů)
     local ph=$(sips -g pixelHeight "$file" | awk '/pixelHeight/{print $2}')
     if [[ $w != 0 && $ph != $h ]]; then
@@ -113,13 +122,18 @@ sada() {
 
 echo "Snímky do $OUT"
 # zahřátí: první spuštění nového buildu je pomalé a demo projekt (3 klipy z art/store/footage) by nestihl vzniknout
+hasProject() { ls "$HOMEDIR/Documents/Projects" 2>/dev/null | grep -q '\.json$'; }
 for i in 1 2 3; do
-  ls "$HOMEDIR/Documents/Projects/"*.json >/dev/null 2>&1 && break
+  hasProject && break
   open -n -W --env "CFFIXED_USER_HOME=$HOMEDIR" --env "BOMBO_SNAP=$OUT/.warmup.png" --env "BOMBO_SNAP_AFTER=20" \
     "$APP" --args -AppleLanguages "($LANG_APP)" -demo home
 done
 rm -f "$OUT/.warmup.png"
-ls "$HOMEDIR/Documents/Projects/"*.json >/dev/null 2>&1 || echo "POZOR: demo projekt nevznikl, editor na snímcích chybí"
+hasProject && cp -R "$HOMEDIR/Documents/Projects" "$HOMEDIR/pristine"
+if ! hasProject; then
+  echo "POZOR: demo projekt nevznikl, editor na snímcích chybí"
+  echo "POZOR: demo projekt nevznikl, snímky editoru ukazují jen domov. Neposílat kritikovi." >> "$INDEX"
+fi
 [[ -z $ONLY || $ONLY == 13 ]] && { echo "## 13\" MacBook (1470 x 920, Normální)" >> "$INDEX"; sada 13 1470 920 normal; echo >> "$INDEX"; }
 [[ -z $ONLY || $ONLY == 4k ]] && { echo "## 4K monitor (2560 x 1400, Větší)" >> "$INDEX"; sada 4k 2560 1400 larger; echo >> "$INDEX"; }
 if [[ -z $ONLY || $ONLY == setup ]]; then

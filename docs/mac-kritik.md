@@ -19,6 +19,8 @@ scripts/mac-kritik.sh
 - Úvodní okno si velikost určuje samo (720 x 560), jeho snímky skript zmenší z bodů appky na body obrazovky (x 0,77).
 - Demo režimy jsou jen v Debug buildu (`Demo.mode`, v TestFlightu a App Store nejsou). Pro kritika přibyl jediný: `-demo text` (panel Text tak, jak se otevře). DebugSnap navíc posune vysoké okno výš, aby ho macOS na monitoru 1440 nezmenšil (dřív vždy na pozici 80, 80). Workspace záložka se vybírá argumentem `-macWorkspaceTab media|effects|transitions|assets`, velikost ovládání `-macControlSize normal|larger|largest`.
 - Když snímek chybí (`CHYBÍ` v `index.md`), appka do 60 s neuložila okno. Obvykle stačí skript pustit znovu s `KRITIK_SKIP_BUILD=1`.
+- Appka běží s vlastním testovacím domovem v dočasné složce (`CFFIXED_USER_HOME`, mimo Plochu: z Plochy macOS appce nedovolí číst videa a demo projekt by nevznikl). Napřed se jednou spustí naprázdno, aby demo projekt (3 klipy z `art/store/footage/`) vznikl.
+- Kontroly v `index.md`: "STEJNÝ JAKO DOMOV" (demo se neotevřelo), "okno je jen ..." (displej je menší než okno; sada 4K potřebuje displej 2560 x 1440 bodů, na 1920 x 1080 vyjde okno 2560 x 1051), "demo projekt nevznikl". S takovým varováním snímky kritikovi neposílat, nejdřív opravit.
 
 Co skript neumí: kontextová menu (pravé tlačítko), menu v liště, hover, tažení, přehrávání. To kritik hodnotí z kódu a z popisu v `docs/mac.md`, nebo to zapíše jako "nejde posoudit ze snímku".
 
