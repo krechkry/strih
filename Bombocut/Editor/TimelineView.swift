@@ -26,6 +26,8 @@ struct TimelineView: View {
     @State private var mouseFrom: Double?
     /// Mac, zooming with Cmd and the wheel: the spot that stays put (its x in the view and its time).
     @State private var zoomPivot: (x: CGFloat, t: Double)?
+    /// Mac: how far the strip can scroll sideways (its content minus the view).
+    @State private var maxOffsetX: CGFloat = .infinity
 
     /// Mac: time 0 at the left edge and a moving playhead (desktop), not the iPhone's playhead in the middle.
     static var desk: Bool { Device.mac }
@@ -337,6 +339,9 @@ struct TimelineView: View {
                         model.scrubFrame(to: Double(max(0, x) / model.pxPerSec))
                     }
                 }
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width - $0.containerSize.width }) { _, m in
+                    maxOffsetX = max(0, m)
+                }
                 .onScrollPhaseChange { _, new in
                     phase = new
                     let user = new == .interacting || new == .decelerating
@@ -365,7 +370,8 @@ struct TimelineView: View {
                               perform: { model.performQuick($0) },
                               off: { $0 == .slip && !model.canSlip },
                               clipOff: shown[k].disabled == true)
-                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
+                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2
+                              - min(model.rowScroll.y, rowLimit(geo.size.height)))
                         .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                         .zIndex(5)
                 }
@@ -382,7 +388,8 @@ struct TimelineView: View {
                     let w = QuickMenu.width(count: items.count)
                     let cx = min(max(mid, w / 2 + 8), geo.size.width - w / 2 - 8)
                     QuickMenu(pointer: mid - cx, actions: [], perform: { _ in }, items: items)
-                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2)
+                        .position(x: cx, y: LaneLayout.top + LaneLayout(model.project, pro: UIMode.isPro, newCaption: model.captionGhostLane).aboveStrip - 8 - QuickMenu.height / 2
+                              - min(model.rowScroll.y, rowLimit(geo.size.height)))
                         .transition(.scale(scale: 0.85, anchor: .bottom).combined(with: .opacity))
                         .zIndex(5)
                 }
@@ -713,7 +720,7 @@ struct TimelineView: View {
                 zoomBase = px
             } else {
                 // Mac: the wheel moves the view along the timeline, not the playhead
-                deskScroll(offsetX - dy)
+                deskScroll(min(offsetX - dy, maxOffsetX))
             }
             return
         }
