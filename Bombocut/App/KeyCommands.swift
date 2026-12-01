@@ -29,6 +29,8 @@ struct EditorKeys {
     var canDuplicate: Bool
     var canDelete: Bool
     var canKeyframe: Bool
+    /// Mac: the tool bar's tools for what is selected now (the Clip menu lists them all, block 25a).
+    var tools: [ToolItem] = []
     let run: (EditorKey) -> Void
 }
 
@@ -107,6 +109,17 @@ struct EditorCommands: Commands {
         // Mac: View > Control size (Normal, Larger, Largest), empty on iPhone and iPad
         CommandGroup(after: .toolbar) {
             MacSizeMenu()
+        }
+        // Mac: every tool of the tool bar, also those under its More button (block 25a, K-1). They change with
+        // what is selected, like the bar. iPhone and iPad have no such menu.
+        if Device.mac {
+            CommandMenu(loc("Clip")) {
+                if let tools = keys?.tools, keys?.enabled == true, !tools.isEmpty {
+                    ToolMenuSections(items: tools)
+                } else {
+                    Button(loc("Select something on the timeline")) {}.disabled(true)
+                }
+            }
         }
         CommandMenu(loc("Playback")) {
             item("Play / Pause", .space, [], .play, keys?.hasClips)

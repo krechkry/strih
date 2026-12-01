@@ -65,40 +65,46 @@ struct MacMetrics: Equatable {
 
     // MARK: Top bar
 
-    var topBar: CGFloat { pt(52) }
+    // Block 25a (K-4, R-60): on a 13" MacBook (window about 1470 x 920) the bars together come near 130 points:
+    // top bar 44, tool bar 60, status strip 24, the player's row 36 under the video.
+    var topBar: CGFloat { pt(44) }
     /// Workspace buttons, Export and the other pills in the top bar.
-    var tabHeight: CGFloat { pt(32) }
+    var tabHeight: CGFloat { pt(30) }
     var tabFont: CGFloat { pt(13) }
     var tabIcon: CGFloat { pt(16) }
 
     // MARK: Tool bar (between the player and the timeline)
 
-    var barHeight: CGFloat { pt(76) }
+    var barHeight: CGFloat { pt(60) }
     var toolWidth: CGFloat { pt(68) }
-    var toolHeight: CGFloat { pt(60) }
-    var toolIcon: CGFloat { pt(22) }
+    /// Room for an icon and a name on two lines (11 points each).
+    var toolHeight: CGFloat { pt(54) }
+    var toolIcon: CGFloat { pt(20) }
+    /// The tool bar's More button at its end (what doesn't fit, block 25a).
+    var moreWidth: CGFloat { pt(68) }
 
     // MARK: Player
 
-    var playCircle: CGFloat { pt(36) }
-    var playIcon: CGFloat { pt(18) }
+    var playCircle: CGFloat { pt(30) }
+    var playIcon: CGFloat { pt(15) }
     /// Previous / next cut, full screen.
-    var transportIcon: CGFloat { pt(15) }
-    var transportHeight: CGFloat { pt(48) }
+    var transportIcon: CGFloat { pt(14) }
+    var transportButton: CGFloat { pt(28) }
+    var transportHeight: CGFloat { pt(36) }
 
     // MARK: Status strip
 
-    var statusHeight: CGFloat { pt(26) }
+    var statusHeight: CGFloat { pt(24) }
     var statusIcon: CGFloat { pt(12) }
 
     // MARK: Side columns (widths can be dragged, remembered)
 
-    /// The workspace left of the video.
-    var workspaceRange: ClosedRange<CGFloat> { pt(300)...pt(420) }
-    var workspaceDefault: CGFloat { pt(320) }
-    /// The panel right of the video.
-    var panelRange: ClosedRange<CGFloat> { pt(360)...pt(440) }
-    var panelDefault: CGFloat { pt(380) }
+    /// The workspace left of the video: one width for every tab (block 25a, K-13), R-62.
+    var workspaceRange: ClosedRange<CGFloat> { pt(280)...pt(420) }
+    var workspaceDefault: CGFloat { pt(300) }
+    /// The panel right of the video (R-35, R-62: 340 to 360 on a 13" MacBook).
+    var panelRange: ClosedRange<CGFloat> { pt(340)...pt(440) }
+    var panelDefault: CGFloat { pt(360) }
 
     // MARK: Inside panels (block 25b, R-10, R-11, R-30, R-33): grows with Control size like the bars
 

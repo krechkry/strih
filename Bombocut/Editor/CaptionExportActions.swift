@@ -106,6 +106,27 @@ struct CaptionExportButton: View {
         }
         .hoverEffect(.highlight)
         .toolGroup("Export")
+        .toolItem(macItem)
+    }
+
+    /// Mac: the same menu as an entry under the tool bar's More and in the Clip menu.
+    private var macItem: ToolItem {
+        let tracks = model.captionExportTracks
+        let share = "Share file (SRT)", copy = "Copy as text"
+        guard tracks.count > 1 else {
+            return ToolItem(label: "Export", icon: "square.and.arrow.up", children: [
+                ToolItem(label: share, icon: "doc.text") { model.shareCaptionsSRT() },
+                ToolItem(label: copy, icon: "doc.on.doc") { model.copyCaptionsText() },
+            ])
+        }
+        return ToolItem(label: "Export", icon: "square.and.arrow.up", children: [
+            ToolItem(label: share, icon: "doc.text", children: tracks.map { t in
+                ToolItem(label: t.name, icon: "doc.text") { model.shareCaptionsSRT(track: t.index) }
+            }),
+            ToolItem(label: copy, icon: "doc.on.doc", children: tracks.map { t in
+                ToolItem(label: t.name, icon: "doc.on.doc") { model.copyCaptionsText(track: t.index) }
+            }),
+        ])
     }
 }
 

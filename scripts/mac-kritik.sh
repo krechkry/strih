@@ -7,6 +7,7 @@
 #   KRITIK_SKIP_BUILD=1  použije poslední build (rychlejší, když se kód nezměnil)
 #   KRITIK_LANG=en       jazyk appky (výchozí cs)
 #   KRITIK_ONLY=13       jen 13" sada (nebo 4k, nebo setup)
+#   KRITIK_DD=složka     vlastní derived data (když staví víc sessions najednou)
 #   KRITIK_MATCH=vzor    jen snímky se jménem podle vzoru (např. "nastaveni|export"), do nové složky
 #
 # Snímky: 1 pixel = 1 bod obrazovky Macu (BOMBO_SNAP_PX = šířka okna), takže míry jdou číst přímo v pixelech.
@@ -21,7 +22,8 @@ COMMON=$(cd "$REPO" && git rev-parse --path-format=absolute --git-common-dir)
 BOMBO=$(dirname "$(dirname "$COMMON")")          # .../BOMBOCUT (strih/.git -> BOMBOCUT)
 COMMIT=$(cd "$REPO" && git rev-parse --short HEAD)
 OUT=${1:-"$BOMBO/assets/mac-kritik/$(date +%Y-%m-%d-%H%M)-$COMMIT"}
-DD="$BOMBO/backups/mac-kritik-build"            # derived data mimo git
+# derived data mimo git; KRITIK_DD = vlastní složka (souběžné sessions si jinak přepisují build)
+DD=${KRITIK_DD:-"$BOMBO/backups/mac-kritik-build"}
 APP="$DD/Build/Products/Debug-maccatalyst/Bombocut.app"
 LANG_APP=${KRITIK_LANG:-cs}
 ONLY=${KRITIK_ONLY:-}

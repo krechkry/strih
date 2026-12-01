@@ -30,6 +30,10 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Panels like a Mac inspector: every slider is one low row with its name on the left and a number field on the right. Click the number to type a value (Return sets it, Esc leaves it), drag it sideways to change it, use the arrow keys while typing. Double-click a slider or its name to put it back
 - Text inside the panels follows View > Control size too: at Larger and Largest everything in Adjust, Text, Captions, Filters, Speed, Volume and the other panels grows, not just the frame. Nothing in a panel is smaller than 10 points
 - Section headings and "Reset" look the same in every panel, and help text no longer runs under the scroll bar
+- On a 13" MacBook no tool disappears any more: what doesn't fit in the tool bar goes under a More button at its end, sorted into the same groups. Every tool of the bar is also in the new Clip menu in the menu bar
+- Slimmer bars: the top bar, the tool bar, the player row and the status strip take about 40 points less on a 13" screen (the video gets it for now), panels start a bit narrower (360)
+- The workspace keeps one width for every tab, so the video no longer jumps when you open Assets. Media rows are bigger with a square picture, and under them a spot to drop files from the Finder (or click to import)
+- One place for each thing: Assets no longer repeat effects, transitions and filters (they have their own tab or panel), the Speed panel has no own undo, redo and play (the tool bar and the space bar do it), and its delete button says "Delete point". With a point picked, the Delete key deletes the point, not the clip, and after Cmd+Z the panel shows the speed the clip has now
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

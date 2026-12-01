@@ -10,7 +10,13 @@ struct AssetBrowser: View {
     @ObservedObject private var thumbs = ThumbnailCache.shared
 
     @AppStorage("macAssetCategory") private var categoryRaw = AssetCategory.texts.rawValue
-    private var category: AssetCategory { AssetCategory(rawValue: categoryRaw) ?? .texts }
+    private var category: AssetCategory {
+        AssetCategory(rawValue: categoryRaw).flatMap { Self.shown.contains($0) ? $0 : nil } ?? .texts
+    }
+
+    /// Effects and transitions have their own workspace tabs, filters their panel (with live pictures): one place
+    /// each (block 25a, K-7), so the browser keeps what has no other home.
+    static let shown: [AssetCategory] = AssetCategory.allCases.filter { ![.effects, .transitions, .filters].contains($0) }
 
     @State private var width: CGFloat = 300
     @State private var textPresets: [TextPreset] = []
@@ -22,8 +28,9 @@ struct AssetBrowser: View {
     @State private var librarySounds: [LibraryItem] = []
     @State private var pictures: [URL: UIImage] = [:]
 
-    /// Narrow: the categories are icons with a small name under them.
-    private var compact: Bool { width < 380 }
+    /// Narrow: the categories are icons with a small name under them (at the workspace's usual width too, so the
+    /// tiles get the room, block 25a).
+    private var compact: Bool { width < 560 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -46,7 +53,7 @@ struct AssetBrowser: View {
     private var categories: some View {
         ScrollView {
             VStack(spacing: 4) {
-                ForEach(AssetCategory.allCases) { c in
+                ForEach(Self.shown) { c in
                     let on = c == category
                     Button { categoryRaw = c.rawValue } label: {
                         Group {

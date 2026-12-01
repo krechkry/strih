@@ -2998,6 +2998,8 @@ final class EditorModel: ObservableObject {
     /// moves them (anywhere else it still scrubs).
     @Published var captionLayoutOpen = false
     /// The Track panel is open (the tracked box is only drawn then).
+    /// Mac: the Speed panel has a point picked, the Delete key deletes that point instead of the clip.
+    var deletePoint: (() -> Void)?
     @Published var trackPanelOpen = false
     /// An overlay's Track panel is open (its followed point is drawn then).
     @Published var pinPanelOpen = false

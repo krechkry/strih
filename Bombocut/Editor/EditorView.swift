@@ -30,6 +30,8 @@ struct EditorView: View {
     @State private var adding = false
     /// Mac: width of the tool bar's scroll area, so a short row of tools sits in the middle.
     @State private var toolRowWidth: CGFloat = 0
+    /// Mac: the tools the bar shows now (all of them, also those under More), for the Clip menu.
+    @State private var macTools: [ToolItem] = []
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
     /// Picked files imported before: waiting for "skip them / use them again".
     @State private var alreadyPicked: AlreadyPicked?
@@ -629,13 +631,12 @@ struct EditorView: View {
     /// Mac, wide window: the workspace (media, effects, transitions, assets) left of the video.
     private var showWorkspace: Bool { sideLayout && windowWidth >= 1300 }
 
-    /// The workspace's width: dragged or the default, within its range. The asset browser takes at least a bit
-    /// more (its categories take a column). Never so wide that the video gets less than about 440 points.
-    @AppStorage("macWorkspaceTab") private var workspaceTab = Workspace.Tab.media.rawValue
+    /// The workspace's width: dragged or the default, within its range, the same for every tab. Never so wide that
+    /// the video gets less than about 440 points.
     private var workspaceNow: CGFloat {
         let r = mm.workspaceRange
+        // one width for every tab, so the video never jumps when the tab changes (block 25a, K-13)
         var want = workspaceDragged > 0 ? mm.pt(workspaceDragged) : mm.workspaceDefault
-        if workspaceTab == Workspace.Tab.assets.rawValue { want = max(want, mm.pt(380)) }
         want = min(max(want, r.lowerBound), r.upperBound)
         let room = windowWidth - (sideSheet == nil ? 0 : mm.panelRange.lowerBound + 22) - 440
         return max(min(want, room), 300)
@@ -1163,7 +1164,7 @@ struct EditorView: View {
             Image(systemName: icon)
                 .font(.system(size: mm.transportIcon, weight: .bold))
                 .foregroundStyle(.white.opacity(0.9))
-                .frame(width: mm.pt(32), height: mm.pt(32))
+                .frame(width: mm.transportButton, height: mm.transportButton)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1249,7 +1250,7 @@ struct EditorView: View {
     private var barLine: some View {
         RoundedRectangle(cornerRadius: 0.5)
             .fill(Color.white.opacity(0.10))
-            .frame(width: 1, height: mm.pt(40))
+            .frame(width: 1, height: mm.pt(34))
             .padding(.horizontal, mm.pt(6))
     }
 
@@ -1275,8 +1276,9 @@ struct EditorView: View {
             .disabled(!keys)
             .opacity(keys ? 1 : 0)
             .allowsHitTesting(keys)
-            // Basic mode has no keyframes: no room kept for them
-            .frame(width: pro ? nil : 0)
+            // Basic mode has no keyframes, and with nothing selected there is nothing to keyframe: no room kept
+            // for them then, the tools get it (block 25a)
+            .frame(width: pro && finishSelection != nil ? nil : 0)
             .clipped()
             if finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
@@ -1373,11 +1375,15 @@ struct EditorView: View {
         sheet = .overlay
     }
 
+    /// Mac: the tool bar shows the grouped tools (not the voiceover, slip and pick bars, which are their own rows).
+    private var macGrouped: Bool { Device.mac && model.voiceover == nil && model.slip == nil && model.pick == nil }
+
     private var toolScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             // Mac: tools sorted into groups with a faint line between (`ToolGroups.swift`), not in the
             // voiceover, slip and pick bars, which are their own small rows
-            ToolRow(grouped: Device.mac && model.voiceover == nil && model.slip == nil && model.pick == nil) {
+            // Mac: what doesn't fit goes under More at the row's end (block 25a), so the row never scrolls
+            ToolRow(grouped: macGrouped, room: macGrouped ? max(0, toolRowWidth - 20) : nil, key: toolbarKey) {
                 if let vo = model.voiceover {
                     VoiceoverBar(model: model, state: vo)
                 } else if model.slip != nil {
@@ -1532,6 +1538,12 @@ struct EditorView: View {
                         ToolLabel(icon: "music.note", label: "Audio")
                     }
                     .toolGroup("Audio")
+                    .toolItem(ToolItem(label: "Audio", icon: "music.note", children: [
+                        ToolItem(label: "From Files", icon: "folder") {
+                            model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
+                        },
+                        ToolItem(label: "From a video in Photos", icon: "photo.on.rectangle") { model.pause(); showAudioVideo = true },
+                    ]))
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
@@ -1552,6 +1564,8 @@ struct EditorView: View {
             .frame(minWidth: Device.mac ? toolRowWidth : 0)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if Device.mac { toolRowWidth = $0 } }
+        // Mac: every tool of the bar, for the menu bar's Clip menu
+        .onPreferenceChange(ToolItemsKey.self) { list in if Device.mac { macTools = list.items } }
         // Mac: the tools fade out at both ends of the middle part instead of being cut off
         .overlay {
             if Device.mac {
@@ -2249,14 +2263,16 @@ struct ToolButton: View {
     let label: String
     var tint: Color = .white
     let action: () -> Void
+    @Environment(\.isEnabled) private var enabled
 
     var body: some View {
         Button(action: action) { ToolLabel(icon: icon, label: label, tint: tint) }
             .buttonStyle(.plain)
             // iPad pointer: the tool lights up under it
             .hoverEffect(.highlight)
-            // Mac: which group of the tool bar it sits in
+            // Mac: which group of the tool bar it sits in, and the tool as an entry of the More and Clip menus
             .toolGroup(label)
+            .toolItem(ToolItem(label: label, icon: icon, enabled: enabled, on: tint == Theme.accent, action: action))
     }
 }
 
@@ -2276,7 +2292,7 @@ struct ToolLabel: View {
         // Mac: sizes from `MacMetrics` (table A of block 18); iPhone and iPad as they were
         let k: CGFloat = Device.mac ? mac.toolIcon / 20 : 1
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
-        VStack(spacing: Device.mac ? mac.pt(4) : 6) {
+        VStack(spacing: Device.mac ? mac.pt(2) : 6) {
             Group {
                 if icon == Self.adjustmentLayer {
                     AdjustmentLayerIcon(scale: k)
@@ -2289,7 +2305,7 @@ struct ToolLabel: View {
                     Image(systemName: icon).font(.system(size: 20 * k, weight: .medium))
                 }
             }
-            .frame(height: 24 * k)
+            .frame(height: Device.mac ? 22 * k : 24)
             // Mac: a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
             .foregroundStyle((tint == .white ? ToolGroup.of(label).tint ?? tint : tint).opacity(enabled ? 1 : 0.3))
             Text(loc(label))
@@ -2298,7 +2314,7 @@ struct ToolLabel: View {
                 .minimumScaleFactor(Device.mac ? 0.8 : 1)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top, Device.mac ? mac.pt(7) : 8)
+        .padding(.top, Device.mac ? mac.pt(4) : 8)
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
         .frame(width: Device.mac ? mac.toolWidth : 66, height: Device.mac ? mac.toolHeight : 60, alignment: .top)
         .contentShape(Rectangle())
@@ -2752,6 +2768,7 @@ extension EditorView {
             canDuplicate: editing && (clip || overlay || model.selectedAudioIndex != nil),
             canDelete: pinnedDelete != nil,
             canKeyframe: pro && (clip || overlay || model.selectedStackIndex != nil),
+            tools: editing ? macTools : [],
             run: runKey)
     }
 
@@ -2768,7 +2785,7 @@ extension EditorView {
         case .redo: model.redo()
         case .split: splitKey()
         case .duplicate: duplicateKey()
-        case .delete: pinnedDelete?()
+        case .delete: if let point = model.deletePoint { point() } else { pinnedDelete?() }
         case .keyframe: keyframeKey()
         case .done: doneKey()
         case .close: closeKey()

@@ -2498,6 +2498,16 @@
         }
       }
     },
+    "Clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip"
+          }
+        }
+      }
+    },
     "Clip %lld": {
       "localizations": {
         "cs": {
@@ -3988,6 +3998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Táhni prstem"
+          }
+        }
+      }
+    },
+    "Drag videos, pictures or sounds here from the Finder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetáhni sem videa, obrázky nebo zvuky z Finderu"
           }
         }
       }
@@ -6568,6 +6588,16 @@
         }
       }
     },
+    "More tools": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Další nástroje"
+          }
+        }
+      }
+    },
     "MPEG-1/MPEG-2 video (DVD and hard disk camcorders) can't be played on iPhone.": {
       "localizations": {
         "cs": {
@@ -7808,6 +7838,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Možnosti"
+          }
+        }
+      }
+    },
+    "or click to import (⌘I)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nebo klikni a importuj (⌘I)"
           }
         }
       }
@@ -9532,6 +9572,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybrat bod"
+          }
+        }
+      }
+    },
+    "Select something on the timeline": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber něco na timeline"
           }
         }
       }

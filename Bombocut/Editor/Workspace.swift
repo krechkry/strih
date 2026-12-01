@@ -171,11 +171,9 @@ private struct WorkspaceMedia: View {
                     }
                 }
                 ForEach(items.filter { !inFolders.contains($0.file) }) { item in row(item) }
-                if items.isEmpty {
-                    Text("Clips, pictures and sounds you add show up here.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                        .padding(.top, 20)
-                }
+                // the rest of the column: where new files come in (the whole window takes them from the Finder)
+                dropCard(empty: items.isEmpty)
+                    .padding(.top, 8)
             }
             .padding(10)
         }
@@ -223,12 +221,38 @@ private struct WorkspaceMedia: View {
         }
     }
 
+    /// Under the list: drag files in from the Finder, or click for the import (block 25a, K-12).
+    private func dropCard(empty: Bool) -> some View {
+        Button { model.requestAddClips() } label: {
+            VStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                Text(loc(empty ? "Clips, pictures and sounds you add show up here." : "Drag videos, pictures or sounds here from the Finder"))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(loc("or click to import (\u{2318}I)"))
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .padding(.vertical, 22).padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 150)
+            .background {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Color.white.opacity(0.16), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+    }
+
     private func row(_ item: MediaItem) -> some View {
         let color = bin.color(of: item.file)
         return Button { show(item) } label: {
             HStack(spacing: 10) {
+                // R-53: a 44 point row with a 40 x 40 picture (52 in code, the Mac shows the app at 77 %)
                 thumb(item)
-                    .frame(width: 54, height: 36)
+                    .frame(width: 52, height: 52)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay(alignment: .bottom) {
                         if let color { Rectangle().fill(color.color).frame(height: 4) }

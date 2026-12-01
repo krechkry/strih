@@ -16,6 +16,9 @@ struct SpeedSheet: View {
     /// Where the playhead was when a point was grabbed (the playhead then follows the point, so snapping uses this).
     @State private var dragHead: Double?
     @State private var loaded = false
+    /// Mac: the clip's speed as this panel last saw it in the project. Undo lives only in the tool bar there
+    /// (Cmd+Z), so a change from outside the panel (undo, redo, another clip) is read back in (block 25a).
+    @State private var seen: SpeedState?
     /// This panel's own undo / redo: only the speed of this clip, not the whole timeline.
     private struct Snap: Equatable { var tab: Int; var speed: Double; var points: [SpeedPoint] }
     @State private var past: [Snap] = []
@@ -34,24 +37,8 @@ struct SpeedSheet: View {
                     Text("Speed").font(.pTitle3.weight(.heavy))
                 }
                 Spacer()
-                Button { undoSpeed() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
-                }
-                .tint(.white)
-                .disabled(past.isEmpty)
-                Button { redoSpeed() } label: {
-                    Image(systemName: "arrow.uturn.forward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
-                }
-                .tint(.white)
-                .disabled(future.isEmpty)
-                Button { model.previewSelected() } label: {
-                    Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.ms(16, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.accent, in: Circle())
-                }
-                .buttonStyle(.plain)
+                // Mac: undo, redo and play live in one place only (tool bar, Cmd+Z, the space bar; block 25a)
+                if !Device.mac { phoneButtons }
             }
 
             if tab == 0 { constantView } else { curveView }
@@ -102,6 +89,25 @@ struct SpeedSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationBackground(Theme.panel)
         .onAppear(perform: load)
+        .onChange(of: modelState) { _, s in
+            guard Device.mac, loaded, let s, s != seen else { return }
+            reload(s)
+        }
+        // Mac: with a point picked, the Delete key deletes the point, not the clip (block 25a, K-22)
+        .onChange(of: selected) { _, k in
+            guard Device.mac else { return }
+            let inner = k.map { $0 > 0 && $0 < points.count - 1 } ?? false
+            model.deletePoint = inner ? { deleteSelectedPoint() } : nil
+        }
+        .onDisappear { if Device.mac { model.deletePoint = nil } }
+    }
+
+    /// The picked point goes (the first and last stay: the curve needs its ends).
+    private func deleteSelectedPoint() {
+        guard let i = selected, i > 0, i < points.count - 1 else { return }
+        points.remove(at: i)
+        selected = nil
+        commitCurve()
     }
 
     private func load() {
@@ -113,6 +119,54 @@ struct SpeedSheet: View {
             tab = 1
         }
         committed = now
+        seen = modelState
+    }
+
+    /// The clip's speed in the project now.
+    struct SpeedState: Equatable {
+        var speed: Double
+        var curve: [SpeedPoint]?
+    }
+
+    private var modelState: SpeedState? { clip.map { SpeedState(speed: $0.speed, curve: $0.speedCurve) } }
+
+    /// Mac: the project changed under the panel (Cmd+Z, another clip): show what is there now.
+    private func reload(_ s: SpeedState) {
+        speed = s.speed
+        if let pts = s.curve, pts.count >= 2 {
+            points = pts
+            tab = 1
+        } else {
+            points = SpeedCurve.flat()
+            tab = 0
+        }
+        selected = nil
+        dragIndex = nil
+        committed = now
+        seen = s
+    }
+
+    /// iPhone and iPad: this panel's own undo, redo and play (the Mac has them once, in the tool bar).
+    @ViewBuilder
+    private var phoneButtons: some View {
+        Button { undoSpeed() } label: {
+            Image(systemName: "arrow.uturn.backward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
+        }
+        .tint(.white)
+        .disabled(past.isEmpty)
+        Button { redoSpeed() } label: {
+            Image(systemName: "arrow.uturn.forward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
+        }
+        .tint(.white)
+        .disabled(future.isEmpty)
+        Button { model.previewSelected() } label: {
+            Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                .font(.ms(16, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: 40, height: 40)
+                .background(Theme.accent, in: Circle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Undo / redo (this clip's speed only)
@@ -128,8 +182,8 @@ struct SpeedSheet: View {
         committed = now
     }
 
-    private func commitCurve() { model.setCurve(points); record() }
-    private func commitSpeed(_ v: Double) { model.setSpeed(v); record() }
+    private func commitCurve() { model.setCurve(points); record(); seen = modelState }
+    private func commitSpeed(_ v: Double) { model.setSpeed(v); record(); seen = modelState }
 
     private func restore(_ s: Snap) {
         tab = s.tab
@@ -138,6 +192,7 @@ struct SpeedSheet: View {
         selected = nil
         if s.tab == 0 { model.setSpeed(s.speed) } else { model.setCurve(s.points) }
         committed = s
+        seen = modelState
     }
 
     private func undoSpeed() {
@@ -335,12 +390,7 @@ struct SpeedSheet: View {
                         .background(Theme.panel2, in: Circle())
                 }
                 .accessibilityLabel("Reset curve")
-                pill("Delete", "trash") {
-                    guard let i = selected, i > 0, i < points.count - 1 else { return }
-                    points.remove(at: i)
-                    selected = nil
-                    commitCurve()
-                }
+                pill(Device.mac ? "Delete point" : "Delete", "trash") { deleteSelectedPoint() }
                 .disabled(selected == nil || selected == 0 || selected == points.count - 1)
                 Spacer(minLength: 0)
                 pill("Add at playhead", "plus") { addAtPlayhead() }
