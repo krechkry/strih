@@ -37,12 +37,37 @@ struct UIModeSwitch: View {
 
 /// Onboarding: pick Basic or Advanced while a small editor above shows what you get.
 struct ModePickerView: View {
+    /// Mac: Back in the setup bar.
+    var back: (() -> Void)? = nil
     let done: () -> Void
     @AppStorage(UIMode.key) private var mode = UIMode.basic.rawValue
 
     private var picked: UIMode { UIMode(rawValue: mode) ?? .basic }
 
     var body: some View {
+        Group {
+            if Device.mac { macBody } else { phoneBody }
+        }
+        .onAppear {
+            // a first choice is made here: start from Basic
+            if UserDefaults.standard.string(forKey: UIMode.key) == nil { mode = UIMode.basic.rawValue }
+            if Demo.mode == "uimode" { mode = UIMode.basic.rawValue }
+            if Demo.mode == "uimodepro" { mode = UIMode.pro.rawValue }
+        }
+    }
+
+    /// Mac: two cards side by side in the setup window, a click picks one, Return goes on.
+    private var macBody: some View {
+        MacSetupPage(step: 1, back: back, primary: MacSetupButton(title: loc("Continue"), action: done)) {
+            VStack(alignment: .leading, spacing: 22) {
+                MacSetupTitle(title: loc("How much do you want to see?"), subtitle: loc("You can switch any time in Settings."))
+                MacModeCards(mode: $mode)
+            }
+            .padding(MacSetup.pad)
+        }
+    }
+
+    private var phoneBody: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("How much do you want to see?").font(.title2.weight(.heavy))
@@ -74,15 +99,10 @@ struct ModePickerView: View {
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
+                .macDefaultAction()
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 16)
-        }
-        .onAppear {
-            // a first choice is made here: start from Basic
-            if UserDefaults.standard.string(forKey: UIMode.key) == nil { mode = UIMode.basic.rawValue }
-            if Demo.mode == "uimode" { mode = UIMode.basic.rawValue }
-            if Demo.mode == "uimodepro" { mode = UIMode.pro.rawValue }
         }
     }
 }
@@ -527,7 +547,7 @@ struct SettingsView: View {
             .navigationTitle(loc("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.body.weight(.bold)) }
+                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.body.weight(.bold)).macDefaultAction() }
             }
             .sheet(isPresented: $showLanguages) { LanguageSetupView().presentationDetents([.large]) }
         }

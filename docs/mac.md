@@ -23,10 +23,15 @@ Nastavení (v `project.yml`):
 - [x] CI: workflow "Build Mac app" (`.github/workflows/mac.yml`), pushnutý 2026-11-29 (gh už má právo "workflow")
 
 ### 1. Projít appku na Macu (další krok, Krystof)
-**Nový testovací build 2026-11-30: `BOMBOCUT/backups/mac-test/BOMBOCUT-den.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Má všechno z bloků 01 až 05 a navíc 07, 08 až 10, 11 a 12. Bloky 13 a 14 (stavový pruh dole, velký přehrávač vlevo) v něm ještě nejsou, budou v dalším buildu. Stejný sandbox a testovací ID jako noční build, iCloud a nákup v něm nefungují, paywall se neukáže. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Navíc vyzkoušet:
+**Nový testovací build 2026-11-30: `BOMBOCUT/backups/mac-test/BOMBOCUT-den.app`** (dvojklik, jmenuje se "BOMBOCUT test"). Postavený znovu večer 2026-11-30 z `mac` (commit be6803f): má všechno z bloků 01 až 05, 07 až 17 a 15b. Stopy (blok 06) v něm nejsou, ty jsou na větvi `mac-tracks`. Stejný sandbox a testovací ID jako noční build, iCloud a nákup v něm nefungují, paywall se neukáže. Kdyby macOS hlásil, že appku nejde otevřít: pravým tlačítkem > Otevřít. Navíc vyzkoušet:
 - [ ] lišta nástrojů je mezi náhledem a timeline, timeline sahá až dolů
 - [ ] workspace vlevo (v širokém okně): Média (klik, pravé tlačítko > Barva, Přesunout do složky, Nová složka, přetažení do složky, barevný proužek na klipu v timeline), Efekty a Přechody (klik), Assety
 - [ ] Claude: Nastavení > Claude > zapnout, zkopírovat text do Claude Desktop (Nastavení > Developer > Edit Config), Clauda restartovat, otevřít projekt a napsat "co je v mém projektu v BOMBOCUT?", "vystřihni první dvě sekundy", "zpomal druhý klip na polovinu", pak Cmd+Z v BOMBOCUT
+- [ ] záložky Média, Efekty, Přechody, Assety v horní liště (s názvy)
+- [ ] lišta akcí: Střih, Titulky, Rámeček, Vzhled (Adjust první), Zvuk
+- [ ] stavový pruh dole, velký přehrávač vlevo (tlačítko vedle Exportu u videa na výšku)
+- [ ] panely vpravo (Text, Titulky, Adjust, Filtry): víc najednou, presety v mřížce (blok 16)
+- [ ] Assety: kategorie vlevo, dlaždice vpravo, klik dá věc do projektu, vlastní obrázky a zvuky (blok 17)
 - [ ] (nákup pro Mac jde vyzkoušet jen z Xcode, postup u bloku 07)
 
 Předchozí build z noci:
@@ -99,7 +104,8 @@ Krystof: "věnuj se zatím projektu samostatně". Řídí session "Mac / 1.4 / M
   - Vyzkoušet na Macu: barva a složky na pravé tlačítko, přetažení souboru do složky, klik na efekt a přechod, Cmd+Z.
 - [x] **13 Stavový pruh dole** (inbox, hotovo 2026-11-30, jen Mac, `Editor/MacStatusBar.swift`): u spodní hrany okna často vyjíždí schovaný Dock, takže tam není nic, na co se kliká často. Místo toho tichý pruh: vlevo název projektu, vpravo vytížení procesoru, paměť (použitá / celková) a volné místo na disku (obnovuje se po 2 s), v rohu ikonky Úložiště a Nastavení. Timeline je teď o pruh výš.
 - [x] **14 Velký přehrávač vlevo pro vertikální video** (inbox, hotovo 2026-11-30, jen Mac): u projektu na výšku je v horní liště vedle Exportu nové tlačítko (obdélník s levou půlkou). Zapne rozložení: video vlevo na celou výšku okna, vpravo workspace, otevřený panel, lišta nástrojů a timeline. Volba se pamatuje. Ukáže se od šířky okna zhruba 1000 bodů appky, u videa na šířku se nenabízí. Při výběru objektu ke sledování se dočasně vrátí běžné rozložení (ten panel kryje celý spodek okna). Ověřeno snímky z Mac buildu.
-- [x] **15 Lišta akcí na střed, skupiny a barvy** (Krystof, hotovo 2026-11-30, jen Mac, `Editor/ToolGroups.swift`): ikony v liště mezi náhledem a timeline jsou vycentrované (dlouhá řada se dál posouvá od levého kraje). Akce jsou seřazené do skupin podle toho, s čím souvisí, mezi skupinami slabá svislá čárka: Střih (Split, Speed, Freeze, Reverse, Duplicate, Stack...), Vzhled (Adjust, Filters, Effects, Mask, Transition, Background...), Rámeček (Transform, Fill, Reset, AutoZoom, Track, Aspect), Text a titulky, Zvuk (Volume, Speech, Remove silence, Audio, Voiceover, Auto Mix...), na konci Disable. Uvnitř skupiny zůstává pořadí jako na iPhonu. Ikony mají jemnou barvu skupiny (Střih bílá, Vzhled levandulová, Rámeček nebeská, Text růžová, Zvuk jantarová), limetková dál značí, co je zapnuté. Barvy jdou vypnout jedním přepínačem `ToolGroup.colorsOn` (v Debug buildu i `-macToolColors NO`). Čeká na Krystofovu volbu, jestli barvy nechat (snímky v `inbox/mac-lista-*`). iPhone a iPad beze změny.
+- [x] **15 Lišta akcí na střed, skupiny a barvy** (Krystof, hotovo 2026-11-30, jen Mac, `Editor/ToolGroups.swift`): ikony v liště mezi náhledem a timeline jsou vycentrované (dlouhá řada se dál posouvá od levého kraje). Akce jsou seřazené do skupin podle toho, s čím souvisí, mezi skupinami slabá svislá čárka: Střih (Split, Speed, Freeze, Reverse, Duplicate, Stack...), Text a titulky, Rámeček (Transform, Fill, Reset, AutoZoom, Track, Aspect), Vzhled (Adjust, Filters, Effects, Mask, Transition, Background...), Zvuk (Volume, Speech, Remove silence, Audio, Voiceover, Auto Mix...), na konci Disable. Uvnitř skupiny zůstává pořadí jako na iPhonu. Ikony mají jemnou barvu skupiny (Střih bílá, Vzhled levandulová, Rámeček nebeská, Text růžová, Zvuk jantarová), limetková dál značí, co je zapnuté. Barvy jdou vypnout jedním přepínačem `ToolGroup.colorsOn` (v Debug buildu i `-macToolColors NO`). Krystof 2026-11-30: barvy nechat. iPhone a iPad beze změny.
+- [x] **15b Pořadí skupin a Adjust** (Krystof 2026-11-30): Text a titulky hned za Střihem, Vzhled až za Rámečkem (přehozené). Adjust je na Macu v liště vždycky jako první ve Vzhledu, i v jednoduchém režimu (na iPhonu jen v Pro). Hotovo 2026-11-30.
 - [x] **Import SRT přetažením** (inbox, hotovo 2026-11-30, z `v1.4`): .srt z Finderu pusť kamkoli do střižny (i na timeline). Bez titulků vznikne nová stopa, s titulky se zeptá: Nahradit titulky v této stopě, Přidat do této stopy, Nová stopa titulků. Tlačítka Importovat SRT (panel Titulky, nástroje stopy titulků) přišla z `v1.4` (`App/MacFiles.swift` `isSubtitles`, `Editor/EditorView.swift` `dropped`).
 - [x] **06 Stopy V1, V2 na Macu** (s funkcemi stop z inboxu: zamknout, vypnout video, u zvuku Solo a Mute, hlasitost stopy, ve stylu BOMBOCUT). Hotovo 2026-11-30 na vlastní větvi `mac-tracks` (= `mac` + `v1.4-tracks`). **Do `mac` se sloučí až po otestování `v1.4-tracks`** (stopy se nesmí dostat do `mac` dřív než do `v1.4`).
   - Vlevo od timeline je na Macu sloupec hlaviček zarovnaný s řadami: nahoře titulky (C1, C2...), pak řady vrstev (V2 hned nad klipy, V3, V4... nahoru), klipy V1 a zvukové řady (A1, A2, A3). Tlačítko + vedle timeline zůstává. (`Editor/TrackHeaders.swift`)
@@ -119,8 +125,164 @@ Výchozí volby k MCP, které Claude zvolil sám (Krystof může změnit): prvn�
 ### 2e. Večer 2026-11-30 (Krystof po screenshotech)
 
 - [x] **12b Záložky workspace v horní liště s názvy** (Krystof: ikonky vlevo nahoře jsou moc kryptické). Média, Efekty, Přechody, Assety jsou teď tlačítka s ikonou a názvem v horní liště střižny hned za šipkou zpět (`WorkspaceTabs` v `Editor/Workspace.swift`). Panel pod nimi začíná rovnou obsahem. Hotovo 2026-11-30.
-- [ ] **16 Panely na Macu využijí místo** (Krystof: na iPhonu je v menu hodně záložek, Text, Captions, všude kde jsou presety; na Macu nemá být půlka panelu prázdná a zbytek nacpaný záložkami). Jen Mac, iPhone beze změny. Panel vpravo je na Macu vysoký: místo přepínání záložek ukázat víc najednou (sekce pod sebou, presety jako mřížka přes celou šířku), aby panel nebyl poloprázdný.
-- [ ] **17 Asset browser** (Krystof: "ikonka nahoře vlevo + kategorie pak jako side panel v menu/okně samotném"). Záložka Assety v horní liště otevře prohlížeč: vlevo uvnitř něj sloupec kategorií, vpravo mřížka. Kategorie: styly textu, styly titulků, filtry, efekty, přechody, Stacks, hudba a zvuky, vlastní obrázky a loga. Klik nebo přetažení dá věc do projektu. Vlastní knihovna napříč projekty (loga, zvuky, uložené filtry) je druhá část.
+- [x] **16 Panely na Macu využijí místo** (Krystof: na iPhonu je v menu hodně záložek, Text, Captions, všude kde jsou presety; na Macu nemá být půlka panelu prázdná a zbytek nacpaný záložkami). Jen Mac, iPhone a iPad beze změny. Hotovo 2026-11-30: panel vpravo dostane `panelSide` (`App/Pad.swift`), každý panel si podle něj na Macu přeskládá ten samý obsah, nic se nekopíruje.
+  - Text: bez záložek. Nahoře slova, pod nimi Presety (mřížka 4 vedle sebe), Písmo, Styl (v režimu Pokročilý), každé s nadpisem a tenkou čárou.
+  - Titulky: záložky jen Text, Styl, Přeložit. Styl = Presety (mřížka 4) a pod nimi Animace (mřížka 3), Layout, Písmo, Barva, Obrys, Stín, Pozadí, bez malých záložek sekcí. Layout je pořád vidět, takže titulky jdou v náhledu rovnou táhnout.
+  - Úpravy: Základní a Efekty ukážou všechny posuvníky najednou (ikona, název, hodnota), změněné mají limetkovou ikonku. Extra posuvníky efektu (Bloom, Halation, Grain) se ukážou pod ním, až je efekt zapnutý. Pokročilý ukáže Křivky i HSL pod sebou.
+  - Filtry: kategorie se zalamují (všechny vidět, na každou jde pustit filtr), dlaždice 3 vedle sebe.
+  - Přechod a Animace (text, vrstva, klip): volby jako mřížka místo pásu do strany.
+  - Prolnutí, Maska (druh, chroma key), Vodítka a menu Písmo: pilulky se zalamují, Vodítka 2 vedle sebe.
+  - Nové demo režimy pro snímky: `filters`, `fx`, `volume`, `textanim`, `textblend`.
+  - Zůstává (pro další session): Rychlost (Stálá / Křivka je přepínač režimu, ne záložky, nechal jsem), oblíbené barvy v `ColorControl` (pás do strany), Řeč, Pozadí, Zvuk, Auto mix a Ticho jsem prošel jen v kódu (nemají záložky ani presety). Panel Text nemá zatím žádné vestavěné presety, takže u nového uživatele je v mřížce jen Uložit (návrh: přidat pár startovních jako u titulků).
+- [x] **17 Asset browser** (Krystof: "ikonka nahoře vlevo + kategorie pak jako side panel v menu/okně samotném"). Hotovo 2026-11-30, jen Mac (`Editor/AssetBrowser.swift`, `Model/AssetCatalog.swift`, testy `Tests/AssetCatalogTests.swift`):
+  - Záložka Assety v horní liště otevře prohlížeč: vlevo uvnitř sloupec kategorií (jako boční panel Finderu), vpravo mřížka dlaždic. Kategorie si pamatuje. Když je okno dost široké, workspace se pro Assety rozšíří z 300 až na 460 bodů (video si nechá aspoň 700 bodů vedle otevřeného panelu). V úzkém okně má sloupec kategorií jen ikonky s malým názvem. Ve velkém přehrávači vlevo (tallLayout) bere prohlížeč všechno místo, které nechá otevřený panel.
+  - Text: Nový text a tvoje uložené presety textu (ze záložky Presety u textu, sdílené mezi projekty). Klik: vybraný text dostane vzhled (zůstane, kde je), jinak přibude nový text s tím vzhledem na playheadu (jeden krok zpět).
+  - Titulky: tvoje styly titulků (Clean, Punch, Box a vlastní). Klik dá styl titulkům, stejně jako v panelu Titulky (čárky a přirozené zalomení zůstávají tvoje). Bez titulků to jen řekne "Nejdřív udělej titulky".
+  - Filtry: Moje (uložené filtry a importované LUTy), Filtry, Apple Log, s náhledem na vybraném klipu. Klik dá filtr na vybraný klip, vrstvu nebo skupinu, druhý klik ho sundá.
+  - Efekty a Přechody: stejně jako záložky Efekty a Přechody (efekt na vybraný klip, přechod na střih nejblíž playheadu).
+  - Skupiny (Stacks): skupiny v projektu s náhledem a délkou, klik na ni skočí a vybere ji.
+  - Zvuky a Obrázky: nahoře co projekt už používá (klik přidá znovu na playhead), dole Moje knihovna.
+  - Druhá část, vlastní knihovna napříč projekty: hotovo pro obrázky a loga, hudbu a zvuky. Leží v `Application Support/Library` jen na tomhle Macu (nic se nikam neposílá, zatím ani do iCloudu). Plní se přetažením souborů z Finderu do kategorie Zvuky nebo Obrázky, nebo pravým tlačítkem na zvuk či obrázek z projektu: "Nechat v mé knihovně". Klik dá věc do projektu, projekt si vezme vlastní kopii, takže "Odebrat z mé knihovny" (pravé tlačítko) žádný projekt nerozbije. Uložené vzhledy (filtry, styly textu a titulků) vlastní složku nepotřebují, ty už jsou sdílené mezi projekty.
+  - Nestihlo se: přetahování dlaždic z prohlížeče na timeline (teď jen klik), knihovna přes iCloud na další Mac, tlačítko "Přidat soubory…" (teď jen přetažení z Finderu). Panel Titulky má vlastní kopii logiky stylu, sjednotit s `Captions.applying` až po bloku 16 (ten panely předělává).
+  - Vyzkoušet na Macu: Assety v horní liště, proklikat kategorie, klik na styl textu s vybraným textem i bez, styl titulků, filtr na klip a znovu (sundá), skupinu, přetáhnout logo a mp3 z Finderu do Obrázků a Zvuků, klik na ně (přidá do projektu), pravé tlačítko Nechat v mé knihovně a Odebrat, Cmd+Z po každém kliku, úzké okno, velký přehrávač u videa na výšku.
+
+### 2f. Inbox 2026-11-30 večer: první test na Mac Studiu s 4K monitorem
+Krystof: "Funkčně zatím super, ale nedá se to používat." Vizuál a UX jsou teď slabé. Držet jednoduché a hravé, žádný strašidelný software jako DaVinci. Screenshoty v `../inbox/` (mimo git).
+
+- [x] **18 Research desktopových střihaček a plán předělání Mac verze** (hotovo 2026-11-30, nic se nestavělo): plán je hned pod tímto seznamem ("Plán z bloku 18"), podle něj jdou bloky 19, 20 a 22.
+- [ ] **19 Velikost a pořádek v editoru** (po 18). **19a hotovo 2026-12-01** (`mac`, `App/MacMetrics.swift`): Zobrazení > Velikost ovládání (Normální / Větší / Největší, výchozí Větší na obrazovce širší než 2000 bodů), větší horní lišta, lišta akcí, záložky workspace, čas a přehrávání pod náhledem, stavový pruh, název panelu a nadpisy sekcí. Každé ovládání na jednom místě: přehrávání, předchozí / další střih, čas a celá obrazovka pod videem, zpět / znovu vlevo v liště akcí, klíčový snímek (se šipkami), křivka, koš (šedý, červený pod myší) a zoom timeline vpravo. Na Macu pryč fajfka, plovoucí zpět / znovu a klíčový snímek nad panelem, panel má nahoře název a křížek. Táhla šířky workspace a panelu (pamatuje se, dvojklik vrátí). Nestihlo se: text uvnitř panelů neroste (Catalyst ignoruje Dynamic Type, viz decisions), název projektu uprostřed horní lišty (je v titulku okna a ve stavovém pruhu). Vyzkoušet na Macu: menu Zobrazení > Velikost ovládání, tažení hran workspace a panelu, zpět / znovu / klíčový snímek / koš v liště, Delete, Esc a klik do prázdna ruší výběr. **19b (timeline) zbývá** po sloučení `mac-tracks`. Původní zadání: na 4K je všechno mikro. Všechny ikony 2x až 3x větší, větší záložky workspace, hlavičky stop a štítek "Vrstva úprav", vyšší timeline, prázdné místo mezi workspace a playerem využít. Sjednotit zdvojené ovládání (undo a klíčový snímek nahoře vpravo, přehrávání a klíčový snímek dole vlevo, undo / redo / celá obrazovka dole vpravo, červený koš). (mac-editor-titerne-poznamky.webp)
+- [x] **20 Onboarding v malém okně** (hotovo 2026-12-01: okno 720 x 560 uprostřed, po dokončení se zvětší na 1280 x 860, header art z postaviček appky, jazyky jako mřížka, Základní / Pokročilý jako karty, paywall ve dvou sloupcích, paywall po zkušební době a otázka na iCloud jako karta uprostřed velkého okna; snímky přes `-demo welcome / uimode / cloudsetup / langsetup / paywall / expired`) (po 18): malé okno uprostřed jako okno s aktualizací v DaVinci, políčka blízko sebe. Úvod bez věty o titulcích ve 25 jazycích, jen claim "vše offline, bez serverů, účtu a sběru dat", obrázek header art užší a vyšší. Jazyky, iCloud a Základní / Pokročilý ve stejném okně. Krok "Kolik toho chceš vidět" předělat. (mac-onboarding-1 až 4, mac-onboarding-header-art.webp)
+- [x] **21 Opravy: scrub tažením a Enter** (hotovo 2026-11-30, `mac` e19e83c): klik a tažení myší v timeline (nad klipy i na klipu) posouvá playhead. Enter potvrzuje výběr, funkce a dialogy jako hlavní tlačítko. (mac-timeline-scrub-tazenim.png)
+  - Timeline (jen Mac, `MouseScrub` v `Editor/TimelineView.swift`): klik na pravítko dá playhead na to místo (výběr zůstane), klik do prázdného místa taky a zároveň zruší výběr. Tažení kdekoli (pravítko, prázdné řádky, po klipu) skočí na místo, kde jsi zmáčkl, a pak playhead jede s myší (doprava = dál v čase), pás klipů se posouvá pod ním. Krátký klik na klip ho dál jen vybere. Úchyty, přesun klipu (podržet a táhnout), tah rovně nahoru (klip do vrstvy) a ořez mají přednost. Ověřeno na Mac Studiu v Debug buildu: tažení nad klipy, po klipu, klik na pravítko, klik na klip vybírá.
+  - Enter: v editoru už fungoval (menu Přehrávání > Hotovo zavře panel, potvrdí výběr nebo Slip, ověřeno). Nově na Macu potvrzuje dialogy (Uložit, Přejmenovat, Pokračovat, Stáhnout, OK), sheety a úvod (Export, Hotovo v Nastavení, Úložišti a O aplikaci, Pokračovat v úvodu a iCloudu, Stáhnout jazyky, zkouška zdarma / koupit). Mazací dialogy Enter nepotvrdí, jen Escape zavře. Když je nad editorem dialog nebo Nastavení, menu Hotovo Enter nebere. Enter v dialozích jsem nezkoušel klávesnicí (nástroj neumí poslat klávesu do sheetu v pozadí), je to standardní "hlavní tlačítko" macOS: vyzkoušet (Krystof).
+  - Vyzkoušet na Macu: tažení po timeline a po klipu, klik na pravítko, přesun klipu (podržet a táhnout) a úchyty jestli fungují jako dřív, Enter v přejmenování projektu, v Nastavení, v Exportu a v úvodu.
+- [ ] **22 Graf editor v timeline** (po 19): křivky rychlosti a klíčových snímků přímo v timeline pod klipem, dá se otevřít a zavřít, úpravy myší. Na Macu jiné a lepší než na iPhonu. Inbox 2026-12-01: hlavní vzor funkčnosti je Blender (Graph Editor). Graf musí odpovídat tomu, co se opravdu animuje (skutečné hodnoty a interpolace, ne ilustrace). Promyslet UI: výběr keyframů, posun, úchyty křivek, typy interpolace, zoom os.
+- [ ] **19b doplněk z inboxu 2026-12-01** (patří do 19b na `mac-tracks`): stopy textů a titulků rozhodně vyšší, stopa titulků oddělená od ostatních stop, vertikální zoom timeline. Nejmenší displej je 13" MacBook.
+
+#### Inbox 2026-12-01 (Krystof: "Super", ale pořád "daleko od použitelného")
+- [ ] **23 Hloubkový research "Desktop Editing Software UI and UX"** (navazuje na 18, jde víc do hloubky: proporce, hustota, panely, inspektory, slidery, menu, timeline, keyframy, chování na malém a velkém displeji). Výstup do tohoto souboru.
+- [ ] **24 KRITIK** (po 23): opakovatelný postup, který udělá snímky Mac verze (13" MacBook i 4K, hlavní obrazovky a panely) a porovná je s researchem, výstup = seznam, co je špatně, seřazený podle závažnosti. Jen skript a zadání v `docs/` (žádné změny nastavení Clauda), pouštět po každé větší změně.
+- [ ] **25 Doladit všechny workspaces, menu, slidery a panely** (po 24, podle výstupu KRITIKA): velikost, proporce, UX, UI. Nejmenší displej je 13" MacBook (okno zhruba 1470 x 920 bodů): tam musí workspace dávat smysl, víc místa už jen přidává.
+
+#### Plán z bloku 18 (research 2026-11-30)
+
+Podklady: Krystofovy screenshoty v `../inbox/` (mac-editor-titerne-poznamky, mac-onboarding-1 až 4, header art, scrub), snímky Mac buildu přes DebugSnap (okno 2540 x 1380 a 1300 x 860, Úpravy, úvod), kód (`EditorView`, `TimelineView`, `Workspace`, `ToolGroups`, `MacStatusBar`, `Home/Onboarding`), dokumentace a recenze Final Cut Pro, iMovie, CapCut desktop, DaVinci Resolve a LumaFusion.
+
+**Proč je všechno mikro (hlavní nález)**
+1. Appka běží na Macu v režimu "jako iPad" (Mac Catalyst, Scale Interface to Match iPad) a Mac ji celou zmenšuje na 77 %. Co je v kódu 11 bodů, je na obrazovce 8,5. Popisky pod ikonami lišty mají 8,5 bodu, záložky workspace 10, čas pod videem 10. Mac appky mají běžný text 13 bodů a nejmenší kolem 11.
+2. Mac Studio s Krystofovým monitorem jede jako 2560 x 1440 bodů (ověřeno). Okno přes celý monitor má ale lištu, ovládání a timeline stejně malé jako okno 1300 bodů: nic neroste. Timeline zabírá asi 10 % výšky okna, ve Final Cutu, iMovie a CapCutu je to 35 až 45 %.
+3. Timeline je z iPhonu: playhead stojí uprostřed a klipy začínají v půlce šířky. Na desktopu všude začíná čas 0 u levého kraje (hned za hlavičkami stop) a playhead jezdí.
+4. Stejné ovládání je na více místech: zpět a znovu nad panelem i vpravo pod videem, klíčový snímek nad panelem i vlevo pod videem, červený koš místo fajfky u lišty, fajfka v panelu. Na iPhonu to dává smysl (palec), na Macu to mate.
+5. Onboarding je iPhone obrazovka roztažená přes celé okno: text nahoře, tlačítko dole, mezi tím prázdno, 25 jazyků jako řádky přes celou šířku.
+
+**Co dělají ostatní (jen to, co se nás týká)**
+- Final Cut Pro: prohlížeč vlevo nahoře, náhled uprostřed, inspektor vpravo, timeline dole přes celou šířku. Přehrávání a čas pod náhledem. Tlačítka zpět nemá (Cmd+Z a menu). Výšku klipů v timeline nastavíš posuvníkem (Clip Appearance). Klíčové snímky: Clip > Show Video Animation (Ctrl+V) otevře pod klipem pruh s řádkem pro každý efekt, zavírá se křížkem. Rychlost: Cmd+R ukáže nad klipem barevný pruh (oranžová pomaleji, modrá rychleji), mění se tažením úchytu.
+- iMovie: jen tři části (prohlížeč, náhled, timeline), hranici mezi náhledem a timeline jde táhnout, Okno > Původní rozložení. Nejbližší duchu BOMBOCUT: jednoduché.
+- CapCut desktop: nejbližší vzor. Média a assety vlevo nahoře (řada záložek s ikonou a názvem), přehrávač uprostřed s časem pod ním, vlastnosti vpravo, timeline dole. Nad timeline jedna řada nástrojů: vlevo zpět, znovu, rozdělit, smazat, vpravo zoom. Klíčový snímek je kosočtverec.
+- DaVinci Resolve: odstrašující hromada tlačítek. Bereme jen zvyky: hlavičky stop se zámkem, okem, M a S, a křivky rychlosti a klíčových snímků otevírané tlačítkem na klipu přímo v timeline.
+- LumaFusion na Macu: iPad rozložení v okně, působí stísněně. Potvrzuje, že iPad rozložení na Macu nestačí.
+- Zkratky jsou všude stejné: mezerník, J / K / L, B nebo Cmd+B rozdělit, Delete, Cmd+Z, I / O začátek a konec výběru, Shift+Z celý projekt do okna. Enter v okně = hlavní tlačítko (standard macOS).
+- Úvodní okna Mac appek (Xcode, aktualizace DaVinci, Pixelmator): malé okno uprostřed, 600 až 800 bodů, obrázek nahoře, tlačítka vpravo dole (hlavní úplně vpravo), Enter pokračuje, Esc zavře.
+
+**A. Velikosti (blok 19)**
+- Zůstáváme v režimu "jako iPad", velikosti pro Mac píšeme zvlášť. Přepnutí na "Optimize Interface for Mac" (100 %) by zvětšilo všechno najednou, ale změní vzhled všech přepínačů, posuvníků a nabídek a celá appka by se musela projít znovu. Možnost na později, po vydání 1.4.
+- Všechny míry pro Mac v jednom souboru (`App/MacMetrics.swift`), žádná čísla natvrdo v jednotlivých obrazovkách. iPhone a iPad beze změny.
+- Volba velikosti: menu Zobrazení > Velikost ovládání: Normální, Větší, Největší (x1, x1,2, x1,4). Výchozí Větší, když je obrazovka širší než 2000 bodů (Krystofův monitor), jinak Normální.
+
+Míry (body na obrazovce Macu; v kódu se násobí 1,3, protože Mac pak všechno zmenší na 77 %):
+
+| Co | teď | nově Normální | Větší |
+|---|---|---|---|
+| Popisky pod ikonami lišty, stavový pruh, pravítko | 8,5 | 11 | 13 |
+| Text v panelech | 13 | 13 | 15,5 |
+| Nadpisy sekcí v panelech | 13 | 15 | 18 |
+| Ikona v liště akcí | 15 | 22 | 26 |
+| Tlačítko v liště akcí (šířka x výška) | 51 x 46 | 68 x 60 | 82 x 72 |
+| Výška lišty akcí | 58 | 76 | 90 |
+| Horní lišta okna | 38 | 52 | 60 |
+| Záložky workspace: výška / písmo / ikona | 23 / 10 / 10 | 32 / 13 / 16 | 38 / 15 / 19 |
+| Přehrát (kruh / ikona) | 31 / 15 | 36 / 18 | 42 / 21 |
+| Čas pod videem | 10 | 15 tučně | 18 |
+| Hlavičky stop: šířka sloupce / písmo / ikony | úzké, asi 7 / 8 | 150 / 13 / 16 | 170 / 15 / 19 |
+| Štítky na klipech (délka, Vrstva úprav) | asi 7 | 11 | 13 |
+
+Timeline (výšky řad v bodech na obrazovce, Normální):
+
+| Řada | teď | nově |
+|---|---|---|
+| Pravítko | 20 | 24 |
+| V1 hlavní stopa | 46 | 72 (posuvník 48 až 120 jako Clip Appearance ve FCP) |
+| V2, V3, text a obrázky | 17 | 44 |
+| Zvuk | 23 | 44 |
+| Titulky | 14 | 32 |
+
+- Výška celé timeline: táhlo mezi náhledem a timeline (jako iMovie), výchozí 38 % výšky okna, nejmíň 220 bodů, pamatuje se. Řady začínají hned pod pravítkem, co se nevejde, posouvá se svisle.
+
+**B. Rozložení editoru (blok 19)**
+
+```
++--------------------------------------------------------------------------------------------+
+| <  [Média] [Efekty] [Přechody] [Assety]     Název projektu     [Sítě] [Mřížka] [|#] [Export] |  horní lišta
++-------------------+-------------------------------------------+----------------------------+
+| Workspace         |                                           | Panel           Název  [x] |
+| 300 až 420 bodů,  |                 NÁHLED                    | 360 až 440 bodů,           |
+| šířka jde táhnout |      (bere všechno, co zbude)             | šířka jde táhnout          |
+|                   |                                           |                            |
+|                   |      |<    [ > ]    >|    0:23.1 / 0:46.5   [celá obr.] |            |
++-------------------+-------------------------------------------+----------------------------+
+| [zpět][znovu] | Rozdělit Rychlost ... (skupiny na střed jako teď) | [<> < >][křivka] [koš] [- zoom +] |
++---------------+----------------------------------------------------------------------------+
+| V2  zámek oko | 0s        5s        10s        15s   (čas 0 vlevo, playhead jezdí)         |
+| V1  zámek oko | [klip    ][klip         ][klip   ]                                          |
+| A1  zámek M S | [hudba                         ]                                          |
+| T1            | [titulky ]                                                                 |
++---------------+----------------------------------------------------------------------------+  <- táhlo výšky
+| Název projektu                                     CPU  Paměť  Disk   [Úložiště] [Nastavení] |  stavový pruh
++--------------------------------------------------------------------------------------------+
+```
+
+Jedno místo pro každou věc:
+- **Přehrávání**: jen pod náhledem uprostřed: předchozí střih, přehrát, další střih, vedle čas, vpravo celá obrazovka. Přehrát vlevo dole zmizí.
+- **Zpět a znovu**: jen vlevo v liště akcí (jako CapCut) a Cmd+Z / Shift+Cmd+Z. Zmizí vpravo pod videem i nad panelem. Panelové zpět (jen kroky v panelu) na Macu není potřeba.
+- **Klíčový snímek**: jen vpravo v liště akcí: kosočtverec (přidat nebo smazat na playheadu), šipky na předchozí a další, tlačítko křivky (dnes easing, po bloku 22 otevře graf editor). Ukáže se, jen když je vybrané něco, co klíčové snímky umí, místo je vyhrazené, takže lišta neposkakuje. Zmizí nad panelem a vlevo pod videem.
+- **Koš**: vpravo v liště akcí, šedý jako ostatní ikony, červený až pod myší. Hlavní cesta je klávesa Delete. Fajfka "hotovo" na Macu zmizí: výběr se ruší klikem do prázdna nebo Esc.
+- **Panel vpravo**: nahoře název a křížek (nebo Esc), bez fajfky a bez plovoucích tlačítek.
+- **Prázdné místo mezi workspace a videem**: náhled bere, co zbude, šířka workspace a panelu jde táhnout za hranu a pamatuje se. Video na výšku má dál volbu velký přehrávač vlevo (blok 14).
+- **Timeline (19b)**: čas 0 u levého kraje, playhead jezdí, při přehrávání timeline přeskočí o stránku, když playhead dojede k pravému kraji (jako FCP). Klik a tažení na pravítku a v prázdném místě posouvá playhead (blok 21 to udělá v dnešní timeline, 19b to převezme). Zoom: Cmd+= / Cmd+-, Cmd+kolečko, posuvník vpravo v liště, Shift+Z celý projekt do okna. Hlavičky stop z bloku 06 ve velikostech z tabulky.
+
+**C. Onboarding v malém okně (blok 20)**
+- Opravdové malé okno: při prvním spuštění 720 x 560 bodů uprostřed obrazovky, nejde zvětšit. Po dokončení se samo zvětší na 1280 x 860 uprostřed (jako teď první spuštění z bloku 02). Záloha, kdyby změna velikosti okna v Catalystu zlobila: karta 720 x 560 uprostřed tmavého okna.
+- Nahoře header art (BOMBOCUT a postavičky) oříznutý na 720 x 240, postavičky blíž k nápisu. Pod ním obsah kroku, dole lišta: vlevo tečky kroků a Zpět, vpravo vedlejší tlačítko (Později) a hlavní limetkové (Pokračovat, Stáhnout, Začít). Enter = hlavní, Esc = Později nebo Zpět.
+- Krok 1 Vítej: jen "Všechno běží offline, přímo v Macu. Žádné servery, žádný účet, žádné sbírání dat." a "Od jednoho filmaře z Česka." Pod tím jazyk aplikace (English / Čeština) jako dvě pilulky. Věta o titulcích ve 25 jazycích na Macu pryč.
+- Krok 2 Jazyky: 25 jazyků jako mřížka 3 sloupce (vlajka, název, limetkové zaškrtnutí), řádky 30 bodů, vejde se bez posouvání. Pod mřížkou jeden řádek "Automatické titulky, asi 650 MB", Stáhnout a Později v liště dole.
+- Krok 3 iCloud: jedna věta a jeden přepínač, ve stejném okně (teď se otevírá zvlášť přes celou obrazovku).
+- Krok 4 "Kolik toho chceš vidět": místo živé střižny dvě karty vedle sebe (asi 300 x 200): Základní a Pokročilý, na každé malý obrázek lišty (pár ikon proti hodně ikonám) a jedna věta. Klik vybere (limetkový rámeček), Enter pokračuje. iPhone zůstává, jak je.
+- Paywall a další úvodní otázky na Macu taky jako malé okno nebo list uprostřed, ne přes celé okno.
+
+**D. Graf editor v timeline (blok 22)**
+- Otevře se tlačítkem křivky v liště akcí, Ctrl+V (jako FCP) nebo pravým tlačítkem na klipu > Ukázat animaci. Zavře se stejně nebo křížkem v rohu pruhu.
+- Pod vybraným klipem (nebo vrstvou) se otevře pruh Animace přes délku klipu, výchozí výška 140 bodů, jde táhnout. Ostatní řady se odsunou dolů. Vždy jen pro jeden klip, ať je to jednoduché.
+- V pruhu jen řádky toho, co klip opravdu animuje: Rychlost (má-li křivku), Pozice, Velikost, Otočení, Krytí, Úpravy. Řádek 24 bodů s kosočtverci na místech klíčových snímků. Klik na řádek ho rozbalí na křivku, rozbalený je vždy jen jeden.
+- Rychlost: stejná křivka a data jako panel Rychlost. Body táhnout nahoru (rychleji) a dolů (pomaleji), dvojklik přidá bod, Delete smaže. Barvy z lišty: rychlejší úsek nebeský, pomalejší jantarový, normální šedý (hravě, jako barevný pruh ve FCP).
+- Klíčové snímky: kosočtverec táhnout do strany = jiný čas, v rozbalené křivce nahoru a dolů = hodnota. Pravé tlačítko na kosočtverci: Plynule, Lineárně, Zrychlit, Zpomalit (dnešní easing), Smazat. Úsek mezi dvěma snímky ukazuje tvar easingu.
+- Všechno přes `EditorModel` jako panely: každá úprava jeden krok zpět, stejná data jako na iPhonu, projekty zůstávají kompatibilní. iPhone dál používá panel Rychlost a easing.
+- První verze: rychlost, kosočtverce a easing. Tažení hodnot (Pozice, Krytí) v křivce až ve druhé verzi.
+
+**E. Pořadí a rozsah**
+1. **21** scrub a Enter (běží zvlášť, malé).
+2. **19a Míry a jedno místo pro ovládání** (hotovo 2026-12-01): `MacMetrics` a volba velikosti, horní lišta, lišta akcí, záložky workspace, transport pod náhledem, zpět / znovu / klíčový snímek / koš do lišty, panel bez fajfky a plovoucích tlačítek, táhla šířky workspace a panelu. Jedna session (`EditorView`, `Workspace`, `ToolGroups`, `MacStatusBar`, `Pad`).
+3. **20 Onboarding** v malém okně (hotovo 2026-12-01): může běžet souběžně s 19a, sahá na jiné soubory (`Home/Onboarding`, `LanguageSetupView`, `UIMode`, `CloudSetupView`, `App/MacWindow`). Jedna session.
+4. Nový testovací build pro Krystofa po 19a a 20, ať vidí velikosti dřív, než se sáhne na timeline.
+5. **19b Timeline pro desktop**: výšky řad a posuvník výšky klipů, táhlo výšky timeline, čas 0 vlevo a jezdící playhead, větší hlavičky stop. Až po sloučení `mac-tracks` do `mac` (hlavičky stop a `TimelineView` by se jinak popraly). `TimelineView` má 2500 řádků postavených kolem playheadu uprostřed, počítat s jednou až dvěma sessions.
+6. **22 Graf editor** po 19b (staví na nové timeline). Jedna až dvě sessions.
+
+**F. Otázky na Krystofa** (Krystof odpověděl 2026-11-30: všechno podle doporučení. Timeline jako na desktopu, výchozí Větší + volba v menu Zobrazení, zpět a znovu jako tlačítka v liště + Cmd+Z, onboarding jako malé okno, které se pak zvětší.)
+1. Timeline jako na desktopu (čas 0 vlevo, playhead jezdí, jako FCP, CapCut, DaVinci), nebo nechat playhead uprostřed jako na iPhonu? Doporučuju desktop.
+2. Velikost: výchozí "Větší" na velkém monitoru a volba v menu Zobrazení (Normální, Větší, Největší). Stačí, nebo chceš výchozí ještě větší?
+3. Zpět a znovu jako tlačítka vlevo v liště akcí (CapCut), nebo jen Cmd+Z jako ve Final Cutu?
+4. Onboarding jako opravdové malé okno, které se po dokončení zvětší: OK?
+
+Poznámka pro snímky: DebugSnap funguje jen přes `open -n -W --env CFFIXED_USER_HOME=... --env BOMBO_SNAP=... Bombocut.app --args -demo adjust`. Přímé spuštění binárky z terminálu okno neukáže a snímek nevznikne.
 
 ### 2c. MCP pro Claude (Krystof 2026-11-29: "velmi důležité", zatím nestavět)
 Krystof chce, aby Mac BOMBOCUT měl MCP pro Clauda: Claude (desktop appka, Claude Code) se k běžící appce připojí, vidí projekty a ovládá střižnu. S tím se od teď počítá v každém rozhodnutí o Mac verzi.

@@ -85,7 +85,7 @@ struct StorageView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.font(.body.weight(.bold))
+                    Button("Done") { dismiss() }.font(.body.weight(.bold)).macDefaultAction()
                 }
             }
             .overlay { if busy { ProgressView().tint(Theme.accent).scaleEffect(1.4) } }
@@ -98,7 +98,7 @@ struct StorageView: View {
             }
             .task { await refresh() }
             .alert("Download on mobile data?", isPresented: Binding(get: { pendingDownload != nil }, set: { if !$0 { pendingDownload = nil } })) {
-                Button("Download anyway") { if let m = pendingDownload { speech.startDownload(m) }; pendingDownload = nil }
+                Button("Download anyway") { if let m = pendingDownload { speech.startDownload(m) }; pendingDownload = nil }.macDefaultAction()
                 Button("Cancel", role: .cancel) { pendingDownload = nil }
             } message: {
                 Text("The speech model is about 650 MB. Wi-Fi is better.")
@@ -106,7 +106,7 @@ struct StorageView: View {
             .onChange(of: readyModels) { Task { await refresh() } }
             .onChange(of: voice.isReady) { Task { await refresh() } }
             .alert("Download on mobile data?", isPresented: $pendingVoice) {
-                Button("Download anyway") { voice.start() }
+                Button("Download anyway") { voice.start() }.macDefaultAction()
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(String(format: loc("The Enhance voice model is %@. Wi-Fi is better."), VoiceRestore.sizeLabel))

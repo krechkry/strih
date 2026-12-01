@@ -230,10 +230,9 @@ struct FontBrowser: View {
                 Spacer()
                 DoneCheck(size: 36, fill: Theme.check, ink: Theme.bg) { if let closeMenu { closeMenu() } else { dismiss() } }
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(FontTab.all, id: \.self) { t in tabButton(t, on: tab == t) }
-                }
+            // Mac: the font groups wrap, all in view
+            PillRow(spacing: 6) {
+                ForEach(FontTab.all, id: \.self) { t in tabButton(t, on: tab == t) }
             }
             ScrollView {
                 content.padding(.bottom, 30)

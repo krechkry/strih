@@ -7,6 +7,8 @@ struct OverlaySheet: View {
     @Environment(\.closePanel) private var close
     @FocusState private var typing: Bool
     @Environment(\.panelCompact) private var compact
+    /// Mac: the tall panel beside the video shows a text's Presets, Font and Style one under the other.
+    @Environment(\.panelSide) private var side
     @State private var tab: Tab = .text
     @State private var speed: Double?          // while the speed slider moves
     @State private var snapped = false
@@ -59,6 +61,8 @@ struct OverlaySheet: View {
         if let i = model.selectedOverlayIndex {
             let o = model.project.overlays[i]
             let shown = tabs(o).contains(tab) ? tab : tabs(o)[0]
+            // Mac: a text's tabs all at once (the words on top, then Presets, Font, Style)
+            let stacked = side && !compact && tabs(o).count > 1
             VStack(alignment: .leading, spacing: 14) {
                 // header: tabs, or just Done while typing (the text field below keeps its place, so the keyboard stays)
                 HStack(spacing: 6) {
@@ -66,7 +70,10 @@ struct OverlaySheet: View {
                         Spacer()
                         DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg) { typing = false }
                     } else {
-                        if tabs(o).count == 1 {
+                        if stacked {
+                            Text(loc("Text")).font(.title3.weight(.heavy))
+                            Spacer()
+                        } else if tabs(o).count == 1 {
                             Text(loc(title(shown, o))).font(.title3.weight(.heavy))
                             Spacer()
                         } else {
@@ -89,8 +96,11 @@ struct OverlaySheet: View {
                             .foregroundStyle(Theme.muted)
                     }
                 }
-                if case .text(let text) = o.kind, shown == .text { textField(text) }
-                if !compact {
+                if case .text(let text) = o.kind, shown == .text || stacked { textField(text) }
+                if stacked {
+                    ScrollView { textSections(o).padding(.top, 6).padding(.bottom, 30) }
+                        .scrollIndicators(.hidden)
+                } else if !compact {
                     ScrollView {
                         // landscape iPad: two columns
                         PanelStack(spacing: 18) {
@@ -124,6 +134,23 @@ struct OverlaySheet: View {
     }
 
     // MARK: Text
+
+    /// Mac: Presets (a grid across the width), Font and Style (Advanced) one under the other, no tabs.
+    private func textSections(_ o: Overlay) -> some View {
+        VStack(alignment: .leading, spacing: 26) {
+            SideSection(title: "Presets", line: false) {
+                TextPresetsTab(model: model, style: o.style)
+            }
+            SideSection(title: "Font") {
+                PanelStack(spacing: 18) { fontTab(o) }
+            }
+            if UIMode.isPro {
+                SideSection(title: "Style") {
+                    PanelStack(spacing: 18) { styleTab(o.style) }
+                }
+            }
+        }
+    }
 
     private func textField(_ text: String) -> some View {
         TextField("Text", text: Binding(get: { text }, set: { t in
@@ -252,11 +279,10 @@ struct OverlaySheet: View {
     @ViewBuilder
     private func layerBlend(_ o: Overlay) -> some View {
         section("Blend") {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(BlendMode.allCases, id: \.self) { b in
-                        pill(b.title, on: o.blend == b) { model.setOverlay { $0.blend = b } }
-                    }
+            // Mac: wraps onto more lines, every blend mode in view
+            PillRow {
+                ForEach(BlendMode.allCases, id: \.self) { b in
+                    pill(b.title, on: o.blend == b) { model.setOverlay { $0.blend = b } }
                 }
             }
         }
@@ -383,6 +409,7 @@ struct AnimEditor: View {
     var only: Bool? = nil
     /// The ways in / out to pick from.
     var choices: [MotionAnim] = MotionAnim.animations
+    @Environment(\.panelSide) private var side
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -397,6 +424,21 @@ struct AnimEditor: View {
         }
     }
 
+    private func tile(_ a: MotionAnim, _ current: MotionAnim, pick: @escaping (MotionAnim) -> Void) -> some View {
+        Button { pick(a) } label: {
+            VStack(spacing: 5) {
+                Image(systemName: a.icon).font(.system(size: 17, weight: .semibold))
+                Text(loc(a.title)).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(current == a ? .black : .white)
+            .frame(width: side ? nil : 72, height: 58)
+            .frame(maxWidth: side ? .infinity : nil)
+            .background(current == a ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+        }
+        .buttonStyle(.plain)
+    }
+
     private func row(_ title: String, _ current: MotionAnim, _ duration: Double,
                      pick: @escaping (MotionAnim) -> Void, dur: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -407,19 +449,15 @@ struct AnimEditor: View {
                     Text(String(format: "%.1fs", duration)).font(.subheadline.weight(.bold).monospacedDigit())
                 }
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(choices, id: \.self) { a in
-                        Button { pick(a) } label: {
-                            VStack(spacing: 5) {
-                                Image(systemName: a.icon).font(.system(size: 17, weight: .semibold))
-                                Text(loc(a.title)).font(.caption2.weight(.bold)).lineLimit(1)
-                            }
-                            .foregroundStyle(current == a ? .black : .white)
-                            .frame(width: 72, height: 58)
-                            .background(current == a ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-                        }
-                        .buttonStyle(.plain)
+            if side {
+                // Mac: every way in / out in view, a grid across the panel
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                    ForEach(choices, id: \.self) { a in tile(a, current, pick: pick) }
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(choices, id: \.self) { a in tile(a, current, pick: pick) }
                     }
                 }
             }

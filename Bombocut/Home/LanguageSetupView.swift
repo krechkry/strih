@@ -7,6 +7,8 @@ struct LanguageSetupView: View {
     @State private var askCellular = false
     @State private var picked: Set<String> = Prefs.languages
     var firstLaunch = false
+    /// Mac first launch: Back in the setup bar.
+    var back: (() -> Void)? = nil
     /// Onboarding: called instead of closing.
     var onDone: (() -> Void)? = nil
 
@@ -22,7 +24,99 @@ struct LanguageSetupView: View {
 
     private var model: SpeechModel { SpeechModel.needed(for: picked) }
 
+    private func toggle(_ code: String) {
+        if picked.contains(code) { if picked.count > 1 { picked.remove(code) } } else { picked.insert(code) }
+    }
+
+    /// Download now / Done: saves the languages and starts the model (asks first on mobile data).
+    private func download() {
+        Prefs.languages = picked
+        if !speech.isReady(model) && NetworkWatch.shared.onMobileData {
+            askCellular = true
+        } else {
+            speech.startDownload(model)
+            finish()
+        }
+    }
+
+    private func later() {
+        Prefs.languages = picked
+        finish()
+    }
+
     var body: some View {
+        Group {
+            if Device.mac && firstLaunch { macBody } else { phoneBody }
+        }
+        .task {
+            // first time: English + the language of the country the app came from
+            guard UserDefaults.standard.string(forKey: "captionLanguages") == nil else { return }
+            let s = await CaptionLanguage.suggestedSet()
+            picked = s
+            order = CaptionLanguage.all.filter { s.contains($0.code) } + CaptionLanguage.all.filter { !s.contains($0.code) }
+        }
+        .alert("Download on mobile data?", isPresented: $askCellular) {
+            Button("Download anyway") { speech.startDownload(model); finish() }.macDefaultAction()
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The speech model is about 650 MB. Wi-Fi is better.")
+        }
+    }
+
+    /// Mac first launch: all 25 as a grid in the setup window (three columns, no scrolling), the speech model
+    /// in one line under it, Download and Later in the bar.
+    private var macBody: some View {
+        let ready = speech.isReady(model)
+        return MacSetupPage(step: 3, back: back,
+                            secondary: ready ? nil : MacSetupButton(title: loc("Later"), action: later),
+                            primary: MacSetupButton(title: loc(ready ? "Done" : "Download now"), action: download)) {
+            VStack(alignment: .leading, spacing: 16) {
+                MacSetupTitle(title: loc("Your preferred languages"),
+                              subtitle: loc("Pick the languages you speak in your videos. It's only a preference: they come first when you make captions, and you can still use any of the 25. One speech model covers them all, offline on your iPhone."))
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 6) {
+                    ForEach(order, id: \.code) { o in
+                        let on = picked.contains(o.code)
+                        Button { toggle(o.code) } label: {
+                            HStack(spacing: 8) {
+                                Text(o.flag)
+                                Text(verbatim: o.name).font(.subheadline.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                                Spacer(minLength: 4)
+                                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(on ? Theme.accent : Theme.muted)
+                            }
+                            .padding(.horizontal, 12).frame(height: 36)
+                            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(on ? Theme.accent : .clear, lineWidth: 1.5))
+                            .contentShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                HStack(spacing: 10) {
+                    Image(systemName: "waveform.badge.mic").font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Text(verbatim: model.title).font(.subheadline.weight(.bold))
+                    modelState.font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
+                .lineLimit(1)
+            }
+            .padding(MacSetup.pad)
+        }
+    }
+
+    private var modelState: some View {
+        Group {
+            switch speech.state(model) {
+            case .ready: Text("On your iPhone")
+            case .downloading(let f): Text("Downloading \(Int(f * 100)) %")
+            case .paused(let f): Text(String(format: loc("Paused at %lld %%"), Int(f * 100)))
+            case .failed(let e): Text("Download failed: \(e)")
+            case .missing: Text("\(model.sizeLabel), downloaded once. Wi-Fi recommended.")
+            }
+        }
+    }
+
+    private var phoneBody: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
                 Text(firstLaunch ? "Your preferred languages" : "Captions").font(.title2.weight(.heavy))
@@ -44,9 +138,7 @@ struct LanguageSetupView: View {
                 VStack(spacing: 8) {
                     ForEach(order, id: \.code) { o in
                         let on = picked.contains(o.code)
-                        Button {
-                            if on { if picked.count > 1 { picked.remove(o.code) } } else { picked.insert(o.code) }
-                        } label: {
+                        Button { toggle(o.code) } label: {
                             HStack(spacing: 12) {
                                 Text(o.flag).font(.title3)
                                 Text(verbatim: o.name).font(.headline.weight(.bold))
@@ -67,15 +159,7 @@ struct LanguageSetupView: View {
 
             modelCard
 
-            Button {
-                Prefs.languages = picked
-                if !speech.isReady(model) && NetworkWatch.shared.onMobileData {
-                    askCellular = true
-                } else {
-                    speech.startDownload(model)
-                    finish()
-                }
-            } label: {
+            Button(action: download) {
                 Text(speech.isReady(model) ? "Done" : "Download now")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(.black)
@@ -83,11 +167,9 @@ struct LanguageSetupView: View {
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .macDefaultAction()
             if !speech.isReady(model) {
-                Button {
-                    Prefs.languages = picked
-                    finish()
-                } label: {
+                Button(action: later) {
                     Text("Later")
                         .font(.headline.weight(.bold))
                         .foregroundStyle(.white.opacity(0.75))
@@ -100,19 +182,6 @@ struct LanguageSetupView: View {
         .padding(22)
         .background(Theme.panel.ignoresSafeArea())
         .interactiveDismissDisabled(firstLaunch)
-        .task {
-            // first time: English + the language of the country the app came from
-            guard UserDefaults.standard.string(forKey: "captionLanguages") == nil else { return }
-            let s = await CaptionLanguage.suggestedSet()
-            picked = s
-            order = CaptionLanguage.all.filter { s.contains($0.code) } + CaptionLanguage.all.filter { !s.contains($0.code) }
-        }
-        .alert("Download on mobile data?", isPresented: $askCellular) {
-            Button("Download anyway") { speech.startDownload(model); finish() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The speech model is about 650 MB. Wi-Fi is better.")
-        }
     }
 
     private var modelCard: some View {
@@ -122,15 +191,7 @@ struct LanguageSetupView: View {
                 .foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: model.title).font(.subheadline.weight(.bold))
-                Group {
-                    switch speech.state(model) {
-                    case .ready: Text("On your iPhone")
-                    case .downloading(let f): Text("Downloading \(Int(f * 100)) %")
-                    case .paused(let f): Text(String(format: loc("Paused at %lld %%"), Int(f * 100)))
-                    case .failed(let e): Text("Download failed: \(e)")
-                    case .missing: Text("\(model.sizeLabel), downloaded once. Wi-Fi recommended.")
-                    }
-                }
+                modelState
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
             }

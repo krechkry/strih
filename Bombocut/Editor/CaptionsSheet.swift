@@ -24,6 +24,12 @@ struct CaptionsSheet: View {
     @FocusState private var focusedCue: UUID?
     @Environment(\.panelCompact) private var compact
     @Environment(\.closePanel) private var close
+    /// Mac: the tall panel beside the video. Style and Presets are one tab there, every style section one under
+    /// the other (no small section tabs).
+    @Environment(\.panelSide) private var side
+
+    /// The tab showing: on the Mac, Presets is part of Style.
+    private var shownTab: Int { side && tab == 4 ? 1 : tab }
 
     /// Your languages first (from setup), plus the one in use.
     private var languages: [CaptionLanguage.Item] {
@@ -61,11 +67,11 @@ struct CaptionsSheet: View {
         .onChange(of: model.captionTab) { if let t = model.captionTab { tab = t; model.captionTab = nil } }
         .alert("Save template", isPresented: $savingTemplate) {
             TextField("Name", text: $templateName)
-            Button("Save") { saveTemplate() }
+            Button("Save") { saveTemplate() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
         .alert("Download on mobile data?", isPresented: $askCellular) {
-            Button("Download anyway") { askedCellular = true; generate() }
+            Button("Download anyway") { askedCellular = true; generate() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("The speech model is about 650 MB. Wi-Fi is better.")
@@ -91,34 +97,31 @@ struct CaptionsSheet: View {
                     .buttonStyle(.plain)
                 }
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(languages, id: \.code) { l in
-                        Button { language = l.code } label: {
-                            Text(verbatim: l.name)
-                                .font(.subheadline.weight(.bold))
-                                .foregroundStyle(language == l.code ? .black : .white)
-                                .padding(.horizontal, 14).frame(height: 38)
-                                .background(language == l.code ? Theme.accent : Theme.panel2, in: Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    Menu {
-                        ForEach(CaptionLanguage.all, id: \.code) { l in
-                            Button { pick(l.code) } label: {
-                                Text(verbatim: "\(l.flag) \(l.name)")
-                            }
-                        }
-                    } label: {
-                        Label("More", systemImage: "plus")
+            PillRow {
+                ForEach(languages, id: \.code) { l in
+                    Button { language = l.code } label: {
+                        Text(verbatim: l.name)
                             .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(language == l.code ? .black : .white)
                             .padding(.horizontal, 14).frame(height: 38)
-                            .background(Theme.panel2, in: Capsule())
+                            .background(language == l.code ? Theme.accent : Theme.panel2, in: Capsule())
                     }
+                    .buttonStyle(.plain)
+                }
+                Menu {
+                    ForEach(CaptionLanguage.all, id: \.code) { l in
+                        Button { pick(l.code) } label: {
+                            Text(verbatim: "\(l.flag) \(l.name)")
+                        }
+                    }
+                } label: {
+                    Label("More", systemImage: "plus")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 38)
+                        .background(Theme.panel2, in: Capsule())
                 }
             }
-            .scrollIndicators(.hidden)
             .disabled(phase != nil)
             }
 
@@ -283,7 +286,7 @@ struct CaptionsSheet: View {
                                     .opacity(translateGlow)
                                     .allowsHitTesting(false)
                             }
-                        tabButton("Presets", 4)
+                        if !side { tabButton("Presets", 4) }
                     }
                 }
                 regenerateButton
@@ -298,9 +301,9 @@ struct CaptionsSheet: View {
             }
             // which track: picked when the captions open (Edit existing / New track) or with the captions mark
             // beside a lane, so no track row here
-            switch tab {
+            switch shownTab {
             case 0: textList(caps)
-            case 1, 2: styleEditor(caps)
+            case 1, 2: if side { styleSections(caps) } else { styleEditor(caps) }
             case 4: presets(caps)
             default: TranslateSheet(model: model, embedded: true)
             }
@@ -354,7 +357,8 @@ struct CaptionsSheet: View {
 
     /// Captions > Style > Layout open: the preview shows where the captions are and lets you drag them.
     private func syncLayoutFlag() {
-        let on = tab == 1 && styleSection == 0 && model.project.captions != nil && !model.captionsGenerator
+        // Mac: Layout is always in view on the Style tab
+        let on = shownTab == 1 && (side || styleSection == 0) && model.project.captions != nil && !model.captionsGenerator
         if model.captionLayoutOpen != on { model.captionLayoutOpen = on }
     }
 
@@ -392,10 +396,10 @@ struct CaptionsSheet: View {
         Button { tab = i } label: {
             Text(loc(title))
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(tab == i ? .black : .white)
+                .foregroundStyle(shownTab == i ? .black : .white)
                 .lineLimit(1)
                 .padding(.horizontal, 14).frame(height: 36)
-                .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
+                .background(shownTab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -573,17 +577,7 @@ struct CaptionsSheet: View {
             }
             ScrollView {
                 // landscape iPad: two columns
-                PanelStack(spacing: 18) {
-                    switch styleSection {
-                    case 1: fontSection(s)
-                    case 2: colorSection(s)
-                    case 3: outlineSection(s)
-                    case 4: shadowSection(s)
-                    case 5: boxSection(s)
-                    case 6: animationSection(s)
-                    default: layoutSection(s)
-                    }
-                }
+                PanelStack(spacing: 18) { styleSection(styleSection, s) }
                 .padding(.bottom, 30)
             }
         }
@@ -594,25 +588,71 @@ struct CaptionsSheet: View {
     /// Every style setting in one tap (layout, font, colors, outline, shadow, box, animation), and your own ones.
     private func presets(_ caps: Captions) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                LazyVGrid(columns: Device.grid(4, spacing: 10, padMin: 150), spacing: 10) {
-                    ForEach(templates) { t in templateCard(t, selected: caps.templateID == t.id) }
-                    Button { templateName = ""; savingTemplate = true } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: "plus").font(.system(size: 22, weight: .bold))
-                            Text("Save").font(.caption2.weight(.bold))
-                        }
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 84)
-                        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
+            presetGrid(caps).padding(.bottom, 30)
+        }
+    }
+
+    private func presetGrid(_ caps: Captions) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            LazyVGrid(columns: Device.panelGrid(4, spacing: 10, padMin: 150, side: side, sideCount: 4), spacing: 10) {
+                ForEach(templates) { t in templateCard(t, selected: caps.templateID == t.id) }
+                Button { templateName = ""; savingTemplate = true } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: "plus").font(.system(size: 22, weight: .bold))
+                        Text("Save").font(.caption2.weight(.bold))
                     }
-                    .buttonStyle(.plain)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 84)
+                    .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
                 }
-                Text("A preset holds the whole style: layout, font, colors, outline, shadow, box and animation. Save makes one from how your captions look now; hold a preset to update it with the current look or delete it.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                .buttonStyle(.plain)
             }
-            .padding(.bottom, 30)
+            Text("A preset holds the whole style: layout, font, colors, outline, shadow, box and animation. Save makes one from how your captions look now; hold a preset to update it with the current look or delete it.")
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Mac: the whole Style tab in one scroll, Presets first, then each section with its name (the small section
+    /// tabs of the iPhone are gone). Opened on a section (Animation) it scrolls there.
+    private func styleSections(_ caps: Captions) -> some View {
+        let s = caps.style
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 26) {
+                    SideSection(title: "Presets", line: false) { presetGrid(caps) }
+                    ForEach(Self.sideOrder, id: \.self) { i in
+                        SideSection(title: Self.styleSections[i]) {
+                            PanelStack(spacing: 18) { styleSection(i, s) }
+                        }
+                        .id(i)
+                    }
+                }
+                .padding(.top, 4)
+                .padding(.bottom, 30)
+            }
+            .scrollIndicators(.hidden)
+            .onAppear {
+                guard styleSection != 0 else { return }
+                let i = styleSection
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { proxy.scrollTo(i, anchor: .top) }
+            }
+        }
+    }
+
+    /// Mac order: the look you see first (animation), then placement and letters, then the finer touches.
+    private static let sideOrder = [animationSection, 0, 1, 2, 3, 4, 5]
+
+    @ViewBuilder
+    private func styleSection(_ i: Int, _ s: CaptionStyle) -> some View {
+        switch i {
+        case 1: fontSection(s)
+        case 2: colorSection(s)
+        case 3: outlineSection(s)
+        case 4: shadowSection(s)
+        case 5: boxSection(s)
+        case 6: animationSection(s)
+        default: layoutSection(s)
         }
     }
 
@@ -702,7 +742,7 @@ struct CaptionsSheet: View {
 
     @ViewBuilder
     private func animationSection(_ s: CaptionStyle) -> some View {
-        LazyVGrid(columns: Device.grid(3, spacing: 10, padMin: 170), spacing: 10) {
+        LazyVGrid(columns: Device.panelGrid(3, spacing: 10, padMin: 170, side: side, sideCount: 3), spacing: 10) {
             ForEach(CaptionAnim.allCases, id: \.self) { a in
                 Button {
                     setStyle { $0.anim = a }

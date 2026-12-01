@@ -492,7 +492,7 @@ struct ExportSheet: View {
         }
         .alert("BOMBOCUT", isPresented: Binding(get: { purchases.error != nil && cardForgotten },
                                                 set: { if !$0 { purchases.error = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(purchases.error ?? "") }
     }
 
@@ -542,6 +542,7 @@ struct ExportSheet: View {
             .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .macDefaultAction()
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 8)

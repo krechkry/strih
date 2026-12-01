@@ -145,7 +145,7 @@ struct HomeView: View {
                         .font(.body.weight(.semibold))
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(loc("Done")) { withAnimation(.snappy) { selecting = false; selected = [] } }
+                        Button(loc("Done")) { withAnimation(.snappy) { selecting = false; selected = [] } }.macDefaultAction()
                             .font(.body.weight(.bold))
                     }
                 } else {
@@ -305,12 +305,12 @@ struct HomeView: View {
             LanguageSetupView(firstLaunch: true).presentationDetents([.large])
         }
         .alert("Deleted on another device", isPresented: $goneElsewhere) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: {
             Text("This project was deleted everywhere. You can bring it back for 30 days in Settings > iCloud > Recently deleted.")
         }
         .alert("Sync problem", isPresented: Binding(get: { syncTrouble != nil }, set: { if !$0 { syncTrouble = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(verbatim: syncTrouble ?? "") }
         .alert("Delete this project?", isPresented: Binding(get: { deleting.map { !sync.isSynced($0.id) } ?? false }, set: { if !$0 { deleting = nil } }),
                presenting: deleting) { p in
@@ -329,11 +329,11 @@ struct HomeView: View {
         .sheet(isPresented: $showSettings) { SettingsView() }
         .logAsk(logAsk)
         .alert("Import failed", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(importError ?? "") }
         .alert(String(format: loc("%lld of these are already in BOMBOCUT"), alreadyPicked?.already.count ?? 0),
                isPresented: Binding(get: { alreadyPicked != nil }, set: { if !$0 { alreadyPicked = nil } })) {
-            Button("Skip them") { continueAfterAlready(skip: true) }
+            Button("Skip them") { continueAfterAlready(skip: true) }.macDefaultAction()
             Button("Use them again") { continueAfterAlready(skip: false) }
             Button("Cancel", role: .cancel) { alreadyPicked = nil }
         } message: {
@@ -346,20 +346,21 @@ struct HomeView: View {
                 confirmConvert = nil
                 Task { await importPickedFiles(files) }
             }
+            .macDefaultAction()
             Button("Cancel", role: .cancel) { confirmConvert = nil }
         } message: {
             Text("It can take a little while. Your original files stay as they are.")
         }
         .alert("Name your project", isPresented: Binding(get: { naming != nil }, set: { if !$0 && naming != nil { openNamed(false) } })) {
             TextField(naming?.name ?? "", text: $newName)
-            Button("Save") { openNamed(true) }
+            Button("Save") { openNamed(true) }.macDefaultAction()
             Button("Skip", role: .cancel) { openNamed(false) }
         } message: {
             Text((importNote.map { $0 + "\n\n" } ?? "") + String(format: loc("Leave it empty to keep “%@”. You can rename it after export."), naming?.name ?? ""))
         }
         .alert("Rename project", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $renameText)
-            Button("Save") { if let r = renaming { store.rename(r, to: renameText) } }
+            Button("Save") { if let r = renaming { store.rename(r, to: renameText) } }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
     }

@@ -20,6 +20,8 @@ struct TimelineView: View {
     /// (the finger at a screen edge keeps trimming and the strip follows).
     @State private var trimFinger: (id: UUID, leading: Bool, delta: Double, x: CGFloat)?
     @State private var trimAuto: Double = 0
+    /// Mac, dragging with the mouse: the time where the drag started (nil when no mouse scrub is going on).
+    @State private var mouseFrom: Double?
 
     private let stripHeight: CGFloat = 60
     private let gap: CGFloat = 2
@@ -281,8 +283,16 @@ struct TimelineView: View {
                     .padding(.top, LaneLayout.top)
                     .frame(height: geo.size.height, alignment: .top)
                     .contentShape(Rectangle())
-                    .onTapGesture {
+                    .onTapGesture(coordinateSpace: .local) { p in
                         if model.trackPick { return }
+                        // Mac: a click on the ruler or an empty spot also puts the playhead there, like other
+                        // editors (the strip slides so that spot comes under the playhead). The ruler keeps the selection.
+                        if Device.mac && mouseScrubFree {
+                            model.pause()
+                            model.scrubFrame(to: Self.mouseTime(atContentX: p.x, lead: half + shift, pxPerSec: model.pxPerSec,
+                                                                duration: model.lastFrameTime))
+                            if p.y < LaneLayout.top { return }
+                        }
                         // a tap on an empty spot lets go of whatever is selected, a Stack too
                         model.selectedClipID = nil; model.selectedOverlayID = nil; model.selectedAudioID = nil
                         model.selectedStackID = nil
@@ -384,6 +394,10 @@ struct TimelineView: View {
             // with ⌘ or ⌥ it zooms around the pointer
             .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, zoom, x in
                 wheel(dy, zoom: zoom, at: x - half)
+            })
+            // Mac: click and drag anywhere on the timeline (ruler, empty rows, over a clip) moves the playhead
+            .gesture(MouseScrub(enabled: Device.mac, canStart: { mouseScrubFree }) { phase, startX, dx in
+                mouseScrub(phase, startX: startX, dx: dx, half: half)
             })
             .onAppear { screenW = geo.size.width }
             .onChange(of: geo.size.width) { _, w in screenW = w }
@@ -527,6 +541,48 @@ struct TimelineView: View {
         DragGesture(minimumDistance: 0)
             .onChanged { v in model.slipDrag(v.translation.width, done: false) }
             .onEnded { v in model.slipDrag(v.translation.width, done: true) }
+    }
+
+    /// Nothing else has the mouse: no trim, roll, slip, move, pick or lane drag going on.
+    private var mouseScrubFree: Bool {
+        reorder == nil && !model.edgeEditing && model.slip == nil && model.pick == nil && model.laneFinger == nil
+            && model.clipLift == nil && model.preciseTrim == nil && zoomAnchor == nil && !paintingPick
+            && !model.project.clips.isEmpty
+    }
+
+    /// The timeline time at `x` in the strip's content (`lead`: the room before time 0).
+    static func mouseTime(atContentX x: CGFloat, lead: CGFloat, pxPerSec: CGFloat, duration: Double) -> Double {
+        min(max(0, Double((x - lead) / max(pxPerSec, 0.001))), max(0, duration))
+    }
+
+    /// Mac, click and drag: the playhead first goes to the spot that was pressed, then follows the mouse
+    /// (right = later), as if the strip stood still while the playhead moves along it. Another gesture taking
+    /// over (a clip held to move it) stops it.
+    private func mouseScrub(_ phase: ClipTile.TrimPhase, startX: CGFloat, dx: CGFloat, half: CGFloat) {
+        switch phase {
+        case .began:
+            guard mouseScrubFree else { return }
+            if model.isPlaying { model.pause() }
+            model.quickMenuClipID = nil; model.quickMenuStackID = nil
+            let t0 = Self.mouseTime(atContentX: offsetX + startX, lead: half, pxPerSec: model.pxPerSec,
+                                    duration: model.lastFrameTime)
+            mouseFrom = t0
+            model.isScrubbing = true
+            mouseScrubTo(t0, dx)
+        case .changed:
+            guard let t0 = mouseFrom else { return }
+            guard mouseScrubFree else { mouseFrom = nil; model.isScrubbing = false; return }
+            mouseScrubTo(t0, dx)
+        case .ended:
+            if mouseFrom != nil { model.isScrubbing = false }
+            mouseFrom = nil
+        }
+    }
+
+    /// The playhead `dx` points after `t0`, and the strip slides along right away (`follow` waits while scrubbing).
+    private func mouseScrubTo(_ t0: Double, _ dx: CGFloat) {
+        model.scrubFrame(to: min(max(0, t0 + Double(dx / max(model.pxPerSec, 0.001))), model.lastFrameTime))
+        scrollPos.scrollTo(x: CGFloat(model.currentTime) * model.pxPerSec)
     }
 
     /// A mouse wheel or trackpad scroll over the timeline: down moves forward in time. With ⌘ or ⌥ it zooms, and
@@ -2353,6 +2409,67 @@ struct WheelScrub: UIGestureRecognizerRepresentable {
     }
 }
 
+
+/// Mac: a click-and-drag with the mouse (or a pressed trackpad) over the timeline. Mac Catalyst doesn't scroll
+/// the strip by dragging, so this moves the playhead instead. Works alongside the timeline's own gestures (tap,
+/// hold to move, trim handles), which win by being already busy when this would start; a straight drag up is
+/// left to lifting a clip into a layer. Reports where the drag started (across the view) and how far it went.
+struct MouseScrub: UIGestureRecognizerRepresentable {
+    var enabled = true
+    let canStart: () -> Bool
+    let changed: (_ phase: ClipTile.TrimPhase, _ startX: CGFloat, _ dx: CGFloat) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var canStart: () -> Bool = { true }
+        var startX: CGFloat = 0
+
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let p = g as? UIPanGestureRecognizer, canStart() else { return false }
+            let t = p.translation(in: p.view)
+            let v = p.velocity(in: p.view)
+            let straightUp = t.y < 0 && abs(t.y) > abs(t.x) * 2.5 && v.y < 0 && abs(v.y) > abs(v.x) * 3
+            return !straightUp
+        }
+
+        func gestureRecognizer(_ g: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let g = UIPanGestureRecognizer()
+        g.maximumNumberOfTouches = 1
+        // Mac only (off elsewhere): mouse clicks come in as pointer touches, plain touches allowed too to be safe
+        g.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirectPointer.rawValue),
+                               NSNumber(value: UITouch.TouchType.direct.rawValue)]
+        g.allowedScrollTypesMask = []
+        g.cancelsTouchesInView = false
+        g.delegate = context.coordinator
+        context.coordinator.canStart = canStart
+        g.isEnabled = enabled
+        return g
+    }
+
+    func updateUIGestureRecognizer(_ g: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.canStart = canStart
+        if g.isEnabled != enabled { g.isEnabled = enabled }
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UIPanGestureRecognizer, context: Context) {
+        let c = context.coordinator
+        let t = g.translation(in: g.view)
+        switch g.state {
+        case .began:
+            c.startX = context.converter.localLocation.x - t.x
+            changed(.began, c.startX, t.x)
+        case .changed:
+            changed(.changed, c.startX, t.x)
+        default:
+            changed(.ended, c.startX, t.x)
+        }
+    }
+}
 
 /// A straight swipe up (no more than about 18 degrees off vertical): anything sideways or slanted is left
 /// to the scrolling and the other gestures, so navigating never turns a clip into an overlay by accident.

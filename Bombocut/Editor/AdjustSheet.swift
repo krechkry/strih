@@ -11,6 +11,8 @@ struct AdjustSheet: View {
     @State private var snapped = false
     @State private var savingFilter = false
     @Environment(\.panelHeight) private var panelHeight
+    /// Mac: the tall panel beside the video shows every slider of a tab at once (no chip strip to pick one).
+    @Environment(\.panelSide) private var side
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -35,7 +37,9 @@ struct AdjustSheet: View {
             if model.hasAdjustTarget {
                 switch tab {
                 case 1: AdvancedAdjust(model: model)
-                default: sliders(tab == 2 ? LookParam.effects : LookParam.basic)
+                default:
+                    if side { allSliders(tab == 2 ? LookParam.effects : LookParam.basic) }
+                    else { sliders(tab == 2 ? LookParam.effects : LookParam.basic) }
                 }
                 if model.selectedStackIndex == nil { ApplyRow(model: model, kind: model.adjustsOverlay ? .overlayAdjust : .adjust) }
             }
@@ -144,6 +148,61 @@ struct AdjustSheet: View {
         ForEach(param.subParams) { sub in subSlider(sub) }
     }
 
+    /// Mac: every slider of the tab one under the other, each with its icon, name and value. An effect's own
+    /// extra controls (Bloom: size, threshold...) show under it once the effect is on.
+    private func allSliders(_ params: [LookParam]) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ForEach(params) { p in
+                VStack(alignment: .leading, spacing: 10) {
+                    sideRow(p)
+                    if abs(p.get(model.adjustLook()) - p.neutral) > 0.005, !p.subParams.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(p.subParams) { sub in subSlider(sub) }
+                        }
+                        .padding(.leading, 40)
+                    }
+                }
+            }
+        }
+    }
+
+    private func sideRow(_ p: LookParam) -> some View {
+        let v = p.get(model.adjustLook())
+        let keyed = model.isKeyed(p)
+        let changed = abs(v - p.neutral) > 0.005
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                Image(systemName: p.icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(changed ? .black : .white)
+                    .frame(width: 30, height: 30)
+                    .background(changed ? Theme.accent : Theme.panel2, in: Circle())
+                Text(loc(p.title)).font(.subheadline.weight(.bold))
+                Spacer()
+                Text(p.display(v))
+                    .font(.subheadline.weight(.heavy).monospacedDigit())
+                    .foregroundStyle(valueInk(v, p, keyed: keyed, on: Theme.accent))
+                    .keyedValue(keyed)
+                    .doubleTapNumberReset { model.resetParam(p) }
+            }
+            BSlider(value: Binding(
+                get: { p.get(model.adjustLook()) },
+                set: { nv in
+                    var nv = nv
+                    let near = abs(nv - p.neutral) < 0.03
+                    if near { nv = p.neutral }
+                    if near && !snapped { UISelectionFeedbackGenerator().selectionChanged() }
+                    snapped = near
+                    model.editLook { p.set(&$0, nv) }
+                }
+            ), in: p.range, onEditingChanged: { editing in
+                if editing { model.lookEditBegan() } else { model.lookEditEnded() }
+            })
+            .keyed(keyed)
+            .doubleTapReset { model.resetParam(p) }
+        }
+    }
+
     /// The value's color: muted at neutral, dark on its lime capsule when keyframed here.
     private func valueInk(_ v: Double, _ p: LookParam, keyed: Bool, on: Color) -> Color {
         if keyed { return .black }
@@ -224,15 +283,24 @@ private struct AdvancedAdjust: View {
     @State private var band = HSLBand.red
 
     private var effects: Effects { model.adjustLook().effects }
+    /// Mac: Curves and HSL one under the other.
+    @Environment(\.panelSide) private var side
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                pill("Curves", mode == 0) { mode = 0 }
-                pill("HSL", mode == 1) { mode = 1 }
-                Spacer()
+        if side {
+            VStack(alignment: .leading, spacing: 26) {
+                SideSection(title: "Curves", line: false) { curves }
+                SideSection(title: "HSL") { hsl }
             }
-            if mode == 0 { curves } else { hsl }
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    pill("Curves", mode == 0) { mode = 0 }
+                    pill("HSL", mode == 1) { mode = 1 }
+                    Spacer()
+                }
+                if mode == 0 { curves } else { hsl }
+            }
         }
     }
 

@@ -12,13 +12,22 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Drag videos, pictures and music from the Finder into the window: on the home screen they make a new project, in the editor they're added. Save an export to any folder
 - The editor uses the wide window: tool panels open on the right next to the video, the timeline keeps the whole width
 - Its own one-time purchase for the Mac, no subscription, nothing locked: 7 free days on the Mac (a trial used on iPhone doesn't count), then 24.99, or 14.99 if you already own BOMBOCUT on iPhone. Buying the Mac version unlocks iPhone and iPad too
-- The tool bar (Split, Filters, Effects...) sits between the player and the timeline, the timeline reaches the bottom of the window
+- The tool bar (Split, Filters, Effects...) sits between the player and the timeline, the timeline reaches the bottom of the window. Tools are grouped: cutting, text and captions, frame, look (Adjust first, always there on the Mac), sound
 - A workspace left of the video: your media with your own folders and colors (the color shows on the clips in the timeline), effects and transitions to click on, and a spot for your own library to come. Its buttons (Media, Effects, Transitions, Assets) sit in the top bar with their names
 - Edit with Claude: switch on "Let Claude edit with you" in Settings and Claude Desktop or Claude Code on your Mac can read the open project and its captions, look at frames, cut, split, change speed and volume, fix captions and add texts. Every edit is one undo step. Off until you switch it on, only apps on your Mac can connect
 - A quiet strip along the bottom of the editor (where a hidden Dock slides up): the project's name, how busy the Mac is, memory and free disk, with Storage and Settings in the corner
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
 - Track headers left of the timeline (branch `mac-tracks`, comes with video in upper tracks): V1 for the clips, V2, V3... for the layers, A1, A2... for sound, C1... for captions. Hide a video row or captions with the eye, lock any row, Mute, Solo and a volume bar for each sound row. The preview and the export follow, and so does the iPhone
+- Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
+- Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project
+- Your own library: drop logos, pictures, music and sounds into Assets and they're there in every project
+- Click and drag on the timeline to move the playhead, on the ruler, in an empty spot or over a clip, like in other editors. A short click on a clip still selects it
+- Return confirms: the main button of dialogs, Export, Settings and the first setup reacts to Return (deleting still needs a click)
+- The first setup is a small window in the middle of the screen, like a setup window in a desktop app: the BOMBOCUT cast on top, everything close together, the buttons at the bottom right. Return goes on, Esc goes back or picks Later. Languages are a grid you see at once, Basic and Advanced two cards to click. When you are done, the window grows to the editor
+- Bigger controls on big screens: View > Control size (Normal, Larger, Largest). On a monitor wider than 2000 points it starts at Larger. The top bar, the tool bar, the workspace buttons, the time under the video, the status strip and the panel titles grow with it
+- Each control in one place: play, previous and next cut, the time and full screen sit under the video. Undo and redo are buttons on the left of the tool bar (Cmd+Z still works), the keyframe, the easing curve, delete and timeline zoom on its right. Panels have their name and a cross on top, no check and no floating buttons
+- Drag the edge of the workspace or of a panel to make it wider or narrower, double-click the edge to put it back
 
 ## Video v horních stopách (rozpracováno, větev `v1.4-tracks`, půjde do 1.4)
 

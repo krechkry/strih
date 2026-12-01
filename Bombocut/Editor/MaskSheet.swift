@@ -108,12 +108,11 @@ struct MaskSheet: View {
     }
 
     private func kindRow(_ m: SubjectMask?) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                pill("Off", on: m == nil) { setKind(nil) }
-                ForEach(SubjectMask.Kind.offered + (m?.kind == .custom ? [.custom] : []), id: \.self) { k in
-                    pill(k.title, on: m?.kind == k) { setKind(k) }
-                }
+        // Mac: wraps instead of a sideways strip
+        PillRow {
+            pill("Off", on: m == nil) { setKind(nil) }
+            ForEach(SubjectMask.Kind.offered + (m?.kind == .custom ? [.custom] : []), id: \.self) { k in
+                pill(k.title, on: m?.kind == k) { setKind(k) }
             }
         }
     }
@@ -292,13 +291,11 @@ struct MaskSheet: View {
     @ViewBuilder
     private func keySection(_ k: ChromaKey?) -> some View {
         Text("Chroma key").font(.title3.weight(.heavy)).padding(.top, 10)
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                pill("Off", on: k == nil) { model.setKey(nil) }
-                pill("Green", on: k?.screen == .green) { model.setKey(ChromaKey.green) }
-                pill("Blue", on: k?.screen == .blue) { model.setKey(ChromaKey.blue) }
-                pickPill(k)
-            }
+        PillRow {
+            pill("Off", on: k == nil) { model.setKey(nil) }
+            pill("Green", on: k?.screen == .green) { model.setKey(ChromaKey.green) }
+            pill("Blue", on: k?.screen == .blue) { model.setKey(ChromaKey.blue) }
+            pickPill(k)
         }
         if let k {
             let def = ChromaKey()

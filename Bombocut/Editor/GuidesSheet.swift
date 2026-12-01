@@ -42,6 +42,8 @@ struct GuidesSheet: View {
     @AppStorage("guides") private var stored = "thirds"
     @AppStorage("guidesOn") private var on = false
     @AppStorage("guideFrame") private var frame = GuideFrame.off
+    /// Mac: two guides across the side panel (one per row would leave it half empty).
+    @Environment(\.panelSide) private var side
 
     var body: some View {
         let picked = FrameGuide.parse(stored)
@@ -51,16 +53,14 @@ struct GuidesSheet: View {
                     Spacer()
                     Toggle("", isOn: $on).labelsHidden().tint(Theme.accent)
                 }
-                LazyVGrid(columns: Device.grid(2, spacing: 8, padMin: 200), spacing: 8) {
+                LazyVGrid(columns: Device.panelGrid(2, spacing: 8, padMin: 200, side: side, sideCount: 2), spacing: 8) {
                     ForEach(FrameGuide.allCases) { g in
                         guideChip(g, on: on && picked.contains(g), picked: picked)
                     }
                 }
                 Text("Frame for").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(GuideFrame.allCases) { f in frameChip(f) }
-                    }
+                PillRow(spacing: 6) {
+                    ForEach(GuideFrame.allCases) { f in frameChip(f) }
                 }
                 Text("Dims what a crop to that shape would cut off, the guides fit inside it. Only you see the guides, they never go into the export.")
                     .font(.footnote.weight(.semibold))

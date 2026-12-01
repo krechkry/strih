@@ -74,7 +74,23 @@ struct EditorView: View {
         let w = windowWidth > 0 ? windowWidth : Device.window.width
         return w >= 860
     }
-    static let sidePanelWidth: CGFloat = 420
+
+    /// Mac: the View menu's Control size and the sizes that go with it (`App/MacMetrics.swift`).
+    @AppStorage(MacSize.key) private var macSizeRaw = ""
+    private var mm: MacMetrics { MacMetrics(size: MacSize.from(macSizeRaw)) }
+    /// Mac: the widths of the workspace and the panel, dragged by their edge (points on the screen at Normal, so
+    /// they grow with the Control size). 0 = not dragged yet.
+    @AppStorage("macWorkspaceWidth") private var workspaceDragged: Double = 0
+    @AppStorage("macPanelWidth") private var panelDragged: Double = 0
+
+    /// The side panel's width now: dragged or the default, within its range, and never so wide that the video
+    /// gets less than about 420 points.
+    private var sidePanelWidth: CGFloat {
+        let r = mm.panelRange
+        let want = panelDragged > 0 ? mm.pt(panelDragged) : mm.panelDefault
+        let room = windowWidth - (showWorkspace ? workspaceNow + 10 : 0) - 420
+        return max(min(min(max(want, r.lowerBound), r.upperBound), room), 360)
+    }
 
     /// The panel shown on the right (Mac). Picking a subject stays at the bottom: it covers the clips it scrubs.
     private var sideSheet: EditorSheet? {
@@ -175,7 +191,8 @@ struct EditorView: View {
     private var panelLayer: some View {
         if let s = sheet, s != .export, sideSheet == nil {
             // Remove silence has its own Remove pill in the check's spot
-            Panel(height: typing ? compactPanel : panelHeight(s) + Panel<EmptyView>.extra, check: !typing && s != .silence,
+            Panel(height: typing ? compactPanel : panelHeight(s) + Panel<EmptyView>.extra,
+                  check: !typing && s != .silence && !Device.mac,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
                   close: { sheet = nil }) {
                 if scrollsItself(s) || typing {
@@ -191,8 +208,9 @@ struct EditorView: View {
             // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
             .panelMenuHost()
             .overlay(alignment: .topTrailing) {
-                // undo / redo for what was done in this panel (Speed has its own, for the curve)
-                if s != .speed && s != .trackPick && !typing {
+                // undo / redo for what was done in this panel (Speed has its own, for the curve). Mac: undo, redo and
+                // the keyframe are in the tool bar (one place for each control, plan of block 18)
+                if s != .speed && s != .trackPick && !typing && !Device.mac {
                     PanelUndoBar(model: model).offset(y: -52).padding(.trailing, 14)
                 }
             }
@@ -211,10 +229,10 @@ struct EditorView: View {
         }
     }
 
-    /// Mac: the open panel on the right of the video, as tall as the room above the timeline. Undo / redo and the
-    /// keyframe buttons sit in its top row instead of floating above it.
+    /// Mac: the open panel on the right of the video, as tall as the room above the timeline. On top its name and a
+    /// cross (or Escape). Undo, redo and the keyframe live in the tool bar, so nothing floats over the panel.
     private func sidePanel(_ s: EditorSheet) -> some View {
-        Panel(height: 0, check: s != .silence, grabAbove: false, side: true, close: { sheet = nil }) {
+        Panel(height: 0, check: s != .silence, grabAbove: false, side: true, title: panelTitle(s), close: { sheet = nil }) {
             if scrollsItself(s) {
                 panelContent(s)
             } else {
@@ -223,17 +241,11 @@ struct EditorView: View {
             }
         }
         .panelMenuHost()
-        .overlay(alignment: .topLeading) {
-            HStack(spacing: 10) {
-                if s != .speed { PanelUndoBar(model: model) }
-                if pro, s == .adjust || s == .overlay || s == .crop, model.keysSelection { PanelKeyBar(model: model) }
-            }
-            .padding(.leading, 12)
-            .padding(.top, 4)
-        }
         .id(s)
         .environment(\.startEyedropper, startEyedropper)
         .environment(\.panelHeight, sideHeight)
+        // tall: panels show more at once (sections instead of tabs, presets as a grid across the width)
+        .environment(\.panelSide, true)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { sideHeight = $0 }
     }
 
@@ -241,8 +253,45 @@ struct EditorView: View {
     /// (left, level with undo / redo).
     @ViewBuilder
     private func panelKeys(_ s: EditorSheet) -> some View {
-        if pro, !typing, s == .adjust || s == .overlay || s == .crop, model.keysSelection {
+        if pro, !typing, !Device.mac, s == .adjust || s == .overlay || s == .crop, model.keysSelection {
             PanelKeyBar(model: model).offset(y: -52).padding(.leading, 14)
+        }
+    }
+
+    /// Mac: the name on top of the side panel (the tool's name from the tool bar).
+    private func panelTitle(_ s: EditorSheet) -> String {
+        switch s {
+        case .export: return "Export"
+        case .canvas: return "Aspect"
+        case .background: return "Background"
+        case .volume: return "Volume"
+        case .speed: return "Speed"
+        case .adjust: return "Adjust"
+        case .captions: return "Captions"
+        case .stabilize: return "Stabilize"
+        case .track, .trackPick, .overlayTrack: return "Track"
+        case .overlay:
+            switch OverlaySheet.Tab(rawValue: model.overlayTab ?? "") {
+            case .animation: return "Transition"
+            case .blend: return "Composite"
+            case .speed: return "Speed"
+            default: return "Text"
+            }
+        case .mask: return "Mask"
+        case .motionBlur: return "Motion blur"
+        case .animation: return "Transition"
+        case .layout: return "Socials overlay"
+        case .guides: return "Guides"
+        case .audio: return "Audio"
+        case .speech: return "Speech"
+        case .easing: return "Easing"
+        case .autoZoom: return "AutoZoom"
+        case .crop: return "Transform"
+        case .filters: return "Filters"
+        case .silence: return "Remove silence"
+        case .beats: return "Beats"
+        case .autoMix: return "Auto Mix"
+        case .fx: return "Effects"
         }
     }
 
@@ -302,6 +351,8 @@ struct EditorView: View {
 
     var body: some View {
         macHandlers(keyHandlers(audioHandlers(importDialogs(touchLayers(editor)))))
+            // Mac: the sizes of the bars, tools and panels (View > Control size)
+            .environment(\.mac, mm)
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
@@ -375,7 +426,7 @@ struct EditorView: View {
         v
         .alert(String(format: loc("%lld of these are already in BOMBOCUT"), alreadyPicked?.already.count ?? 0),
                isPresented: Binding(get: { alreadyPicked != nil }, set: { if !$0 { alreadyPicked = nil } })) {
-            Button("Skip them") { continueAfterAlready(skip: true) }
+            Button("Skip them") { continueAfterAlready(skip: true) }.macDefaultAction()
             Button("Use them again") { continueAfterAlready(skip: false) }
             Button("Cancel", role: .cancel) { alreadyPicked = nil }
         } message: {
@@ -388,12 +439,13 @@ struct EditorView: View {
                 confirmConvert = nil
                 Task { await importPickedFiles(files) }
             }
+            .macDefaultAction()
             Button("Cancel", role: .cancel) { confirmConvert = nil }
         } message: {
             Text("It can take a little while. Your original files stay as they are.")
         }
         .alert("Not everything came in", isPresented: Binding(get: { importProblems != nil }, set: { if !$0 { importProblems = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(importProblems ?? "") }
     }
 
@@ -442,7 +494,7 @@ struct EditorView: View {
             }
         }
         .alert("Audio", isPresented: Binding(get: { model.audioError != nil }, set: { if !$0 { model.audioError = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button("OK", role: .cancel) {}.macDefaultAction()
         } message: { Text(model.audioError ?? "") }
     }
 
@@ -520,18 +572,24 @@ struct EditorView: View {
         HStack(spacing: 0) {
             if showWorkspace {
                 Workspace(model: model)
-                    .frame(width: Self.workspaceWidth)
+                    .frame(width: workspaceNow)
                     .padding(.leading, 10)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .leading).combined(with: .opacity))
+                // Mac: drag the edge to make the workspace wider or narrower
+                WidthHandle(width: workspaceNow, grows: 1, set: setWorkspaceWidth) { workspaceDragged = 0 }
+                    .padding(.bottom, 8)
             }
-            PreviewArea(model: model)
-                .padding(.horizontal, 12)
+            playerColumn
+                .padding(.leading, showWorkspace ? 0 : 12)
+                .padding(.trailing, sideSheet != nil ? 0 : 12)
                 .frame(maxHeight: .infinity)
                 .background { panelDismissArea }
             if let s = sideSheet {
+                WidthHandle(width: sidePanelWidth, grows: -1, set: setPanelWidth) { panelDragged = 0 }
+                    .padding(.bottom, 8)
                 sidePanel(s)
-                    .frame(width: Self.sidePanelWidth)
+                    .frame(width: sidePanelWidth)
                     .padding(.trailing, 10)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -540,11 +598,48 @@ struct EditorView: View {
         .animation(.easeOut(duration: 0.25), value: sideSheet)
     }
 
+    /// The video; on the Mac with playing and the time right under it (the only place they are, plan of block 18).
+    @ViewBuilder
+    private var playerColumn: some View {
+        if Device.mac {
+            VStack(spacing: 0) {
+                PreviewArea(model: model)
+                macTransport
+                    .opacity(model.trackPick ? 0.2 : 1)
+                    .allowsHitTesting(!model.trackPick)
+            }
+        } else {
+            PreviewArea(model: model)
+        }
+    }
+
+    /// Mac: a dragged width (code points) kept as points on the screen at Normal, within the range.
+    private func setWorkspaceWidth(_ w: CGFloat) {
+        let r = mm.workspaceRange
+        workspaceDragged = Double(min(max(w, r.lowerBound), r.upperBound) / mm.pt(1000) * 1000)
+    }
+
+    private func setPanelWidth(_ w: CGFloat) {
+        let r = mm.panelRange
+        panelDragged = Double(min(max(w, r.lowerBound), r.upperBound) / mm.pt(1000) * 1000)
+    }
+
     /// Mac: the tool bar sits above the timeline (not at the window's bottom edge). While picking a subject it goes
     /// back to the bottom, because that panel covers everything below the clip strip.
     /// Mac, wide window: the workspace (media, effects, transitions, assets) left of the video.
     private var showWorkspace: Bool { sideLayout && windowWidth >= 1300 }
-    static let workspaceWidth: CGFloat = 300
+
+    /// The workspace's width: dragged or the default, within its range. The asset browser takes at least a bit
+    /// more (its categories take a column). Never so wide that the video gets less than about 440 points.
+    @AppStorage("macWorkspaceTab") private var workspaceTab = Workspace.Tab.media.rawValue
+    private var workspaceNow: CGFloat {
+        let r = mm.workspaceRange
+        var want = workspaceDragged > 0 ? mm.pt(workspaceDragged) : mm.workspaceDefault
+        if workspaceTab == Workspace.Tab.assets.rawValue { want = max(want, mm.pt(380)) }
+        want = min(max(want, r.lowerBound), r.upperBound)
+        let room = windowWidth - (sideSheet == nil ? 0 : mm.panelRange.lowerBound + 22) - 440
+        return max(min(want, room), 300)
+    }
 
     private var toolbarAbove: Bool { Device.mac && sheet != .trackPick }
 
@@ -552,9 +647,12 @@ struct EditorView: View {
     private var bottomStack: some View {
         VStack(spacing: 0) {
             // picking a subject: only the picture and the clips to scrub through stay alive
-            transport
-                .opacity(model.trackPick ? 0.2 : 1)
-                .allowsHitTesting(!model.trackPick)
+            // (Mac: the transport is under the video, `playerColumn`)
+            if !Device.mac {
+                transport
+                    .opacity(model.trackPick ? 0.2 : 1)
+                    .allowsHitTesting(!model.trackPick)
+            }
             // Mac: the tools sit between the player and the timeline, the timeline reaches the bottom
             if toolbarAbove { toolbar.overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) } }
             let lanes = LaneLayout(model.project, pro: pro, liveTake: model.voiceover?.recording == true, newCaption: model.captionGhostLane)
@@ -589,14 +687,15 @@ struct EditorView: View {
 
     /// The tall player's width: the video at the window's full height, never more than about half the window.
     private var tallPreviewWidth: CGFloat {
-        let h = max(200, windowHeight - 50 - MacStatusBar.height - 16)
+        let h = max(200, windowHeight - mm.topBar - mm.statusHeight - mm.transportHeight - 16)
         return min((h * CGFloat(model.project.canvas.aspect)).rounded() + 24, (windowWidth * 0.45).rounded())
     }
 
     /// Tall layout: the workspace stays while there's room for it next to an open panel.
     private var tallWorkspace: Bool {
         let right = windowWidth - tallPreviewWidth
-        return right >= (sideSheet == nil ? Self.workspaceWidth + 20 : Self.workspaceWidth + Self.sidePanelWidth + 30)
+        let ws = mm.workspaceRange.lowerBound
+        return right >= (sideSheet == nil ? ws + 20 : ws + sidePanelWidth + 42)
     }
 
     /// The workspace is on screen (its buttons are in the top bar then).
@@ -607,7 +706,7 @@ struct EditorView: View {
         let panel = sideSheet
         let workspace = tallWorkspace
         return HStack(spacing: 0) {
-            PreviewArea(model: model)
+            playerColumn
                 .padding(.horizontal, 12)
                 .padding(.bottom, 8)
                 .frame(width: tallPreviewWidth)
@@ -622,8 +721,10 @@ struct EditorView: View {
                             .transition(.opacity)
                     }
                     if let s = panel {
+                        WidthHandle(width: sidePanelWidth, grows: -1, set: setPanelWidth) { panelDragged = 0 }
+                            .padding(.horizontal, -10)
                         sidePanel(s)
-                            .frame(width: Self.sidePanelWidth)
+                            .frame(width: sidePanelWidth)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                     if !workspace && panel == nil { Color.clear }
@@ -641,9 +742,9 @@ struct EditorView: View {
     private var tallPlayerButton: some View {
         Button { withAnimation(.easeOut(duration: 0.25)) { tallPlayer.toggle() } } label: {
             Image(systemName: "rectangle.lefthalf.inset.filled")
-                .font(.footnote.weight(.bold))
+                .font(pillFont)
                 .foregroundStyle(tallPlayer ? .black : .white.opacity(0.85))
-                .frame(width: 34, height: 28)
+                .frame(width: pillIconWidth, height: pillHeight)
                 .background(tallPlayer ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -763,7 +864,7 @@ struct EditorView: View {
         }
         .alert("Rename project", isPresented: $renaming) {
             TextField("Name", text: $renameText)
-            Button("Save") { model.rename(renameText) }
+            Button("Save") { model.rename(renameText) }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -782,15 +883,22 @@ struct EditorView: View {
 
     // MARK: Top bar
 
+    // Mac: the top bar's pills (workspace, socials, guides, Export) in the size from `MacMetrics`
+    private var pillHeight: CGFloat { Device.mac ? mm.tabHeight : 28 }
+    private var pillFont: Font { Device.mac ? .system(size: mm.tabFont, weight: .bold) : .footnote.weight(.bold) }
+    private var pillIconWidth: CGFloat { Device.mac ? mm.pt(42) : 34 }
+
     private var topBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Device.mac ? mm.pt(6) : 6) {
             Button { onClose() } label: {
-                Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 40, height: 40)
+                Image(systemName: "chevron.left")
+                    .font(Device.mac ? .system(size: mm.tabIcon, weight: .semibold) : .body.weight(.semibold))
+                    .frame(width: Device.mac ? mm.pt(40) : 40, height: Device.mac ? mm.pt(40) : 40)
             }
             // Mac, wide window: what the workspace on the left shows, with names
             if workspaceShown {
                 // tall player: the buttons sit above the workspace, right of the video
-                if tallLayout { Color.clear.frame(width: max(0, tallPreviewWidth - 54), height: 1) }
+                if tallLayout { Color.clear.frame(width: max(0, tallPreviewWidth - (Device.mac ? mm.pt(40) + mm.pt(16) : 54)), height: 1) }
                 WorkspaceTabs().padding(.trailing, 6)
             }
             if let pill = statusPill {
@@ -803,17 +911,17 @@ struct EditorView: View {
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
-                    .font(.footnote.weight(.bold))
+                    .font(pillFont)
                     .foregroundStyle(.black)
-                    .padding(.horizontal, 11).frame(height: 28)
+                    .padding(.horizontal, Device.mac ? mm.pt(14) : 11).frame(height: pillHeight)
                     .background(Theme.accent, in: Capsule())
             }
             .disabled(model.project.clips.isEmpty)
             .padding(.leading, 4)
         }
         .tint(.white)
-        .padding(.horizontal, 8)
-        .frame(height: 50)
+        .padding(.horizontal, Device.mac ? mm.pt(10) : 8)
+        .frame(height: Device.mac ? mm.topBar : 50)
     }
 
     /// Opens the social layout panel; shows which app's layout is on.
@@ -823,9 +931,9 @@ struct EditorView: View {
             Image(systemName: "rectangle.dashed")
             Text(loc(on ? safeZone.short : "Socials overlay"))
         }
-        .font(.footnote.weight(.bold))
+        .font(pillFont)
         .foregroundStyle(on ? .black : .white.opacity(0.85))
-        .padding(.horizontal, 10).frame(height: 28)
+        .padding(.horizontal, Device.mac ? mm.pt(12) : 10).frame(height: pillHeight)
         .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         .contentShape(Capsule())
         // tap: the layout panel; hold: switch the layout on / off right here
@@ -841,9 +949,9 @@ struct EditorView: View {
     private var guidesMenu: some View {
         let on = guidesOn
         return Image(systemName: "squareshape.split.3x3")
-            .font(.footnote.weight(.bold))
+            .font(pillFont)
             .foregroundStyle(on ? .black : .white.opacity(0.85))
-            .frame(width: 34, height: 28)
+            .frame(width: pillIconWidth, height: pillHeight)
             .background(on ? Theme.accent : Theme.panel2, in: Capsule())
             .contentShape(Capsule())
             .accessibilityLabel(loc("Guides"))
@@ -1011,6 +1119,63 @@ struct EditorView: View {
         .frame(height: 44)
     }
 
+    /// Mac: playing and the time, only here under the video (plan of block 18): previous cut, play, next cut in
+    /// the middle, the time right of them, full screen at the right end.
+    private var macTransport: some View {
+        let m = mm
+        return HStack(spacing: 0) {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            HStack(spacing: m.pt(10)) {
+                transportButton("backward.end.fill", "Previous cut") { jumpToCut(-1) }
+                Button { model.togglePlay() } label: {
+                    Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: m.playIcon, weight: .bold))
+                        .contentTransition(.symbolEffect(.replace))
+                        .foregroundStyle(.white)
+                        .frame(width: m.playCircle, height: m.playCircle)
+                        .background(Theme.panel2, in: Circle())
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .help(loc("Play / Pause"))
+                .accessibilityLabel(loc("Play / Pause"))
+                transportButton("forward.end.fill", "Next cut") { jumpToCut(1) }
+            }
+            HStack(spacing: 0) {
+                HStack(spacing: m.pt(5)) {
+                    Text(Fmt.time(model.currentTime)).foregroundStyle(.white)
+                    Text(verbatim: "/ " + Fmt.time(model.duration)).foregroundStyle(Theme.muted)
+                }
+                .font(.system(size: m.time, weight: .bold).monospacedDigit())
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.leading, m.pt(18))
+                Spacer(minLength: 8)
+                transportButton("arrow.up.left.and.arrow.down.right", "Full screen") {
+                    withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = true }
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .disabled(model.project.clips.isEmpty)
+        .frame(height: m.transportHeight)
+    }
+
+    private func transportButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: mm.transportIcon, weight: .bold))
+                .foregroundStyle(.white.opacity(0.9))
+                .frame(width: mm.pt(32), height: mm.pt(32))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .help(loc(label))
+        .accessibilityLabel(loc(label))
+    }
+
     /// Tap: add / remove a keyframe at the playhead (easing has its own button next to it).
     @ViewBuilder
     private var keyframeButton: some View {
@@ -1048,7 +1213,105 @@ struct EditorView: View {
         return nil
     }
 
+    @ViewBuilder
     private var toolbar: some View {
+        if Device.mac { macToolbar } else { phoneToolbar }
+    }
+
+    /// Mac: the tool bar between the player and the timeline. Each control in one place (plan of block 18): undo
+    /// and redo on the left, the tools in the middle, keyframes, the curve, delete and the timeline zoom on the
+    /// right. No check: Escape or a click on empty timeline ends the selection.
+    private var macToolbar: some View {
+        let m = mm
+        let editing = model.pick == nil && model.slip == nil && model.voiceover == nil
+        return HStack(spacing: 0) {
+            if editing {
+                HStack(spacing: 0) {
+                    ToolButton(icon: "arrow.uturn.backward", label: "Undo") { model.undo() }
+                        .disabled(!model.canUndo)
+                        .help(loc("Undo") + " (\u{2318}Z)")
+                    ToolButton(icon: "arrow.uturn.forward", label: "Redo") { model.redo() }
+                        .disabled(!model.canRedo)
+                        .help(loc("Redo") + " (\u{21E7}\u{2318}Z)")
+                }
+                .padding(.leading, m.pt(6))
+                barLine
+            }
+            toolScroller
+            if editing {
+                barLine
+                macRightTools.padding(.trailing, m.pt(8))
+            }
+        }
+        .frame(height: m.barHeight)
+        .background(Theme.panel)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
+        .animation(.easeOut(duration: 0.15), value: clipboard.hasContent)
+    }
+
+    /// A faint upright line between parts of the Mac tool bar.
+    private var barLine: some View {
+        RoundedRectangle(cornerRadius: 0.5)
+            .fill(Color.white.opacity(0.10))
+            .frame(width: 1, height: mm.pt(40))
+            .padding(.horizontal, mm.pt(6))
+    }
+
+    /// Mac, right end of the tool bar. The keyframe part keeps its room even when nothing keyframable is selected,
+    /// so the bar doesn't jump.
+    private var macRightTools: some View {
+        let keys = pro && model.keysSelection
+        let here = model.keyHere
+        return HStack(spacing: 0) {
+            HStack(spacing: 0) {
+                smallBarButton("chevron.left", "Previous keyframe", on: keys && model.canStepKey(-1)) { model.stepAnyKeyframe(-1) }
+                ToolButton(icon: here ? "diamond.fill" : "diamond", label: "Keyframe", tint: here ? Theme.accent : .white) {
+                    model.toggleAnyKeyframe()
+                }
+                .help(loc(here ? "Delete keyframe" : "Add keyframe") + " (\u{2318}K)")
+                smallBarButton("chevron.right", "Next keyframe", on: keys && model.canStepKey(1)) { model.stepAnyKeyframe(1) }
+                ToolButton(icon: "point.bottomleft.forward.to.point.topright.scurvepath", label: "Easing",
+                           tint: sheet == .easing ? Theme.accent : .white) {
+                    model.pause(); sheet = sheet == .easing ? nil : .easing
+                }
+                .disabled(!model.canEase)
+            }
+            .disabled(!keys)
+            .opacity(keys ? 1 : 0)
+            .allowsHitTesting(keys)
+            // Basic mode has no keyframes: no room kept for them
+            .frame(width: pro ? nil : 0)
+            .clipped()
+            if finishSelection == nil, clipboard.hasContent {
+                PasteControl { providers in paste(providers) }
+                    .frame(width: mm.pt(44), height: mm.pt(44))
+                    .padding(.horizontal, mm.pt(6))
+                    .transition(.opacity)
+            }
+            MacDeleteTool(action: pinnedDelete)
+            barLine
+            smallBarButton("minus.magnifyingglass", "Zoom timeline out", on: !model.project.clips.isEmpty) { zoomKey(-1) }
+            smallBarButton("plus.magnifyingglass", "Zoom timeline in", on: !model.project.clips.isEmpty) { zoomKey(1) }
+        }
+    }
+
+    /// A small icon button in the Mac tool bar (no label under it: keyframe steps, zoom), its name on hover.
+    private func smallBarButton(_ icon: String, _ label: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: mm.pt(15), weight: .bold))
+                .foregroundStyle(.white.opacity(on ? 0.9 : 0.3))
+                .frame(width: mm.pt(30), height: mm.toolHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .disabled(!on)
+        .help(loc(label))
+        .accessibilityLabel(loc(label))
+    }
+
+    private var phoneToolbar: some View {
         HStack(spacing: 0) {
             toolScroller
             if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
@@ -1151,7 +1414,7 @@ struct EditorView: View {
                             }
                         }
                     }
-                    if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
@@ -1196,7 +1459,7 @@ struct EditorView: View {
                         ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
                     }
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
-                    if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
                         model.pause(); model.playheadIntoSelected(); sheet = .fx
@@ -1299,6 +1562,19 @@ struct EditorView: View {
             .frame(minWidth: Device.mac ? toolRowWidth : 0)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { if Device.mac { toolRowWidth = $0 } }
+        // Mac: the tools fade out at both ends of the middle part instead of being cut off
+        .overlay {
+            if Device.mac {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [Theme.panel, Theme.panel.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 18)
+                    Spacer(minLength: 0)
+                    LinearGradient(colors: [Theme.panel.opacity(0), Theme.panel], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 18)
+                }
+                .allowsHitTesting(false)
+            }
+        }
         // a new selection starts the bar from its left end, never where the last one was scrolled to
         .id(toolbarKey)
     }
@@ -1437,7 +1713,7 @@ struct EditorView: View {
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
         ToolButton(icon: "square.3.layers.3d", label: "Layers",
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
-        if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
@@ -1973,6 +2249,17 @@ struct EditorView: View {
             sheet = .export
         case "canvas":
             sheet = .canvas
+        case "filters", "fx", "volume":
+            // a panel on the first clip (the Mac's side panel snapshots)
+            guard let first = clips.first else { break }
+            model.selectedClipID = first.id
+            try? await Task.sleep(for: .seconds(0.6))
+            sheet = mode == "filters" ? .filters : mode == "fx" ? .fx : .volume
+        case "textanim", "textblend":
+            model.scrub(to: 1.0)
+            model.addText()
+            model.editOverlay { $0.kind = .text("BIG UP!") }
+            model.overlayTab = mode == "textanim" ? "animation" : "blend"
         default:
             break
         }
@@ -2079,6 +2366,7 @@ struct ToolLabel: View {
     let label: String
     var tint: Color = .white
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.mac) private var mac
 
     /// Not an SF Symbol: the Adjust sliders between two clip edge handles (an adjustment layer).
     static let adjustmentLayer = "bombo.adjustmentLayer"
@@ -2086,29 +2374,34 @@ struct ToolLabel: View {
     static let autoMix = "bombo.autoMix"
 
     var body: some View {
+        // Mac: sizes from `MacMetrics` (table A of block 18); iPhone and iPad as they were
+        let k: CGFloat = Device.mac ? mac.toolIcon / 20 : 1
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
-        VStack(spacing: 6) {
+        VStack(spacing: Device.mac ? mac.pt(4) : 6) {
             Group {
                 if icon == Self.adjustmentLayer {
-                    AdjustmentLayerIcon()
+                    AdjustmentLayerIcon(scale: k)
                 } else if icon == Self.autoMix {
-                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                    Image(systemName: "music.note").font(.system(size: 20 * k, weight: .medium))
                         .overlay(alignment: .topTrailing) {
-                            Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).offset(x: 9, y: -4)
+                            Image(systemName: "sparkles").font(.system(size: 10 * k, weight: .bold)).offset(x: 9 * k, y: -4 * k)
                         }
                 } else {
-                    Image(systemName: icon).font(.system(size: 20, weight: .medium))
+                    Image(systemName: icon).font(.system(size: 20 * k, weight: .medium))
                 }
             }
-            .frame(height: 24)
+            .frame(height: 24 * k)
             // Mac: a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
             .foregroundStyle((tint == .white ? ToolGroup.of(label).tint ?? tint : tint).opacity(enabled ? 1 : 0.3))
-            Text(loc(label)).font(.caption2.weight(.semibold))
+            Text(loc(label))
+                .font(Device.mac ? .system(size: mac.small, weight: .semibold) : .caption2.weight(.semibold))
+                .lineLimit(Device.mac ? 2 : nil)
+                .minimumScaleFactor(Device.mac ? 0.8 : 1)
                 .multilineTextAlignment(.center)
         }
-        .padding(.top, 8)
+        .padding(.top, Device.mac ? mac.pt(7) : 8)
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
-        .frame(width: 66, height: 60, alignment: .top)
+        .frame(width: Device.mac ? mac.toolWidth : 66, height: Device.mac ? mac.toolHeight : 60, alignment: .top)
         .contentShape(Rectangle())
     }
 }
@@ -2116,12 +2409,71 @@ struct ToolLabel: View {
 /// Toolbar icon for adding an adjustment layer: the Adjust sliders with a trim arrow on each side,
 /// so it reads as "a layer you can stretch".
 struct AdjustmentLayerIcon: View {
+    /// Mac: bigger with the tool bar's icons.
+    var scale: CGFloat = 1
+
     var body: some View {
-        HStack(spacing: 2) {
-            Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold))
-            Image(systemName: "slider.horizontal.3").font(.system(size: 20, weight: .medium))
-            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+        HStack(spacing: 2 * scale) {
+            Image(systemName: "chevron.left").font(.system(size: 10 * scale, weight: .bold))
+            Image(systemName: "slider.horizontal.3").font(.system(size: 20 * scale, weight: .medium))
+            Image(systemName: "chevron.right").font(.system(size: 10 * scale, weight: .bold))
         }
+    }
+}
+
+/// Mac: delete what is selected (a clip, a layer, a sound, the captions). Gray like the other tools, red only under
+/// the pointer; the Delete key does the same.
+private struct MacDeleteTool: View {
+    let action: (() -> Void)?
+    @State private var hover = false
+
+    var body: some View {
+        Button { action?() } label: {
+            ToolLabel(icon: "trash", label: "Delete",
+                      tint: hover && action != nil ? Color(red: 0.95, green: 0.27, blue: 0.25) : .white)
+        }
+        .buttonStyle(.plain)
+        .disabled(action == nil)
+        .onHover { hover = $0 }
+        .help(loc("Delete") + " (\u{232B})")
+    }
+}
+
+/// Mac: the edge between the workspace or the panel and the video. Drag it to make that side wider or narrower
+/// (remembered), double-click to put it back.
+private struct WidthHandle: View {
+    /// The side's width now (code points).
+    let width: CGFloat
+    /// +1: dragging right widens it (the workspace on the left), -1: dragging left does (the panel on the right).
+    let grows: CGFloat
+    let set: (CGFloat) -> Void
+    let reset: () -> Void
+    @State private var start: CGFloat?
+    @State private var hover = false
+
+    var body: some View {
+        Color.clear
+            .frame(width: 12)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .overlay {
+                Capsule()
+                    .fill(Color.white.opacity(start != nil ? 0.5 : hover ? 0.3 : 0))
+                    .frame(width: 3, height: 56)
+            }
+            .onHover { hover = $0 }
+            .macPointer(.resizeLeftRight)
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { v in
+                        let s = start ?? width
+                        start = s
+                        set(s + grows * v.translation.width)
+                    }
+                    .onEnded { _ in start = nil }
+            )
+            .onTapGesture(count: 2) { reset() }
+            .animation(.easeOut(duration: 0.15), value: hover)
     }
 }
 
@@ -2164,9 +2516,12 @@ private struct Panel<Content: View>: View {
     var grabAbove = true
     /// Mac: beside the video, as tall as it gets, rounded all round, no handle to swipe it away.
     var side = false
+    /// Mac (side): the panel's name in its top row, left of the cross.
+    var title = ""
     let close: () -> Void
     @ViewBuilder let content: () -> Content
     @State private var drag: CGFloat = 0
+    @Environment(\.mac) private var mac
 
     var body: some View {
         if side { sideBody } else { bottomBody }
@@ -2174,15 +2529,27 @@ private struct Panel<Content: View>: View {
 
     private var sideBody: some View {
         VStack(spacing: 0) {
-            Color.clear
-                .frame(maxWidth: .infinity, minHeight: Self.header, maxHeight: Self.header)
-                .overlay(alignment: .topTrailing) {
-                    if check {
-                        DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
-                            .padding(.top, 8)
-                            .padding(.trailing, 12)
+            // the name on the left, a quiet cross on the right (Escape does the same); no check on the Mac
+            HStack(spacing: 8) {
+                Text(loc(title)).font(.system(size: mac.title, weight: .heavy)).lineLimit(1)
+                Spacer(minLength: 0)
+                if check {
+                    Button(action: close) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: mac.pt(12), weight: .bold))
+                            .foregroundStyle(.white.opacity(0.8))
+                            .frame(width: mac.pt(26), height: mac.pt(26))
+                            .background(Theme.panel2, in: Circle())
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(.plain)
+                    .help(loc("Close"))
+                    .accessibilityLabel(loc("Close"))
                 }
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 12)
+            .frame(maxWidth: .infinity, minHeight: max(Self.header, mac.pt(40)), maxHeight: max(Self.header, mac.pt(40)))
             content()
                 .environment(\.closePanel, close)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -2463,7 +2830,11 @@ extension EditorView {
     }
 
     private var editorKeys: EditorKeys {
+        // a dialog or sheet on top (Settings, Storage, a question): Return and the other keys belong to it
+        let dialog = showStorage || showSettings || confirmConvert != nil || alreadyPicked != nil || importProblems != nil
+            || confirmRemoveCaptions || droppedSRT != nil || model.audioError != nil
         let covered = sheet == .export || showAddClips || pickOverlay || renaming || adding || systemAddClips || systemOverlay
+            || dialog
         let editing = model.pick == nil && model.slip == nil
         let clip = model.selectedIndex != nil
         let overlay = model.selectedOverlayIndex != nil

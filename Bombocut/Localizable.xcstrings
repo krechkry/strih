@@ -278,6 +278,16 @@
         }
       }
     },
+    "%lld kept in your library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld uloženo do tvé knihovny"
+          }
+        }
+      }
+    },
     "%lld of %lld": {
       "localizations": {
         "cs": {
@@ -1038,6 +1048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jazyk aplikace"
+          }
+        }
+      }
+    },
+    "Apple Log": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Log"
           }
         }
       }
@@ -2088,6 +2108,16 @@
         }
       }
     },
+    "Caption styles": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styly titulků"
+          }
+        }
+      }
+    },
     "Captions": {
       "localizations": {
         "cs": {
@@ -2388,6 +2418,66 @@
         }
       }
     },
+    "Click a Stack to jump to it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na skupinu a skočíš na ni."
+          }
+        }
+      }
+    },
+    "Click a filter to put it on the selected clip. Click again to take it off.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na filtr a dáš ho na vybraný klip. Další klik ho sundá."
+          }
+        }
+      }
+    },
+    "Click a picture to add it at the playhead. Drop files here to keep them in your library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na obrázek a přidáš ho na playhead. Soubory sem přetáhni a zůstanou ve tvé knihovně."
+          }
+        }
+      }
+    },
+    "Click a sound to add it at the playhead. Drop files here to keep them in your library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na zvuk a přidáš ho na playhead. Soubory sem přetáhni a zůstanou ve tvé knihovně."
+          }
+        }
+      }
+    },
+    "Click a style to give it to the captions.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na styl a titulky ho dostanou."
+          }
+        }
+      }
+    },
+    "Click a style: the selected text takes it, or a new text comes in at the playhead.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na styl: vybraný text ho dostane, nebo přibude nový text na playheadu."
+          }
+        }
+      }
+    },
     "Click a transition to put it on the cut nearest the playhead.": {
       "localizations": {
         "cs": {
@@ -2574,6 +2664,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kontrast"
+          }
+        }
+      }
+    },
+    "Control size": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velikost ovládání"
           }
         }
       }
@@ -3892,6 +3992,16 @@
         }
       }
     },
+    "Drop music and sounds here from the Finder, or right-click a sound above: Keep in my library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetáhni sem hudbu a zvuky z Finderu, nebo na zvuk nahoře pravým tlačítkem: Nechat v mé knihovně."
+          }
+        }
+      }
+    },
     "Drop to add to the project": {
       "localizations": {
         "cs": {
@@ -3908,6 +4018,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pusť a vznikne nový projekt"
+          }
+        }
+      }
+    },
+    "Drop your logos and pictures here from the Finder, or right-click a picture above: Keep in my library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přetáhni sem loga a obrázky z Finderu, nebo na obrázek nahoře pravým tlačítkem: Nechat v mé knihovně."
           }
         }
       }
@@ -5718,6 +5838,16 @@
         }
       }
     },
+    "In this project": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomhle projektu"
+          }
+        }
+      }
+    },
     "Instagram": {
       "localizations": {
         "cs": {
@@ -5968,6 +6098,16 @@
         }
       }
     },
+    "Keep in my library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechat v mé knihovně"
+          }
+        }
+      }
+    },
     "Keep in place": {
       "localizations": {
         "cs": {
@@ -6048,12 +6188,32 @@
         }
       }
     },
+    "Kept in your library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloženo do tvé knihovny"
+          }
+        }
+      }
+    },
     "Key": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Klíč"
+          }
+        }
+      }
+    },
+    "Keyframe": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyframe"
           }
         }
       }
@@ -6074,6 +6234,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tyhle dva jazyky umí. Rychlé a nic se nestahuje."
+          }
+        }
+      }
+    },
+    "Larger": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Větší"
+          }
+        }
+      }
+    },
+    "Largest": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Největší"
           }
         }
       }
@@ -6488,6 +6668,16 @@
         }
       }
     },
+    "Make captions first": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív udělej titulky"
+          }
+        }
+      }
+    },
     "Make captions first.": {
       "localizations": {
         "cs": {
@@ -6860,6 +7050,16 @@
         }
       }
     },
+    "Music & sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba a zvuky"
+          }
+        }
+      }
+    },
     "Music goes down while someone talks": {
       "localizations": {
         "cs": {
@@ -6896,6 +7096,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Můj filtr %lld"
+          }
+        }
+      }
+    },
+    "My library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje knihovna"
           }
         }
       }
@@ -7020,6 +7230,16 @@
         }
       }
     },
+    "New text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nový text"
+          }
+        }
+      }
+    },
     "New track": {
       "localizations": {
         "cs": {
@@ -7070,12 +7290,32 @@
         }
       }
     },
+    "No Stacks yet. Hold neighbouring clips together with Stack in the tools and they show up here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné skupiny. Spoj sousední klipy nástrojem Seskupit a objeví se tady."
+          }
+        }
+      }
+    },
     "No caption lines to export.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Nejsou tu žádné řádky titulků k exportu."
+          }
+        }
+      }
+    },
+    "No captions yet. Make them in Captions in the tools, then pick a style here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné titulky. Udělej je v nástroji Titulky a styl pak vyber tady."
           }
         }
       }
@@ -7120,6 +7360,16 @@
         }
       }
     },
+    "No pictures on top of the video yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádné obrázky přes video."
+          }
+        }
+      }
+    },
     "No purchase found for this Apple Account.": {
       "localizations": {
         "cs": {
@@ -7146,6 +7396,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "V souboru není zvuk."
+          }
+        }
+      }
+    },
+    "No sounds in this project yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V tomhle projektu zatím nejsou žádné zvuky."
           }
         }
       }
@@ -7478,6 +7738,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jedním prstem kouli kutálíš, dvěma ji otáčíš kolem Z. Když táhneš rovně, chytí se osy."
+          }
+        }
+      }
+    },
+    "Only pictures and sounds go into the library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do knihovny jdou jen obrázky a zvuky."
           }
         }
       }
@@ -8064,6 +8334,26 @@
         }
       }
     },
+    "Pictures": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázky"
+          }
+        }
+      }
+    },
+    "Pictures & logos": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázky a loga"
+          }
+        }
+      }
+    },
     "Place the overlay where it should sit, then tap Select point and tap or roughly box the spot in the video it should stick to. BOMBOCUT follows that spot through the clip, with its turn and size.": {
       "localizations": {
         "cs": {
@@ -8584,6 +8874,16 @@
         }
       }
     },
+    "Remove from my library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat z mé knihovny"
+          }
+        }
+      }
+    },
     "Remove from this device": {
       "localizations": {
         "cs": {
@@ -9042,6 +9342,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "V Úpravách si ulož vzhled přes Uložit jako filtr a objeví se tady."
+          }
+        }
+      }
+    },
+    "Save a text's look in its Presets tab and it shows up here, in every project.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ulož vzhled textu v jeho záložce Presety a objeví se tady, v každém projektu."
           }
         }
       }
@@ -9808,6 +10118,16 @@
         }
       }
     },
+    "Sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuky"
+          }
+        }
+      }
+    },
     "Sounds, pictures and looks you use again and again will live here.": {
       "localizations": {
         "cs": {
@@ -9968,6 +10288,16 @@
         }
       }
     },
+    "Stack %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skupina %lld"
+          }
+        }
+      }
+    },
     "Stack (%lld)": {
       "localizations": {
         "cs": {
@@ -9994,6 +10324,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dělám Stack"
+          }
+        }
+      }
+    },
+    "Stacks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skupiny"
           }
         }
       }
@@ -10584,6 +10924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Délka textu a obrázku"
+          }
+        }
+      }
+    },
+    "Text styles": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Styly textu"
           }
         }
       }

@@ -4,7 +4,8 @@ import SwiftUI
 /// with a faint line between groups and (optional) a soft color per group on the icons.
 /// iPhone and iPad keep their own order and white icons.
 enum ToolGroup: Int, Comparable {
-    case cut, look, frame, text, sound, other
+    // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame)
+    case cut, text, frame, look, sound, other
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
@@ -63,6 +64,7 @@ extension View {
 struct ToolRow<Content: View>: View {
     var grouped: Bool
     @ViewBuilder var content: Content
+    @Environment(\.mac) private var mac
 
     var body: some View {
         if grouped {
@@ -73,8 +75,8 @@ struct ToolRow<Content: View>: View {
                         if item.lineBefore {
                             RoundedRectangle(cornerRadius: 0.5)
                                 .fill(Color.white.opacity(0.10))
-                                .frame(width: 1, height: 30)
-                                .padding(.horizontal, 7)
+                                .frame(width: 1, height: mac.pt(30))
+                                .padding(.horizontal, mac.pt(6))
                         }
                         item.view
                     }

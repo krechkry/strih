@@ -32,6 +32,8 @@ struct FiltersSheet: View {
     @State private var lastTap: (id: String, time: Date)?
     @State private var pendingRemove: Task<Void, Never>?
     @State private var source: CIImage?
+    /// Mac: the tall panel beside the video (every category in view, three tiles across).
+    @Environment(\.panelSide) private var side
 
     /// The tab shown: mine, liked, all, log or one of your categories ("imported" from before is Mine now).
     private var tab: String {
@@ -89,7 +91,7 @@ struct FiltersSheet: View {
         }
         .alert(loc(renaming == nil ? "New category" : "Rename"), isPresented: $askName) {
             TextField("Category name", text: $typedName)
-            Button("OK") { nameTyped() }
+            Button("OK") { nameTyped() }.macDefaultAction()
             Button("Cancel", role: .cancel) { if renaming == nil { place(FilterFolders.mine) }; renaming = nil }
         }
     }
@@ -144,39 +146,37 @@ struct FiltersSheet: View {
 
     /// Mine, Liked, All, Apple Log, your categories, Import. Each category takes a filter dropped on it.
     private var tabs: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                tabButton(FilterFolders.mine, label: loc("Mine")) {
-                    Image(systemName: "person.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
-                }
-                tabButton(FilterFolders.liked, label: loc("Liked")) {
-                    Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
-                }
-                tabButton(FilterFolders.all, label: loc("All")) { Text("All").font(.footnote.weight(.bold)).lineLimit(1) }
-                tabButton(FilterFolders.log, label: "Apple Log") {
-                    Text(verbatim: "Apple Log").font(.footnote.weight(.bold)).lineLimit(1)
-                }
-                ForEach(categories, id: \.self) { n in
-                    tabButton(FilterFolders.key(n), label: n) { Text(verbatim: n).font(.footnote.weight(.bold)).lineLimit(1) }
-                        .contextMenu {
-                            Button { renaming = n; typedName = n; askName = true } label: {
-                                Label(loc("Rename"), systemImage: "pencil")
-                            }
-                            Button(role: .destructive) { deleteCategory(n) } label: {
-                                Label(loc("Delete"), systemImage: "trash")
-                            }
-                        }
-                }
-                Button { importing = true; model.requestLUTImport = true } label: {
-                    Label(loc("Import"), systemImage: "plus")
-                        .font(.footnote.weight(.bold)).lineLimit(1)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(.horizontal, 11).frame(height: 26)
-                        .background(Theme.panel2, in: Capsule())
-                }
-                .buttonStyle(.plain)
+        // Mac: the categories wrap onto more lines, all in view (and all there to drop a filter on)
+        PillRow(spacing: 6, inset: 2) {
+            tabButton(FilterFolders.mine, label: loc("Mine")) {
+                Image(systemName: "person.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
             }
-            .padding(.vertical, 2)
+            tabButton(FilterFolders.liked, label: loc("Liked")) {
+                Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).frame(width: 16)
+            }
+            tabButton(FilterFolders.all, label: loc("All")) { Text("All").font(.footnote.weight(.bold)).lineLimit(1) }
+            tabButton(FilterFolders.log, label: "Apple Log") {
+                Text(verbatim: "Apple Log").font(.footnote.weight(.bold)).lineLimit(1)
+            }
+            ForEach(categories, id: \.self) { n in
+                tabButton(FilterFolders.key(n), label: n) { Text(verbatim: n).font(.footnote.weight(.bold)).lineLimit(1) }
+                    .contextMenu {
+                        Button { renaming = n; typedName = n; askName = true } label: {
+                            Label(loc("Rename"), systemImage: "pencil")
+                        }
+                        Button(role: .destructive) { deleteCategory(n) } label: {
+                            Label(loc("Delete"), systemImage: "trash")
+                        }
+                    }
+            }
+            Button { importing = true; model.requestLUTImport = true } label: {
+                Label(loc("Import"), systemImage: "plus")
+                    .font(.footnote.weight(.bold)).lineLimit(1)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(.horizontal, 11).frame(height: 26)
+                    .background(Theme.panel2, in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -254,7 +254,7 @@ struct FiltersSheet: View {
     }
 
     private func grid<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 150), spacing: 8) { content() }
+        LazyVGrid(columns: Device.panelGrid(3, spacing: 8, padMin: 150, side: side, sideCount: 3), spacing: 8) { content() }
     }
 
     private func note(_ text: String) -> some View {

@@ -43,10 +43,11 @@ struct TextPresetsTab: View {
     @State private var saving = false
     @State private var renaming: TextPreset?
     @State private var name = ""
+    @Environment(\.panelSide) private var side
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: Device.grid(4, spacing: 10, padMin: 150), spacing: 10) {
+            LazyVGrid(columns: Device.panelGrid(4, spacing: 10, padMin: 150, side: side, sideCount: 4), spacing: 10) {
                 ForEach(presets) { p in card(p) }
                 saveTile
             }
@@ -56,12 +57,12 @@ struct TextPresetsTab: View {
         }
         .alert("Save preset", isPresented: $saving) {
             TextField("Name", text: $name)
-            Button("Save") { save() }
+            Button("Save") { save() }.macDefaultAction()
             Button("Cancel", role: .cancel) {}
         }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $name)
-            Button("Save") { rename() }
+            Button("Save") { rename() }.macDefaultAction()
             Button("Cancel", role: .cancel) { renaming = nil }
         }
     }

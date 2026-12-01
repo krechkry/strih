@@ -104,6 +104,10 @@ struct EditorCommands: Commands {
             item("Delete", .delete, [], .delete, keys?.canDelete)
             item("Add or delete keyframe", "k", .command, .keyframe, keys?.canKeyframe)
         }
+        // Mac: View > Control size (Normal, Larger, Largest), empty on iPhone and iPad
+        CommandGroup(after: .toolbar) {
+            MacSizeMenu()
+        }
         CommandMenu(loc("Playback")) {
             item("Play / Pause", .space, [], .play, keys?.hasClips)
             item("Play backwards", "j", [], .shuttle(-1), keys?.hasClips)
