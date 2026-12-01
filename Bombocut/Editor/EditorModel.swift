@@ -156,7 +156,7 @@ final class EditorModel: ObservableObject {
         }
     }
     @Published var pxPerSec: CGFloat = 60
-    /// Mac: how tall the timeline's rows are (Option + wheel, the slider above the track headers), remembered.
+    /// Mac: how tall the timeline's rows are (Shift + wheel, the slider above the track headers), remembered.
     /// Published so every lane draws again at its new height (`TimelineRows`).
     @Published var rowZoom: CGFloat = TimelineRows.zoom {
         didSet {

@@ -348,7 +348,9 @@ struct TimelineView: View {
                     .highPriorityGesture(slipGesture, including: model.slip != nil ? .all : .subviews)
                 }
                 .scrollPosition($scrollPos)
-                .scrollDisabled(model.edgeEditing || reorder != nil || paintingPick || zoomAnchor != nil || model.laneFinger != nil
+                // Mac (block 28): the strip never scrolls by itself, `WheelScrub` takes every scroll (Shift + wheel
+                // would otherwise slide it sideways, macOS turns that into a sideways scroll)
+                .scrollDisabled(Self.desk || model.edgeEditing || reorder != nil || paintingPick || zoomAnchor != nil || model.laneFinger != nil
                                 || model.slip != nil)
                 .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.x }) { _, x in
                     offsetX = x
@@ -468,9 +470,12 @@ struct TimelineView: View {
             )
             // mouse wheel / trackpad (iPad, Mac): scrolling up and down moves along the timeline like sideways does,
             // with ⌘ or ⌥ it zooms around the pointer
-            .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil) { dy, mods, x in
-                // Mac: Option + wheel makes the rows taller or shorter, a plain wheel scrolls rows that don't fit
-                if Self.desk && model.wheelRows(dy, mods: mods, limit: rowLimit(geo.size.height)) { return }
+            .gesture(WheelScrub(enabled: reorder == nil && !model.edgeEditing && model.slip == nil, both: Self.desk) { dx, dy, mods, x in
+                if Self.desk {
+                    // Mac (block 28): Shift the rows' height, Option zoom, Control or sideways along the timeline
+                    deskWheel(WheelAction.mac(dx: dx, dy: dy, mods: mods), x: x, limit: rowLimit(geo.size.height))
+                    return
+                }
                 wheel(dy, zoom: !mods.intersection([.command, .alternate]).isEmpty, at: x - half, x: x)
             })
             // Mac: click and drag anywhere on the timeline (ruler, empty rows, over a clip) moves the playhead
@@ -755,6 +760,19 @@ struct TimelineView: View {
                 : (screenW / 2, Double((offsetX + screenW / 2 - lead) / max(old, 0.001)))
         }
         deskScroll(lead + CGFloat(pivot.t) * new - pivot.x)
+    }
+
+    /// Mac (block 28): a scroll over the timeline, sorted by `WheelAction.mac`.
+    private func deskWheel(_ a: WheelAction?, x: CGFloat, limit: CGFloat) {
+        switch a {
+        case .rowHeight(let d)?: model.wheelRowHeight(d)
+        case .zoom(let d)?: wheel(d, zoom: true, at: 0, x: x)
+        case .pan(let d)?: deskScroll(min(offsetX - d, maxOffsetX))
+        case .rows(let d)?:
+            // rows that all fit: the wheel moves along the timeline instead (as before)
+            if !model.wheelRows(d, limit: limit) { deskScroll(min(offsetX - d, maxOffsetX)) }
+        case nil: break
+        }
     }
 
     /// A mouse wheel or trackpad scroll over the timeline: down moves forward in time. With ⌘ or ⌥ it zooms, and
@@ -2568,22 +2586,28 @@ struct QuickMenu: View {
 }
 
 
-/// Scroll events from a mouse wheel or trackpad over the timeline (no touches). Reports the vertical
-/// movement since the last event, whether ⌘ or ⌥ is held (zoom), and where the pointer is across the view.
-/// Sideways trackpad scrolling stays with the strip itself.
+/// Scroll events from a mouse wheel or trackpad over the timeline (no touches). Reports the movement since the
+/// last event (both ways), the keys held, and where the pointer is across the view.
+/// iPhone and iPad: only the vertical part (sideways trackpad scrolling stays with the strip itself), ⌘ or ⌥ zooms.
+/// Mac (block 28): every scroll comes here, sideways too (the strip itself doesn't scroll by the wheel there),
+/// and `WheelAction.mac` decides what it does.
 struct WheelScrub: UIGestureRecognizerRepresentable {
     var enabled = true
-    /// `mods`: the keys held (Cmd or Option zooms; on the Mac Option makes the rows taller instead).
-    let changed: (_ dy: CGFloat, _ mods: UIKeyModifierFlags, _ x: CGFloat) -> Void
+    /// Mac: take sideways scrolls too and report both directions (`dx`).
+    var both = false
+    let changed: (_ dx: CGFloat, _ dy: CGFloat, _ mods: UIKeyModifierFlags, _ x: CGFloat) -> Void
+
+    static let keys: UIKeyModifierFlags = [.command, .alternate, .shift, .control]
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var last: CGFloat = 0
+        var last: CGPoint = .zero
         var vertical: Bool?          // decided by the first movement of each scroll
+        var both = false
 
-        /// A scroll that starts clearly sideways is left to the strip (it scrolls it itself); a held ⌘ or ⌥ zooms
-        /// whichever way the scroll goes.
+        /// A scroll that starts clearly sideways is left to the strip (it scrolls it itself); a held key
+        /// zooms or pans whichever way the scroll goes. Mac: every scroll.
         func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-            guard let p = g as? UIPanGestureRecognizer else { return true }
+            guard let p = g as? UIPanGestureRecognizer, !both else { return true }
             if !p.modifierFlags.intersection([.command, .alternate]).isEmpty { return true }
             let v = p.velocity(in: p.view)
             return !(abs(v.x) > abs(v.y) * 1.5)
@@ -2598,11 +2622,13 @@ struct WheelScrub: UIGestureRecognizerRepresentable {
         g.allowedTouchTypes = []          // fingers keep the strip's own scrolling
         g.cancelsTouchesInView = false
         g.delegate = context.coordinator
+        context.coordinator.both = both
         return g
     }
 
     func updateUIGestureRecognizer(_ g: UIPanGestureRecognizer, context: Context) {
         g.isEnabled = enabled
+        context.coordinator.both = both
     }
 
     func handleUIGestureRecognizerAction(_ g: UIPanGestureRecognizer, context: Context) {
@@ -2610,22 +2636,50 @@ struct WheelScrub: UIGestureRecognizerRepresentable {
         let t = g.translation(in: g.view)
         switch g.state {
         case .began, .changed:
-            if g.state == .began { c.last = 0; c.vertical = nil }
+            if g.state == .began { c.last = .zero; c.vertical = nil }
+            let mods = g.modifierFlags.intersection(Self.keys)
+            let x = context.converter.localLocation.x
+            if both {
+                let d = CGPoint(x: t.x - c.last.x, y: t.y - c.last.y)
+                c.last = t
+                if d.x != 0 || d.y != 0 { changed(d.x, d.y, mods, x) }
+                return
+            }
             let zoom = !g.modifierFlags.intersection([.command, .alternate]).isEmpty
             if c.vertical == nil && (t.x != 0 || t.y != 0) { c.vertical = abs(t.y) >= abs(t.x) }
             // zooming: a sideways scroll counts too (some mice only scroll sideways with a modifier held)
             guard c.vertical == true || zoom else { return }
             let along: CGFloat = c.vertical == true ? t.y : t.x
-            let dy: CGFloat = along - c.last
-            c.last = along
-            if dy != 0 { changed(dy, g.modifierFlags.intersection([.command, .alternate]), context.converter.localLocation.x) }
+            let dy: CGFloat = along - c.last.y
+            c.last.y = along
+            if dy != 0 { changed(0, dy, mods.intersection([.command, .alternate]), x) }
         default:
-            c.last = 0
+            c.last = .zero
             c.vertical = nil
         }
     }
 }
 
+/// Mac (block 28, Krystof 2026-12-02): what a scroll over the timeline does, by the keys held.
+/// Shift: the rows' height. Option (or ⌘): zoom in time around the pointer. Control, or a sideways scroll (side wheel
+/// of a mouse, trackpad to the side): moves along the timeline. Nothing held: the rows up and down.
+/// macOS turns Shift + a mouse wheel into a sideways scroll by itself, so with a key held both directions count.
+enum WheelAction: Equatable {
+    case rowHeight(CGFloat)
+    case zoom(CGFloat)
+    case pan(CGFloat)
+    case rows(CGFloat)
+
+    static func mac(dx: CGFloat, dy: CGFloat, mods: UIKeyModifierFlags) -> WheelAction? {
+        // with a key held: whichever way the wheel went (the bigger part)
+        let any: CGFloat = abs(dy) >= abs(dx) ? dy : dx
+        if mods.contains(.shift) { return any == 0 ? nil : .rowHeight(any) }
+        if !mods.intersection([.alternate, .command]).isEmpty { return any == 0 ? nil : .zoom(any) }
+        if mods.contains(.control) { return any == 0 ? nil : .pan(any) }
+        if abs(dx) > abs(dy) { return .pan(dx) }
+        return dy == 0 ? nil : .rows(dy)
+    }
+}
 
 /// Mac: a click-and-drag with the mouse (or a pressed trackpad) over the timeline. Mac Catalyst doesn't scroll
 /// the strip by dragging, so this moves the playhead instead. Works alongside the timeline's own gestures (tap,

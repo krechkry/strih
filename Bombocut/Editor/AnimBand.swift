@@ -29,7 +29,7 @@ final class AnimUI: ObservableObject {
     @Published var speedPoints: Set<Int> = []
     /// The values drawn in the graph (channel ids), the first one gets the value scale.
     @Published var channels: [String] = []
-    /// Vertical zoom of the values (Option + wheel over the band, double click on empty space: back to 1).
+    /// Vertical zoom of the values (Shift + wheel over the band, double click on empty space: back to 1).
     @Published var valueZoom: Double = 1
 
     /// The item the selection above belongs to.
@@ -145,7 +145,7 @@ extension EditorModel {
         return true
     }
 
-    /// Option + wheel over the band: the values zoom (up = closer).
+    /// Shift + wheel over the band: the values zoom (up = closer).
     func animWheel(_ dy: CGFloat) {
         animUI.valueZoom = min(max(animUI.valueZoom * exp(Double(-dy) / 200), 0.1), 40)
     }

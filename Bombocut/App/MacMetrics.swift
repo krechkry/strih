@@ -171,7 +171,7 @@ struct MacSizeMenu: View {
 
 /// Mac timeline (block 19b): the heights of its rows and the sizes of the track headers, in code points. The table
 /// in docs/mac.md is in points on the screen at Normal (ruler 24, V1 72, layers 44, sound 44, captions 50); the
-/// editor sets `scale` from the Control size and the rows grow with `zoom` (Option + wheel, the slider above the
+/// editor sets `scale` from the Control size and the rows grow with `zoom` (Shift + wheel, the slider above the
 /// headers). Static, because the lanes read their heights in many places; the editor rebuilds the timeline when
 /// the Control size changes and the model publishes `rowZoom`. iPhone and iPad never read these.
 enum TimelineRows {

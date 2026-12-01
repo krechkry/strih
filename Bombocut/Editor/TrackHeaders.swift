@@ -87,22 +87,19 @@ struct RowOffset: ViewModifier {
 }
 
 extension EditorModel {
-    /// Mac, the wheel over the timeline or its headers: Option makes the rows taller or shorter, a plain wheel
-    /// scrolls rows that don't fit. False when it's not for the rows (then it moves along the timeline or zooms).
-    func wheelRows(_ dy: CGFloat, mods: UIKeyModifierFlags, limit: CGFloat) -> Bool {
-        // over the Animation band (block 22) Option zooms its values instead
-        if mods.contains(.alternate) && animOpen && animUI.hover {
-            animWheel(dy)
-            return true
-        }
-        if mods.contains(.alternate) {
-            setRowZoom(rowZoom * exp(-dy / 200))
-            return true
-        }
-        guard mods.isEmpty, limit > 0 else { return false }
+    /// Mac, a plain wheel over the timeline or its headers: the rows that don't fit move up and down.
+    /// False when they all fit (nothing to scroll).
+    func wheelRows(_ dy: CGFloat, limit: CGFloat) -> Bool {
+        guard limit > 0 else { return false }
         let y = min(max(0, min(rowScroll.y, limit) - dy), limit)
         if y != rowScroll.y { rowScroll.y = y }
         return true
+    }
+
+    /// Mac, Shift + wheel (block 28): the rows get taller or shorter. Over the Animation band its values zoom instead.
+    func wheelRowHeight(_ d: CGFloat) {
+        if animOpen && animUI.hover { animWheel(d); return }
+        setRowZoom(rowZoom * exp(-d / 200))
     }
 
     func setRowZoom(_ z: CGFloat) {
@@ -113,7 +110,7 @@ extension EditorModel {
 }
 
 /// Mac, above the track headers (next to the ruler): how tall the rows are. Drag the knob, double click for the
-/// usual height. Option + wheel over the timeline does the same.
+/// usual height. Shift + wheel over the timeline does the same.
 struct RowZoomSlider: View {
     @ObservedObject var model: EditorModel
     @State private var start: CGFloat?
@@ -209,8 +206,14 @@ struct TrackHeaders: View {
         .background(Theme.panel)
         .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
         .allowsHitTesting(!model.edgeEditing)
-        // the wheel over the headers scrolls the rows too (Option: their height)
-        .gesture(WheelScrub { dy, mods, _ in _ = model.wheelRows(dy, mods: mods, limit: limit) })
+        // the wheel over the headers scrolls the rows too (Shift: their height)
+        .gesture(WheelScrub(both: true) { dx, dy, mods, _ in
+            switch WheelAction.mac(dx: dx, dy: dy, mods: mods) {
+            case .rowHeight(let d)?: model.wheelRowHeight(d)
+            case .rows(let d)?: _ = model.wheelRows(d, limit: limit)
+            default: break
+            }
+        })
     }
 
     private var rows: some View {
