@@ -145,6 +145,7 @@ struct ClipContextMenu: View {
                 quick(.captions, clip)
             } label: { Label(loc("More"), systemImage: "ellipsis.circle") }
         }
+        Section { clipColor(TrackColor.named(clip.color)) }
         Section {
             if UIMode.isPro {
                 entry("Keyframe", "diamond") { model.toggleAnyKeyframe() }
@@ -173,6 +174,10 @@ struct ClipContextMenu: View {
             entry("Volume", "speaker.wave.2") { model.macPanel(.volume) }
         }
         Section {
+            let colors = Set(model.project.clips.filter { st.clipIDs.contains($0.id) }.map(\.color))
+            clipColor(colors.count == 1 ? TrackColor.named(colors.first ?? nil) : nil)
+        }
+        Section {
             entry(model.project.clips.filter { st.clipIDs.contains($0.id) }.allSatisfy(\.isOff) ? "Enable" : "Disable", "eye.slash") {
                 model.toggleDisabled()
             }
@@ -182,6 +187,12 @@ struct ClipContextMenu: View {
     }
 
     private func select() { model.macSelectClip(id) }
+
+    /// Block 33: on every selected clip when this one is selected, on the whole Stack in a closed one. The
+    /// selection stays as it is.
+    private func clipColor(_ current: TrackColor?) -> some View {
+        TrackColorMenu(title: "Clip color", current: current) { model.setItemColor($0, ids: model.colorTargets(clip: id)) }
+    }
 
     /// A quick menu action, when it fits the clip (Basic mode, photos).
     @ViewBuilder
@@ -270,6 +281,9 @@ struct OverlayContextMenu: View {
                 if UIMode.isPro { entry("Keyframe", "diamond") { model.toggleAnyKeyframe() } }
             }
             Section {
+                TrackColorMenu(title: "Clip color", current: TrackColor.named(o.color)) { model.setItemColor($0, ids: [id]) }
+            }
+            Section {
                 entry(o.isOff ? "Enable" : "Disable", o.isOff ? "eye" : "eye.slash") { model.toggleDisabled() }
                 Button(role: .destructive) { model.macSelectOverlay(id); model.deleteOverlay() } label: {
                     Label(loc("Delete"), systemImage: "trash")
@@ -296,6 +310,9 @@ struct AudioContextMenu: View {
                 entry("Audio", "music.note") { model.macPanel(.audio) }
                 entry("Split", "scissors") { model.splitAudio() }
                 entry("Duplicate", "plus.square.on.square") { model.duplicateAudio() }
+            }
+            Section {
+                TrackColorMenu(title: "Clip color", current: TrackColor.named(a.color)) { model.setItemColor($0, ids: [id]) }
             }
             Section {
                 entry(a.isOff ? "Enable" : "Disable", a.isOff ? "eye" : "eye.slash") { model.toggleDisabled() }
@@ -325,6 +342,7 @@ struct CaptionContextMenu: View {
         Button { select(); model.toggleDisabled() } label: {
             Label(loc(cue.disabled == true ? "Enable" : "Disable"), systemImage: cue.disabled == true ? "eye" : "eye.slash")
         }
+        TrackColorMenu(title: "Clip color", current: TrackColor.named(cue.color)) { model.setItemColor($0, ids: [cue.id]) }
         Divider()
         let key = TrackKey.captions(track + 1)
         Button { model.toggleTrack(key, \.hidden) } label: {

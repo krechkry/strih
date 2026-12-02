@@ -16321,6 +16321,16 @@
           }
         }
       }
+    },
+    "Clip color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva klipu"
+          }
+        }
+      }
     }
   }
 }
