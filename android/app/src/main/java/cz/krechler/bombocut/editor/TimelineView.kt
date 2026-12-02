@@ -286,7 +286,7 @@ private fun Modifier.laneDrag(h: LaneDragHandler, mode: LaneDrag, px: Float): Mo
 private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp) {
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
-    val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || inStack
+    val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())

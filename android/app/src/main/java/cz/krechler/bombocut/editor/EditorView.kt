@@ -379,7 +379,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "sound" -> model.selectedAudio != null
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
-        "captions", "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
+        // while picking clips for captions the panel steps aside (it comes back with ✓)
+        "captions" -> model.captionPick == null
+        "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
         "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
@@ -446,7 +448,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
     val context = androidx.compose.ui.platform.LocalContext.current
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
-        model.stackPick != null -> null
+        model.stackPick != null || model.captionPick != null -> null
         model.selectedStackID != null -> { { model.deleteSelectedStack() } }
         model.selectedAudioID != null -> { { model.deleteAudio(model.selectedAudioID!!) } }
         model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
@@ -465,6 +467,18 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         val i = model.selectedIndex
         val stack = model.selectedStack
         when {
+            // Captions: picking the clips they listen to; ✓ goes back to the Captions panel
+            model.captionPick != null -> {
+                Text(loc("Tap the clips to caption, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Check, "Done", tint = Theme.accent) {
+                    val ids = model.captionPick ?: emptySet()
+                    model.captionPick = null
+                    model.captionClips = ids.ifEmpty { null }
+                    open("captions")
+                }
+                ToolButton(Icons.Filled.Close, "Cancel") { model.captionPick = null; open("captions") }
+            }
             // Track: picking the spot a layer sticks to (iOS pick mode hint)
             model.pinPick != null -> {
                 Text(loc("Tap or box the spot the overlay sticks to"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -551,6 +565,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
+                // Captions on a clip: the generate page for this clip only (iOS openClipCaptions)
+                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = setOf(clip.id); open("captions") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 if (!clip.still) ToolButton(Icons.Filled.Air, "Motion blur", tint = if (clip.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
@@ -585,14 +601,14 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
                 }
                 ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
-                ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = null; open("captions") }
                 if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
                 ToolButton(Icons.Filled.FormatColorFill, "Background") { open("background") }
             }
         }
         // Disable / Enable at the end of every picked thing's tools (iOS disableButton)
-        if (model.stackPick == null) model.selectionOff?.let { off ->
+        if (model.stackPick == null && model.captionPick == null) model.selectionOff?.let { off ->
             ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
                        tint = if (off) Theme.accent else Color.White) { model.toggleDisabled() }
         }

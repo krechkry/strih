@@ -231,6 +231,26 @@
           }
         }
       }
+    },
+    "Changes everything under it while it plays.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mění všechno pod sebou, dokud hraje."
+          }
+        }
+      }
+    },
+    "Tap the clips to caption, then ✓": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na klipy pro titulky, pak ✓"
+          }
+        }
+      }
     }
   }
 }

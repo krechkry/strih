@@ -8,6 +8,7 @@ import cz.krechler.bombocut.model.remapped
 import cz.krechler.bombocut.model.replacingWords
 import cz.krechler.bombocut.model.timingKey
 import cz.krechler.bombocut.model.CaptionCutter
+import cz.krechler.bombocut.model.CaptionScope
 import cz.krechler.bombocut.model.Captions
 import cz.krechler.bombocut.model.CaptionTemplate
 import androidx.compose.runtime.getValue
@@ -37,6 +38,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedStackID by mutableStateOf<UUID?>(null)
     /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */
     var stackPick by mutableStateOf<Set<UUID>?>(null)
+    /** Captions: the clips they listen to (null = all clips, iOS captionClips). */
+    var captionClips by mutableStateOf<Set<UUID>?>(null)
+    /** Picking the clips captions listen to (taps add or take away, ✓ ends; iOS PickSession .captions). */
+    var captionPick by mutableStateOf<Set<UUID>?>(null)
+    /** The picked clips that still exist (null when listening to all of them). */
+    val captionClipsLive: Set<UUID>?
+        get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -73,6 +81,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             cz.krechler.bombocut.engine.SpeechDownload.start()
         captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio)
         val snapshot = project
+        // listening to some clips only: the others (and the music) are silent for the speech model (iOS)
+        val only = captionClipsLive
+        val heard = if (only == null) snapshot else snapshot.copy(
+            clips = snapshot.clips.map { if (it.id in only) it else it.copy(volume = 0.0) }, audio = emptyList())
+        val ranges = only?.let { CaptionScope.ranges(it, snapshot) }
         val adding = newTrack || snapshot.captionTracks.isEmpty()
         val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()
         val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[0] else null
@@ -81,9 +94,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val tid = old?.templateID ?: fresh?.id
         captionTask = scope.launch {
             try {
-                val words = cz.krechler.bombocut.engine.Transcriber.run(context, snapshot, language = language, names = names) { captionJob = CaptionJob(it) }
+                var words = cz.krechler.bombocut.engine.Transcriber.run(context, heard, language = language, names = names) { captionJob = CaptionJob(it) }
+                if (ranges != null) words = CaptionScope.inside(words, ranges)
                 if (words.isEmpty()) { captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio, loc("No speech found.")); return@launch }
                 var caps = Captions(language, words, CaptionCutter.cues(words, style), style, tid)
+                // picked clips only: the captions on the other clips stay as they were (with your edits)
+                if (ranges != null && old != null) caps = CaptionScope.merged(old, caps, ranges)
                 // you kept editing meanwhile: the captions go onto the timeline as it is now
                 if (snapshot.timingKey != project.timingKey) caps = caps.remapped(snapshot, project)
                 val made = caps
@@ -293,6 +309,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     fun tapClip(id: UUID) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
+        captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
         // a clip in a Stack: the Stack is picked (tap again: let go)
         project.stack(id)?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null

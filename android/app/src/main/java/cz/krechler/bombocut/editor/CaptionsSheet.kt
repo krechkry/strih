@@ -2,8 +2,10 @@
 // note (downloaded once), Generate captions / New captions track, what the run is doing, what went wrong.
 // The model download is the app's one SpeechDownload: Pause / Resume here, asked first on mobile data (iOS alert).
 // Regenerate one line is in the line's own panel (CaptionLineSheet). Typed names (SpellCheck.applyNames). Import SRT
-// (CaptionImportActions.kt). Not yet: picking clips, translation.
+// (CaptionImportActions.kt). All clips or picked clips (Listen to; Captions on a clip picks it). Not yet: translation.
 package cz.krechler.bombocut.editor
+
+import androidx.compose.ui.unit.sp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,6 +80,23 @@ fun CaptionsSheet(model: EditorModel) {
         if (!more) Text(loc("Subtitle languages") + " …", color = Theme.muted, fontWeight = FontWeight.Bold,
                         modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { more = true }
                             .padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+
+    // iOS listenTo: all clips, or only the clips you pick (the others are not listened to)
+    val some = model.captionClipsLive
+    Text(loc("Listen to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((label, on, act) in listOf(
+            Triple(loc("All clips"), some == null) { model.captionClips = null },
+            Triple(some?.let { locf("Selected clips (%lld)", it.size) } ?: loc("Selected clips"), some != null) {
+                model.captionPick = some ?: model.selectedClipID?.let { setOf(it) } ?: emptySet()
+                model.selectedClipID = null
+            })) {
+            Text(label, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
+                     .clickable(enabled = !running, onClick = act).padding(vertical = 12.dp))
+        }
     }
 
     OutlinedTextField(
