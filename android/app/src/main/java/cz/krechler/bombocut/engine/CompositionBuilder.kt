@@ -404,7 +404,10 @@ object CompositionBuilder {
     private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
-        val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
+        // a video without sound is a picture-only row: Transformer asks every row with sound for an audio track
+        // from its first item and stopped the export ("Asset loader error") on a silent video
+        val types = if (hasAudio(v.file)) setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO) else setOf(C.TRACK_TYPE_VIDEO)
+        val b = EditedMediaItemSequence.Builder(types)
         val length = minOf(o.duration, total - o.start)
         var t = 0.0
         var lead = 0.0
@@ -426,6 +429,17 @@ object CompositionBuilder {
         t += length + lead
         fill(b, total - t, lw, lh)
         return b.build()
+    }
+
+    private val audioKnown = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** Whether a media file has a sound track (asked once per file). */
+    fun hasAudio(file: String): Boolean = audioKnown.getOrPut(file) {
+        val ex = android.media.MediaExtractor()
+        try {
+            ex.setDataSource(Paths.mediaFile(file).path)
+            (0 until ex.trackCount).any { ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+        } catch (e: Exception) { true } finally { ex.release() }
     }
 
     /** Where a video layer is at timeline time t (TextLayer's placement): offset from the center, scale, turn. */
