@@ -73,6 +73,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     val preview = remember(start.id) { PreviewState() }
     val tl = remember { TimelineState() }
     var exporting by remember { mutableStateOf(false) }
+    var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.SafeZone.off) }
     var sheet by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -99,6 +100,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     Column(Modifier.fillMaxSize().background(Theme.bg).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(close) { Text(loc("Projects"), color = Theme.accent) }
+            // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
+            if (cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
+                val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
+                Text(loc(if (on) safeZone.short else "Socials overlay"), color = if (on) Color.Black else Color.White.copy(alpha = 0.85f),
+                     fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                         .clickable { safeZone = cz.krechler.bombocut.model.SafeZone.entries[(safeZone.ordinal + 1) % cz.krechler.bombocut.model.SafeZone.entries.size] }
+                         .padding(horizontal = 10.dp, vertical = 5.dp))
+            }
             Spacer(Modifier.weight(1f))
             if (!exportOnly) IconButton({ model.undo() }, enabled = model.canUndo) {
                 Icon(Icons.AutoMirrored.Filled.Undo, loc("Undo"), tint = if (model.canUndo) Color.White else Theme.muted)
@@ -114,7 +124,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
-        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f))
+        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

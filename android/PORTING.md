@@ -32,7 +32,7 @@ stub = placeholder. - = not started.
 | Model/Filter.swift | model/Filter.kt | ad3827a | stored types 1:1; FilterLibrary / LUT formulas with the look engine |
 | Model/ChromaKey.swift | model/ChromaKey.kt | ad3827a | 1:1 |
 | Model/Pin.swift | model/Pin.kt | ad3827a | stored types; PinPath math with tracking |
-| Model/SafeZone.swift | model/SafeZone.kt | | - |
+| Model/SafeZone.swift | model/SafeZone.kt + Preview.kt | b0b0c78 | 1:1 zones (SafeZoneTest); editor pill cycles the apps, the preview darkens the covered parts; not yet: the app mock (PlatformMock), titles snapping to it, remembered choice |
 | Model/FrameGuides.swift | model/FrameGuides.kt | | - |
 | Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | ad3827a | 1:1 (QuickAction with the editor) |
 | Model/FontCatalogData.swift + FontCatalog.swift | model/FontCatalogData.kt + FontCatalog.kt + engine/Fonts.kt | b0b0c78 | 1:1 data (74 families, legacy names, named cuts), files from Bombocut/Fonts at build time; not yet: imported fonts (FontLibrary) |

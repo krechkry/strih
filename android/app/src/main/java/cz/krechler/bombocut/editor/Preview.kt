@@ -41,7 +41,8 @@ class PreviewState {
 }
 
 @Composable
-fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier) {
+fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier,
+                safeZone: cz.krechler.bombocut.model.SafeZone = cz.krechler.bombocut.model.SafeZone.off) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -97,5 +98,20 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         AndroidView({ surface }, Modifier.aspectRatio(w.toFloat() / h).fillMaxSize())
+        // the app's covered areas darkened, the free area outlined (not in the export)
+        if (safeZone != cz.krechler.bombocut.model.SafeZone.off) {
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
+                val r = safeZone.rect(size.width.toDouble(), size.height.toDouble()) ?: return@Canvas
+                val l = r[0].toFloat(); val t = r[1].toFloat(); val rr = r[2].toFloat(); val b = r[3].toFloat()
+                val shade = Color.Black.copy(alpha = 0.45f)
+                drawRect(shade, size = androidx.compose.ui.geometry.Size(size.width, t))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, b), androidx.compose.ui.geometry.Size(size.width, size.height - b))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, t), androidx.compose.ui.geometry.Size(l, b - t))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(rr, t), androidx.compose.ui.geometry.Size(size.width - rr, b - t))
+                drawRect(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(rr - l, b - t),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * density,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
+            }
+        }
     }
 }
