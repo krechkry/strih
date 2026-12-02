@@ -2453,6 +2453,12 @@ struct EditorView: View {
                 p.setTrackState(TrackKey.video(2)) { $0.locked = true }
                 p.setTrackState(TrackKey.audio(1)) { $0.volume = 0.6 }
                 p.setTrackState(TrackKey.audio(2)) { $0.solo = true }
+                // block 33: track colors, a clip and a text with their own, a renamed row
+                p.setTrackState(TrackKey.main) { $0.color = TrackColor.teal.rawValue; $0.name = "Rozhovor" }
+                p.setTrackState(TrackKey.audio(1)) { $0.color = TrackColor.navy.rawValue; $0.volume = Gain.gain(db: 6) }
+                p.setTrackState(TrackKey.video(2)) { $0.color = TrackColor.orange.rawValue }
+                if p.clips.count > 1 { p.clips[1].color = TrackColor.pink.rawValue }
+                if let o = p.overlays.first?.id { p.setItemColor(.yellow, ids: [o]) }
             }
             model.scrub(to: 1.8)
         case "overlay":

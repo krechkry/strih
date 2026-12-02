@@ -371,27 +371,45 @@ struct TrackHeaders: View {
         let s = model.project.trackState(key)
         let big = height >= 40
         let heard = !sound || model.project.audioRowGain((Int(key.dropFirst()) ?? 1) - 1) > 0.001
+        let fallback = name ?? TrackKey.label(key)
+        let title = model.project.trackName(key, fallback: fallback)
         return HStack(spacing: 3) {
-            HStack(spacing: 3) {
-                if big, let icon { Image(systemName: icon).font(.system(size: Self.glyph, weight: .bold)) }
-                Text(verbatim: name ?? TrackKey.label(key)).font(.system(size: Self.font, weight: .heavy, design: .rounded)).monospacedDigit()
+            if model.renamingTrack == key {
+                // block 33: typing the row's name (Return keeps it, Esc leaves it, empty: back to V1, A1...)
+                TrackNameField(model: model, key: key, placeholder: fallback)
+            } else {
+                HStack(spacing: 3) {
+                    if big, let icon { Image(systemName: icon).font(.system(size: Self.glyph, weight: .bold)) }
+                    Text(verbatim: title).font(.system(size: Self.font, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .lineLimit(1).truncationMode(.tail)
+                }
+                .foregroundStyle(s.isHidden || !heard ? Theme.muted : .white)
+                // a name of its own may be longer than V1: it takes what's free, cut short with ... when it must
+                .frame(minWidth: big && icon != nil ? Self.labelWidth + Self.glyph + 3 : Self.labelWidth, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { model.renamingTrack = key }
+                .help(title == fallback ? loc("Double click to rename") : "\(title) (\(fallback))")
             }
-            .foregroundStyle(s.isHidden || !heard ? Theme.muted : .white)
-            .frame(width: big && icon != nil ? Self.labelWidth + Self.glyph + 3 : Self.labelWidth, alignment: .leading)
             if let extra { extra }
             Spacer(minLength: 0)
             if sound {
                 if height >= Self.button + 6 { TrackVolumeBar(model: model, key: key, value: s.gain, dim: !heard) }
-                letter("M", on: s.isMuted, tint: Color(red: 1, green: 0.42, blue: 0.38), help: "Mute") {
-                    model.toggleTrack(key, \.muted)
+                // Option + click (block 33, like DaVinci): only this row muted / solo
+                letter("M", on: s.isMuted, tint: Color(red: 1, green: 0.42, blue: 0.38), help: "Mute (Option-click: only this track)") {
+                    if MacKeys.held.contains(.alternate) { model.toggleTrackOnly(key, \.muted) } else { model.toggleTrack(key, \.muted) }
                 }
-                letter("S", on: s.isSolo, tint: Theme.accent, help: "Solo") { model.toggleTrack(key, \.solo) }
+                letter("S", on: s.isSolo, tint: Theme.accent, help: "Solo (Option-click: only this track)") {
+                    if MacKeys.held.contains(.alternate) { model.toggleTrackOnly(key, \.solo) } else { model.toggleTrack(key, \.solo) }
+                }
             } else {
                 symbol(s.isHidden ? "eye.slash.fill" : "eye.fill", on: s.isHidden, tint: Color(red: 0.6, green: 0.78, blue: 1),
                        help: s.isHidden ? "Show track" : "Hide track") { model.toggleTrack(key, \.hidden) }
             }
+            // Shift + click (block 33): every row locked, or all unlocked
             symbol(s.isLocked ? "lock.fill" : "lock.open.fill", on: s.isLocked, tint: Color(red: 1, green: 0.74, blue: 0.3),
-                   help: s.isLocked ? "Unlock track" : "Lock track") { model.toggleTrack(key, \.locked) }
+                   help: s.isLocked ? "Unlock track (Shift-click: all tracks)" : "Lock track (Shift-click: all tracks)") {
+                if MacKeys.held.contains(.shift) { model.toggleAllLocks() } else { model.toggleTrack(key, \.locked) }
+            }
         }
         .padding(.leading, 6)
         .padding(.trailing, 3)
@@ -406,6 +424,11 @@ struct TrackHeaders: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.06), lineWidth: 1))
         .macMenu { TrackContextMenu(model: model, key: key, sound: sound) }   // block 29
+        // block 33: the row's volume in dB (right click > Track volume)
+        .popover(isPresented: Binding(get: { model.trackVolumeKey == key },
+                                      set: { if !$0 && model.trackVolumeKey == key { model.trackVolumeKey = nil } })) {
+            TrackVolumePopover(model: model, key: key, name: title)
+        }
     }
 
     /// M or S: a letter in a small square, filled with its color when on.
@@ -441,7 +464,8 @@ struct TrackHeaders: View {
     }
 }
 
-/// A sound row's volume: a little bar, drag sideways to change it (double click: back to 0 dB; the bar goes up to 0 dB, shown in dB since block 32).
+/// A sound row's volume: a little bar, drag sideways to change it (double click: back to 0 dB). Since block 33 it
+/// is the dB slider's scale (the mark in the middle is 0 dB, the right end +32 dB), shown in dB while dragging.
 struct TrackVolumeBar: View {
     @ObservedObject var model: EditorModel
     let key: String
@@ -452,10 +476,14 @@ struct TrackVolumeBar: View {
     static var width: CGFloat { TimelineRows.fixed(26) }
 
     var body: some View {
+        let zero = Gain.position(1)
         ZStack(alignment: .leading) {
             Capsule().fill(.white.opacity(0.1))
-            Capsule().fill(dim ? Theme.muted : Theme.accent)
-                .frame(width: max(3, Self.width * value))
+            Capsule().fill(dim ? Theme.muted : (value > 1.001 ? Color(red: 1, green: 0.62, blue: 0.25) : Theme.accent))
+                .frame(width: max(3, Self.width * Gain.position(value)))
+            // 0 dB
+            Rectangle().fill(.white.opacity(0.55)).frame(width: 1, height: TimelineRows.fixed(8))
+                .offset(x: Self.width * zero - 0.5)
         }
         .frame(width: Self.width, height: TimelineRows.fixed(5))
         .overlay(alignment: .top) {
@@ -476,20 +504,89 @@ struct TrackVolumeBar: View {
             DragGesture(minimumDistance: 0)
                 .onChanged { g in
                     if start == nil { start = value }
-                    let v = (start ?? value) + Double(g.translation.width / (Self.width * 2.5))
-                    model.setTrackVolume(key, v, live: true)
+                    model.setTrackVolume(key, gain(from: start ?? value, dx: g.translation.width), live: true)
                 }
                 .onEnded { g in
                     let from = start ?? value
-                    let v = from + Double(g.translation.width / (Self.width * 2.5))
+                    let v = gain(from: from, dx: g.translation.width)
                     start = nil
-                    if abs(v - from) > 0.001 { model.setTrackVolume(key, v, live: false, from: from) }
+                    if abs(v - from) > 0.0001 { model.setTrackVolume(key, v, live: false, from: from) }
                 }
         )
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.setTrackVolume(key, 1, live: false) })
         .macPointer(.resizeLeftRight)
         .accessibilityLabel(loc("Track volume"))
         .accessibilityValue(Gain.label(value))
-        .help(loc("Track volume"))
+        .help(loc("Track volume") + " " + MacTyped.local(Gain.label(value)))
+    }
+
+    /// The gain after a drag of `dx` points from `from`, on the dB slider's scale and steps.
+    private func gain(from: Double, dx: CGFloat) -> Double {
+        Gain.gain(position: Gain.position(from) + Double(dx / (Self.width * 2.5)))
+    }
+}
+
+/// Block 33: a row's name being typed, right in its header.
+struct TrackNameField: View {
+    @ObservedObject var model: EditorModel
+    let key: String
+    let placeholder: String
+    @State private var text = ""
+    @State private var cancelled = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        TextField(placeholder, text: $text)
+            .textFieldStyle(.plain)
+            .font(.system(size: TrackHeaders.font, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 3)
+            .background(RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.5)))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.accent, lineWidth: 1))
+            .frame(maxWidth: .infinity)
+            .focused($focused)
+            .onAppear {
+                text = model.project.trackState(key).name ?? ""
+                focused = true
+            }
+            .onSubmit { model.renameTrack(key, text) }
+            .onKeyPress(.escape) {
+                cancelled = true
+                model.renamingTrack = nil
+                return .handled
+            }
+            .onChange(of: focused) { _, on in
+                // clicked somewhere else: the name typed so far is kept
+                if !on && !cancelled && model.renamingTrack == key { model.renameTrack(key, text) }
+            }
+    }
+}
+
+/// Block 33: a row's volume in dB, from silence to +32 dB (right click on a sound row's header > Track volume).
+struct TrackVolumePopover: View {
+    @ObservedObject var model: EditorModel
+    let key: String
+    let name: String
+    @State private var start: Double?
+
+    var body: some View {
+        let g = model.project.trackState(key).gain
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: name).font(.system(size: 13, weight: .heavy, design: .rounded))
+            MacGainRow(title: "Track volume", gain: g,
+                       set: { model.setTrackVolume(key, $0, live: true) },
+                       onEditingChanged: { on in
+                           if on {
+                               if start == nil { start = model.project.trackState(key).gain }
+                           } else if let s = start {
+                               start = nil
+                               let v = model.project.trackState(key).gain
+                               if abs(v - s) > 0.0001 { model.setTrackVolume(key, v, live: false, from: s) }
+                           }
+                       },
+                       reset: { model.setTrackVolume(key, 1, live: false) })
+        }
+        .padding(14)
+        .frame(width: 320)
     }
 }

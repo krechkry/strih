@@ -16331,6 +16331,106 @@
           }
         }
       }
+    },
+    "Mute only this track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit jen tuhle stopu"
+          }
+        }
+      }
+    },
+    "Solo only this track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sólo jen pro tuhle stopu"
+          }
+        }
+      }
+    },
+    "Lock all tracks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknout všechny stopy"
+          }
+        }
+      }
+    },
+    "Unlock all tracks": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odemknout všechny stopy"
+          }
+        }
+      }
+    },
+    "Rename track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přejmenovat stopu"
+          }
+        }
+      }
+    },
+    "Double click to rename": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvojklikem přejmenuješ"
+          }
+        }
+      }
+    },
+    "Mute (Option-click: only this track)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ztlumit (Option + klik: jen tuhle stopu)"
+          }
+        }
+      }
+    },
+    "Solo (Option-click: only this track)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sólo (Option + klik: jen tuhle stopu)"
+          }
+        }
+      }
+    },
+    "Lock track (Shift-click: all tracks)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknout stopu (Shift + klik: všechny stopy)"
+          }
+        }
+      }
+    },
+    "Unlock track (Shift-click: all tracks)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odemknout stopu (Shift + klik: všechny stopy)"
+          }
+        }
+      }
     }
   }
 }

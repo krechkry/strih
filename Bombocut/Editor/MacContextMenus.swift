@@ -363,25 +363,41 @@ struct TrackContextMenu: View {
     let key: String
     let sound: Bool
 
+    /// Block 33: every switch of the row (the buttons in the header, with what Option and Shift do there), its
+    /// volume in dB, name and color, then what can be added.
     var body: some View {
         let s = model.project.trackState(key)
-        if sound {
-            Button { model.toggleTrack(key, \.muted) } label: {
-                Label(loc(s.isMuted ? "Unmute" : "Mute"), systemImage: s.isMuted ? "speaker.wave.2" : "speaker.slash")
+        let allLocked = model.project.allTrackKeys.allSatisfy { model.project.trackState($0).isLocked }
+        Section {
+            if sound {
+                Button { model.toggleTrack(key, \.muted) } label: {
+                    Label(loc(s.isMuted ? "Unmute" : "Mute"), systemImage: s.isMuted ? "speaker.wave.2" : "speaker.slash")
+                }
+                Button { model.toggleTrackOnly(key, \.muted) } label: { Label(loc("Mute only this track"), systemImage: "speaker.slash.circle") }
+                Button { model.toggleTrack(key, \.solo) } label: { Label(loc("Solo"), systemImage: s.isSolo ? "checkmark" : "headphones") }
+                Button { model.toggleTrackOnly(key, \.solo) } label: { Label(loc("Solo only this track"), systemImage: "headphones.circle") }
+            } else {
+                Button { model.toggleTrack(key, \.hidden) } label: {
+                    Label(loc(s.isHidden ? "Show track" : "Hide track"), systemImage: s.isHidden ? "eye" : "eye.slash")
+                }
             }
-            Button { model.toggleTrack(key, \.solo) } label: { Label(loc("Solo"), systemImage: s.isSolo ? "checkmark" : "headphones") }
-        } else {
-            Button { model.toggleTrack(key, \.hidden) } label: {
-                Label(loc(s.isHidden ? "Show track" : "Hide track"), systemImage: s.isHidden ? "eye" : "eye.slash")
+            Button { model.toggleTrack(key, \.locked) } label: {
+                Label(loc(s.isLocked ? "Unlock track" : "Lock track"), systemImage: s.isLocked ? "lock.open" : "lock")
+            }
+            Button { model.toggleAllLocks() } label: {
+                Label(loc(allLocked ? "Unlock all tracks" : "Lock all tracks"), systemImage: allLocked ? "lock.open.fill" : "lock.fill")
             }
         }
-        Button { model.toggleTrack(key, \.locked) } label: {
-            Label(loc(s.isLocked ? "Unlock track" : "Lock track"), systemImage: s.isLocked ? "lock.open" : "lock")
+        Section {
+            if sound {
+                Button { model.trackVolumeKey = key } label: {
+                    Label(loc("Track volume") + " (" + MacTyped.local(Gain.label(s.gain)) + ")", systemImage: "speaker.wave.2")
+                }
+            }
+            Button { model.renamingTrack = key } label: { Label(loc("Rename track"), systemImage: "pencil") }
+            TrackColorMenu(title: "Track color", current: TrackColor.named(s.color)) { model.setTrackColor(key, $0) }
         }
-        Divider()
-        TrackColorMenu(title: "Track color", current: TrackColor.named(s.color)) { model.setTrackColor(key, $0) }
-        Divider()
-        TimelineContextMenu(model: model)
+        Section { TimelineContextMenu(model: model) }
     }
 }
 
