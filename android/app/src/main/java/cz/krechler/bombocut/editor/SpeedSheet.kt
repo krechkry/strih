@@ -806,6 +806,20 @@ fun LayerAnimSheet(model: EditorModel) {
 
 // MARK: Crop (iOS CropSheet's Crop tab; iOS drags the lime edges on the preview, Android uses sliders)
 
+/** A finger's path on the preview (canvas parts, 0..1 from the top left) as the picked clip's drawn crop: mapped onto
+ *  the clip's own picture under the playhead, thinned out. One undo step. */
+fun EditorModel.drawCropCurve(path: List<Pair<Double, Double>>) {
+    cropDraw = false
+    val i = selectedIndex ?: return
+    val c = project.clips[i]
+    val start = project.clipStarts[i]
+    val s = c.retime.source((currentTime - start).coerceIn(0.0, c.duration))
+    val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, project.canvas.aspect)) ?: return
+    val pts = cz.krechler.bombocut.model.CropCurve.thinned(path.map { (x, y) -> cz.krechler.bombocut.model.ClipMap.apply(inv, x - 0.5, y - 0.5) })
+    if (pts.size < 3) return
+    setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.curve, points = pts) }
+}
+
 fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krechler.bombocut.model.CropRect) {
     val i = selectedIndex ?: return
     val c = project.clips[i]
@@ -838,8 +852,18 @@ fun CropControls(model: EditorModel) {
     Row(horizontalArrangement = gap) {
         pill("Rectangle", c.kind == cz.krechler.bombocut.model.CropKind.rect) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.rect) } }
         pill("Ellipse", c.kind == cz.krechler.bombocut.model.CropKind.ellipse) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.ellipse) } }
+        // a drawn shape (iOS Curve): draw it with a finger on the preview
+        pill("Curve", c.kind == cz.krechler.bombocut.model.CropKind.curve) {
+            if (c.kind == cz.krechler.bombocut.model.CropKind.curve && c.points.size >= 3) model.setCrop { it } else model.cropDraw = true
+        }
     }
-    if (c.kind == cz.krechler.bombocut.model.CropKind.ellipse) {
+    if (c.kind == cz.krechler.bombocut.model.CropKind.curve) {
+        slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
+        Row(horizontalArrangement = gap) {
+            pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } }
+            pill("Draw again", false) { model.cropDraw = true }
+        }
+    } else if (c.kind == cz.krechler.bombocut.model.CropKind.ellipse) {
         val e = c.ellipse(9.0 / 16)
         slider("Size", e.ry, 0.05..0.7) { cr, v -> val k = v / maxOf(e.ry, 1e-6); cr.copy(ellipse = e.copy(rx = e.rx * k, ry = v)) }
         slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }

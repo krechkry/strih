@@ -4,6 +4,7 @@ package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 
@@ -50,7 +51,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 safeZone: cz.krechler.bombocut.model.SafeZone = cz.krechler.bombocut.model.SafeZone.off,
                 guides: Set<cz.krechler.bombocut.model.FrameGuide> = emptySet(),
                 guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off,
-                onTap: ((Double, Double) -> Unit)? = null) {
+                onTap: ((Double, Double) -> Unit)? = null,
+                onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -140,6 +142,24 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 drawRect(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(rr - l, b - t),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * density,
                         pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
+            }
+        }
+        // drawing a shape on the picture (Crop: Curve): the line follows the finger, lifting it closes the shape
+        if (onDraw != null) {
+            val line = remember { androidx.compose.runtime.mutableStateListOf<androidx.compose.ui.geometry.Offset>() }
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
+                .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
+                .pointerInput(onDraw) {
+                    detectDragGestures(
+                        onDragStart = { o -> line.clear(); line.add(o) },
+                        onDrag = { ch, _ -> line.add(ch.position) },
+                        onDragEnd = {
+                            val pts = line.map { (it.x / size.width).toDouble() to (it.y / size.height).toDouble() }
+                            line.clear()
+                            onDraw(pts)
+                        })
+                }) {
+                for (k in 1 until line.size) drawLine(cz.krechler.bombocut.app.Theme.accent, line[k - 1], line[k], strokeWidth = 3 * density)
             }
         }
         // picking a spot on the picture (Track): a lime outline, the tap as fractions of the picture (0..1, top left)

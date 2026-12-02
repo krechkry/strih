@@ -178,6 +178,9 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var note by mutableStateOf<String?>(null)
     internal val editorScope get() = scope
 
+    /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
+    var cropDraw by mutableStateOf(false)
+
     /** Track on a layer: picking the spot in the clip it sticks to (a tap on the preview), the layer hidden meanwhile. */
     var pinPick by mutableStateOf<UUID?>(null)
 

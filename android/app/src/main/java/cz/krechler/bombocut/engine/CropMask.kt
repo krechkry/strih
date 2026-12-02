@@ -1,7 +1,7 @@
 // A clip's crop on its own picture (iOS FrameCompositor.cropped + CropShapeMask), before it is placed on the canvas:
 // what the crop leaves out becomes see-through (the background shows there). Rectangle with rounded corners and a
 // soft edge that grows inwards, or an ellipse with its soft band, either one inverted; the mirror flips the picture
-// as it is placed. Drawn curves are not on Android yet.
+// as it is placed. A drawn curve is filled into a mask texture once (CropCurve, up to 1024 px) and blurred for its soft edge.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -20,9 +20,9 @@ class CropMask(private val c: CropRect) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, c)
 
     companion object {
-        /** The effect for a clip's crop, null when it keeps the whole picture unmirrored (or is a drawn curve). */
+        /** The effect for a clip's crop, null when it keeps the whole picture unmirrored. */
         fun effect(c: CropRect?): CropMask? {
-            if (c == null || c.isEmpty || c.kind == CropKind.curve) return null
+            if (c == null || c.isEmpty) return null
             return CropMask(c)
         }
 
@@ -47,6 +47,7 @@ class CropMask(private val c: CropRect) : GlEffect {
             uniform float uBand;
             uniform float uInvert;
             uniform vec2 uFlip;
+            uniform sampler2D uMask;
             varying vec2 vUv;
             void main() {
               // the mirror: this output pixel shows the picture's flipped point
@@ -64,6 +65,8 @@ class CropMask(private val c: CropRect) : GlEffect {
                 float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;   // < 0 inside
                 // the soft edge grows inwards: the outer line stays where the crop is
                 keep = uSoft > 0.5 ? clamp(-d / uSoft, 0.0, 1.0) : (d <= 0.0 ? 1.0 : 0.0);
+              } else if (uKind == 2) {
+                keep = texture2D(uMask, p).r;   // the drawn curve, inverted and softened already
               } else {
                 vec2 e = (p - uEll.xy) / max(uEll.zw, vec2(0.0001));
                 float t = length(e);
@@ -82,7 +85,15 @@ class CropMask(private val c: CropRect) : GlEffect {
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             val w = inputWidth.toFloat(); val h = inputHeight.toFloat()
             val keepAll = c.keepsAll
-            gl.setIntUniform("uKind", if (c.kind == CropKind.ellipse && !keepAll) 1 else 0)
+            val curve = c.kind == CropKind.curve && !keepAll
+            gl.setIntUniform("uKind", if (curve) 2 else if (c.kind == CropKind.ellipse && !keepAll) 1 else 0)
+            if (curve) {
+                if (maskTex >= 0) { GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); maskTex = -1 }
+                val k = minOf(1.0, 1024.0 / maxOf(w, h))
+                maskW = maxOf(2, (w * k).toInt()); maskH = maxOf(2, (h * k).toInt())
+                val m = cz.krechler.bombocut.model.CropCurve.mask(c.points, c.feather, c.invert, maskW, maskH)
+                maskBytes = java.nio.ByteBuffer.allocateDirect(m.size).also { b -> for (v in m) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte()); b.position(0) }
+            }
             gl.setFloatsUniform("uRect", if (keepAll) floatArrayOf(0f, 0f, 0f, 0f)
                                          else floatArrayOf(c.left.toFloat(), c.top.toFloat(), c.right.toFloat(), c.bottom.toFloat()))
             val e = c.ellipse(w.toDouble() / h)
@@ -98,13 +109,29 @@ class CropMask(private val c: CropRect) : GlEffect {
             return Size(inputWidth, inputHeight)
         }
 
+        private var maskW = 0; private var maskH = 0
+        private var maskBytes: java.nio.ByteBuffer? = null
+        private var maskTex = -1
+
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            maskBytes?.let { bytes ->
+                if (maskTex < 0) {
+                    val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); maskTex = ids[0]
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, maskTex)
+                    for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+                    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+                    GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+                    GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, maskW, maskH, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, bytes)
+                }
+            }
             gl.use()
             gl.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+            if (maskTex >= 0) gl.setSamplerTexIdUniform("uMask", maskTex, 1)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         }
 
-        override fun release() { super.release(); gl.delete() }
+        override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }
     }
 }

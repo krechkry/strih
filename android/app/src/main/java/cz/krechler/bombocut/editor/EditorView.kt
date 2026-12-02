@@ -268,7 +268,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
         else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         onTap = if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) } else null)
+                         onTap = if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) } else null,
+                         // Crop: Curve, the shape drawn with a finger
+                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) } else null)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -393,7 +395,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         null -> false
         else -> model.selectedIndex != null
     }
-    if (open != null && fits) {
+    if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
             Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
@@ -478,6 +480,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     open("captions")
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.captionPick = null; open("captions") }
+            }
+            // Crop: drawing the shape on the preview
+            model.cropDraw -> {
+                Text(loc("Draw the shape on the picture"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.cropDraw = false }
             }
             // Track: picking the spot a layer sticks to (iOS pick mode hint)
             model.pinPick != null -> {

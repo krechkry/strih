@@ -271,6 +271,26 @@
           }
         }
       }
+    },
+    "Draw again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakreslit znovu"
+          }
+        }
+      }
+    },
+    "Draw the shape on the picture": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakresli tvar prstem do obrazu"
+          }
+        }
+      }
     }
   }
 }
