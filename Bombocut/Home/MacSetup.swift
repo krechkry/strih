@@ -44,42 +44,26 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(spacing: 12) {
                 if let back {
-                    Button(action: back) {
-                        Label(loc("Back"), systemImage: "chevron.left")
-                            .font(.pSubheadline.weight(.bold))
-                            .foregroundStyle(.white.opacity(0.8))
-                            .padding(.horizontal, 12).frame(height: 32)
-                            .background(Theme.panel2, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(secondary == nil || !escSecondary ? .cancelAction : nil)
+                    Button(action: back) { Label(loc("Back"), systemImage: "chevron.left") }
+                        .buttonStyle(MacPill())
+                        .keyboardShortcut(secondary == nil || !escSecondary ? .cancelAction : nil)
                 }
                 if let step { dots(step) }
                 leading
                 Spacer(minLength: 12)
+                // one button style with home and the control size card (block 30, critic U-3)
                 if let secondary {
-                    Button(action: secondary.action) {
-                        Text(verbatim: secondary.title)
-                            .font(.pHeadline.weight(.bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .padding(.horizontal, 20).frame(minWidth: 120, minHeight: MacSetup.button)
-                            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(secondary.disabled)
-                    .keyboardShortcut(escSecondary ? .cancelAction : nil)
+                    Button(action: secondary.action) { Text(verbatim: secondary.title).lineLimit(1) }
+                        .buttonStyle(MacPill())
+                        .disabled(secondary.disabled)
+                        .keyboardShortcut(escSecondary ? .cancelAction : nil)
                 }
                 Button(action: primary.action) {
-                    Text(verbatim: primary.title)
-                        .font(.pHeadline.weight(.bold))
-                        .foregroundStyle(.black)
-                        .lineLimit(1)
-                        .padding(.horizontal, 24).frame(minWidth: 150, minHeight: MacSetup.button)
-                        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 10))
+                    Text(verbatim: primary.title).lineLimit(1).frame(minWidth: MacMetrics.live.pt(64))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MacPill(lime: true))
                 .disabled(primary.disabled)
+                .opacity(primary.disabled ? 0.5 : 1)
                 .macDefaultAction()
             }
             .padding(.horizontal, MacSetup.pad)
@@ -182,7 +166,7 @@ struct MacModeCards: View {
                 bar(m)
                     .frame(maxWidth: .infinity)
                     .frame(height: 120)
-                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 10))
                 HStack(spacing: 8) {
                     Image(systemName: m == .basic ? "square.grid.2x2" : "slider.horizontal.3")
                     Text(verbatim: loc(m.title))
@@ -190,7 +174,7 @@ struct MacModeCards: View {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(on ? Theme.accent : Theme.muted)
                 }
-                .font(.pTitle3.weight(.heavy))
+                .font(.pTitle3)
                 Text(verbatim: loc(m.summary))
                     .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -209,12 +193,15 @@ struct MacModeCards: View {
     private func bar(_ m: UIMode) -> some View {
         if m == .basic {
             HStack(spacing: 0) {
-                ForEach(EditorMock.basicTools, id: \.1) { tool($0, icon: 22, label: 10).frame(maxWidth: .infinity) }
+                ForEach(EditorMock.basicTools, id: \.1) { tool($0, icon: 22, label: 14.3).frame(maxWidth: .infinity) }
             }
             .padding(.horizontal, 8)
         } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 8) {
-                ForEach(EditorMock.proTools, id: \.1) { tool($0, icon: 13, label: 7.5) }
+            // two rows you can read (11 points), the rest as "+ N more" (critic U-4: 7.5 was unreadable)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 6), spacing: 10) {
+                ForEach(EditorMock.proTools.prefix(11), id: \.1) { tool($0, icon: 20, label: 14.3) }
+                Text(verbatim: "+\(max(0, EditorMock.proTools.count - 11))")
+                    .font(.ms(17, weight: .bold)).foregroundStyle(Theme.accent)
             }
             .padding(.horizontal, 8)
         }

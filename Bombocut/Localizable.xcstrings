@@ -15351,6 +15351,36 @@
           }
         }
       }
+    },
+    "Found a bug or want something? Open TestFlight on your Mac and click Send Beta Feedback. Every message gets read.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chyba nebo nápad? Otevři na Macu TestFlight a klikni na Odeslat zpětnou vazbu. Čtu každou zprávu."
+          }
+        }
+      }
+    },
+    "iCloud: grey dots = not synced, lime = in iCloud, red = a problem (click)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud: šedé tečky = nesynchronizuje se, limetková = v iCloudu, červená = problém (klikni)"
+          }
+        }
+      }
+    },
+    "Like other Mac apps. Most room for the video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jako ostatní appky na Macu. Nejvíc místa pro video."
+          }
+        }
+      }
     }
   }
 }

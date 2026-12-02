@@ -710,7 +710,7 @@ extension HomeView {
                             .font(.pSubheadline).foregroundStyle(Theme.muted)
                     }
                 }
-                .padding(.horizontal, hm.pt(32))
+                .padding(.horizontal, hm.pt(24))
                 .padding(.top, hm.pt(24))
                 .padding(.bottom, hm.pt(selecting ? 96 : 32))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -721,15 +721,15 @@ extension HomeView {
     /// Name on the left; Storage, Settings and About as labelled buttons on the right (they were bare icons).
     private var macHomeBar: some View {
         HStack(spacing: hm.pt(8)) {
-            Text(verbatim: "BOMBOCUT").font(.system(size: hm.pt(22), weight: .heavy)).foregroundStyle(.white)
+            Text(verbatim: "BOMBOCUT").font(.pLargeTitle).foregroundStyle(.white)
             Spacer()
             if selecting {
                 Button(selected.count == store.projects.count ? loc("Select none") : loc("Select all")) {
                     selected = selected.count == store.projects.count ? [] : Set(store.projects.map(\.id))
                 }
-                .buttonStyle(MacHomePill())
+                .buttonStyle(MacPill())
                 Button(loc("Done")) { withAnimation(.snappy) { selecting = false; selected = [] } }
-                    .buttonStyle(MacHomePill(lime: true))
+                    .buttonStyle(MacPill(lime: true))
                     .macDefaultAction()
             } else {
                 SyncActivity { showSettings = true }
@@ -739,13 +739,13 @@ extension HomeView {
             }
         }
         .padding(.horizontal, hm.pt(24))
-        .frame(height: hm.pt(52))
+        .frame(height: hm.pt(56))
         .background(Theme.bg)
     }
 
     private func macBarButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(loc(title), systemImage: icon) }
-            .buttonStyle(MacHomePill())
+            .buttonStyle(MacPill())
             .help(loc(title))
     }
 
@@ -757,7 +757,7 @@ extension HomeView {
                 Text(verbatim: "\(store.projects.count)").font(.pSubheadline).foregroundStyle(Theme.muted)
             }
             Spacer()
-            if store.projects.count > 1 {
+            if !store.projects.isEmpty {
                 Menu {
                     Picker(selection: $sort) {
                         ForEach(ProjectSort.allCases) { o in Label(loc(o.title), systemImage: o.icon).tag(o) }
@@ -769,7 +769,7 @@ extension HomeView {
                         .foregroundStyle(.white.opacity(0.8))
                 }
                 .menuStyle(.button)
-                .buttonStyle(MacHomePill())
+                .buttonStyle(MacPill())
                 .fixedSize()
                 .accessibilityLabel(loc("Sort by"))
             }
@@ -777,12 +777,15 @@ extension HomeView {
     }
 }
 
-/// The home bar's buttons: a grey capsule with icon and name, lime for the one main action.
-struct MacHomePill: ButtonStyle {
+/// The Mac's one button style (block 30, critic U-3): a capsule 30 points high, 13 semibold, lime with black text for
+/// the main action, grey for the others. Home, the control size card and the setup window all use it.
+struct MacPill: ButtonStyle {
     var lime = false
+    /// A fixed size (the control size card stays at Normal while you pick); else View > Control size.
+    var mac: MacMetrics? = nil
 
     func makeBody(configuration: Configuration) -> some View {
-        let m = MacMetrics.live
+        let m = mac ?? MacMetrics.live
         return configuration.label
             .font(.system(size: m.pt(13), weight: .semibold))
             .foregroundStyle(lime ? .black : .white)
@@ -803,24 +806,26 @@ private struct MacNewProjectTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(8)) {
-            VStack(spacing: m.pt(10)) {
-                Image(systemName: "plus").font(.system(size: m.pt(22), weight: .bold)).foregroundStyle(Theme.accent)
-                HStack(spacing: m.pt(8)) {
-                    Button(action: files) { Label(loc("Files"), systemImage: "folder") }
-                        .buttonStyle(MacHomePill(lime: true))
-                    Button(action: photos) { Label(loc("Photos"), systemImage: "photo.on.rectangle") }
-                        .buttonStyle(MacHomePill())
+            // a 16:9 box like the project previews, the buttons in its middle
+            RoundedRectangle(cornerRadius: m.pt(10))
+                .fill(Theme.panel)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay(RoundedRectangle(cornerRadius: m.pt(10))
+                    .strokeBorder(Theme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+                .overlay {
+                    VStack(spacing: m.pt(10)) {
+                        HStack(spacing: m.pt(8)) {
+                            Button(action: files) { Label(loc("Files"), systemImage: "folder") }
+                                .buttonStyle(MacPill(lime: true))
+                            Button(action: photos) { Label(loc("Photos"), systemImage: "photo.on.rectangle") }
+                                .buttonStyle(MacPill())
+                        }
+                        Text(loc("or drop videos here"))
+                            .font(.pCaption).foregroundStyle(Theme.muted)
+                    }
+                    .padding(m.pt(8))
                 }
-                Text(loc("or drop videos here"))
-                    .font(.pCaption).foregroundStyle(Theme.muted)
-            }
-            .frame(maxWidth: .infinity)
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: m.pt(10)))
-            .overlay(RoundedRectangle(cornerRadius: m.pt(10))
-                .strokeBorder(Theme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
             Text(loc("New project")).font(.pHeadline)
-            Text(loc("Original quality is kept.")).font(.pCaption).foregroundStyle(Theme.muted)
         }
     }
 }
@@ -843,16 +848,15 @@ private struct MacProjectCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(8)) {
             ZStack(alignment: .bottomTrailing) {
-                Group {
-                    if let c = project.clips.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
-                        Image(uiImage: img).resizable().scaledToFill()
-                    } else {
-                        Theme.panel2
+                // a 16:9 box filled with the first clip (a vertical video is cut to its middle)
+                Theme.panel2
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay {
+                        if let c = project.clips.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
+                            Image(uiImage: img).resizable().scaledToFill()
+                        }
                     }
-                }
-                .frame(maxWidth: .infinity)
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .clipped()
+                    .clipped()
                 Text(verbatim: Fmt.duration(project.duration))
                     .font(.pCaption.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.white)
@@ -876,6 +880,7 @@ private struct MacProjectCard: View {
                 Text(verbatim: project.name).font(.pHeadline).lineLimit(1)
                 Spacer(minLength: 0)
                 SyncBadge(project: project, trouble: trouble)
+                    .help(loc("iCloud: grey dots = not synced, lime = in iCloud, red = a problem (click)"))
             }
             HStack(spacing: m.pt(4)) {
                 Text(verbatim: detail).font(.pCaption).foregroundStyle(Theme.muted).lineLimit(1)

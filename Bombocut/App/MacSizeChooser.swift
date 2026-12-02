@@ -55,20 +55,15 @@ struct MacSizeChooser: ViewModifier {
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            // all three the same height (critic U-7)
             HStack(alignment: .top, spacing: m.pt(12)) {
                 ForEach(MacSize.allCases) { s in option(s) }
             }
+            .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
-                Button { done() } label: {
-                    Text(loc("Done"))
-                        .font(.system(size: m.pt(13), weight: .semibold))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, m.pt(20))
-                        .frame(height: m.pt(30))
-                        .background(Theme.accent, in: Capsule())
-                }
-                .buttonStyle(.plain)
+                Button { done() } label: { Text(loc("Done")).frame(minWidth: m.pt(64)) }
+                .buttonStyle(MacPill(lime: true, mac: m))
                 .keyboardShortcut(.defaultAction)
             }
         }
@@ -85,24 +80,30 @@ struct MacSizeChooser: ViewModifier {
             withAnimation(.snappy) { raw = s.rawValue }
         } label: {
             VStack(alignment: .leading, spacing: m.pt(8)) {
+                // the sample at its real size; bigger shows less, faded out at the bottom (critic U-5)
                 SizeSample(mac: MacMetrics(size: s))
-                    .frame(width: m.pt(188), height: m.pt(120), alignment: .topLeading)
+                    .frame(width: m.pt(176), height: m.pt(104), alignment: .topLeading)
                     .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
                     .background(Theme.bg, in: RoundedRectangle(cornerRadius: m.pt(8)))
-                    .clipShape(RoundedRectangle(cornerRadius: m.pt(8)))
                 HStack(spacing: m.pt(6)) {
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: m.pt(13), weight: .semibold))
-                        .foregroundStyle(on ? Theme.accent : Theme.muted)
                     Text(loc(s.title)).font(.system(size: m.pt(13), weight: .semibold))
+                    Spacer(minLength: 0)
+                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: m.pt(15), weight: .semibold))
+                        .foregroundStyle(on ? Theme.accent : Theme.muted)
                 }
                 Text(loc(s.hint))
                     .font(.system(size: m.pt(11), weight: .medium))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(m.pt(8))
-            .background(on ? Theme.panel2 : .clear, in: RoundedRectangle(cornerRadius: m.pt(12)))
+            .padding(m.pt(10))
+            // three equal columns inside the card: (660 - 2 x 24 - 2 x 12) / 3 (critic U-6)
+            .frame(width: m.pt(196))
+            .frame(maxHeight: .infinity, alignment: .topLeading)
+            .background(Theme.panel2.opacity(0.5), in: RoundedRectangle(cornerRadius: m.pt(12)))
             .overlay(RoundedRectangle(cornerRadius: m.pt(12)).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2 : 1))
             .contentShape(Rectangle())
         }
@@ -155,7 +156,7 @@ extension MacSize {
     /// One line under each size in the first-time chooser.
     var hint: String {
         switch self {
-        case .normal: return "Like other Mac apps. Most room for the video and the timeline."
+        case .normal: return "Like other Mac apps. Most room for the video."
         case .larger: return "Easier to read from further away."
         case .largest: return "Big text and buttons, for a TV or a big monitor far away."
         }

@@ -27,7 +27,8 @@ struct CloudSetupView: View {
     private var macBody: some View {
         MacSetupPage(step: step, back: back, primary: MacSetupButton(title: loc("Continue"), action: save)) {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .top, spacing: 16) {
+                // icon above the title, so the title, its line and the switches share one left edge (critic U-14)
+                VStack(alignment: .leading, spacing: 10) {
                     Image(systemName: "icloud").font(.ms(36, weight: .bold)).foregroundStyle(Theme.accent)
                     MacSetupTitle(title: "iCloud", subtitle: loc("It all goes to your own iCloud, never to us. You can change it any time in Settings."))
                 }

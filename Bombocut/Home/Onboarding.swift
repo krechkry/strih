@@ -116,7 +116,7 @@ struct OnboardingView: View {
                         .font(.pSubheadline.weight(.semibold))
                         .foregroundStyle(Theme.muted)
                     Spacer(minLength: 16)
-                    Text("App language").font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                    Text("App language").font(.pSubheadline.weight(.semibold)).textCase(Device.mac ? nil : .uppercase).foregroundStyle(Theme.muted)
                     HStack(spacing: 10) {
                         ForEach(AppLanguage.options, id: \.code) { o in
                             let on = language == o.code
@@ -160,7 +160,7 @@ struct OnboardingView: View {
                     .padding(.top, 6)
             }
             Spacer(minLength: 10)
-            Text("App language").font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            Text("App language").font(.pSubheadline.weight(.semibold)).textCase(Device.mac ? nil : .uppercase).foregroundStyle(Theme.muted)
             HStack(spacing: 10) {
                 ForEach(AppLanguage.options, id: \.code) { o in
                     let on = language == o.code
@@ -522,7 +522,7 @@ struct BetaCard: View {
                     .background(Theme.accent, in: Capsule())
                 Text("Free while in beta").font(.pSubheadline.weight(.bold))
             }
-            Text("Found a bug or want something? Take a screenshot and tap Share Beta Feedback, or open TestFlight and tap Send Beta Feedback. Every message gets read.")
+            Text(verbatim: loc(Device.mac ? "Found a bug or want something? Open TestFlight on your Mac and click Send Beta Feedback. Every message gets read." : "Found a bug or want something? Take a screenshot and tap Share Beta Feedback, or open TestFlight and tap Send Beta Feedback. Every message gets read."))
                 .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
