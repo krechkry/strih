@@ -141,6 +141,8 @@ sada() {
   # blok 29: Inspector vpravo, záložka Klip vlevo
   snap "$p-28-ws-klip"          $w $h $s "Workspace Klip (nástroje vybraného klipu), Inspector vpravo" -- -demo selected -macWorkspaceTab clip
   snap "$p-29-ws-klip-nic"      $w $h $s "Workspace Klip bez výběru, Inspector bez výběru" -- -demo editor -macWorkspaceTab clip
+  snap "$p-30-media-dlazdice"   $w $h $s "Média jako dlaždice" -- -demo pro -macWorkspaceTab media -macMediaView tiles
+  snap "$p-31-media-detaily"    $w $h $s "Média jako řádky s detaily, řazení podle názvu" -- -demo pro -macWorkspaceTab media -macMediaView details -macMediaSort name
 }
 
 echo "Snímky do $OUT"

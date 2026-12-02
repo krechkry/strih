@@ -327,7 +327,7 @@ private struct WorkspaceMedia: View {
                 Button { viewRaw = v.rawValue } label: {
                     Image(systemName: v.icon).font(.system(size: 12, weight: .bold))
                         .foregroundStyle(view == v ? .black : .white.opacity(0.8))
-                        .frame(width: 30, height: 24)
+                        .frame(width: 34, height: 26)
                         .background(view == v ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
                         .contentShape(Rectangle())
                 }
@@ -353,7 +353,7 @@ private struct WorkspaceMedia: View {
                     Text(loc(sort.title)).font(.caption.weight(.bold)).lineLimit(1)
                 }
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 8).frame(height: 24)
+                .padding(.horizontal, 8).frame(height: 26)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
             }
@@ -384,9 +384,10 @@ private struct WorkspaceMedia: View {
         let color = bin.color(of: item.file)
         return Button { show(item) } label: {
             VStack(alignment: .leading, spacing: 4) {
-                thumb(item)
-                    .frame(maxWidth: .infinity)
+                // a fixed 16:10 frame, the picture fills it (vertical videos too)
+                Color.clear
                     .aspectRatio(16 / 10, contentMode: .fit)
+                    .overlay { thumb(item) }
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomTrailing) {
                         if item.kind != .picture {
@@ -417,7 +418,11 @@ private struct WorkspaceMedia: View {
         var first: [String] = []
         if item.kind != .picture { first.append(Self.clock(item.length)) }
         if let s = m?.size { first.append("\(Int(s.width)) × \(Int(s.height))") }
-        if let f = m?.fps, f > 0 { first.append(String(format: f == f.rounded() ? "%.0f fps" : "%.2f fps", f)) }
+        if let f = m?.fps, f > 0 {
+            // 29.97 stays, 30.0001 reads 30
+            let r = (f * 100).rounded() / 100
+            first.append(String(format: abs(r - r.rounded()) < 0.015 ? "%.0f fps" : "%.2f fps", r))
+        }
         var second: [String] = []
         if let d = m?.date { second.append(d.formatted(date: .numeric, time: .shortened)) }
         second.append(String(format: loc(item.uses == 1 ? "used once" : "used %lld times"), item.uses))
