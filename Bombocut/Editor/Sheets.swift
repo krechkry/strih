@@ -923,7 +923,7 @@ struct StabilizeSheet: View {
                     if st.mode == .smooth, Device.mac {
                         MacSliderRow(title: "Strength", value: Binding(get: { st.strength }, set: { v in
                             model.editStabilization { $0.strength = v }
-                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded()))" }, onEditingChanged: { e in
+                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" }, onEditingChanged: { e in
                             if e { model.liveEditBegan() } else { model.liveEditEnded() }
                         }, reset: { model.liveEditBegan(); model.editStabilization { $0.strength = 0.6 }; model.liveEditEnded() })
                     } else if st.mode == .smooth {

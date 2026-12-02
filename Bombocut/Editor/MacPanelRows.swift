@@ -79,7 +79,8 @@ extension MacSliderRow {
         if t.contains("opacity") { return { "\(Int(($0 * 100).rounded())) %" } }
         if t.contains("line spacing") { return { String(format: "%.1fx", $0) } }
         if t.contains("angle") { return { "\(Int($0.rounded()))°" } }
-        return { "\(Int(($0 * 100).rounded()))" }
+        // sizes, outline, shadow and letter spacing are shares of the frame or the font: show them in % (P-4)
+        return { "\(Int(($0 * 100).rounded())) %" }
     }
 }
 
@@ -120,7 +121,7 @@ struct MacValueField: View {
                     .onChange(of: focused) { if !focused && editing { commit() } }
                     .onAppear { focused = true }
             } else {
-                Text(verbatim: display(value))
+                Text(verbatim: MacTyped.local(display(value)))
                     .font(.system(size: mac.textLabel, weight: .semibold).monospacedDigit())
                     .foregroundStyle(keyed ? Color.black : ink)
                     .lineLimit(1)
@@ -201,7 +202,14 @@ enum MacTyped {
     static func text(_ v: Double) -> String {
         let r = (v * 100).rounded() / 100
         let s = r == r.rounded() ? String(Int(r)) : String(r)
-        return s.replacingOccurrences(of: ".", with: Locale.current.decimalSeparator ?? ".")
+        return local(s)
+    }
+
+    /// A shown number in the app's language: "1,2 s" in Czech, "1.2 s" in English (P-8). Only a dot between
+    /// digits changes, so "2.0x" becomes "2,0x" and nothing else is touched.
+    static func local(_ s: String) -> String {
+        guard AppLanguage.current == "cs" else { return s }
+        return s.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1,$2", options: .regularExpression)
     }
 
     /// Typed number to value, when the shown number goes evenly from one end of the range to the other
@@ -230,6 +238,7 @@ struct MacSectionHeader: View {
         HStack(spacing: mac.pt(8)) {
             Text(loc(title))
                 .font(.system(size: mac.textBody, weight: .bold))
+                .fontWeight(.bold)   // wins over the app's medium (P-2: headings did not look bold)
                 .lineLimit(1)
             Spacer(minLength: 0)
             if let reset {
