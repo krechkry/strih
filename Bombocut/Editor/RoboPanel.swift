@@ -10,6 +10,7 @@ struct RoboPanel: View {
     @State private var syncStart: CFTimeInterval?
     @State private var taps: [Double] = []
     @State private var syncNote: String?
+    @State private var listening = false
 
     private var map: SongMap { item.robo! }
 
@@ -60,6 +61,8 @@ struct RoboPanel: View {
             }
 
             Text(loc("Line up the beat with the real song")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+            ListenButton(map: map) { listening = true }
+                .disabled(work.busy)
             HStack(spacing: 6) {
                 round("chevron.left") { Task { await model.nudgeRoboBeat(item.id, by: -map.beat / 8) } }
                 Text(verbatim: String(format: loc("First bar at %@"), String(format: "%.2fs", map.firstBeat)))
@@ -78,12 +81,16 @@ struct RoboPanel: View {
                 Text(verbatim: e).font(.footnote.weight(.semibold)).foregroundStyle(.orange)
             }
         }
+        .sheet(isPresented: $listening) {
+            ListenSheet(map: map) { heard in Task { await model.replaceRoboMap(item.id, with: heard) } }
+        }
     }
 
     private var summary: String {
         var parts = [String(format: loc("%@ BPM"), map.bpm == map.bpm.rounded() ? String(Int(map.bpm)) : String(format: "%.1f", map.bpm)),
                      map.keyName, RoboText.clock(map.duration)]
         parts.append(map.guesses.structure ? loc("parts estimated") : loc("parts from the song's timing"))
+        if map.gridFrom == "listen" { parts.append(loc("beat heard in the song")) }
         if map.guesses.grid { parts.append(loc("check the beat")) }
         if map.guesses.tempo { parts.append(loc("tempo estimated")) }
         return parts.joined(separator: ", ")

@@ -19,6 +19,7 @@ struct RoboSongSheet: View {
     @State private var player: AVAudioPlayer?
     @State private var playing = false
     @State private var task: Task<Void, Never>?
+    @State private var listening = false
     @FocusState private var typing: Bool
 
     var body: some View {
@@ -57,6 +58,25 @@ struct RoboSongSheet: View {
         }
         .onAppear { typing = true }
         .onDisappear { task?.cancel(); stop() }
+        .sheet(isPresented: $listening) {
+            if let r = ready {
+                ListenSheet(map: r.map) { heard in relisten(r.hit, heard) }
+            }
+        }
+    }
+
+    /// The robo version again, on the song as it was heard.
+    private func relisten(_ h: SongHit, _ map: SongMap) {
+        stop()
+        task = Task {
+            do {
+                let file = try await EditorModel.makeRoboFile(map)
+                ready = (h, map, file)
+                play(file, from: map.labelledSections.first { $0.kind == .chorus || $0.kind == .drop }?.start ?? 0)
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
     }
 
     private var searchField: some View {
@@ -251,6 +271,7 @@ struct RoboSongSheet: View {
                     .background(Theme.accent, in: Circle())
             }
             .buttonStyle(.plain)
+            ListenButton(map: map) { stop(); listening = true }
             Spacer(minLength: 0)
             Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post."))
                 .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)

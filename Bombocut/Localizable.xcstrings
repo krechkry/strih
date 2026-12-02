@@ -2,6 +2,286 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Listen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchej"
+          }
+        }
+      }
+    },
+    "Listen to the real song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchej pravou písničku"
+          }
+        }
+      }
+    },
+    "Makes the beat, bars and drops exact.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zpřesní doby, takty a dropy."
+          }
+        }
+      }
+    },
+    "Beat heard in the real song. Listen again any time.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rytmus slyšený z pravé písničky. Poslouchat jde kdykoli znovu."
+          }
+        }
+      }
+    },
+    "beat heard in the song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rytmus slyšený z písničky"
+          }
+        }
+      }
+    },
+    "Play \"%@\" out loud and hold your phone near it. BOMBOCUT listens to the whole song and lines up the beats, bars and big moments.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť \"%@\" nahlas a podrž telefon u ní. BOMBOCUT poslouchá celou písničku a srovná doby, takty a velké momenty."
+          }
+        }
+      }
+    },
+    "On another phone or a speaker, or in Spotify or Apple Music on this iPhone (it keeps playing).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na jiném telefonu nebo reproduktoru, nebo ve Spotify či Apple Music v tomhle iPhonu (hraje dál)."
+          }
+        }
+      }
+    },
+    "Press Start, then start the song from the beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmáčkni Start a pak pusť písničku od začátku."
+          }
+        }
+      }
+    },
+    "Start the song anywhere.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písničku pusť klidně odkudkoli."
+          }
+        }
+      }
+    },
+    "Recognize the song (needs the internet)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpoznat písničku (potřebuje internet)"
+          }
+        }
+      }
+    },
+    "The sound stays in memory only and is deleted right after. Nothing is saved or sent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk zůstává jen v paměti a hned potom se smaže. Nic se neukládá ani neposílá."
+          }
+        }
+      }
+    },
+    "The sound stays in memory only and is deleted right after. Recognizing sends a sound fingerprint (not the sound) to Apple's Shazam.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk zůstává jen v paměti a hned potom se smaže. Kvůli rozpoznání jde do Shazamu od Applu otisk zvuku (ne zvuk)."
+          }
+        }
+      }
+    },
+    "Listening… %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchám… %@"
+          }
+        }
+      }
+    },
+    "Recognized: %@ at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznáno: %@, právě %@"
+          }
+        }
+      }
+    },
+    "%@ by %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ od %@"
+          }
+        }
+      }
+    },
+    "That sounds like %@. Is the right song playing?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zní to jako %@. Hraje ta správná písnička?"
+          }
+        }
+      }
+    },
+    "Heard %@ of %@. Press Done when the song ends, or any time after 20 seconds.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slyšeno %@ z %@. Zmáčkni Hotovo, až písnička skončí, nebo kdykoli po 20 sekundách."
+          }
+        }
+      }
+    },
+    "Reading the beats…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čtu doby a takty…"
+          }
+        }
+      }
+    },
+    "Beats and bars lined up with the real song.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doby a takty srovnané s pravou písničkou."
+          }
+        }
+      }
+    },
+    "Beats lined up. Check where the bar starts.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doby srovnané. Zkontroluj, kde začíná takt."
+          }
+        }
+      }
+    },
+    "%@ BPM, heard %@, big moments: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM, slyšeno %@, velké momenty: %lld"
+          }
+        }
+      }
+    },
+    "Use it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkusit znovu"
+          }
+        }
+      }
+    },
+    "Too short. Listen to at least 20 seconds of the song.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moc krátké. Poslouchej aspoň 20 sekund písničky."
+          }
+        }
+      }
+    },
+    "No steady beat heard. Turn the song up or hold the phone closer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neslyším stálý rytmus. Dej písničku hlasitěji nebo podrž telefon blíž."
+          }
+        }
+      }
+    },
+    "The song was already playing. Press Start first, then start the song from the beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písnička už hrála. Nejdřív zmáčkni Start, pak ji pusť od začátku."
+          }
+        }
+      }
+    },
+    "The microphone isn't available right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon teď není k dispozici."
+          }
+        }
+      }
+    },
+    "BOMBOCUT can't use the microphone. Allow it in Settings, BOMBOCUT, Microphone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BOMBOCUT nemůže použít mikrofon. Povol ho v Nastavení, BOMBOCUT, Mikrofon."
+          }
+        }
+      }
+    },
     "Beat This!": {
       "localizations": {
         "cs": {

@@ -1,4 +1,4 @@
 "CFBundleDisplayName" = "BOMBOCUT";
 "NSPhotoLibraryUsageDescription" = "BOMBOCUT si načte videa, která vybereš, a můžeš je stříhat.";
 "NSPhotoLibraryAddUsageDescription" = "BOMBOCUT ukládá vyexportovaná videa do tvých Fotek.";
-"NSMicrophoneUsageDescription" = "BOMBOCUT nahrává tvůj hlas, když namlouváš komentář k videu.";
+"NSMicrophoneUsageDescription" = "BOMBOCUT nahrává tvůj hlas, když namlouváš komentář, a poslouchá písničku, kterou pustíš, aby její robo verze seděla do rytmu. Nic se neukládá ani neposílá.";
