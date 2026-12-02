@@ -262,7 +262,7 @@ object CompositionBuilder {
     private fun rolls(project: Project, placed: List<Placed>, width: Int, height: Int): List<Pair<Int, EditedMediaItemSequence>> {
         val total = placed.last().end
         return (0..1).filter { r -> placed.any { it.roll == r } }.map { r -> r to run {
-            val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
+            val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).experimentalSetForceAudioTrack(true)
             var t = 0.0
             for (q in placed) {
                 if (q.roll != r) continue
@@ -447,7 +447,9 @@ object CompositionBuilder {
                 item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0,
                      background = project.background, start = project.clipStarts[k])
             }
-            video = listOf(EditedMediaItemSequence.Builder(items).build())
+            // a picture or frozen frame has no sound: the sequence keeps an audio track anyway (Media3 needs it when
+            // an item without sound comes before one with sound)
+            video = listOf(EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(true).build())
         }
         val b = Composition.Builder(video + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }
