@@ -22,6 +22,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppLanguage.load(this)
         Paths.init(this)
+        cz.krechler.bombocut.engine.Fonts.assets = assets
+        cz.krechler.bombocut.model.LUTLibrary.assets = assets
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
         Defaults.store = PrefsSettings(this)
         val store = ProjectStore()
@@ -46,7 +48,8 @@ class MainActivity : ComponentActivity() {
                         androidx.activity.compose.BackHandler { open = null }
                         Paywall(PaywallMode.expired, exportOnly = { exportOnly = true })
                     }
-                    p != null -> EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false }
+                    // a fresh editor per project: panels, selection and the playhead never carry over from the last one
+                    p != null -> androidx.compose.runtime.key(p.id) { EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false } }
                     else -> HomeView(store) { open = it.toString() }
                 }
             }

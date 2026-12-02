@@ -30,7 +30,7 @@ class GainTest {
     }
 
     @Test(timeout = 10_000) fun fadeOutRunsThroughTheProcessor() {
-        val gp = CompositionBuilder.gain(1.0, 0.0 to 0.5, 3.0) as GainProcessor
+        val gp = CompositionBuilder.gain(1.0, 0.0 to 0.5, 3.0).single() as GainProcessor
         gp.configure(AudioProcessor.AudioFormat(rate, 1, C.ENCODING_PCM_16BIT))
         gp.flush()
         val frames = 3 * rate

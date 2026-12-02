@@ -48,7 +48,17 @@ val copyStrings by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Localizable.xcstrings"))
     into(layout.buildDirectory.dir("generated/bombo-assets"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings) }
+/** Copies the iOS app's fonts (Bombocut/Fonts, with their licenses) into assets/fonts: one set of files for both apps. */
+val copyFonts by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Fonts"))
+    into(layout.buildDirectory.dir("generated/bombo-assets/fonts"))
+}
+/** Copies the iOS app's bundled .cube looks (the Apple Log filters) into assets/luts. */
+val copyLuts by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Resources")) { include("*.cube") }
+    into(layout.buildDirectory.dir("generated/bombo-assets/luts"))
+}
+tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not

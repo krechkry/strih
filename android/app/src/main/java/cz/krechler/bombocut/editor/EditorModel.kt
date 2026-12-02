@@ -33,6 +33,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedAudioID by mutableStateOf<UUID?>(null)
     /** A caption line picked in its lane (track, line). */
     var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    /** A Stack picked (a tap on one of its clips picks the whole Stack, like iOS). */
+    var selectedStackID by mutableStateOf<UUID?>(null)
+    /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */
+    var stackPick by mutableStateOf<Set<UUID>?>(null)
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -203,6 +207,85 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         selectedClipID = b.id
     }
 
+    /** New clips go into the cut nearest the playhead (or the start / end); everything after them moves on, with
+     *  the text, overlays, sound and captions that belong to it (iOS addClips). */
+    fun addClips(clips: List<Clip>) {
+        if (clips.isEmpty()) return
+        val k = nearestCut(currentTime)
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.addAll(k, clips) }) }
+        selectedClipID = clips[0].id
+        currentTime = project.clipStarts[k]
+    }
+
+    /** Index of the cut closest to time t: 0 = before the first clip, clips.size = after the last. */
+    fun nearestCut(t: Double): Int {
+        val starts = project.clipStarts
+        var best = 0; var gap = kotlin.math.abs(t)
+        for (k in 1..project.clips.size) {
+            val at = if (k < project.clips.size) starts[k] else duration
+            if (kotlin.math.abs(at - t) < gap) { gap = kotlin.math.abs(at - t); best = k }
+        }
+        return best
+    }
+
+    /** Freeze (iOS freezeFrame, after the still video is made): the frame at source time `src` of the clip `id`
+     *  held as `still`, cut in where it was (or before / after the clip at its very ends). Looks like the frame it
+     *  came from; one undo step; the still is picked. */
+    fun insertFreeze(id: UUID, src: Double, still: Clip) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        val cur = project.clips[k]
+        val held = still.copy(fill = cur.fill, volume = 0.0).withStaticLook(cur.look(src))
+        val cutHere = src - cur.inPoint > 0.05 && cur.outPoint - src > 0.05
+        var a = cur; var b = cur
+        if (cutHere) {
+            a = cur.copy(outPoint = src, anim = cur.anim.copy(outAnim = cz.krechler.bombocut.model.MotionAnim.none))
+            b = cur.copy(id = UUID.randomUUID(), inPoint = src, cut = null, anim = cur.anim.copy(inAnim = cz.krechler.bombocut.model.MotionAnim.none))
+            if (cur.hasCurve) {
+                val u = (src - cur.inPoint) / (cur.outPoint - cur.inPoint)
+                a = a.copy(speedCurve = cur.subCurve(0.0, u)); b = b.copy(speedCurve = cur.subCurve(u, 1.0))
+            }
+        }
+        val atEnd = !cutHere && src - cur.inPoint > 0.05
+        mutate { p ->
+            val list = p.clips.toMutableList()
+            if (cutHere) { list[k] = a; list.add(k + 1, held); list.add(k + 2, b) }
+            else list.add(if (atEnd) k + 1 else k, held)
+            var q = p.copy(clips = list)
+            if (cutHere) q = q.joinStack(b.id, cur.id)
+            q.joinStack(held.id, cur.id)
+        }
+        selectedClipID = held.id
+        project.clips.indexOfFirst { it.id == held.id }.takeIf { it >= 0 }?.let { currentTime = project.clipStarts[it] }
+    }
+
+    /** Reverse (iOS reverseSelected, after the reversed copy is made): the clip `id` plays backwards from `file`. */
+    fun setReversed(id: UUID, file: String, length: Double) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].reversing(file, length) }) }
+    }
+
+    /** Forward again: back to the original footage (one undo step). */
+    fun unreverse(id: UUID) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        if (project.clips[k].reversed == null) return
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].unreversed() }) }
+    }
+
+    /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
+     *  tap time (a value remembered when the clip was first drawn went stale after a split). */
+    fun tapClip(id: UUID) {
+        // choosing clips for a Stack: a tap adds or takes away
+        stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
+        // a clip in a Stack: the Stack is picked (tap again: let go)
+        project.stack(id)?.let { st ->
+            if (selectedStackID == st.id) selectedStackID = null
+            else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
+            return
+        }
+        selectedClipID = if (selectedClipID == id) null else id
+        if (selectedClipID != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
+    }
+
     fun deleteSelected() {
         val i = selectedIndex ?: return
         mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.removeAt(i) }) }
@@ -357,7 +440,7 @@ fun EditorModel.setCurveSticks(on: Boolean) {
 fun EditorModel.setVolume(v: Double) {
     val i = selectedIndex ?: return
     if (project.clips[i].volume == v) return
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, 1.0)) }) }
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, cz.krechler.bombocut.model.Gain.max)) }) }
 }
 
 fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {

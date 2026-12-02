@@ -41,7 +41,10 @@ class PreviewState {
 }
 
 @Composable
-fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier) {
+fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier,
+                safeZone: cz.krechler.bombocut.model.SafeZone = cz.krechler.bombocut.model.SafeZone.off,
+                guides: Set<cz.krechler.bombocut.model.FrameGuide> = emptySet(),
+                guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -66,7 +69,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.audio, TextLayer.hasAny(project), blends) {
+    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends) {
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
@@ -97,5 +100,38 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         AndroidView({ surface }, Modifier.aspectRatio(w.toFloat() / h).fillMaxSize())
+        // composition guides (never exported): a frame for another shape dims what it would cut, guides sit inside it
+        if (guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off) {
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
+                var ox = 0f; var oy = 0f; var gw = size.width; var gh = size.height
+                guideFrame.rect(size.width.toDouble(), size.height.toDouble())?.let { r ->
+                    ox = r[0].toFloat(); oy = r[1].toFloat(); gw = r[2].toFloat(); gh = r[3].toFloat()
+                    val dim = Color.Black.copy(alpha = 0.55f)
+                    drawRect(dim, size = androidx.compose.ui.geometry.Size(size.width, oy))
+                    drawRect(dim, androidx.compose.ui.geometry.Offset(0f, oy + gh), androidx.compose.ui.geometry.Size(size.width, size.height - oy - gh))
+                    drawRect(dim, androidx.compose.ui.geometry.Offset(0f, oy), androidx.compose.ui.geometry.Size(ox, gh))
+                    drawRect(dim, androidx.compose.ui.geometry.Offset(ox + gw, oy), androidx.compose.ui.geometry.Size(size.width - ox - gw, gh))
+                }
+                for (g in guides) for (l in g.lines(gw, gh)) {
+                    drawLine(Color.White.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset(ox + l[0], oy + l[1]),
+                             androidx.compose.ui.geometry.Offset(ox + l[2], oy + l[3]), strokeWidth = density)
+                }
+            }
+        }
+        // the app's covered areas darkened, the free area outlined (not in the export)
+        if (safeZone != cz.krechler.bombocut.model.SafeZone.off) {
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
+                val r = safeZone.rect(size.width.toDouble(), size.height.toDouble()) ?: return@Canvas
+                val l = r[0].toFloat(); val t = r[1].toFloat(); val rr = r[2].toFloat(); val b = r[3].toFloat()
+                val shade = Color.Black.copy(alpha = 0.45f)
+                drawRect(shade, size = androidx.compose.ui.geometry.Size(size.width, t))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, b), androidx.compose.ui.geometry.Size(size.width, size.height - b))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, t), androidx.compose.ui.geometry.Size(l, b - t))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(rr, t), androidx.compose.ui.geometry.Size(size.width - rr, b - t))
+                drawRect(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(rr - l, b - t),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * density,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
+            }
+        }
     }
 }

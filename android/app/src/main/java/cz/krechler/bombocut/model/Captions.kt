@@ -35,14 +35,25 @@ data class CaptionCue(
 
 @Serializable enum class CaptionFont { heavy, rounded, condensed, avenir, futura, serif, typewriter, mono }
 
-@Serializable
+@Serializable(with = CaptionAnimSerializer::class)
 enum class CaptionAnim {
-    none, fade, pop, slide, highlight, words, typewriter;
+    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords;
     val title: String
         get() = when (this) {
             none -> "None"; fade -> "Fade"; pop -> "Pop"; slide -> "Slide up"; highlight -> "Highlight"
-            words -> "Word by word"; typewriter -> "Typewriter"
+            words -> "Word by word"; typewriter -> "Typewriter"; bounce -> "Bounce"; popWords -> "Pop words"
         }
+}
+
+/** An animation this version does not know yet falls back to Fade instead of failing the project (iOS 1.4). */
+object CaptionAnimSerializer : kotlinx.serialization.KSerializer<CaptionAnim> {
+    override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("CaptionAnim",
+        kotlinx.serialization.descriptors.PrimitiveKind.STRING)
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: CaptionAnim) = encoder.encodeString(value.name)
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): CaptionAnim {
+        val raw = decoder.decodeString()
+        return CaptionAnim.entries.firstOrNull { it.name == raw } ?: CaptionAnim.fade
+    }
 }
 
 @Serializable
@@ -76,7 +87,20 @@ data class CaptionStyle(
     val punctuation: Boolean = false,
     val behindSubject: Boolean = false,
     val naturalBreaks: Boolean = true,
-)
+    /** Words take these colors in turn (null in the list = the text color), counted along the whole track. */
+    val wordColors: List<RGBA?>? = null,
+    /** The shadow's color (null = black); a light one with no distance reads as a glow. */
+    val shadowColor: RGBA? = null,
+    /** Box corners, fraction of the font size (null = the usual soft corners, 0 = square). */
+    val boxRadius: Double? = null,
+    /** The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color). */
+    val wordBox: Boolean? = null,
+) {
+    companion object {
+        /** Brainrot's word colors: mostly white, every other word purple or yellow. */
+        val brainrotColors: List<RGBA?> = listOf(null, RGBA.brainrotPurple, null, RGBA.brainrotYellow)
+    }
+}
 
 @Serializable
 data class CaptionTemplate(
@@ -86,12 +110,57 @@ data class CaptionTemplate(
     val builtIn: Boolean = false,
 ) {
     companion object {
-        val builtIns = listOf(
-            CaptionTemplate(UUID.fromString("00000000-0000-0000-0000-0000000000C1"), "Clean", CaptionStyle(anim = CaptionAnim.fade), true),
-            CaptionTemplate(UUID.fromString("00000000-0000-0000-0000-0000000000C2"), "Punch", CaptionStyle(
+        val cleanID: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000C1")
+        val punchID: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000C2")
+        val boxID: UUID = UUID.fromString("00000000-0000-0000-0000-0000000000C3")
+
+        /** The presets every captions track can start from (iOS 1.4 fa38194: eight looks). Clean keeps its id from
+         *  the start; Punch and Box left the set, projects that use them keep their look (the style is in the project). */
+        val builtIns: List<CaptionTemplate> by lazy {
+            val clean = CaptionStyle(anim = CaptionAnim.fade)
+            // big bold capitals, thin black outline, every other word purple or yellow, the spoken word jumps
+            val brainrot = CaptionStyle(fontName = "Montserrat-Thin", fontWeight = 900.0, caps = true, size = 0.075,
+                strokeWidth = 0.55, shadow = true, shadowOpacity = 0.9, shadowBlur = 0.0, shadowDistance = 0.06,
+                wordColors = CaptionStyle.brainrotColors, lines = 1, maxChars = 18, y = 0.62, anim = CaptionAnim.bounce)
+            // white condensed capitals, a box behind the spoken word
+            val boxHighlight = CaptionStyle(fontName = "BarlowCondensed-ExtraBold", caps = true, size = 0.08,
+                highlight = RGBA.brainrotPurple, wordBox = true, boxRadius = 0.12, shadowOpacity = 0.6, shadowBlur = 0.12,
+                lines = 1, maxChars = 20, y = 0.65, anim = CaptionAnim.highlight)
+            // narrow sans, warm white, a soft glow
+            val mixed = CaptionStyle(fontName = "Oswald-Regular", fontWeight = 400.0, size = 0.07, text = RGBA.warmWhite,
+                tracking = 0.02, shadowColor = RGBA.warmWhite, shadowOpacity = 0.55, shadowBlur = 0.45, shadowDistance = 0.0,
+                anim = CaptionAnim.fade)
+            // classic yellow film subtitles: long lines, a soft shadow
+            val cinematic = CaptionStyle(fontName = "Inter-Regular", fontWeight = 600.0, size = 0.045, text = RGBA.subtitleYellow,
+                strokeWidth = 0.15, shadowOpacity = 0.85, shadowBlur = 0.12, shadowDistance = 0.06, lines = 2, maxChars = 42,
+                y = 0.86, anim = CaptionAnim.none)
+            // yellow on a solid black block, square corners
+            val cinematic2 = cinematic.copy(strokeWidth = 0.0, shadow = false, box = true, boxColor = RGBA.black,
+                boxOpacity = 1.0, boxRadius = 0.0)
+            // the letters type on
+            val writeOn = CaptionStyle(fontName = "Inter-Regular", fontWeight = 700.0, size = 0.06, shadowOpacity = 0.7,
+                shadowBlur = 0.15, anim = CaptionAnim.typewriter)
+            // the words pop in one by one
+            val popping = CaptionStyle(fontName = "Montserrat-Thin", fontWeight = 800.0, caps = true, size = 0.072,
+                strokeWidth = 0.4, shadowOpacity = 0.6, shadowBlur = 0.1, lines = 1, maxChars = 18, y = 0.65,
+                anim = CaptionAnim.popWords)
+            fun t(n: Int, name: String, s: CaptionStyle) =
+                CaptionTemplate(UUID.fromString("00000000-0000-0000-0000-0000000014%02X".format(n)), name, s, true)
+            listOf(
+                CaptionTemplate(cleanID, "Clean", clean, true),
+                t(2, "Brainrot", brainrot), t(3, "Box highlight", boxHighlight), t(4, "Mixed font", mixed),
+                t(5, "Cinematic", cinematic), t(6, "Cinematic 2", cinematic2), t(7, "Write on basic", writeOn),
+                t(8, "Popping", popping),
+            )
+        }
+
+        /** The presets before 1.4 (Clean, Punch, Box), exactly as they were. */
+        val legacyBuiltIns = listOf(
+            CaptionTemplate(cleanID, "Clean", CaptionStyle(anim = CaptionAnim.fade), true),
+            CaptionTemplate(punchID, "Punch", CaptionStyle(
                 font = CaptionFont.heavy, caps = true, size = 0.085, strokeWidth = 0.6, shadow = false, lines = 1,
                 maxChars = 16, y = 0.62, anim = CaptionAnim.highlight), true),
-            CaptionTemplate(UUID.fromString("00000000-0000-0000-0000-0000000000C3"), "Box", CaptionStyle(
+            CaptionTemplate(boxID, "Box", CaptionStyle(
                 font = CaptionFont.rounded, box = true, boxOpacity = 0.85, shadow = false, size = 0.055, y = 0.8,
                 anim = CaptionAnim.slide), true),
         )

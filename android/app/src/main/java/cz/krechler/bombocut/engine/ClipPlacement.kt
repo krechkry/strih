@@ -1,0 +1,78 @@
+// A clip's own transform on the canvas (iOS: CompositionBuilder's layer instruction from ClipTransform): moved,
+// scaled and turned after it is fitted into the canvas. Media3 applies the matrix to normalized device
+// coordinates (-1..1, y up), so the turn is corrected for the canvas' shape to stay a true rotation.
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+package cz.krechler.bombocut.engine
+
+import androidx.media3.effect.MatrixTransformation
+import cz.krechler.bombocut.model.ClipTransform
+import kotlin.math.cos
+import kotlin.math.sin
+
+object ClipPlacement {
+    /** The 3 x 3 matrix, row by row (a, b, c, d, e, f, 0, 0, 1), for a canvas of w x h. iOS: x / y are fractions of
+     *  the canvas, + = right / down; rotation in radians, + = clockwise. */
+    fun values(t: ClipTransform, w: Int, h: Int): FloatArray {
+        val sc = t.scale
+        val c = cos(t.rotation)
+        val s = sin(t.rotation)
+        val hw = h.toDouble() / w
+        val wh = w.toDouble() / h
+        // stretch on the picture's own axes, before the turn
+        val sx = t.sx
+        val sy = t.sy
+        return floatArrayOf(
+            (sc * c * sx).toFloat(), (sc * s * sy * hw).toFloat(), (2 * t.x).toFloat(),
+            (-sc * s * sx * wh).toFloat(), (sc * c * sy).toFloat(), (-2 * t.y).toFloat(),
+            0f, 0f, 1f,
+        )
+    }
+
+    /** The effect for a clip whose own local time 0 sits at timeline second `start`: its keyframed move / zoom /
+     *  turn follows the frame's timeline time (Media3 gives the effects timeline time, checked 2026-12-02), a
+     *  clip without moving keyframes gets the plain one. In a Stack (starting at `stackStart`) the Stack's own
+     *  placement goes on top, keyframes too. */
+    fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int,
+               stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): MatrixTransformation? {
+        val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1
+        val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
+        val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
+        val stackStill = stack?.takeIf { !stackMoves }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
+        if (!moves && shake == null && !stackMoves && stackStill == null) return effect(c.look(c.inPoint).transform, w, h)
+        val m = android.graphics.Matrix()
+        val aspect = w.toDouble() / maxOf(h, 1)
+        val fixed = if (!moves && shake == null && !stackMoves) {
+            // nothing moves: one matrix
+            times(values(stackStill!!, w, h), values(c.look(c.inPoint).transform, w, h))
+        } else null
+        return MatrixTransformation { us ->
+            if (fixed != null) { m.setValues(fixed); return@MatrixTransformation m }
+            val now = us / 1_000_000.0
+            val local = (now - start).coerceIn(0.0, c.duration)
+            var t = if (moves) c.look(c.retime.source(local)).transform else c.look(c.inPoint).transform
+            // Camera Shake (iOS FXRenderer.shaken): the shake at this moment of the clip on top of its placement
+            if (shake != null) t = cz.krechler.bombocut.model.ShakeMotion.shaken(t, shake, local, aspect)
+            var v = values(t, w, h)
+            if (stack != null) {
+                val st = if (stackMoves) stack.look(maxOf(0.0, now - stackStart)).transform else stack.look(0.0).transform
+                if (!st.isIdentity) v = times(values(st, w, h), v)
+            }
+            m.setValues(v)
+            m
+        }
+    }
+
+    /** a x b for row-major 3 x 3 matrices (b goes first, then a). */
+    fun times(a: FloatArray, b: FloatArray): FloatArray = FloatArray(9) { i ->
+        val r = i / 3; val c = i % 3
+        a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]
+    }
+
+    /** The effect for a clip's transform, or null when it is left as fitted. */
+    fun effect(t: ClipTransform, w: Int, h: Int): MatrixTransformation? {
+        if (t.isIdentity) return null
+        val v = values(t, w, h)
+        val m = android.graphics.Matrix().apply { setValues(v) }
+        return MatrixTransformation { m }
+    }
+}
