@@ -1,3 +1,4 @@
+import java.util.zip.ZipFile
 import java.net.URI
 import java.security.MessageDigest
 
@@ -32,9 +33,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // the .onnx models stay uncompressed in the APK (read straight from assets)
+    androidResources { noCompress += listOf("onnx") }
     sourceSets {
         // the iOS app's strings (English keys, Czech translations), one source for both apps
-        getByName("main") { assets.srcDir(layout.buildDirectory.dir("generated/bombo-assets")) }
+        getByName("main") {
+            assets.srcDir(layout.buildDirectory.dir("generated/bombo-assets"))
+            // the onnxruntime JNI bridge (see ortJni); the runtime itself comes with sherpa-onnx
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/ort-jni"))
+        }
     }
     testOptions { unitTests.isReturnDefaultValues = true }
 }
@@ -69,7 +76,22 @@ val copyDenoiser by tasks.registering(Copy::class) {
     from(gtcrnFile)
     into(layout.buildDirectory.dir("generated/bombo-assets/speech"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenoiser) }
+/**
+ * Subject mask (Mask > People / Main subject): two small offline models, fetched once into app/libs (not in git),
+ * checked by SHA-256 and copied into assets/matting. People: Robust Video Matting, MobileNetV3 (GPL-3.0, 15 MB,
+ * from its authors' release). Main subject: U2-Net-p (Apache-2.0, 4.6 MB, from rembg's release).
+ */
+val mattingModels = listOf(
+    Triple("rvm_mobilenetv3_fp32.onnx", "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
+           "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828"),
+    Triple("u2netp.onnx", "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
+           "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"),
+)
+val copyMatting by tasks.registering(Copy::class) {
+    from(mattingModels.map { file("libs/${it.first}") })
+    into(layout.buildDirectory.dir("generated/bombo-assets/matting"))
+}
+tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenoiser, copyMatting, ortJni) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not
@@ -100,8 +122,77 @@ if (!gtcrnFile.exists() || sha256(gtcrnFile) != gtcrnSha256) {
     tmp.renameTo(gtcrnFile)
 }
 
+for ((name, url, sum) in mattingModels) {
+    val f = file("libs/$name")
+    if (!f.exists() || sha256(f) != sum) {
+        f.parentFile.mkdirs()
+        val tmp = File(f.path + ".part")
+        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        check(sha256(tmp) == sum) { "$name checksum mismatch" }
+        tmp.renameTo(f)
+    }
+}
+
+/**
+ * ONNX Runtime's Java API (Microsoft, MIT) for the mask models. sherpa-onnx already ships the runtime itself
+ * (libonnxruntime.so 1.28.2) and two copies cannot sit in one app, so only the Java classes and the small JNI
+ * bridge come from Microsoft's 1.28.0 AAR (Maven Central, SHA-256 checked). The bridge asks for the runtime's
+ * 1.28.0 symbol version; the same C API is in 1.28.2, so that one name (and its ELF hash) is changed to 1.28.2.
+ * The result is checked against known SHA-256 sums, so every build gets the exact same bytes.
+ */
+val ortVersion = "1.28.0"
+val ortSha256 = "f351a0638696f54b35184290dbc001d66daae17281ad0b548d2c70347d53b8a9"
+val ortAar = file("libs/onnxruntime-android-$ortVersion.aar")
+if (!ortAar.exists() || sha256(ortAar) != ortSha256) {
+    ortAar.parentFile.mkdirs()
+    val tmp = File(ortAar.path + ".part")
+    URI("https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ortVersion/onnxruntime-android-$ortVersion.aar")
+        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    check(sha256(tmp) == ortSha256) { "onnxruntime AAR checksum mismatch" }
+    tmp.renameTo(ortAar)
+}
+val ortJar = file("libs/onnxruntime-$ortVersion-classes.jar")
+val ortJniSums = mapOf(
+    "arm64-v8a" to "784122ee634945519cadf68a1a84ed27110ea09900efc2eb1bc6b28bdc69a1c7",
+    "armeabi-v7a" to "7775ecd96f050d371c0d333996dd8eb9b6fb5101513229ab18bb59a941af325b",
+    "x86_64" to "49e453467ad4074fb88a4a92f459933aa3491938ebac961b564fe8aa3ccec831",
+)
+val ortJniDir = layout.buildDirectory.dir("generated/ort-jni").get().asFile
+fun elfHash(s: String): Long {
+    var h = 0L
+    for (c in s) { h = ((h shl 4) + c.code) and 0xffffffffL; val g = h and 0xf0000000L; if (g != 0L) h = h xor (g ushr 24); h = h and g.inv() and 0xffffffffL }
+    return h
+}
+fun replaceOnce(b: ByteArray, from: ByteArray, to: ByteArray) {
+    val hits = (0..b.size - from.size).filter { i -> from.indices.all { b[i + it] == from[it] } }
+    check(hits.size == 1) { "onnxruntime JNI patch: ${hits.size} matches" }
+    to.copyInto(b, hits[0])
+}
+fun le32(v: Long) = ByteArray(4) { ((v ushr (8 * it)) and 0xff).toByte() }
+val ortJni by tasks.registering {
+    inputs.file(ortAar)
+    outputs.dir(ortJniDir)
+    outputs.file(ortJar)
+    doLast {
+        ZipFile(ortAar).use { z ->
+            z.getInputStream(z.getEntry("classes.jar")).use { i -> ortJar.outputStream().use { i.copyTo(it) } }
+            for ((abi, sum) in ortJniSums) {
+                val b = z.getInputStream(z.getEntry("jni/$abi/libonnxruntime4j_jni.so")).use { it.readBytes() }
+                replaceOnce(b, "VERS_1.28.0".toByteArray(), "VERS_1.28.2".toByteArray())
+                replaceOnce(b, le32(elfHash("VERS_1.28.0")), le32(elfHash("VERS_1.28.2")))
+                val out = File(ortJniDir, "$abi/libonnxruntime4j_jni.so")
+                out.parentFile.mkdirs(); out.writeBytes(b)
+                check(sha256(out) == sum) { "patched onnxruntime JNI ($abi) checksum mismatch" }
+            }
+        }
+    }
+}
+// the classes jar has to exist before Gradle resolves the compile classpath
+if (!ortJar.exists()) ZipFile(ortAar).use { z -> z.getInputStream(z.getEntry("classes.jar")).use { i -> ortJar.outputStream().use { i.copyTo(it) } } }
+
 dependencies {
     implementation(files(sherpaAar))
+    implementation(files(ortJar))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         AppLanguage.load(this)
         Paths.init(this)
         cz.krechler.bombocut.engine.SpeechCleanup.init(this)
+        cz.krechler.bombocut.engine.SubjectMasks.init(this)
         cz.krechler.bombocut.engine.Fonts.assets = assets
         cz.krechler.bombocut.model.LUTLibrary.assets = assets
         // your own fonts (iOS FontLibrary), read once at start

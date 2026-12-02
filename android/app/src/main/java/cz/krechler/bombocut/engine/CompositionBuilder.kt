@@ -153,6 +153,8 @@ object CompositionBuilder {
                                   ClipPlacement.stabEffect(c, start),
                                   LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
+                                  // Mask: the subject found by the bundled model, the background blurred / darkened / drained
+                                  SubjectMaskEffect.effect(c, start),
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
                                   ClipPlacement.effect(c, start, width, height, stack, stackStart),
