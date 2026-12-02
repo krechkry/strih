@@ -1,5 +1,9 @@
 import AVFoundation
 import MediaToolbox
+// Mac Catalyst: UnsafeMutableAudioBufferListPointer lives in CoreAudio there (iPhone gets it through AVFoundation)
+#if canImport(CoreAudio)
+import CoreAudio
+#endif
 
 /// Makes one audio track louder than the audio mix can (its volume stops at 1, 0 dB). Sits on the track's mix
 /// parameters, before the mix's own volume and fades, so it works the same in the preview, the export and

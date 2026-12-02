@@ -297,3 +297,31 @@ struct PanelLabel: View {
         }
     }
 }
+
+/// Mac (block 32): a volume slider row in dB (`Gain`). The project keeps a plain gain (1 = 0 dB); the slider runs
+/// from silence on the left through 0 dB in the middle to +32 dB on the right. Type a number in dB (comma or dot),
+/// drag the field sideways, double click the slider or the label: back to 0 dB.
+struct MacGainRow: View {
+    var title = "Volume"
+    let gain: Double
+    /// A new gain while the slider or the field moves.
+    let set: (Double) -> Void
+    var onEditingChanged: (Bool) -> Void = { _ in }
+    /// Back to 0 dB.
+    let reset: () -> Void
+    var icon: String? = nil
+    var changed = false
+    var iconAction: (() -> Void)? = nil
+
+    var body: some View {
+        MacSliderRow(title: title,
+                     value: Binding(get: { Gain.position(gain) }, set: { set(Gain.gain(position: $0)) }),
+                     range: 0...1,
+                     display: { Gain.label(Gain.gain(position: $0)) },
+                     onEditingChanged: onEditingChanged,
+                     reset: reset,
+                     typed: { n in Gain.position(Gain.gain(db: Gain.step(min(max(n, Gain.minDB), Gain.maxDB)))) },
+                     ink: abs(gain - 1) < 0.005 ? .white : Theme.accent,
+                     icon: icon, changed: changed, iconAction: iconAction)
+    }
+}

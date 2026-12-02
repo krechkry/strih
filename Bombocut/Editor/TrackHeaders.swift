@@ -383,7 +383,7 @@ struct TrackHeaders: View {
     }
 }
 
-/// A sound row's volume: a little bar, drag sideways to change it (double click: back to 100 %).
+/// A sound row's volume: a little bar, drag sideways to change it (double click: back to 0 dB; the bar goes up to 0 dB, shown in dB since block 32).
 struct TrackVolumeBar: View {
     @ObservedObject var model: EditorModel
     let key: String
@@ -402,7 +402,7 @@ struct TrackVolumeBar: View {
         .frame(width: Self.width, height: TimelineRows.fixed(5))
         .overlay(alignment: .top) {
             if start != nil {
-                Text("\(Int((value * 100).rounded())) %")
+                Text(verbatim: MacTyped.local(Gain.label(value)))
                     .font(.system(size: 9, weight: .bold)).monospacedDigit()
                     .foregroundStyle(.black)
                     .padding(.horizontal, 4).padding(.vertical, 1)
@@ -431,7 +431,7 @@ struct TrackVolumeBar: View {
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.setTrackVolume(key, 1, live: false) })
         .macPointer(.resizeLeftRight)
         .accessibilityLabel(loc("Track volume"))
-        .accessibilityValue("\(Int((value * 100).rounded())) %")
+        .accessibilityValue(Gain.label(value))
         .help(loc("Track volume"))
     }
 }

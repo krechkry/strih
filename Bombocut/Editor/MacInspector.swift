@@ -484,11 +484,9 @@ struct MacInspector: View {
             section("Sound", panel: ("Volume", .volume, nil))
             if isOpen("Sound") {
             HStack(spacing: mac.pt(6)) {
-                MacSliderRow(title: "Volume", value: Binding(get: { v }, set: { model.setVolume($0, live: true) }),
-                             range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
-                             onEditingChanged: { model.volumeEditing($0) },
-                             reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) },
-                             ink: abs(v - 1) < 0.005 ? .white : Theme.accent)
+                MacGainRow(gain: v, set: { model.setVolume($0, live: true) },
+                           onEditingChanged: { model.volumeEditing($0) },
+                           reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) })
                 muteButton(muted: v < 0.01) { model.setVolume(v < 0.01 ? 1 : 0, live: false) }
             }
             }
@@ -500,11 +498,9 @@ struct MacInspector: View {
         section("Sound", panel: ("Audio", .audio, nil))
         if isOpen("Sound") {
         HStack(spacing: mac.pt(6)) {
-            MacSliderRow(title: "Volume", value: Binding(get: { a.volume }, set: { model.setAudioVolume($0, done: false) }),
-                         range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
-                         onEditingChanged: { e in if !e { model.audioVolumeDone() } },
-                         reset: { model.setAudioVolume(1, done: true) },
-                         ink: abs(a.volume - 1) < 0.005 ? .white : Theme.accent)
+            MacGainRow(gain: a.volume, set: { model.setAudioVolume($0, done: false) },
+                       onEditingChanged: { e in if !e { model.audioVolumeDone() } },
+                       reset: { model.setAudioVolume(1, done: true) })
             muteButton(muted: a.volume < 0.01) { model.setAudioVolume(a.volume < 0.01 ? 1 : 0, done: true) }
         }
         }

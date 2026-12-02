@@ -406,12 +406,9 @@ struct AudioSheet: View {
         if Device.mac {
             HStack(spacing: 8) {
                 // read from the model when it is used, never the value this row was drawn with
-                MacSliderRow(title: "Volume", value: Binding(get: { model.selectedAudio?.volume ?? a.volume },
-                                                             set: { model.setAudioVolume($0, done: false) }), range: 0...1,
-                             display: { "\(Int(($0 * 100).rounded())) %" },
-                             onEditingChanged: { e in if !e { model.audioVolumeDone() } },
-                             reset: { model.setAudioVolume(1, done: true) },
-                             ink: abs(a.volume - 1) < 0.005 ? .white : Theme.accent)
+                MacGainRow(gain: model.selectedAudio?.volume ?? a.volume, set: { model.setAudioVolume($0, done: false) },
+                           onEditingChanged: { e in if !e { model.audioVolumeDone() } },
+                           reset: { model.setAudioVolume(1, done: true) })
                 Button { model.setAudioVolume(a.volume < 0.01 ? 1 : 0, done: true) } label: {
                     Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill").font(.pBody).frame(width: 28)
                 }
