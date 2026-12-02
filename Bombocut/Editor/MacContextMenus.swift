@@ -80,47 +80,52 @@ struct ClipContextMenu: View {
         }
     }
 
+    /// Three groups (R-42, block 29 critic K-5): the everyday cuts, the bar's categories as submenus, then
+    /// keyframes, Disable and Delete.
     @ViewBuilder
     private func clipItems(_ clip: Clip) -> some View {
         Section {
             quick(.split)
             quick(.duplicate)
+            quick(.speed, clip)
             quick(.freeze, clip)
             quick(.reverse, clip)
-            quick(.copyAsOverlay, clip)
-            quick(.slip, clip)
         }
         Section {
-            quick(.adjust)
-            quick(.filters)
-            entry("Effects", "sparkles") { model.macPanel(.fx) }
-            quick(.mask, clip)
-            quick(.stabilize, clip)
-            quick(.motionBlur, clip)
-            quick(.transition)
-        }
-        Section {
-            quick(.crop)
-            quick(.autoZoom, clip)
-            quick(.track, clip)
-            quick(.fill)
-        }
-        if !clip.still {
-            Section {
-                quick(.volume)
-                quick(.speech)
-                quick(.silence)
-                quick(.soundFromVideo)
+            Menu {
+                quick(.adjust)
+                quick(.filters)
+                entry("Effects", "sparkles") { model.macPanel(.fx) }
+                quick(.mask, clip)
+                quick(.stabilize, clip)
+                quick(.motionBlur, clip)
+                quick(.transition)
+            } label: { Label(loc(ToolGroup.look.title), systemImage: ToolGroup.look.icon) }
+            Menu {
+                quick(.crop)
+                quick(.autoZoom, clip)
+                quick(.track, clip)
+                quick(.fill)
+            } label: { Label(loc(ToolGroup.frame.title), systemImage: ToolGroup.frame.icon) }
+            if !clip.still {
+                Menu {
+                    quick(.volume)
+                    quick(.speech)
+                    quick(.silence)
+                    quick(.soundFromVideo)
+                } label: { Label(loc(ToolGroup.sound.title), systemImage: ToolGroup.sound.icon) }
             }
+            Menu {
+                quick(.copyAsOverlay, clip)
+                quick(.slip, clip)
+                quick(.captions, clip)
+            } label: { Label(loc("More"), systemImage: "ellipsis.circle") }
         }
-        if UIMode.isPro {
-            Section {
+        Section {
+            if UIMode.isPro {
                 entry("Keyframe", "diamond") { model.toggleAnyKeyframe() }
                 entry("Show or hide animation", "point.bottomleft.forward.to.point.topright.scurvepath") { model.toggleAnimBand() }
             }
-        }
-        Section {
-            quick(.captions, clip)
             entry(clip.isOff ? "Enable" : "Disable", clip.isOff ? "eye" : "eye.slash") { model.toggleDisabled() }
             Button(role: .destructive) { select(); model.deleteSelected() } label: { Label(loc("Delete"), systemImage: "trash") }
         }

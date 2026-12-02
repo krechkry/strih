@@ -15427,7 +15427,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skrýt Inspector"
+            "value": "Skrýt Vlastnosti"
           }
         }
       }
@@ -15437,7 +15437,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inspector"
+            "value": "Vlastnosti"
           }
         }
       }
@@ -15607,7 +15607,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ukázat nebo skrýt Inspector"
+            "value": "Ukázat nebo skrýt Vlastnosti"
           }
         }
       }

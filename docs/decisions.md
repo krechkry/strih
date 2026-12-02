@@ -9,6 +9,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - **Mac 29: z několika menu "operace s klipem" vlevo je jedna záložka Klip.** Krystof chtěl efekty, speed ramping, masku, barvy vlevo. Víc záložek by se do horní lišty na 13" nevešlo, a jedna záložka s nástroji po kategoriích lišty pokryje všechno, co klip umí, i to, co přibude. Seznam bere z lišty, nic se nepíše dvakrát.
 - **Mac 29: pravé tlačítko nejdřív vybere, na co se kliklo**, pak dělá totéž co lišta (stejné funkce jako rychlé menu `performQuick`). Menu se staví podle druhu věci (klip, Stack, přechod, vrstva, text, zvuk, titulek, hlavička stopy, prázdné místo), ne podle aktuálního výběru, protože SwiftUI při otevření menu nic nespustí. Do souborů timeline (session 28) jde jen jeden řádek na místo.
 - **Mac 29: přetažení přechodu na klip** rozhoduje polovina klipu: levá = střih před ním, pravá = za ním. Médium přetažené z Médií vznikne jako nový klip (bez úprav původního) na nejbližším střihu, zvuk a obrázek na čase, kam se pustí. Soubory z Finderu, které timeline chytí, jdou dál do běžného importu (`MacDropBridge`).
+- **Mac 29: Inspector česky "Vlastnosti"** (jako Finder > Informace a Pages), anglicky dál Inspector. Tlačítko v horní liště není limetkové, limetkový je jen Export.
+- **Mac 29: panel Média** má tři zobrazení (Dlaždice, Řádky s detaily, Seznam) a řazení Pořadí v timeline (výchozí, jako dřív), Název, Datum, Délka, Typ, Použití, vzestupně nebo sestupně. Datum je datum souboru v projektu (kdy se přidal), rozlišení a fps se čtou ze souboru na pozadí a nic se do projektu neukládá.
 - **Mac 29: kategorie Ostatní zrušena.** Zbyl v ní jen Vypnout / Zapnout (samostatné tlačítko na konci lišty), "Do vrstvy" a "Do hlavní stopy" jsou ve Střihu.
 
 ## 2026-12-01

@@ -800,16 +800,23 @@ struct EditorView: View {
     }
 
     /// Mac (block 29): the Inspector on / off; lime while it's on.
+    /// Not lime (that is Export's color): a lime icon while the Inspector is what the right column shows. With a
+    /// tool panel there, a click closes the panel and the Inspector comes back (block 29 critic K-2).
     private var inspectorButton: some View {
-        Button { withAnimation(.easeOut(duration: 0.25)) { inspectorOn.toggle() } } label: {
+        let shown = inspectorShown
+        return Button {
+            withAnimation(.easeOut(duration: 0.25)) {
+                if sideSheet != nil && inspectorOn { sheet = nil } else { inspectorOn.toggle() }
+            }
+        } label: {
             HStack(spacing: 5) {
-                Image(systemName: "sidebar.right")
-                Text(loc("Inspector"))
+                Image(systemName: "sidebar.right").foregroundStyle(shown ? Theme.accent : .white.opacity(0.85))
+                Text(loc("Inspector")).foregroundStyle(.white.opacity(shown ? 1 : 0.85))
             }
             .font(pillFont)
-            .foregroundStyle(inspectorOn ? .black : .white.opacity(0.85))
             .padding(.horizontal, mm.pt(12)).frame(height: pillHeight)
-            .background(inspectorOn ? Theme.accent : Theme.panel2, in: Capsule())
+            .background(Theme.panel2, in: Capsule())
+            .overlay { if shown { Capsule().strokeBorder(Theme.accent.opacity(0.6), lineWidth: 1.5) } }
         }
         .buttonStyle(.plain)
         .help(loc("Show or hide the Inspector"))

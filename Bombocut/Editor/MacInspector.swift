@@ -17,7 +17,7 @@ struct MacInspector: View {
     @Environment(\.mac) private var mac
     @AppStorage(UIMode.key) private var uiMode = UIMode.pro.rawValue
     /// Sections folded by a click on their heading (remembered, the 13" screen has room for about one open section).
-    @AppStorage("macInspectorFolded") private var foldedRaw = ""
+    @AppStorage("macInspectorFolded") private var foldedRaw = "Composite,Crop"
     /// The speed slider while it is dragged (speed changes the clip's length: one undo step when it is let go).
     @State private var speedDraft: Double?
 
@@ -70,7 +70,7 @@ struct MacInspector: View {
     /// The name and icon on top: what kind of thing the values belong to.
     private var kind: (title: String, icon: String) {
         switch subject {
-        case .none: return ("Inspector", "slider.horizontal.3")
+        case .none: return ("Project", "film.stack")
         case .captions: return ("Captions", "captions.bubble")
         case .stack: return ("Stack group", "square.stack.3d.up")
         case .sound: return ("Sound", "waveform")
@@ -129,7 +129,7 @@ struct MacInspector: View {
             Image(systemName: icon)
                 .font(.system(size: mac.pt(13), weight: .bold))
                 .foregroundStyle(tint.opacity(on ? 0.95 : 0.3))
-                .frame(width: mac.pt(24), height: mac.pt(28))
+                .frame(width: mac.pt(28), height: mac.pt(28))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -150,26 +150,27 @@ struct MacInspector: View {
             moreButton("Captions", .captions)
         case .sound(let a):
             soundSection(model.project.audio[a])
+        // the everyday values first (block 29 critic K-3): placement, speed, sound; then opacity and crop (folded)
         case .clip(let i):
             transformSection
-            cropSection
-            compositeSection(layer: nil)
             speedSection(clip: i)
             if !model.project.clips[i].still { volumeSection }
+            compositeSection(layer: nil)
+            cropSection
         case .stack:
             transformSection
-            cropSection
-            compositeSection(layer: nil)
             volumeSection
+            compositeSection(layer: nil)
+            cropSection
         case .layer(let o):
             let ov = model.project.overlays[o]
             if !ov.isAdjustment { transformSection }
-            if ov.isMedia { cropSection }
-            compositeSection(layer: o)
             if ov.kind.isVideo {
                 layerSpeedSection(ov)
                 volumeSection
             }
+            compositeSection(layer: o)
+            if ov.isMedia { cropSection }
         }
     }
 
@@ -177,7 +178,6 @@ struct MacInspector: View {
     private var empty: some View {
         VStack(alignment: .leading, spacing: mac.pt(10)) {
             note("Click a clip, text or sound on the timeline: its position, scale, rotation, crop, opacity, speed and volume show up here.")
-            MacSectionHeader(title: "Project")
             infoRow("Length", Fmt.time(model.duration))
             infoRow("Clips", "\(model.project.clips.count)")
             infoRow("Layers", "\(model.project.overlays.count)")
@@ -446,7 +446,7 @@ struct MacInspector: View {
             Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 .font(.system(size: mac.pt(13), weight: .semibold))
                 .foregroundStyle(muted ? Theme.accent : .white.opacity(0.85))
-                .frame(width: mac.pt(24), height: mac.pt(24))
+                .frame(width: mac.pt(28), height: mac.pt(28))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -481,7 +481,8 @@ struct MacInspector: View {
             }
             .buttonStyle(.plain)
             .help(loc(open ? "Fold" : "Unfold"))
-            if let reset, open { MacResetButton(enabled: canReset, action: reset) }
+            // only when there is something to reset (a grey Reset looked broken, critic K-10)
+            if let reset, open, canReset { MacResetButton(action: reset) }
         }
         .frame(minHeight: mac.sectionRow)
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }

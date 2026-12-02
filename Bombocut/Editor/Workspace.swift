@@ -141,28 +141,33 @@ struct Workspace: View {
 struct WorkspaceTools: View {
     @ObservedObject var model: EditorModel
     let tools: [ToolItem]
+    @Environment(\.mac) private var mac
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            VStack(alignment: .leading, spacing: mac.pt(10)) {
+                Text(loc(subtitle)).font(.system(size: mac.textHelp, weight: .semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                     if let g = group.first?.group, g != .other {
-                        HStack(spacing: 6) {
-                            Image(systemName: g.icon).font(.system(size: 12, weight: .bold))
-                            Text(loc(g.title)).font(.subheadline.weight(.heavy))
+                        HStack(spacing: mac.pt(6)) {
+                            Image(systemName: g.icon).font(.system(size: mac.pt(12), weight: .bold))
+                            Text(loc(g.title)).font(.system(size: mac.textBody, weight: .heavy))
                         }
                         .foregroundStyle(g.tint ?? .white)
                         .padding(.top, 4)
                     }
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: mac.pt(8)), GridItem(.flexible(), spacing: mac.pt(8))],
+                              spacing: mac.pt(8)) {
                         ForEach(Array(group.enumerated()), id: \.offset) { _, t in tile(t) }
                     }
                 }
             }
-            .padding(10)
+            .padding(.horizontal, mac.pt(12))
+            .padding(.vertical, mac.pt(10))
         }
+        // the tiles never run under the scroll bar (K-7 of block 29)
+        .contentMargins(.trailing, mac.pt(8), for: .scrollContent)
     }
 
     /// The bar's groups, cutting last: its tools are always in the bar, this tab is for the rest (Look first).
@@ -203,22 +208,22 @@ struct WorkspaceTools: View {
     }
 
     private func face(_ t: ToolItem) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: t.symbol).font(.system(size: 15, weight: .bold))
+        HStack(spacing: mac.pt(8)) {
+            Image(systemName: t.symbol).font(.system(size: mac.pt(14), weight: .bold))
                 .foregroundStyle(t.on ? .black : (t.group.tint ?? Theme.accent))
-                .frame(width: 22)
-            Text(loc(t.label)).font(.caption.weight(.bold)).lineLimit(2).minimumScaleFactor(0.85)
+                .frame(width: mac.pt(20))
+            Text(loc(t.label)).font(.system(size: mac.textLabel, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(t.on ? .black : .white)
             Spacer(minLength: 0)
             if !t.children.isEmpty {
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
+                Image(systemName: "chevron.down").font(.system(size: mac.pt(10), weight: .heavy))
                     .foregroundStyle(t.on ? .black : .white.opacity(0.6))
             }
         }
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, mac.pt(10))
+        .frame(maxWidth: .infinity, minHeight: mac.pt(40))
+        .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(10)))
         .opacity(t.enabled ? 1 : 0.4)
         .contentShape(Rectangle())
     }
