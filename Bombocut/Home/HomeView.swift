@@ -693,7 +693,7 @@ extension HomeView {
                     }
                     .frame(maxWidth: hm.pt(760), alignment: .leading)
                     macProjectsHeader
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hm.pt(210), maximum: hm.pt(300)), spacing: hm.pt(20), alignment: .top)],
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hm.pt(260), maximum: hm.pt(380)), spacing: hm.pt(24), alignment: .top)],
                               alignment: .leading, spacing: hm.pt(24)) {
                         if !exportOnly && !selecting { MacNewProjectTile(photos: { showGallery = true }, files: { showFiles = true }) }
                         ForEach(sort.sorted(store.projects)) { p in
@@ -765,8 +765,6 @@ extension HomeView {
                     .pickerStyle(.inline)
                 } label: {
                     Label(loc(sort.title), systemImage: "arrow.up.arrow.down")
-                        .font(.pSubheadline.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.8))
                 }
                 .menuStyle(.button)
                 .buttonStyle(MacPill())
@@ -876,7 +874,7 @@ private struct MacProjectCard: View {
                         .padding(m.pt(8))
                 }
             }
-            HStack(spacing: m.pt(6)) {
+            HStack(alignment: .center, spacing: m.pt(6)) {
                 Text(verbatim: project.name).font(.pHeadline).lineLimit(1)
                 Spacer(minLength: 0)
                 SyncBadge(project: project, trouble: trouble)

@@ -84,7 +84,7 @@ struct MacSizeChooser: ViewModifier {
                 SizeSample(mac: MacMetrics(size: s))
                     .frame(width: m.pt(176), height: m.pt(104), alignment: .topLeading)
                     .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.75), .init(color: .clear, location: 1)],
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))
                     .background(Theme.bg, in: RoundedRectangle(cornerRadius: m.pt(8)))
                 HStack(spacing: m.pt(6)) {
@@ -112,7 +112,7 @@ struct MacSizeChooser: ViewModifier {
 }
 
 /// A corner of the editor at one Control size, at its real size (cut off by the frame, so bigger shows less):
-/// a panel title, two slider rows and two tools of the tool bar.
+/// a panel title and two slider rows (the tool row was cut in half by the frame, critic V-2).
 private struct SizeSample: View {
     let mac: MacMetrics
 
@@ -121,11 +121,6 @@ private struct SizeSample: View {
             Text(loc("Adjust")).font(.system(size: mac.title, weight: .semibold))
             row(loc("Brightness"), 0.6)
             row(loc("Contrast"), 0.35)
-            HStack(spacing: mac.pt(4)) {
-                tool("scissors", loc("Split"))
-                tool("speedometer", loc("Speed"))
-                tool("textformat", loc("Text"))
-            }
         }
         .padding(mac.pt(8))
         .foregroundStyle(.white)
@@ -141,14 +136,6 @@ private struct SizeSample: View {
             }
             .frame(width: mac.pt(60), alignment: .leading)
         }
-    }
-
-    private func tool(_ icon: String, _ name: String) -> some View {
-        VStack(spacing: mac.pt(2)) {
-            Image(systemName: icon).font(.system(size: mac.toolIcon, weight: .semibold))
-            Text(name).font(.system(size: mac.small, weight: .medium)).lineLimit(1)
-        }
-        .frame(width: mac.pt(48))
     }
 }
 

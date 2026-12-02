@@ -115,7 +115,8 @@ struct OnboardingView: View {
                     Text("Made by a filmmaker in Czechia.")
                         .font(.pSubheadline.weight(.semibold))
                         .foregroundStyle(Theme.muted)
-                    Spacer(minLength: 16)
+                    // right under the text, not pushed down to the bar (critic V-10)
+                    Color.clear.frame(height: 14)
                     Text("App language").font(.pSubheadline.weight(.semibold)).textCase(Device.mac ? nil : .uppercase).foregroundStyle(Theme.muted)
                     HStack(spacing: 10) {
                         ForEach(AppLanguage.options, id: \.code) { o in
@@ -527,7 +528,7 @@ struct BetaCard: View {
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
+        .padding(Device.mac ? 16 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
     }

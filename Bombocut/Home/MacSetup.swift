@@ -12,7 +12,8 @@ enum MacSetup {
     static let window = CGSize(width: 720, height: 560)
     /// The same in the app's points, for the card in a big window (minus the title bar).
     static let card = CGSize(width: 935, height: 690)
-    static let pad: CGFloat = 28
+    /// 24 points on the screen, the same edge as home and the control size card (critic V-6).
+    static let pad: CGFloat = 31
     static let bar: CGFloat = 72
     static let button: CGFloat = 40
     static let header: CGFloat = 300
@@ -48,7 +49,6 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                         .buttonStyle(MacPill())
                         .keyboardShortcut(secondary == nil || !escSecondary ? .cancelAction : nil)
                 }
-                if let step { dots(step) }
                 leading
                 Spacer(minLength: 12)
                 // one button style with home and the control size card (block 30, critic U-3)
@@ -66,6 +66,8 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 .opacity(primary.disabled ? 0.5 : 1)
                 .macDefaultAction()
             }
+            // the step dots in the middle of the bar, so they don't move when Back comes and goes (critic V-4)
+            .overlay { if let step { dots(step) } }
             .padding(.horizontal, MacSetup.pad)
             .frame(height: MacSetup.bar)
             .background(Theme.panel)
@@ -183,7 +185,7 @@ struct MacModeCards: View {
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.5 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.6 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -193,12 +195,12 @@ struct MacModeCards: View {
     private func bar(_ m: UIMode) -> some View {
         if m == .basic {
             HStack(spacing: 0) {
-                ForEach(EditorMock.basicTools, id: \.1) { tool($0, icon: 22, label: 14.3).frame(maxWidth: .infinity) }
+                ForEach(EditorMock.basicTools.prefix(5), id: \.1) { tool($0, icon: 22, label: 14.3).frame(maxWidth: .infinity) }
             }
             .padding(.horizontal, 8)
         } else {
             // two rows you can read (11 points), the rest as "+ N more" (critic U-4: 7.5 was unreadable)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 6), spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 10) {
                 ForEach(EditorMock.proTools.prefix(11), id: \.1) { tool($0, icon: 20, label: 14.3) }
                 Text(verbatim: "+\(max(0, EditorMock.proTools.count - 11))")
                     .font(.ms(17, weight: .bold)).foregroundStyle(Theme.accent)
@@ -210,7 +212,7 @@ struct MacModeCards: View {
     private func tool(_ t: (String, String), icon: CGFloat, label: CGFloat) -> some View {
         VStack(spacing: 4) {
             Image(systemName: t.0).font(.system(size: icon, weight: .semibold)).frame(height: icon + 2)
-            Text(verbatim: loc(t.1)).font(.system(size: label, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(verbatim: loc(t.1)).font(.system(size: label, weight: .bold)).lineLimit(1).minimumScaleFactor(0.9)
         }
         .foregroundStyle(.white.opacity(0.9))
     }
@@ -226,8 +228,8 @@ extension View {
                 Theme.bg.ignoresSafeArea()
                 self
                     .frame(width: MacSetup.card.width, height: MacSetup.card.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 21))
+                    .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.line, lineWidth: 1))
                     .shadow(color: .black.opacity(0.5), radius: 30, y: 10)
             }
         } else {
