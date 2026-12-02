@@ -3,6 +3,8 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-02
+- **Mac: rozteč řádků sliderů řeší rozložení panelu, ne každý panel zvlášť** (blok 30, 25b P-1). `MacSliderRow` se označí `MacRowKey` a `PanelStack` dá dvěma takovým řádkům pod sebou na Macu mezeru 4 bodů obrazovky (krát Velikost), ať má panel jakoukoli vlastní mezeru. Panely mimo `PanelStack` (Hlasitost, Inspector, Transform) mají mezeru 4 přímo. Proč: 41 míst se slidery, úprava každého rodiče zvlášť by se rozjela.
+- **Mac: desetinná čárka jen v zobrazení a jen na Macu** (25b P-8). `MacTyped.local` mění tečku mezi číslicemi na čárku, když je appka česky; uložené hodnoty a výpočty se nemění, psaní čísla bere čárku i tečku. iPhone zůstává, jak byl.
 - **Mac 28: přichytávání vypíná N (jako DaVinci), Cmd jen na chvíli.** Položka Zobrazení > Přichytávání, pamatuje se. Cmd místo Shiftu (FCP má N i dočasné vypnutí), protože Shift už v timeline znamená jeden směr tažení a výběr rozsahu. Platí pro všechno, co se přichytává (bloky v řadách, ořez klipů, zvednutý klip, keyframy v pruhu Animace).
 - **Mac 28: šipky v pruhu Animace posouvají keyframy, jen když jsou nějaké vybrané** (jinak dál snímek playheadu). Jeden stisk = jeden snímek (1/30 s) a jeden krok zpět.
 - **Mac 28: Canvas v timeline se překresluje vynuceně (`.id`) při každém zoomu a posunu.** Bez toho zůstalo pravítko a propojený zvuk na starém měřítku. Stojí to trochu výkonu, ale špatné časy na pravítku jsou horší.

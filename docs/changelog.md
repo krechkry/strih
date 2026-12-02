@@ -36,6 +36,8 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - A new home screen for the Mac: your projects in a grid of big previews, a tile for a new project (Files, Photos or drop videos), Storage, Settings and About as buttons in the bar
 - The welcome screens, the home screen and the size card share one style: the same buttons, edges and titles
 - Caption presets (Clean, Punch, Box) are there on a new Mac too, so captions get their highlight, pop and slide like on the iPhone
+- Search your projects on the home screen (Cmd+F)
+- Tool panels line up: slider rows the same height and gap everywhere, bold section headings, numbers with units and a decimal comma in Czech, help written for the mouse
 - Track headers left of the timeline (branch `mac-tracks`, comes with video in upper tracks): V1 for the clips, V2, V3... for the layers, A1, A2... for sound, C1... for captions. Hide a video row or captions with the eye, lock any row, Mute, Solo and a volume bar for each sound row. The preview and the export follow, and so does the iPhone
 - Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
 - Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project
