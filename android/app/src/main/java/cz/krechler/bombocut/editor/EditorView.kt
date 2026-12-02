@@ -106,6 +106,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     var exporting by remember { mutableStateOf(false) }
     var freezing by remember { mutableStateOf(false) }
     var reversing by remember { mutableStateOf<Double?>(null) }
+    // a sound's reversed copy being made (iOS reversingAudio)
+    var reversingAudio by remember { mutableStateOf<Double?>(null) }
     // Auto Mix listening: how far along (null = not running)
     var mixing by remember { mutableStateOf<Double?>(null) }
     var mixJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -296,6 +298,28 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      addPicture = { preview.player?.pause(); picturePicker.launch("image/*") },
                      reversing = reversing,
+                     reversingAudio = reversingAudio,
+                     reverseAudio = {
+                         // a sound played backwards: a reversed copy is written once (iOS reverseAudio)
+                         val a = model.selectedAudio
+                         if (a != null && reversingAudio == null) {
+                             preview.player?.pause()
+                             if (a.reverse != null) model.unreverseAudio(a.id)
+                             else {
+                                 reversingAudio = 0.0
+                                 scope.launch {
+                                     val got = try {
+                                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                             cz.krechler.bombocut.engine.AudioReverser.reverse(a.file) { f -> scope.launch { if (reversingAudio != null) reversingAudio = f } }
+                                         }
+                                     } catch (e: Exception) { android.util.Log.w("Bombocut", "reverse sound failed", e); null }
+                                     if (got != null) model.setAudioReversed(a.id, got.first, got.second)
+                                     else android.widget.Toast.makeText(context, loc("This file has no sound."), android.widget.Toast.LENGTH_SHORT).show()
+                                     reversingAudio = null
+                                 }
+                             }
+                         }
+                     },
                      reverse = {
                          // plays the picked clip backwards: a reversed copy is written once (iOS reverseSelected)
                          val c = model.selectedIndex?.let { model.project.clips[it] }
@@ -395,7 +419,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 
 @Composable
 private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {},
-                    reverse: () -> Unit = {}, reversing: Double? = null, open: (String) -> Unit) {
+                    reverse: () -> Unit = {}, reversing: Double? = null,
+                    reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
@@ -449,9 +474,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("sound") }
                 ToolButton(Icons.Filled.GraphicEq, "Fades",
                     tint = if ((audio.fadeIn ?: 0.0) > 0 || (audio.fadeOut ?: 0.0) > 0) Theme.accent else Color.White) { open("sound") }
+                ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(audio.speed - 1) > 1e-3) Theme.accent else Color.White) { open("sound") }
                 ToolButton(Icons.Filled.RecordVoiceOver, "Speech", tint = if (audio.speech != null) Theme.accent else Color.White) { open("speech") }
                 ToolButton(Icons.Filled.Timer, "Beats", tint = if (audio.beatsOn == true) Theme.accent else Color.White) { open("sound") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
+                ToolButton(Icons.Filled.FastRewind, if (reversingAudio != null) "${Math.round(reversingAudio * 100)} %" else if (audio.reverse == null) "Reverse" else "Forward",
+                           tint = if (audio.reverse != null) Theme.accent else Color.White) { reverseAudio() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateAudio(audio.id) }
             }
             // a text, a picture or a video layer (iOS overlay tools)

@@ -43,7 +43,7 @@ val Clip.speechSource: SpeechSource?
     get() = speech?.takeIf { it.rendersOnAndroid && !still && reversed == null }?.let { SpeechSource(mediaFile, it) }
 
 val AudioItem.speechSource: SpeechSource?
-    get() = speech?.takeIf { it.rendersOnAndroid && reverse == null }?.let { SpeechSource(file, it) }
+    get() = speech?.takeIf { it.rendersOnAndroid }?.let { SpeechSource(file, it) }
 
 object SpeechCleanup {
     /** Where the cleaned files live (set by the app on start; tests use a temporary folder). */
@@ -226,7 +226,7 @@ object SpeechCleanup {
     }
 
     /** The file's first sound track as float frames: (interleaved, channels, rate, seconds at, seconds total). */
-    private suspend fun decode(file: File, chunk: suspend (FloatArray, Int, Int, Double, Double) -> Unit) {
+    internal suspend fun decode(file: File, chunk: suspend (FloatArray, Int, Int, Double, Double) -> Unit) {
         val ex = MediaExtractor()
         ex.setDataSource(file.path)
         try {

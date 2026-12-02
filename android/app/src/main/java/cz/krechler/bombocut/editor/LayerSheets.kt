@@ -345,6 +345,17 @@ fun SoundSheet(model: EditorModel) {
         Text(Fmt.cFixed(fout, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(fout, 0.0..3.0, { fout = it }, { model.changeAudio(a.id) { it.copy(fadeOut = fout.takeIf { v -> v > 0.01 }) } })
+    // faster or slower, pitch kept (iOS speedRow)
+    Text(loc("Speed"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        for (v in soundSpeeds) {
+            val on = kotlin.math.abs(a.speed - v) < 0.001
+            Text(cz.krechler.bombocut.app.Fmt.speed(v), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
+                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.setAudioSpeed(a.id, v) }.padding(vertical = 8.dp))
+        }
+    }
     BeatsRow(model, a)
     Row {
         TextButton({ model.duplicateAudio(a.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
