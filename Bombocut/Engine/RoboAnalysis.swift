@@ -135,13 +135,17 @@ enum RoboAnalysis {
     }
 
     /// Reads a preview file. The file is deleted when this returns, always; its sound is only kept in memory here.
-    static func analyzePreview(_ file: URL, recognize: Bool = RoboShazam.available) async -> Heard {
+    static func analyzePreview(_ file: URL, title: String = "", artist: String = "", recognize: Bool = RoboShazam.available) async -> Heard {
         defer { try? FileManager.default.removeItem(at: file) }
         guard let x = await BeatDetector.samples(file), x.count > Int(BeatDetector.sampleRate * 4) else { return Heard() }
         var heard = Heard(key: KeyDetector.key(x))
         heard.activations = try? BeatThis.activations(x)
         heard.bpm = heard.activations.flatMap { BeatFit.grid($0, bpm: nil)?.bpm } ?? preciseTempo(x)
-        if recognize { heard.songTime = await RoboShazam.songTime(of: x, sampleRate: BeatDetector.sampleRate)?.at }
+        // where in the song the preview is (only when Shazam heard the same song, not a remix of another one)
+        if recognize, let m = await RoboShazam.songTime(of: x, sampleRate: BeatDetector.sampleRate),
+           RoboShazam.same((m.title, m.artist), (title, artist)) {
+            heard.songTime = m.at
+        }
         return heard
     }
 
@@ -169,7 +173,7 @@ enum RoboAnalysis {
         let hit = await SongSearch.details(picked)
         var heard = Heard()
         if let p = hit.preview, let file = await SongSearch.downloadPreview(p) {
-            heard = await analyzePreview(file)
+            heard = await analyzePreview(file, title: hit.title, artist: hit.artist)
         }
         let tempo = RoboTempo.reconcile(deezer: hit.bpm, measured: heard.bpm)
         await step(1)

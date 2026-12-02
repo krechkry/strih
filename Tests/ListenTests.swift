@@ -26,14 +26,14 @@ final class ListenTests: XCTestCase {
     }
 
     func testBigMomentsAreSuddenAndLasting() {
-        let bars: [(start: Double, db: Double)] = (0..<16).map { i in
-            (Double(i) * 2, i < 8 ? -30 : (i == 3 ? -20 : -20))
-        }
+        var bars: [(start: Double, db: Double)] = []
+        for i in 0..<16 { bars.append((start: Double(i) * 2, db: i < 8 ? -30.0 : -20.0)) }
         let m = ListenAnalysis.bigMoments(bars)
         XCTAssertEqual(m.map(\.start), [16])
         XCTAssertEqual(m.first?.jump ?? 0, 10, accuracy: 0.01)
         // one loud bar alone is not a moment
-        var blip = (0..<16).map { (start: Double($0) * 2, db: -30.0) }
+        var blip: [(start: Double, db: Double)] = []
+        for i in 0..<16 { blip.append((start: Double(i) * 2, db: -30.0)) }
         blip[5].db = -15
         XCTAssertTrue(ListenAnalysis.bigMoments(blip).isEmpty)
     }

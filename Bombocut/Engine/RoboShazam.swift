@@ -53,8 +53,20 @@ enum RoboShazam {
         guard let buf = buffer(x[start..<(start + n)], sampleRate: sampleRate) else { return nil }
         let gen = SHSignatureGenerator()
         guard (try? gen.append(buf, at: nil)) != nil else { return nil }
-        guard case .match(let m) = await SHSession().result(from: gen.signature()), let item = m.mediaItems.first else { return nil }
-        return (item.matchOffset - Double(start) / sampleRate, item.title ?? "", item.artist ?? "")
+        let sig = gen.signature()
+        // Apple's service now and then answers 401 for one request: one more try
+        for _ in 0..<2 {
+            switch await SHSession().result(from: sig) {
+            case .match(let m):
+                guard let item = m.mediaItems.first else { return nil }
+                return (item.matchOffset - Double(start) / sampleRate, item.title ?? "", item.artist ?? "")
+            case .noMatch:
+                return nil
+            case .error:
+                continue
+            }
+        }
+        return nil
     }
 
     /// Title and artist alike (case, accents, "feat." and punctuation don't matter; one may contain the other).
@@ -112,9 +124,11 @@ enum RoboShazam {
             return first
         }
 
-        private func giveUp() {
+        private var errors = 0
+        private func failedOnce() {
             lock.lock()
-            done = true
+            errors += 1
+            if errors >= 3 { done = true }
             lock.unlock()
         }
 
@@ -151,8 +165,8 @@ enum RoboShazam {
                 case .noMatch:
                     break
                 case .error:
-                    // no internet or the service said no: stop trying, listening goes on without it
-                    self.giveUp()
+                    // no internet or the service said no (3 times): stop trying, listening goes on without it
+                    self.failedOnce()
                 }
             }
         }
