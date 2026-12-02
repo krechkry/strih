@@ -291,7 +291,7 @@ struct EditorView: View {
             switch OverlaySheet.Tab(rawValue: model.overlayTab ?? "") {
             case .animation:
                 let text = model.selectedOverlayIndex.map { model.project.overlays[$0].isText } ?? false
-                return Device.mac && text ? "Animation" : "Transition"
+                return Device.mac && text ? "In / Out" : "Transition"
             case .blend: return "Composite"
             case .speed: return "Speed"
             default: return "Text"
@@ -1570,9 +1570,10 @@ struct EditorView: View {
             if o.isText {
                 ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
             }
-            // Mac (block 29): a text's in / out is "Animation", so it isn't mistaken for a transition between clips
+            // Mac (block 29): a text's way in and out is "In / Out" (as in Find a feature), so it isn't mistaken for a
+            // transition between clips nor for the Animation band (the curve, Ctrl+V)
             ToolButton(icon: Device.mac ? "wand.and.stars" : "arrow.left.and.right.square",
-                       label: Device.mac ? "Animation" : "Transition") { openOverlay(.animation) }
+                       label: Device.mac ? "In / Out" : "Transition") { openOverlay(.animation) }
             ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
             if o.kind.isVideo {
                 ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
