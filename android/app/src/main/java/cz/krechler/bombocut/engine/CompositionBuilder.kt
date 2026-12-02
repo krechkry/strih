@@ -158,7 +158,7 @@ object CompositionBuilder {
                                   LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
-                                  SubjectMaskEffect.effect(c, start),
+                                  SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
@@ -519,11 +519,15 @@ object CompositionBuilder {
 
     /** The build going on is the preview's (keys: the eyedropper and Show matte only change the preview). */
     @Volatile private var live = false
+    /** Exporting a clip's cut-out or matte (MaskExporter): its mask draws that instead. */
+    @Volatile private var maskOut = MaskOut.none
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
-    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
+    fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
+              mask: MaskOut = MaskOut.none): Composition? {
         if (project.clips.isEmpty()) return null
         live = livePreview
+        maskOut = mask
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
         var settings: VideoCompositorSettings? = null

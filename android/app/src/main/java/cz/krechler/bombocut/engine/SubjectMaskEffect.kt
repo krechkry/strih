@@ -21,16 +21,17 @@ import cz.krechler.bombocut.model.SubjectMask
  * becomes see-through instead (layers: only the subject stays).
  */
 class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask, private val source: (Long) -> Double,
-                        private val cutout: Boolean = false) : GlEffect {
+                        private val cutout: Boolean = false, private val matte: Boolean = false) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, this)
 
     companion object {
         /** The effect for a clip with a mask that is ready (none while it is still being worked out). */
-        fun effect(c: Clip, start: Double): SubjectMaskEffect? {
+        fun effect(c: Clip, start: Double, out: MaskOut = MaskOut.none): SubjectMaskEffect? {
             val m = c.mask ?: return null
             val t = SubjectMasks.track(c) ?: return null
             val rt = c.retime
-            return SubjectMaskEffect(t, m, { us -> rt.source((us / 1_000_000.0 - start).coerceIn(0.0, c.duration)) })
+            return SubjectMaskEffect(t, m, { us -> rt.source((us / 1_000_000.0 - start).coerceIn(0.0, c.duration)) },
+                                     cutout = out == MaskOut.cutout, matte = out == MaskOut.matte)
         }
 
         /** A Stack's mask on one of its clips: the clip's own picture found with the Stack's settings. */
@@ -64,6 +65,7 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
             uniform float uSat;
             uniform float uDim;
             uniform float uCut;
+            uniform float uMatte;
             varying vec2 vUv;
             void main() {
               vec4 col = texture2D(uTexSampler, vUv);
@@ -94,6 +96,7 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
               }
               // Cut-out: the layer's own picture, see-through where it isn't the subject (the compositor takes
               // premultiplied colors: a straight alpha alone left the background showing)
+              if (uMatte > 0.5) { gl_FragColor = vec4(vec3(keep), 1.0); return; }
               gl_FragColor = uCut > 0.5 ? vec4(col.rgb * keep, col.a * keep) : mix(bg, col, keep);
             }"""
     }
@@ -114,6 +117,7 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
             gl.setFloatUniform("uSat", (1 - m.desaturate).toFloat())
             gl.setFloatUniform("uDim", m.dim.toFloat())
             gl.setFloatUniform("uCut", if (e.cutout) 1f else 0f)
+            gl.setFloatUniform("uMatte", if (e.matte) 1f else 0f)
             return Size(inputWidth, inputHeight)
         }
 
@@ -147,3 +151,6 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
         override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }
     }
 }
+
+/** A clip's mask as a file of its own (iOS MaskExporter.Mode): the subject only, or the matte (white on black). */
+enum class MaskOut { none, cutout, matte }

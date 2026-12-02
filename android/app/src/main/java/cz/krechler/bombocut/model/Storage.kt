@@ -19,7 +19,7 @@ import java.util.UUID
 
 object Paths {
     lateinit var docs: File
-        private set
+        internal set   // tests point it at a temporary folder
     val media: File get() = File(docs, "Media")
     val projects: File get() = File(docs, "Projects")
 
