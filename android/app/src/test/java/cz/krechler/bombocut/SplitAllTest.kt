@@ -5,6 +5,7 @@ import cz.krechler.bombocut.editor.mergeCaption
 import cz.krechler.bombocut.editor.selectCue
 import cz.krechler.bombocut.editor.splitAll
 import cz.krechler.bombocut.editor.splitCaption
+import cz.krechler.bombocut.editor.soundFromVideo
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.CaptionCue
 import cz.krechler.bombocut.model.CaptionStyle
@@ -42,5 +43,20 @@ class SplitAllTest {
         // the last line merges with the one before it
         assertTrue(m.mergeCaption())
         assertEquals(listOf("jedna dva tri"), m.project.captionTracks[0].cues.map { it.text })
+    }
+}
+
+class SoundFromVideoTest {
+    @Test fun clipSoundUnderTheClip() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 6.0, inPoint = 1.0, outPoint = 5.0, volume = 0.5)
+        val b = Clip(mediaFile = "b.mp4", sourceDuration = 3.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(b, a)), null)
+        m.tapClip(a.id)
+        assertTrue(m.soundFromVideo())
+        val s = m.project.audio.single()
+        assertEquals("a.mp4", s.file); assertEquals(1.0, s.inPoint, 0.0); assertEquals(3.0, s.start, 1e-9)
+        assertEquals(4.0, s.duration, 1e-9); assertEquals(0.5, s.volume, 0.0)
+        assertEquals(0.0, m.project.clips[1].volume, 0.0)
+        m.undo(); assertTrue(m.project.audio.isEmpty())
     }
 }

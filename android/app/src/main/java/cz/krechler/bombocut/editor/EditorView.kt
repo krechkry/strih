@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.FormatColorFill
@@ -334,6 +335,7 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
                 if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
+                if (!clip.still && !clip.hasCurve) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { model.soundFromVideo() }
                 ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
                 ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
             }
