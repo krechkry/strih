@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Animation
@@ -172,14 +173,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "sound" -> model.selectedAudio != null
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null
-        "captions", "canvas", "guides" -> true
+        "captions", "canvas", "guides", "bpm" -> true
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
         null -> false
         else -> model.selectedIndex != null
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -193,6 +194,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "canvas" -> CanvasSheet(model) { sheet = null }
                     "transform" -> TransformSheet(model)
                     "transition" -> TransitionSheet(model)
+                    "bpm" -> TempoSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
             }
@@ -222,6 +224,7 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
             ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
             ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
             ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
+            ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
         }
         if (model.selectedIndex != null) {
             ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }

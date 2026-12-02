@@ -108,6 +108,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         val px = tl.pxPerSec
         val x0 = center - (model.currentTime * px).dp   // where timeline 0 sits
         Ruler(x0, px, model.duration)
+        // Project BPM: beats and bars as faint lines behind the lanes, a lime notch per bar (iOS TempoGridView)
+        model.project.tempo?.takeIf { it.on }?.let { TempoGrid(it, x0, px, maxOf(model.duration, model.project.duration)) }
         val starts = model.project.clipStarts
         model.project.clips.forEachIndexed { i, c ->
             ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY)
@@ -156,6 +158,35 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
     }
+}
+
+@Composable
+private fun TempoGrid(tempo: cz.krechler.bombocut.model.ProjectTempo, x0: Dp, px: Float, end: Double) {
+    val least = tempoLeast(tempo, px)
+    if (least >= 3) return
+    Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
+        val start = x0.toPx()
+        val t0 = maxOf(0.0, (-start / density / px).toDouble())
+        val t1 = minOf(end, ((size.width - start) / density / px).toDouble())
+        if (t1 <= t0) return@Canvas
+        for (m in tempo.marks(t0, t1)) if (m.level >= least) {
+            val x = start + (m.t * px).toFloat() * density
+            val a = if (m.level == 2) 0.16f else if (m.level == 1) 0.07f else 0.035f
+            drawLine(Color.White.copy(alpha = a), Offset(x, 20 * density), Offset(x, size.height), strokeWidth = density)
+            if (m.level == 2) drawLine(Theme.accent.copy(alpha = 0.8f), Offset(x, 0f), Offset(x, 7 * density), strokeWidth = 2 * density)
+        }
+    }
+}
+
+/** The weakest mark level still readable at this zoom (3 = none at all), iOS TempoGridView.least. */
+fun tempoLeast(tempo: cz.krechler.bombocut.model.ProjectTempo, pxPerSec: Float, minGap: Float = 6f): Int {
+    val n = tempo.note ?: 4
+    val beatPx = (tempo.beat * pxPerSec).toFloat()
+    val barPx = beatPx * maxOf(1, tempo.beatsPerBar)
+    if (n >= 8 && beatPx / (n / 4) >= minGap) return 0
+    if (n == 2 && beatPx * 2 >= minGap) return 1
+    if (n >= 4 && beatPx >= minGap) return 1
+    return if (barPx >= minGap) 2 else 3
 }
 
 @Composable

@@ -57,7 +57,7 @@ stub = placeholder. - = not started.
 | EditorModel.fitClip / resetTransform + the clip's layer transform | editor/SpeedSheet.kt fitClip, engine/ClipPlacement.kt | b0b0c78 | Fill / Reset 1:1; the clip's move / zoom / turn drawn (static look; keyframed moves not yet); Transform panel: position, scale, rotation (stretch drawn; iOS stretch / anchor / 3D values are kept in the project; their sliders, anchor, crop, 3D, mirror not yet) |
 | EditorModel transitions (openTransitionForSelection, setCutTransition, maxCutDuration) + MotionBlurSheet cut page | editor/SpeedSheet.kt TransitionSheet | b0b0c78 | 1:1 pick (None, Fade, Smooth cut, Zoom, Slide, Pop) and length; not yet: 1.4 styles (Flash, Shake, Light leak, Glitch), snappiness / blur sliders, apply to all, on the timeline cut marker |
 | Editor/Sheets.swift CanvasSheet (Aspect) | editor/SpeedSheet.kt CanvasSheet | b0b0c78 | 1:1 (six shapes, one undo step); Background sheet not yet (and the background color is not drawn yet) |
-| Model/Tempo.swift (1.4 project BPM) | model/Tempo.kt + Project.tempo | b5c2bfc | 1:1 data, grid marks, nearest, tidy offset, tap tempo (TempoTest); not yet: Beats panel tempo UI, timeline grid, snapping |
+| Model/Tempo.swift (1.4 project BPM) | model/Tempo.kt + Project.tempo | b5c2bfc | 1:1 data, grid marks, nearest, tidy offset, tap tempo (TempoTest); BPM tool: tempo -/+, tap, first beat here, 2/4 to 6/4, on / off; the grid on the timeline (zoom density 1:1); not yet: typing a BPM, note values, snapping to the grid |
 | App/Purchases.swift + PaywallView | app/Purchases.kt + home/Paywall.kt | ad3827a | rework on Play Billing 8.3: trial kept on the phone (Play trials are subscription-only), one-time product cz.krechler.bombocut.full |
 
 ## Notes for the JSON contract

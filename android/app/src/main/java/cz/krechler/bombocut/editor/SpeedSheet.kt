@@ -522,3 +522,49 @@ fun GuidesSheet(on: Set<cz.krechler.bombocut.model.FrameGuide>, set: (Set<cz.kre
         for (f in cz.krechler.bombocut.model.GuideFrame.entries) pill(f.title, f == frame) { setFrame(f) }
     }
 }
+
+// MARK: Project BPM (iOS 1.4 BeatsSheet tempo page + TempoActions, compact)
+
+fun EditorModel.setTempo(t: cz.krechler.bombocut.model.ProjectTempo?) {
+    if (project.tempo == t) return
+    mutate { it.copy(tempo = t) }
+}
+
+@Composable
+fun TempoSheet(model: EditorModel) {
+    val t = model.project.tempo ?: cz.krechler.bombocut.model.ProjectTempo.make(120.0, on = false)
+    val tap = remember { cz.krechler.bombocut.model.TapTempo() }
+    @Composable
+    fun pill(label: String, lit: Boolean = false, tapIt: () -> Unit) {
+        Text(label, color = if (lit) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(if (lit) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable(onClick = tapIt).padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("BPM", color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        // the grid and the snapping on / off (the numbers stay)
+        pill(loc(if (t.on) "On" else "Off"), t.on) { model.setTempo(t.copy(on = !t.on)) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+        pill("-") { model.setTempo(cz.krechler.bombocut.model.ProjectTempo.make(Math.round(t.bpm) - 1.0, t.offset, t.beatsPerBar, true, t.note)) }
+        Text(cz.krechler.bombocut.app.Fmt.g(Math.round(t.bpm * 10) / 10.0), color = Color.White, fontWeight = FontWeight.Black, fontSize = 28.sp)
+        pill("+") { model.setTempo(cz.krechler.bombocut.model.ProjectTempo.make(Math.round(t.bpm) + 1.0, t.offset, t.beatsPerBar, true, t.note)) }
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        // tap on the beat: the tempo from the taps' spacing
+        pill(loc("Tap")) {
+            tap.tap(System.nanoTime() / 1e9)?.let { b ->
+                model.setTempo(cz.krechler.bombocut.model.ProjectTempo.make(Math.round(b * 10) / 10.0, t.offset, t.beatsPerBar, true, t.note))
+            }
+        }
+    }
+    Row(horizontalArrangement = gap) {
+        // the first beat where the playhead is (kept as the bar nearest the start: the same grid)
+        pill(loc("First beat here")) {
+            model.setTempo(t.copy(on = true, offset = cz.krechler.bombocut.model.ProjectTempo.tidyOffset(model.currentTime, t.bpm, t.beatsPerBar)))
+        }
+    }
+    Row(horizontalArrangement = gap, verticalAlignment = Alignment.CenterVertically) {
+        for (n in listOf(2, 3, 4, 6)) pill("$n/4", t.beatsPerBar == n) { model.setTempo(t.copy(beatsPerBar = n)) }
+    }
+}

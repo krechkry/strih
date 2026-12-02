@@ -66,3 +66,14 @@ class TempoTest {
         assertEquals(ProjectTempo.make(90.0), short.tempo)
     }
 }
+
+class TempoGridTest {
+    @org.junit.Test fun gridDensityFollowsZoom() {
+        // iOS: quarters 25 pt apart, beats 10, bars 12, nothing
+        val t = ProjectTempo.make(120.0, note = 16)
+        assertEquals(0, cz.krechler.bombocut.editor.tempoLeast(t, 200f))
+        assertEquals(1, cz.krechler.bombocut.editor.tempoLeast(t, 20f))
+        assertEquals(2, cz.krechler.bombocut.editor.tempoLeast(t, 6f))
+        assertEquals(3, cz.krechler.bombocut.editor.tempoLeast(t, 2f))
+    }
+}
