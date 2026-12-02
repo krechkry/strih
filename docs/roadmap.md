@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-01. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -80,6 +80,17 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
 - [ ] Android: novinky 1.4 zatím nejsou portované
+
+## Robo Proxy Music (větev `claude/ios-robo-proxy`, verze zatím neurčená)
+
+Zadání: Krystofův dokument "Bombocut Robo Proxy Music". Zatím jen iOS.
+
+- [x] Fáze 1 (2026-12-02, iOS 1.4 09): hledání Deezer + iTunes, BPM z Deezeru ověřené analýzou ukázky (ukázka jen v temp a hned smazaná), tónina z ukázky, 30 s robo smyčka (8-bit, roboti, BOMBO před dropem, deterministická), doby a BPM projektu na timeline, export bez robo stopy. Testy v `Tests/RoboSongTests.swift`.
+- [ ] Krystof: poslechnout a otestovat na iPhonu (Zvuk > Robo song), rozhodnout název funkce a verzi (1.4 nebo později), schválit návrh do privacy.html (v decisions.md)
+- [ ] Před vydáním: podmínky Deezer API pro komerční appku, právní kontrola
+- [ ] Fáze 2: celá délka písničky, struktura z LRCLIB (texty jen pro časy, hned zahodit), značky sekcí, posun dob a tap to sync, cache výsledků
+- [ ] Fáze 3: plná robo paleta, export s robo stopou (vtip), připomínka "pusť písničku od 0:47" po exportu
+- [ ] Android později (logika plánu a syntézy je čistý kód bez UI, jde přenést)
 
 ## Android
 

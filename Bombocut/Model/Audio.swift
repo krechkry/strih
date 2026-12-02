@@ -27,6 +27,10 @@ struct AudioItem: Codable, Hashable, Identifiable {
     var beatsOn: Bool?
     /// Which beats are marked: 1 = every bar, 2 = every other beat, 4 = every beat (nil), 8 = halves, 16 = quarters.
     var beatNote: Int?
+    /// A robo song (RoboSynth): BOMBOCUT's own 8-bit stand-in for a famous song, to cut to. Never exported: the
+    /// user adds the real song on Instagram or TikTok.
+    var robo: RoboSong?
+    var isRobo: Bool { robo != nil }
 
     var end: Double { start + duration }
     /// The sound as the speech tools see it: always the forward file (the result is turned round for a reversed one).

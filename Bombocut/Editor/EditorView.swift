@@ -26,6 +26,7 @@ struct EditorView: View {
     @State private var pickOverlay = false
     @State private var systemOverlay = false
     @State private var showAudioVideo = false
+    @State private var showRobo = false
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
@@ -327,6 +328,7 @@ struct EditorView: View {
             filesForSRT = nil
             showAudioFiles = true
         }
+        .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -1035,6 +1037,7 @@ struct EditorView: View {
                     Menu {
                         Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                         Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+                        Button("Robo song", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
                     } label: {
                         ToolLabel(icon: "music.note", label: "Audio")
                     }
@@ -1204,6 +1207,7 @@ struct EditorView: View {
             Menu {
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+                Button("Robo song", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }

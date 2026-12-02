@@ -170,6 +170,9 @@ final class Exporter: @unchecked Sendable {
                 work: WorkSteps? = nil,
                 progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let light = light || hdr
+        // robo songs are only for cutting to: the export goes out without them (the real song is added on the platform)
+        var project = project
+        project.audio.removeAll { $0.isRobo }
         let w = Canvas.even(Double(settings.width)), h = Canvas.even(Double(settings.height))
         let hevc = settings.hevc || hdr || max(w, h) > 4096   // H.264 tops out at 4096 px; HDR needs HEVC Main 10
         // what the frames draw, from this project (an export from Home, after the trial, has no editor open)

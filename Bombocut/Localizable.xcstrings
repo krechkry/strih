@@ -2,6 +2,136 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Robo song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písnička"
+          }
+        }
+      }
+    },
+    "Song search is online. Your videos never leave your phone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon."
+          }
+        }
+      }
+    },
+    "Any song: title and artist": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jakákoli písnička: název a interpret"
+          }
+        }
+      }
+    },
+    "Cut to any famous song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stříhej na jakoukoli známou písničku"
+          }
+        }
+      }
+    },
+    "Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo and key, so you can cut to the beat. Add the real song when you post.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písničky jsou praštěné náhražky od Bombocutu. Z písničky berou jen tempo a tóninu, ať můžeš stříhat do rytmu. Pravou písničku přidej, až budeš postovat."
+          }
+        }
+      }
+    },
+    "Your export goes out without the robo song. Then pick the real song in Instagram or TikTok, the cuts land on its beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export odejde bez robo písničky. Pak v Instagramu nebo TikToku vyber pravou písničku a střihy padnou do jejího rytmu."
+          }
+        }
+      }
+    },
+    "Finding the tempo and key, then the robots play it…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám tempo a tóninu, pak to roboti zahrajou…"
+          }
+        }
+      }
+    },
+    "Add a video first, then the robo song goes under it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív přidej video, robo písnička půjde pod něj."
+          }
+        }
+      }
+    },
+    "Robo: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo: %@"
+          }
+        }
+      }
+    },
+    "No music: the robo song stays out of the export. Add \"%@\" by %@ in Instagram or TikTok, the cuts land on its beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez hudby: robo písnička do exportu nejde. Přidej „%@“ od %@ v Instagramu nebo TikToku, střihy padnou do rytmu."
+          }
+        }
+      }
+    },
+    "Song search needs the internet. Check the connection and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček potřebuje internet. Zkontroluj připojení a zkus to znovu."
+          }
+        }
+      }
+    },
+    "No song found. Try the title and the artist.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádná písnička. Zkus název a interpreta."
+          }
+        }
+      }
+    },
+    "The robo song could not be made.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písničku se nepodařilo vyrobit."
+          }
+        }
+      }
+    },
     "Your iPhone ran short of memory for captions, so they stopped before the app could crash. Restart the iPhone and try again, or caption a few clips at a time (Listen to: Selected clips).": {
       "localizations": {
         "cs": {

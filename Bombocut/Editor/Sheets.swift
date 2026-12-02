@@ -311,6 +311,7 @@ struct ExportSheet: View {
                 if pro { proSettings }
                 hdrGroup
                 endCardGroup
+                roboNote
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
@@ -448,6 +449,21 @@ struct ExportSheet: View {
                          subtitle: "10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright highlights on HDR screens.",
                          isOn: hdr) { hdr = $0 }
             }
+        }
+    }
+
+    /// A robo song on the timeline: the export goes out without it, then the real song is added on the platform.
+    @ViewBuilder private var roboNote: some View {
+        if let song = project.audio.first(where: { $0.isRobo })?.robo {
+            Label {
+                Text(verbatim: String(format: loc("No music: the robo song stays out of the export. Add \"%@\" by %@ in Instagram or TikTok, the cuts land on its beat."),
+                                      song.title, song.artist))
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "music.quarternote.3")
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.muted)
         }
     }
 

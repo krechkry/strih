@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Robo písničky (fáze 1, větev `claude/ios-robo-proxy`, verze zatím neurčená)
+
+NEW (EN, draft)
+- Robo song: search any famous song and BOMBOCUT makes its own silly 8-bit robo version with the same tempo and key, right on your iPhone. Bleeps, bloops, laser zaps and a robot shouting BOMBO before the drop.
+- The robo song lands under your video with its beats marked and the project BPM set, so cuts snap to the beat.
+- Export goes out without the robo song. Add the real song in Instagram or TikTok and the cuts land on its beat.
+- Song search is online. Your videos never leave your phone.
+
+NOVÉ (CS, návrh)
+- Robo písnička: vyhledej jakoukoli známou písničku a BOMBOCUT si přímo v iPhonu udělá vlastní praštěnou 8-bit robo verzi se stejným tempem a tóninou. Pípání, laserové zapy a robot, který před dropem zařve BOMBO.
+- Robo písnička se vloží pod video s vyznačenými dobami a nastaveným BPM projektu, takže se střihy přichytávají do rytmu.
+- Export odejde bez robo písničky. Pravou písničku přidej v Instagramu nebo TikToku a střihy padnou do jejího rytmu.
+- Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon.
+
 ## 1.4 (rozpracováno, větev `v1.4`)
 
 Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29) a opravy 1.3.3 (sloučeno 2026-12-01).
