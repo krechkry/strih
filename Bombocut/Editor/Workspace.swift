@@ -146,7 +146,7 @@ struct WorkspaceTools: View {
                 Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
-                    if let g = group.first?.group {
+                    if let g = group.first?.group, g != .other {
                         HStack(spacing: 6) {
                             Image(systemName: g.icon).font(.system(size: 12, weight: .bold))
                             Text(loc(g.title)).font(.subheadline.weight(.heavy))
