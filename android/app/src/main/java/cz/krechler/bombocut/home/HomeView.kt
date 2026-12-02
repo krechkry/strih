@@ -9,11 +9,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +36,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -91,6 +95,9 @@ enum class ProjectSort(val raw: String, val title: String) {
 @Composable
 fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     val projects by store.projects.collectAsState()
+    // the free week is over: projects only open to be exported as they are, nothing new gets made (iOS exportOnly)
+    val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
+    val exportOnly = access == cz.krechler.bombocut.app.Purchases.Access.Expired
     var sort by remember { mutableStateOf(ProjectSort.modified) }
     var renaming by remember { mutableStateOf<Project?>(null) }
     var deleting by remember { mutableStateOf<Project?>(null) }
@@ -152,14 +159,15 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            item { TrialPill() }
+            if (!exportOnly) item {
                 NewProjectCard(
                     onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                     onFiles = { files.launch(arrayOf("video/*")) },
                     status = importing,
                 )
             }
-            item {
+            if (!exportOnly) item {
                 TextButton({ bbc.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
                     Text(loc("Open a project file (.bbc)"), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold)
                 }
@@ -281,5 +289,61 @@ private fun ProjectRow(p: Project, onOpen: () -> Unit, onRename: () -> Unit, onD
             DropdownMenuItem(text = { Text(loc("Share project")) }, onClick = { menu = false; onShare() })
             DropdownMenuItem(text = { Text(loc("Delete"), color = Color(0xFFFF453A)) }, onClick = { menu = false; onDelete() })
         }
+    }
+}
+
+/** Home's note about the free week (iOS TrialPill): days left with a Buy button, or the week is over. */
+@Composable
+fun TrialPill() {
+    val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
+    val price by cz.krechler.bombocut.app.Purchases.price.collectAsState()
+    var show by remember { mutableStateOf(false) }
+    val buyText = cz.krechler.bombocut.app.locf("Buy for %@", price ?: cz.krechler.bombocut.app.Purchases.priceText())
+    when (access) {
+        is cz.krechler.bombocut.app.Purchases.Access.Trial -> {
+            val d = cz.krechler.bombocut.app.Purchases.daysLeft
+            Row(
+                Modifier.fillMaxWidth().background(Theme.panel, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .clickable { show = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(Icons.Filled.HourglassTop, null, tint = Theme.accent)
+                Spacer(Modifier.width(10.dp))
+                Text(if (d == 1) loc("Free trial: 1 day left") else cz.krechler.bombocut.app.locf("Free trial: %lld days left", d),
+                     color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(buyText, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                     modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                         .padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+            if (show) androidx.compose.ui.window.Dialog({ show = false },
+                androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                cz.krechler.bombocut.home.Paywall(PaywallMode.buy, close = { show = false })
+            }
+        }
+        cz.krechler.bombocut.app.Purchases.Access.Expired -> {
+            val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+            Column(
+                Modifier.fillMaxWidth().background(Theme.panel, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(Icons.Filled.HourglassBottom, null, tint = Theme.accent)
+                    Spacer(Modifier.width(8.dp))
+                    Text(loc("Your 7 free days are over"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                }
+                Text(loc("Tap a project to export it as it is. Buy BOMBOCUT once to keep editing."), color = Theme.muted,
+                     fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(buyText, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                         modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                             .clickable { activity?.let { cz.krechler.bombocut.app.Purchases.buy(it) } }
+                             .padding(horizontal = 16.dp, vertical = 9.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Text(loc("Restore purchase"), color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                         modifier = Modifier.clickable { cz.krechler.bombocut.app.Purchases.restore() })
+                }
+            }
+        }
+        else -> {}
     }
 }
