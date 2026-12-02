@@ -58,7 +58,7 @@ struct Workspace: View {
     private var effects: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                hint("Click an effect to put it on the selected clip.")
+                hint("Click an effect to put it on the selected clip, or drag it onto a clip.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(FXKind.allCases) { k in
                         tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
@@ -70,6 +70,7 @@ struct Workspace: View {
                                 .disabled(model.selectedIndex == nil)
                                 Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
                             }
+                            .draggable(DragItem.effect(k.rawValue).text)
                     }
                 }
             }
@@ -82,15 +83,17 @@ struct Workspace: View {
     private var transitions: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                hint("Click a transition to put it on the cut nearest the playhead.")
+                hint("Click a transition to put it on the cut nearest the playhead, or drag it onto a cut.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
                         tile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
                             .contextMenu { transitionMenu { model.setCutTransition(k) } }
+                            .draggable(DragItem.transition(k.rawValue).text)
                     }
                     ForEach(CutStyleKind.allCases) { k in
                         tile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
                             .contextMenu { transitionMenu { model.setCutStyle(k) } }
+                            .draggable(DragItem.cutStyle(k.rawValue).text)
                     }
                 }
             }

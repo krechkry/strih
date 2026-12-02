@@ -410,6 +410,8 @@ struct EditorView: View {
             // Claude (MCP): this is the editor its tools work in
             BomboLink.editor = model
             BomboLink.showExport = { model.pause(); sheet = .export }
+            // block 29: Finder files dropped on the timeline (its own drop takes them first)
+            MacDropBridge.files = { urls in dropped(urls) }
         }
         .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
         // Mac: Find a feature (Shift+Space) over the whole editor
@@ -425,6 +427,7 @@ struct EditorView: View {
         .onDisappear {
             MacWindow.title(nil)
             if BomboLink.editor === model { BomboLink.editor = nil; BomboLink.showExport = nil }
+            MacDropBridge.files = nil
         }
     }
 

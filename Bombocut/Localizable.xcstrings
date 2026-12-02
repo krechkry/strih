@@ -15322,6 +15322,26 @@
         }
       }
     },
+    "Click a transition to put it on the cut nearest the playhead, or drag it onto a cut.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na přechod a dáš ho na střih nejblíž playheadu, nebo ho přetáhni na střih."
+          }
+        }
+      }
+    },
+    "Click an effect to put it on the selected clip, or drag it onto a clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na efekt a dáš ho na vybraný klip, nebo ho přetáhni na klip."
+          }
+        }
+      }
+    },
     "Cropped to a drawn shape. Change it in the Transform panel.": {
       "localizations": {
         "cs": {
@@ -15338,6 +15358,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oříznuté do elipsy. Změníš to v panelu Transformace."
+          }
+        }
+      }
+    },
+    "Drop it on a clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť to na klip"
           }
         }
       }

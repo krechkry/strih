@@ -229,6 +229,7 @@ struct AssetBrowser: View {
                     }
                     .disabled(!model.filterTarget)
                 }
+                .draggable(DragItem.filter(d.id).text)
             }
         }
     }
@@ -264,6 +265,7 @@ struct AssetBrowser: View {
                             .disabled(model.selectedIndex == nil)
                         Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
                     }
+                    .draggable(DragItem.effect(k.rawValue).text)
             }
         }
     }
@@ -273,10 +275,12 @@ struct AssetBrowser: View {
             ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
                 iconTile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
                     .contextMenu { transitionMenu { model.setCutTransition(k) } }
+                    .draggable(DragItem.transition(k.rawValue).text)
             }
             ForEach(CutStyleKind.allCases) { k in
                 iconTile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
                     .contextMenu { transitionMenu { model.setCutStyle(k) } }
+                    .draggable(DragItem.cutStyle(k.rawValue).text)
             }
         }
     }
@@ -341,6 +345,7 @@ struct AssetBrowser: View {
                         .contextMenu {
                             Button(loc("Keep in my library")) { keep(Paths.mediaURL(s.file), name: s.name) }
                         }
+                        .draggable(DragItem.media(s.file).text)
                     }
                 }
             }
@@ -354,6 +359,7 @@ struct AssetBrowser: View {
                             Image(systemName: "music.note").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.accent)
                         }
                         .contextMenu { libraryMenu(item) }
+                        .draggable(DragItem.librarySound(item.url.path).text)
                     }
                 }
             }
@@ -379,6 +385,7 @@ struct AssetBrowser: View {
                         .contextMenu {
                             Button(loc("Keep in my library")) { keep(url, name: loc("Picture")) }
                         }
+                        .draggable(DragItem.media(file).text)
                     }
                 }
             }
@@ -390,6 +397,7 @@ struct AssetBrowser: View {
                     ForEach(libraryPictures) { item in
                         tile(item.name, on: false, verbatim: true, action: { useLibrary(item) }) { picture(item.url) }
                             .contextMenu { libraryMenu(item) }
+                            .draggable(DragItem.libraryPicture(item.url.path).text)
                     }
                 }
             }
