@@ -109,7 +109,7 @@ final class EditorModel: ObservableObject {
     @Published var clipLift: ClipLift?
     /// Mac (block 28): a video layer being dragged down into V1 (the clips' row shows where it goes in).
     @Published var mainDropID: UUID?
-    /// The playhead's time. Mac (block 28): while playing, the editor's views hear about it about 15 times a second
+    /// The playhead's time. Mac (block 28): while playing, the editor's views hear about it 4 times a second
     /// instead of 60 (every change redrew the whole editor, and playback and zooming stuttered). What has to move
     /// smoothly (the playhead line, the time readout) watches `clock` instead, which changes every time. The value
     /// itself is always exact. iPhone and iPad: every change, as before (the strip scrolls under the playhead).
@@ -121,15 +121,15 @@ final class EditorModel: ObservableObject {
     let clock = PlayClock()
     private var timeHeardAt: CFTimeInterval = 0
 
-    /// Whether this change of `currentTime` is passed on to the views (Mac, playing: at most ~15 times a second).
+    /// Whether this change of `currentTime` is passed on to the views (Mac, playing: at most 4 times a second).
     private func timeHeard(_ t: Double) -> Bool {
         guard t != currentTime else { return false }
         guard Device.mac, isPlaying, !isScrubbing else { return true }
         let now = CACurrentMediaTime()
-        // zooming right now: 4 times a second (each time redraws the editor and with it the whole timeline again,
-        // which halved the frame rate of zooming while playing; measured with `scripts/zoom-bench.sh`)
-        let zooming = now - TimelineZoom.shared.changedAt < 0.4
-        guard now - timeHeardAt >= (zooming ? 0.25 : 1.0 / 15) else { return false }
+        // 4 times a second: each time redraws the editor and with it the whole timeline (every clip's menus and
+        // drop targets), which took a quarter of the frame rate at 15 a second and half of it while zooming
+        // (measured with `scripts/zoom-bench.sh`). What moves with the playhead follows `clock` on every frame.
+        guard now - timeHeardAt >= 0.25 else { return false }
         timeHeardAt = now
         return true
     }

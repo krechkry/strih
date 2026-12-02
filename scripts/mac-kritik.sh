@@ -138,6 +138,9 @@ sada() {
   # graf editor v timeline (blok 22, větev mac-tracks)
   snap "$p-26-animace"          $w $h $s "Pruh Animace pod klipem: keyframy, Velikost a Pozice X" -- -demo anim -macWorkspaceTab media
   snap "$p-27-animace-rychlost" $w $h $s "Pruh Animace: rychlostní křivka" -- -demo animspeed -macWorkspaceTab media
+  # blok 29: Inspector vpravo, záložka Klip vlevo
+  snap "$p-28-ws-klip"          $w $h $s "Workspace Klip (nástroje vybraného klipu), Inspector vpravo" -- -demo selected -macWorkspaceTab clip
+  snap "$p-29-ws-klip-nic"      $w $h $s "Workspace Klip bez výběru, Inspector bez výběru" -- -demo editor -macWorkspaceTab clip
 }
 
 echo "Snímky do $OUT"

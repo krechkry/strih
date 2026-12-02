@@ -4,7 +4,9 @@ import SwiftUI
 /// with a faint line between groups and (optional) a soft color per group on the icons.
 /// iPhone and iPad keep their own order and white icons.
 enum ToolGroup: Int, Comparable {
-    // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame)
+    // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame).
+    // `other` is no category any more (block 29, Krystof 2026-12-02: "Ostatní zrušit"): only Disable / Enable is
+    // in it, and it stands on its own at the end of the bar.
     case cut, text, frame, look, sound, other
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
@@ -20,7 +22,7 @@ enum ToolGroup: Int, Comparable {
     static func of(_ label: String) -> ToolGroup {
         switch label {
         case "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
-             "Stack", "Open stack", "Close stack", "Unstack", "Layers":
+             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "To layer", "To main track":
             return .cut
         case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
              "Opacity", "Adjustment", "Overlay", "Background":
@@ -30,7 +32,7 @@ enum ToolGroup: Int, Comparable {
         case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
              "Captions":
             return .text
-        case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Voiceover",
+        case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Voiceover",
              "Auto Mix":
             return .sound
         default:
@@ -226,7 +228,9 @@ struct ToolRow<Content: View>: View {
                     ForEach(Array(groups.enumerated()), id: \.element.group) { n, g in
                         // one faint line after cutting, the categories are buttons of their own
                         if n > 0, groups[n - 1].group == .cut, !foldCut { line }
-                        if g.tools.count == 1 || (g.group == .cut && !foldCut) {
+                        // Disable / Enable (`other`) is always its own button, never a category (block 29)
+                        if n > 0, g.group == .other { line }
+                        if g.tools.count == 1 || g.group == .other || (g.group == .cut && !foldCut) {
                             ForEach(g.tools) { $0 }
                         } else {
                             ToolCategory(group: g.group, tools: g.tools, state: cats)
@@ -258,8 +262,10 @@ struct ToolRow<Content: View>: View {
         var hasLine = false
         for g in groups {
             // cutting tool by tool (unless folded), every other group is one button (its category or its one tool)
-            if g.group == .cut && !foldCut { buttons += g.tools.count; hasLine = groups.count > 1 } else { buttons += 1 }
-            if g.tools.count > 1 && (g.group != .cut || foldCut) { cats += 1 }
+            if g.group == .cut && !foldCut { buttons += g.tools.count; hasLine = groups.count > 1 }
+            else if g.group == .other { buttons += g.tools.count }
+            else { buttons += 1 }
+            if g.tools.count > 1 && g.group != .other && (g.group != .cut || foldCut) { cats += 1 }
         }
         let w = CGFloat(buttons) * mac.toolWidth + CGFloat(cats) * mac.categoryExtra + CGFloat(max(0, buttons - 1)) * spacing + (hasLine ? lineWidth + spacing : 0)
         return w <= room

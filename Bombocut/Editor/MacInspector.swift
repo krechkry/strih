@@ -1,0 +1,526 @@
+import SwiftUI
+
+/// Mac (block 29, Krystof 2026-12-02: "Inspector vpravo nahoře jako v DaVinci Resolve"): the column right of the video
+/// shows the basic properties of what is selected, one slider per value (`MacSliderRow`): placement (position, scale,
+/// rotation), crop, composite (blend mode, opacity), speed and volume. The values are the same ones the panels and
+/// the fingers on the preview change, through the same model calls, so keyframes work exactly as they do there: on a
+/// keyframe the value changes that keyframe (lime), between keyframes it adds one. A tool panel opened from the bar
+/// takes the same column (same width, so the video never jumps) and the Inspector comes back when it closes.
+/// iPhone and iPad never show it.
+struct MacInspector: View {
+    @ObservedObject var model: EditorModel
+    /// Opens a full tool panel in the same column ("More…" under a section).
+    let open: (EditorSheet) -> Void
+    /// Hides the Inspector (the cross; the top bar's Inspector button brings it back).
+    let close: () -> Void
+
+    @Environment(\.mac) private var mac
+    @AppStorage(UIMode.key) private var uiMode = UIMode.pro.rawValue
+    /// Sections folded by a click on their heading (remembered, the 13" screen has room for about one open section).
+    @AppStorage("macInspectorFolded") private var foldedRaw = ""
+    /// The speed slider while it is dragged (speed changes the clip's length: one undo step when it is let go).
+    @State private var speedDraft: Double?
+
+    private var pro: Bool { uiMode == UIMode.pro.rawValue }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: mac.pt(6)) {
+                    content
+                }
+                .padding(.horizontal, mac.pt(14))
+                .padding(.bottom, mac.pt(14))
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .contentMargins(.trailing, mac.pt(8), for: .scrollContent)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .background(
+            RoundedRectangle(cornerRadius: 20)
+                .fill(Theme.panel)
+                .shadow(color: .black.opacity(0.35), radius: 12)
+        )
+        // a new selection: the half dragged speed of the last one is gone
+        .onChange(of: subjectKey) { speedDraft = nil }
+    }
+
+    // MARK: What is selected
+
+    private enum Subject {
+        case none, clip(Int), stack(Int), layer(Int), sound(Int), captions
+    }
+
+    private var subject: Subject {
+        if let k = model.selectedStackIndex { return .stack(k) }
+        if let o = model.selectedOverlayIndex { return .layer(o) }
+        if let a = model.selectedAudioIndex { return .sound(a) }
+        if let i = model.selectedIndex { return .clip(i) }
+        if model.captionsSelected { return .captions }
+        return .none
+    }
+
+    private var subjectKey: String {
+        [model.selectedClipID, model.selectedStackID, model.selectedOverlayID, model.selectedAudioID]
+            .map { $0?.uuidString ?? "-" }.joined(separator: "|")
+    }
+
+    /// The name and icon on top: what kind of thing the values belong to.
+    private var kind: (title: String, icon: String) {
+        switch subject {
+        case .none: return ("Inspector", "slider.horizontal.3")
+        case .captions: return ("Captions", "captions.bubble")
+        case .stack: return ("Stack group", "square.stack.3d.up")
+        case .sound: return ("Sound", "waveform")
+        case .clip(let i):
+            return model.project.clips[i].still ? ("Photo", "photo") : ("Video clip", "film")
+        case .layer(let o):
+            let ov = model.project.overlays[o]
+            if ov.isText { return ("Text", "textformat") }
+            if ov.isAdjustment { return ("Adjustment layer", "slider.horizontal.3") }
+            return ov.kind.isVideo ? ("Video layer", "film.stack") : ("Picture layer", "photo.on.rectangle")
+        }
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack(spacing: mac.pt(8)) {
+            Image(systemName: kind.icon)
+                .font(.system(size: mac.pt(13), weight: .bold))
+                .foregroundStyle(Theme.accent)
+            Text(loc(kind.title)).font(.system(size: mac.title, weight: .heavy)).lineLimit(1)
+            Spacer(minLength: 0)
+            if pro && model.keysSelection { keys }
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: mac.pt(12), weight: .bold))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(width: mac.pt(26), height: mac.pt(26))
+                    .background(Theme.panel2, in: Circle())
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(loc("Hide the Inspector"))
+            .accessibilityLabel(loc("Hide the Inspector"))
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 12)
+        .frame(maxWidth: .infinity, minHeight: mac.pt(44), maxHeight: mac.pt(44))
+    }
+
+    /// Previous keyframe, the diamond (add or delete the keyframe under the playhead), next keyframe: the same as in
+    /// the tool bar, right where the values are.
+    private var keys: some View {
+        let here = model.keyHere
+        return HStack(spacing: 0) {
+            keyButton("chevron.left", "Previous keyframe", on: model.canStepKey(-1)) { model.stepAnyKeyframe(-1) }
+            keyButton(here ? "diamond.fill" : "diamond", here ? "Delete keyframe" : "Add keyframe", on: true,
+                      tint: here ? Theme.accent : .white) { model.toggleAnyKeyframe() }
+            keyButton("chevron.right", "Next keyframe", on: model.canStepKey(1)) { model.stepAnyKeyframe(1) }
+        }
+    }
+
+    private func keyButton(_ icon: String, _ label: String, on: Bool, tint: Color = .white,
+                           _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: mac.pt(13), weight: .bold))
+                .foregroundStyle(tint.opacity(on ? 0.95 : 0.3))
+                .frame(width: mac.pt(24), height: mac.pt(28))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!on)
+        .help(loc(label))
+        .accessibilityLabel(loc(label))
+    }
+
+    // MARK: Content
+
+    @ViewBuilder
+    private var content: some View {
+        switch subject {
+        case .none:
+            empty
+        case .captions:
+            note("Captions have their own panel: style, words, timing and translation.")
+            moreButton("Captions", .captions)
+        case .sound(let a):
+            soundSection(model.project.audio[a])
+        case .clip(let i):
+            transformSection
+            cropSection
+            compositeSection(layer: nil)
+            speedSection(clip: i)
+            if !model.project.clips[i].still { volumeSection }
+        case .stack:
+            transformSection
+            cropSection
+            compositeSection(layer: nil)
+            volumeSection
+        case .layer(let o):
+            let ov = model.project.overlays[o]
+            if !ov.isAdjustment { transformSection }
+            if ov.isMedia { cropSection }
+            compositeSection(layer: o)
+            if ov.kind.isVideo {
+                layerSpeedSection(ov)
+                volumeSection
+            }
+        }
+    }
+
+    /// Nothing selected: what the column is for, and the project in a few numbers.
+    private var empty: some View {
+        VStack(alignment: .leading, spacing: mac.pt(10)) {
+            note("Click a clip, text or sound on the timeline: its position, scale, rotation, crop, opacity, speed and volume show up here.")
+            MacSectionHeader(title: "Project")
+            infoRow("Length", Fmt.time(model.duration))
+            infoRow("Clips", "\(model.project.clips.count)")
+            infoRow("Layers", "\(model.project.overlays.count)")
+            infoRow("Sounds", "\(model.project.audio.count)")
+            moreButton("Aspect", .canvas)
+        }
+        .padding(.top, mac.pt(4))
+    }
+
+    private func infoRow(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(loc(title)).font(.system(size: mac.textLabel, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+            Spacer()
+            Text(verbatim: value).font(.system(size: mac.textLabel, weight: .semibold).monospacedDigit())
+        }
+        .frame(minHeight: mac.pt(22))
+    }
+
+    // MARK: Transform
+
+    @ViewBuilder
+    private var transformSection: some View {
+        if let t = model.editedTransform {
+            let keyed = model.transformKeyed
+            section("Transform", reset: {
+                model.setTransform { $0.x = 0; $0.y = 0; $0.scale = 1; $0.rotation = 0 }
+            }, canReset: t.x != 0 || t.y != 0 || t.scale != 1 || t.rotation != 0)
+            if isOpen("Transform") {
+            plainRow("Position X", t.x * 100, -100...100, keyed, unit: " %") { v, tr in tr.x = v / 100 } reset: { $0.x = 0 }
+            plainRow("Position Y", t.y * 100, -100...100, keyed, unit: " %") { v, tr in tr.y = v / 100 } reset: { $0.y = 0 }
+            MacSliderRow(title: "Scale",
+                         value: Binding(get: { log2(max(t.scale, 0.01)) },
+                                        set: { v in model.editTransform { $0.scale = pow(2, v) } }),
+                         range: log2(0.1)...log2(5),
+                         display: { "\(Int((pow(2, $0) * 100).rounded())) %" },
+                         onEditingChanged: lookEdit,
+                         reset: { model.setTransform { $0.scale = 1 } },
+                         typed: { n in log2(min(max(n / 100, 0.1), 5)) },
+                         keyed: keyed, changed: abs(t.scale - 1) > 0.0005)
+            plainRow("Rotation", t.rotation * 180 / .pi, -180...180, keyed, unit: "°") { v, tr in
+                tr.rotation = v * .pi / 180
+            } reset: { $0.rotation = 0 }
+            moreButton("Transform", .crop) { model.transformTab = .transform }
+            }
+        }
+    }
+
+    /// One placement value shown in `unit` (percent or degrees).
+    private func plainRow(_ title: String, _ shown: Double, _ range: ClosedRange<Double>, _ keyed: Bool, unit: String,
+                          set: @escaping (Double, inout ClipTransform) -> Void,
+                          reset: @escaping (inout ClipTransform) -> Void) -> some View {
+        MacSliderRow(title: title,
+                     value: Binding(get: { shown }, set: { v in model.editTransform { set(v, &$0) } }),
+                     range: range,
+                     display: { "\(Int($0.rounded()))\(unit)" },
+                     onEditingChanged: lookEdit,
+                     reset: { model.setTransform(reset) },
+                     keyed: keyed, changed: abs(shown) > 0.05)
+    }
+
+    private func lookEdit(_ editing: Bool) {
+        if editing { model.lookEditBegan() } else { model.lookEditEnded() }
+    }
+
+    private func liveEdit(_ editing: Bool) {
+        if editing { model.liveEditBegan() } else { model.liveEditEnded() }
+    }
+
+    // MARK: Crop
+
+    @ViewBuilder
+    private var cropSection: some View {
+        if model.editsCrop {
+            let c = model.editedCrop ?? CropRect()
+            section("Crop", reset: {
+                var n = c
+                n.left = 0; n.right = 0; n.top = 0; n.bottom = 0
+                model.setCropShape(n)
+            }, canReset: c.kind == .rect && (c.left > 0 || c.right > 0 || c.top > 0 || c.bottom > 0))
+            if isOpen("Crop") {
+            if c.kind == .rect {
+                cropRow("Left", c.left, other: c.right) { v in model.editCrop { $0.left = v } }
+                cropRow("Right", c.right, other: c.left) { v in model.editCrop { $0.right = v } }
+                cropRow("Top", c.top, other: c.bottom) { v in model.editCrop { $0.top = v } }
+                cropRow("Bottom", c.bottom, other: c.top) { v in model.editCrop { $0.bottom = v } }
+            } else {
+                note(c.kind == .ellipse ? "Cropped to an ellipse. Change it in the Transform panel."
+                                        : "Cropped to a drawn shape. Change it in the Transform panel.")
+            }
+            moreButton("Crop", .crop) { model.transformTab = .crop }
+            }
+        }
+    }
+
+    /// One edge cut off, 0 ... 95 % of the picture (never so far that the opposite edge is passed).
+    private func cropRow(_ title: String, _ value: Double, other: Double, set: @escaping (Double) -> Void) -> some View {
+        let most = max(0, 0.95 - other)
+        return MacSliderRow(title: title,
+                            value: Binding(get: { value }, set: { set(min(max($0, 0), most)) }),
+                            range: 0...0.95,
+                            display: { "\(Int(($0 * 100).rounded())) %" },
+                            onEditingChanged: liveEdit,
+                            reset: { model.liveEditBegan(); set(0); model.liveEditEnded() },
+                            changed: value > 0.0005)
+    }
+
+    // MARK: Composite
+
+    @ViewBuilder
+    private func compositeSection(layer: Int?) -> some View {
+        section("Composite")
+        if isOpen("Composite") {
+        if let o = layer {
+            let ov = model.project.overlays[o]
+            if !ov.isAdjustment { blendRow(ov) }
+            let op = ov.pose(at: model.currentTime).opacity
+            MacSliderRow(title: ov.isAdjustment ? "Strength" : "Opacity",
+                         value: Binding(get: { op }, set: { model.editOverlayOpacity($0) }),
+                         range: ov.isAdjustment ? 0...1 : 0.05...1,
+                         display: { "\(Int(($0 * 100).rounded())) %" },
+                         onEditingChanged: liveEdit,
+                         reset: { model.liveEditBegan(); model.editOverlayOpacity(1); model.liveEditEnded() },
+                         keyed: model.isKeyed(.opacity), changed: op < 0.995)
+        } else {
+            let op = model.adjustLook().opacity
+            MacSliderRow(title: "Opacity",
+                         value: Binding(get: { op }, set: { v in model.editLook { $0.opacity = v } }),
+                         range: 0...1,
+                         display: { "\(Int(($0 * 100).rounded())) %" },
+                         onEditingChanged: lookEdit,
+                         reset: { model.lookEditBegan(); model.editLook { $0.opacity = 1 }; model.lookEditEnded() },
+                         keyed: model.isKeyed(.opacity), changed: op < 0.995)
+        }
+        }
+    }
+
+    /// The blend mode as a pop-up menu (the full list of pills is in the layer's Composite panel).
+    private func blendRow(_ ov: Overlay) -> some View {
+        HStack(spacing: mac.pt(8)) {
+            Text(loc("Blend mode"))
+                .font(.system(size: mac.textLabel, weight: .medium))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: mac.sliderLabel, alignment: .leading)
+            Menu {
+                ForEach(BlendMode.allCases, id: \.self) { b in
+                    Button { model.setOverlay { $0.blend = b } } label: {
+                        if ov.blend == b { Label(loc(b.title), systemImage: "checkmark") } else { Text(loc(b.title)) }
+                    }
+                }
+            } label: {
+                HStack {
+                    Text(loc(ov.blend.title)).font(.system(size: mac.textLabel, weight: .semibold))
+                        .foregroundStyle(ov.blend == .normal ? .white : Theme.accent)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: mac.pt(10), weight: .bold))
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                .padding(.horizontal, mac.pt(8))
+                .frame(height: mac.pt(24))
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: mac.pt(5)))
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .help(loc("Blend mode"))
+        }
+        .frame(minHeight: mac.sliderRow)
+    }
+
+    // MARK: Speed
+
+    @ViewBuilder
+    private func speedSection(clip i: Int) -> some View {
+        let c = model.project.clips[i]
+        if !c.still {
+            section("Speed")
+            if isOpen("Speed") {
+            if c.hasCurve {
+                note("This clip has a speed curve. Change it in the Speed panel or in the Animation band.")
+            } else {
+                speedRow(current: c.speed) { model.setSpeed($0) }
+            }
+            moreButton("Speed", .speed)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func layerSpeedSection(_ ov: Overlay) -> some View {
+        section("Speed")
+        if isOpen("Speed") {
+        if (ov.speedCurve?.count ?? 0) >= 2 {
+            note("This layer has a speed curve. Change it in the layer's Speed panel.")
+        } else {
+            speedRow(current: ov.speed) { model.setOverlaySpeed($0) }
+        }
+        }
+    }
+
+    /// Speed on a log slider (0.1x ... 10x, even steps for slower and faster). The clip's length follows the speed,
+    /// so the timeline changes once, when the slider is let go (one undo step); the number shows the speed meanwhile.
+    private func speedRow(current: Double, set: @escaping (Double) -> Void) -> some View {
+        let shown = speedDraft ?? current
+        return MacSliderRow(title: "Speed",
+                            value: Binding(get: { log2(max(shown, 0.1)) }, set: { speedDraft = pow(2, $0) }),
+                            range: log2(0.1)...log2(10),
+                            display: { Self.speedText(pow(2, $0)) },
+                            onEditingChanged: { editing in
+                                if editing {
+                                    model.pause()
+                                } else if let d = speedDraft {
+                                    speedDraft = nil
+                                    // a hair off 1x snaps to 1x (the slider has no detent)
+                                    set(abs(d - 1) < 0.02 ? 1 : (d * 100).rounded() / 100)
+                                }
+                            },
+                            reset: { speedDraft = nil; set(1) },
+                            typed: { n in log2(min(max(n, 0.1), 10)) },
+                            changed: abs(shown - 1) > 0.005)
+    }
+
+    static func speedText(_ v: Double) -> String {
+        let r = (v * 100).rounded() / 100
+        let s = r == r.rounded() ? String(Int(r)) : String(format: r * 10 == (r * 10).rounded() ? "%.1f" : "%.2f", r)
+        return s + "x"
+    }
+
+    // MARK: Volume
+
+    @ViewBuilder
+    private var volumeSection: some View {
+        if let v = model.editedVolume {
+            section("Sound")
+            if isOpen("Sound") {
+            HStack(spacing: mac.pt(6)) {
+                MacSliderRow(title: "Volume", value: Binding(get: { v }, set: { model.setVolume($0, live: true) }),
+                             range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
+                             onEditingChanged: { model.volumeEditing($0) },
+                             reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) },
+                             ink: abs(v - 1) < 0.005 ? .white : Theme.accent)
+                muteButton(muted: v < 0.01) { model.setVolume(v < 0.01 ? 1 : 0, live: false) }
+            }
+            moreButton("Volume", .volume)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func soundSection(_ a: AudioItem) -> some View {
+        section("Sound")
+        if isOpen("Sound") {
+        HStack(spacing: mac.pt(6)) {
+            MacSliderRow(title: "Volume", value: Binding(get: { a.volume }, set: { model.setAudioVolume($0, done: false) }),
+                         range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
+                         onEditingChanged: { e in if !e { model.audioVolumeDone() } },
+                         reset: { model.setAudioVolume(1, done: true) },
+                         ink: abs(a.volume - 1) < 0.005 ? .white : Theme.accent)
+            muteButton(muted: a.volume < 0.01) { model.setAudioVolume(a.volume < 0.01 ? 1 : 0, done: true) }
+        }
+        moreButton("Audio", .audio)
+        }
+    }
+
+    private func muteButton(muted: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .font(.system(size: mac.pt(13), weight: .semibold))
+                .foregroundStyle(muted ? Theme.accent : .white.opacity(0.85))
+                .frame(width: mac.pt(24), height: mac.pt(24))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(loc(muted ? "Unmute" : "Mute"))
+    }
+
+    // MARK: Pieces
+
+    private func isOpen(_ title: String) -> Bool { !foldedRaw.split(separator: ",").contains(Substring(title)) }
+
+    private func toggle(_ title: String) {
+        var f = Set(foldedRaw.split(separator: ",").map(String.init))
+        if f.contains(title) { f.remove(title) } else { f.insert(title) }
+        withAnimation(.easeOut(duration: 0.15)) { foldedRaw = f.sorted().joined(separator: ",") }
+    }
+
+    /// A section's heading: a chevron and the name (click folds the section), "Reset section" on the right.
+    private func section(_ title: String, reset: (() -> Void)? = nil, canReset: Bool = true) -> some View {
+        let open = isOpen(title)
+        return HStack(spacing: mac.pt(6)) {
+            Button { toggle(title) } label: {
+                HStack(spacing: mac.pt(6)) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: mac.pt(10), weight: .heavy))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                        .frame(width: mac.pt(12))
+                    Text(loc(title)).font(.system(size: mac.textBody, weight: .bold)).lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(loc(open ? "Fold" : "Unfold"))
+            if let reset, open { MacResetButton(enabled: canReset, action: reset) }
+        }
+        .frame(minHeight: mac.sectionRow)
+        .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
+    }
+
+    private func note(_ s: String) -> some View {
+        Text(loc(s))
+            .font(.system(size: mac.textHelp, weight: .medium))
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, mac.pt(2))
+    }
+
+    /// A quiet link to the full tool panel ("Transform…"), right-aligned under its section.
+    private func moreButton(_ title: String, _ sheet: EditorSheet, before: (() -> Void)? = nil) -> some View {
+        HStack {
+            Spacer(minLength: 0)
+            Button {
+                before?()
+                open(sheet)
+            } label: {
+                HStack(spacing: mac.pt(4)) {
+                    Text(loc(title) + "…")
+                    Image(systemName: "arrow.up.right.square")
+                }
+                .font(.system(size: mac.textLabel, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+                .padding(.horizontal, mac.pt(6))
+                .frame(minHeight: mac.pt(24))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .help(String(format: loc("Open the %@ panel"), loc(title)))
+        }
+        .padding(.bottom, mac.pt(6))
+    }
+
+    private func moreButton(_ title: String, _ sheet: EditorSheet, _ before: @escaping () -> Void) -> some View {
+        moreButton(title, sheet, before: before)
+    }
+}

@@ -10,6 +10,8 @@ struct TimelineView: View {
     /// Mac: redrawn when the timeline zooms (block 28, `EditorModel.pxPerSec`).
     @ObservedObject private var zoom = TimelineZoom.shared
     @State private var scrollPos = ScrollPosition(edge: .leading)
+    /// Mac (block 29): the clip something from the workspace is being dragged over.
+    @State private var dropClip: UUID?
     @State private var phase: ScrollPhase = .idle
     @State private var offsetX: CGFloat = 0
     @State private var zoomBase: CGFloat = 60
@@ -109,6 +111,17 @@ struct TimelineView: View {
         }
     }
 
+    /// Mac (block 28): which clips are in view (a quarter view more on each side): only those carry the right-click
+    /// menu and the drop target. nil: all of them (the order on screen differs from the project's).
+    private func clipsInView(_ shown: [Clip], half: CGFloat) -> [Bool]? {
+        let clips = model.project.clips
+        guard shown.count == clips.count, zip(shown, clips).allSatisfy({ $0.id == $1.id }) else { return nil }
+        let starts = model.project.clipStarts
+        let px = max(model.pxPerSec, 0.001), screen = half * 2
+        let a = Double((offsetX - Self.deskLead - screen / 4) / px), b = Double((offsetX - Self.deskLead + screen * 1.25) / px)
+        return clips.indices.map { k in starts[k] + clips[k].duration >= a && starts[k] <= b }
+    }
+
     private func clipsOnScreen(_ shown: [Clip], half: CGFloat) -> [Bool]? {
         let clips = model.project.clips
         guard shown.count == clips.count, zip(shown, clips).allSatisfy({ $0.id == $1.id }) else { return nil }
@@ -184,6 +197,7 @@ struct TimelineView: View {
                     .allowsHitTesting(reorder == nil && !model.trackPick)
                     let overlaps = overlapsPx(shown)
                     let onScreen = clipsOnScreen(shown, half: half)
+                    let inView = Self.desk ? clipsInView(shown, half: half) : nil
                     HStack(spacing: gap) {
                         ForEach(Array(shown.enumerated()), id: \.element.id) { k, clip in
                             let dragged = reorder?.ids.contains(clip.id) == true
@@ -220,6 +234,11 @@ struct TimelineView: View {
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
                                 .equatable()
+                                // Mac: right click (block 29), and effects, filters, transitions and media dragged from
+                                // the workspace. Only on the clips in view: on every clip they made zooming stutter (block 28)
+                                .modifier(ClipMenuAndDrop(live: inView.map { k < $0.count && $0[k] } ?? true, model: model, id: clip.id,
+                                                          width: width(clip), dropClip: $dropClip))
+                                .overlay { if dropClip == clip.id { DropMark(inset: gap) } }
                                 .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
                                 .overlay(alignment: .top) { mediaColorBar(clip, inset: gap) }
                                 .overlay {
@@ -275,6 +294,7 @@ struct TimelineView: View {
                                             .contentShape(Rectangle())
                                             .macPointer(.pointingHand)
                                             .onTapGesture { model.openTransition(cut: k - 1) }
+                                            .macMenu { TransitionContextMenu(model: model, cut: k - 1) }
                                             .allowsHitTesting(!busy && UIMode.isPro)   // Basic has no transitions
                                             .offset(x: slotX(shown, k) - CGFloat(sh.head) * model.pxPerSec)
                                     }
@@ -348,6 +368,11 @@ struct TimelineView: View {
                     .padding(.top, LaneLayout.top)
                     .frame(height: geo.size.height, alignment: .top)
                     .contentShape(Rectangle())
+                    .macMenu { TimelineContextMenu(model: model) }   // Mac: right click on an empty spot (block 29)
+                    .dropDestination(for: String.self) { items, p in
+                        model.macDrop(items, at: Self.mouseTime(atContentX: p.x, lead: lead + shift, pxPerSec: model.pxPerSec,
+                                                                duration: model.duration))
+                    }
                     .onTapGesture(coordinateSpace: .local) { p in
                         if model.trackPick { return }
                         // Mac: a click on the ruler or an empty spot also puts the playhead there, like other
@@ -457,7 +482,7 @@ struct TimelineView: View {
                 // Playhead
                 if Self.desk {
                     // Mac: moves along the strip on every frame by itself (block 28: the rest of the timeline hears
-                    // the time while playing only ~15 times a second), hidden while its time is scrolled out of view
+                    // the time while playing only 4 times a second), hidden while its time is scrolled out of view
                     DeskPlayhead(clock: model.clock, x0: lead + shift - offsetX, px: model.pxPerSec, half: half,
                                  width: geo.size.width, dim: model.edgeEditing || reorder != nil)
                 } else {
@@ -525,6 +550,9 @@ struct TimelineView: View {
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
         .onAppear { zoomBase = model.pxPerSec; follow() }
         .onChange(of: model.currentTime) { follow() }
+        // Mac, playing: the rest of the timeline hears the time only 4 times a second (block 28), the page still
+        // turns on the frame the playhead reaches the edge
+        .onReceive(model.clock.$time) { _ in if Self.desk && model.isPlaying { follow() } }
         .onChange(of: model.pxPerSec) { old, new in
             guard reorder == nil else { return }
             if Self.desk { deskZoomed(from: old, to: new); return }
@@ -1142,6 +1170,27 @@ struct TimelineView: View {
 }
 
 /// Slip: the clip's whole footage, dimmed, behind the clip, lined up so the part that plays sits in the clip.
+/// Mac: a clip's right-click menu and drop target (block 29), only while `live` (in view, block 28).
+struct ClipMenuAndDrop: ViewModifier {
+    let live: Bool
+    let model: EditorModel
+    let id: UUID
+    let width: CGFloat
+    @Binding var dropClip: UUID?
+
+    func body(content: Content) -> some View {
+        if live {
+            content
+                .macMenu { ClipContextMenu(model: model, id: id) }
+                .dropDestination(for: String.self) { items, p in
+                    model.macDrop(items, onClip: id, side: Double(p.x / max(width, 1)))
+                } isTargeted: { on in dropClip = on ? id : (dropClip == id ? nil : dropClip) }
+        } else {
+            content
+        }
+    }
+}
+
 /// Mac: the playhead line, drawn from `PlayClock` so it moves on every frame while playing without redrawing the
 /// timeline (block 28). `x0`: where time 0 is across the view.
 struct DeskPlayhead: View {
@@ -1750,6 +1799,7 @@ struct CaptionLane: View {
                 }
             }
             .contentShape(OutsetX(dx: tapped && model.mergePick == nil ? LaneEdge.width + 8 : 0))
+            .macMenu { CaptionContextMenu(model: model, cue: cue, track: track) }
             .onTapGesture {
                 switch role {
                 case .none: model.tapCaption(cue, track: track)
@@ -2217,6 +2267,7 @@ struct OverlayLane: View {
         }
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .macMenu { OverlayContextMenu(model: model, id: o.id) }
         .onTapGesture {
             if model.pick != nil { model.togglePick(o.id); return }
             // tap 1 selects, tap 2 deselects
@@ -2611,6 +2662,7 @@ struct AudioLane: View {
         }
         .overlay { if let pk = model.pick, pk.kind.forSounds { PickMark(source: pk.source == a.id, picked: pk.picked.contains(a.id)) } }
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .macMenu { AudioContextMenu(model: model, id: a.id) }
         .onTapGesture {
             if model.pick != nil { model.togglePick(a.id); return }
             // tap 1 selects, tap 2 deselects

@@ -582,6 +582,16 @@
         }
       }
     },
+    "Add sound": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat zvuk"
+          }
+        }
+      }
+    },
     "AI Models": {
       "localizations": {
         "cs": {
@@ -14946,6 +14956,16 @@
         }
       }
     },
+    "Adjustment layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstva úprav"
+          }
+        }
+      }
+    },
     "Imported %lld subtitle lines": {
       "localizations": {
         "cs": {
@@ -15232,6 +15252,16 @@
         }
       }
     },
+    "Ascending": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzestupně"
+          }
+        }
+      }
+    },
     "close": {
       "localizations": {
         "cs": {
@@ -15248,6 +15278,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Před každý klip"
+          }
+        }
+      }
+    },
+    "Blend mode": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Režim prolnutí"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dole"
+          }
+        }
+      }
+    },
+    "Captions have their own panel: style, words, timing and translation.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky mají vlastní panel: styl, slova, časování a překlad."
           }
         }
       }
@@ -15298,6 +15358,466 @@
           "stringUnit": {
             "state": "translated",
             "value": "Změní se klipů: %lld"
+          }
+        }
+      }
+    },
+    "Click a clip, text or sound on the timeline: its position, scale, rotation, crop, opacity, speed and volume show up here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na klip, text nebo zvuk v timeline: tady uvidíš jeho pozici, velikost, natočení, ořez, krytí, rychlost a hlasitost."
+          }
+        }
+      }
+    },
+    "Click a transition to put it on the cut nearest the playhead, or drag it onto a cut.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na přechod a dáš ho na střih nejblíž playheadu, nebo ho přetáhni na střih."
+          }
+        }
+      }
+    },
+    "Click an effect to put it on the selected clip, or drag it onto a clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na efekt a dáš ho na vybraný klip, nebo ho přetáhni na klip."
+          }
+        }
+      }
+    },
+    "Cropped to a drawn shape. Change it in the Transform panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznuté do nakresleného tvaru. Změníš to v panelu Transformace."
+          }
+        }
+      }
+    },
+    "Cropped to an ellipse. Change it in the Transform panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznuté do elipsy. Změníš to v panelu Transformace."
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Descending": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestupně"
+          }
+        }
+      }
+    },
+    "Drop it on a clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť to na klip"
+          }
+        }
+      }
+    },
+    "Edit transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit přechod"
+          }
+        }
+      }
+    },
+    "Fold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sbalit"
+          }
+        }
+      }
+    },
+    "Hide the Inspector": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrýt Inspector"
+          }
+        }
+      }
+    },
+    "Inspector": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspector"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlevo"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seznam"
+          }
+        }
+      }
+    },
+    "New text in this style": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nový text v tomhle stylu"
+          }
+        }
+      }
+    },
+    "Nothing selected: tools for the whole project. Click a clip for its tools.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic není vybrané: nástroje pro celý projekt. Klikni na klip a uvidíš jeho nástroje."
+          }
+        }
+      }
+    },
+    "On every cut": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na každý střih"
+          }
+        }
+      }
+    },
+    "Open the %@ panel": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřít panel %@"
+          }
+        }
+      }
+    },
+    "Order": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pořadí"
+          }
+        }
+      }
+    },
+    "Picture layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obrázek ve vrstvě"
+          }
+        }
+      }
+    },
+    "Put on every clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na všechny klipy"
+          }
+        }
+      }
+    },
+    "Put on the captions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na titulky"
+          }
+        }
+      }
+    },
+    "Put on the selected clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na vybraný klip"
+          }
+        }
+      }
+    },
+    "Put on the selected text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na vybraný text"
+          }
+        }
+      }
+    },
+    "Remove transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat přechod"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vpravo"
+          }
+        }
+      }
+    },
+    "Rows with details": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řádky s detaily"
+          }
+        }
+      }
+    },
+    "Show or hide the Inspector": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukázat nebo skrýt Inspector"
+          }
+        }
+      }
+    },
+    "Stack group": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skupina"
+          }
+        }
+      }
+    },
+    "Take off the selected clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundat z vybraného klipu"
+          }
+        }
+      }
+    },
+    "This clip has a speed curve. Change it in the Speed panel or in the Animation band.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip má rychlostní křivku. Změníš ji v panelu Rychlost nebo v pruhu Animace."
+          }
+        }
+      }
+    },
+    "This layer has a speed curve. Change it in the layer's Speed panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrstva má rychlostní křivku. Změníš ji v panelu Rychlost u vrstvy."
+          }
+        }
+      }
+    },
+    "Tiles": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlaždice"
+          }
+        }
+      }
+    },
+    "Timeline order": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pořadí v timeline"
+          }
+        }
+      }
+    },
+    "Tools for the captions.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro titulky."
+          }
+        }
+      }
+    },
+    "Tools for the selected clip. Click one to open it on the right.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybraný klip. Klik otevře nástroj vpravo."
+          }
+        }
+      }
+    },
+    "Tools for the selected group.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybranou skupinu."
+          }
+        }
+      }
+    },
+    "Tools for the selected layer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybranou vrstvu."
+          }
+        }
+      }
+    },
+    "Tools for the selected sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybraný zvuk."
+          }
+        }
+      }
+    },
+    "Tools for the selected text.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástroje pro vybraný text."
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahoře"
+          }
+        }
+      }
+    },
+    "Transition on every cut": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přechod na každý střih"
+          }
+        }
+      }
+    },
+    "Unfold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozbalit"
+          }
+        }
+      }
+    },
+    "Uses": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použití"
+          }
+        }
+      }
+    },
+    "Video layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video vrstva"
           }
         }
       }

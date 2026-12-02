@@ -1,5 +1,7 @@
 import SwiftUI
 import UIKit
+import AVFoundation
+import ImageIO
 
 /// Mac: the workspace left of the video (docs/mac.md block 12). Named buttons in the editor's top bar
 /// (`WorkspaceTabs`) switch what it shows: the project's media (with your own folders and colors), effects,
@@ -7,13 +9,16 @@ import UIKit
 /// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
 struct Workspace: View {
     @ObservedObject var model: EditorModel
+    /// Mac (block 29): every tool the bar has for the selection (the Clip tab lists them, sorted the bar's way).
+    var tools: [ToolItem] = []
 
     enum Tab: String, CaseIterable, Identifiable {
-        case media, effects, transitions, assets
+        case media, clip, effects, transitions, assets
         var id: String { rawValue }
         var title: String {
             switch self {
             case .media: return "Media"
+            case .clip: return "Clip"
             case .effects: return "Effects"
             case .transitions: return "Transitions"
             case .assets: return "Assets"
@@ -22,6 +27,7 @@ struct Workspace: View {
         var icon: String {
             switch self {
             case .media: return "photo.on.rectangle.angled"
+            case .clip: return "slider.horizontal.below.rectangle"
             case .effects: return "sparkles"
             case .transitions: return "square.split.diagonal.2x2"
             case .assets: return "shippingbox"
@@ -37,6 +43,7 @@ struct Workspace: View {
             Group {
                 switch tab {
                 case .media: WorkspaceMedia(model: model)
+                case .clip: WorkspaceTools(model: model, tools: tools)
                 case .effects: effects
                 case .transitions: transitions
                 case .assets: AssetBrowser(model: model)
@@ -53,10 +60,19 @@ struct Workspace: View {
     private var effects: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                hint("Click an effect to put it on the selected clip.")
+                hint("Click an effect to put it on the selected clip, or drag it onto a clip.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(FXKind.allCases) { k in
                         tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
+                            .contextMenu {
+                                Button { model.putEffect(k) } label: {
+                                    Label(loc(model.pickedClip?.fx?.kind == k ? "Take off the selected clip" : "Put on the selected clip"),
+                                          systemImage: "sparkles")
+                                }
+                                .disabled(model.selectedIndex == nil)
+                                Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
+                            }
+                            .draggable(DragItem.effect(k.rawValue).text)
                     }
                 }
             }
@@ -69,13 +85,17 @@ struct Workspace: View {
     private var transitions: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                hint("Click a transition to put it on the cut nearest the playhead.")
+                hint("Click a transition to put it on the cut nearest the playhead, or drag it onto a cut.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
                         tile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
+                            .contextMenu { transitionMenu { model.setCutTransition(k) } }
+                            .draggable(DragItem.transition(k.rawValue).text)
                     }
                     ForEach(CutStyleKind.allCases) { k in
                         tile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
+                            .contextMenu { transitionMenu { model.setCutStyle(k) } }
+                            .draggable(DragItem.cutStyle(k.rawValue).text)
                     }
                 }
             }
@@ -84,6 +104,13 @@ struct Workspace: View {
     }
 
     // MARK: Pieces
+
+    /// Right click on a transition tile.
+    @ViewBuilder
+    private func transitionMenu(_ apply: @escaping () -> Void) -> some View {
+        Button { model.putTransition(apply) } label: { Label(loc("On the cut at the playhead"), systemImage: "scissors") }
+        Button { model.macTransitionEverywhere(apply) } label: { Label(loc("On every cut"), systemImage: "square.stack") }
+    }
 
     private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
 
@@ -104,6 +131,96 @@ struct Workspace: View {
             .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Mac (block 29, Krystof 2026-12-02: "ať nástroje nejsou jen v liště dole"): the Clip tab. Every tool the bar has
+/// for what is selected (effects, speed and ramps, mask, colors, sound...), in the bar's groups, each a tile with
+/// its name. The list comes from the bar itself (`ToolItemsKey`), so the tab, the bar, the Clip menu and the right
+/// click always offer the same tools. A tool with a menu (Audio, Import SRT, Export) is a menu tile.
+struct WorkspaceTools: View {
+    @ObservedObject var model: EditorModel
+    let tools: [ToolItem]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
+                    if let g = group.first?.group, g != .other {
+                        HStack(spacing: 6) {
+                            Image(systemName: g.icon).font(.system(size: 12, weight: .bold))
+                            Text(loc(g.title)).font(.subheadline.weight(.heavy))
+                        }
+                        .foregroundStyle(g.tint ?? .white)
+                        .padding(.top, 4)
+                    }
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                        ForEach(Array(group.enumerated()), id: \.offset) { _, t in tile(t) }
+                    }
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    /// The bar's groups, cutting last: its tools are always in the bar, this tab is for the rest (Look first).
+    private var groups: [[ToolItem]] {
+        let order: [ToolGroup] = [.look, .frame, .sound, .text, .other, .cut]
+        return ToolMenuSections.split(tools).sorted { a, b in
+            (order.firstIndex(of: a.first?.group ?? .other) ?? 9) < (order.firstIndex(of: b.first?.group ?? .other) ?? 9)
+        }
+    }
+
+    /// What the tools are for.
+    private var subtitle: String {
+        if model.selectedStackIndex != nil { return "Tools for the selected group." }
+        if let o = model.selectedOverlayIndex {
+            return model.project.overlays[o].isText ? "Tools for the selected text." : "Tools for the selected layer."
+        }
+        if model.selectedAudioIndex != nil { return "Tools for the selected sound." }
+        if model.selectedIndex != nil { return "Tools for the selected clip. Click one to open it on the right." }
+        if model.captionsSelected { return "Tools for the captions." }
+        return "Nothing selected: tools for the whole project. Click a clip for its tools."
+    }
+
+    @ViewBuilder
+    private func tile(_ t: ToolItem) -> some View {
+        if t.children.isEmpty {
+            Button { t.action?() } label: { face(t) }
+                .buttonStyle(.plain)
+                .disabled(!t.enabled || t.action == nil)
+                .help(loc(t.label))
+        } else {
+            Menu {
+                ForEach(Array(t.children.enumerated()), id: \.offset) { _, c in ToolMenuEntry(item: c) }
+            } label: { face(t) }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .disabled(!t.enabled)
+        }
+    }
+
+    private func face(_ t: ToolItem) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: t.symbol).font(.system(size: 15, weight: .bold))
+                .foregroundStyle(t.on ? .black : (t.group.tint ?? Theme.accent))
+                .frame(width: 22)
+            Text(loc(t.label)).font(.caption.weight(.bold)).lineLimit(2).minimumScaleFactor(0.85)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(t.on ? .black : .white)
+            Spacer(minLength: 0)
+            if !t.children.isEmpty {
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(t.on ? .black : .white.opacity(0.6))
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 44)
+        .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+        .opacity(t.enabled ? 1 : 0.4)
+        .contentShape(Rectangle())
     }
 }
 
@@ -142,12 +259,20 @@ private struct WorkspaceMedia: View {
     @State private var renaming: MediaFolder?
     @State private var newName = ""
     @State private var pictures: [String: UIImage] = [:]
+    /// Block 29: how the files are shown and sorted (remembered), and what the detail rows say about each file.
+    @AppStorage("macMediaView") private var viewRaw = MediaView.list.rawValue
+    @AppStorage("macMediaSort") private var sortRaw = MediaSort.timeline.rawValue
+    @AppStorage("macMediaAscending") private var ascending = true
+    @State private var meta: [String: MediaMeta] = [:]
 
     private var bin: MediaBin { model.project.mediaBin ?? MediaBin() }
+    private var view: MediaView { MediaView(rawValue: viewRaw) ?? .list }
+    private var sort: MediaSort { MediaSort(rawValue: sortRaw) ?? .timeline }
 
     var body: some View {
-        let items = model.project.mediaItems
+        let items = sort.sorted(model.project.mediaItems, ascending: ascending, dates: meta.compactMapValues(\.date))
         let byFile = Dictionary(items.map { ($0.file, $0) }, uniquingKeysWith: { a, _ in a })
+        let order = Dictionary(items.enumerated().map { ($1.file, $0) }, uniquingKeysWith: { a, _ in a })
         let inFolders = Set(bin.folders.flatMap(\.files))
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
@@ -161,22 +286,24 @@ private struct WorkspaceMedia: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
                 }
-                .padding(.bottom, 4)
+                .padding(.bottom, 2)
+                viewBar
+                    .padding(.bottom, 4)
                 ForEach(bin.folders) { f in
                     folderRow(f)
                     if !closed.contains(f.id) {
-                        ForEach(f.files.compactMap { byFile[$0] }) { item in
-                            row(item).padding(.leading, 14)
-                        }
+                        files(f.files.compactMap { byFile[$0] }.sorted { (order[$0.file] ?? 0) < (order[$1.file] ?? 0) })
+                            .padding(.leading, view == .tiles ? 0 : 14)
                     }
                 }
-                ForEach(items.filter { !inFolders.contains($0.file) }) { item in row(item) }
+                files(items.filter { !inFolders.contains($0.file) })
                 // the rest of the column: where new files come in (the whole window takes them from the Finder)
                 dropCard(empty: items.isEmpty)
                     .padding(.top, 8)
             }
             .padding(10)
         }
+        .task(id: items.map(\.file)) { await loadMeta(items) }
         .alert(loc("Folder name"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(loc("Folder name"), text: $newName)
             Button(loc("Cancel"), role: .cancel) { renaming = nil }
@@ -188,6 +315,145 @@ private struct WorkspaceMedia: View {
                 renaming = nil
             }
             .macDefaultAction()
+        }
+    }
+
+    // MARK: Views and sorting (block 29)
+
+    /// The view switch (tiles, rows with details, list) and the sort menu, under the file count.
+    private var viewBar: some View {
+        HStack(spacing: 4) {
+            ForEach(MediaView.allCases, id: \.self) { v in
+                Button { viewRaw = v.rawValue } label: {
+                    Image(systemName: v.icon).font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(view == v ? .black : .white.opacity(0.8))
+                        .frame(width: 30, height: 24)
+                        .background(view == v ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(loc(v.title))
+                .accessibilityLabel(loc(v.title))
+            }
+            Spacer(minLength: 4)
+            Menu {
+                Picker(loc("Sort by"), selection: $sortRaw) {
+                    ForEach(MediaSort.allCases, id: \.self) { s in Text(loc(s.title)).tag(s.rawValue) }
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Picker(loc("Order"), selection: $ascending) {
+                    Text(loc("Ascending")).tag(true)
+                    Text(loc("Descending")).tag(false)
+                }
+                .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: ascending ? "arrow.up" : "arrow.down").font(.system(size: 10, weight: .heavy))
+                    Text(loc(sort.title)).font(.caption.weight(.bold)).lineLimit(1)
+                }
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 8).frame(height: 24)
+                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help(loc("Sort by"))
+        }
+    }
+
+    /// Files in the chosen view.
+    @ViewBuilder
+    private func files(_ list: [MediaItem]) -> some View {
+        switch view {
+        case .list:
+            ForEach(list) { item in row(item) }
+        case .details:
+            ForEach(list) { item in detailRow(item) }
+        case .tiles:
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
+                ForEach(list) { item in tile(item) }
+            }
+        }
+    }
+
+    /// Tiles: a big picture with the name and length under it.
+    private func tile(_ item: MediaItem) -> some View {
+        let color = bin.color(of: item.file)
+        return Button { show(item) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                thumb(item)
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(16 / 10, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(alignment: .bottomTrailing) {
+                        if item.kind != .picture {
+                            Text(verbatim: Self.clock(item.length)).font(.caption2.weight(.bold).monospacedDigit())
+                                .padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(.black.opacity(0.65), in: Capsule())
+                                .padding(5)
+                        }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if let color { Rectangle().fill(color.color).frame(height: 4) }
+                    }
+                Text(verbatim: item.name).font(.caption.weight(.semibold)).lineLimit(1)
+            }
+            .padding(5)
+            .background(isSelected(item) ? Theme.panel2 : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .draggable(item.file)
+        .contextMenu { menu(item) }
+    }
+
+    /// Rows with details: length, size, frame rate, date and how often the project uses it.
+    private func detailRow(_ item: MediaItem) -> some View {
+        let color = bin.color(of: item.file)
+        let m = meta[item.file]
+        var first: [String] = []
+        if item.kind != .picture { first.append(Self.clock(item.length)) }
+        if let s = m?.size { first.append("\(Int(s.width)) × \(Int(s.height))") }
+        if let f = m?.fps, f > 0 { first.append(String(format: f == f.rounded() ? "%.0f fps" : "%.2f fps", f)) }
+        var second: [String] = []
+        if let d = m?.date { second.append(d.formatted(date: .numeric, time: .shortened)) }
+        second.append(String(format: loc(item.uses == 1 ? "used once" : "used %lld times"), item.uses))
+        return Button { show(item) } label: {
+            HStack(spacing: 10) {
+                thumb(item)
+                    .frame(width: 64, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .overlay(alignment: .bottom) {
+                        if let color { Rectangle().fill(color.color).frame(height: 4) }
+                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(verbatim: first.joined(separator: " · ")).font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                    Text(verbatim: second.joined(separator: " · ")).font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: item.kind == .sound ? "waveform" : item.kind == .picture ? "photo" : "film")
+                    .font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
+            }
+            .padding(6)
+            .background(isSelected(item) ? Theme.panel2 : .clear, in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .draggable(item.file)
+        .contextMenu { menu(item) }
+    }
+
+    /// Size, frame rate and date of each file, read once in the background.
+    private func loadMeta(_ items: [MediaItem]) async {
+        for item in items where meta[item.file] == nil {
+            let m = await MediaMeta.read(Paths.mediaURL(item.file), kind: item.kind)
+            meta[item.file] = m
         }
     }
 
@@ -410,6 +676,20 @@ extension EditorModel {
         setFX(pickedClip?.fx?.kind == k ? nil : k)
     }
 
+    /// Right click on an effect: the same effect on every clip (photos too), one undo step.
+    func putEffectEverywhere(_ k: FXKind) {
+        guard !project.clips.isEmpty else { return }
+        pause()
+        let keep = selectedClipID
+        asOneStep {
+            for c in project.clips where c.fx?.kind != k {
+                selectedClipID = c.id
+                setFX(k)
+            }
+        }
+        selectedClipID = keep
+    }
+
     /// Workspace click: the transition goes on the cut nearest the playhead.
     func putTransition(_ apply: () -> Void) {
         let k = nearestCut(to: currentTime)
@@ -419,5 +699,37 @@ extension EditorModel {
         transitionCut = k - 1
         apply()
         transitionCut = before
+    }
+}
+
+/// What the Media tab's detail rows say about a file (block 29).
+struct MediaMeta {
+    var size: CGSize?
+    var fps: Double?
+    var date: Date?
+
+    static func read(_ url: URL, kind: MediaItem.Kind) async -> MediaMeta {
+        var m = MediaMeta()
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        m.date = (attrs?[.creationDate] as? Date) ?? (attrs?[.modificationDate] as? Date)
+        switch kind {
+        case .video:
+            let asset = AVURLAsset(url: url)
+            if let track = try? await asset.loadTracks(withMediaType: .video).first,
+               let (natural, transform, fps) = try? await track.load(.naturalSize, .preferredTransform, .nominalFrameRate) {
+                let r = CGRect(origin: .zero, size: natural).applying(transform)
+                m.size = CGSize(width: abs(r.width).rounded(), height: abs(r.height).rounded())
+                m.fps = Double(fps)
+            }
+        case .picture:
+            if let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+               let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+               let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int {
+                m.size = CGSize(width: w, height: h)
+            }
+        case .sound:
+            break
+        }
+        return m
     }
 }

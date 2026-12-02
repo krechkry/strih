@@ -347,6 +347,7 @@ struct TrackHeaders: View {
         .frame(height: height)
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.panel2))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.06), lineWidth: 1))
+        .macMenu { TrackContextMenu(model: model, key: key, sound: sound) }   // block 29
     }
 
     /// M or S: a letter in a small square, filled with its color when on.
