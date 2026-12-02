@@ -1,5 +1,7 @@
+import AVFoundation
 import SwiftUI
 
+/// Music library: search any song like on Instagram, tap one to hear its robo version, Add puts it on the sound lane.
 /// Robo song: search any famous song, get BOMBOCUT's own 8-bit robo stand-in with the same tempo and key on the
 /// timeline (beats marked, project BPM set), cut to it, export without it, add the real song when posting.
 struct RoboSongSheet: View {
@@ -12,6 +14,10 @@ struct RoboSongSheet: View {
     @State private var making: SongHit?
     /// 0 tempo and key, 1 the song's parts, 2 the robots play it.
     @State private var makingStep = 0
+    /// The song tapped and its robo version, ready to hear and add.
+    @State private var ready: (hit: SongHit, map: SongMap, file: String)?
+    @State private var player: AVAudioPlayer?
+    @State private var playing = false
     @State private var task: Task<Void, Never>?
     @FocusState private var typing: Bool
 
@@ -22,7 +28,9 @@ struct RoboSongSheet: View {
                 Label(loc("Song search is online. Your videos never leave your phone."), systemImage: "lock.shield")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                if let making {
+                if let ready {
+                    readyView(ready.hit, ready.map, ready.file)
+                } else if let making {
                     makingView(making)
                 } else if let error {
                     Text(verbatim: error)
@@ -39,22 +47,22 @@ struct RoboSongSheet: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(loc("Robo song"))
+            .navigationTitle(loc("Music library"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(loc("Cancel")) { task?.cancel(); dismiss() }
+                    Button(loc("Cancel")) { task?.cancel(); stop(); dismiss() }
                 }
             }
         }
         .onAppear { typing = true }
-        .onDisappear { task?.cancel() }
+        .onDisappear { task?.cancel(); stop() }
     }
 
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-            TextField(loc("Any song: title and artist"), text: $text)
+            TextField(loc("Search any song"), text: $text)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
@@ -157,13 +165,9 @@ struct RoboSongSheet: View {
     }
 
     private func pick(_ h: SongHit) {
-        guard model.duration >= 1 else {
-            error = loc("Add a video first, then the robo song goes under it.")
-            hits = []
-            return
-        }
         typing = false
         task?.cancel()
+        stop()
         making = h
         task = Task {
             makingStep = 0
@@ -171,13 +175,93 @@ struct RoboSongSheet: View {
             if Task.isCancelled { making = nil; return }
             makingStep = 2
             do {
-                try await model.addRoboSong(map)
-                dismiss()
+                let file = try await EditorModel.makeRoboFile(map)
+                making = nil
+                ready = (h, map, file)
+                play(file, from: map.labelledSections.first { $0.kind == .chorus || $0.kind == .drop }?.start ?? 0)
             } catch {
                 making = nil
                 self.error = error.localizedDescription
             }
         }
     }
-}
 
+    private func add(_ map: SongMap) {
+        guard model.duration >= 1 else {
+            error = loc("Add a video first, then the robo song goes under it.")
+            ready = nil
+            return
+        }
+        stop()
+        Task {
+            do {
+                try await model.addRoboSong(map)
+                dismiss()
+            } catch {
+                self.error = error.localizedDescription
+                ready = nil
+            }
+        }
+    }
+
+    // MARK: Hearing the robo version (only the robo track, never the original)
+
+    private func play(_ file: String, from t: Double) {
+        stop()
+        guard let p = try? AVAudioPlayer(contentsOf: Paths.mediaURL(file)) else { return }
+        p.currentTime = min(t, max(0, p.duration - 1))
+        p.play()
+        player = p
+        playing = true
+    }
+
+    private func stop() {
+        player?.stop()
+        player = nil
+        playing = false
+    }
+
+    private func readyView(_ h: SongHit, _ map: SongMap, _ file: String) -> some View {
+        VStack(spacing: 14) {
+            HStack {
+                Button { stop(); ready = nil } label: {
+                    Label(loc("Results"), systemImage: "chevron.left").font(.subheadline.weight(.bold))
+                }
+                .buttonStyle(.plain).foregroundStyle(.white)
+                Spacer()
+            }
+            Spacer(minLength: 0)
+            cover(h).frame(width: 150, height: 150)
+            VStack(spacing: 2) {
+                Text(verbatim: h.title).font(.headline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(verbatim: h.artist).font(.subheadline).foregroundStyle(Theme.muted)
+            }
+            Text(verbatim: String(format: loc("Robo version: %@ BPM, %@, %@"),
+                                  map.bpm == map.bpm.rounded() ? String(Int(map.bpm)) : String(format: "%.1f", map.bpm),
+                                  map.keyName, RoboText.clock(map.duration)))
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            Button {
+                if playing { player?.pause(); playing = false } else if let p = player { p.play(); playing = true } else {
+                    play(file, from: 0)
+                }
+            } label: {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .font(.title2.weight(.bold)).foregroundStyle(.black)
+                    .frame(width: 64, height: 64)
+                    .background(Theme.accent, in: Circle())
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+            Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post."))
+                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { add(map) } label: {
+                Text(loc("Add")).font(.headline.weight(.heavy)).foregroundStyle(.black)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 12)
+        }
+    }
+}

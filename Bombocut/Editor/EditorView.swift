@@ -1035,9 +1035,9 @@ struct EditorView: View {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
                     Menu {
+                        Button("Music library", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
                         Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                         Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
-                        Button("Robo song", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
                     } label: {
                         ToolLabel(icon: "music.note", label: "Audio")
                     }
@@ -1205,9 +1205,9 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
+                Button("Music library", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
-                Button("Robo song", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }

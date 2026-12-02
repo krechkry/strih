@@ -2,6 +2,76 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Music library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudební knihovna"
+          }
+        }
+      }
+    },
+    "Search any song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledej jakoukoli písničku"
+          }
+        }
+      }
+    },
+    "Results": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výsledky"
+          }
+        }
+      }
+    },
+    "Robo version: %@ BPM, %@, %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo verze: %@ BPM, %@, %@"
+          }
+        }
+      }
+    },
+    "With the robo song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S robo písničkou"
+          }
+        }
+      }
+    },
+    "Off: no music, add the real song when you post. On: the silly robo version stays in, as a joke.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuto: bez hudby, pravou písničku přidáš při postování. Zapnuto: praštěná robo verze zůstane ve videu, jako vtip."
+          }
+        }
+      }
+    },
+    "The robo song goes into the video, the real song can't be added on top.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písnička půjde do videa, pravou písničku už přes ni nepřidáš."
+          }
+        }
+      }
+    },
     "Robo song": {
       "localizations": {
         "cs": {
