@@ -6,7 +6,7 @@
 #   Výchozí složka: BOMBOCUT/assets/mac-kritik/<datum-čas>-<commit> (vedle repa, mimo git).
 #   KRITIK_SKIP_BUILD=1  použije poslední build (rychlejší, když se kód nezměnil)
 #   KRITIK_LANG=en       jazyk appky (výchozí cs)
-#   KRITIK_ONLY=13       jen 13" sada (nebo 4k, nebo setup)
+#   KRITIK_ONLY=13       jen 13" sada (nebo 4k, nebo setup, nebo uvod = domov, volba velikosti a celý úvod, blok 30)
 #   KRITIK_DD=složka     vlastní derived data (když staví víc sessions najednou)
 #   KRITIK_MATCH=vzor    jen snímky se jménem podle vzoru (např. "nastaveni|export"), do nové složky
 #
@@ -138,6 +138,22 @@ sada() {
   # graf editor v timeline (blok 22, větev mac-tracks)
   snap "$p-26-animace"          $w $h $s "Pruh Animace pod klipem: keyframy, Velikost a Pozice X" -- -demo anim -macWorkspaceTab media
   snap "$p-27-animace-rychlost" $w $h $s "Pruh Animace: rychlostní křivka" -- -demo animspeed -macWorkspaceTab media
+  # blok 30: titulky stylem Punch v náhledu (srovnání s iPhonem), volba velikosti při prvním otevření projektu
+  snap "$p-28-titulky-nahled"   $w $h $s "Titulky Punch v náhledu, bez panelu" -- -demo captionsframe -macWorkspaceTab media
+  snap "$p-29-velikost"         $w $h $s "První otevření projektu: volba velikosti ovládání" -- -demo sizechoose -macWorkspaceTab media
+}
+
+# blok 30: úvodní obrazovky jedním stylem (domov, volba velikosti, celý úvod); 4K s Normální = nová výchozí velikost
+uvod() {
+  snap "uvod-13-domov"      1470 920 normal "Domov na 13\" MacBooku" -- -demo home
+  snap "uvod-4k-domov"      2560 1400 normal "Domov na 4K monitoru (Normální)" -- -demo home
+  snap "uvod-13-velikost"   1470 920 normal "První otevření projektu: volba velikosti" -- -demo sizechoose -macWorkspaceTab media
+  snap "uvod-4k-velikost"   2560 1400 normal "Volba velikosti na 4K" -- -demo sizechoose -macWorkspaceTab media
+  snap "setup-1-vitej"      0 0 - "Úvod 1: Vítej" -- -demo welcome
+  snap "setup-2-rezim"      0 0 - "Úvod 2: Základní nebo Pokročilý" -- -demo uimode
+  snap "setup-3-icloud"     0 0 - "Úvod 3: iCloud" -- -demo cloudsetup
+  snap "setup-4-jazyky"     0 0 - "Úvod 4: jazyky titulků" -- -demo langsetup
+  snap "setup-5-paywall"    0 0 - "Úvod 5: zkouška a nákup" -- -demo paywall
 }
 
 echo "Snímky do $OUT"
@@ -156,6 +172,9 @@ if ! hasProject; then
 fi
 [[ -z $ONLY || $ONLY == 13 ]] && { echo "## 13\" MacBook (1470 x 920, Normální)" >> "$INDEX"; sada 13 1470 920 normal; echo >> "$INDEX"; }
 [[ -z $ONLY || $ONLY == 4k ]] && { echo "## 4K monitor (2560 x 1400, Větší)" >> "$INDEX"; sada 4k 2560 1400 larger; echo >> "$INDEX"; }
+if [[ $ONLY == uvod ]]; then
+  echo "## Úvodní obrazovky (blok 30)" >> "$INDEX"; uvod
+fi
 if [[ -z $ONLY || $ONLY == setup ]]; then
   echo "## Úvod (malé okno, velikost si určuje appka)" >> "$INDEX"
   snap "setup-1-vitej"   0 0 - "Úvod: Vítej" -- -demo welcome
