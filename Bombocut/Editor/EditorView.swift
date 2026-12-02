@@ -2191,6 +2191,11 @@ struct EditorView: View {
         case "zoombench":
             // block 28: how smooth zooming is while playing (`App/ZoomBench.swift`)
             await ZoomBench.run(model)
+        case "canvas":
+            // block 28: a long project with video layers (frames in every row, sound under every video)
+            ZoomBench.makeLong(model)
+            model.pxPerSec = 40
+            model.scrub(to: 1)
         case "zoom":
             guard clips.count > 1 else { break }
             let id = clips[1].id

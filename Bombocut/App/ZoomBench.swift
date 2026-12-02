@@ -23,7 +23,21 @@ enum ZoomBench {
     static func run(_ model: EditorModel) async {
         #if DEBUG
         guard let out = ProcessInfo.processInfo.environment["BOMBO_BENCH"] else { return }
-        // a long project: the three demo videos over and over, a few of them again as video layers
+        makeLong(model)
+        model.pxPerSec = 60
+        try? await Task.sleep(for: .seconds(4))   // frames and waveforms made
+        var report = "zoombench \(Date())\n"
+        report += await part("1 hraje, bez zoomu", seconds: 3, play: true, zoom: false, model)
+        report += await part("2 hraje + zoom", seconds: 5, play: true, zoom: true, model)
+        report += await part("3 stoji + zoom", seconds: 5, play: false, zoom: true, model)
+        try? report.write(toFile: out, atomically: true, encoding: .utf8)
+        exit(0)
+        #endif
+    }
+
+    /// A long project: the three demo videos over and over (36 clips), a few of them again as video layers in two
+    /// rows. Also `-demo canvas` for pictures of the timeline (block 28).
+    static func makeLong(_ model: EditorModel) {
         let base = model.project.clips
         guard !base.isEmpty else { return }
         model.mutate { p in
@@ -46,15 +60,6 @@ enum ZoomBench {
                 t += 9
             }
         }
-        model.pxPerSec = 60
-        try? await Task.sleep(for: .seconds(4))   // frames and waveforms made
-        var report = "zoombench \(Date())\n"
-        report += await part("1 hraje, bez zoomu", seconds: 3, play: true, zoom: false, model)
-        report += await part("2 hraje + zoom", seconds: 5, play: true, zoom: true, model)
-        report += await part("3 stoji + zoom", seconds: 5, play: false, zoom: true, model)
-        try? report.write(toFile: out, atomically: true, encoding: .utf8)
-        exit(0)
-        #endif
     }
 
     #if DEBUG

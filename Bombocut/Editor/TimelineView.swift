@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 /// Timeline: fixed playhead in the middle, the strip scrolls under it.
@@ -2098,10 +2099,24 @@ struct OverlayLane: View {
     /// Adjustment layers: grey with diagonal stripes, so they never read as a picture or a text.
     private static let adjustTint = Color(white: 0.3)
 
+    /// Mac (block 28): videos and pictures show their frames in every row, like the clips in V1.
+    static func showsFrames(_ o: Overlay) -> Bool {
+        guard Device.mac else { return false }
+        switch o.kind {
+        case .video, .image: return true
+        default: return false
+        }
+    }
+
     @ViewBuilder
     private func blockFill(_ o: Overlay, selected: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 5)
-        if o.isAdjustment {
+        if Self.showsFrames(o) {
+            LayerFilmstrip(overlay: o, px: model.pxPerSec, height: Self.rowHeight)
+                .background(ClipTile.tint(o.kind.mediaFile ?? ""))
+                .clipShape(shape)
+                .overlay { shape.strokeBorder(selected ? Theme.accent : .white.opacity(0.22), lineWidth: selected ? 3 : 1) }
+        } else if o.isAdjustment {
             let ink: Color = selected ? .black.opacity(0.16) : .white.opacity(0.1)
             shape.fill(selected ? Theme.accent : Self.adjustTint)
                 .overlay { DiagonalStripes(gap: 7).stroke(ink, lineWidth: 2.5).clipShape(shape) }
@@ -2125,9 +2140,14 @@ struct OverlayLane: View {
             Text(o.isText ? o.title.replacingOccurrences(of: "\n", with: " ") : loc(o.title))
                 .font(.system(size: TimelineRows.label(9), weight: .bold)).lineLimit(1)
         }
-        .foregroundStyle(selected || slipping ? .black : .white)
-        .padding(.horizontal, 5)
-        .frame(width: w, height: Self.rowHeight, alignment: .leading)
+        .foregroundStyle((selected || slipping) && !Self.showsFrames(o) ? .black : .white)
+        // over frames (Mac): the name on a dark tag so it reads on any picture
+        .padding(.horizontal, Self.showsFrames(o) ? 4 : 0).padding(.vertical, Self.showsFrames(o) ? 1 : 0)
+        .background { if Self.showsFrames(o) { RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.6)) } }
+        .padding(.horizontal, Self.showsFrames(o) ? 3 : 5)
+        .frame(width: w, height: Self.rowHeight, alignment: Self.showsFrames(o) ? .topLeading : .leading)
+        .padding(.top, Self.showsFrames(o) ? 3 : 0)
+        .frame(width: w, height: Self.rowHeight, alignment: .topLeading)
         .background { blockFill(o, selected: selected || slipping) }
         .overlay {
             // slipping: the file slides under the block (red at either end of the file)
@@ -2324,6 +2344,72 @@ struct OverlayLane: View {
         active = nil
         model.laneDragEnded()
         model.laneTrimEnded()
+    }
+}
+
+/// Mac (block 28): a video layer's frames along its block (from the same filmstrip frames as the clips), or a
+/// picture layer's picture, side by side.
+struct LayerFilmstrip: View {
+    let overlay: Overlay
+    let px: CGFloat
+    let height: CGFloat
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+    @ObservedObject private var stills = StillThumbs.shared
+
+    var body: some View {
+        let w = max(10, CGFloat(overlay.duration) * px)
+        // a frame about as wide as a 16:9 picture of the row's height, fewer on very long blocks
+        let slot = max(height * 1.6, w / 150)
+        let n = max(1, Int((w / slot).rounded(.up)))
+        HStack(spacing: 0) {
+            ForEach(0..<n, id: \.self) { k in
+                Group {
+                    if let img = image(at: overlay.start + (Double(k) + 0.5) * Double(slot / max(px, 0.001))) {
+                        Image(uiImage: img).resizable().scaledToFill()
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(width: slot, height: height)
+                .clipped()
+            }
+        }
+        .frame(width: w, height: height, alignment: .leading)
+        .clipped()
+        .allowsHitTesting(false)
+    }
+
+    private func image(at t: Double) -> UIImage? {
+        switch overlay.kind {
+        case .video(let file, _, _): return thumbs.image(file: file, at: overlay.sourceTime(at: t))
+        case .image(let file): return stills.image(file)
+        default: return nil
+        }
+    }
+}
+
+/// Mac (block 28): small copies of the pictures used as layers, for their timeline blocks. Made in the background.
+@MainActor
+final class StillThumbs: ObservableObject {
+    static let shared = StillThumbs()
+    @Published private var images: [String: UIImage] = [:]
+    private var asked: Set<String> = []
+
+    func image(_ file: String) -> UIImage? {
+        if let i = images[file] { return i }
+        guard !asked.contains(file) else { return nil }
+        asked.insert(file)
+        Task.detached(priority: .utility) {
+            let url = Paths.mediaURL(file)
+            guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+                      kCGImageSourceCreateThumbnailFromImageAlways: true,
+                      kCGImageSourceCreateThumbnailWithTransform: true,
+                      kCGImageSourceThumbnailMaxPixelSize: 160] as CFDictionary) else { return }
+            let img = UIImage(cgImage: cg)
+            await MainActor.run { self.images[file] = img }
+        }
+        return nil
     }
 }
 
