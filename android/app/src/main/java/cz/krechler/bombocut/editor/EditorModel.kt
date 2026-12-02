@@ -254,6 +254,19 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         project.clips.indexOfFirst { it.id == held.id }.takeIf { it >= 0 }?.let { currentTime = project.clipStarts[it] }
     }
 
+    /** Reverse (iOS reverseSelected, after the reversed copy is made): the clip `id` plays backwards from `file`. */
+    fun setReversed(id: UUID, file: String, length: Double) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].reversing(file, length) }) }
+    }
+
+    /** Forward again: back to the original footage (one undo step). */
+    fun unreverse(id: UUID) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        if (project.clips[k].reversed == null) return
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].unreversed() }) }
+    }
+
     /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
      *  tap time (a value remembered when the clip was first drawn went stale after a split). */
     fun tapClip(id: UUID) {

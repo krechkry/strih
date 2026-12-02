@@ -81,3 +81,18 @@ class FreezeTest {
         assertEquals(listOf("a.mp4", "still.mp4"), m.project.clips.map { it.mediaFile })
     }
 }
+
+class ReverseTest {
+    @org.junit.Test fun frameOrderAndToggle() {
+        // 30 fps, 1 s to 1.2 s: frames 35 down to 30
+        assertEquals((35 downTo 30).toList(), cz.krechler.bombocut.engine.Reverser.order(300, 30.0, 1.0, 1.2))
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0, inPoint = 1.0, outPoint = 3.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a)), null)
+        m.setReversed(a.id, "reversed-x.mp4", 2.0)
+        assertEquals("reversed-x.mp4", m.project.clips[0].mediaFile)
+        assertEquals("a.mp4", m.project.clips[0].reversed!!.mediaFile)
+        m.unreverse(a.id)
+        assertEquals("a.mp4", m.project.clips[0].mediaFile)
+        assertEquals(1.0, m.project.clips[0].inPoint, 1e-9)
+    }
+}

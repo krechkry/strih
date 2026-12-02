@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.FormatColorFill
 import androidx.compose.material.icons.filled.CallMerge
@@ -86,6 +87,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     val tl = remember { TimelineState() }
     var exporting by remember { mutableStateOf(false) }
     var freezing by remember { mutableStateOf(false) }
+    var reversing by remember { mutableStateOf<Double?>(null) }
     // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
     var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
     var guides by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guidesShown) }
@@ -186,6 +188,28 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else ToolRow(model, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      addPicture = { preview.player?.pause(); picturePicker.launch("image/*") },
+                     reversing = reversing,
+                     reverse = {
+                         // plays the picked clip backwards: a reversed copy is written once (iOS reverseSelected)
+                         val c = model.selectedIndex?.let { model.project.clips[it] }
+                         if (c != null && reversing == null) {
+                             preview.player?.pause()
+                             if (c.reversed != null) model.unreverse(c.id)
+                             else {
+                                 reversing = 0.0
+                                 scope.launch {
+                                     val out = cz.krechler.bombocut.engine.Reverser.reverse(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile), c.inPoint, c.outPoint) { f ->
+                                         scope.launch { if (reversing != null) reversing = f }
+                                     }
+                                     if (out != null) {
+                                         val len = cz.krechler.bombocut.model.Media.probe(out)?.duration ?: (c.outPoint - c.inPoint)
+                                         model.setReversed(c.id, out.name, len)
+                                     }
+                                     reversing = null
+                                 }
+                             }
+                         }
+                     },
                      freeze = {
                          // the frame under the playhead held as a still clip (iOS freezeFrame)
                          preview.player?.pause()
@@ -247,7 +271,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {}, open: (String) -> Unit) {
+private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {},
+                    reverse: () -> Unit = {}, reversing: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
@@ -300,7 +325,12 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("transform") }
                 if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
-                if (!clip.still) ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }
+                if (!clip.still) {
+                    ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }
+                    // while the reversed copy is being made: how far along
+                    ToolButton(Icons.Filled.FastRewind, if (reversing != null) "${Math.round(reversing * 100)} %" else if (clip.reversed == null) "Reverse" else "Forward",
+                               tint = if (clip.reversed != null) Theme.accent else Color.White) { reverse() }
+                }
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
                 if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
