@@ -68,18 +68,23 @@ object CompositionBuilder {
     /** Volume and the sound fades (Swift: volume ramps on the audio mix), on timeline time after the speed change. */
     /** Past 0 dB (iOS GainTap): the boost goes first and cuts samples off at full scale, then the plain volume
      *  (at most 1) and the fades. GainProcessor alone would wrap loud 16-bit samples round to the other side. */
-    fun gain(volume: Double, fades: Pair<Double, Double>, length: Double): List<AudioProcessor> {
+    fun gain(volume: Double, fades: Pair<Double, Double>, length: Double,
+             duck: cz.krechler.bombocut.model.AutoMixDuck? = null, start: Double = 0.0): List<AudioProcessor> {
         val boost = BoostProcessor.make(volume)
         val mix = minOf(volume, 1.0)
-        if (abs(mix - 1) < 1e-4 && fades.first < 0.01 && fades.second < 0.01) return listOfNotNull(boost)
-        return listOfNotNull(boost, GainProcessor(gainProvider(mix, fades, length)))
+        if (abs(mix - 1) < 1e-4 && fades.first < 0.01 && fades.second < 0.01 && duck == null) return listOfNotNull(boost)
+        return listOfNotNull(boost, GainProcessor(gainProvider(mix, fades, length, duck, start)))
     }
 
-    fun gainProvider(volume: Double, fades: Pair<Double, Double>, length: Double): GainProcessor.GainProvider {
+    /** `duck`: Auto Mix turning this sound down under speech (timeline spans; `start` = where the sound starts). */
+    fun gainProvider(volume: Double, fades: Pair<Double, Double>, length: Double,
+                     duck: cz.krechler.bombocut.model.AutoMixDuck? = null, start: Double = 0.0): GainProcessor.GainProvider {
+        val spans = duck?.spans?.map { cz.krechler.bombocut.model.TimeSpan(it.start - start, it.end - start) } ?: emptyList()
         return (object : GainProcessor.GainProvider {
             override fun getGainFactorAtSamplePosition(samplePosition: Long, sampleRate: Int): Float {
                 val t = samplePosition.toDouble() / sampleRate
-                return (volume * Fade.gain(t, length, fades)).toFloat().coerceIn(0f, 1f)
+                val d = if (spans.isEmpty()) 1.0 else cz.krechler.bombocut.model.VolumeEnvelope.duck(t, spans, duck!!.depthDB)
+                return (volume * Fade.gain(t, length, fades) * d).toFloat().coerceIn(0f, 1f)
             }
             /**
              * GainProcessor asks only where the gain is exactly 1 and copies up to the answer: answering the same
@@ -88,8 +93,12 @@ object CompositionBuilder {
              */
             override fun isUnityUntil(samplePosition: Long, sampleRate: Int): Long {
                 if (getGainFactorAtSamplePosition(samplePosition, sampleRate) != 1f) return samplePosition
-                if (fades.second < 0.01) return C.TIME_END_OF_SOURCE
-                return maxOf(samplePosition + 1, ((length - fades.second) * sampleRate).toLong())
+                val t = samplePosition.toDouble() / sampleRate
+                // unity until the next duck starts going down, or the fade-out
+                var until = if (fades.second < 0.01) Double.MAX_VALUE else length - fades.second
+                for (sp in spans) { val a = sp.start - cz.krechler.bombocut.model.VolumeEnvelope.attack; if (a > t && a < until) until = a }
+                if (until == Double.MAX_VALUE) return C.TIME_END_OF_SOURCE
+                return maxOf(samplePosition + 1, (until * sampleRate).toLong())
             }
         })
     }
@@ -165,7 +174,7 @@ object CompositionBuilder {
     }
 
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
-    fun soundItem(a: AudioItem, length: Double): EditedMediaItem {
+    fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(a.file)))
             .setClippingConfiguration(
@@ -175,7 +184,7 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = gain(a.volume, a.fades, length)
+        val audio = gain(a.volume, a.fades, length, duck, a.start)
         val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
             .setDurationUs(us(a.sourceDuration))
         if (abs(a.speed - 1) > 1e-4) b.setSpeed(SpeedParameters(constantSpeed(a.speed.toFloat()), true))
@@ -199,7 +208,7 @@ object CompositionBuilder {
             for (a in row) {
                 if (a.start - t > 0.001) b.addGap(us(a.start - t))
                 val length = minOf(a.duration, total - a.start)
-                b.addItem(soundItem(a, length))
+                b.addItem(soundItem(a, length, project.autoMix?.duck(a.id)))
                 t = a.start + length
             }
             b.build()
@@ -458,7 +467,9 @@ object CompositionBuilder {
             TextLayer.effect(project, width, height, livePreview),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )
-        if (whole.isNotEmpty()) b.setEffects(Effects(emptyList(), whole))
+        // export with Auto Mix: the master stage brings the mix to the platform's loudness (not in the preview, like iOS)
+        val master = if (livePreview) null else MasterStage.of(project)
+        if (whole.isNotEmpty() || master != null) b.setEffects(Effects(listOfNotNull(master), whole))
         return b.build()
     }
 }

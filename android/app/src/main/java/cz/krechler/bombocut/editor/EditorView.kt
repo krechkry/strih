@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FilterVintage
@@ -95,6 +96,26 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     var exporting by remember { mutableStateOf(false) }
     var freezing by remember { mutableStateOf(false) }
     var reversing by remember { mutableStateOf<Double?>(null) }
+    // Auto Mix listening: how far along (null = not running)
+    var mixing by remember { mutableStateOf<Double?>(null) }
+    var mixJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun runAutoMix(target: cz.krechler.bombocut.model.LoudnessTarget) {
+        if (mixing != null) return
+        preview.player?.pause()
+        val inputs = cz.krechler.bombocut.engine.AutoMixAnalyzer.inputs(model.project)
+        if (inputs.isEmpty()) { android.widget.Toast.makeText(context, loc("There's no sound to mix yet."), android.widget.Toast.LENGTH_LONG).show(); return }
+        mixing = 0.0
+        mixJob = scope.launch {
+            val found = mutableListOf<cz.krechler.bombocut.model.AutoMixSource>()
+            for ((n, inp) in inputs.withIndex()) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { cz.krechler.bombocut.engine.AutoMixAnalyzer.measure(inp) }?.let { found += it }
+                mixing = (n + 1.0) / inputs.size
+            }
+            mixing = null
+            if (found.isEmpty()) android.widget.Toast.makeText(context, loc("There's no sound to mix yet."), android.widget.Toast.LENGTH_LONG).show()
+            else { model.mixed(found, target); android.widget.Toast.makeText(context, loc("Mixed"), android.widget.Toast.LENGTH_SHORT).show() }
+        }
+    }
     // Voiceover mode (iOS AUD-02): the bar replaces the tools until ✕
     var voiceover by remember { mutableStateOf<VoiceoverState?>(null) }
     val recorder = remember { arrayOfNulls<VoiceRecorder>(1) }
@@ -298,7 +319,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "sound" -> model.selectedAudio != null
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null
-        "captions", "canvas", "guides", "bpm", "background" -> true
+        "captions", "canvas", "guides", "bpm", "background", "automix" -> true
         "layeranim" -> model.selectedOverlay != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
@@ -307,7 +328,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "layeranim" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "layeranim" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -326,6 +347,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "filters" -> FiltersSheet(model)
                     "fx" -> FXSheet(model)
                     "slip" -> SlipSheet(model)
+                    "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
                     "layeranim" -> LayerAnimSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
@@ -415,7 +437,10 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
                 ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
-                if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
+                if (model.project.clips.isNotEmpty()) {
+                    ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
+                    ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
+                }
                 ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
                 ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
