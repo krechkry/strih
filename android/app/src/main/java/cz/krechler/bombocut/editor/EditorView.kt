@@ -292,13 +292,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null
         "captions", "canvas", "guides", "bpm", "background" -> true
+        "layeranim" -> model.selectedOverlay != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
         null -> false
         else -> model.selectedIndex != null
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "layeranim" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -315,6 +316,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "bpm" -> TempoSheet(model)
                     "background" -> BackgroundSheet(model)
                     "filters" -> FiltersSheet(model)
+                    "layeranim" -> LayerAnimSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
             }
@@ -359,7 +361,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             overlay != null -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
                 if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
-                else ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                ToolButton(Icons.Filled.Animation, "Transition", tint = if (overlay.anim.isNone) Color.White else Theme.accent) { open("layeranim") }
+                if (!overlay.isText) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
             // a caption line (iOS caption tools)

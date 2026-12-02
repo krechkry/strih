@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -634,4 +635,43 @@ fun FiltersSheet(model: EditorModel) {
         }
         BSlider(k, 0.0..1.0, { k = it }, { model.setFilter(cur.copy(strength = k)) })
     }
+}
+
+// MARK: In / out animation of a text or layer (iOS AnimEditor in OverlaySheet's Transition tab)
+
+@Composable
+fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set: (cz.krechler.bombocut.model.AnimPair) -> Unit,
+               choices: List<cz.krechler.bombocut.model.MotionAnim> = cz.krechler.bombocut.model.MotionAnim.animations) {
+    @Composable
+    fun row(title: String, current: cz.krechler.bombocut.model.MotionAnim, duration: Double,
+            pick: (cz.krechler.bombocut.model.MotionAnim) -> Unit, dur: (Double) -> Unit) {
+        Row {
+            Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (current != cz.krechler.bombocut.model.MotionAnim.none) Text(cz.krechler.bombocut.app.fmt("%.1fs", duration), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            for (a in choices) {
+                val on = current == a
+                Box(Modifier.size(72.dp, 48.dp).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .clickable { pick(a) }, contentAlignment = Alignment.Center) {
+                    Text(loc(a.title), color = if (on) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                         maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+        }
+        if (current != cz.krechler.bombocut.model.MotionAnim.none) {
+            var d by remember(duration) { mutableStateOf(duration) }
+            BSlider(d, 0.1..maxOf(0.2, minOf(2.0, maxLength / 2)), { d = it }, { dur(d) })
+        }
+    }
+    row("In", anim.inAnim, anim.inDur, { set(anim.copy(inAnim = it)) }, { set(anim.copy(inDur = it)) })
+    row("Out", anim.outAnim, anim.outDur, { set(anim.copy(outAnim = it)) }, { set(anim.copy(outDur = it)) })
+}
+
+@Composable
+fun LayerAnimSheet(model: EditorModel) {
+    val o = model.selectedOverlay ?: return
+    Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
+    AnimEditor(o.anim, o.duration, { a -> model.changeOverlay(o.id) { it.copy(anim = a) } })
 }
