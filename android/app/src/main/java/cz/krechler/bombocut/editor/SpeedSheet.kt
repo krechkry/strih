@@ -385,3 +385,48 @@ fun EditorModel.resetTransform() {
         })
     }
 }
+
+// MARK: Transform (iOS TransformTabView, the clip's placement; crop, stretch, anchor and 3D not yet)
+
+/** The picked clip's placement, one undo step (its keyframes get the same placement, like Fill). */
+fun EditorModel.setTransform(change: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
+    val i = selectedIndex ?: return
+    val c = project.clips[i]
+    val t = change(c.transform)
+    if (t == c.transform) return
+    mutate { p ->
+        p.copy(clips = p.clips.toMutableList().also {
+            it[i] = c.copy(transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
+        })
+    }
+}
+
+@Composable
+fun TransformSheet(model: EditorModel) {
+    val i = model.selectedIndex ?: return
+    val c = model.project.clips[i]
+    var t by remember(c.id, c.transform) { mutableStateOf(c.transform) }
+    @Composable
+    fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
+            set: (cz.krechler.bombocut.model.ClipTransform, Double) -> cz.krechler.bombocut.model.ClipTransform,
+            zero: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(text, color = Color.White, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.clickable { model.setTransform(zero) })
+        }
+        BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } })
+    }
+    Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
+    row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })
+    row("Y", "${Math.round(t.y * 100)} %", t.y * 100, -100.0..100.0, { tr, v -> tr.copy(y = v / 100) }, { it.copy(y = 0.0) })
+    // scale on a log slider (10 % ... 500 %, even steps for zooming in and out)
+    row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0),
+        { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }, { it.copy(scale = 1.0) })
+    row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
+        { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
+    // a value tapped goes back to its start; Reset sets everything back
+    Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
+         modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+             .clickable { model.resetTransform() }.padding(horizontal = 14.dp, vertical = 8.dp))
+}
