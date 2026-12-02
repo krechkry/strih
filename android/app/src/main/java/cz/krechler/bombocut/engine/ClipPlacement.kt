@@ -62,6 +62,34 @@ object ClipPlacement {
         }
     }
 
+    /** iOS FrameCompositor.placement's `stab` on the upright source frame, in Media3's normalized device coordinates
+     *  (-1..1, y up, the frame's own shape `aspect` = width / height): zoom e^z and turn a around the middle, shift by
+     *  (x, y) frame fractions, then the clip's one zoom `crop` that hides the edges. Row by row like `values`. */
+    fun stabValues(p: cz.krechler.bombocut.model.StabPose, aspect: Double): FloatArray {
+        val k = p.crop * kotlin.math.exp(p.z)
+        val c = cos(p.a); val s = sin(p.a)
+        val a = maxOf(aspect, 1e-6)
+        return floatArrayOf(
+            (k * c).toFloat(), (-k * s / a).toFloat(), (2 * p.crop * p.x).toFloat(),
+            (k * s * a).toFloat(), (k * c).toFloat(), (2 * p.crop * p.y).toFloat(),
+            0f, 0f, 1f,
+        )
+    }
+
+    /** The clip's stabilization as an effect on its own footage (before it is fitted to the canvas), the pose at the
+     *  frame's source time; null without a measured path. */
+    fun stabEffect(c: cz.krechler.bombocut.model.Clip, start: Double): MatrixTransformation? {
+        val aspect = c.aspect ?: (16.0 / 9)
+        val curve = c.stabilization?.curve(aspect) ?: return null
+        val rt = c.retime
+        val m = android.graphics.Matrix()
+        return MatrixTransformation { us ->
+            val local = (us / 1_000_000.0 - start).coerceIn(0.0, c.duration)
+            m.setValues(stabValues(curve.pose(rt.source(local)), aspect))
+            m
+        }
+    }
+
     /** a x b for row-major 3 x 3 matrices (b goes first, then a). */
     fun times(a: FloatArray, b: FloatArray): FloatArray = FloatArray(9) { i ->
         val r = i / 3; val c = i % 3

@@ -152,6 +152,20 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         }
     }
 
+    // MARK: Analysis (stabilization, tracking): iOS AnalysisState
+
+    /** A running stabilization / tracking analysis (shown on the preview with its progress and a Cancel). */
+    data class Analysis(val title: String, val progress: Double)
+    var analysis by mutableStateOf<Analysis?>(null)
+    internal var analysisJob: kotlinx.coroutines.Job? = null
+    /** A message about an analysis that didn't work (iOS showNote). */
+    var note by mutableStateOf<String?>(null)
+    internal val editorScope get() = scope
+
+    fun cancelAnalysis() {
+        analysisJob?.cancel(); analysisJob = null; analysis = null
+    }
+
     // MARK: Undo
 
     /** One undo step: the change, then captions / overlays / sounds follow their footage, then commit. */

@@ -147,6 +147,8 @@ object CompositionBuilder {
                     else listOfNotNull(
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
+                                  // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
+                                  ClipPlacement.stabEffect(c, start),
                                   LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   CropMask.effect(c.crop),
