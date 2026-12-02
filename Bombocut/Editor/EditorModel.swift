@@ -5466,7 +5466,9 @@ extension EditorModel {
         return t
     }
 
-    private var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
+    /// How close an edge has to be to snap (10 points on the screen). Mac: nothing snaps with Snapping off (N) or
+    /// ⌘ held (block 28).
+    var snapReach: Double { Snapping.on ? 10 / Double(max(pxPerSec, 1)) : -1 }
 
     /// The beats of every sound with Beats on, on the timeline (a sound being moved doesn't snap to its own).
     func beatTimes(excluding id: UUID? = nil) -> [Double] {
