@@ -59,7 +59,11 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] TRANS-05 Flash Mask
   - [ ] TRANS-06 Paper Cutout
   - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
-- [ ] Presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
+- [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
+  - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
+  - [ ] Stejné presety na Macu (zatím nestavět)
+  - [ ] Stejné presety na Androidu (zatím nestavět, potřebuje barvy po slovech, záři, hranatý box, pozadí za slovem a dvě nové animace)
+- [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
   - [ ] SUBS-01 Yellow Box
   - [ ] SUBS-02 Stacked Emphasis
   - [ ] SUBS-03 Box Karaoke

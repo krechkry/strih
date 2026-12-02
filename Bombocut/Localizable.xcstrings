@@ -13327,6 +13327,76 @@
           }
         }
       }
+    },
+    "Bounce": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poskakování"
+          }
+        }
+      }
+    },
+    "Pop words": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyskakující slova"
+          }
+        }
+      }
+    },
+    "Colorful words": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barevná slova"
+          }
+        }
+      }
+    },
+    "Every other word purple or yellow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každé druhé slovo fialové nebo žluté"
+          }
+        }
+      }
+    },
+    "Square corners": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hranaté rohy"
+          }
+        }
+      }
+    },
+    "Box on the spoken word": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozadí za mluveným slovem"
+          }
+        }
+      }
+    },
+    "In the highlight color, with the Highlight animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V barvě zvýraznění, s animací Zvýraznění"
+          }
+        }
+      }
     }
   }
 }
