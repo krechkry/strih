@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Animation
@@ -349,13 +350,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "stackfilters", "stacktransform" -> model.selectedStack != null
+        "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
         null -> false
         else -> model.selectedIndex != null
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -380,6 +382,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "stacktransform" -> StackTransformSheet(model)
                     "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
                     "layeranim" -> LayerAnimSheet(model)
+                    "speech" -> SpeechSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
             }
@@ -437,6 +440,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("sound") }
                 ToolButton(Icons.Filled.GraphicEq, "Fades",
                     tint = if ((audio.fadeIn ?: 0.0) > 0 || (audio.fadeOut ?: 0.0) > 0) Theme.accent else Color.White) { open("sound") }
+                ToolButton(Icons.Filled.RecordVoiceOver, "Speech", tint = if (audio.speech != null) Theme.accent else Color.White) { open("speech") }
                 ToolButton(Icons.Filled.Timer, "Beats", tint = if (audio.beatsOn == true) Theme.accent else Color.White) { open("sound") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateAudio(audio.id) }
@@ -480,8 +484,11 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
                 if (!clip.still && !clip.hasCurve) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { model.soundFromVideo() }
-                ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
-                ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
+                if (!clip.still) {
+                    ToolButton(Icons.Filled.RecordVoiceOver, "Speech", tint = if (clip.speech != null) Theme.accent else Color.White) { open("speech") }
+                    ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
+                    ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
+                }
             }
             // nothing picked: everything under the playhead, adding things, the project (iOS order)
             else -> {

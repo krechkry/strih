@@ -110,7 +110,8 @@ object CompositionBuilder {
      */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, background: List<Double>? = null, start: Double = 0.0,
-             stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): EditedMediaItem {
+             stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0,
+             audioFile: java.io.File? = null): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -119,7 +120,7 @@ object CompositionBuilder {
         val length = rt.outDuration - h - t
         android.util.Log.i("Bombocut", "clip ${c.id}: source ${start}..${end}, plays ${length} s (head $h, tail $t)")
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(Paths.mediaFile(c.mediaFile)))
+            .setUri(Uri.fromFile(audioFile ?: Paths.mediaFile(c.mediaFile)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionUs(us(start))
@@ -127,7 +128,15 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = gain(c.volume, fades ?: c.fades, length)
+        // Speech: the cleaned sound plays in its own row (speechSequence), the clip's own sound is silent
+        val volume = if (audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume
+        val audio = gain(volume, fades ?: c.fades, length)
+        if (audioFile != null) {
+            val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
+                .setDurationUs(us(c.sourceDuration))
+            speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
+            return b.build()
+        }
         val layout = if (c.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
@@ -179,7 +188,8 @@ object CompositionBuilder {
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
     fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null): EditedMediaItem {
         val media = MediaItem.Builder()
-            .setUri(Uri.fromFile(Paths.mediaFile(a.file)))
+            // Speech: the cleaned copy (same timing as the file)
+            .setUri(Uri.fromFile(SpeechCleanup.ready(a) ?: Paths.mediaFile(a.file)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionUs(us(a.inPoint))
@@ -216,6 +226,29 @@ object CompositionBuilder {
             }
             b.build()
         }
+    }
+
+    /**
+     * Speech: the cleaned sound of the clips that have one, in a row of its own at the clips' places (a transition is
+     * a cut in its middle, like the sound of `buildAudio`), nothing where a clip has none. Null: no clip has one.
+     */
+    fun speechSequence(project: Project): EditedMediaItemSequence? {
+        val n = project.clips.size
+        if (project.clips.none { SpeechCleanup.ready(it) != null }) return null
+        val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        for ((k, c) in project.clips.withIndex()) {
+            val head = project.overlap(k) / 2
+            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            val clean = SpeechCleanup.ready(c)
+            if (clean != null) b.addItem(item(c, 16, 16, head = head, tail = tail, audioFile = clean))
+            else {
+                val rt = c.retime
+                val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
+                val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
+                b.addGap(us(rt.outDuration - h - t))
+            }
+        }
+        return b.build()
     }
 
     /**
@@ -435,7 +468,7 @@ object CompositionBuilder {
             item(c, 16, 16, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0, removeVideo = true)
         }
         val clips = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItems(items).build()
-        return Composition.Builder(listOf(clips) + soundSequences(project))
+        return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project)) + soundSequences(project))
             .setEffects(Effects(processors, emptyList()))
             .build()
     }
@@ -465,7 +498,7 @@ object CompositionBuilder {
             // an item without sound comes before one with sound)
             video = listOf(EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(true).build())
         }
-        val b = Composition.Builder(video + soundSequences(project))
+        val b = Composition.Builder(video + listOfNotNull(speechSequence(project)) + soundSequences(project))
         settings?.let { b.setVideoCompositorSettings(it) }
         // over the whole picture: texts and captions; export: the frame rate asked for (the preview plays the footage's own)
         val whole = listOfNotNull(

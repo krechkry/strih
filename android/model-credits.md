@@ -13,3 +13,10 @@ in Hermit Dave's FrequencyWords (2018 Czech list, built from OpenSubtitles 2018)
 - FrequencyWords by Hermit Dave: https://github.com/hermitdave/FrequencyWords (content CC BY-SA 4.0)
 - Source corpus: OpenSubtitles 2018, http://opus.nlpl.eu/OpenSubtitles2018.php
 License: Creative Commons Attribution-ShareAlike 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+
+## Noise removal (Speech > Remove noise, assets/speech/gtcrn_simple.onnx)
+
+GTCRN, a 0.5 MB speech enhancement model, used unchanged from sherpa-onnx's release, runs on the phone (nothing is sent anywhere).
+- GTCRN by Xiaobin Rong et al.: https://github.com/Xiaobin-Rong/gtcrn (MIT)
+- ONNX export by sherpa-onnx (k2-fsa): https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+Fetched at build time into app/libs (checked by SHA-256), not kept in git.

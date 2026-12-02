@@ -58,7 +58,18 @@ val copyLuts by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Resources")) { include("*.cube") }
     into(layout.buildDirectory.dir("generated/bombo-assets/luts"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts) }
+/**
+ * Speech cleanup (Speech > Remove noise): GTCRN, a 0.5 MB offline noise removal model (MIT), from sherpa-onnx's own
+ * release. Fetched once into app/libs (not in git), checked by SHA-256, copied into assets/speech. Nothing is
+ * downloaded by the app itself.
+ */
+val gtcrnSha256 = "e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534"
+val gtcrnFile = file("libs/gtcrn_simple.onnx")
+val copyDenoiser by tasks.registering(Copy::class) {
+    from(gtcrnFile)
+    into(layout.buildDirectory.dir("generated/bombo-assets/speech"))
+}
+tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenoiser) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not
@@ -78,6 +89,15 @@ if (!sherpaAar.exists() || sha256(sherpaAar) != sherpaSha256) {
         .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
     check(sha256(tmp) == sherpaSha256) { "sherpa-onnx AAR checksum mismatch" }
     tmp.renameTo(sherpaAar)
+}
+
+if (!gtcrnFile.exists() || sha256(gtcrnFile) != gtcrnSha256) {
+    gtcrnFile.parentFile.mkdirs()
+    val tmp = File(gtcrnFile.path + ".part")
+    URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx")
+        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    check(sha256(tmp) == gtcrnSha256) { "GTCRN model checksum mismatch" }
+    tmp.renameTo(gtcrnFile)
 }
 
 dependencies {

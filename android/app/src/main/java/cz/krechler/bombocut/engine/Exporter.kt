@@ -42,6 +42,8 @@ object Exporter {
     suspend fun render(context: Context, project: Project, preset: ExportPreset, hevc: Boolean = false,
                        progress: (Double) -> Unit): Result {
         val (w, h) = project.canvas.size(preset.shortSide)
+        // Speech: every cleaned sound the project needs, before the composition reads them
+        SpeechCleanup.prepare(project)
         val comp = CompositionBuilder.build(project, w, h, preset.fps) ?: return Result.Failed("Nothing to export")
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)

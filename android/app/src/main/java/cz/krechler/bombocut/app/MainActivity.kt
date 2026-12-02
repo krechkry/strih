@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AppLanguage.load(this)
         Paths.init(this)
+        cz.krechler.bombocut.engine.SpeechCleanup.init(this)
         cz.krechler.bombocut.engine.Fonts.assets = assets
         cz.krechler.bombocut.model.LUTLibrary.assets = assets
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
