@@ -93,8 +93,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Lepší detektor dob a taktů (Beat This! do Core ML): vlastní detektor je půl doby vedle asi u 4 z 10 písniček
   - [ ] Prototyp režimu "Poslouchej" (mikrofon do temp, ShazamKit čas, rozbor v telefonu, nahrávku smazat), změřit na 10 písničkách z reproduktoru
 - [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
-- [ ] Posun obsahu (slip) u všech zvuků na timeline, jako u klipů (dnes jen ořez a u robo písničky výběr části v panelu)
-- [ ] Bombo Library (AUD-04) do stejné obrazovky Music library
+- [x] Slip (posun obsahu) u zvuků už existoval; u robo písničky s ním jede mřížka BPM (2026-12-02)
+- [ ] Bombo Library (AUD-04): záložka v Music library připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
 - [ ] Fáze 3: u exportu s robo stopou end card nebo vodoznak? plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
 - [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 

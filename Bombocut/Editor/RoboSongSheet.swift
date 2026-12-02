@@ -18,30 +18,25 @@ struct RoboSongSheet: View {
     @State private var ready: (hit: SongHit, map: SongMap, file: String)?
     @State private var player: AVAudioPlayer?
     @State private var playing = false
+    /// Which shelf: famous songs as robo versions (online search), or the Bombo Library (AUD-04, coming).
+    @State private var shelf = Shelf.songs
+    enum Shelf: Hashable { case songs, library }
     @State private var task: Task<Void, Never>?
     @FocusState private var typing: Bool
 
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                searchField
-                Label(loc("Song search is online. Your videos never leave your phone."), systemImage: "lock.shield")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let ready {
-                    readyView(ready.hit, ready.map, ready.file)
-                } else if let making {
-                    makingView(making)
-                } else if let error {
-                    Text(verbatim: error)
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer()
-                } else if hits.isEmpty {
-                    intro
-                    Spacer()
+                Picker("", selection: $shelf) {
+                    Text(loc("Famous songs")).tag(Shelf.songs)
+                    Text(loc("Bombo Library")).tag(Shelf.library)
+                }
+                .pickerStyle(.segmented)
+                .disabled(making != nil || ready != nil)
+                if shelf == .library {
+                    libraryPlaceholder
                 } else {
-                    results
+                    songsShelf
                 }
             }
             .padding(.horizontal, 20)
@@ -57,6 +52,41 @@ struct RoboSongSheet: View {
         }
         .onAppear { typing = true }
         .onDisappear { task?.cancel(); stop() }
+    }
+
+    /// The Bombo Library's place (AUD-04): free CC0 and public domain music and sounds that may stay in the export.
+    private var libraryPlaceholder: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(loc("Free music and sound effects"))
+                .font(.headline.weight(.bold)).foregroundStyle(.white)
+            Text(loc("Hand-picked tracks and sounds you can keep in your export, no credits needed. Coming soon."))
+                .font(.subheadline).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private var songsShelf: some View {
+        searchField
+        Label(loc("Song search is online. Your videos never leave your phone."), systemImage: "lock.shield")
+            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        if let ready {
+            readyView(ready.hit, ready.map, ready.file)
+        } else if let making {
+            makingView(making)
+        } else if let error {
+            Text(verbatim: error)
+                .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+        } else if hits.isEmpty {
+            intro
+            Spacer()
+        } else {
+            results
+        }
     }
 
     private var searchField: some View {

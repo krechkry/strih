@@ -2,6 +2,46 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Famous songs": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Známé písničky"
+          }
+        }
+      }
+    },
+    "Bombo Library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bombo Library"
+          }
+        }
+      }
+    },
+    "Free music and sound effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba a zvukové efekty zdarma"
+          }
+        }
+      }
+    },
+    "Hand-picked tracks and sounds you can keep in your export, no credits needed. Coming soon.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrané skladby a zvuky, které můžeš nechat v exportu, bez uvádění autorů. Už brzy."
+          }
+        }
+      }
+    },
     "Music library": {
       "localizations": {
         "cs": {
