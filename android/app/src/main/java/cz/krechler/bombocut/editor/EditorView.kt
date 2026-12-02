@@ -396,7 +396,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
-        "mask" -> model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
+        "mask" -> model.selectedIndex != null || model.selectedOverlay?.isMedia == true
         "adjust", "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
         null -> false
         else -> model.selectedIndex != null
@@ -566,7 +566,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
                 }
                 if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
-                if (overlay.kind.isVideo) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
+                if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }

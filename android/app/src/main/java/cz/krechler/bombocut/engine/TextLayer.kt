@@ -46,6 +46,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val file: String? = null, val base: Pair<Double, Double>? = null,
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
                              val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
+                             /** A picture's Cut-out (Mask): only the subject stays. */
+                             val mask: cz.krechler.bombocut.model.SubjectMask? = null,
                              /** Captions' per-word state: spoken word, words shown, letters typed (iOS CaptionRenderer). */
                              val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
                              /** Bounce / Pop words: the word moving on its own and its phase (0..1, in steps). */
@@ -121,6 +123,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx) * w).toFloat(), (h / 2 + (tr.y + a.dy) * h).toFloat(),
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
+                          mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
         }
         return out
@@ -142,11 +145,31 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         }.getOrNull()
     }
 
+    private val cutouts = HashMap<Triple<String, Any?, cz.krechler.bombocut.model.SubjectMask>, Bitmap>()
+
+    /** The picture with only its subject left: the stored mask refined and stretched over it as its alpha. */
+    private fun cutout(src: Bitmap, file: String, m: cz.krechler.bombocut.model.SubjectMask): Bitmap? {
+        val t = SubjectMasks.track(SubjectMasks.pictureSource(file, m.kind)) ?: return null
+        val mask = cz.krechler.bombocut.model.MaskMath.refine(t.frame(0), t.w, t.h, m)
+        val w = src.width; val h = src.height
+        val full = cz.krechler.bombocut.model.MaskMath.resize(mask, t.w, t.h, w, h)
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        for (i in px.indices) {
+            val a = ((px[i] ushr 24) * full[i] + 0.5f).toInt().coerceIn(0, 255)
+            px[i] = (a shl 24) or (px[i] and 0xFFFFFF)
+        }
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+    }
+
     private fun block(p: Piece): Bitmap? {
         p.file?.let { f ->
             val raw = picture(f) ?: return null
-            val l = p.look ?: return raw
-            return looks.getOrPut(Triple(f, l.first, l.second)) { LookLut.picture(raw, l.first, l.second) ?: raw }
+            val l = p.look
+            val looked = if (l == null) raw else looks.getOrPut(Triple(f, l.first, l.second)) { LookLut.picture(raw, l.first, l.second) ?: raw }
+            val m = p.mask ?: return looked
+            if (cutouts.size > 12) cutouts.clear()
+            return cutouts.getOrPut(Triple(f, l, m)) { cutout(looked, f, m) ?: looked }
         }
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
@@ -158,7 +181,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         val ps = pieces(presentationTimeUs / 1_000_000.0)
         // rounded, so a still layer doesn't redraw every frame
-        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}" }
+        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}" }
         if (sig == drawn) return frame
         drawn = sig
         version++

@@ -27,7 +27,10 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 
 /** What a mask is made from: a file's frames between two source times, found by one kind of model. */
-data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Double, val t1: Double)
+data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Double, val t1: Double, val still: Boolean = false)
+
+/** What a mask is made from, for a still picture (a picture layer). */
+private fun stillKind(k: SubjectMask.Kind) = if (k == SubjectMask.Kind.person) k else SubjectMask.Kind.subject
 
 /** A clip's mask source: its picture between its in and out points (none for a still or a disabled clip). */
 val Clip.maskSource: MaskSource?
@@ -37,6 +40,7 @@ val Clip.maskSource: MaskSource?
 val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?
     get() {
         val m = mask ?: return null
+        (kind as? cz.krechler.bombocut.model.OverlayKind.Image)?.let { return SubjectMasks.pictureSource(it.file, m.kind) }
         val v = kind as? cz.krechler.bombocut.model.OverlayKind.Video ?: return null
         val a = sourceTime(start); val b = sourceTime(end)
         return MaskSource(v.file, if (m.kind == SubjectMask.Kind.person) m.kind else SubjectMask.Kind.subject, minOf(a, b), maxOf(a, b))
@@ -152,6 +156,9 @@ object SubjectMasks {
 
     fun track(c: Clip): MaskTrack? = track(c.maskSource)
 
+    /** A picture's mask source (one frame). */
+    fun pictureSource(file: String, kind: SubjectMask.Kind) = MaskSource(file, stillKind(kind), 0.0, 0.0, still = true)
+
     fun working(src: MaskSource?): Double? = src?.let { progress[key(it)] }
     fun failed(src: MaskSource?): Boolean = src?.let { key(it) in failed } == true
 
@@ -185,6 +192,20 @@ object SubjectMasks {
         }
     }
 
+    /** A picture file, small, as the models read it. */
+    private fun still(f: File): RgbImage? {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(f.path, o)
+        var sample = 1
+        while (maxOf(o.outWidth, o.outHeight) / sample > Matter.SIDE * 2) sample *= 2
+        val b = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val k = minOf(1.0, Matter.SIDE.toDouble() / maxOf(b.width, b.height))
+        val s = android.graphics.Bitmap.createScaledBitmap(b, maxOf(1, (b.width * k).toInt()), maxOf(1, (b.height * k).toInt()), true)
+        val px = IntArray(s.width * s.height)
+        s.getPixels(px, 0, s.width, 0, 0, s.width, s.height)
+        return RgbImage(s.width, s.height, IntArray(px.size) { px[it] and 0xFFFFFF })
+    }
+
     private suspend fun make(src: MaskSource, k: String): Boolean {
         val out = file(k) ?: return false
         val ctx = context ?: return false
@@ -196,6 +217,12 @@ object SubjectMasks {
                 val times = ArrayList<Double>(); val packed = ArrayList<ByteArray>()
                 var w = 0; var h = 0
                 Matter.open(ctx, src.kind).use { m ->
+                    if (src.still) {
+                        val img = still(Paths.mediaFile(src.file)) ?: return@withContext false
+                        w = img.w; h = img.h
+                        times.add(0.0); packed.add(MaskTrack.pack(m.mask(img)))
+                        return@use
+                    }
                     FrameReader.readRgb(Paths.mediaFile(src.file), t0, t1, Matter.SIDE, RATE) { t, img ->
                         val mask = m.mask(img)
                         w = img.w; h = img.h

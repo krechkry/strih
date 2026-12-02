@@ -34,7 +34,7 @@ import cz.krechler.bombocut.engine.maskSource
 import cz.krechler.bombocut.model.SubjectMask
 
 /** The picked video layer (Cut-out), if one is picked. */
-private val EditorModel.maskLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { it.kind.isVideo }
+private val EditorModel.maskLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { it.isMedia }
 
 /** The picked clip's or video layer's mask (null: off). */
 val EditorModel.editedMask: SubjectMask? get() = maskLayer?.mask ?: selectedIndex?.let { project.clips[it].mask }
