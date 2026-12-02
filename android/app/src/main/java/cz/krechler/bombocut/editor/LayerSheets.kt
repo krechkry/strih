@@ -364,8 +364,11 @@ fun EditorModel.snapped(t: Double, reach: Double, skip: UUID, from: cz.krechler.
     p.clips.forEachIndexed { k, c -> if (c.id != skip) { targets += starts[k]; targets += starts[k] + c.duration } }
     for (o in p.overlays) if (o.id != skip) { targets += o.start; targets += o.end }
     for (a in p.audio) if (a.id != skip) { targets += a.start; targets += a.end }
-    // the beats of sounds with Beats on (iOS snaps to them too)
-    for (a in p.audio) if (a.id != skip) targets += a.timelineBeats
+    // what snaps to the beat: the project's own BPM grid when it's on (it wins over the beats found in music,
+    // iOS decisions 2026-12-02), otherwise the beats of sounds with Beats on
+    val g = p.tempo
+    if (g != null && g.on) targets += g.times(maxOf(0.0, t - reach - g.beat), t + reach + g.beat)
+    else for (a in p.audio) if (a.id != skip) targets += a.timelineBeats
     val best = targets.minByOrNull { kotlin.math.abs(it - t) } ?: return t
     return if (kotlin.math.abs(best - t) <= reach) best else t
 }

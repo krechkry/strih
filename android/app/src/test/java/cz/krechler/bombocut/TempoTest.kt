@@ -4,6 +4,7 @@ import cz.krechler.bombocut.model.BomboJson
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectTempo
 import cz.krechler.bombocut.model.TapTempo
+import cz.krechler.bombocut.editor.snapped
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -75,5 +76,21 @@ class TempoGridTest {
         assertEquals(1, cz.krechler.bombocut.editor.tempoLeast(t, 20f))
         assertEquals(2, cz.krechler.bombocut.editor.tempoLeast(t, 6f))
         assertEquals(3, cz.krechler.bombocut.editor.tempoLeast(t, 2f))
+    }
+}
+
+class TempoSnapTest {
+    @org.junit.Test fun edgesSnapToTheProjectGrid() {
+        val clip = cz.krechler.bombocut.model.Clip(mediaFile = "a.mp4", sourceDuration = 10.0)
+        val p = Project(name = "t", clips = listOf(clip), tempo = ProjectTempo.make(120.0, offset = 0.25))
+        val m = cz.krechler.bombocut.editor.EditorModel(p, null)
+        m.currentTime = 9.0
+        val skip = java.util.UUID.randomUUID()
+        // 120 BPM from 0.25: beats at 0.25, 0.75, 1.25...; 1.3 is near 1.25
+        assertEquals(1.25, m.snapped(1.3, 0.1, skip), 1e-9)
+        // grid off: no beat there, stays
+        val off = cz.krechler.bombocut.editor.EditorModel(p.copy(tempo = p.tempo!!.copy(on = false)), null)
+        off.currentTime = 9.0
+        assertEquals(1.3, off.snapped(1.3, 0.1, skip), 1e-9)
     }
 }
