@@ -38,10 +38,15 @@ object ClipPlacement {
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
         val stackStill = stack?.takeIf { !stackMoves }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
-        if (!moves && shake == null && !stackMoves && stackStill == null) return effect(c.look(c.inPoint).transform, w, h)
+        // Track: the subject followed through the clip (iOS FrameCompositor.following)
+        val track = c.tracking?.curve()
+        if (!moves && shake == null && !stackMoves && stackStill == null && track == null) return effect(c.look(c.inPoint).transform, w, h)
         val m = android.graphics.Matrix()
         val aspect = w.toDouble() / maxOf(h, 1)
-        val fixed = if (!moves && shake == null && !stackMoves) {
+        val srcAspect = c.aspect ?: (16.0 / 9)
+        val fit = cz.krechler.bombocut.model.ClipFollow.fit(srcAspect, aspect, c.fill)
+        val stabCurve = c.stabilization?.curve(srcAspect)
+        val fixed = if (!moves && shake == null && !stackMoves && track == null) {
             // nothing moves: one matrix
             times(values(stackStill!!, w, h), values(c.look(c.inPoint).transform, w, h))
         } else null
@@ -55,6 +60,12 @@ object ClipPlacement {
             // Camera Shake (iOS FXRenderer.shaken): the shake at this moment of the clip on top of its placement
             if (shake != null) t = cz.krechler.bombocut.model.ShakeMotion.shaken(t, shake, local, aspect)
             var v = values(t, w, h)
+            if (track != null) {
+                val src = c.retime.source(local)
+                val stab = stabCurve?.let { stabValues(it.pose(src), srcAspect).map { x -> x.toDouble() }.toDoubleArray() }
+                val corr = cz.krechler.bombocut.model.ClipFollow.correction(track.follow(src), fit, v.map { it.toDouble() }.toDoubleArray(), stab)
+                v = times(corr.map { it.toFloat() }.toFloatArray(), v)
+            }
             if (stack != null) {
                 val st = if (stackMoves) stack.look(maxOf(0.0, now - stackStart)).transform else stack.look(0.0).transform
                 if (!st.isIdentity) v = times(values(st, w, h), v)

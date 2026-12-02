@@ -97,6 +97,15 @@ Android (větev `claude/android-04-parita`, 2026-12-02, zatím ne v `v1.4`)
 - Your own fonts (.ttf, .otf) in texts and captions, and liked fonts with a double tap.
 - Draw a crop shape with your finger (Curve), with a soft edge or inverted.
 
+Android (větev `claude/android-05-parita`, 2026-12-02, zatím ne v `v1.4`)
+- Mask: finds the people or the main subject in every frame, right on the phone. Blur, darken or drain the color from everything else, soften or grow the edge, or invert it.
+- Behind subject: texts, pictures and captions can go behind the person in the clip.
+- Video layers: Overlay takes videos too. Cut-out keeps only the person or main subject of a video or picture layer, the rest is see-through.
+- Translate captions offline into 30+ languages: download a language once (about 35 MB), then it translates right on the phone, as a second track above or in place of the original.
+- Track on a clip: tap the subject and the picture follows it, keeping it centered or where it was, with no borders or keeping its size.
+- Project files (.bbc) take your imported fonts and LUTs along.
+- Fixed: a rectangle or ellipse crop stopped the preview; a video layer without sound stopped the export.
+
 ## 1.3.3 (rozpracováno, z commitů na `main`)
 
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.

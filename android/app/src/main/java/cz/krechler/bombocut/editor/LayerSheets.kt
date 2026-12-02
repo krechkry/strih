@@ -199,14 +199,41 @@ fun EditorModel.addPicture(file: String, aspect: Double) {
     selectOverlay(o.id)
 }
 
+/** A video layer at the playhead, as long as the video (or the rest of the project), iOS addMediaOverlay(isVideo). */
+fun EditorModel.addVideoLayer(file: String, sourceDuration: Double, aspect: Double) {
+    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    val o = Overlay(kind = OverlayKind.Video(file, sourceDuration, 0.0), start = start,
+                    duration = minOf(sourceDuration, maxOf(0.5, duration - start)), aspect = aspect)
+    mutate { p -> p.copy(overlays = p.overlays + o) }
+    selectOverlay(o.id)
+}
+
 object PictureImport {
-    /** Copies the picked picture in and adds it at the playhead; false when it can't be read. */
+    /** Copies the picked picture or video in and adds it at the playhead as a layer; false when it can't be read. */
     suspend fun add(context: Context, uri: Uri, model: EditorModel): Boolean {
+        if (context.contentResolver.getType(uri)?.startsWith("video/") == true) return addVideo(context, uri, model)
         val f = Media.copyIn(context, uri) ?: return false
         val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         android.graphics.BitmapFactory.decodeFile(f.path, o)
         if (o.outWidth <= 0 || o.outHeight <= 0) { f.delete(); return false }
         model.addPicture(f.name, o.outWidth.toDouble() / o.outHeight)
+        return true
+    }
+
+    private suspend fun addVideo(context: Context, uri: Uri, model: EditorModel): Boolean {
+        val f = Media.copyIn(context, uri) ?: return false
+        val r = android.media.MediaMetadataRetriever()
+        val info = try {
+            r.setDataSource(f.path)
+            val d = (r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDoubleOrNull() ?: 0.0) / 1000
+            var w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toDoubleOrNull() ?: 0.0
+            var h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toDoubleOrNull() ?: 0.0
+            val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (rot % 180 != 0) { val t = w; w = h; h = t }
+            Triple(d, w, h)
+        } catch (e: Exception) { null } finally { r.release() }
+        if (info == null || info.first <= 0.05 || info.third <= 0) { f.delete(); return false }
+        model.addVideoLayer(f.name, info.first, info.second / info.third)
         return true
     }
 }
@@ -651,6 +678,7 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
         Swatches(st.highlight) { c -> model.setCaptionStyle(k) { it.copy(highlight = c) } }
     }
     OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
+    OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
     // the 1.4 options (iOS CaptionsSheet Style): word colors, square corners, a box on the spoken word, line cutting
     OnOffRow("Colorful words", isOn = st.wordColors != null) { on ->
         model.setCaptionStyle(k) { it.copy(wordColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotColors else null) } }
