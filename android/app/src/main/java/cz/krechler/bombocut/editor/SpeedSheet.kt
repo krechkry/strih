@@ -430,3 +430,73 @@ fun TransformSheet(model: EditorModel) {
          modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
              .clickable { model.resetTransform() }.padding(horizontal = 14.dp, vertical = 8.dp))
 }
+
+// MARK: Transitions between clips (iOS openTransitionForSelection, setCutTransition, MotionBlurSheet's cut page)
+
+/** The cut a picked clip's Transition opens: after it, or before it when it is the last clip. */
+val EditorModel.transitionCutForSelection: Int?
+    get() {
+        val i = selectedIndex ?: return null
+        if (project.clips.size < 2) return null
+        return if (i + 1 < project.clips.size) i else i - 1
+    }
+
+/** Longest transition at cut k (iOS maxCutDuration): under half of each clip, plus the footage past their ends. */
+fun EditorModel.maxCutDuration(k: Int): Double {
+    if (k < 0 || k + 1 >= project.clips.size) return 0.5
+    val a = project.clips[k]; val b = project.clips[k + 1]
+    val capA = a.duration * 0.45; val capB = b.duration * 0.45
+    val most = minOf(capB + minOf(b.headHandle, capA), capA + minOf(a.tailHandle, capB))
+    return maxOf(0.1, maxOf(minOf(capA, capB), most))
+}
+
+/** The transition at cut k (between clip k and k + 1); None takes it away. One undo step. */
+fun EditorModel.setCutTransition(k: Int, kind: cz.krechler.bombocut.model.MotionAnim) {
+    if (k < 0 || k + 1 >= project.clips.size) return
+    val old = project.clips[k + 1].cut
+    mutate { p ->
+        val cut = if (kind == cz.krechler.bombocut.model.MotionAnim.none) null else {
+            // a smooth cut is a few frames; the others start at half a second
+            var d = old?.duration ?: cz.krechler.bombocut.model.Defaults.transitionLength
+            if (kind == cz.krechler.bombocut.model.MotionAnim.smooth && old?.kind != kind) d = 0.2
+            if (kind != cz.krechler.bombocut.model.MotionAnim.smooth && old?.kind == cz.krechler.bombocut.model.MotionAnim.smooth) d = cz.krechler.bombocut.model.Defaults.transitionLength
+            (old ?: cz.krechler.bombocut.model.CutTransition()).copy(kind = kind, duration = d, handles = true)
+        }
+        p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = cut) })
+    }
+}
+
+fun EditorModel.setCutDuration(k: Int, d: Double) {
+    if (k < 0 || k + 1 >= project.clips.size) return
+    val old = project.clips[k + 1].cut ?: return
+    if (old.duration == d) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = old.copy(duration = d, handles = true)) }) }
+}
+
+@Composable
+fun TransitionSheet(model: EditorModel) {
+    val k = model.transitionCutForSelection ?: return
+    val cut = model.project.clips[k + 1].cut
+    val current = cut?.kind ?: cz.krechler.bombocut.model.MotionAnim.none
+    Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (m in cz.krechler.bombocut.model.MotionAnim.transitions) {
+            val on = m == current
+            Text(loc(m.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                     .clickable { model.setCutTransition(k, m) }.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
+    }
+    if (cut != null) {
+        val maxLen = model.maxCutDuration(k)
+        val range = if (current == cz.krechler.bombocut.model.MotionAnim.smooth) 0.04..maxOf(0.08, minOf(0.6, maxLen))
+                    else 0.1..maxOf(0.2, minOf(3.0, maxLen))
+        var len by remember(k, cut.duration) { mutableStateOf(cut.duration) }
+        Row {
+            Text(loc("Length"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(cz.krechler.bombocut.app.fmt("%.1f s", len), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
+    }
+}

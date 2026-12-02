@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ContentCut
@@ -144,7 +145,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -157,6 +158,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "volume" -> VolumeSheet(model)
                     "canvas" -> CanvasSheet(model) { sheet = null }
                     "transform" -> TransformSheet(model)
+                    "transition" -> TransitionSheet(model)
                 }
             }
         }
@@ -191,6 +193,7 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
             ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
             ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
             ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
+            if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
             ToolButton(Icons.Filled.OpenWith, "Transform") { open("transform") }
             ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
             val placed = model.project.clips[model.selectedIndex!!].let { it.fill || !it.transform.isIdentity }

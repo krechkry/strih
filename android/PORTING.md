@@ -55,6 +55,7 @@ stub = placeholder. - = not started.
 | Editor/FontPicker.swift | editor/LayerSheets.kt FontPicker | b0b0c78 | rework, compact: tabs by look, families in their own font, weights, italic; not yet: liked, imported, full grid |
 | Model/Gain.swift + Engine/GainTap.swift | model/Gain.kt + engine/BoostProcessor.kt | 1bc4c77 | 1:1 math (GainDbTest), boost past 0 dB clips at full scale before Media3's GainProcessor |
 | EditorModel.fitClip / resetTransform + the clip's layer transform | editor/SpeedSheet.kt fitClip, engine/ClipPlacement.kt | b0b0c78 | Fill / Reset 1:1; the clip's move / zoom / turn drawn (static look; keyframed moves not yet); Transform panel: position, scale, rotation (stretch drawn; iOS stretch / anchor / 3D values are kept in the project; their sliders, anchor, crop, 3D, mirror not yet) |
+| EditorModel transitions (openTransitionForSelection, setCutTransition, maxCutDuration) + MotionBlurSheet cut page | editor/SpeedSheet.kt TransitionSheet | b0b0c78 | 1:1 pick (None, Fade, Smooth cut, Zoom, Slide, Pop) and length; not yet: 1.4 styles (Flash, Shake, Light leak, Glitch), snappiness / blur sliders, apply to all, on the timeline cut marker |
 | Editor/Sheets.swift CanvasSheet (Aspect) | editor/SpeedSheet.kt CanvasSheet | b0b0c78 | 1:1 (six shapes, one undo step); Background sheet not yet (and the background color is not drawn yet) |
 | App/Purchases.swift + PaywallView | app/Purchases.kt + home/Paywall.kt | ad3827a | rework on Play Billing 8.3: trial kept on the phone (Play trials are subscription-only), one-time product cz.krechler.bombocut.full |
 
@@ -67,7 +68,7 @@ stub = placeholder. - = not started.
 Android reads with `ignoreUnknownKeys`. So a save on Android doesn't drop what iOS stored for features Android has
 no field for yet (masks, crop, effects, newer options), `ProjectStore.save` puts those keys back from the file as it
 was on disk (`model/JsonKeep.kt`, matched by the model's own field names; lists by `id`). Keys Android knows and
-leaves out on purpose stay out. Not covered: a .bbc opened on Android (it is decoded before the first save).
+leaves out on purpose stay out. A .bbc opened or shared on Android keeps them too.
 
 ## Decode tolerance (known difference)
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
