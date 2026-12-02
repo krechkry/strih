@@ -27,6 +27,8 @@ struct AudioItem: Codable, Hashable, Identifiable {
     var beatsOn: Bool?
     /// Which beats are marked: 1 = every bar, 2 = every other beat, 4 = every beat (nil), 8 = halves, 16 = quarters.
     var beatNote: Int?
+    /// Block 33: its own color on the Mac timeline (a `TrackColor` name), over its row's. nil: none.
+    var color: String?
 
     var end: Double { start + duration }
     /// The sound as the speech tools see it: always the forward file (the result is turned round for a reversed one).

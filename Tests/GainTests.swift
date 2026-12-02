@@ -162,4 +162,19 @@ final class GainTests: XCTestCase {
         let loud = try await level(p)
         XCTAssertEqual(loud.rms / flat.rms, 3.98, accuracy: 0.6)
     }
+
+    /// Block 33: a whole sound row turned up past 0 dB (track header) is louder in the mix the export reads.
+    func testTrackPast0dBIsLouder() async throws {
+        let file = try media()
+        var p = Project(name: "gain")
+        var c = Clip(mediaFile: file, sourceDuration: 2)
+        c.volume = 0
+        p.clips = [c]
+        p.audio = [AudioItem(file: file, name: "tone", sourceDuration: 2, start: 0, duration: 2)]
+        let flat = try await level(p)
+        XCTAssertGreaterThan(flat.rms, 0.01, "there is sound")
+        p.setTrackState("a1") { $0.volume = Gain.gain(db: 12) }
+        let loud = try await level(p)
+        XCTAssertEqual(loud.rms / flat.rms, 3.98, accuracy: 0.6)
+    }
 }

@@ -165,6 +165,10 @@ final class EditorModel: ObservableObject {
     /// Mac: more clips selected with Cmd-click or Shift-click next to `selectedClipID` (block 27). Find a feature
     /// (Shift+Space) puts an effect, filter, animation or transition on all of them as one undo step.
     @Published var moreClipIDs: Set<UUID> = []
+    /// Mac (block 33): the track header whose name is being typed (double click on the name), and the one whose
+    /// volume popover is open.
+    @Published var renamingTrack: String?
+    @Published var trackVolumeKey: String?
     /// The captions track is selected: fingers on the preview move the captions.
     /// Merge was tapped on this caption line: its neighbours light up, tap one to merge with it (the rest of the
     /// timeline dims). nil: not picking.

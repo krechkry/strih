@@ -350,6 +350,8 @@ struct Clip: Identifiable, Codable, Hashable {
     /// Its sound was taken out into a sound row of its own (Sound from video / Mac: Detach sound), so the clip is
     /// silent and the Mac timeline draws no linked sound for it (block 28). nil in older projects.
     var soundDetached: Bool?
+    /// Block 33: its own color on the Mac timeline (a `TrackColor` name), over its track's. nil: none.
+    var color: String?
     var fill: Bool = false         // false = fit inside canvas, true = fill (crop)
     var speed: Double = 1          // constant speed, used when there is no curve
     var speedCurve: [SpeedPoint]?  // custom curve, overrides constant speed
@@ -466,7 +468,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, soundDetached
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, soundDetached, color
     }
 
     var isOff: Bool { disabled == true }
@@ -476,6 +478,7 @@ struct Clip: Identifiable, Codable, Hashable {
         id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         disabled = try? c.decodeIfPresent(Bool.self, forKey: .disabled)
         soundDetached = try? c.decodeIfPresent(Bool.self, forKey: .soundDetached)
+        color = try? c.decodeIfPresent(String.self, forKey: .color)
         mediaFile = try c.decode(String.self, forKey: .mediaFile)
         sourceDuration = try c.decode(Double.self, forKey: .sourceDuration)
         inPoint = try c.decodeIfPresent(Double.self, forKey: .inPoint) ?? 0

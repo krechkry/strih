@@ -16,6 +16,8 @@ struct CaptionCue: Codable, Hashable, Identifiable {
     var words: [CaptionWord]    // timing per word (used by highlight / word-by-word animations)
     /// Disabled: the line keeps its place on the timeline but isn't drawn (e.g. made into a text).
     var disabled: Bool? = nil
+    /// Block 33: its own color on the Mac timeline (a `TrackColor` name), over its track's. nil: none.
+    var color: String? = nil
 
     /// Replaces the text and spreads the words evenly over the cue (after a manual edit).
     mutating func setText(_ t: String) {

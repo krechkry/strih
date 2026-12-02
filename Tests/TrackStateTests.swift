@@ -236,4 +236,139 @@ final class TrackStateTests: XCTestCase {
         model.toggleTrack("v2", \.locked)
         XCTAssertFalse(model.trackLocked("v2"))
     }
+
+    // MARK: Block 33: colors, names, row volume past 0 dB
+
+    func testColorsAndNamesRoundTrip() throws {
+        var p = project()
+        p.overlays = [text("hello", row: 0)]
+        p.audio = [sound("song", start: 0, duration: 4)]
+        p.captionTracks = [Captions(language: "cs", words: [], cues: [CaptionCue(start: 0, end: 1, text: "hi", words: [])],
+                                    style: CaptionStyle(), templateID: nil)]
+        p.setTrackState("v1") { $0.color = TrackColor.teal.rawValue; $0.name = "Interview" }
+        p.setTrackState("a1") { $0.color = TrackColor.navy.rawValue }
+        p.setItemColor(.orange, ids: [p.clips[0].id, p.overlays[0].id, p.audio[0].id, p.captionTracks[0].cues[0].id])
+        let back = try JSONDecoder().decode(Project.self, from: try JSONEncoder().encode(p))
+        XCTAssertEqual(back.trackColor("v1"), .teal)
+        XCTAssertEqual(back.trackName("v1"), "Interview")
+        XCTAssertEqual(back.trackColor("a1"), .navy)
+        XCTAssertEqual(back.clips[0].color, "orange")
+        XCTAssertEqual(back.overlays[0].color, "orange")
+        XCTAssertEqual(back.audio[0].color, "orange")
+        XCTAssertEqual(back.captionTracks[0].cues[0].color, "orange")
+        XCTAssertEqual(back, p)
+    }
+
+    func testOldProjectsHaveNoColors() throws {
+        var p = project()
+        p.overlays = [text("hello", row: 0)]
+        p.audio = [sound("song", start: 0, duration: 4)]
+        let json = String(data: try JSONEncoder().encode(p), encoding: .utf8) ?? ""
+        XCTAssertFalse(json.contains("\"color\""), "no color: nothing new in the file")
+        XCTAssertFalse(json.contains("trackStates"))
+        let back = try JSONDecoder().decode(Project.self, from: try JSONEncoder().encode(p))
+        XCTAssertNil(back.clips[0].color)
+        XCTAssertNil(back.color(ofClip: back.clips[0]))
+        XCTAssertEqual(back.trackName("v1"), "V1")
+        XCTAssertEqual(back.trackName("a1", fallback: "A3"), "A3")
+    }
+
+    func testStrangeColorsDontBreakTheProject() throws {
+        let p = project()
+        var dict = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(p)) as! [String: Any]
+        var clips = dict["clips"] as! [[String: Any]]
+        clips[0]["color"] = 7                     // not a name at all
+        dict["clips"] = clips
+        dict["trackStates"] = ["v1": ["color": "ultraviolet", "name": "Main"]]   // a color this app doesn't know
+        let back = try JSONDecoder().decode(Project.self, from: try JSONSerialization.data(withJSONObject: dict))
+        XCTAssertEqual(back.clips.count, 1)
+        XCTAssertNil(back.clips[0].color)
+        XCTAssertNil(back.trackColor("v1"))
+        XCTAssertEqual(back.trackName("v1"), "Main")
+    }
+
+    func testClipColorWinsOverTrackColor() {
+        var p = project()
+        p.overlays = [text("hello", row: 0)]
+        p.setTrackState("v1") { $0.color = TrackColor.blue.rawValue }
+        p.setTrackState("v2") { $0.color = TrackColor.pink.rawValue }
+        XCTAssertEqual(p.color(ofClip: p.clips[0]), .blue, "the track's color")
+        XCTAssertEqual(p.color(ofLayer: p.overlays[0], row: "v2"), .pink)
+        p.setItemColor(.yellow, ids: [p.clips[0].id])
+        XCTAssertEqual(p.color(ofClip: p.clips[0]), .yellow, "its own color wins")
+        p.setItemColor(nil, ids: [p.clips[0].id])
+        XCTAssertEqual(p.color(ofClip: p.clips[0]), .blue, "No color: the track's again")
+    }
+
+    func testNameAndColorAloneAreSaved() {
+        var p = project()
+        p.setTrackState("a1") { $0.name = "  " }
+        XCTAssertNil(p.trackStates, "a blank name is no name")
+        p.setTrackState("a1") { $0.name = "Music" }
+        XCTAssertNotNil(p.trackStates?["a1"])
+        p.setTrackState("a1") { $0.name = nil; $0.color = "olive" }
+        XCTAssertEqual(p.trackColor("a1"), .olive)
+        p.setTrackState("a1") { $0.color = nil }
+        XCTAssertNil(p.trackStates)
+    }
+
+    func testRowVolumePast0dB() throws {
+        var p = project()
+        p.audio = [sound("song", start: 0, duration: 10, volume: 0.5)]
+        p.setTrackState("a1") { $0.volume = Gain.gain(db: 12) }
+        XCTAssertEqual(Gain.db(p.trackState("a1").gain), 12, accuracy: 1e-9, "no longer stops at 0 dB")
+        let m = p.withTrackSound()
+        XCTAssertEqual(m.audio[0].volume, 0.5 * Gain.gain(db: 12), accuracy: 1e-9, "the sound gets louder than 0 dB")
+        XCTAssertEqual(GainTap.split(m.audio[0].volume).boost, m.audio[0].volume, accuracy: 1e-9, "the tap makes it louder")
+        let back = try JSONDecoder().decode(Project.self, from: try JSONEncoder().encode(p))
+        XCTAssertEqual(Gain.db(back.trackState("a1").gain), 12, accuracy: 1e-9)
+        p.setTrackState("a1") { $0.volume = 1000 }
+        XCTAssertEqual(p.trackState("a1").gain, Gain.max, accuracy: 1e-9, "at most +32 dB")
+    }
+
+    // MARK: Block 33 in the editor
+
+    func testColorsAreOneUndoStep() {
+        var p = project()
+        p.clips.append(Clip(mediaFile: "b.mov", sourceDuration: 5))
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectedClipID = p.clips[0].id
+        model.moreClipIDs = [p.clips[1].id]
+        let ids = model.colorTargets(clip: p.clips[1].id)
+        XCTAssertEqual(ids, Set(p.clips.map(\.id)), "a right click on a selected clip colors all selected clips")
+        model.setItemColor(.green, ids: ids)
+        XCTAssertTrue(model.project.clips.allSatisfy { $0.color == "green" })
+        model.undo()
+        XCTAssertTrue(model.project.clips.allSatisfy { $0.color == nil }, "one undo step")
+        model.setTrackColor("v1", .violet)
+        XCTAssertEqual(model.project.trackColor("v1"), .violet)
+        model.renameTrack("v1", "  Main ")
+        XCTAssertEqual(model.project.trackName("v1"), "Main")
+        model.renameTrack("v1", "")
+        XCTAssertEqual(model.project.trackName("v1"), "V1")
+    }
+
+    func testOptionClickAndShiftClick() {
+        var p = project()
+        p.audio = [sound("a", start: 0, duration: 4), sound("b", start: 1, duration: 4), sound("c", start: 2, duration: 4)]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.toggleTrack("a1", \.solo)
+        model.toggleTrack("a2", \.solo)
+        model.toggleTrackOnly("a3", \.solo)
+        XCTAssertEqual(["a1", "a2", "a3"].map { model.project.trackState($0).isSolo }, [false, false, true], "only this one")
+        model.toggleTrackOnly("a3", \.solo)
+        XCTAssertFalse(model.project.anySolo, "again: off")
+        model.toggleTrackOnly("a2", \.muted)
+        XCTAssertEqual(["a1", "a2", "a3"].map { model.project.trackState($0).isMuted }, [false, true, false])
+
+        model.toggleAllLocks()
+        XCTAssertTrue(model.project.allTrackKeys.allSatisfy { model.project.trackState($0).isLocked }, "every row locked")
+        model.undo()
+        XCTAssertFalse(model.project.allTrackKeys.contains { model.project.trackState($0).isLocked }, "one undo step")
+        model.toggleAllLocks()
+        model.toggleAllLocks()
+        XCTAssertFalse(model.project.allTrackKeys.contains { model.project.trackState($0).isLocked }, "all locked: Shift-click unlocks all")
+    }
 }

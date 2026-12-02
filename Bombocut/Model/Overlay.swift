@@ -87,6 +87,8 @@ struct Overlay: Codable, Hashable, Identifiable {
     var disabled: Bool?
     /// A video whose sound was taken out into a sound row of its own (see `Clip.soundDetached`, block 28).
     var soundDetached: Bool?
+    /// Block 33: its own color on the Mac timeline (a `TrackColor` name), over its row's. nil: none.
+    var color: String?
     var anim = AnimPair()              // in / out animation
     /// Row in its lane (texts and pictures / videos each have their own rows), 0 = top row.
     /// The rows stack like they look: a higher row is drawn on top, and texts sit above pictures and videos.
@@ -186,7 +188,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
         case asset, key, spinTrigger, desqueeze, disabled, fx, reversed, speech, fadeIn, fadeOut, pitchCorrect
-        case soundDetached
+        case soundDetached, color
     }
 
     var isOff: Bool { disabled == true }
@@ -203,6 +205,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         kind = try c.decode(OverlayKind.self, forKey: .kind)
         disabled = try? c.decodeIfPresent(Bool.self, forKey: .disabled)
         soundDetached = try? c.decodeIfPresent(Bool.self, forKey: .soundDetached)
+        color = try? c.decodeIfPresent(String.self, forKey: .color)
         start = try c.decodeIfPresent(Double.self, forKey: .start) ?? 0
         duration = try c.decodeIfPresent(Double.self, forKey: .duration) ?? 3
         transform = try c.decodeIfPresent(ClipTransform.self, forKey: .transform) ?? ClipTransform()

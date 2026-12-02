@@ -20,6 +20,8 @@ struct LinkedSound: Identifiable {
     let volume: Double
     let off: Bool
     let isClip: Bool
+    /// Block 33: the video's color (its own, else its row's), the block takes it.
+    var color: TrackColor? = nil
 }
 
 /// One row of linked sounds and the video row it belongs to ("v1", "v2"...).
@@ -42,7 +44,8 @@ extension Project {
                 let f = c.fades
                 items.append(LinkedSound(id: c.id, file: c.mediaFile, start: starts[k], duration: c.duration,
                                          from: c.inPoint, length: c.outPoint - c.inPoint, retime: c.retime,
-                                         fadeIn: f.in, fadeOut: f.out, volume: c.volume, off: c.isOff, isClip: true))
+                                         fadeIn: f.in, fadeOut: f.out, volume: c.volume, off: c.isOff, isClip: true,
+                                         color: color(ofClip: c)))
             }
             out.append(LinkedSoundRow(video: TrackKey.main, items: items))
         }
@@ -51,15 +54,16 @@ extension Project {
             let vids = rows[r].filter { $0.kind.isVideo }
             guard !vids.isEmpty else { continue }
             var items: [LinkedSound] = []
+            let key = Self.layerKey(row: r, of: rows.count)
             for o in vids where o.soundDetached != true {
                 guard case .video(let file, _, let inPoint) = o.kind else { continue }
                 let f = o.fades
                 items.append(LinkedSound(id: o.id, file: file, start: o.start, duration: o.duration,
                                          from: inPoint, length: o.sourceTime(at: o.end) - inPoint,
                                          retime: nil, fadeIn: f.in, fadeOut: f.out, volume: o.volume,
-                                         off: o.isOff, isClip: false))
+                                         off: o.isOff, isClip: false, color: color(ofLayer: o, row: key)))
             }
-            out.append(LinkedSoundRow(video: Self.layerKey(row: r, of: rows.count), items: items))
+            out.append(LinkedSoundRow(video: key, items: items))
         }
         return out
     }

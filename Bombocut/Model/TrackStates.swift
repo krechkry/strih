@@ -1,6 +1,7 @@
 import Foundation
 
-/// The switches of one timeline row (the Mac's track headers): locked, hidden, muted, solo, row volume.
+/// The switches of one timeline row (the Mac's track headers): locked, hidden, muted, solo, row volume, and
+/// (block 33) its color and name.
 /// Saved in the project, so the iPhone plays and exports the same, even without the headers.
 struct TrackState: Codable, Hashable {
     /// Clicks and drags on the row do nothing (the blocks can't be moved, trimmed or selected).
@@ -11,17 +12,29 @@ struct TrackState: Codable, Hashable {
     var muted: Bool?
     /// Sound rows: when any row is solo, only the solo rows are heard (no clip sound, no sound of layer videos).
     var solo: Bool?
-    /// Sound rows: the whole row louder or quieter (0...1, on top of each sound's own volume). nil: 1.
+    /// Sound rows: the whole row louder or quieter, on top of each sound's own volume. A plain gain like the
+    /// sounds' own (1 = 0 dB, up to `Gain.max` = +32 dB since block 33; louder than 0 dB goes through GainTap).
+    /// nil: 1.
     var volume: Double?
+    /// Block 33: the row's color (a `TrackColor` name). Its blocks take it on the Mac timeline. nil: none.
+    var color: String?
+    /// Block 33: the row's own name in its header. nil or empty: V1, A1... as before.
+    var name: String?
 
     var isLocked: Bool { locked == true }
     var isHidden: Bool { hidden == true }
     var isMuted: Bool { muted == true }
     var isSolo: Bool { solo == true }
-    var gain: Double { min(max(volume ?? 1, 0), 1) }
+    var gain: Double {
+        let v = volume ?? 1
+        return v.isFinite ? min(max(v, 0), Gain.max) : 1
+    }
 
     /// Nothing switched: not worth saving.
-    var isDefault: Bool { !isLocked && !isHidden && !isMuted && !isSolo && abs(gain - 1) < 0.0005 }
+    var isDefault: Bool {
+        !isLocked && !isHidden && !isMuted && !isSolo && abs(gain - 1) < 0.0005 && color == nil
+            && (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 }
 
 /// Names of the rows in `Project.trackStates`: "v1" the clips (main track), "v2", "v3"... the layer rows from the

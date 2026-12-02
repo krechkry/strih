@@ -9,9 +9,10 @@ extension EditorModel {
         if project.trackState(key).isLocked { dropSelection(inRow: key) }
     }
 
-    /// The row's volume. `live`: while dragging (shown, not yet heard); the end is one undo step from where it began.
+    /// The row's volume, a gain from silence up to +32 dB (block 33). `live`: while dragging (shown, not yet heard);
+    /// the end is one undo step from where it began.
     func setTrackVolume(_ key: String, _ v: Double, live: Bool, from start: Double? = nil) {
-        let v = min(max(v, 0), 1)
+        let v = v.isFinite ? min(max(v, 0), Gain.max) : 1
         if live {
             project.setTrackState(key) { $0.volume = v }
             return
@@ -21,6 +22,56 @@ extension EditorModel {
     }
 
     func trackLocked(_ key: String) -> Bool { project.trackState(key).isLocked }
+
+    // MARK: Block 33: like DaVinci
+
+    /// Option + click on M or S: only this sound row has it, the other sound rows lose it (one undo step).
+    /// When it already was the only one: off.
+    func toggleTrackOnly(_ key: String, _ field: WritableKeyPath<TrackState, Bool?>) {
+        let rows = project.allTrackKeys.filter { $0.hasPrefix("a") }
+        let alone = project.trackState(key)[keyPath: field] == true
+            && !rows.contains { $0 != key && project.trackState($0)[keyPath: field] == true }
+        mutate { p in
+            for r in Set(rows + [key]) { p.setTrackState(r) { s in s[keyPath: field] = !alone && r == key ? true : nil } }
+        }
+    }
+
+    /// Shift + click on a lock: every row locked, or all unlocked when they all were (one undo step).
+    func toggleAllLocks() {
+        let keys = project.allTrackKeys
+        let all = !keys.isEmpty && keys.allSatisfy { project.trackState($0).isLocked }
+        mutate { p in for k in keys { p.setTrackState(k) { $0.locked = all ? nil : true } } }
+        if !all { for k in keys { dropSelection(inRow: k) } }
+    }
+
+    /// The row's color (nil: none). Only the timeline changes: nothing to rebuild.
+    func setTrackColor(_ key: String, _ c: TrackColor?) {
+        guard project.trackState(key).color != c?.rawValue else { return }
+        mutateLook { p in p.setTrackState(key) { $0.color = c?.rawValue } }
+    }
+
+    /// The row's own name in its header; empty: back to V1, A1...
+    func renameTrack(_ key: String, _ name: String) {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let new: String? = n.isEmpty ? nil : String(n.prefix(40))
+        if renamingTrack == key { renamingTrack = nil }
+        guard project.trackState(key).name != new else { return }
+        mutateLook { p in p.setTrackState(key) { $0.name = new } }
+    }
+
+    /// Clips, layers, sounds and caption lines get their own color (nil: their track's again), one undo step.
+    func setItemColor(_ c: TrackColor?, ids: Set<UUID>) {
+        guard !ids.isEmpty else { return }
+        mutateLook { $0.setItemColor(c, ids: ids) }
+    }
+
+    /// What Clip color goes on after a right click on clip `id`: every selected clip when it is one of them, the
+    /// whole Stack when it is in a closed one, else just that clip.
+    func colorTargets(clip id: UUID) -> Set<UUID> {
+        var ids: Set<UUID> = finderClipIDs.contains(id) ? Set(finderClipIDs) : [id]
+        for st in project.stacks where !st.open && !ids.isDisjoint(with: st.clipIDs) { ids.formUnion(st.clipIDs) }
+        return ids
+    }
 
     /// Nothing in a locked row stays selected.
     private func dropSelection(inRow key: String) {
