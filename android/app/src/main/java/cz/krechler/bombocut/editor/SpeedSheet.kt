@@ -426,6 +426,7 @@ fun TransformSheet(model: EditorModel) {
         { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }, { it.copy(scale = 1.0) })
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
         { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
+    CropControls(model)
     // a value tapped goes back to its start; Reset sets everything back
     Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
          modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
@@ -674,4 +675,61 @@ fun LayerAnimSheet(model: EditorModel) {
     val o = model.selectedOverlay ?: return
     Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
     AnimEditor(o.anim, o.duration, { a -> model.changeOverlay(o.id) { it.copy(anim = a) } })
+}
+
+
+// MARK: Crop (iOS CropSheet's Crop tab; iOS drags the lime edges on the preview, Android uses sliders)
+
+fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krechler.bombocut.model.CropRect) {
+    val i = selectedIndex ?: return
+    val c = project.clips[i]
+    val n = change(c.crop ?: cz.krechler.bombocut.model.CropRect()).takeIf { !it.isEmpty }
+    if (n == c.crop) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(crop = n) }) }
+}
+
+@Composable
+fun CropControls(model: EditorModel) {
+    val i = model.selectedIndex ?: return
+    val c = model.project.clips[i].crop ?: cz.krechler.bombocut.model.CropRect()
+    @Composable
+    fun pill(label: String, on: Boolean, tap: () -> Unit) {
+        Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+    @Composable
+    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, set: (cz.krechler.bombocut.model.CropRect, Double) -> cz.krechler.bombocut.model.CropRect) {
+        var v by remember(label, value) { mutableStateOf(value) }
+        Row {
+            Text(if (label.length == 1) label else loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${Math.round(v * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(v, range, { v = it }, { model.setCrop { cr -> set(cr, v) } })
+    }
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    Text(loc("Crop"), color = Color.White, fontWeight = FontWeight.Black)
+    Row(horizontalArrangement = gap) {
+        pill("Rectangle", c.kind == cz.krechler.bombocut.model.CropKind.rect) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.rect) } }
+        pill("Ellipse", c.kind == cz.krechler.bombocut.model.CropKind.ellipse) { model.setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.ellipse) } }
+    }
+    if (c.kind == cz.krechler.bombocut.model.CropKind.ellipse) {
+        val e = c.ellipse(9.0 / 16)
+        slider("Size", e.ry, 0.05..0.7) { cr, v -> val k = v / maxOf(e.ry, 1e-6); cr.copy(ellipse = e.copy(rx = e.rx * k, ry = v)) }
+        slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
+        Row(horizontalArrangement = gap) { pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } } }
+    } else {
+        // the four edges (iOS: the lime handles on the preview)
+        slider("←", c.left, 0.0..0.45) { cr, v -> cr.copy(left = v) }
+        slider("→", c.right, 0.0..0.45) { cr, v -> cr.copy(right = v) }
+        slider("↑", c.top, 0.0..0.45) { cr, v -> cr.copy(top = v) }
+        slider("↓", c.bottom, 0.0..0.45) { cr, v -> cr.copy(bottom = v) }
+        slider("Rounded corners", c.radius, 0.0..1.0) { cr, v -> cr.copy(radius = v) }
+        slider("Softness", c.softness, 0.0..1.0) { cr, v -> cr.copy(softness = v) }
+    }
+    Text(loc("Mirror"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = gap) {
+        pill("↔", c.flipX) { model.setCrop { it.copy(flipX = !it.flipX) } }
+        pill("↕", c.flipY) { model.setCrop { it.copy(flipY = !it.flipY) } }
+    }
 }

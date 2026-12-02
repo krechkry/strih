@@ -3,6 +3,7 @@ package cz.krechler.bombocut
 import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.fitClip
 import cz.krechler.bombocut.editor.resetTransform
+import cz.krechler.bombocut.editor.setCrop
 import cz.krechler.bombocut.engine.ClipPlacement
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipTransform
@@ -49,5 +50,22 @@ class FillTest {
         assertEquals("""{"x":0.0,"y":0.0,"scale":2.0,"rotation":0.0}""", plain)
         assertTrue(!ClipTransform(stretchX = 1.2).isIdentity)
         assertEquals(1.2f * 1f, ClipPlacement.values(ClipTransform(stretchX = 1.2), 1080, 1920)[0], 1e-6f)
+    }
+}
+
+class CropTest {
+    @org.junit.Test fun cropOnTheClipAndBack() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 2.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a)), null)
+        m.tapClip(a.id)
+        m.setCrop { it.copy(left = 0.2, radius = 0.5) }
+        assertEquals(0.2, m.project.clips[0].crop!!.left, 0.0)
+        assertTrue(cz.krechler.bombocut.engine.CropMask.effect(m.project.clips[0].crop) != null)
+        // back to keeping everything: no crop stored, no effect
+        m.setCrop { it.copy(left = 0.0, radius = 0.0) }
+        assertEquals(null, m.project.clips[0].crop)
+        assertEquals(null, cz.krechler.bombocut.engine.CropMask.effect(null))
+        // a mirror alone still needs the effect (it flips the picture)
+        assertTrue(cz.krechler.bombocut.engine.CropMask.effect(cz.krechler.bombocut.model.CropRect(flipX = true)) != null)
     }
 }

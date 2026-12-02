@@ -122,7 +122,8 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
-        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter), Presentation.createForWidthAndHeight(width, height, layout),
+        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter), CropMask.effect(c.crop),
+                                  Presentation.createForWidthAndHeight(width, height, layout),
                                   ClipPlacement.effect(start0.transform, width, height),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) })
