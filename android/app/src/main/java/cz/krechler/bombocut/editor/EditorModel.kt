@@ -192,6 +192,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var pinPick by mutableStateOf<UUID?>(null)
     /** Track on a clip: picking the subject (a tap on the preview) for this clip. */
     var trackPick by mutableStateOf<UUID?>(null)
+    /** AutoZoom panel: the last frame's framing is being set (false: the first's). */
+    var autoZoomEditsEnd by mutableStateOf(false)
     /** Layers of a Stack: the Stack and the layers picked so far (null = not choosing). */
     var stackLayersPick by mutableStateOf<Pair<UUID, Set<UUID>>?>(null)
     /** Track on a Stack: picking its subject (a tap on the preview). */

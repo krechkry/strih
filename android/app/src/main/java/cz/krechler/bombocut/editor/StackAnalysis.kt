@@ -129,7 +129,7 @@ fun EditorModel.startStackTrackPick(): Boolean {
  * The tap while picking: the subject is followed through the shot under the playhead, then into the shots after and
  * before it, picked up again at each cut where it was last seen (iOS looks for it again after each cut).
  */
-fun EditorModel.runStackTracking(fx: Double, fy: Double) {
+fun EditorModel.runStackTracking(fx: Double, fy: Double, rect: List<Double>? = null) {
     val id = stackTrackPick ?: return
     stackTrackPick = null
     if (analysis != null || locked) return
@@ -139,6 +139,11 @@ fun EditorModel.runStackTracking(fx: Double, fy: Double) {
     val (w, h) = project.canvas.size(720)
     val local = (currentTime - a).coerceAtLeast(0.0)
     val (sx, sy) = StackMath.canvasToStack(st, local, fx, fy, w, h) ?: return
+    // a dragged box: its size on the Stack's picture (half its height, the box StackMath.sourceBox draws around the spot)
+    val side = rect?.takeIf { it[2] - it[0] > 0.02 && it[3] - it[1] > 0.02 }?.let { r ->
+        val a0 = StackMath.canvasToStack(st, local, r[0], r[1], w, h); val a1 = StackMath.canvasToStack(st, local, r[2], r[3], w, h)
+        if (a0 != null && a1 != null) maxOf(kotlin.math.abs(a1.first - a0.first) * A, kotlin.math.abs(a1.second - a0.second)) / 2 else null
+    } ?: 0.075
     val shots = StackMath.shots(project, st)
     val here = shots.indexOfLast { it.second <= currentTime + 1e-6 }.coerceAtLeast(0)
     val old = st.tracking
@@ -160,7 +165,7 @@ fun EditorModel.runStackTracking(fx: Double, fy: Double) {
                     else -> maxOf(c.inPoint, c.outPoint - 1.0 / 30)
                 }
                 val at = if (forward) fwdAt else backAt
-                val box = StackMath.sourceBox(c, anchor, at.first, at.second, A) ?: continue
+                val box = StackMath.sourceBox(c, anchor, at.first, at.second, A, side) ?: continue
                 // a shot the subject can't be followed in is left out (the follow holds there)
                 val pins = try {
                     Analyzer.pin(Paths.mediaFile(c.mediaFile), c.inPoint, c.outPoint, anchor, box) { f ->

@@ -86,6 +86,10 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 onTap: ((Double, Double) -> Unit)? = null,
                 /** Lifting a finger dragged over the picture picks too (the eyedropper: iOS drags to pick). */
                 dragPicks: Boolean = false,
+                /** Track picking: a box dragged over the subject instead of a tap (fractions, left, top, right, bottom). */
+                onBox: ((Double, Double, Double, Double) -> Unit)? = null,
+                /** Tools drawn over the picture (AutoZoom frames, the mask outline, the tracked box), canvas-sized. */
+                overlay: (@Composable () -> Unit)? = null,
                 onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
@@ -114,7 +118,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
     LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
-                    cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte) {
+                    cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
+                    cz.krechler.bombocut.engine.KeyView.framing) {
         // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)
         cz.krechler.bombocut.engine.SpeechCleanup.process(project)
         // Mask: subject masks still missing are worked out the same way
@@ -202,19 +207,37 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 for (k in 1 until line.size) drawLine(cz.krechler.bombocut.app.Theme.accent, line[k - 1], line[k], strokeWidth = 3 * density)
             }
         }
-        // picking a spot on the picture (Track): a lime outline, the tap as fractions of the picture (0..1, top left)
+        overlay?.let { tools -> Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) { tools() } }
+        // picking a spot on the picture (Track): a lime outline, the tap as fractions of the picture (0..1, top left);
+        // a box can be dragged over the subject instead (iOS: tap or box it)
         if (onTap != null) {
-            androidx.compose.foundation.layout.Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
+            var box by remember { mutableStateOf<Pair<androidx.compose.ui.geometry.Offset, androidx.compose.ui.geometry.Offset>?>(null) }
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
                 .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
                 .pointerInput(onTap) {
                     detectTapGestures { o -> onTap((o.x / size.width).toDouble().coerceIn(0.0, 1.0), (o.y / size.height).toDouble().coerceIn(0.0, 1.0)) }
                 }
-                .pointerInput(onTap, dragPicks) {
-                    if (!dragPicks) return@pointerInput
+                .pointerInput(onTap, dragPicks, onBox) {
+                    if (!dragPicks && onBox == null) return@pointerInput
+                    var from = androidx.compose.ui.geometry.Offset.Zero
                     var at = androidx.compose.ui.geometry.Offset.Zero
-                    detectDragGestures(onDragStart = { at = it }, onDrag = { ch, _ -> at = ch.position },
-                        onDragEnd = { onTap((at.x / size.width).toDouble().coerceIn(0.0, 1.0), (at.y / size.height).toDouble().coerceIn(0.0, 1.0)) })
-                })
+                    fun fx(v: Float) = (v / size.width).toDouble().coerceIn(0.0, 1.0)
+                    fun fy(v: Float) = (v / size.height).toDouble().coerceIn(0.0, 1.0)
+                    detectDragGestures(onDragStart = { from = it; at = it; if (!dragPicks) box = from to at },
+                        onDrag = { ch, _ -> at = ch.position; if (!dragPicks) box = from to at },
+                        onDragCancel = { box = null },
+                        onDragEnd = {
+                            box = null
+                            if (dragPicks || onBox == null) onTap(fx(at.x), fy(at.y))
+                            else onBox(fx(minOf(from.x, at.x)), fy(minOf(from.y, at.y)), fx(maxOf(from.x, at.x)), fy(maxOf(from.y, at.y)))
+                        })
+                }) {
+                box?.let { (a, b) ->
+                    drawRect(cz.krechler.bombocut.app.Theme.accent, androidx.compose.ui.geometry.Offset(minOf(a.x, b.x), minOf(a.y, b.y)),
+                             androidx.compose.ui.geometry.Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)),
+                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f * density))
+                }
+            }
         }
     }
 }

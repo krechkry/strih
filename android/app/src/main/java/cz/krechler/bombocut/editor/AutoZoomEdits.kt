@@ -83,14 +83,16 @@ fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
     if (model.selectedIndex == null && model.selectedStack == null) return
     val who = model.selectedStackID ?: model.selectedClipID
     val z = model.editedAutoZoom
-    var end by remember(who) { mutableStateOf(false) }
+    val end = model.autoZoomEditsEnd
     var live by remember(who) { mutableStateOf<Triple<Double, Double, Double>?>(null) }
     // Start and End: the playhead sits on that frame, so the preview shows the picture that framing is for
     fun pick(e: Boolean) {
-        end = e
+        model.autoZoomEditsEnd = e
         model.selectedSpan?.let { (a, b) -> seek(if (e) maxOf(a, b - 1.0 / 30) else a + 0.001) }
     }
     LaunchedEffect(who) { pick(false) }
+    // a tap on the dashed frame in the preview switches too: the playhead follows
+    LaunchedEffect(end) { model.selectedSpan?.let { (a, b) -> seek(if (end) maxOf(a, b - 1.0 / 30) else a + 0.001) } }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(loc("AutoZoom"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
         if (z != null) Text("↺", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,

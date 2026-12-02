@@ -276,6 +276,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
                          dragPicks = model.keyPick,
+                         // Track: a box dragged over the subject instead of a tap
+                         onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)) }
+                                 else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
+                                 else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
+                                 else null,
                          onTap = if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
                                  else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
                                  // Track on a clip: the next tap picks the subject
@@ -283,7 +288,19 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  // Track on a Stack: the next tap picks its subject
                                  else if (model.stackTrackPick != null) { fx, fy -> model.runStackTracking(fx, fy); sheet = "cliptrack" } else null,
                          // Crop: Curve, the shape drawn with a finger
-                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) } else null)
+                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) } else null,
+                         // what the open panel draws over the picture (iOS Preview tools), paused only
+                         overlay = if (preview.playing || model.analysis != null) null else when (sheet) {
+                             "autozoom" -> { { AutoZoomFrames(model) } }
+                             "mask" -> if (model.editedMask != null) { { MaskOutline(model) } } else null
+                             "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                             else -> null
+                         })
+        // AutoZoom being framed: the picture shows without it while its panel is open and paused (iOS updateFraming)
+        androidx.compose.runtime.LaunchedEffect(sheet, preview.playing, model.selectedStackID, model.selectedClipID, model.editedAutoZoom != null) {
+            cz.krechler.bombocut.engine.KeyView.framing =
+                if (sheet == "autozoom" && !preview.playing && model.editedAutoZoom != null) model.selectedStackID ?: model.selectedClipID else null
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

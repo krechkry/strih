@@ -42,16 +42,18 @@ fun EditorModel.startPinPick(): Boolean {
 
 /** A spot of the canvas (0..1 from the top left) onto the upright source of the clip under the playhead, with a box
  *  around it about 15 % of the canvas high: [x, y, w, h] normalized, top-left origin. */
-fun EditorModel.canvasToSourceBox(fx: Double, fy: Double): Pair<Int, List<Double>>? {
+fun EditorModel.canvasToSourceBox(fx: Double, fy: Double, rect: List<Double>? = null): Pair<Int, List<Double>>? {
     val (i, start) = project.clipIndex(currentTime) ?: return null
     val c = project.clips[i]
     val local = (currentTime - start).coerceIn(0.0, c.duration)
     val A = project.canvas.aspect
     val inv = ClipMap.inverse(ClipMap.map(c, c.retime.source(local), A)) ?: return null
     val d = 0.075
-    val pts = listOf(-1.0 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.0 to 1.0).map { (sx, sy) ->
-        ClipMap.apply(inv, fx - 0.5 + sx * d / A, fy - 0.5 + sy * d)
-    }
+    // a dragged box (left, top, right, bottom), or one around the tap
+    val corners = rect?.takeIf { it[2] - it[0] > 0.02 && it[3] - it[1] > 0.02 }
+        ?.let { r -> listOf(r[0] to r[1], r[2] to r[1], r[2] to r[3], r[0] to r[3]) }
+        ?: listOf(-1.0 to -1.0, 1.0 to -1.0, 1.0 to 1.0, -1.0 to 1.0).map { (sx, sy) -> fx + sx * d / A to fy + sy * d }
+    val pts = corners.map { (x, y) -> ClipMap.apply(inv, x - 0.5, y - 0.5) }
     val x0 = pts.minOf { it.first }.coerceIn(0.0, 1.0); val x1 = pts.maxOf { it.first }.coerceIn(0.0, 1.0)
     val y0 = pts.minOf { it.second }.coerceIn(0.0, 1.0); val y1 = pts.maxOf { it.second }.coerceIn(0.0, 1.0)
     if (x1 - x0 < 0.005 || y1 - y0 < 0.005) return null
@@ -70,12 +72,12 @@ fun EditorModel.setPin(id: UUID, media: String, ref: Double, samples: List<PinSa
 }
 
 /** The tap on the preview while picking: follow that patch of the clip, and stick the layer to it. */
-fun EditorModel.runPinTracking(fx: Double, fy: Double) {
+fun EditorModel.runPinTracking(fx: Double, fy: Double, rect: List<Double>? = null) {
     val oid = pinPick ?: return
     pinPick = null
     if (analysis != null || locked) return
     val o = project.overlays.firstOrNull { it.id == oid } ?: return
-    val (i, box) = canvasToSourceBox(fx, fy) ?: return
+    val (i, box) = canvasToSourceBox(fx, fy, rect) ?: return
     val c = project.clips[i]
     val cs = project.clipStarts[i]
     val rt = c.retime

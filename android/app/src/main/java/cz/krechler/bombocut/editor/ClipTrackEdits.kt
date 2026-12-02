@@ -63,11 +63,11 @@ fun EditorModel.startTrackPick(): Boolean {
 }
 
 /** The tap on the preview while picking: follow that subject through the whole clip. */
-fun EditorModel.runClipTracking(fx: Double, fy: Double) {
+fun EditorModel.runClipTracking(fx: Double, fy: Double, rect: List<Double>? = null) {
     val id = trackPick ?: return
     trackPick = null
     if (analysis != null || locked) return
-    val (i, box) = canvasToSourceBox(fx, fy) ?: return
+    val (i, box) = canvasToSourceBox(fx, fy, rect) ?: return
     val c = project.clips[i]
     if (c.id != id) return
     val anchor = c.retime.source((currentTime - project.clipStarts[i]).coerceIn(0.0, c.duration))

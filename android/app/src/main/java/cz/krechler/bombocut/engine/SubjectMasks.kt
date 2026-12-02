@@ -167,9 +167,10 @@ object SubjectMasks {
     fun onCanvas(p: Project, t: Double, mw: Int, mh: Int): Pair<FloatArray, Double>? {
         val (i, start) = p.clipIndex(t) ?: return null
         val c = p.clips[i]
-        val m = c.mask ?: return null
+        // its own mask, or its Stack's (found on its own footage)
+        val m = c.mask ?: p.stack(c.id)?.mask ?: return null
         if (c.isOff) return null
-        val track = track(c) ?: return null
+        val track = track(c.maskSource(m)) ?: return null
         val s = c.retime.source((t - start).coerceIn(0.0, c.duration))
         val mask = cz.krechler.bombocut.model.MaskMath.refine(track.at(s), track.w, track.h, m)
         val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, p.canvas.aspect)) ?: return null

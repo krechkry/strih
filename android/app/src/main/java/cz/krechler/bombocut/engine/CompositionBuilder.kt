@@ -162,7 +162,8 @@ object CompositionBuilder {
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
-                                  ClipPlacement.effect(c, start, width, height, stack, stackStart, stackLength),
+                                  ClipPlacement.effect(c, start, width, height, stack, stackStart, stackLength,
+                                                       framing = if (live) KeyView.framing else null),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)

@@ -32,8 +32,12 @@ object ClipPlacement {
      *  turn follows the frame's timeline time (Media3 gives the effects timeline time, checked 2026-12-02), a
      *  clip without moving keyframes gets the plain one. In a Stack (starting at `stackStart`) the Stack's own
      *  placement goes on top, keyframes too. */
-    fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int,
-               stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0, stackLength: Double = 0.0): MatrixTransformation? {
+    fun effect(c0: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int,
+               stack0: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0, stackLength: Double = 0.0,
+               framing: java.util.UUID? = null): MatrixTransformation? {
+        // AutoZoom being framed (its panel open, the preview only): the picture without it, the frames drawn over it
+        val c = if (framing != null && c0.id == framing) c0.copy(autoZoom = null) else c0
+        val stack = if (framing != null && stack0?.id == framing) stack0.copy(autoZoom = null) else stack0
         val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1 || c.autoZoom != null
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1

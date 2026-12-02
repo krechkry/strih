@@ -27,6 +27,8 @@ object KeyView {
     var bypass by mutableStateOf(false)
     /** The clip, Stack or layer whose matte is shown in black and white (Show matte). */
     var matte by mutableStateOf<UUID?>(null)
+    /** The clip or Stack whose AutoZoom is being framed: shown without it (iOS LookStore.framingClip). */
+    var framing by mutableStateOf<UUID?>(null)
 
     /** The key to draw for `id` in the preview (`live`) or the export. */
     fun key(k: ChromaKey?, live: Boolean): ChromaKey? = if (live && bypass) null else k
