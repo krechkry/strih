@@ -568,3 +568,21 @@ fun TempoSheet(model: EditorModel) {
         for (n in listOf(2, 3, 4, 6)) pill("$n/4", t.beatsPerBar == n) { model.setTempo(t.copy(beatsPerBar = n)) }
     }
 }
+
+// MARK: Background (iOS BackgroundSheet): the color of the empty space around and behind the clips
+
+fun EditorModel.setBackground(rgb: List<Double>?) {
+    val v = rgb?.takeIf { it != listOf(0.0, 0.0, 0.0) }
+    if (project.background == v) return
+    mutate { it.copy(background = v) }
+}
+
+@Composable
+fun BackgroundSheet(model: EditorModel) {
+    val cur = model.project.background ?: listOf(0.0, 0.0, 0.0)
+    Text(loc("Background"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp)
+    Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    // a few colors (iOS: the same swatches as everywhere, any color from the bubble)
+    Swatches(cz.krechler.bombocut.model.RGBA(cur[0], cur[1], cur[2])) { c -> model.setBackground(listOf(c.r, c.g, c.b)) }
+    Text(loc("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+}
