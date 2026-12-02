@@ -361,7 +361,52 @@ struct TrackContextMenu: View {
             Label(loc(s.isLocked ? "Unlock track" : "Lock track"), systemImage: s.isLocked ? "lock.open" : "lock")
         }
         Divider()
+        TrackColorMenu(title: "Track color", current: TrackColor.named(s.color)) { model.setTrackColor(key, $0) }
+        Divider()
         TimelineContextMenu(model: model)
+    }
+}
+
+/// Block 33: the 16 colors as a submenu, each with its swatch (the one in use has a white dot), then No color.
+struct TrackColorMenu: View {
+    let title: String
+    let current: TrackColor?
+    let pick: (TrackColor?) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(TrackColor.allCases) { c in
+                Button { pick(c) } label: {
+                    Label { Text(loc(c.title)) } icon: { Image(uiImage: Self.swatch(c, on: c == current)).renderingMode(.original) }
+                }
+            }
+            Divider()
+            Button { pick(nil) } label: { Label(loc("No color"), systemImage: "circle.slash") }
+                .disabled(current == nil)
+        } label: {
+            Label(loc(title), systemImage: "paintpalette")
+        }
+    }
+
+    @MainActor private static var swatches: [String: UIImage] = [:]
+
+    /// A round swatch of the color (kept, menus are built often).
+    @MainActor static func swatch(_ c: TrackColor, on: Bool) -> UIImage {
+        let id = c.rawValue + (on ? "+" : "")
+        if let img = swatches[id] { return img }
+        let size = CGSize(width: 14, height: 14)
+        let img = UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor(c.color).setFill()
+            UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5)).fill()
+            UIColor.black.withAlphaComponent(0.25).setStroke()
+            UIBezierPath(ovalIn: CGRect(origin: .zero, size: size).insetBy(dx: 0.5, dy: 0.5)).stroke()
+            if on {
+                (c.dark ? UIColor.white : UIColor.black).setFill()
+                UIBezierPath(ovalIn: CGRect(x: 4.5, y: 4.5, width: 5, height: 5)).fill()
+            }
+        }.withRenderingMode(.alwaysOriginal)
+        swatches[id] = img
+        return img
     }
 }
 

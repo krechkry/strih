@@ -241,7 +241,8 @@ struct TimelineView: View {
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      // Mac: only the clips in view (and a quarter view around): frames further out
                                      // were drawn again on every zoom step for nothing (block 28)
-                                     showFrames: (Self.desk ? inView : onScreen).map { k < $0.count && $0[k] } ?? true)
+                                     showFrames: (Self.desk ? inView : onScreen).map { k < $0.count && $0[k] } ?? true,
+                                     color: Device.mac ? model.project.color(ofClip: clip) : nil)
                                 .equatable()
                                 // Mac: right click (block 29), and effects, filters, transitions and media dragged from
                                 // the workspace. Only on the clips in view: on every clip they made zooming stutter (block 28)
@@ -1413,6 +1414,8 @@ struct ClipTile: View, Equatable {
     var onReorder: (_ phase: TrimPhase, _ dx: CGFloat, _ fingerX: CGFloat) -> Void = { _, _, _ in }
     /// Off screen: a plain tile, no filmstrip frames (see `TimelineView.clipsOnScreen`).
     var showFrames = true
+    /// Mac (block 33): its color (its own, else V1's): the body is tinted, a solid line along its bottom.
+    var color: TrackColor? = nil
 
     /// A calm color of its own for each media file (the same every time), shown while its frames are still being
     /// made or the clip is off screen, so nothing looks missing.
@@ -1446,6 +1449,7 @@ struct ClipTile: View, Equatable {
             && a.selected == b.selected && a.trim == b.trim && a.lifted == b.lifted && a.lead == b.lead
             && a.trail == b.trail && a.rollLead == b.rollLead && a.rollTrail == b.rollTrail && a.rollEdge == b.rollEdge
             && a.rollAtLimit == b.rollAtLimit && a.rollDelta == b.rollDelta && a.showFrames == b.showFrames
+            && a.color == b.color
     }
 
     var body: some View {
@@ -1469,7 +1473,14 @@ struct ClipTile: View, Equatable {
         }
         .offset(x: -strip.phase)
         .frame(width: w, height: height, alignment: .leading)
-        .background(Self.tint(clip.mediaFile))
+        .background(color.map { $0.color.opacity(0.85) } ?? Self.tint(clip.mediaFile))
+        .overlay {
+            // block 33: tinted, light enough that the frames still read
+            if let c = color { c.color.opacity(0.3).allowsHitTesting(false) }
+        }
+        .overlay(alignment: .bottom) {
+            if let c = color { Rectangle().fill(c.color).frame(height: 3).allowsHitTesting(false) }
+        }
         .clipped()
         .overlay(alignment: .topLeading) {
             if w > 44 {
@@ -1834,7 +1845,10 @@ struct CaptionLane: View {
         let role = mergeRole(cue)
         // merging: the picked line full lime, the two it can join a dimmer lime (so they read apart), the rest faded
         let lit = (on || tapped) && role != .target
-        let fill: Color = role == .target ? Theme.accent.opacity(0.45) : lit ? Theme.accent : Theme.accent.opacity(selected ? 0.4 : 0.22)
+        // Mac (block 33): a line's color (its own, else its track's) instead of the faint lime
+        let tint = Device.mac ? model.project.color(ofCue: cue, track: track) : nil
+        let fill: Color = role == .target ? Theme.accent.opacity(0.45) : lit ? Theme.accent
+            : (tint?.color ?? Theme.accent).opacity(tint != nil ? (selected ? 0.75 : 0.55) : (selected ? 0.4 : 0.22))
         return label(cue, width: width, on: on, dark: lit, px: px)
             .frame(width: width, height: Self.height, alignment: .leading)
             .background(fill, in: RoundedRectangle(cornerRadius: 4))
@@ -2245,18 +2259,24 @@ struct OverlayLane: View {
         }
     }
 
+    /// `tint` (Mac, block 33): the layer's color (its own, else its row's).
     @ViewBuilder
-    private func blockFill(_ o: Overlay, selected: Bool) -> some View {
+    private func blockFill(_ o: Overlay, selected: Bool, tint: TrackColor? = nil) -> some View {
         let shape = RoundedRectangle(cornerRadius: 5)
         if Self.showsFrames(o) {
             LayerFilmstrip(overlay: o, px: model.pxPerSec, height: Self.rowHeight)
-                .background(ClipTile.tint(o.kind.mediaFile ?? ""))
+                .background(tint.map { $0.color.opacity(0.85) } ?? ClipTile.tint(o.kind.mediaFile ?? ""))
+                .overlay { if let tint { tint.color.opacity(0.3) } }
+                .overlay(alignment: .bottom) { if let tint { Rectangle().fill(tint.color).frame(height: 3) } }
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(selected ? Theme.accent : .white.opacity(0.22), lineWidth: selected ? 3 : 1) }
         } else if o.isAdjustment {
             let ink: Color = selected ? .black.opacity(0.16) : .white.opacity(0.1)
-            shape.fill(selected ? Theme.accent : Self.adjustTint)
+            shape.fill(selected ? Theme.accent : tint.map { $0.color.opacity(0.5) } ?? Self.adjustTint)
                 .overlay { DiagonalStripes(gap: 7).stroke(ink, lineWidth: 2.5).clipShape(shape) }
+        } else if let tint, !selected {
+            shape.fill(tint.color.opacity(0.85))
+                .overlay { shape.strokeBorder(tint.color, lineWidth: 1) }
         } else {
             shape.fill(selected ? Theme.accent : (o.isText ? Self.textTint : Self.mediaTint).opacity(0.45))
         }
@@ -2270,6 +2290,7 @@ struct OverlayLane: View {
         // in a closed Stack: it moves with the Stack, not on its own
         let owner = model.layerStack(o.id)
         let locked = owner.map { !$0.open } ?? false
+        let tint = Device.mac ? model.project.color(ofLayer: o, row: Project.layerKey(row: row, of: rows)) : nil
         return HStack(spacing: 4) {
             if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
             Image(systemName: o.icon).font(.system(size: TimelineRows.label(9), weight: .bold))
@@ -2277,7 +2298,8 @@ struct OverlayLane: View {
             Text(o.isText ? o.title.replacingOccurrences(of: "\n", with: " ") : loc(o.title))
                 .font(.system(size: TimelineRows.label(9), weight: .bold)).lineLimit(1)
         }
-        .foregroundStyle((selected || slipping) && !Self.showsFrames(o) ? .black : .white)
+        .foregroundStyle((selected || slipping) && !Self.showsFrames(o) ? .black
+                         : (tint.map { !$0.dark } == true && !Self.showsFrames(o) && !o.isAdjustment ? .black : .white))
         // over frames (Mac): the name on a dark tag so it reads on any picture
         .padding(.horizontal, Self.showsFrames(o) ? 4 : 0).padding(.vertical, Self.showsFrames(o) ? 1 : 0)
         .background { if Self.showsFrames(o) { RoundedRectangle(cornerRadius: 3).fill(.black.opacity(0.6)) } }
@@ -2285,7 +2307,7 @@ struct OverlayLane: View {
         .frame(width: w, height: Self.rowHeight, alignment: Self.showsFrames(o) ? .topLeading : .leading)
         .padding(.top, Self.showsFrames(o) ? 3 : 0)
         .frame(width: w, height: Self.rowHeight, alignment: .topLeading)
-        .background { blockFill(o, selected: selected || slipping) }
+        .background { blockFill(o, selected: selected || slipping, tint: tint) }
         .overlay {
             // slipping: the file slides under the block (red at either end of the file)
             if slipping {
@@ -2604,7 +2626,7 @@ struct LinkedSoundLane: View {
                 let items = row.items.filter { waves.peaks($0.file)?.isEmpty != true }   // no sound at all: no block
                 SwiftUI.Canvas { ctx, size in draw(items, px: px, in: &ctx, height: size.height) }
                     // a new drawing when the zoom, the blocks or the selection change (a Canvas can keep its old one)
-                    .id(DrawKey(px: px, items: items.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)" },
+                    .id(DrawKey(px: px, items: items.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)\($0.color?.rawValue ?? "")" },
                                 selected: model.selectedClipID ?? model.selectedOverlayID, peaks: items.map { waves.peaks($0.file)?.count ?? -1 },
                                 visible: visible.map { [$0.lowerBound, $0.upperBound] }, settled: settled))
                     .frame(width: max(1, CGFloat(model.duration) * px), height: Self.rowHeight)
@@ -2648,14 +2670,16 @@ struct LinkedSoundLane: View {
             let shape = Path(roundedRect: r, cornerRadius: 5)
             let muted = s.volume < 0.001
             let dim: Double = s.off ? 0.4 : 1
-            ctx.fill(shape, with: .color(Self.fill.opacity((muted ? 0.3 : 0.85) * dim)))
+            // block 33: the video's color, when it has one
+            ctx.fill(shape, with: .color((s.color?.color ?? Self.fill).opacity((muted ? 0.3 : 0.85) * dim)))
             let inView = visible.map { s.start <= $0.upperBound && s.start + s.duration >= $0.lowerBound } ?? true
             let zooming = CACurrentMediaTime() - TimelineZoom.shared.changedAt < 0.25
             if inView, !zooming, let peaks = waves.peaks(s.file), !peaks.isEmpty {
                 let len = max(s.duration, 0.01)
                 let wave = WaveformShape(peaks: peaks, from: s.from, length: s.length, fadeIn: s.fadeIn / len,
                                          fadeOut: s.fadeOut / len, retime: s.retime).path(in: r)
-                ctx.fill(wave, with: .color(Self.ink.opacity((muted ? 0.4 : 1) * dim)))
+                let ink: Color = s.color.map { $0.dark ? .white.opacity(0.55) : .black.opacity(0.5) } ?? Self.ink
+                ctx.fill(wave, with: .color(ink.opacity((muted ? 0.4 : 1) * dim)))
             }
             let selected = s.isClip ? model.selectedClipID == s.id : model.selectedOverlayID == s.id
             ctx.stroke(Path(roundedRect: r.insetBy(dx: selected ? 1.5 : 0.5, dy: selected ? 1.5 : 0.5), cornerRadius: 5),
@@ -2710,7 +2734,7 @@ struct AudioLane: View {
                 let key = TrackKey.audio(r + 1)
                 ZStack(alignment: .topLeading) {
                     Color.clear.frame(width: CGFloat(model.duration) * px, height: Self.rowHeight)
-                    ForEach(row) { a in block(a, px: px) }
+                    ForEach(row) { a in block(a, px: px, row: key) }
                 }
                 // track headers: a row that isn't heard (muted, or another row is solo) fades, a locked one takes
                 // no clicks or drags
@@ -2728,20 +2752,22 @@ struct AudioLane: View {
         .onChange(of: model.selectedAudioID) { _, id in if let a = active, a.id != id { finish(a.id) } }
     }
 
-    private func block(_ a: AudioItem, px: CGFloat) -> some View {
+    private func block(_ a: AudioItem, px: CGFloat, row key: String) -> some View {
         let slipping = model.slip?.id == a.id
         let selected = a.id == model.selectedAudioID && model.pick == nil && !slipping
         let w = max(10, CGFloat(a.duration) * px)
+        // Mac (block 33): its color (its own, else its row's)
+        let tint = Device.mac ? model.project.color(ofSound: a, row: key) : nil
         return HStack(spacing: 4) {
             Image(systemName: a.volume < 0.01 ? "speaker.slash.fill" : "waveform").font(.system(size: TimelineRows.label(10), weight: .bold))
             if a.reverse != nil { Image(systemName: "backward.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
             if a.speech != nil { Image(systemName: "person.wave.2.fill").font(.system(size: TimelineRows.label(8), weight: .bold)) }
             Text(a.name).font(.system(size: TimelineRows.label(9), weight: .bold)).lineLimit(1)
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(tint?.dark == true ? .white : .black)
         .padding(.horizontal, 5)
         .frame(width: w, height: Self.rowHeight, alignment: .leading)
-        .background { soundBlock(a, selected: selected || slipping, width: w, px: px) }
+        .background { soundBlock(a, selected: selected || slipping, width: w, px: px, tint: tint) }
         .clipped()
         .overlay {
             // slipping: the file slides under the block (red at either end of the file)
@@ -2791,23 +2817,28 @@ struct AudioLane: View {
     }
 
     /// The block: its color, the waveform rising from the bottom, the fades as ramps at the ends.
-    private func soundBlock(_ a: AudioItem, selected: Bool, width w: CGFloat, px: CGFloat) -> some View {
+    private func soundBlock(_ a: AudioItem, selected: Bool, width w: CGFloat, px: CGFloat, tint: TrackColor? = nil) -> some View {
         let f = a.fades
         let len: Double = max(a.duration, 0.01)
+        // block 33: a colored sound keeps its color when selected (a lime frame says it is), the wave in a darker ink
+        let ink: Color = tint.map { $0.dark ? .white.opacity(0.55) : .black.opacity(0.5) } ?? Self.ink
         return ZStack {
-            Theme.accent.opacity(selected ? 1 : 0.78)
+            if let tint { tint.color.opacity(selected ? 1 : 0.85) } else { Theme.accent.opacity(selected ? 1 : 0.78) }
             if let peaks = waves.peaks(a.file), !peaks.isEmpty {
                 WaveformShape(peaks: peaks, from: a.inPoint, length: a.duration * a.speed,
                               fadeIn: f.in / len, fadeOut: f.out / len)
-                    .fill(Self.ink)
+                    .fill(ink)
             } else {
-                Wave(seed: a.file.hashValue).fill(Self.ink.opacity(0.4))
+                Wave(seed: a.file.hashValue).fill(ink.opacity(0.4))
             }
             FadeRamp(fadeIn: CGFloat(f.in) * px, fadeOut: CGFloat(f.out) * px)
             if a.beatsOn == true, let b = beatCache.beats(a.file) {
                 BeatTicks(beats: b, note: a.beatNote ?? 4, from: a.inPoint, speed: a.speed, length: a.duration, px: px)
-                    .fill(Self.ink)
+                    .fill(ink)
             }
+        }
+        .overlay {
+            if tint != nil && selected { RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.accent, lineWidth: 3) }
         }
         .clipShape(RoundedRectangle(cornerRadius: 5))
     }

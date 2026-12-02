@@ -397,6 +397,13 @@ struct TrackHeaders: View {
         .padding(.trailing, 3)
         .frame(height: height)
         .background(RoundedRectangle(cornerRadius: 5).fill(Theme.panel2))
+        .overlay(alignment: .leading) {
+            // block 33: the row's color, a strip down its left edge
+            if let c = TrackColor.named(s.color) {
+                UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 5).fill(c.color).frame(width: 4)
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.06), lineWidth: 1))
         .macMenu { TrackContextMenu(model: model, key: key, sound: sound) }   // block 29
     }

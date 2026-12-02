@@ -16211,6 +16211,116 @@
           }
         }
       }
+    },
+    "Track color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva stopy"
+          }
+        }
+      }
+    },
+    "Apricot": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meruňková"
+          }
+        }
+      }
+    },
+    "Lime": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limetková"
+          }
+        }
+      }
+    },
+    "Olive": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olivová"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modrozelená"
+          }
+        }
+      }
+    },
+    "Navy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Námořnická"
+          }
+        }
+      }
+    },
+    "Violet": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šeříková"
+          }
+        }
+      }
+    },
+    "Tan": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pískově hnědá"
+          }
+        }
+      }
+    },
+    "Beige": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Béžová"
+          }
+        }
+      }
+    },
+    "Brown": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hnědá"
+          }
+        }
+      }
+    },
+    "Chocolate": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čokoládová"
+          }
+        }
+      }
     }
   }
 }
