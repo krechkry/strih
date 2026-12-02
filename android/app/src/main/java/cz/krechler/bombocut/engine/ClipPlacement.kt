@@ -34,7 +34,7 @@ object ClipPlacement {
      *  placement goes on top, keyframes too. */
     fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int,
                stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): MatrixTransformation? {
-        val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1
+        val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1 || c.autoZoom != null
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
         val stackStill = stack?.takeIf { !stackMoves }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
@@ -50,6 +50,8 @@ object ClipPlacement {
             val now = us / 1_000_000.0
             val local = (now - start).coerceIn(0.0, c.duration)
             var t = if (moves) c.look(c.retime.source(local)).transform else c.look(c.inPoint).transform
+            // AutoZoom (iOS FrameCompositor): from the first frame's framing to the last one's
+            c.autoZoom?.let { z -> t = z.apply(t, local / maxOf(c.duration, 0.01)) }
             // Camera Shake (iOS FXRenderer.shaken): the shake at this moment of the clip on top of its placement
             if (shake != null) t = cz.krechler.bombocut.model.ShakeMotion.shaken(t, shake, local, aspect)
             var v = values(t, w, h)

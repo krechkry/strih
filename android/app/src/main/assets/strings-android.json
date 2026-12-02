@@ -191,6 +191,46 @@
           }
         }
       }
+    },
+    "Left / right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlevo / vpravo"
+          }
+        }
+      }
+    },
+    "Up / down": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahoru / dolů"
+          }
+        }
+      }
+    },
+    "It follows when you trim the clip or change its speed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drží se klipu, i když ho zkrátíš nebo mu změníš rychlost."
+          }
+        }
+      }
+    },
+    "Apply to all": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít na vše"
+          }
+        }
+      }
     }
   }
 }

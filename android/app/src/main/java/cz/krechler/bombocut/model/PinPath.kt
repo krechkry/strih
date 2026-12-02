@@ -1,7 +1,7 @@
 // Ported from Bombocut/Model/Pin.swift (iOS v1.4): PinPath (a pinned overlay's point on the canvas over timeline time,
 // apply / remove), PinPath.make and OverlayPin.sample. The clip's placement on the canvas is Android's own
 // (ClipMap: fit / fill, stabilization, the clip's move / zoom / turn), the same numbers iOS gets from
-// FrameCompositor.placement for what Android draws (no anchor, 3D, AutoZoom or subject follow yet).
+// FrameCompositor.placement for what Android draws (AutoZoom too; no anchor, 3D or subject follow yet).
 package cz.krechler.bombocut.model
 
 import kotlin.math.atan2
@@ -47,7 +47,9 @@ object ClipMap {
         val f = if (c.fill) maxOf(A / sa, 1.0) else minOf(A / sa, 1.0)
         m = times(doubleArrayOf(f, 0.0, 0.0, 0.0, f, 0.0), m)
         // the clip's own move / zoom / turn (ClipPlacement works in device coordinates: x / (A/2), y / (1/2))
-        val v = cz.krechler.bombocut.engine.ClipPlacement.values(c.look(s).transform, Math.round(1000 * A).toInt(), 1000)
+        var tr = c.look(s).transform
+        c.autoZoom?.let { z -> tr = z.apply(tr, (c.retime.local(s) / maxOf(c.duration, 0.01)).coerceIn(0.0, 1.0)) }
+        val v = cz.krechler.bombocut.engine.ClipPlacement.values(tr, Math.round(1000 * A).toInt(), 1000)
         val ndc = doubleArrayOf(2 / A, 0.0, 0.0, 0.0, 2.0, 0.0)
         val place = doubleArrayOf(v[0].toDouble(), v[1].toDouble(), v[2].toDouble(), v[3].toDouble(), v[4].toDouble(), v[5].toDouble())
         // device coordinates (y up) -> canvas fractions from the middle (y down)
