@@ -240,6 +240,8 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
 #### Fronta Mac (2026-12-02)
 - [ ] **31 BPM projektu na Macu** (Krystof přes INBOX 2026-12-02, do 1.4): ruční tempo projektu jako v DAW, posun první doby, mřížka dob a taktů v timeline, střihy, texty a zvuky se k ní přichytí. iOS to staví jako "iOS / 1.4 / 07 / BPM projektu" na `v1.4` (zadání `brief-ios-1.4-07-bpm-projektu.md` ve sdílených poznámkách INBOXu). Mac počká na iOS commit a převezme model a přichytávání, na Macu napojit na přichytávání z bloku 28 (klávesa N) a pruh Animace.
 
+- [ ] **32 Hlasitost v dB na Macu** (Krystof přes INBOX 2026-12-02, všechny platformy): místo 0 až 100 % výchozí 0 dB, rozsah -32 až +32 dB (zesílení nad 0 dB smí přebudit, "fried audio" je v pořádku), tlačítko ztlumení beze změny. iOS to staví na `v1.4` (sdílený kód sliderů a zesílení). Mac převezme model z `v1.4`, až bude hotový, a dodělá Mac stranu: Vlastnosti a panel Hlasitost přes `MacSliderRow`, pole s jednotkou dB, desetinná čárka, tažení pole, dvojklik = 0 dB.
+
 #### Plán z bloku 18 (research 2026-11-30)
 
 Podklady: Krystofovy screenshoty v `../inbox/` (mac-editor-titerne-poznamky, mac-onboarding-1 až 4, header art, scrub), snímky Mac buildu přes DebugSnap (okno 2540 x 1380 a 1300 x 860, Úpravy, úvod), kód (`EditorView`, `TimelineView`, `Workspace`, `ToolGroups`, `MacStatusBar`, `Home/Onboarding`), dokumentace a recenze Final Cut Pro, iMovie, CapCut desktop, DaVinci Resolve a LumaFusion.
