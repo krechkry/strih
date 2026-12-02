@@ -177,7 +177,14 @@ struct PanelStack: Layout {
         var y: CGFloat = 0
         let n = rows.count
         let head = width >= Self.wide ? min(span, n) : n
+        // Mac (block 30, 25b P-1): two slider rows one under the other always get the same small gap, so rows
+        // sit 28 + 4 points apart in every panel, whatever the panel's own spacing is
+        let sizeFactor = MacSize(rawValue: UserDefaults.standard.string(forKey: MacSize.key) ?? "")?.factor ?? 1
+        let tight: CGFloat = Device.mac ? (4 * MacMetrics.toCode * sizeFactor).rounded() : spacing
         for r in 0..<head {
+            if r > 0 && subviews[rows[r]][MacRowKey.self] && subviews[rows[r - 1]][MacRowKey.self] {
+                y += tight - spacing
+            }
             let h = height(subviews[rows[r]], width)
             frames[rows[r]] = CGRect(x: 0, y: y, width: width, height: h)
             y += h + spacing
@@ -230,6 +237,11 @@ struct PanelBreak: View {
 }
 
 private struct PanelBreakKey: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// Mac: a slider row (`MacSliderRow`), so `PanelStack` puts the next one right under it.
+struct MacRowKey: LayoutValueKey {
     static let defaultValue = false
 }
 

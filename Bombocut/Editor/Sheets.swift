@@ -90,7 +90,8 @@ struct VolumeSheet: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        // Mac: slider rows 28 + 4 apart like every panel (25b P-1)
+        VStack(alignment: .leading, spacing: Device.mac ? MacMetrics.live.pt(4) : 18) {
             if let v = model.editedVolume {
                 if Device.mac {
                     // Mac: one row like the other sliders (the panel's title already says Volume, K-17)

@@ -57,6 +57,7 @@ struct MacSliderRow: View {
         }
         .frame(minHeight: mac.sliderRow)
         .opacity(enabled ? 1 : 0.5)
+        .layoutValue(key: MacRowKey.self, value: true)
     }
 
     @ViewBuilder
