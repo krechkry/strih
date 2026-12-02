@@ -20,11 +20,11 @@ import java.nio.ByteOrder
 object AdjustmentLayer {
     /** The adjustment layers that change anything, bottom first. */
     fun layers(p: Project): List<Overlay> = p.overlays.filter {
-        it.kind is OverlayKind.Adjustment && !it.isOff && (it.effects.hasColor || it.filter?.let { f -> f.strength > 0.001 && LookLut.known(f.id) } == true)
+        it.kind is OverlayKind.Adjustment && !it.isOff && (it.effects.hasColor || it.filter?.let { f -> f.strength > 0.001 && LookLut.usable(f) } == true)
     }
 
     fun effects(p: Project): List<GlEffect> = layers(p).map { o ->
-        val cube = LookLut.cube(o.effects, filter = o.filter?.takeIf { it.strength > 0.001 && LookLut.known(it.id) })
+        val cube = LookLut.cube(o.effects, filter = o.filter?.takeIf { it.strength > 0.001 && LookLut.usable(it) })
         GlEffect { _, useHdr -> Program(useHdr, o, cube) }
     }
 

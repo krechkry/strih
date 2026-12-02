@@ -730,6 +730,22 @@ fun FiltersSheet(model: EditorModel) {
                      .padding(horizontal = 12.dp, vertical = 7.dp))
         }
     }
+    // your own looks, saved from Adjust (iOS Mine): a copy of the look travels with the clip
+    cz.krechler.bombocut.model.MyFilterStore.version
+    val saved = cz.krechler.bombocut.model.MyFilterStore.load()
+    if (saved.isNotEmpty()) {
+        Text(loc("Mine"), color = Theme.muted, fontWeight = FontWeight.Bold)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            for (f in saved) {
+                val on = cur?.id == f.id
+                Text(f.name, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                         .clickable { model.setFilter(cz.krechler.bombocut.model.LookFilter(f.id, strength = cur?.strength ?: 1.0, own = f)) }
+                         .padding(horizontal = 12.dp, vertical = 7.dp))
+            }
+        }
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     var mine by remember { mutableStateOf(cz.krechler.bombocut.model.LUTLibrary.files()) }
     val pickLut = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->

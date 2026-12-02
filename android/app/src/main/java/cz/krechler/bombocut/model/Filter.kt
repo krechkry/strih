@@ -3,6 +3,8 @@
 package cz.krechler.bombocut.model
 
 import kotlinx.serialization.Serializable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** A filter on a clip, a Stack or a layer: one look from the library and how strong it is. */
 @Serializable
@@ -76,4 +78,25 @@ object FilterEffects {
         if (o.halation * k > out.halation) out = out.copy(halation = o.halation * k, halationSize = o.halationSize, halationThreshold = o.halationThreshold)
         return out.copy(clarity = (out.clarity + o.clarity * k).coerceIn(-1.0, 1.0), texture = (out.texture + o.texture * k).coerceIn(-1.0, 1.0))
     }
+}
+
+/** Your saved filters (Save as filter in Adjust), shared by all projects, newest first (iOS MyFilterStore). */
+object MyFilterStore {
+    const val FILE_NAME = "my-filters.json"
+    private val file: java.io.File get() = java.io.File(Paths.docs, FILE_NAME)
+    /** Goes up on every change (the Filters panel reads it). */
+    var version by androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun load(): List<MyFilter> = runCatching {
+        BomboJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(MyFilter.serializer()), file.readText())
+    }.getOrDefault(emptyList())
+
+    fun save(list: List<MyFilter>) {
+        runCatching { file.writeText(BomboJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(MyFilter.serializer()), list)) }
+        version++
+    }
+
+    fun add(f: MyFilter) = save(listOf(f) + load().filter { it.id != f.id })
+    fun remove(id: String) = save(load().filter { it.id != id })
+    fun filter(id: String): MyFilter? = load().firstOrNull { it.id == id }
 }

@@ -18,12 +18,18 @@ object LookLut {
 
     /** A built-in filter on a color (after Adjust), mixed in at its strength (iOS FilterRenderer). */
     fun filtered(c: DoubleArray, f: LookFilter?): DoubleArray {
-        if (f == null || f.strength <= 0.001 || !known(f.id)) return c
-        // a .cube (the Apple Log looks, your own) or a built-in formula
-        val o = cz.krechler.bombocut.model.LUTLibrary.cube(f.id)?.apply(c) ?: FilterLooks.apply(f.id, c)
+        if (f == null || f.strength <= 0.001 || !usable(f)) return c
+        // a look saved from Adjust (its color part, the same math as Adjust), a .cube (the Apple Log looks, your
+        // own) or a built-in formula
+        val own = f.ownEffects
+        val o = if (own != null) LookMath.color(c, own)
+                else cz.krechler.bombocut.model.LUTLibrary.cube(f.id)?.apply(c) ?: FilterLooks.apply(f.id, c)
         val k = f.strength.coerceIn(0.0, 1.0)
         return DoubleArray(3) { i -> (c[i] + (o[i] - c[i]) * k).coerceIn(0.0, 1.0) }
     }
+
+    /** A filter that can be drawn: your own saved look, or a known id. */
+    fun usable(f: LookFilter) = f.own != null || known(f.id)
 
     fun known(id: String) = FilterLibrary.def(id) != null || (cz.krechler.bombocut.model.LUTLibrary.isLut(id) && cz.krechler.bombocut.model.LUTLibrary.cube(id) != null)
 
@@ -42,8 +48,8 @@ object LookLut {
 
     /** Media3's LUT effect for a clip's look, nil when it changes nothing. */
     fun effect(e: Effects, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): SingleColorLut? {
-        val f = filter?.takeIf { it.strength > 0.001 && known(it.id) }
-        val of = outerFilter?.takeIf { it.strength > 0.001 && known(it.id) }
+        val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
+        val of = outerFilter?.takeIf { it.strength > 0.001 && usable(it) }
         val o = outer?.takeIf { it.hasColor || of != null }
         if (!e.hasColor && f == null && o == null && of == null) return null
         val key = listOf(e, f, o, of)
@@ -72,7 +78,7 @@ object LookLut {
 
     /** A picture layer with its Adjust and filter (a copy; the alpha stays). Null when the look changes nothing. */
     fun picture(src: android.graphics.Bitmap, e: Effects, filter: LookFilter?): android.graphics.Bitmap? {
-        val f = filter?.takeIf { it.strength > 0.001 && known(it.id) }
+        val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
         if (!e.hasColor && f == null) return null
         val cube = cube(e, filter = f)
         val w = src.width; val h = src.height
