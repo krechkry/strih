@@ -272,7 +272,7 @@ fun TextSheet(model: EditorModel) {
         Text("${(size * 1000).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(size, 0.03..0.28, { size = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(size = size)) } })
-    FontPills(o.style.font) { f -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(font = f, fontName = null)) } }
+    FontPicker(o.style) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
     Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Swatches(o.style.text) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(text = c)) } }
     var outline by remember(o.id, o.style.strokeWidth) { mutableStateOf(o.style.strokeWidth) }
@@ -551,7 +551,7 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
         Text("${(y * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(y, 0.05..0.95, { y = it }, { model.setCaptionStyle(k) { it.copy(y = y) } })
-    FontPills(st.font) { f -> model.setCaptionStyle(k) { it.copy(font = f, fontName = null) } }
+    FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
     Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Swatches(st.text) { c -> model.setCaptionStyle(k) { it.copy(text = c) } }
     var outline by remember(k, st.strokeWidth) { mutableStateOf(st.strokeWidth) }
@@ -588,25 +588,70 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
     }
 }
 
-/** The phone's own fonts (iOS FontPicker.builtIn, named for what they are on Android). */
-private val fontChoices = listOf(
-    cz.krechler.bombocut.model.CaptionFont.heavy to "System", cz.krechler.bombocut.model.CaptionFont.rounded to "Rounded",
-    cz.krechler.bombocut.model.CaptionFont.condensed to "Condensed", cz.krechler.bombocut.model.CaptionFont.serif to "Serif",
-    cz.krechler.bombocut.model.CaptionFont.typewriter to "Typewriter", cz.krechler.bombocut.model.CaptionFont.mono to "Mono",
+/** A font picked in the picker (iOS FontChoice): a built-in kind, or a family's file at a weight. */
+data class FontChoice(val font: cz.krechler.bombocut.model.CaptionFont, val name: String? = null, val weight: Double? = null) {
+    fun apply(s: cz.krechler.bombocut.model.CaptionStyle) = s.copy(font = font, fontName = name, fontWeight = weight)
+}
+
+/** The phone's own fonts, each with the look it fits (iOS FontPicking.builtIn, named for what they are on Android). */
+private val builtInFonts = listOf(
+    Triple(cz.krechler.bombocut.model.CaptionFont.heavy, "System", cz.krechler.bombocut.model.FontLook.clean),
+    Triple(cz.krechler.bombocut.model.CaptionFont.rounded, "Rounded", cz.krechler.bombocut.model.FontLook.round),
+    Triple(cz.krechler.bombocut.model.CaptionFont.condensed, "Condensed", cz.krechler.bombocut.model.FontLook.fat),
+    Triple(cz.krechler.bombocut.model.CaptionFont.serif, "Serif", cz.krechler.bombocut.model.FontLook.elegant),
+    Triple(cz.krechler.bombocut.model.CaptionFont.typewriter, "Typewriter", cz.krechler.bombocut.model.FontLook.technical),
+    Triple(cz.krechler.bombocut.model.CaptionFont.mono, "Mono", cz.krechler.bombocut.model.FontLook.technical),
 )
 
 @Composable
-fun FontPills(current: cz.krechler.bombocut.model.CaptionFont, pick: (cz.krechler.bombocut.model.CaptionFont) -> Unit) {
+private fun Pill(label: String, on: Boolean, face: android.graphics.Typeface? = null, tap: () -> Unit) {
+    Text(label, color = if (on) Color.Black else Color.White, fontWeight = if (face == null) FontWeight.Bold else null,
+         fontFamily = face?.let { androidx.compose.ui.text.font.FontFamily(it) }, maxLines = 1,
+         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+             .clickable(onClick = tap)
+             .padding(horizontal = 14.dp, vertical = 8.dp))
+}
+
+/**
+ * The font picker (iOS FontPicker, compact): tabs by look, the families of that look drawn in their own font
+ * (the phone's fonts among them), then the picked family's weights and italic. Not yet: liked fonts, imported
+ * fonts, the full-screen grid.
+ */
+@Composable
+fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, pick: (FontChoice) -> Unit) {
+    val current = cz.krechler.bombocut.model.FontCatalog.lookup(style.fontName, style.fontWeight)
+    var look by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf(current?.first?.looks?.firstOrNull()?.name
+            ?: builtInFonts.firstOrNull { it.first == style.font }?.third?.name ?: cz.krechler.bombocut.model.FontLook.clean.name)
+    }
+    val tab = cz.krechler.bombocut.model.FontLook.valueOf(look)
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     Text(loc("Font"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for ((f, name) in fontChoices) {
-            val on = f == current
-            Text(loc(name), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 fontFamily = androidx.compose.ui.text.font.FontFamily(cz.krechler.bombocut.engine.TextRenderer.typeface(f)),
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { pick(f) }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
+        for (l in cz.krechler.bombocut.model.FontLook.entries) Pill(loc(l.title), l == tab) { look = l.name }
+    }
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
+        for ((f, title, l) in builtInFonts) if (l == tab) {
+            Pill(loc(title), style.fontName == null && style.font == f, cz.krechler.bombocut.engine.TextRenderer.typeface(f)) { pick(FontChoice(f)) }
+        }
+        for (fam in cz.krechler.bombocut.model.FontCatalog.families) if (tab in fam.looks) {
+            val (face, w) = fam.resolve(fam.defaultWeight, false)
+            Pill(fam.title, current?.first?.id == fam.id, cz.krechler.bombocut.engine.Fonts.typeface(face.ps, w ?: face.weight)) {
+                pick(FontChoice(style.font, face.ps, w))
+            }
+        }
+    }
+    val (fam, weight, italic) = current ?: return
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
+        for (w in fam.weights(italic)) {
+            val (face, axis) = fam.resolve(w, italic)
+            Pill(w.toInt().toString(), kotlin.math.abs(w - weight) < 1, cz.krechler.bombocut.engine.Fonts.typeface(face.ps, axis ?: face.weight)) {
+                pick(FontChoice(style.font, face.ps, axis))
+            }
+        }
+        if (fam.hasItalic) Pill(loc("Italic"), italic) {
+            val (face, axis) = fam.resolve(weight, !italic)
+            pick(FontChoice(style.font, face.ps, axis))
         }
     }
 }

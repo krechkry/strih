@@ -35,7 +35,7 @@ stub = placeholder. - = not started.
 | Model/SafeZone.swift | model/SafeZone.kt | | - |
 | Model/FrameGuides.swift | model/FrameGuides.kt | | - |
 | Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | ad3827a | 1:1 (QuickAction with the editor) |
-| Model/FontCatalogData.swift | model/FontCatalogData.kt | | - |
+| Model/FontCatalogData.swift + FontCatalog.swift | model/FontCatalogData.kt + FontCatalog.kt + engine/Fonts.kt | b0b0c78 | 1:1 data (74 families, legacy names, named cuts), files from Bombocut/Fonts at build time; not yet: imported fonts (FontLibrary) |
 | Model/ProjectFile.swift | model/ProjectFile.kt | | - |
 | Model/Storage.swift | model/Storage.kt | ad3827a | rework: same folders and JSON; photos as clips (StillVideo) not yet |
 | Engine/SpeechCleanup.swift (SpeechFX) | model/Speech.kt | ad3827a | stored settings 1:1; engine: rework |
@@ -45,13 +45,15 @@ stub = placeholder. - = not started.
 | Editor/EditorModel.swift | editor/EditorModel.kt | ad3827a | part 1: undo / redo, split, delete, duplicate, move, ripple trim, speed, volume, adjust |
 | Engine/CompositionBuilder.swift | engine/CompositionBuilder.kt | ad3827a | rework on Media3: clips, speed curves, pitch, volume / fades, fit / fill, sound items (audio sequences), transitions as A / B rolls through the compositor (every iOS shape, handles, sound crossfade; Pop on top via roll choice), video layers as their own compositor inputs (placement, keyframes, in / out animations, speed / curve, volume); video inputs never use Media3 gaps (black filler clip); not yet: video layers' look / crop / mask / blend mode / z-order among picture and text layers, motion blur in transitions |
 | Engine/EffectsRenderer.swift (color) | engine/LookMath.kt + LookLut.kt | ad3827a | 1:1 math as a 33-point LUT: exposure, contrast, saturation, temperature, tint, shadows, highlights match colors.json within 3 levels (4 for white balance) |
-| Engine/CaptionRenderer.swift + OverlayRenderer text | engine/TextRenderer.kt + TextLayer.kt | ad3827a | rework on Canvas: size, wrap, box, outline, shadow, keyframes, in / out animations, caption fade / pop / slide; not yet: app fonts, per-word animations, pinned texts |
+| Engine/CaptionRenderer.swift + OverlayRenderer text | engine/TextRenderer.kt + TextLayer.kt | ad3827a | rework on Canvas: size, wrap, box, outline, shadow, keyframes, in / out animations, caption fade / pop / slide, app fonts with weights; not yet: per-word animations, pinned texts |
 | Model/Captions.swift CaptionCutter, absorbEdits, restyle | model/CaptionCutter.kt | ad3827a | 1:1, captions.json parity (130 cuts, wraps, edit-then-recut) |
 | Model/CaptionImport.swift (SRT import) | model/CaptionImport.kt | 25e51bd | 1:1, shared/srt test files (CaptionImportTest); not ported: guessLanguage (Android keeps the track's or last caption language) |
 | Editor/CaptionImportActions.swift | editor/CaptionImportActions.kt | 25e51bd | rework: system file picker, Toast; Captions panel (new track, or replace / add / new track) and a caption line's panel (replace / add) |
 | Engine/Silence.swift | engine/Silence.kt | ad3827a | 1:1 math + MediaCodec loudness, silence.json parity |
 | Engine/Beats.swift BeatDetector, BeatCache | engine/BeatDetector.kt | ad3827a | 1:1 (plain FFT), beats.json parity |
 | Model/ProjectFile.swift (.bbc) | model/ProjectFile.kt | ad3827a | open + share (format 1, everything inside); fonts / LUTs / light files not yet |
+| Editor/FontPicker.swift | editor/LayerSheets.kt FontPicker | b0b0c78 | rework, compact: tabs by look, families in their own font, weights, italic; not yet: liked, imported, full grid |
+| Model/Gain.swift + Engine/GainTap.swift | model/Gain.kt + engine/BoostProcessor.kt | 1bc4c77 | 1:1 math (GainDbTest), boost past 0 dB clips at full scale before Media3's GainProcessor |
 | App/Purchases.swift + PaywallView | app/Purchases.kt + home/Paywall.kt | ad3827a | rework on Play Billing 8.3: trial kept on the phone (Play trials are subscription-only), one-time product cz.krechler.bombocut.full |
 
 ## Notes for the JSON contract
