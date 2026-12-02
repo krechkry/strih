@@ -318,6 +318,7 @@ struct RoboSongSheet: View {
                     .background(Theme.accent, in: Circle())
             }
             .buttonStyle(.plain)
+            RoboRoughHint(map: map)
             ListenButton(map: map) { stop(); listening = true }
             Spacer(minLength: 0)
             Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post."))

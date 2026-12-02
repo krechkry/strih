@@ -157,25 +157,12 @@ A ready privacy policy (English and Czech) is published as a Claude artifact tit
 
 ## Music (1.4): privacy a App Privacy štítek (návrh, 2026-12-02)
 
-`docs/privacy.html` je zatím beze změny. Text níže tam vloží Krystof (nebo Claude, až to Krystof sám potvrdí). Podmínky zdrojů jsou v `docs/music-zdroje.md`.
-
-**privacy.html, EN, do sekce "When the app uses the internet" (nový bod před Purchases):**
-> <strong>Song search (Music):</strong> when you search for a song, only the text you type goes to Deezer (or to Apple's iTunes Search if Deezer finds nothing). For the song you pick, its ID goes to Deezer and its title, artist, album and length to LRCLIB, to find its tempo and the timing of its parts. BOMBOCUT downloads the song's 30 second preview to find its tempo and key on your device, then deletes it right away. Lyrics are only read for their timing and never shown or kept. Nothing about you, your videos or your projects is sent.
-
-**privacy.html, EN, nová sekce "Microphone":**
-> The microphone is used only when you ask for it: to record a voiceover, or in Listen (Music), where BOMBOCUT listens to the real song playing so its robo version lands on the beat. The voiceover is saved in your project. In Listen, the sound stays in memory only, is never saved to a file and is discarded as soon as the beat is found. To recognise the song and where it is playing, Listen uses Apple's ShazamKit: a short audio fingerprint (not a recording) goes to Apple, under Apple's privacy policy. Nothing from it is sent to us.
-
-Do věty o serverech přidat odkazy: Deezer (https://www.deezer.com/legal/personal-datas), LRCLIB (https://lrclib.net). Datum účinnosti posunout na den vydání.
-
-**privacy.html, CS:**
-> Internet se používá jen ke stažení hlasového modelu (Hugging Face), modelů pro překlad titulků (Mozilla), k hledání písniček v Hudbě a k nákupu přes App Store (Apple). Při hledání písničky jde ven jen text, který napíšeš (Deezer, případně iTunes od Applu), a u vybrané písničky její ID, název, interpret, album a délka (Deezer a LRCLIB), aby se zjistilo tempo a části. Třicetisekundová ukázka se v telefonu rozebere na tempo a tóninu a hned se smaže. Text písničky se čte jen kvůli časům, nikdy se neukazuje ani neukládá.
->
-> Mikrofon se zapne jen na tvůj pokyn: při nahrávání komentáře, nebo v režimu Poslouchej (Hudba), kde appka poslouchá hrající písničku, aby robo verze seděla na dobu. Zvuk v Poslouchej zůstává jen v paměti, nikdy se neukládá do souboru a hned po nalezení doby se zahodí. K poznání písničky se používá ShazamKit od Applu: Applu jde jen krátký zvukový otisk (ne nahrávka). K nám nejde nic.
+**Hotovo 2026-12-02 (Krystof "2 ano"):** texty jsou v `docs/privacy.html` (větev `claude/ios-robo-poslouchej`, na web jde s vydáním Music), EN i CS, upravené podle rozhodnutí "b) jen údaje" a vypnutého LRCLIB: hledání (jen hledaný text, u vybrané písničky ID kvůli údajům, žádná ukázka), poznávání písničky (ShazamKit, otisk Applu), mikrofon (komentář se ukládá, Poslouchej jen v paměti), záznam obrazovky a soubor (jen se přečte, kopie z Fotek se hned smaže). Datum účinnosti 2. 12. 2026, při vydání posunout na den vydání. Kdyby se LRCLIB zapnul, doplnit do privacy bod o LRCLIB (název, interpret, album a délka vybrané písničky). Podmínky zdrojů jsou v `docs/music-zdroje.md`.
 
 **App Privacy štítek (App Store Connect), návrh EN:**
-- Recommended (careful) answer: **Search History**, collected by third parties (Deezer, LRCLIB), *Not linked to the user*, *Not used for tracking*, purpose *App Functionality*. We never receive it, but Apple counts data that third-party services in the app receive.
+- Recommended (careful) answer: **Search History**, collected by third parties (Deezer, iTunes Search), *Not linked to the user*, *Not used for tracking*, purpose *App Functionality*. We never receive it, but Apple counts data that third-party services in the app receive.
 - Audio Data: **not declared**. Listen keeps the sound in memory and never sends it. ShazamKit sends Apple a fingerprint; data handled by Apple's own frameworks is covered by Apple's policy (verify in Apple's App Privacy FAQ before submitting).
 - Everything else stays "Not collected". Tracking: No.
 - Simpler alternative if Krystof prefers: keep "Data Not Collected" (search text is not tied to the user and not kept by us). Riskier in review.
 
-**NSMicrophoneUsageDescription:** už existuje (komentář). Session 10 ho na své větvi rozšířila: "BOMBOCUT records your voice for a voiceover, and listens to a song you play so its robo version matches the beat. The sound is never saved or sent." Úprava kvůli ShazamKitu (posílá otisk): "...The sound is never saved, only a short fingerprint goes to Apple to recognise the song." Změnu dělá session 10, ať není konflikt v `project.yml`.
+**NSMicrophoneUsageDescription (hotovo 2026-12-02):** "BOMBOCUT records your voice for a voiceover, and listens to a song you play so its robo version matches the beat. The song is only heard on your iPhone and never saved. If you turn on song recognition, only a sound fingerprint (not the sound) goes to Apple's Shazam." (CS v `cs.lproj/InfoPlist.strings`).
