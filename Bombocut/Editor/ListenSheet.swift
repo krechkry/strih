@@ -410,6 +410,24 @@ struct ListenSheet: View {
     }
 }
 
+/// A quiet tip while the robo song is only a rough guess (from the song's details: no sound of it heard yet).
+struct RoboRoughHint: View {
+    let map: SongMap
+
+    var body: some View {
+        if map.gridFrom != "listen" {
+            Label {
+                Text(loc("Rough guess for now. Play Listen or pick a screen recording so the beats land."))
+                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "sparkles").font(.caption.weight(.bold)).foregroundStyle(Theme.accent)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// "Listen to the real song": opens Listen. Says whether the beat was already heard.
 struct ListenButton: View {
     let map: SongMap

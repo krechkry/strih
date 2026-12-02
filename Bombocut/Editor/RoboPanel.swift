@@ -61,6 +61,7 @@ struct RoboPanel: View {
             }
 
             Text(loc("Line up the beat with the real song")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+            RoboRoughHint(map: map)
             ListenButton(map: map) { listening = true }
                 .disabled(work.busy)
             HStack(spacing: 6) {

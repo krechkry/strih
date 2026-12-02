@@ -3,6 +3,8 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-02
+- **privacy.html upravená kvůli Music (Krystof "2 ano", přes iOS mastera).** Na větvi `claude/ios-robo-poslouchej`, na web jde až s vydáním Music. EN: nové body Song search a Song recognition v sekci o internetu, odkaz na Deezer, nové sekce Microphone a Screen recordings and song files. CS: totéž stručně. Text podle `docs/app-store.md`, ale opravený na "jen údaje" (žádná ukázka) a vypnutý LRCLIB (o něm nic, dokud je vypnutý). Datum účinnosti 2. 12. 2026, při vydání posunout. Sedí s návrhem štítku: Search History (třetí strany, nespojené s uživatelem, ne sledování), Audio Data nehlášené.
+- **Výzva "hrubý odhad"** (`RoboRoughHint`): u robo písničky v Hudbě i v panelu, dokud mapa není z poslechu (`gridFrom != "listen"`), drobný text s odkazem na Poslouchej nebo záznam obrazovky. Neblokuje nic.
 - **Android: Stabilize a Track počítají stejně jako iOS.** iOS měří pohyb vlastním kódem (rohy, pyramidový Lucas-Kanade, robustní fit), ne přes Vision, takže šel přenést 1:1 (`model/CameraMotion.kt`). Snímky bere Android přímo z dekodéru (jasová složka = šedý obraz, bez převodu barev), 480 px a 30 za sekundu jako iOS. Cesta se ukládá do `clip.stabilization.path` a `overlay.pin` ve stejném formátu, projekt z iPhonu se na Androidu stabilizuje bez nové analýzy.
 - **Android: výběr bodu pro Track klepnutím, AutoZoom posuvníky** (Android obdoba): iOS táhne rámeček v náhledu, Android zatím vybírá klepnutím (čtverec 15 % výšky) a pohled AutoZoomu posouvá posuvníky Vlevo / vpravo, Nahoru / dolů.
 - **Android: adjustment layer mění obraz pod sebou** jako jeden GL průchod nad klipy a video vrstvami, pod texty a obrázky. Vzhled je stejná 33bodová LUT jako u klipu.
