@@ -58,7 +58,14 @@ object ProjectFile {
             zip.write(Json.encodeToString(Manifest.serializer(), manifest).encodeToByteArray())
             zip.closeEntry()
             zip.putNextEntry(java.util.zip.ZipEntry("project.json"))
-            zip.write(BomboJson.encodeToString(Project.serializer(), p).encodeToByteArray())
+            // with what iOS stored that Android has no field for yet (from the project's file here, JsonKeep)
+            val fresh = BomboJson.encodeToJsonElement(Project.serializer(), p)
+            val saved = runCatching {
+                File(Paths.projects, p.id.toString().uppercase() + ".json").takeIf { it.exists() }
+                    ?.let { BomboJson.parseToJsonElement(it.readText()) }
+            }.getOrNull()
+            val body = if (saved != null) JsonKeep.merge(fresh, saved, Project.serializer().descriptor) else fresh
+            zip.write(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), body).encodeToByteArray())
             zip.closeEntry()
             zip.setLevel(java.util.zip.Deflater.NO_COMPRESSION)
             for (m in files) {
@@ -84,7 +91,8 @@ object ProjectFile {
     private fun safeName(n: String) = n.isNotEmpty() && !n.startsWith(".") && '/' !in n && '\\' !in n && n != ".."
 
     sealed class Unpacked {
-        data class Ok(val project: Project) : Unpacked()
+        /** `raw`: the project as the file had it (what Android has no field for yet is kept from it). */
+        data class Ok(val project: Project, val raw: String? = null) : Unpacked()
         data object NotAProject : Unpacked()
         data object NewerFormat : Unpacked()
     }
@@ -122,7 +130,7 @@ object ProjectFile {
             val to = dest(name)
             if (src.exists() && !to.exists()) { if (!src.renameTo(to)) src.copyTo(to) }
         }
-        return Unpacked.Ok(p)
+        return Unpacked.Ok(p, body)
     }
 
     suspend fun open(context: Context, uri: Uri, store: ProjectStore): Result = withContext(Dispatchers.IO) {
@@ -131,15 +139,16 @@ object ProjectFile {
         try {
             val r = context.contentResolver.openInputStream(uri)?.use { unpack(it, temp) { n -> Paths.mediaFile(n) } }
                 ?: return@withContext Result.NotAProject
+            var raw: String? = null
             var p = when (r) {
-                is Unpacked.Ok -> r.project
+                is Unpacked.Ok -> { raw = r.raw; r.project }
                 Unpacked.NotAProject -> return@withContext Result.NotAProject
                 Unpacked.NewerFormat -> return@withContext Result.NewerFormat
             }
             // already in the list: it comes in as a copy (iOS does the same)
             if (store.project(p.id) != null) p = p.copy(id = UUID.randomUUID())
             p = p.copy(modified = AppleDate.now())
-            store.save(p)
+            store.save(p, original = raw)
             Result.Opened(p, p.mediaFiles.count { !Paths.mediaFile(it).exists() })
         } finally {
             temp.deleteRecursively()
