@@ -145,6 +145,15 @@ extension EditorModel {
         return true
     }
 
+    /// Block 28: ← / → with keyframes picked in the band move them one frame (instead of the playhead).
+    /// False when nothing is picked.
+    @discardableResult
+    func animNudge(_ frames: Int) -> Bool {
+        guard animHasSelection, !animUI.keys.isEmpty else { return false }
+        animMoveKeys(animUI.keys, by: Double(frames) / Self.fps, channel: nil, dv: 0)
+        return true
+    }
+
     /// Shift + wheel over the band: the values zoom (up = closer).
     func animWheel(_ dy: CGFloat) {
         animUI.valueZoom = min(max(animUI.valueZoom * exp(Double(-dy) / 200), 0.1), 40)
@@ -221,6 +230,10 @@ struct AnimBand: View {
         /// the mouse while the curve changes).
         var ranges: [String: ClosedRange<Double>]
         var track: AnimTrack
+        /// Moving keyframes: the grabbed one's time when the drag began, and the sideways movement snapped to the
+        /// playhead or a cut (points), set as the mouse moves (block 28).
+        var anchor: Double?
+        var snapDX: CGFloat?
     }
 
     @State private var drag: Drag?
@@ -569,6 +582,7 @@ struct AnimBand: View {
             .onChanged { v in
                 if var d = drag {
                     d.now = v.location
+                    d.snapDX = snapped(d)
                     drag = d
                     return
                 }
@@ -608,13 +622,37 @@ struct AnimBand: View {
         case nil:
             kind = .box(add: mods.contains(.shift) || mods.contains(.command))
         }
-        drag = Drag(kind: kind, start: start, now: now, lock: mods.contains(.shift), ranges: ranges(tr, shown), track: tr)
+        var anchor: Double?
+        if case .key(let id, _)? = hit(start, tr, shown) { anchor = tr.keys.first { $0.id == id }?.time }
+        drag = Drag(kind: kind, start: start, now: now, lock: mods.contains(.shift), ranges: ranges(tr, shown), track: tr,
+                    anchor: anchor)
+    }
+
+    /// Block 28: keyframes dragged sideways snap to the playhead and to the cuts between clips (the grabbed
+    /// keyframe lands on them, a lime line shows it). View > Snapping (N) off or ⌘ held: free. nil: no snap.
+    private func snapped(_ d: Drag) -> CGFloat? {
+        guard case .keys = d.kind, let a = d.anchor, !d.lock, !MacKeys.held.contains(.shift) else {
+            model.showSnap(nil)
+            return nil
+        }
+        let reach = model.snapReach
+        let t = a + Double((d.now.x - d.start.x) / px)
+        var edges = [model.currentTime]
+        let starts = model.project.clipStarts
+        for (i, c) in model.project.clips.enumerated() { edges.append(starts[i]); edges.append(starts[i] + c.duration) }
+        guard let e = edges.min(by: { abs($0 - t) < abs($1 - t) }), abs(e - t) < reach else {
+            model.showSnap(nil)
+            return nil
+        }
+        model.showSnap(e)
+        return CGFloat(e - a) * px
     }
 
     /// The drag's movement: timeline seconds and shown units (or the speed scale's 0...1), Shift keeping one.
     private func moved(_ d: Drag) -> (dx: CGFloat, dy: CGFloat) {
         var dx = d.now.x - d.start.x, dy = d.now.y - d.start.y
         if d.lock || MacKeys.held.contains(.shift) { if abs(dx) >= abs(dy) { dy = 0 } else { dx = 0 } }
+        if let s = d.snapDX { dx = s }
         return (dx, dy)
     }
 
@@ -648,6 +686,7 @@ struct AnimBand: View {
         guard let d = drag else { return }
         let m = moved(d)
         drag = nil
+        model.showSnap(nil)
         switch d.kind {
         case .keys(let ids, let ch):
             let dv = ch.map { -Double(m.dy) * perPoint($0, d.ranges[$0.id] ?? 0...1) } ?? 0

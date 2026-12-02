@@ -5531,6 +5531,9 @@ extension EditorModel {
         return e
     }
 
+    /// The lime snap line at `t` (nil: none), for snapping done outside the lanes (the Animation band, block 28).
+    func showSnap(_ t: Double?) { setSnap(t) }
+
     private func setSnap(_ t: Double?) {
         if let t, snapTime.map({ abs($0 - t) > 1e-6 }) ?? true { UISelectionFeedbackGenerator().selectionChanged() }
         if snapTime != t { snapTime = t }

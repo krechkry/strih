@@ -3189,7 +3189,7 @@ extension EditorView {
         switch k {
         case .play: model.togglePlay()
         case .shuttle(let d): model.shuttle(d)
-        case .frame(let d): stepTime(Double(d) / EditorModel.fps)
+        case .frame(let d): if !model.animNudge(d) { stepTime(Double(d) / EditorModel.fps) }
         case .second(let d): stepTime(Double(d))
         case .cut(let d): jumpToCut(d)
         case .start: model.pause(); model.scrub(to: 0)
