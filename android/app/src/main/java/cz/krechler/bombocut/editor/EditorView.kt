@@ -271,7 +271,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
         else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         onTap = if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
+                         dragPicks = model.keyPick,
+                         onTap = if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
+                                 else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
                                  // Track on a clip: the next tap picks the subject
                                  else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" } else null,
                          // Crop: Curve, the shape drawn with a finger
@@ -503,6 +505,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 Text(loc("Tap or box the spot the overlay sticks to"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.pinPick = null }
+            }
+            // Chroma key: the eyedropper (iOS eyedropper hint)
+            model.keyPick -> {
+                Text(loc("Drag on the video to pick a color"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.pickedKeyColor(null) }
             }
             // Track on a clip: picking the subject
             model.trackPick != null -> {

@@ -147,6 +147,9 @@ object CompositionBuilder {
         val video = if (c.isOff) listOf(Presentation.createForWidthAndHeight(width, height, layout),
                                         BackgroundFill(background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0), whole = true))
                     else listOfNotNull(
+                                  // Chroma key on the untouched footage, before Adjust and filters (iOS KeyRenderer); then the Stack's
+                                  KeyView.key(c.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(c.id, live)) },
+                                  stack?.let { st -> KeyView.key(st.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(st.id, live)) } },
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
@@ -387,7 +390,8 @@ object CompositionBuilder {
             .build()
         val audio = gain(volume, 0.0 to 0.0, length)
         // the layer's own Adjust and filter on its footage, before it is fitted (like a clip's)
-        val video = listOfNotNull(look?.let { LookLut.effect(it.effects, it.filter) },
+        val video = listOfNotNull(look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
+                                  look?.let { LookLut.effect(it.effects, it.filter) },
                                   // Cut-out: only the subject of the layer stays
                                   look?.let { SubjectMaskEffect.layer(it) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
@@ -505,9 +509,13 @@ object CompositionBuilder {
             .build()
     }
 
+    /** The build going on is the preview's (keys: the eyedropper and Show matte only change the preview). */
+    @Volatile private var live = false
+
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
     fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false): Composition? {
         if (project.clips.isEmpty()) return null
+        live = livePreview
         val n = project.clips.size
         val video: List<EditedMediaItemSequence>
         var settings: VideoCompositorSettings? = null

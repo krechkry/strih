@@ -69,8 +69,14 @@ fun EditorModel.applyMaskAll() {
 
 @Composable
 fun MaskSheet(model: EditorModel) {
-    model.maskLayer?.let { LayerCutout(model, it); return }
+    model.maskLayer?.let { LayerCutout(model, it); KeySection(model); return }
     val i = model.selectedIndex ?: return
+    ClipMask(model, i)
+    KeySection(model)
+}
+
+@Composable
+private fun ClipMask(model: EditorModel, i: Int) {
     val clip = model.project.clips[i]
     val m = clip.mask
     // reading the counter: the panel updates when a mask is ready

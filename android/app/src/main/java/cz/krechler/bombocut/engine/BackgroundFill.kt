@@ -51,7 +51,8 @@ class BackgroundFill(private val rgb: List<Double>, private val whole: Boolean =
             varying vec2 vTexSamplingCoord;
             void main() {
               vec4 c = texture2D(uTexSampler, vTexSamplingCoord) * (1.0 - uWhole);
-              gl_FragColor = vec4(c.rgb * c.a + uBg * (1.0 - c.a), 1.0);
+              // the clip's colors come premultiplied (key, crop, cut-out): over the background as they are
+              gl_FragColor = vec4(c.rgb + uBg * (1.0 - c.a), 1.0);
             }"""
     }
 }

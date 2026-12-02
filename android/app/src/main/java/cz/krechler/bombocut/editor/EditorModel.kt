@@ -190,6 +190,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var pinPick by mutableStateOf<UUID?>(null)
     /** Track on a clip: picking the subject (a tap on the preview) for this clip. */
     var trackPick by mutableStateOf<UUID?>(null)
+    /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
+    var keyPick by mutableStateOf(false)
 
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null

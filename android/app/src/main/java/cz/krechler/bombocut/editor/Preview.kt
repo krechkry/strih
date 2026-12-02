@@ -44,6 +44,38 @@ class PreviewState {
 
     fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
     fun seek(t: Double) { player?.seekTo((t * 1000).toLong()); time = t }
+
+    internal var surface: SurfaceView? = null
+
+    /**
+     * The color on the preview at a spot (fractions of the picture, top left), averaged over a few pixels: the
+     * eyedropper (iOS startEyedropper). Null when the picture can't be read.
+     */
+    fun colorAt(fx: Double, fy: Double, done: (cz.krechler.bombocut.model.RGBA?) -> Unit) {
+        val v = surface
+        if (v == null || v.width <= 0 || v.height <= 0) { done(null); return }
+        val r = 3
+        val x = (fx * v.width).toInt().coerceIn(r, maxOf(r, v.width - r - 1))
+        val y = (fy * v.height).toInt().coerceIn(r, maxOf(r, v.height - r - 1))
+        val bmp = android.graphics.Bitmap.createBitmap(2 * r + 1, 2 * r + 1, android.graphics.Bitmap.Config.ARGB_8888)
+        runCatching {
+            android.view.PixelCopy.request(v, android.graphics.Rect(x - r, y - r, x + r + 1, y + r + 1), bmp, { res ->
+                if (res != android.view.PixelCopy.SUCCESS) { done(null); return@request }
+                val px = IntArray(bmp.width * bmp.height); bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                done(averageColor(px))
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        }.onFailure { done(null) }
+    }
+
+    companion object {
+        /** The mean of ARGB pixels as a color (0...1). */
+        fun averageColor(px: IntArray): cz.krechler.bombocut.model.RGBA {
+            var r = 0.0; var g = 0.0; var b = 0.0
+            for (p in px) { r += (p shr 16) and 255; g += (p shr 8) and 255; b += p and 255 }
+            val n = maxOf(1, px.size) * 255.0
+            return cz.krechler.bombocut.model.RGBA(r / n, g / n, b / n)
+        }
+    }
 }
 
 @Composable
@@ -52,6 +84,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 guides: Set<cz.krechler.bombocut.model.FrameGuide> = emptySet(),
                 guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off,
                 onTap: ((Double, Double) -> Unit)? = null,
+                /** Lifting a finger dragged over the picture picks too (the eyedropper: iOS drags to pick). */
+                dragPicks: Boolean = false,
                 onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
@@ -73,12 +107,14 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         })
         p.setVideoSurfaceView(surface)
         state.player = p
+        state.surface = surface
         onDispose { state.player = null; p.release() }
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
     LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
-                    cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made) {
+                    cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
+                    cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte) {
         // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)
         cz.krechler.bombocut.engine.SpeechCleanup.process(project)
         // Mask: subject masks still missing are worked out the same way
@@ -172,6 +208,12 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
                 .pointerInput(onTap) {
                     detectTapGestures { o -> onTap((o.x / size.width).toDouble().coerceIn(0.0, 1.0), (o.y / size.height).toDouble().coerceIn(0.0, 1.0)) }
+                }
+                .pointerInput(onTap, dragPicks) {
+                    if (!dragPicks) return@pointerInput
+                    var at = androidx.compose.ui.geometry.Offset.Zero
+                    detectDragGestures(onDragStart = { at = it }, onDrag = { ch, _ -> at = ch.position },
+                        onDragEnd = { onTap((at.x / size.width).toDouble().coerceIn(0.0, 1.0), (at.y / size.height).toDouble().coerceIn(0.0, 1.0)) })
                 })
         }
     }
