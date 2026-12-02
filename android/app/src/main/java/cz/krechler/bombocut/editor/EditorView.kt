@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.FilterVintage
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.FastRewind
@@ -297,7 +298,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -313,6 +314,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "transition" -> TransitionSheet(model)
                     "bpm" -> TempoSheet(model)
                     "background" -> BackgroundSheet(model)
+                    "filters" -> FiltersSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
             }
@@ -374,6 +376,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 val clip = model.project.clips[i]
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
+                ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("transform") }
                 if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }

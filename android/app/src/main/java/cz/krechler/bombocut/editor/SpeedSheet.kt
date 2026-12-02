@@ -586,3 +586,52 @@ fun BackgroundSheet(model: EditorModel) {
     Swatches(cz.krechler.bombocut.model.RGBA(cur[0], cur[1], cur[2])) { c -> model.setBackground(listOf(c.r, c.g, c.b)) }
     Text(loc("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
+
+// MARK: Filters (iOS FiltersSheet, compact): the built-in looks, after Adjust, with their strength
+
+fun EditorModel.setFilter(f: cz.krechler.bombocut.model.LookFilter?) {
+    val i = selectedIndex ?: return
+    if (project.clips[i].filter == f) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(filter = f) }) }
+}
+
+@Composable
+fun FiltersSheet(model: EditorModel) {
+    val i = model.selectedIndex ?: return
+    val cur = model.project.clips[i].filter
+    Text(loc("Filters"), color = Color.White, fontWeight = FontWeight.Black)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        @Composable
+        fun card(name: String, id: String?, lit: Boolean) {
+            // a small swatch of the look: a warm-to-cool strip through the filter
+            Column(Modifier.width(76.dp).clickable {
+                    model.setFilter(id?.let { cz.krechler.bombocut.model.LookFilter(it, strength = cur?.strength ?: 1.0) })
+                }, horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.foundation.Canvas(Modifier.size(76.dp, 44.dp)
+                        .border(if (lit) 2.dp else 0.dp, if (lit) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
+                    val steps = 12
+                    for (k in 0 until steps) {
+                        val u = k / (steps - 1.0)
+                        val src = doubleArrayOf(0.85 - 0.6 * u, 0.55, 0.3 + 0.6 * u)
+                        val c = if (id == null) src else cz.krechler.bombocut.model.FilterLooks.apply(id, src)
+                        drawRect(Color(c[0].toFloat().coerceIn(0f, 1f), c[1].toFloat().coerceIn(0f, 1f), c[2].toFloat().coerceIn(0f, 1f)),
+                                 androidx.compose.ui.geometry.Offset(size.width * k / steps, 0f),
+                                 androidx.compose.ui.geometry.Size(size.width / steps + 1, size.height))
+                    }
+                }
+                Text(loc(name), color = if (lit) Theme.accent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        }
+        card("None", null, cur == null)
+        for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
+    }
+    if (cur != null) {
+        var k by remember(cur.id, cur.strength) { mutableStateOf(cur.strength) }
+        Row {
+            Text(loc("Strength"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${Math.round(k * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(k, 0.0..1.0, { k = it }, { model.setFilter(cur.copy(strength = k)) })
+    }
+}

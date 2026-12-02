@@ -7,17 +7,28 @@ package cz.krechler.bombocut.engine
 import android.util.LruCache
 import androidx.media3.effect.SingleColorLut
 import cz.krechler.bombocut.model.Effects
+import cz.krechler.bombocut.model.FilterLibrary
+import cz.krechler.bombocut.model.FilterLooks
+import cz.krechler.bombocut.model.LookFilter
 import kotlin.math.roundToInt
 
 object LookLut {
     const val SIZE = 33
-    private val cache = LruCache<Effects, SingleColorLut>(24)
+    private val cache = LruCache<Pair<Effects, LookFilter?>, SingleColorLut>(24)
 
-    /** The cube for these effects: cube[r][g][b] = ARGB of what that color becomes. */
-    fun cube(e: Effects, n: Int = SIZE): Array<Array<IntArray>> = Array(n) { r ->
+    /** A built-in filter on a color (after Adjust), mixed in at its strength (iOS FilterRenderer). */
+    fun filtered(c: DoubleArray, f: LookFilter?): DoubleArray {
+        if (f == null || f.strength <= 0.001 || FilterLibrary.def(f.id) == null) return c
+        val o = FilterLooks.apply(f.id, c)
+        val k = f.strength.coerceIn(0.0, 1.0)
+        return DoubleArray(3) { i -> (c[i] + (o[i] - c[i]) * k).coerceIn(0.0, 1.0) }
+    }
+
+    /** The cube for these effects and filter: cube[r][g][b] = ARGB of what that color becomes. */
+    fun cube(e: Effects, n: Int = SIZE, filter: LookFilter? = null): Array<Array<IntArray>> = Array(n) { r ->
         Array(n) { g ->
             IntArray(n) { b ->
-                val out = LookMath.color(doubleArrayOf(r / (n - 1.0), g / (n - 1.0), b / (n - 1.0)), e)
+                val out = filtered(LookMath.color(doubleArrayOf(r / (n - 1.0), g / (n - 1.0), b / (n - 1.0)), e), filter)
                 val R = (out[0] * 255).roundToInt(); val G = (out[1] * 255).roundToInt(); val B = (out[2] * 255).roundToInt()
                 (0xFF shl 24) or (R shl 16) or (G shl 8) or B
             }
@@ -25,9 +36,11 @@ object LookLut {
     }
 
     /** Media3's LUT effect for a clip's look, nil when it changes nothing. */
-    fun effect(e: Effects): SingleColorLut? {
-        if (!e.hasColor) return null
-        cache.get(e)?.let { return it }
-        return SingleColorLut.createFromCube(cube(e)).also { cache.put(e, it) }
+    fun effect(e: Effects, filter: LookFilter? = null): SingleColorLut? {
+        val f = filter?.takeIf { it.strength > 0.001 && FilterLibrary.def(it.id) != null }
+        if (!e.hasColor && f == null) return null
+        val key = e to f
+        cache.get(key)?.let { return it }
+        return SingleColorLut.createFromCube(cube(e, filter = f)).also { cache.put(key, it) }
     }
 }

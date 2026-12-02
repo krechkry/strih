@@ -29,7 +29,7 @@ stub = placeholder. - = not started.
 | Model/Audio.swift | model/Audio.kt | ad3827a | Fade, AudioItem 1:1; extractRetimed / sound engine: rework |
 | Model/Captions.swift | model/Captions.kt + Color.kt | fa38194 | data incl. 1.4 presets (8 looks, same ids), wordColors / shadowColor / boxRadius / wordBox, Bounce and Pop words, unknown animation reads as Fade; preset migration of saved templates not yet; CaptionCutter, split / merge / restyle, locate / timeline / remap: next |
 | Model/Stack.swift | model/Stack.kt + Project.kt | ad3827a | 1:1 |
-| Model/Filter.swift | model/Filter.kt | ad3827a | stored types 1:1; FilterLibrary / LUT formulas with the look engine |
+| Model/Filter.swift | model/Filter.kt + FilterLooks.kt + engine/LookLut.kt + FiltersSheet | b0b0c78 | stored types 1:1; the 11 built-in looks as formulas (FilterLooksTest) in the clip's LUT after Adjust, strength mix; Filters panel with swatches; not yet: the filters' grain / vignette / halation, Apple Log looks, imported .cube LUTs, your own saved looks, filters on layers and Stacks |
 | Model/ChromaKey.swift | model/ChromaKey.kt | ad3827a | 1:1 |
 | Model/Pin.swift | model/Pin.kt | ad3827a | stored types; PinPath math with tracking |
 | Model/SafeZone.swift | model/SafeZone.kt + Preview.kt | b0b0c78 | 1:1 zones (SafeZoneTest); editor pill cycles the apps, the preview darkens the covered parts; not yet: the app mock (PlatformMock), titles snapping to it, remembered choice |
