@@ -7,6 +7,8 @@ import cz.krechler.bombocut.editor.splitAll
 import cz.krechler.bombocut.editor.splitCaption
 import cz.krechler.bombocut.editor.soundFromVideo
 import cz.krechler.bombocut.editor.addVoiceTake
+import cz.krechler.bombocut.editor.canSlip
+import cz.krechler.bombocut.editor.slipTo
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.CaptionCue
 import cz.krechler.bombocut.model.CaptionStyle
@@ -72,5 +74,19 @@ class VoiceTakeTest {
         assertEquals(1.0, m.project.audio[1].duration, 1e-9)
         m.addVoiceTake("voice-C.m4a", 1.0, 0.1)   // too short: nothing
         assertEquals(2, m.project.audio.size)
+    }
+}
+
+class SlipTest {
+    @Test fun footageSlidesInsideTheClip() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 10.0, inPoint = 2.0, outPoint = 5.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a)), null)
+        m.tapClip(a.id)
+        assertTrue(m.canSlip)
+        m.slipTo(6.0)
+        assertEquals(6.0, m.project.clips[0].inPoint, 1e-9); assertEquals(9.0, m.project.clips[0].outPoint, 1e-9)
+        m.slipTo(20.0)                                   // stops at the end of the file
+        assertEquals(7.0, m.project.clips[0].inPoint, 1e-9)
+        assertEquals(3.0, m.project.duration, 1e-9)      // same length
     }
 }

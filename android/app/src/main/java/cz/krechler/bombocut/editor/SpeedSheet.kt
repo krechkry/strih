@@ -858,3 +858,51 @@ fun FXSheet(model: EditorModel) {
     }
     if (fx != null) Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
 }
+
+// MARK: Slip (iOS startSlip / slipDrag): the footage slides inside the clip or sound, same place, same length.
+// iOS drags anywhere on the timeline; Android uses a slider in a small panel.
+
+val EditorModel.canSlip: Boolean
+    get() {
+        selectedAudio?.let { return it.sourceDuration - it.duration * it.speed > 0.05 }
+        val i = selectedIndex ?: return false
+        val c = project.clips[i]
+        return !c.still && c.sourceDuration - (c.outPoint - c.inPoint) > 0.05
+    }
+
+/** The picked clip's footage starts at source second `newIn` (keyframes stay on their footage); one undo step. */
+fun EditorModel.slipTo(newIn: Double) {
+    selectedAudio?.let { a ->
+        val most = maxOf(0.0, a.sourceDuration - a.duration * a.speed)
+        changeAudio(a.id) { it.copy(inPoint = newIn.coerceIn(0.0, most)) }
+        return
+    }
+    val i = selectedIndex ?: return
+    val c = project.clips[i]
+    val len = c.outPoint - c.inPoint
+    val n = newIn.coerceIn(0.0, maxOf(0.0, c.sourceDuration - len))
+    val shift = n - c.inPoint
+    if (kotlin.math.abs(shift) < 1e-6) return
+    mutate { p ->
+        p.copy(clips = p.clips.toMutableList().also {
+            it[i] = c.copy(inPoint = n, outPoint = n + len, keyframes = c.keyframes.map { k -> k.copy(t = k.t + shift) })
+        })
+    }
+}
+
+@Composable
+fun SlipSheet(model: EditorModel) {
+    val a = model.selectedAudio
+    val i = model.selectedIndex
+    val (inPoint, most) = when {
+        a != null -> a.inPoint to maxOf(0.0, a.sourceDuration - a.duration * a.speed)
+        i != null -> model.project.clips[i].let { c -> c.inPoint to maxOf(0.0, c.sourceDuration - (c.outPoint - c.inPoint)) }
+        else -> return
+    }
+    var v by remember(inPoint) { mutableStateOf(inPoint) }
+    Row {
+        Text(loc("Slip"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text(cz.krechler.bombocut.app.fmt("%.1f s", v), color = Color.White, fontWeight = FontWeight.Bold)
+    }
+    BSlider(v, 0.0..maxOf(most, 0.01), { v = it }, { model.slipTo(v) })
+}
