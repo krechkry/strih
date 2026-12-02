@@ -2488,6 +2488,15 @@ final class StillThumbs: ObservableObject {
 /// Mac (block 28): the videos' own sound as blocks on sound rows of their own, right under the clips (A1 = V1's
 /// sound, then the layer rows' videos), linked to their video (`Project.linkedSoundRows`): they move and trim with
 /// it. A click selects the video, right click: Detach sound (it becomes a sound of its own, the video goes silent).
+extension Project {
+    /// Mac (block 28): the linked sound rows the timeline shows: a row whose videos have no sound at all (known once
+    /// their sound was read) or were all detached is left out.
+    @MainActor
+    func shownLinkedRows() -> [LinkedSoundRow] {
+        linkedSoundRows().filter { row in row.items.contains { WaveformCache.shared.peaks($0.file)?.isEmpty != true } }
+    }
+}
+
 struct LinkedSoundLane: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var zoom = TimelineZoom.shared
@@ -2518,7 +2527,7 @@ struct LinkedSoundLane: View {
 
     var body: some View {
         let px = model.pxPerSec
-        let rows = model.project.linkedSoundRows()
+        let rows = model.project.shownLinkedRows()
         VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 // one drawing per row (dozens of block views made zooming stutter, block 28)
@@ -2840,7 +2849,7 @@ struct LaneLayout {
     /// `newCaption`: a dashed lane for a captions track about to be made (picking where captions go).
     init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false, anim: CGFloat = 0) {
         self.anim = anim
-        linkedRows = Device.mac ? p.linkedSoundRows().count : 0
+        linkedRows = Device.mac ? MainActor.assumeIsolated { p.shownLinkedRows().count } : 0   // laid out by views, on the main thread
         linked = LinkedSoundLane.height(linkedRows)
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
