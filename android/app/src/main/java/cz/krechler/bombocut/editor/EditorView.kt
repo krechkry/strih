@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Brush
@@ -266,6 +267,8 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
             }
             // a caption line (iOS caption tools)
             cue != null -> {
+                ToolButton(Icons.Filled.ContentCut, "Split") { model.splitCaption() }
+                ToolButton(Icons.Filled.CallMerge, "Merge") { model.mergeCaption() }
                 ToolButton(Icons.Filled.TextFields, "Edit text") { open("caption") }
                 ToolButton(Icons.Filled.Brush, "Style") { open("caption") }
                 ToolButton(Icons.Filled.GridView, "Presets") { open("caption") }
@@ -287,7 +290,7 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
             }
             // nothing picked: everything under the playhead, adding things, the project (iOS order)
             else -> {
-                ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
+                ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAll() }
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
                 ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }

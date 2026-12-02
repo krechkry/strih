@@ -271,3 +271,38 @@ fun Captions.restyled(change: (CaptionStyle) -> CaptionStyle): Captions {
     val s = change(a.style)
     return a.copy(style = s, cues = CaptionCutter.cues(a.words, s, a.cuts ?: emptyList()))
 }
+
+/** A line cut in two at the word gap nearest `t` (iOS Captions.splitCue); null when it has fewer than two words.
+ *  The cut is remembered so cutting the lines again keeps it. Gives the captions and the half `t` falls in. */
+fun Captions.splitCue(id: java.util.UUID, t: Double): Pair<Captions, java.util.UUID>? {
+    val i = cues.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return null
+    val ws = cues[i].words
+    if (ws.size < 2) return null
+    var k = 1; var bestD = Double.POSITIVE_INFINITY
+    for (j in 1 until ws.size) {
+        val g = (ws[j - 1].end + ws[j].start) / 2
+        if (kotlin.math.abs(g - t) < bestD) { bestD = kotlin.math.abs(g - t); k = j }
+    }
+    val c = absorbedEdits()
+    val cue = c.cues[i]
+    val at = ((ws[k - 1].end + ws[k].start) / 2).coerceIn(cue.start + 0.05, cue.end - 0.05)
+    fun text(w: List<CaptionWord>) = CaptionCutter.wrap(w.joinToString(" ") { it.text }, c.style.maxChars, maxOf(1, c.style.lines))
+    val a = cue.copy(words = ws.subList(0, k), end = at, text = text(ws.subList(0, k)))
+    val b = cue.copy(id = java.util.UUID.randomUUID(), words = ws.subList(k, ws.size), start = at, text = text(ws.subList(k, ws.size)))
+    val out = c.copy(cues = c.cues.toMutableList().also { it[i] = a; it.add(i + 1, b) }, cuts = ((c.cuts ?: emptyList()) + at).sorted())
+    return out to (if (t < at) a.id else b.id)
+}
+
+/** A line joined with the one after it (any split made between them is forgotten), iOS Captions.mergeCue. */
+fun Captions.mergeCue(id: java.util.UUID): Captions? {
+    val sorted = cues.sortedBy { it.start }
+    val i = sorted.indexOfFirst { it.id == id }
+    if (i < 0 || i + 1 >= sorted.size) return null
+    val c = copy(cues = sorted).absorbedEdits()
+    val a0 = c.cues[i]; val b = c.cues[i + 1]
+    val words = a0.words + b.words
+    val a = a0.copy(end = maxOf(a0.end, b.end), words = words,
+                    text = CaptionCutter.wrap(words.joinToString(" ") { it.text }, c.style.maxChars, maxOf(1, c.style.lines)))
+    return c.copy(cues = c.cues.toMutableList().also { it[i] = a; it.removeAt(i + 1) },
+                  cuts = c.cuts?.filter { it <= a.start || it >= a.end })
+}

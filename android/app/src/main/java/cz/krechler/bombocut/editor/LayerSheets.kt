@@ -33,6 +33,8 @@ import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.model.AudioItem
+import cz.krechler.bombocut.model.splitCue
+import cz.krechler.bombocut.model.mergeCue
 import cz.krechler.bombocut.model.Defaults
 import cz.krechler.bombocut.model.Media
 import cz.krechler.bombocut.model.Overlay
@@ -745,4 +747,53 @@ fun SilenceSheet(model: EditorModel) {
         Text(loc("Remove silence"), color = if (pauses > 0) Color.Black else Theme.muted, fontWeight = FontWeight.Bold)
     }
     Text(loc("Captions, texts and sounds move along with their footage. Undo brings everything back."), color = Theme.muted)
+}
+
+/** Nothing picked: everything under the playhead is cut there, the clip, the texts and layers, the sounds
+ *  (iOS splitAll). One undo step; false when there was nothing to cut. */
+fun EditorModel.splitAll(): Boolean {
+    val t = currentTime
+    var p = project
+    var did = false
+    p.clipIndex(t)?.let { (i, start) ->
+        val c = p.clips[i]
+        EditorModel.clipHalves(c, c.retime.source(t - start))?.let { (a, b) ->
+            p = p.copy(clips = p.clips.toMutableList().also { it[i] = a; it.add(i + 1, b) }).joinStack(b.id, c.id)
+            did = true
+        }
+    }
+    for (i in p.overlays.indices.reversed()) overlayHalves(p.overlays[i], t)?.let { (a, b) ->
+        p = p.copy(overlays = p.overlays.toMutableList().also { it[i] = a; it.add(i + 1, b) }); did = true
+    }
+    for (i in p.audio.indices.reversed()) audioHalves(p.audio[i], t)?.let { (a, b) ->
+        p = p.copy(audio = p.audio.toMutableList().also { it[i] = a; it.add(i + 1, b) }); did = true
+    }
+    if (!did) return false
+    val done = p
+    mutate { done }
+    return true
+}
+
+/** The picked caption line cut at the playhead (iOS splitCaption). */
+fun EditorModel.splitCaption(): Boolean {
+    val (k, id) = selectedCue ?: return false
+    val caps = project.captionTracks.getOrNull(k) ?: return false
+    val (out, keep) = caps.splitCue(id, currentTime) ?: return false
+    mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[k] = out }) }
+    selectedCue = k to keep
+    return true
+}
+
+/** The picked caption line joined with the next one (the last line: with the one before). iOS picks the
+ *  neighbour with a tap; on Android one tap merges with the line that follows. */
+fun EditorModel.mergeCaption(): Boolean {
+    val (k, id) = selectedCue ?: return false
+    val caps = project.captionTracks.getOrNull(k) ?: return false
+    val sorted = caps.cues.sortedBy { it.start }
+    val i = sorted.indexOfFirst { it.id == id }
+    val first = if (i + 1 < sorted.size) id else sorted.getOrNull(i - 1)?.id ?: return false
+    val out = caps.mergeCue(first) ?: return false
+    mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[k] = out }) }
+    selectedCue = k to first
+    return true
 }
