@@ -11,6 +11,9 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Each video's sound sits on its own sound track right under the videos (A1 for V1, then one for each video track), linked to its video: it moves and trims with it. Right click: Detach sound or Mute
 - Scrolling over the timeline: Shift + wheel changes the track height, Option + wheel zooms in time, Control + wheel or the side wheel and trackpad moves along the timeline, the plain wheel scrolls the tracks up and down
 - Zooming and playing are smooth now, even in long projects
+- View > Snapping (N): clips, layers, sounds, captions and keyframes snap to the playhead and to each other's edges. Hold Cmd while dragging to place freely
+- Animation band: keyframes snap to the playhead and cuts, left and right arrows move picked keyframes one frame, double click a keyframe to type its exact value
+- The Speed panel's curve shows its first and last points whole
 - BOMBOCUT běží na Macu s čipem M (macOS 26 a novější), zatím jen testovací build
 - Mouse and trackpad in the timeline: pinch zooms, Cmd + wheel zooms around the pointer. Resize arrows over trim handles, J / K / L to play backwards, stop and play faster, a File menu with New project, Import and Export, Cmd+, for Settings
 - The window opens at a comfortable size, can't get too small for the editor, and shows the project's name. Texts say "on your Mac" (and "v Macu" in Czech)

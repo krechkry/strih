@@ -90,7 +90,8 @@ struct VolumeSheet: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        // Mac: slider rows 28 + 4 apart like every panel (25b P-1)
+        VStack(alignment: .leading, spacing: Device.mac ? MacMetrics.live.pt(4) : 18) {
             if let v = model.editedVolume {
                 if Device.mac {
                     // Mac: one row like the other sliders (the panel's title already says Volume, K-17)
@@ -923,7 +924,7 @@ struct StabilizeSheet: View {
                     if st.mode == .smooth, Device.mac {
                         MacSliderRow(title: "Strength", value: Binding(get: { st.strength }, set: { v in
                             model.editStabilization { $0.strength = v }
-                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded()))" }, onEditingChanged: { e in
+                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" }, onEditingChanged: { e in
                             if e { model.liveEditBegan() } else { model.liveEditEnded() }
                         }, reset: { model.liveEditBegan(); model.editStabilization { $0.strength = 0.6 }; model.liveEditEnded() })
                     } else if st.mode == .smooth {

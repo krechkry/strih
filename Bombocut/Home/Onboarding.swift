@@ -249,14 +249,16 @@ struct PaywallView: View {
         }
         return MacSetupPage(step: mode == .start ? 4 : nil, secondary: secondary, escSecondary: mode == .buy, primary: primary) {
             HStack(spacing: 12) {
-                Button("Restore purchase") { Task { await purchases.restore() } }
+                // an ordinary second button, like the others in the bar (block 30, critic W-7)
+                Button(loc("Restore purchase")) { Task { await purchases.restore() } }
+                    .buttonStyle(MacPill())
                 #if DEBUG
                 Button("Skip (Xcode build)") { purchases.debugUnlock(); dismiss() }
+                    .font(.pFootnote.weight(.bold))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .buttonStyle(.plain)
                 #endif
             }
-            .font(.pFootnote.weight(.bold))
-            .foregroundStyle(.white.opacity(0.8))
-            .buttonStyle(.plain)
             .disabled(purchases.busy)
         } content: {
             ScrollView {
@@ -265,8 +267,9 @@ struct PaywallView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(headline).font(.ms(28, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
                             if mode == .start {
+                                // Mac: lime only for the main button (block 30, critic W-6), the deal stays big
                                 Text("Then buy it once, or don't.")
-                                    .font(.ms(28, weight: .heavy)).foregroundStyle(Theme.accent)
+                                    .font(.ms(28, weight: .heavy)).foregroundStyle(.white.opacity(0.6))
                                     .fixedSize(horizontal: false, vertical: true)
                             } else {
                                 Text(subline).font(.pSubheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
@@ -274,14 +277,14 @@ struct PaywallView: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 10) {
-                            ForEach(points, id: \.1) { p in point(p.0, p.1, font: .subheadline.weight(.semibold)) }
+                            ForEach(points, id: \.1) { p in point(p.0, p.1, font: .pSubheadline.weight(.semibold), ink: Theme.muted) }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .leading, spacing: 16) {
                         team
                         if purchases.isMacUpgrade {
-                            point("iphone", "You own BOMBOCUT on iPhone, so you get the Mac version cheaper.", font: .subheadline.weight(.semibold))
+                            point("iphone", "You own BOMBOCUT on iPhone, so you get the Mac version cheaper.", font: .pSubheadline.weight(.semibold), ink: Theme.muted)
                         }
                         Text(disclosure)
                             .font(.pFootnote.weight(.semibold))
@@ -401,7 +404,7 @@ struct PaywallView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Made by a filmmaker in Czechia.", systemImage: "heart.fill")
                 .font(.pSubheadline.weight(.heavy))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Device.mac ? Color.white : Theme.accent)
             Text("BOMBOCUT is made by one filmmaker. Buying it keeps the updates coming, and your feedback actually matters.")
                 .font(.pSubheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
@@ -422,9 +425,9 @@ struct PaywallView: View {
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16))
     }
 
-    private func point(_ icon: String, _ text: String, font: Font = .body.weight(.semibold)) -> some View {
+    private func point(_ icon: String, _ text: String, font: Font = .body.weight(.semibold), ink: Color = Theme.accent) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: icon).font(font).foregroundStyle(Theme.accent).frame(width: 24)
+            Image(systemName: icon).font(font).foregroundStyle(ink).frame(width: 24)
             Text(loc(text)).font(font).fixedSize(horizontal: false, vertical: true)
         }
     }

@@ -16032,6 +16032,26 @@
         }
       }
     },
+    "Search projects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledat projekty"
+          }
+        }
+      }
+    },
+    "No project is called „%@“.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádný projekt se nejmenuje „%@“."
+          }
+        }
+      }
+    },
     "used %lld×": {
       "localizations": {
         "cs": {
