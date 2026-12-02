@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.AcUnit
@@ -86,9 +87,60 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     model.locked = exportOnly
     val preview = remember(start.id) { PreviewState() }
     val tl = remember { TimelineState() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var exporting by remember { mutableStateOf(false) }
     var freezing by remember { mutableStateOf(false) }
     var reversing by remember { mutableStateOf<Double?>(null) }
+    // Voiceover mode (iOS AUD-02): the bar replaces the tools until ✕
+    var voiceover by remember { mutableStateOf<VoiceoverState?>(null) }
+    val recorder = remember { arrayOfNulls<VoiceRecorder>(1) }
+    var countdownJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) { model.selectedClipID = null; model.selectOverlay(null); model.selectAudio(null); model.selectedCue = null; voiceover = VoiceoverState() }
+        else android.widget.Toast.makeText(context, loc("BOMBOCUT can't use the microphone. Allow it in Settings."), android.widget.Toast.LENGTH_LONG).show()
+    }
+    fun stopTake() {
+        val vo = voiceover ?: return
+        val rec = recorder[0] ?: return
+        recorder[0] = null
+        val len = rec.stop()
+        preview.player?.pause(); preview.player?.volume = 1f
+        voiceover = vo.copy(phase = VoiceoverState.Phase.Ready)
+        if (len != null) model.addVoiceTake(rec.file.name, vo.from, len) else rec.file.delete()
+    }
+    fun startTake() {
+        val vo = voiceover ?: return
+        val rec = runCatching { VoiceRecorder(context).also { it.start() } }.getOrNull()
+        if (rec == null) {
+            android.widget.Toast.makeText(context, loc("Could not start the microphone."), android.widget.Toast.LENGTH_LONG).show()
+            voiceover = vo.copy(phase = VoiceoverState.Phase.Ready); return
+        }
+        recorder[0] = rec
+        preview.player?.volume = if (vo.muteSound) 0f else 1f
+        voiceover = vo.copy(phase = VoiceoverState.Phase.Recording, from = model.currentTime)
+        preview.player?.play()
+    }
+    fun toggleRecord() {
+        val vo = voiceover ?: return
+        when (vo.phase) {
+            VoiceoverState.Phase.Recording -> stopTake()
+            is VoiceoverState.Phase.Countdown -> { countdownJob?.cancel(); voiceover = vo.copy(phase = VoiceoverState.Phase.Ready) }
+            VoiceoverState.Phase.Ready -> {
+                preview.player?.pause()
+                if (!vo.countdownOn) startTake()
+                else countdownJob = scope.launch {
+                    for (n in 3 downTo 1) { voiceover = voiceover?.copy(phase = VoiceoverState.Phase.Countdown(n)); kotlinx.coroutines.delay(1000) }
+                    startTake()
+                }
+            }
+        }
+    }
+    // the video ended while recording: the take ends with it
+    LaunchedEffect(preview.playing) {
+        if (!preview.playing && voiceover?.phase == VoiceoverState.Phase.Recording) stopTake()
+    }
     // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
     var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
     var guides by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guidesShown) }
@@ -99,8 +151,6 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         cz.krechler.bombocut.model.Defaults.guidesShown = guides
     }
     var sheet by remember { mutableStateOf<String?>(null) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val soundPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             if (SoundImport.add(context, uri, model)) sheet = "sound"
@@ -187,7 +237,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
-        else ToolRow(model, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
+        else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
+        else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
                      addPicture = { preview.player?.pause(); picturePicker.launch("image/*") },
                      reversing = reversing,
                      reverse = {
@@ -272,7 +323,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {},
+private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {},
                     reverse: () -> Unit = {}, reversing: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
@@ -345,6 +396,7 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
                 ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
+                if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
                 ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
                 ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }

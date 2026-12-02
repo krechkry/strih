@@ -6,6 +6,7 @@ import cz.krechler.bombocut.editor.selectCue
 import cz.krechler.bombocut.editor.splitAll
 import cz.krechler.bombocut.editor.splitCaption
 import cz.krechler.bombocut.editor.soundFromVideo
+import cz.krechler.bombocut.editor.addVoiceTake
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.CaptionCue
 import cz.krechler.bombocut.model.CaptionStyle
@@ -58,5 +59,18 @@ class SoundFromVideoTest {
         assertEquals(4.0, s.duration, 1e-9); assertEquals(0.5, s.volume, 0.0)
         assertEquals(0.0, m.project.clips[1].volume, 0.0)
         m.undo(); assertTrue(m.project.audio.isEmpty())
+    }
+}
+
+class VoiceTakeTest {
+    @Test fun takeBecomesASoundWhereThePictureStarted() {
+        val m = EditorModel(Project(name = "t", clips = listOf(Clip(mediaFile = "a.mp4", sourceDuration = 10.0))), null)
+        m.addVoiceTake("voice-A.m4a", 2.0, 3.5)
+        val a = m.project.audio.single()
+        assertEquals(2.0, a.start, 0.0); assertEquals(3.5, a.duration, 1e-9); assertTrue(a.name.endsWith("1"))
+        m.addVoiceTake("voice-B.m4a", 9.0, 3.0)   // stops at the end of the video
+        assertEquals(1.0, m.project.audio[1].duration, 1e-9)
+        m.addVoiceTake("voice-C.m4a", 1.0, 0.1)   // too short: nothing
+        assertEquals(2, m.project.audio.size)
     }
 }
