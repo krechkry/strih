@@ -238,6 +238,10 @@ struct AnimBand: View {
 
     @State private var drag: Drag?
     @State private var lastClick: (at: Date, p: CGPoint)?
+    /// Block 28: a keyframe's exact value being typed (double click on it): which one, which value, where.
+    @State private var exact: (id: UUID, ch: AnimChannel, at: CGPoint)?
+    @State private var exactText = ""
+    @FocusState private var exactFocus: Bool
     /// What a right click acts on: the keyframes under the pointer (or the part it is over).
     @State private var menuKeys: Set<UUID> = []
     @State private var menuTime: Double = 0
@@ -282,8 +286,55 @@ struct AnimBand: View {
         .contextMenu { if let base { menu(base, shown) } }
         .gesture(AnimHover { p, mods in hovered(p, mods, base, shown) })
         .overlay(alignment: .bottom) { heightHandle }
+        .overlay(alignment: .topLeading) { exactField }
         .onAppear { model.animSync() }
         .onChange(of: target) { model.animSync() }
+    }
+
+    /// Block 28: the small field for a keyframe's exact value, next to where it was double clicked.
+    @ViewBuilder
+    private var exactField: some View {
+        if let e = exact {
+            HStack(spacing: 6) {
+                Circle().fill(AnimLook.color(e.ch)).frame(width: 8, height: 8)
+                Text(loc(e.ch.title)).font(.ms(12, weight: .bold)).lineLimit(1)
+                TextField("", text: $exactText)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.ms(13, weight: .semibold).monospacedDigit())
+                    .frame(width: 80)
+                    .focused($exactFocus)
+                    .onSubmit(commitExact)
+                    .onKeyPress(.escape) { exact = nil; return .handled }
+                if !e.ch.unit.isEmpty { Text(verbatim: e.ch.unit).font(.ms(12, weight: .semibold)).foregroundStyle(Theme.muted) }
+                Button { commitExact() } label: {
+                    Image(systemName: "checkmark").font(.ms(11, weight: .heavy)).foregroundStyle(.black)
+                        .frame(width: 24, height: 24).background(Theme.accent, in: Circle())
+                }
+                .buttonStyle(.plain)
+                Button { exact = nil } label: {
+                    Image(systemName: "xmark").font(.ms(11, weight: .heavy)).foregroundStyle(.white)
+                        .frame(width: 24, height: 24).background(Theme.panel2, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.15)))
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 3)
+            .fixedSize()
+            .offset(x: min(max(8, e.at.x - 60), max(8, width - 320)), y: min(max(4, e.at.y - 46), max(4, height - 40)))
+            .onAppear { exactFocus = true }
+        }
+    }
+
+    /// The typed value goes into the keyframe (one undo step). Anything that isn't a number: nothing changes.
+    private func commitExact() {
+        guard let e = exact else { return }
+        exact = nil
+        guard let v = TypedSeconds.value(exactText), let tr = model.animTrack,
+              let k = tr.keys.first(where: { $0.id == e.id }) else { return }
+        let dv = v - e.ch.shown(k.look)
+        if abs(dv) > 1e-9 { model.animMoveKeys([e.id], by: 0, channel: e.ch, dv: dv) }
     }
 
     private func hint(_ s: String) -> some View {
@@ -726,7 +777,16 @@ struct AnimBand: View {
         lastClick = double ? nil : (now, p)
         let adding = mods.contains(.shift) || mods.contains(.command)
         switch hit(p, tr, shown) {
-        case .key(let id, _)?:
+        case .key(let id, let ch)?:
+            // a double click on a keyframe: type its exact value (the curve's value, or the first value shown)
+            if double, !adding, let c = ch ?? shown.first(where: { $0.group != .speed }),
+               let k = tr.keys.first(where: { $0.id == id }) {
+                ui.keys = [id]
+                ui.speedPoints = []
+                exactText = TypedSeconds.text(c.shown(k.look)).replacingOccurrences(of: TypedSeconds.separator + "00", with: "")
+                exact = (id, c, p)
+                return
+            }
             if mods.contains(.command) && ui.keys.contains(id) { ui.keys.remove(id) }
             else { ui.keys = adding ? ui.keys.union([id]) : [id] }
             ui.speedPoints = []
