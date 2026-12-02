@@ -86,7 +86,11 @@ Průběžně:
 Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 2026-12-02 (celá písnička, ne 30 s smyčka). Zatím jen iOS.
 
 - [x] Celá písnička (2026-12-02, iOS 1.4 09): hledání Deezer + iTunes, `SongMap` (vyměnitelná vrstva časování: délka, BPM, první takt, části, důrazy, tónina), BPM z Deezeru ověřené analýzou ukázky (ukázka jen v temp, hned smazaná), struktura z časů LRCLIB (texty se hned zahodí) nebo odhad, robo stopa přes celou délku (8-bit, každý refrén stejná robo melodie, BOMBO před dropem, deterministická), části a doby na timeline, BPM projektu, výběr začátku písničky, posun rytmu, tap to sync, export bez robo stopy s info "pusť písničku od 0:47". Testy v `Tests/RoboSongTests.swift`.
-- [ ] Krystof: poslechnout a otestovat na iPhonu (Zvuk > Music library), rozhodnout název funkce a verzi (1.4 nebo později), schválit návrh do privacy.html (v decisions.md)
+- [x] Název a verze: "Music" / "Hudba", půjde do 1.4, výjimka z offline jen pro hledání (2026-12-02)
+- [x] Shrnutí podmínek Deezer, iTunes, LRCLIB v `docs/music-zdroje.md`, zdroj uvedený pod výsledky, User-Agent pro LRCLIB (2026-12-02)
+- [ ] Krystof: rozhodnout Deezer (písemný souhlas, nebo náhrada) a iTunes (jen metadata) podle `docs/music-zdroje.md`, ověřit licenci LRCLIB
+- [ ] Krystof: potvrdit text do privacy.html a App Privacy štítek (návrh v `docs/app-store.md`, sekce Music), pak ho vložit
+- [ ] Krystof: poslechnout a otestovat na iPhonu (Zvuk > Hudba)
 - [ ] Zpřesnění časování (research hotový, měření v decisions.md 2026-12-02). Zdroj se vymění v `SongMapSource`, generátor, timeline a export zůstanou.
   - [ ] Krystof: v developer.apple.com u App ID `cz.krechler.bombocut` zapnout službu ShazamKit (bez ní ShazamKit nefunguje ani v testu)
   - [ ] ShazamKit offset ukázky: zjistit, odkud z písničky Deezer a iTunes ukázky jsou (měřit v appce na iPhonu), pak fázi dob a energii z ukázky natáhnout přes celou písničku
@@ -94,7 +98,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Prototyp režimu "Poslouchej" (mikrofon do temp, ShazamKit čas, rozbor v telefonu, nahrávku smazat), změřit na 10 písničkách z reproduktoru
 - [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
 - [x] Slip (posun obsahu) u zvuků už existoval; u robo písničky s ním jede mřížka BPM (2026-12-02)
-- [ ] Bombo Library (AUD-04): záložka v Music library připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
+- [ ] Bombo Library (AUD-04): záložka v Hudbě připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
 - [ ] Fáze 3: u exportu s robo stopou end card nebo vodoznak? plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
 - [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 

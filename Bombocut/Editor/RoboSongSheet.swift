@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// Music library: search any song like on Instagram, tap one to hear its robo version, Add puts it on the sound lane.
+/// Music (the Music library screen): search any song like on Instagram, tap one to hear its robo version, Add puts it on the sound lane.
 /// Robo song: search any famous song, get BOMBOCUT's own 8-bit robo stand-in with the same tempo and key on the
 /// timeline (beats marked, project BPM set), cut to it, export without it, add the real song when posting.
 struct RoboSongSheet: View {
@@ -42,7 +42,7 @@ struct RoboSongSheet: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(loc("Music library"))
+            .navigationTitle(loc("Music"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -121,6 +121,20 @@ struct RoboSongSheet: View {
         .padding(.top, 8)
     }
 
+    /// Where the song data comes from (the services ask to be named): under the results.
+    private var credits: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(loc("Song search by Deezer."))
+            if hits.contains(where: { $0.source == .itunes }) {
+                Text(loc("Some results provided courtesy of iTunes."))
+            }
+            Text(loc("Song parts from the times of lyrics at LRCLIB (lrclib.net)."))
+        }
+        .font(.caption2).foregroundStyle(Theme.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+    }
+
     private var results: some View {
         ScrollView {
             LazyVStack(spacing: 6) {
@@ -128,6 +142,7 @@ struct RoboSongSheet: View {
                     Button { pick(h) } label: { row(h) }
                         .buttonStyle(.plain)
                 }
+                credits
             }
             .padding(.bottom, 20)
         }

@@ -2,6 +2,36 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Song search by Deezer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček: Deezer."
+          }
+        }
+      }
+    },
+    "Some results provided courtesy of iTunes.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některé výsledky poskytuje iTunes."
+          }
+        }
+      }
+    },
+    "Song parts from the times of lyrics at LRCLIB (lrclib.net).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Části písničky podle časů textu z LRCLIB (lrclib.net)."
+          }
+        }
+      }
+    },
     "Famous songs": {
       "localizations": {
         "cs": {
@@ -38,16 +68,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vybrané skladby a zvuky, které můžeš nechat v exportu, bez uvádění autorů. Už brzy."
-          }
-        }
-      }
-    },
-    "Music library": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hudební knihovna"
           }
         }
       }

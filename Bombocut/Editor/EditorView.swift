@@ -1035,7 +1035,7 @@ struct EditorView: View {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
                     Menu {
-                        Button("Music library", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
+                        Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
                         Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                         Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
                     } label: {
@@ -1205,7 +1205,7 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
-                Button("Music library", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
+                Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: {

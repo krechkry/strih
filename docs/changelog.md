@@ -4,21 +4,23 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## Robo písničky (větev `claude/ios-robo-proxy`, verze zatím neurčená)
+## Music / Hudba (větev `claude/ios-robo-proxy`, půjde do 1.4)
 
 NEW (EN, draft)
-- Music library: search any song like on Instagram, tap it to hear it and Add. BOMBOCUT plays the whole thing as its own silly 8-bit robo version, right on your iPhone. Same tempo, same bar lines, same verses, choruses and drops, in the song's key. Bleeps, bloops, laser zaps on every chorus and a robot shouting BOMBO before the drop.
+- Music: search any song like on Instagram, tap it to hear it and Add. BOMBOCUT plays the whole thing as its own silly 8-bit robo version, right on your iPhone. Same tempo, same bar lines, same verses, choruses and drops, in the song's key. Bleeps, bloops, laser zaps on every chorus and a robot shouting BOMBO before the drop.
 - The robo song lands under your video with every beat marked, its parts named on the timeline (Verse 1, Chorus 2, Drop...) and the project BPM set, so cuts snap to the beat.
 - Pick where the song starts (the chorus, the drop, any bar), nudge the beat or tap along with the real song to line it up.
 - Export goes out without music by default, and BOMBOCUT tells you where to start the real song in Instagram or TikTok, so the cuts land on its beat. Or keep the robo song in, as a joke.
 - Song search is online. Your videos never leave your phone.
+- Under the search results, a short line says where the song data comes from (Deezer, iTunes, LRCLIB).
 
 NOVÉ (CS, návrh)
-- Hudební knihovna: vyhledej jakoukoli písničku jako na Instagramu, ťukni pro poslech a Přidat. BOMBOCUT ji přímo v iPhonu zahraje celou jako vlastní praštěnou 8-bit robo verzi. Stejné tempo, stejné takty, stejné sloky, refrény a dropy, v tónině písničky. Pípání, laserové zapy na každý refrén a robot, který před dropem zařve BOMBO.
+- Hudba: vyhledej jakoukoli písničku jako na Instagramu, ťukni pro poslech a Přidat. BOMBOCUT ji přímo v iPhonu zahraje celou jako vlastní praštěnou 8-bit robo verzi. Stejné tempo, stejné takty, stejné sloky, refrény a dropy, v tónině písničky. Pípání, laserové zapy na každý refrén a robot, který před dropem zařve BOMBO.
 - Robo písnička se vloží pod video s vyznačenými dobami, s pojmenovanými částmi na timeline (Sloka 1, Refrén 2, Drop...) a s nastaveným BPM projektu, takže se střihy přichytávají do rytmu.
 - Vyber, odkud písnička hraje (refrén, drop, kterýkoli takt), posuň rytmus nebo ho srovnej ťukáním do pravé písničky.
 - Export odejde bez hudby a BOMBOCUT ti řekne, od kolika pustit pravou písničku v Instagramu nebo TikToku, aby střihy padly do rytmu. Nebo si robo písničku nech ve videu, jako vtip.
 - Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon.
+- Pod výsledky hledání je drobně napsané, odkud jsou data o písničkách (Deezer, iTunes, LRCLIB).
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
