@@ -427,12 +427,12 @@ struct AudioSheet: View {
                 }
                 .tint(.white)
                 // read from the model when it is used, never the value this row was drawn with
-                BSlider(value: Binding(get: { model.selectedAudio?.volume ?? a.volume },
-                                       set: { model.setAudioVolume($0, done: false) }), in: 0...1,
+                BSlider(value: Binding(get: { Gain.position(model.selectedAudio?.volume ?? a.volume) },
+                                       set: { model.setAudioVolume(Gain.gain(position: $0), done: false) }), in: 0...1,
                         onEditingChanged: { e in if !e { model.audioVolumeDone() } })
                     .doubleTapReset { model.setAudioVolume(1, done: true) }
-                Text("\(Int((a.volume * 100).rounded())) %").font(.pSubheadline.weight(.bold).monospacedDigit())
-                    .frame(width: 52, alignment: .trailing)
+                Text(Gain.label(a.volume)).font(.pSubheadline.weight(.bold).monospacedDigit())
+                    .frame(width: 66, alignment: .trailing)
             }
         }
         }

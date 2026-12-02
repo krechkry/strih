@@ -103,12 +103,13 @@ enum CompositionBuilder {
         var video: AVMutableCompositionTrack?
         var prev: AVMutableCompositionTrack?
         var next: AVMutableCompositionTrack?
-        /// Clip sound: two tracks per pitch mode, used in turn, so the next clip's sound never goes on the
-        /// track that holds this clip's (retimed) sound. Sharing one track let a slowed clip's stretch get
-        /// lost, pulling every later clip's sound early as if the clip played at 1x.
-        var keep: [(AVMutableCompositionTrack, AVMutableAudioMixInputParameters)] = []
-        var vari: [(AVMutableCompositionTrack, AVMutableAudioMixInputParameters)] = []
-        private var turn: [Bool: Int] = [:]
+        /// Clip sound: two tracks per pitch mode (and per boost above 0 dB), used in turn, so the next clip's
+        /// sound never goes on the track that holds this clip's (retimed) sound. Sharing one track let a slowed
+        /// clip's stretch get lost, pulling every later clip's sound early as if the clip played at 1x.
+        /// A clip turned up past 0 dB goes on tracks of its own loudness: the boost (GainTap) is per track.
+        struct AudioKey: Hashable { let keepPitch: Bool; let boost: Int }
+        var audioTracks: [AudioKey: [(AVMutableCompositionTrack, AVMutableAudioMixInputParameters)]] = [:]
+        private var turn: [AudioKey: Int] = [:]
         /// Where each audio track's sound ends, kept here (not read back from the track after a retime).
         var audioEnd: [CMPersistentTrackID: CMTime] = [:]
 
@@ -130,20 +131,22 @@ enum CompositionBuilder {
             return (prev, next)
         }
 
-        /// The audio track for the next clip: keeps pitch when retimed, or shifts it like tape (varispeed).
-        /// Alternates between two tracks per mode (see `keep`).
-        func audio(keepPitch: Bool) -> (AVMutableCompositionTrack, AVMutableAudioMixInputParameters)? {
-            let k = (turn[keepPitch] ?? -1) + 1
-            turn[keepPitch] = k
+        /// The audio track for the next clip: keeps pitch when retimed, or shifts it like tape (varispeed), and
+        /// made `boost` times louder (1: as it is). Alternates between two tracks per kind (see `audioTracks`).
+        func audio(keepPitch: Bool, boost: Double = 1) -> (AVMutableCompositionTrack, AVMutableAudioMixInputParameters)? {
+            let key = AudioKey(keepPitch: keepPitch, boost: Int((boost * 10_000).rounded()))
+            let k = (turn[key] ?? -1) + 1
+            turn[key] = k
             let slot = k % 2
-            let have = keepPitch ? keep : vari
+            let have = audioTracks[key] ?? []
             if slot < have.count { return have[slot] }
             guard let t = comp.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
                 return have.first
             }
             let p = AVMutableAudioMixInputParameters(track: t)
             p.audioTimePitchAlgorithm = keepPitch ? .spectral : .varispeed
-            if keepPitch { keep.append((t, p)) } else { vari.append((t, p)) }
+            p.audioTapProcessor = GainTap.make(gain: boost)
+            audioTracks[key, default: []].append((t, p))
             return (t, p)
         }
 
@@ -220,7 +223,9 @@ enum CompositionBuilder {
             var srcAudio: AVAssetTrack? = nil
             if heard { srcAudio = await AudioPick.track(soundAsset) }
             let audioRange = try await srcAudio?.load(.timeRange)
-            let audioOut = srcAudio != nil ? ln.audio(keepPitch: clip.pitchCorrect) : nil
+            // a clip in a Stack: the Stack's volume on top of its own; past 0 dB the track's tap does the rest
+            let gain = GainTap.split(clip.volume * (stackVolume[clip.id] ?? 1))
+            let audioOut = srcAudio != nil ? ln.audio(keepPitch: clip.pitchCorrect, boost: gain.boost) : nil
             var cursor = start
             var hadAudio = false
             pad(vTrack, to: start)
@@ -281,10 +286,8 @@ enum CompositionBuilder {
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
-            // a clip in a Stack: the Stack's volume on top of its own
-            let vol = clip.volume * (stackVolume[clip.id] ?? 1)
             return Placed(start: start, end: cursor, layer: layer, cut: cut,
-                          audio: hadAudio ? audioOut.map { ($0.1, Float(vol)) } : nil)
+                          audio: hadAudio ? audioOut.map { ($0.1, gain.mix) } : nil)
         }
 
         for (k, original) in project.clips.enumerated() {
@@ -425,6 +428,7 @@ enum CompositionBuilder {
                         let p = AVMutableAudioMixInputParameters(track: aTrack)
                         p.audioTimePitchAlgorithm = pitch
                         Self.layerVolume(p, o, from: time(o.start), to: cursor)
+                        p.audioTapProcessor = GainTap.make(gain: GainTap.split(o.volume).boost)
                         overlayAudio.append(p)
                     } else {
                         comp.removeTrack(aTrack)
@@ -458,6 +462,7 @@ enum CompositionBuilder {
                     let p = AVMutableAudioMixInputParameters(track: at)
                     p.audioTimePitchAlgorithm = pitch
                     Self.layerVolume(p, o, from: time(o.start), to: time(o.start) + outLen)
+                    p.audioTapProcessor = GainTap.make(gain: GainTap.split(o.volume).boost)
                     overlayAudio.append(p)
                 } else {
                     comp.removeTrack(at)
@@ -485,7 +490,9 @@ enum CompositionBuilder {
             let p = AVMutableAudioMixInputParameters(track: track)
             p.audioTimePitchAlgorithm = .spectral
             // fades: in from its start, out to its end (or where the video ends, if that comes first)
-            let vol = Float(a.volume)
+            // up to 0 dB in the mix (with its fades and ducks), louder than that through the track's tap
+            let (vol, boost) = GainTap.split(a.volume)
+            p.audioTapProcessor = GainTap.make(gain: boost)
             let f = a.fades
             let s0 = time(a.start)
             let e0 = time(a.start + min(a.duration, r.duration.seconds / max(a.speed, 0.01), len))
@@ -514,7 +521,7 @@ enum CompositionBuilder {
 
         var mixParams: [AVAudioMixInputParameters] = []
         for l in lanes {
-            for pair in l.keep + l.vari {
+            for pair in l.audioTracks.values.flatMap({ $0 }).sorted(by: { $0.0.trackID < $1.0.trackID }) {
                 let (track, p) = pair
                 if track.segments.contains(where: { !$0.isEmpty }) { mixParams.append(p) } else { comp.removeTrack(track) }
             }
@@ -579,7 +586,8 @@ enum CompositionBuilder {
     /// Breakpoints (time, volume) as volume ramps between neighbours; flat stretches need nothing.
     /// A video layer's sound: its volume, with its fades in from `start` and out to `end` (where it stops playing).
     static func layerVolume(_ p: AVMutableAudioMixInputParameters, _ o: Overlay, from start: CMTime, to end: CMTime) {
-        let vol = Float(o.volume)
+        // up to 0 dB in the mix with its fades; louder than that through the track's tap (GainTap)
+        let vol = GainTap.split(o.volume).mix
         let f = o.fades
         var rampEnd = start
         if f.in > 0.01, end > start {

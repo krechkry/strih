@@ -108,13 +108,16 @@ struct VolumeSheet: View {
                 HStack {
                     Text("Volume").font(.pHeadline)
                     Spacer()
-                    Text("\(Int((v * 100).rounded())) %").monospacedDigit().foregroundStyle(Theme.muted)
+                    Text(Gain.label(v)).monospacedDigit().foregroundStyle(Theme.muted)
+                        .doubleTapNumberReset { model.setVolume(1, live: false) }
                 }
                 HStack(spacing: 14) {
                     Button { model.setVolume(v < 0.01 ? 1 : 0, live: false) } label: {
                         Image(systemName: v < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 28)
                     }
-                    BSlider(value: Binding(get: { v }, set: { model.setVolume($0, live: true) }), in: 0...1,
+                    // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
+                    BSlider(value: Binding(get: { Gain.position(v) },
+                                           set: { model.setVolume(Gain.gain(position: $0), live: true) }), in: 0...1,
                            onEditingChanged: { editing in model.volumeEditing(editing) })
                         .doubleTapReset { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) }
                 }
