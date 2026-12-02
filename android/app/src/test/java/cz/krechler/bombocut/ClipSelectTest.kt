@@ -61,3 +61,23 @@ class MoveClipTest {
         assertEquals(listOf("a.mp4", "b.mp4", "c.mp4"), m.project.clips.map { it.mediaFile })
     }
 }
+
+class FreezeTest {
+    @org.junit.Test fun stillCutInWhereTheFrameWas() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a)), null)
+        val still = Clip(mediaFile = "still.mp4", sourceDuration = 60.0, outPoint = 2.0, still = true)
+        m.insertFreeze(a.id, 1.5, still)
+        val c = m.project.clips
+        assertEquals(listOf("a.mp4", "still.mp4", "a.mp4"), c.map { it.mediaFile })
+        assertEquals(1.5, c[0].outPoint, 1e-9); assertEquals(1.5, c[2].inPoint, 1e-9)
+        assertEquals(0.0, c[1].volume, 0.0)
+        assertEquals(still.id, m.selectedClipID)
+        assertEquals(1.5, m.currentTime, 1e-9)
+        assertEquals(6.0, m.project.duration, 1e-9)
+        m.undo(); assertEquals(1, m.project.clips.size)
+        // at the very end: after the clip
+        m.insertFreeze(a.id, 3.99, still.copy(id = java.util.UUID.randomUUID()))
+        assertEquals(listOf("a.mp4", "still.mp4"), m.project.clips.map { it.mediaFile })
+    }
+}

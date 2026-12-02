@@ -224,6 +224,36 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         return best
     }
 
+    /** Freeze (iOS freezeFrame, after the still video is made): the frame at source time `src` of the clip `id`
+     *  held as `still`, cut in where it was (or before / after the clip at its very ends). Looks like the frame it
+     *  came from; one undo step; the still is picked. */
+    fun insertFreeze(id: UUID, src: Double, still: Clip) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        val cur = project.clips[k]
+        val held = still.copy(fill = cur.fill, volume = 0.0).withStaticLook(cur.look(src))
+        val cutHere = src - cur.inPoint > 0.05 && cur.outPoint - src > 0.05
+        var a = cur; var b = cur
+        if (cutHere) {
+            a = cur.copy(outPoint = src, anim = cur.anim.copy(outAnim = cz.krechler.bombocut.model.MotionAnim.none))
+            b = cur.copy(id = UUID.randomUUID(), inPoint = src, cut = null, anim = cur.anim.copy(inAnim = cz.krechler.bombocut.model.MotionAnim.none))
+            if (cur.hasCurve) {
+                val u = (src - cur.inPoint) / (cur.outPoint - cur.inPoint)
+                a = a.copy(speedCurve = cur.subCurve(0.0, u)); b = b.copy(speedCurve = cur.subCurve(u, 1.0))
+            }
+        }
+        val atEnd = !cutHere && src - cur.inPoint > 0.05
+        mutate { p ->
+            val list = p.clips.toMutableList()
+            if (cutHere) { list[k] = a; list.add(k + 1, held); list.add(k + 2, b) }
+            else list.add(if (atEnd) k + 1 else k, held)
+            var q = p.copy(clips = list)
+            if (cutHere) q = q.joinStack(b.id, cur.id)
+            q.joinStack(held.id, cur.id)
+        }
+        selectedClipID = held.id
+        project.clips.indexOfFirst { it.id == held.id }.takeIf { it >= 0 }?.let { currentTime = project.clipStarts[it] }
+    }
+
     /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
      *  tap time (a value remembered when the clip was first drawn went stale after a split). */
     fun tapClip(id: UUID) {
