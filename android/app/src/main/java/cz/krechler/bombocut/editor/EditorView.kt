@@ -371,7 +371,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "text" -> model.selectedOverlay?.isText == true
         "sound" -> model.selectedAudio != null
         "caption" -> model.selectedCueLine != null
-        "silence" -> model.selectedIndex != null
+        "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
         "captions", "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
         "layeranim", "composite", "layervolume", "layerspeed" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null
@@ -558,6 +558,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
                 ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
+                if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
                 ToolButton(Icons.Filled.FormatColorFill, "Background") { open("background") }
             }

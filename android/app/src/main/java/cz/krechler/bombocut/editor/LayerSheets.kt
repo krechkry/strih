@@ -748,11 +748,12 @@ private fun TypingStep(model: EditorModel, text: String) {
 
 @Composable
 fun SilenceSheet(model: EditorModel) {
-    val sel = model.selectedIndex ?: return
-    var all by remember { mutableStateOf(false) }
+    // nothing picked (the tool without a selection, iOS): every clip
+    val sel = model.selectedIndex
+    var all by remember { mutableStateOf(sel == null) }
     val clips = model.project.clips
     // which clips, by id (their loudness is read once per clip and range)
-    val targets = if (all) clips.filter { !it.still } else listOf(clips[sel])
+    val targets = if (all || sel == null) clips.filter { !it.still } else listOf(clips[sel])
     val key = targets.map { Triple(it.id, it.inPoint, it.outPoint) }
     var levels by remember { mutableStateOf<Map<java.util.UUID, List<Float>?>>(emptyMap()) }
     var reading by remember { mutableStateOf(true) }
@@ -777,7 +778,7 @@ fun SilenceSheet(model: EditorModel) {
     val shorter = plan.sumOf { (c, cuts) -> cuts.sumOf { it.endInclusive - it.start } / maxOf(c.speed, 0.01) }
     Text(loc("Remove silence"), color = Color.White, fontWeight = FontWeight.Black)
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for ((on, name) in listOf(false to "This clip", true to "All clips")) {
+        for ((on, name) in listOf(false to "This clip", true to "All clips")) if (sel != null || on) {
             Text(loc(name), color = if (all == on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.background(if (all == on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
                      .clickable { all = on }.padding(horizontal = 14.dp, vertical = 8.dp))
