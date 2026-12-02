@@ -732,6 +732,8 @@ struct Project: Identifiable, Codable, Hashable {
     /// Timeline rows' switches (Mac track headers): locked, hidden, muted, solo, row volume, by row ("v2", "a1",
     /// see TrackKey). Played and exported the same everywhere. nil when no row has any.
     var trackStates: [String: TrackState]?
+    /// The project's own tempo (typed-in BPM, first beat, beats in a bar); nil until someone sets one.
+    var tempo: ProjectTempo?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -805,7 +807,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix, mediaBin, trackStates
+        case layerRows, stacks, background, cloudPhotos, autoMix, mediaBin, trackStates, tempo
     }
 
     func encode(to e: Encoder) throws {
@@ -827,6 +829,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
         if let mediaBin, !mediaBin.isEmpty { try c.encode(mediaBin, forKey: .mediaBin) }
         if let states = trackStates?.filter({ !$0.value.isDefault }), !states.isEmpty { try c.encode(states, forKey: .trackStates) }
+        if let tempo { try c.encode(tempo, forKey: .tempo) }
     }
 
     init(from d: Decoder) throws {
@@ -856,6 +859,7 @@ struct Project: Identifiable, Codable, Hashable {
         mediaBin = try? c.decodeIfPresent(MediaBin.self, forKey: .mediaBin)
         if let states = (try? c.decodeIfPresent([String: TrackState].self, forKey: .trackStates))?.filter({ !$0.value.isDefault }),
            !states.isEmpty { trackStates = states }
+        tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through

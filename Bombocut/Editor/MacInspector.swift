@@ -20,6 +20,8 @@ struct MacInspector: View {
     @AppStorage("macInspectorFolded") private var foldedRaw = "Composite,Crop"
     /// The speed slider while it is dragged (speed changes the clip's length: one undo step when it is let go).
     @State private var speedDraft: Double?
+    /// Tap tempo's taps (block 31).
+    @State private var tapper = TapTempo()
 
     private var pro: Bool { uiMode == UIMode.pro.rawValue }
 
@@ -183,8 +185,78 @@ struct MacInspector: View {
             infoRow("Layers", "\(model.project.overlays.count)")
             infoRow("Sounds", "\(model.project.audio.count)")
             moreButton("Aspect", .canvas)
+            tempoSection
         }
         .padding(.top, mac.pt(4))
+    }
+
+    // MARK: Project BPM (block 31)
+
+    /// The project's tempo: on or off, BPM (slider, typed, dragged on the number), tap tempo, the first beat at the
+    /// playhead and the bar. The grid shows on the timeline and things snap to it (N / ⌘ as everywhere).
+    @ViewBuilder
+    private var tempoSection: some View {
+        let t = model.project.tempo
+        let on = t?.on == true
+        section("Project BPM", panel: ("Beats", .beats, nil))
+        if isOpen("Project BPM") {
+            Toggle(isOn: Binding(get: { on }, set: { model.setTempoOn($0) })) {
+                Text(loc("Beats grid")).font(.system(size: mac.textLabel, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+            }
+            .tint(Theme.accent)
+            .frame(minHeight: mac.pt(24))
+            MacSliderRow(title: "BPM",
+                         value: Binding(get: { t?.bpm ?? model.musicTempo?.bpm.rounded() ?? 120 },
+                                        set: { model.dragTempo(bpm: ($0 * 10).rounded() / 10, done: false) }),
+                         range: ProjectTempo.range,
+                         display: { v in v == v.rounded() ? "\(Int(v))" : String(format: "%.1f", v) },
+                         onEditingChanged: { e in if !e { model.tempoDragDone() } },
+                         typed: { n in ProjectTempo.clamped(n) },
+                         changed: on)
+            HStack(spacing: mac.pt(6)) {
+                tempoButton("Tap", "hand.tap") {
+                    if let bpm = tapper.tap(CACurrentMediaTime()) { model.setTempo(bpm: (bpm * 10).rounded() / 10) }
+                }
+                tempoButton("First beat here", "arrow.right.to.line") { model.tempoFirstBeatHere() }
+            }
+            if on, let t {
+                HStack(spacing: mac.pt(4)) {
+                    ForEach([2, 3, 4, 6], id: \.self) { n in
+                        tempoPill("\(n)/\(n == 6 ? 8 : 4)", lit: t.beatsPerBar == n) { model.setBeatsPerBar(n) }
+                    }
+                }
+                HStack(spacing: mac.pt(4)) {
+                    ForEach(BeatGrid.notes, id: \.self) { n in
+                        tempoPill("1/\(n)", lit: (t.note ?? 4) == n) { model.setTempoNote(n) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func tempoButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(loc(title), systemImage: icon)
+                .font(.system(size: mac.textLabel, weight: .semibold))
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: mac.pt(26))
+                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(7)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+    }
+
+    private func tempoPill(_ title: String, lit: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.system(size: mac.textLabel, weight: .bold).monospacedDigit())
+                .foregroundStyle(lit ? .black : .white)
+                .frame(maxWidth: .infinity, minHeight: mac.pt(24))
+                .background(lit ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(6)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func infoRow(_ title: String, _ value: String) -> some View {

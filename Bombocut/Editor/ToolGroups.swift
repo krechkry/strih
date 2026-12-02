@@ -22,7 +22,7 @@ enum ToolGroup: Int, Comparable {
     static func of(_ label: String) -> ToolGroup {
         switch label {
         case "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
-             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "To layer", "To main track":
+             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "To layer", "To main track", "BPM":
             return .cut
         case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "In / Out", "Composite",
              "Opacity", "Adjustment", "Overlay", "Background":

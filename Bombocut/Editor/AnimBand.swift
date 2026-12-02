@@ -679,7 +679,7 @@ struct AnimBand: View {
                     anchor: anchor)
     }
 
-    /// Block 28: keyframes dragged sideways snap to the playhead and to the cuts between clips (the grabbed
+    /// Block 28: keyframes dragged sideways snap to the playhead, to the cuts between clips and (block 31) to the beat (the grabbed
     /// keyframe lands on them, a lime line shows it). View > Snapping (N) off or ⌘ held: free. nil: no snap.
     private func snapped(_ d: Drag) -> CGFloat? {
         guard case .keys = d.kind, let a = d.anchor, !d.lock, !MacKeys.held.contains(.shift) else {
@@ -691,6 +691,8 @@ struct AnimBand: View {
         var edges = [model.currentTime]
         let starts = model.project.clipStarts
         for (i, c) in model.project.clips.enumerated() { edges.append(starts[i]); edges.append(starts[i] + c.duration) }
+        // block 31: the project's BPM grid (or the music's beats) as well
+        if let g = model.project.tempo, g.on { edges.append(g.nearest(t)) } else { edges += model.beatTimes() }
         guard let e = edges.min(by: { abs($0 - t) < abs($1 - t) }), abs(e - t) < reach else {
             model.showSnap(nil)
             return nil

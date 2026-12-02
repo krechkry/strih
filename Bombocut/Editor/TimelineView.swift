@@ -145,6 +145,13 @@ struct TimelineView: View {
             let shift = headShift
             let shown = shownClips
             ZStack(alignment: .top) {
+                // Project BPM: beats and bars as faint lines behind the lanes (a lime notch per bar in the ruler)
+                if let g = model.project.tempo, g.on {
+                    TempoGridView(tempo: g, offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width,
+                                  half: lead, end: max(model.duration, model.project.contentEnd),
+                                  top: Self.desk ? LaneLayout.top : 20, notches: !Self.desk)
+                        .allowsHitTesting(false)
+                }
                 if Self.desk {
                     // Mac: the captions' band behind their rows, with a line under it
                     captionBand(geo.size.height)
@@ -471,6 +478,15 @@ struct TimelineView: View {
                     RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: lead)
                         .frame(height: LaneLayout.top)
                         .background(Theme.bg)
+                        .overlay {
+                            // Project BPM: a lime notch on every bar, at the bottom of the ruler
+                            if let g = model.project.tempo, g.on {
+                                TempoGridView(tempo: g, offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width,
+                                              half: lead, end: max(model.duration, model.project.contentEnd),
+                                              notchY: LaneLayout.top - 7, lines: false)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
                         .contentShape(Rectangle())
                         .onTapGesture(coordinateSpace: .local) { p in
@@ -1281,6 +1297,54 @@ private struct PickMark: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Project BPM on the timeline: a line on every mark of the grid's note value, faint on beats, brighter on bars,
+/// fainter still between beats; only the visible part is drawn. Zoomed out the finer marks drop away (beats,
+/// then everything but bars), like the beat notches on a sound.
+struct TempoGridView: View {
+    let tempo: ProjectTempo
+    let offsetX: CGFloat
+    let pxPerSec: CGFloat
+    let width: CGFloat
+    let half: CGFloat
+    let end: Double
+    /// Where the lines start (under the ruler) and where a bar's lime notch sits (Mac: in the ruler on top).
+    var top: CGFloat = 20
+    var notchY: CGFloat = 0
+    var lines = true
+    var notches = true
+
+    /// The weakest mark level still readable at this zoom (3 = none at all).
+    static func least(_ tempo: ProjectTempo, pxPerSec: CGFloat, minGap: CGFloat = 6) -> Int {
+        let n = tempo.note ?? 4
+        let beatPx = CGFloat(tempo.beat) * pxPerSec
+        let barPx = beatPx * CGFloat(max(1, tempo.beatsPerBar))
+        if n >= 8, beatPx / CGFloat(n / 4) >= minGap { return 0 }
+        if n == 2, beatPx * 2 >= minGap { return 1 }
+        if n >= 4, beatPx >= minGap { return 1 }
+        return barPx >= minGap ? 2 : 3
+    }
+
+    var body: some View {
+        SwiftUI.Canvas { ctx, size in
+            let least = Self.least(tempo, pxPerSec: pxPerSec)
+            guard least < 3 else { return }
+            let t0 = max(0, Double((offsetX - half) / pxPerSec))
+            let t1 = min(end, Double((offsetX - half + width) / pxPerSec))
+            guard t1 > t0 else { return }
+            for m in tempo.marks(from: t0, to: t1) where m.level >= least {
+                let x = (CGFloat(m.t) * pxPerSec - offsetX + half).rounded() + 0.5
+                let a: Double = m.level == 2 ? 0.16 : m.level == 1 ? 0.07 : 0.035
+                if lines {
+                    ctx.fill(Path(CGRect(x: x - 0.5, y: top, width: 1, height: size.height - top)), with: .color(.white.opacity(a)))
+                }
+                if notches, m.level == 2 {
+                    ctx.fill(Path(CGRect(x: x - 1, y: notchY, width: 2, height: 7)), with: .color(Theme.accent.opacity(0.8)))
+                }
+            }
+        }
     }
 }
 

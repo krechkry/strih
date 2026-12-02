@@ -6,6 +6,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
+- Project BPM on the Mac: type in the tempo, tap it, put the first beat at the playhead, pick the bar (2/4 to 6/8) and how dense the grid is. Beats and bars show as faint lines across the timeline with a lime notch on every bar, and clips, texts, sounds, captions and keyframes snap to them (N turns snapping off, hold Cmd to place freely). It lives in Properties when nothing is selected and in the Beats panel
 - The timeline is a free canvas (branch `mac-tracks`): drag any clip up out of V1 into any video track, and a video down from a track into V1. No "To layer" button any more
 - Every video shows its frames, in V1 and in every track above it
 - Each video's sound sits on its own sound track right under the videos (A1 for V1, then one for each video track), linked to its video: it moves and trims with it. Right click: Detach sound or Mute
