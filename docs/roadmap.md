@@ -83,7 +83,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
-- [ ] Android: novinky 1.4 portované jen zčásti (presety titulků, hlasitost v dB, 2026-12-02), zbytek viz android.md
+- [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. Zbytek (Stabilize, Track, AutoZoom, Mask, písma, překlad) viz android.md
 
 ## Android
 

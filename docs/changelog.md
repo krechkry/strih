@@ -50,6 +50,14 @@ NOVINKY V 1.4 (zatím, CS)
 - BPM projektu jako v hudebních aplikacích: napiš tempo (i s desetinami), vyťukej ho, nebo ho vezmi z hudby. První dobu dáš na playhead, takt 4/4, 3/4 a další. Timeline ukáže mřížku dob a taktů a střihy, texty a zvuky se k ní přichytí. Výchozí je vypnuto, jeden přepínač v novém nástroji BPM.
 - Hlasitost v dB: od ticha po +32 dB, uprostřed 0 dB. Přes 0 dB zesílíš tichý zvuk, úplně nahoře uděláš přebuzený "fried" zvuk. Dvojklik vrátí 0 dB. Staré projekty zní stejně.
 
+Android (větev `claude/android-03-parita`, 2026-12-02, zatím ne v `v1.4`)
+- Speech: Remove noise cleans wind, traffic and hum out of a clip or a sound, all on the phone.
+- Stacks get Split, Fill, Reset, Duplicate, Speech, Motion blur and their own volume.
+- Sounds play faster or slower (pitch kept) and backwards.
+- Composite: blend modes (Screen, Multiply, Overlay and more) and opacity for texts and pictures. Video layers get volume and speed.
+- Disable / Enable: take a clip, Stack, layer, sound or caption line out of the video without deleting it.
+- Motion blur for clips and Stacks.
+
 ## 1.3.3 (rozpracováno, z commitů na `main`)
 
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.

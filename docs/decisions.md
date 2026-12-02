@@ -3,6 +3,9 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-02
+- **Android: odstranění šumu offline přes GTCRN** (Krystof: přibalit offline modely, žádný Google ML Kit, žádný sběr dat). iOS má DeepFilterNet3 pro Core ML, na Android se nedá použít. sherpa-onnx (už v appce kvůli titulkům) umí GTCRN: 0.5 MB, licence MIT, stažený při buildu z vydání sherpa-onnx se SHA-256 a přibalený v assets, appka sama nic nestahuje. Enhance voice (Sidon, asi 600 MB) zatím na Androidu není.
+- **Android: Motion blur jako doznívající stopa** předchozích snímků (GL), protože Media3 efekt zná jen aktuální snímek a Apple frame engine na Androidu není. Rozostří jen to, co se mezi snímky mění. Směr se ukládá stejně jako na iOS, na Androidu zatím rozmazává jen dozadu.
+- **Android: režimy prolnutí jen pro texty a obrázky.** Video vrstvy skládá kompozitor Media3, ten umí jen průhlednost. Vrstvy s prolnutím leží nad klipy a pod obyčejnými texty a titulky.
 - **Android ukládá i to, co z iPhonu ještě nezná.** Android čte projekty s `ignoreUnknownKeys`, takže maska, ořez, efekty nebo novější volby z iPhonu by se prvním uložením na Androidu ztratily. `ProjectStore.save` je teď vrací z původního souboru (`model/JsonKeep.kt`): jen klíče, které Android model nezná, seznamy se párují podle `id`. Platí i pro otevření a sdílení .bbc. Klíče, které Android zná a schválně vynechal, se nevracejí.
 - **Android: hlasitost v dB stejně jako iOS** (Krystof: default 0 dB, -32 až +32, Fried audio OK). Projekt dál ukládá prostý zisk (1 = 0 dB), slider ohnutý stejně jako `Gain.swift`. Zesílení nad 0 dB jde vlastním `BoostProcessor` před Media3 `GainProcessor` a ořezává na plné škále (samotný GainProcessor 16bitové vzorky při velkém zesílení přetočil na druhou stranu).
 - **Android bere písma přímo z `Bombocut/Fonts`** při buildu (žádná kopie v gitu), jména písem v projektech stejná jako na iOS (PostScript), včetně starých jmen a pojmenovaných řezů proměnných písem.
