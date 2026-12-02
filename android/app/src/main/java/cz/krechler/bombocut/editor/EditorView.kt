@@ -26,6 +26,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
@@ -257,12 +261,28 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp,
-                 modifier = Modifier.weight(1f))
-            IconButton({ preview.toggle() }, Modifier.size(48.dp)) {
+            // iOS transport: play, the keyframe diamond and Easing on the left, the time in the middle
+            IconButton({ preview.toggle() }, Modifier.size(44.dp)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
-            Spacer(Modifier.weight(1f))
+            if (model.selectedIndex != null) {
+                val here = model.keyframeHere != null
+                Box(Modifier.size(40.dp).clickable { preview.player?.pause(); model.toggleKeyframe() }
+                        .semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(15.dp).graphicsLayer { rotationZ = 45f }
+                        .background(if (here) Theme.accent else Color.Transparent)
+                        .border(2.dp, if (here) Theme.accent else Color.White))
+                }
+                Text("∿", color = if (sheet == "easing") Theme.accent else Color.White.copy(alpha = if (model.canEase) 1f else 0.4f),
+                     fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                     modifier = Modifier.size(40.dp).clickable { preview.player?.pause(); sheet = "easing" }
+                         .semantics { contentDescription = loc("Easing") }.padding(top = 2.dp))
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp)
+            }
+            Spacer(Modifier.width(if (model.selectedIndex != null) 124.dp else 44.dp))
         }
         TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
             preview.player?.pause()
@@ -326,6 +346,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "silence" -> model.selectedIndex != null
         "captions", "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
         "layeranim" -> model.selectedOverlay != null
+        "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "stackfilters", "stacktransform" -> model.selectedStack != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
@@ -334,7 +355,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -347,6 +368,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "volume" -> VolumeSheet(model)
                     "canvas" -> CanvasSheet(model) { sheet = null }
                     "transform" -> TransformSheet(model)
+                    "easing" -> EasingSheet(model, ::scrub)
                     "transition" -> TransitionSheet(model)
                     "bpm" -> TempoSheet(model)
                     "background" -> BackgroundSheet(model)
