@@ -28,6 +28,13 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project
 - Your own library: drop logos, pictures, music and sounds into Assets and they're there in every project
 - Click and drag on the timeline to move the playhead, on the ruler, in an empty spot or over a clip, like in other editors. A short click on a clip still selects it
+- An Inspector right of the video, like in DaVinci Resolve: click a clip, text, layer or sound and its position, scale, rotation, crop, blend mode, opacity, speed and volume are right there as sliders. Values keyframe the same way as in the panels. Tool panels open in the same spot, the Inspector button in the top bar hides it
+- A Clip tab next to Media, Effects, Transitions and Assets: every tool for what you selected (effects, speed, mask, colors, sound...) with its name, not only in the bar at the bottom
+- Socials overlay and guides moved under the player, next to play
+- Right click everywhere: clips, transitions, texts and layers, sounds, caption lines, track headers, empty timeline, and the effects, transitions, styles and filters in the browser. Put an effect on every clip or a transition on every cut in one go
+- Drag effects, filters and transitions from the browser straight onto a clip or a cut, and media, sounds and pictures onto the timeline
+- Disable is its own button in the tool bar, the Other category is gone
+- Media tab: tiles, rows with details (length, size, frame rate, date, uses) or the plain list, sorted by timeline order, name, date, length, kind or uses
 - Animation right in the timeline (branch `mac-tracks`): Ctrl+V, the curve button or the little button on a selected clip opens a band under the clips. Every keyframe is a diamond, the values that change (position, scale, opacity, Adjust...) are real curves of what plays, with what they are at the playhead next to them. Click, Shift-click or draw a box to pick keyframes, drag them to another time or value, right click for Linear, Ease, Quad or Bezier, Delete removes, double click adds. Works for clips, texts, pictures, videos and Stacks
 - The speed curve in the same band: drag its points up for faster and down for slower, the clip's new length shows while you drag
 - Return confirms: the main button of dialogs, Export, Settings and the first setup reacts to Return (deleting still needs a click)
