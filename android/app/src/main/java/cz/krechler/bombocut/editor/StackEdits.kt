@@ -120,3 +120,100 @@ fun StackFiltersSheet(model: EditorModel) {
         }
     }
 }
+
+// MARK: Clip tools on a whole Stack (iOS StackEdits.swift splitStack / duplicateStack / fitStack, resetStackTransform)
+
+/** Cuts the picked Stack at the playhead into two Stacks (the clip there is split). The second one is picked. */
+fun EditorModel.splitStack(): Boolean {
+    val st = selectedStack ?: return false
+    val (a, b) = project.stackTime(st) ?: return false
+    val now = currentTime
+    val local = now - a
+    val length = b - a
+    val r = project.stackRange(st) ?: return false
+    val hit = project.clipIndex(now) ?: return false
+    if (local <= 0.1 || local >= length - 0.1 || hit.first !in r) return false
+    val clips = project.clips.toMutableList()
+    val i = hit.first
+    val start = project.clipStarts[i]
+    val c = clips[i]
+    var last = i
+    val halves = EditorModel.clipHalves(c, c.retime.source(now - start))
+    if (halves != null) { clips[i] = halves.first; clips.add(i + 1, halves.second) }
+    else if (now - start < c.duration / 2) last = i - 1
+    val end = r.last + (clips.size - project.clips.count())
+    if (last < r.first || last >= end) return false
+    val first = clips.subList(r.first, last + 1).map { it.id }
+    val second = clips.subList(last + 1, end + 1).map { it.id }
+    if (first.isEmpty() || second.isEmpty()) return false
+    val (sa, sb) = st.halves(local, length, first, second)
+    mutate { p ->
+        val k = p.stacks.indexOfFirst { it.id == st.id }
+        p.copy(clips = clips, stacks = p.stacks.toMutableList().also { it[k] = sa; it.add(k + 1, sb) }).syncStackSpeeds()
+    }
+    selectedStackID = sb.id
+    return true
+}
+
+/** A copy of the whole Stack right after it (new clips, the same settings). */
+fun EditorModel.duplicateStack() {
+    val st = selectedStack ?: return
+    val r = project.stackRange(st) ?: return
+    val copies = project.clips.subList(r.first, r.last + 1).mapIndexed { j, c ->
+        c.copy(id = UUID.randomUUID(), cut = if (j == 0) null else c.cut)
+    }
+    val n = st.copy(id = UUID.randomUUID(), open = false, clipIDs = copies.map { it.id })
+    mutate { p ->
+        val k = p.stacks.indexOfFirst { it.id == st.id }
+        p.copy(clips = p.clips.toMutableList().also { it.addAll(r.last + 1, copies) },
+               stacks = p.stacks.toMutableList().also { it.add(k + 1, n) }).syncStackSpeeds()
+    }
+    selectedStackID = n.id
+}
+
+/** Fit or fill every clip of the picked Stack (their keyframes too). */
+fun EditorModel.fitStack(fill: Boolean) {
+    val st = selectedStack ?: return
+    val ids = st.clipIDs.toSet()
+    val a0 = project.canvas.aspect
+    mutate { p ->
+        p.copy(clips = p.clips.map { c ->
+            if (c.id !in ids) return@map c
+            val a = c.aspect ?: a0
+            val fitB = cz.krechler.bombocut.model.Clip.baseFraction(a, false, a0)
+            val fillB = cz.krechler.bombocut.model.Clip.baseFraction(a, true, a0)
+            val t = ClipTransform(scale = if (fill) fillB.first / maxOf(fitB.first, 1e-6) else 1.0)
+            c.copy(fill = false, transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
+        })
+    }
+}
+
+/** The Stack's own move / zoom / turn back to none (with keyframes: the one under the playhead). */
+fun EditorModel.resetStackTransform() = setStackTransform { ClipTransform() }
+
+/** The Stack's own volume, on top of each clip's. */
+fun EditorModel.setStackVolume(v: Double) = changeStack { it.copy(volume = v.coerceIn(0.0, cz.krechler.bombocut.model.Gain.max)) }
+
+/** The Stack's placement under the playhead (iOS stackTransformNow). */
+val EditorModel.stackTransformNow: ClipTransform?
+    get() {
+        val st = selectedStack ?: return null
+        return if (st.keyframes.isEmpty()) st.transform else st.look(stackLocal ?: 0.0).transform
+    }
+
+@androidx.compose.runtime.Composable
+fun StackVolumeSheet(model: EditorModel) {
+    val st = model.selectedStack ?: return
+    var vol by androidx.compose.runtime.remember(st.id) { androidx.compose.runtime.mutableStateOf(st.volume) }
+    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Volume"), color = cz.krechler.bombocut.app.Theme.muted,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(1f)) {
+            BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) }, { model.setStackVolume(vol) })
+        }
+        androidx.compose.material3.Text(cz.krechler.bombocut.model.Gain.label(vol), color = androidx.compose.ui.graphics.Color.White,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.padding(start = 12.dp))
+    }
+    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes to every clip in the stack."), color = cz.krechler.bombocut.app.Theme.muted,
+        fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+}

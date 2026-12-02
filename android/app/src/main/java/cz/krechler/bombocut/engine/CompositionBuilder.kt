@@ -129,7 +129,7 @@ object CompositionBuilder {
             )
             .build()
         // Speech: the cleaned sound plays in its own row (speechSequence), the clip's own sound is silent
-        val volume = if (audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume
+        val volume = if (audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume * (stack?.volume ?: 1.0)
         val audio = gain(volume, fades ?: c.fades, length)
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
@@ -240,7 +240,7 @@ object CompositionBuilder {
             val head = project.overlap(k) / 2
             val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
             val clean = SpeechCleanup.ready(c)
-            if (clean != null) b.addItem(item(c, 16, 16, head = head, tail = tail, audioFile = clean))
+            if (clean != null) b.addItem(item(c, 16, 16, head = head, tail = tail, audioFile = clean, stack = project.stack(c.id)))
             else {
                 val rt = c.retime
                 val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
@@ -465,7 +465,8 @@ object CompositionBuilder {
         if (project.clips.isEmpty()) return null
         val n = project.clips.size
         val items = project.clips.mapIndexed { k, c ->
-            item(c, 16, 16, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0, removeVideo = true)
+            item(c, 16, 16, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0, removeVideo = true,
+                 stack = project.stack(c.id))
         }
         val clips = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItems(items).build()
         return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project)) + soundSequences(project))
