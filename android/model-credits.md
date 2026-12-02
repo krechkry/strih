@@ -31,3 +31,10 @@ time into app/libs from their authors' releases (checked by SHA-256), not kept i
   ONNX file from rembg's release: https://github.com/danielgatis/rembg/releases/tag/v0.0.0
 - ONNX Runtime Java API and JNI bridge 1.28.0 by Microsoft (MIT), from Maven Central
   (com.microsoft.onnxruntime:onnxruntime-android). The runtime library itself is the one sherpa-onnx ships (1.28.2).
+
+## Caption translation (Translate)
+
+- bergamot-translator by Mozilla and the Bergamot project (WebAssembly build, the same files as the iPhone app,
+  Bombocut/Resources/Bergamot), MPL-2.0: https://github.com/mozilla/bergamot-translator
+- Translation models: Firefox Translations models by Mozilla, downloaded on request from Mozilla's model service
+  (firefox.settings.services.mozilla.com), MPL-2.0: https://github.com/mozilla/firefox-translations-models

@@ -58,6 +58,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     // MARK: Captions (iOS EditorModel.startCaptions)
 
+    /** Translating captions (iOS TranslateJob): how far, or what went wrong. */
+    data class TranslateJob(val progress: Double, val error: String? = null)
+    var translateJob by mutableStateOf<TranslateJob?>(null)
+    internal var translateTask: kotlinx.coroutines.Job? = null
+
     /** A caption run: what it is doing, or what went wrong (shown in the Captions panel). */
     data class CaptionJob(val phase: cz.krechler.bombocut.engine.Transcriber.Phase, val error: String? = null)
     var captionJob by mutableStateOf<CaptionJob?>(null)

@@ -321,6 +321,16 @@
           }
         }
       }
+    },
+    "The translation didn't work.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Překlad se nepovedl."
+          }
+        }
+      }
     }
   }
 }

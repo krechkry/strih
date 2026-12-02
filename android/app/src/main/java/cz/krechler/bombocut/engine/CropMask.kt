@@ -127,7 +127,8 @@ class CropMask(private val c: CropRect) : GlEffect {
             }
             gl.use()
             gl.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-            if (maskTex >= 0) gl.setSamplerTexIdUniform("uMask", maskTex, 1)
+            // every sampler needs a texture (a rectangle or ellipse crop has no drawn mask: the picture stands in)
+            gl.setSamplerTexIdUniform("uMask", if (maskTex >= 0) maskTex else inputTexId, 1)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         }

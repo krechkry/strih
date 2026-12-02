@@ -34,7 +34,7 @@ android {
     }
     buildFeatures { compose = true }
     // the .onnx models stay uncompressed in the APK (read straight from assets)
-    androidResources { noCompress += listOf("onnx") }
+    androidResources { noCompress += listOf("onnx", "wasm") }
     sourceSets {
         // the iOS app's strings (English keys, Czech translations), one source for both apps
         getByName("main") {
@@ -59,6 +59,11 @@ val copyStrings by tasks.registering(Copy::class) {
 val copyFonts by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Fonts"))
     into(layout.buildDirectory.dir("generated/bombo-assets/fonts"))
+}
+/** Copies the iPhone's caption translator (Mozilla bergamot-translator, WebAssembly, MPL-2.0) into assets/bergamot. */
+val copyBergamot by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Resources/Bergamot"))
+    into(layout.buildDirectory.dir("generated/bombo-assets/bergamot"))
 }
 /** Copies the iOS app's bundled .cube looks (the Apple Log filters) into assets/luts. */
 val copyLuts by tasks.registering(Copy::class) {
@@ -91,7 +96,7 @@ val copyMatting by tasks.registering(Copy::class) {
     from(mattingModels.map { file("libs/${it.first}") })
     into(layout.buildDirectory.dir("generated/bombo-assets/matting"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenoiser, copyMatting, ortJni) }
+tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenoiser, copyMatting, ortJni, copyBergamot) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not

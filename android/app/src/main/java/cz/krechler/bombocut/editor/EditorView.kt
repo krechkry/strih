@@ -5,6 +5,7 @@ package cz.krechler.bombocut.editor
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Image
@@ -384,7 +385,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
         // while picking clips for captions the panel steps aside (it comes back with ✓)
         "captions" -> model.captionPick == null
-        "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
+        "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
         "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
@@ -398,7 +399,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -429,6 +430,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "motionblur" -> MotionBlurSheet(model)
                     "stabilize" -> StabilizeSheet(model) { sheet = null }
                     "mask" -> MaskSheet(model)
+                    "translate" -> TranslateSheet(model)
                     "autozoom" -> AutoZoomSheet(model, ::scrub)
                     "overlaytrack" -> OverlayTrackSheet(model) {
                         if (model.startPinPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
@@ -560,6 +562,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.CallMerge, "Merge") { model.mergeCaption() }
                 ToolButton(Icons.Filled.TextFields, "Edit text") { open("caption") }
                 ToolButton(Icons.Filled.Brush, "Style") { open("caption") }
+                ToolButton(Icons.Filled.Translate, "Translate") { open("translate") }
                 ToolButton(Icons.Filled.GridView, "Presets") { open("caption") }
                 ToolButton(Icons.Filled.Refresh, "Regenerate") { model.regenerateCue(context, cue.first, cue.second) }
                 ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
