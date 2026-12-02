@@ -36,6 +36,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Storage
@@ -161,6 +163,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { TrialPill() }
+            item { DownloadBanner() }
             if (!exportOnly) item {
                 NewProjectCard(
                     onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
@@ -383,5 +386,38 @@ fun TrialPill() {
             }
         }
         else -> {}
+    }
+}
+
+/** The speech model on its way (iOS downloadBanner): how far, paused or stopped, one button to pause or go on. */
+@Composable
+fun DownloadBanner() {
+    val st = cz.krechler.bombocut.engine.SpeechDownload.state
+    val (f, paused, failed) = when (st) {
+        is cz.krechler.bombocut.engine.SpeechDownload.State.Downloading -> Triple(st.fraction, false, false)
+        is cz.krechler.bombocut.engine.SpeechDownload.State.Paused -> Triple(st.fraction, true, false)
+        is cz.krechler.bombocut.engine.SpeechDownload.State.Failed -> Triple(st.fraction, false, true)
+        else -> return
+    }
+    val pct = Math.round(f * 100)
+    Row(Modifier.fillMaxWidth().background(Theme.panel, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(when {
+                    paused -> locf("Speech model paused at %lld %%", pct)
+                    failed -> locf("Speech model stopped at %lld %%", pct)
+                    else -> locf("Downloading speech model %lld %%", pct)
+                 }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            androidx.compose.material3.LinearProgressIndicator(progress = { f.toFloat() }, modifier = Modifier.fillMaxWidth(),
+                color = if (paused || failed) Theme.muted else Theme.accent, trackColor = Theme.panel2)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (paused || failed) Theme.accent else Theme.panel2)
+                .clickable { if (paused || failed) cz.krechler.bombocut.engine.SpeechDownload.start() else cz.krechler.bombocut.engine.SpeechDownload.pause() },
+            contentAlignment = Alignment.Center) {
+            Icon(if (paused || failed) Icons.Filled.PlayArrow else Icons.Filled.Pause, null,
+                 tint = if (paused || failed) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+        }
     }
 }
