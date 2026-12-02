@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// Music library: search any song like on Instagram, tap one to hear its robo version, Add puts it on the sound lane.
+/// Music (the Music library screen): search any song like on Instagram, tap one to hear its robo version, Add puts it on the sound lane.
 /// Robo song: search any famous song, get BOMBOCUT's own 8-bit robo stand-in with the same tempo and key on the
 /// timeline (beats marked, project BPM set), cut to it, export without it, add the real song when posting.
 struct RoboSongSheet: View {
@@ -18,6 +18,9 @@ struct RoboSongSheet: View {
     @State private var ready: (hit: SongHit, map: SongMap, file: String)?
     @State private var player: AVAudioPlayer?
     @State private var playing = false
+    /// Which shelf: famous songs as robo versions (online search), or the Bombo Library (AUD-04, coming).
+    @State private var shelf = Shelf.songs
+    enum Shelf: Hashable { case songs, library }
     @State private var task: Task<Void, Never>?
     @State private var listening = false
     @FocusState private var typing: Bool
@@ -25,30 +28,22 @@ struct RoboSongSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
-                searchField
-                Label(loc("Song search is online. Your videos never leave your phone."), systemImage: "lock.shield")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let ready {
-                    readyView(ready.hit, ready.map, ready.file)
-                } else if let making {
-                    makingView(making)
-                } else if let error {
-                    Text(verbatim: error)
-                        .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer()
-                } else if hits.isEmpty {
-                    intro
-                    Spacer()
+                Picker("", selection: $shelf) {
+                    Text(loc("Famous songs")).tag(Shelf.songs)
+                    Text(loc("Bombo Library")).tag(Shelf.library)
+                }
+                .pickerStyle(.segmented)
+                .disabled(making != nil || ready != nil)
+                if shelf == .library {
+                    libraryPlaceholder
                 } else {
-                    results
+                    songsShelf
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .background(Theme.bg.ignoresSafeArea())
-            .navigationTitle(loc("Music library"))
+            .navigationTitle(loc("Music"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -76,6 +71,41 @@ struct RoboSongSheet: View {
             } catch {
                 self.error = error.localizedDescription
             }
+        }
+    }
+
+    /// The Bombo Library's place (AUD-04): free CC0 and public domain music and sounds that may stay in the export.
+    private var libraryPlaceholder: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(loc("Free music and sound effects"))
+                .font(.headline.weight(.bold)).foregroundStyle(.white)
+            Text(loc("Hand-picked tracks and sounds you can keep in your export, no credits needed. Coming soon."))
+                .font(.subheadline).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder private var songsShelf: some View {
+        searchField
+        Label(loc("Song search is online. Your videos never leave your phone."), systemImage: "lock.shield")
+            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        if let ready {
+            readyView(ready.hit, ready.map, ready.file)
+        } else if let making {
+            makingView(making)
+        } else if let error {
+            Text(verbatim: error)
+                .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+        } else if hits.isEmpty {
+            intro
+            Spacer()
+        } else {
+            results
         }
     }
 
@@ -111,6 +141,20 @@ struct RoboSongSheet: View {
         .padding(.top, 8)
     }
 
+    /// Where the song data comes from (the services ask to be named): under the results.
+    private var credits: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(loc("Song search by Deezer."))
+            if hits.contains(where: { $0.source == .itunes }) {
+                Text(loc("Some results provided courtesy of iTunes."))
+            }
+            Text(loc("Song parts from the times of lyrics at LRCLIB (lrclib.net)."))
+        }
+        .font(.caption2).foregroundStyle(Theme.muted)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+    }
+
     private var results: some View {
         ScrollView {
             LazyVStack(spacing: 6) {
@@ -118,6 +162,7 @@ struct RoboSongSheet: View {
                     Button { pick(h) } label: { row(h) }
                         .buttonStyle(.plain)
                 }
+                credits
             }
             .padding(.bottom, 20)
         }

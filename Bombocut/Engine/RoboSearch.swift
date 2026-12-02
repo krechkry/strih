@@ -110,7 +110,9 @@ enum SongSearch {
         c.httpShouldSetCookies = false
         c.urlCache = nil
         c.timeoutIntervalForRequest = 15
-        c.httpAdditionalHeaders = ["User-Agent": "Bombocut/1.x"]
+        // LRCLIB asks every client to say who it is: app name, version and a link
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        c.httpAdditionalHeaders = ["User-Agent": "Bombocut/\(version) (https://github.com/krechkry/strih)"]
         return URLSession(configuration: c)
     }()
 

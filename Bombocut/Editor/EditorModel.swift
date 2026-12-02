@@ -5595,6 +5595,8 @@ extension EditorModel {
         if limit && !st.atLimit { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
         st.atLimit = limit
         project.audio[i].inPoint = newIn
+        // a robo song: the project grid slides with the song (bar lines stay on its bars)
+        if project.audio[i].isRobo { Self.syncGrid(&project, to: project.audio[i]) }
         if done { st.dragFrom = newIn }
         slip = st
     }
