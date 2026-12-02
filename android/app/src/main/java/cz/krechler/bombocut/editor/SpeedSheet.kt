@@ -571,6 +571,8 @@ fun TransitionSheet(model: EditorModel) {
                      .clickable { model.setCutStyle(k, sk) }.padding(horizontal = 14.dp, vertical = 10.dp))
         }
     }
+    // the look's own settings (iOS MotionBlurSheet cut page, the style rows)
+    if (style != null) CutStyleControls(style) { n -> model.setCutStyleSettings(k, n) }
     if (cut != null) {
         val maxLen = model.maxCutDuration(k)
         val range = if (current == cz.krechler.bombocut.model.MotionAnim.smooth && style == null) 0.04..maxOf(0.08, minOf(0.6, maxLen))
@@ -935,4 +937,65 @@ fun SlipSheet(model: EditorModel) {
         Text(cz.krechler.bombocut.app.fmt("%.1f s", v), color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(v, 0.0..maxOf(most, 0.01), { v = it }, { model.slipTo(v) })
+}
+
+
+fun EditorModel.setCutStyleSettings(k: Int, st: cz.krechler.bombocut.model.CutStyle) {
+    if (k < 0 || k + 1 >= project.clips.size) return
+    val cut = project.clips[k + 1].cut ?: return
+    if (cut.style == st) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = cut.copy(style = st)) }) }
+}
+
+@Composable
+fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.bombocut.model.CutStyle) -> Unit) {
+    @Composable
+    fun slider(label: String, value: Double, done: (Double) -> Unit) {
+        var v by remember(label, value) { mutableStateOf(value) }
+        Row {
+            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(v, 0.0..1.0, { v = it }, { done(v) })
+    }
+    @Composable
+    fun pill(label: String, on: Boolean, tap: () -> Unit) {
+        Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable(onClick = tap).padding(horizontal = 12.dp, vertical = 7.dp))
+    }
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    when (st.kind) {
+        cz.krechler.bombocut.model.CutStyleKind.flash -> {
+            val f = st.flashSettings
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(f.color) { c -> set(st.copy(flash = f.copy(color = c))) }
+            slider("Intensity", f.intensity) { set(st.copy(flash = f.copy(intensity = it))) }
+            slider("Glow", f.glow) { set(st.copy(flash = f.copy(glow = it))) }
+        }
+        cz.krechler.bombocut.model.CutStyleKind.shake -> {
+            val sh = st.shakeSettings
+            slider("Intensity", sh.intensity) { set(st.copy(shake = sh.copy(intensity = it))) }
+            slider("Speed", sh.frequency) { set(st.copy(shake = sh.copy(frequency = it))) }
+            slider("Rotation", sh.rotation) { set(st.copy(shake = sh.copy(rotation = it))) }
+            Row(horizontalArrangement = gap) { pill("Shuffle", false) { set(st.copy(shake = sh.copy(seed = sh.seed + 1))) } }
+        }
+        cz.krechler.bombocut.model.CutStyleKind.lightLeak -> {
+            val l = st.leakSettings
+            Row(horizontalArrangement = gap) { for (pal in cz.krechler.bombocut.model.LeakPalette.entries) pill(pal.title, l.palette == pal) { set(st.copy(leak = l.copy(palette = pal))) } }
+            slider("Intensity", l.intensity) { set(st.copy(leak = l.copy(intensity = it))) }
+            slider("Speed", l.speed) { set(st.copy(leak = l.copy(speed = it))) }
+            Row(horizontalArrangement = gap) { pill("Shuffle", false) { set(st.copy(leak = l.copy(seed = l.seed + 1))) } }
+        }
+        cz.krechler.bombocut.model.CutStyleKind.glitch -> {
+            val g = st.glitchSettings
+            slider("Block size", g.blockSize) { set(st.copy(glitch = g.copy(blockSize = it))) }
+            slider("Randomness", g.randomness) { set(st.copy(glitch = g.copy(randomness = it))) }
+            slider("RGB split", g.rgbSplit) { set(st.copy(glitch = g.copy(rgbSplit = it))) }
+            Row(horizontalArrangement = gap) {
+                pill("Flash", g.flash) { set(st.copy(glitch = g.copy(flash = !g.flash))) }
+                pill("Shuffle", false) { set(st.copy(glitch = g.copy(seed = g.seed + 1))) }
+            }
+        }
+    }
 }
