@@ -111,7 +111,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold)
             }
         }
-        PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f))
+        // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
+        // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
+        if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
+        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
