@@ -3,6 +3,10 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-02
+- **Android: Stabilize a Track počítají stejně jako iOS.** iOS měří pohyb vlastním kódem (rohy, pyramidový Lucas-Kanade, robustní fit), ne přes Vision, takže šel přenést 1:1 (`model/CameraMotion.kt`). Snímky bere Android přímo z dekodéru (jasová složka = šedý obraz, bez převodu barev), 480 px a 30 za sekundu jako iOS. Cesta se ukládá do `clip.stabilization.path` a `overlay.pin` ve stejném formátu, projekt z iPhonu se na Androidu stabilizuje bez nové analýzy.
+- **Android: výběr bodu pro Track klepnutím, AutoZoom posuvníky** (Android obdoba): iOS táhne rámeček v náhledu, Android zatím vybírá klepnutím (čtverec 15 % výšky) a pohled AutoZoomu posouvá posuvníky Vlevo / vpravo, Nahoru / dolů.
+- **Android: adjustment layer mění obraz pod sebou** jako jeden GL průchod nad klipy a video vrstvami, pod texty a obrázky. Vzhled je stejná 33bodová LUT jako u klipu.
+- **Android: importovaná písma čte appka z tabulek písma** (name, OS/2, fvar), ne přes systém, aby PostScript jména seděla s iPhonem. Test to ověřuje na všech přibalených písmech proti katalogu z Core Text.
 - **Android: odstranění šumu offline přes GTCRN** (Krystof: přibalit offline modely, žádný Google ML Kit, žádný sběr dat). iOS má DeepFilterNet3 pro Core ML, na Android se nedá použít. sherpa-onnx (už v appce kvůli titulkům) umí GTCRN: 0.5 MB, licence MIT, stažený při buildu z vydání sherpa-onnx se SHA-256 a přibalený v assets, appka sama nic nestahuje. Enhance voice (Sidon, asi 600 MB) zatím na Androidu není.
 - **Android: Motion blur jako doznívající stopa** předchozích snímků (GL), protože Media3 efekt zná jen aktuální snímek a Apple frame engine na Androidu není. Rozostří jen to, co se mezi snímky mění. Směr se ukládá stejně jako na iOS, na Androidu zatím rozmazává jen dozadu.
 - **Android: režimy prolnutí jen pro texty a obrázky.** Video vrstvy skládá kompozitor Media3, ten umí jen průhlednost. Vrstvy s prolnutím leží nad klipy a pod obyčejnými texty a titulky.

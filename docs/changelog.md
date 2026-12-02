@@ -58,6 +58,15 @@ Android (větev `claude/android-03-parita`, 2026-12-02, zatím ne v `v1.4`)
 - Disable / Enable: take a clip, Stack, layer, sound or caption line out of the video without deleting it.
 - Motion blur for clips and Stacks.
 
+Android (větev `claude/android-04-parita`, 2026-12-02, zatím ne v `v1.4`)
+- Stabilize: smooths out a shaky clip (Smooth or Locked like a tripod), straightens tilting and zoom wobble, zooms in just enough to hide the edges.
+- Track: tap a spot in the video and your text, picture or video sticks to it, turning and growing with it.
+- AutoZoom: a slow push in or pull out over the whole clip.
+- Adjust and Filters for pictures and video layers, and adjustment layers that change everything under them.
+- Captions for the clips you pick (or one clip from its own Captions button), the other clips keep their lines.
+- Your own fonts (.ttf, .otf) in texts and captions, and liked fonts with a double tap.
+- Draw a crop shape with your finger (Curve), with a soft edge or inverted.
+
 ## 1.3.3 (rozpracováno, z commitů na `main`)
 
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.
