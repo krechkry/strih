@@ -210,7 +210,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             model.addClips(clips)
         }
     }
-    val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+    // Overlay: a picture or a video as a layer (iOS addMediaOverlay)
+    val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             if (PictureImport.add(context, uri, model)) sheet = "picture"
         }
@@ -311,7 +312,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
-                     addPicture = { preview.player?.pause(); picturePicker.launch("image/*") },
+                     addPicture = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                      reversing = reversing,
                      reversingAudio = reversingAudio,
                      reverseAudio = {
@@ -395,6 +396,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
+        "mask" -> model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
         "adjust", "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
         null -> false
         else -> model.selectedIndex != null
@@ -564,6 +566,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
                 }
                 if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                if (overlay.kind.isVideo) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }

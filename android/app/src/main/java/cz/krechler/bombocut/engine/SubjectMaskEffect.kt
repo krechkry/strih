@@ -33,6 +33,13 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
             return SubjectMaskEffect(t, m, { us -> rt.source((us / 1_000_000.0 - start).coerceIn(0.0, c.duration)) })
         }
 
+        /** A video layer's Cut-out: only the subject stays, the rest of the layer is see-through. */
+        fun layer(o: cz.krechler.bombocut.model.Overlay): SubjectMaskEffect? {
+            val m = o.mask ?: return null
+            val t = SubjectMasks.track(o.maskSource) ?: return null
+            return SubjectMaskEffect(t, m, { us -> o.sourceTime(us / 1_000_000.0) }, cutout = true)
+        }
+
         private const val VERTEX = """
             attribute vec4 aFramePosition;
             varying vec2 vUv;
@@ -77,8 +84,9 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
                 bg.rgb = clamp((bg.rgb - 0.6 * uDim - 0.5) * (1.0 - 0.3 * uDim) + 0.5, 0.0, 1.0);
                 if (uDim > 0.95) bg.rgb = vec3(0.0);
               }
-              if (uCut > 0.5) bg = vec4(0.0);
-              gl_FragColor = mix(bg, col, keep);
+              // Cut-out: the layer's own picture, see-through where it isn't the subject (the compositor takes
+              // premultiplied colors: a straight alpha alone left the background showing)
+              gl_FragColor = uCut > 0.5 ? vec4(col.rgb * keep, col.a * keep) : mix(bg, col, keep);
             }"""
     }
 

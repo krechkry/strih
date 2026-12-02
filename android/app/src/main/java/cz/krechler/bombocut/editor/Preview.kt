@@ -93,6 +93,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     val shown = remember { arrayOf<Any?>(null) }
     LaunchedEffect(project.overlays, project.captionTracks) {
         LiveLayers.project = project
+        // a video layer's Cut-out still to be worked out
+        cz.krechler.bombocut.engine.SubjectMasks.process(project)
         val key = project.overlays to project.captionTracks
         // the first time is the editor opening: the rebuild above takes care of it
         if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }

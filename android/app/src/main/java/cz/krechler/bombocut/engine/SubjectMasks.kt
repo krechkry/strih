@@ -33,6 +33,15 @@ data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Doub
 val Clip.maskSource: MaskSource?
     get() = mask?.takeIf { !still }?.let { MaskSource(mediaFile, if (it.kind == SubjectMask.Kind.person) it.kind else SubjectMask.Kind.subject, inPoint, outPoint) }
 
+/** A video layer's mask source: its footage over the time it shows (Cut-out). */
+val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?
+    get() {
+        val m = mask ?: return null
+        val v = kind as? cz.krechler.bombocut.model.OverlayKind.Video ?: return null
+        val a = sourceTime(start); val b = sourceTime(end)
+        return MaskSource(v.file, if (m.kind == SubjectMask.Kind.person) m.kind else SubjectMask.Kind.subject, minOf(a, b), maxOf(a, b))
+    }
+
 /**
  * Stored masks of one file: frames at source times, each `w` x `h` bytes (0 = background, 255 = subject), kept
  * compressed in memory and opened on demand.
@@ -148,7 +157,8 @@ object SubjectMasks {
 
     /** Every clip (and clip in a Stack) whose mask is still missing. */
     fun missing(p: Project): List<MaskSource> =
-        p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource }
+        (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource } +
+            p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource })
             .distinct().filter { track(it) == null && key(it) !in failed }
 
     /** Starts the missing masks (one at a time, in the background). */

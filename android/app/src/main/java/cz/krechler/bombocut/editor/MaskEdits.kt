@@ -33,11 +33,15 @@ import cz.krechler.bombocut.engine.SubjectMasks
 import cz.krechler.bombocut.engine.maskSource
 import cz.krechler.bombocut.model.SubjectMask
 
-/** The picked clip's mask (null: off). */
-val EditorModel.editedMask: SubjectMask? get() = selectedIndex?.let { project.clips[it].mask }
+/** The picked video layer (Cut-out), if one is picked. */
+private val EditorModel.maskLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { it.kind.isVideo }
 
-/** Mask kind from the panel; null switches it off (iOS setClipMask). A new mask starts with a sharp edge. */
+/** The picked clip's or video layer's mask (null: off). */
+val EditorModel.editedMask: SubjectMask? get() = maskLayer?.mask ?: selectedIndex?.let { project.clips[it].mask }
+
+/** Mask kind from the panel; null switches it off (iOS setClipMask / setOverlayMask). A new mask starts with a sharp edge. */
 fun EditorModel.setClipMask(kind: SubjectMask.Kind?) {
+    maskLayer?.let { o -> changeOverlay(o.id) { it.copy(mask = kind?.let { k -> (it.mask ?: SubjectMask(feather = 0.0)).copy(kind = k) }) }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val n = kind?.let { (c.mask ?: SubjectMask(feather = 0.0)).copy(kind = it) }
@@ -47,6 +51,7 @@ fun EditorModel.setClipMask(kind: SubjectMask.Kind?) {
 
 /** One step change to the picked clip's mask (iOS setMask / editMask). */
 fun EditorModel.setMask(change: (SubjectMask) -> SubjectMask) {
+    maskLayer?.let { o -> changeOverlay(o.id) { it.copy(mask = it.mask?.let(change)) }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val m = c.mask ?: return
@@ -64,6 +69,7 @@ fun EditorModel.applyMaskAll() {
 
 @Composable
 fun MaskSheet(model: EditorModel) {
+    model.maskLayer?.let { LayerCutout(model, it); return }
     val i = model.selectedIndex ?: return
     val clip = model.project.clips[i]
     val m = clip.mask
@@ -113,6 +119,44 @@ fun MaskSheet(model: EditorModel) {
         Text(loc("Apply to all"), color = Color.White, fontWeight = FontWeight.Bold,
              modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyMaskAll() }
                  .padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+}
+
+/** Pictures and videos above the clips: a cut-out, only the subject stays and the rest is see-through (iOS overlayMask). */
+@Composable
+private fun LayerCutout(model: EditorModel, o: cz.krechler.bombocut.model.Overlay) {
+    val m = o.mask
+    SubjectMasks.made
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(loc("Cut-out"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
+        val src = o.maskSource
+        val working = SubjectMasks.working(src)
+        val status = when {
+            src == null -> null
+            working != null -> "${loc("Finding it…")} ${Math.round(working * 100)} %"
+            SubjectMasks.track(src) != null -> loc("Ready")
+            SubjectMasks.failed(src) -> loc("Could not find a subject.")
+            else -> loc("Get ready…")
+        }
+        status?.let { Text(it, color = if (working == null && SubjectMasks.track(src) != null) Theme.accent else Theme.muted, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MaskPill("Off", m == null) { model.setClipMask(null) }
+        for (k in SubjectMask.Kind.offered) MaskPill(k.title, m?.kind == k) { model.setClipMask(k) }
+    }
+    if (m == null) {
+        Text(loc("Keeps only the people or the main subject, and makes the rest of the overlay see-through. Nothing is removed for good: switch it off any time."),
+             color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        return
+    }
+    MaskGroup("Edge") {
+        MaskSlider("Softness", m.feather, 0.0..1.0) { v -> model.setMask { it.copy(feather = v) } }
+        MaskSlider("Shrink / grow", m.grow, -1.0..1.0, center = true) { v -> model.setMask { it.copy(grow = v) } }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(loc("Invert (swap subject and background)"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Switch(m.invert, { v -> model.setMask { it.copy(invert = v) } },
+                   colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
+        }
     }
 }
 

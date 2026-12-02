@@ -388,6 +388,8 @@ object CompositionBuilder {
         val audio = gain(volume, 0.0 to 0.0, length)
         // the layer's own Adjust and filter on its footage, before it is fitted (like a clip's)
         val video = listOfNotNull(look?.let { LookLut.effect(it.effects, it.filter) },
+                                  // Cut-out: only the subject of the layer stays
+                                  look?.let { SubjectMaskEffect.layer(it) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
