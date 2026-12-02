@@ -289,7 +289,9 @@ struct EditorView: View {
         case .track, .trackPick, .overlayTrack: return "Track"
         case .overlay:
             switch OverlaySheet.Tab(rawValue: model.overlayTab ?? "") {
-            case .animation: return "Transition"
+            case .animation:
+                let text = model.selectedOverlayIndex.map { model.project.overlays[$0].isText } ?? false
+                return Device.mac && text ? "Animation" : "Transition"
             case .blend: return "Composite"
             case .speed: return "Speed"
             default: return "Text"
@@ -1568,7 +1570,9 @@ struct EditorView: View {
             if o.isText {
                 ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
             }
-            ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
+            // Mac (block 29): a text's in / out is "Animation", so it isn't mistaken for a transition between clips
+            ToolButton(icon: Device.mac ? "wand.and.stars" : "arrow.left.and.right.square",
+                       label: Device.mac ? "Animation" : "Transition") { openOverlay(.animation) }
             ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
             if o.kind.isVideo {
                 ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {

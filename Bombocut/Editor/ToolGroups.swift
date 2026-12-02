@@ -24,7 +24,7 @@ enum ToolGroup: Int, Comparable {
         case "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
              "Stack", "Open stack", "Close stack", "Unstack", "Layers", "To layer", "To main track":
             return .cut
-        case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
+        case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Animation", "Composite",
              "Opacity", "Adjustment", "Overlay", "Background":
             return .look
         case "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect":

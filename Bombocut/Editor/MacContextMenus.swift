@@ -216,7 +216,7 @@ struct OverlayContextMenu: View {
                 Section {
                     entry("Edit text", "character.cursor.ibeam") { model.macOverlayPanel("text") }
                     entry("Style", "textformat") { model.macOverlayPanel("style") }
-                    entry("Transition", "arrow.left.and.right.square") { model.macOverlayPanel("animation") }
+                    entry("Animation", "wand.and.stars") { model.macOverlayPanel("animation") }
                 }
             }
             Section {
