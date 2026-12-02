@@ -108,12 +108,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
         if (uris.isNotEmpty()) scope.launch {
             val clips = mutableListOf<cz.krechler.bombocut.model.Clip>()
-            for (u in uris) {
-                val f = cz.krechler.bombocut.model.Media.copyIn(context, u) ?: continue
-                val made = cz.krechler.bombocut.model.Media.videoClip(f)
-                if (made == null) { f.delete(); continue }
-                clips += made.first
-            }
+            for (u in uris) clips += (cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue).first
             model.addClips(clips)
         }
     }
@@ -184,7 +179,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         }
         TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
             preview.player?.pause()
-            clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
+            clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         })
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,

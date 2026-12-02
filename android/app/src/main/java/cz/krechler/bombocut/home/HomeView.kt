@@ -114,9 +114,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             var firstW: Int? = null; var firstH: Int? = null
             for ((n, u) in uris.withIndex()) {
                 importing = locf("Importing %lld of %lld", n + 1, uris.size)
-                val f = Media.copyIn(context, u) ?: continue
-                val made = Media.videoClip(f)
-                if (made == null) { f.delete(); continue }
+                val made = cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue
                 if (firstW == null) { firstW = made.second.width; firstH = made.second.height }
                 clips += made.first
             }
@@ -162,8 +160,8 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             item { TrialPill() }
             if (!exportOnly) item {
                 NewProjectCard(
-                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
-                    onFiles = { files.launch(arrayOf("video/*")) },
+                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    onFiles = { files.launch(arrayOf("video/*", "image/*")) },
                     status = importing,
                 )
             }

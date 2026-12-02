@@ -37,7 +37,7 @@ stub = placeholder. - = not started.
 | Model/Defaults.swift | model/Defaults.kt + app/PrefsSettings.kt | ad3827a | 1:1 (QuickAction with the editor) |
 | Model/FontCatalogData.swift + FontCatalog.swift | model/FontCatalogData.kt + FontCatalog.kt + engine/Fonts.kt | b0b0c78 | 1:1 data (74 families, legacy names, named cuts), files from Bombocut/Fonts at build time; not yet: imported fonts (FontLibrary) |
 | Model/ProjectFile.swift | model/ProjectFile.kt | | - |
-| Model/Storage.swift | model/Storage.kt | ad3827a | rework: same folders and JSON; photos as clips (StillVideo) not yet |
+| Model/Storage.swift | model/Storage.kt + engine/ClipImport.kt | ad3827a | rework: same folders and JSON; photos as clips through StillVideo (home and the timeline's +) |
 | Engine/SpeechCleanup.swift (SpeechFX) | model/Speech.kt | ad3827a | stored settings 1:1; engine: rework |
 | Engine/Beats.swift (BeatDetector) | engine/Beats.kt | | - |
 | Engine/Silence.swift | engine/Silence.kt | | - |
