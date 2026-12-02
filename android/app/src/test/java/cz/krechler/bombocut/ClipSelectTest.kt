@@ -47,3 +47,17 @@ class AddClipsTest {
         m.undo(); assertEquals(3, m.project.clips.size)
     }
 }
+
+class MoveClipTest {
+    @org.junit.Test fun heldClipLandsInItsNewPlace() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 2.0)
+        val b = Clip(mediaFile = "b.mp4", sourceDuration = 2.0)
+        val c = Clip(mediaFile = "c.mp4", sourceDuration = 2.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a, b, c)), null)
+        m.moveClip(0, 2)
+        assertEquals(listOf("b.mp4", "c.mp4", "a.mp4"), m.project.clips.map { it.mediaFile })
+        assertEquals(a.id, m.selectedClipID)
+        m.undo()
+        assertEquals(listOf("a.mp4", "b.mp4", "c.mp4"), m.project.clips.map { it.mediaFile })
+    }
+}

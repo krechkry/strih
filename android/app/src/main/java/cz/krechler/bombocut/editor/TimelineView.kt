@@ -11,6 +11,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -276,9 +279,40 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
+    // hold and drag a clip to put it somewhere else (iOS HoldToDrag on the main strip): it follows the finger,
+    // lifted, and lands in the gap its middle is nearest to
+    var lift by androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var held by androidx.compose.runtime.remember(c.id) { androidx.compose.runtime.mutableStateOf(false) }
+    val density = LocalDensity.current.density
     Box(
         Modifier
             .offset(x = x, y = stripY)
+            .zIndex(if (held) 2f else 0f)
+            .graphicsLayer { translationX = lift; if (held) { scaleY = 1.08f; alpha = 0.9f } }
+            .pointerInput(c.id) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { held = true; lift = 0f; if (model.selectedClipID != c.id) model.tapClip(c.id) },
+                    onDrag = { change, amount -> change.consume(); lift += amount.x },
+                    onDragEnd = {
+                        val p = model.project
+                        val from = p.clips.indexOfFirst { it.id == c.id }
+                        if (from >= 0) {
+                            val starts = p.clipStarts
+                            val mid = starts[from] + p.clips[from].duration / 2 + lift / density / px
+                            // a clip before it stays before while its end is left of the moved clip's middle, a clip
+                            // after it comes before once its start is: half the clip's own width past a neighbour swaps
+                            var to = 0
+                            p.clips.forEachIndexed { j, o ->
+                                if (j < from && starts[j] + o.duration <= mid) to++
+                                if (j > from && starts[j] < mid) to++
+                            }
+                            model.moveClip(from, to)
+                        }
+                        held = false; lift = 0f
+                    },
+                    onDragCancel = { held = false; lift = 0f },
+                )
+            }
             .size(widthDp.dp, LaneLayout.strip)
             .clip(shape)
             .background(Theme.panel2)
