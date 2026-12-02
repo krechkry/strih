@@ -2306,7 +2306,7 @@ struct EditorView: View {
                 try? await Task.sleep(for: .seconds(2))
                 model.scrub(to: model.project.clipStarts[1] + 0.6)
             }
-        case "find", "findclip", "findclips", "findsearch", "findtext":
+        case "find", "findclip", "findclips", "findsearch", "findtext", "findgrey":
             // Mac, block 27: the Find a feature window with nothing selected, a clip, three clips, a search, a text
             if mode == "findclip" || mode == "findsearch", clips.count > 1 {
                 model.selectedClipID = clips[1].id
@@ -2318,7 +2318,8 @@ struct EditorView: View {
             }
             if mode == "findtext" { model.addText("BOMBOCUT") }
             try? await Task.sleep(for: .seconds(0.8))
-            finding = mode == "findsearch" ? "prolin" : ""
+            // block 29: "findgrey" searches "vhs" with nothing selected (the effect and filter grey, with why)
+            finding = mode == "findsearch" ? "prolin" : mode == "findgrey" ? "vhs" : ""
         case "quickmenu":
             guard clips.count > 1 else { break }
             model.selectedClipID = clips[1].id

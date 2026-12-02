@@ -51,11 +51,14 @@ final class FeatureFinderTests: XCTestCase {
     }
 
     private func groups(_ m: EditorModel, tools: [ToolItem] = []) -> Set<FeatureGroup> {
-        Set(FeatureCatalog.editor(m, tools: tools, actions: FinderActions(export: {}, settings: {})).map(\.group))
+        // what works on the selection (block 29: the rest is listed grey while searching)
+        Set(FeatureCatalog.editor(m, tools: tools, actions: FinderActions(export: {}, settings: {}))
+            .filter { $0.unavailable == nil }.map(\.group))
     }
 
     private func ids(_ m: EditorModel) -> [String] {
-        FeatureCatalog.editor(m, tools: [], actions: FinderActions(export: {}, settings: {})).map(\.id)
+        FeatureCatalog.editor(m, tools: [], actions: FinderActions(export: {}, settings: {}))
+            .filter { $0.unavailable == nil }.map(\.id)
     }
 
     func testNothingSelectedOffersOnlyWhatNeedsNothing() {
@@ -184,5 +187,37 @@ final class FeatureFinderTests: XCTestCase {
         XCTAssertEqual(FeatureCatalog.home(keys).map(\.id), ["home:new", "home:import", "home:settings"])
         let expired = HomeKeys(enabled: true, canCreate: false, newProject: {}, importFiles: {}, settings: {})
         XCTAssertEqual(FeatureCatalog.home(expired).map(\.id), ["home:settings"])
+    }
+
+    // MARK: Block 29
+
+    func testWhatDoesntFitIsGreyAndOnlyWhileSearching() {
+        let m = model()
+        UserDefaults.standard.removeObject(forKey: FinderRecent.key)
+        let list = FeatureCatalog.editor(m, tools: [], actions: FinderActions(export: {}, settings: {}))
+        let vhs = list.first { $0.id == "fx:vhs" }
+        XCTAssertNotNil(vhs?.unavailable, "nothing selected: the effect is there, grey, with the reason")
+        XCTAssertFalse(FeatureSearch.results("", in: list).flatMap(\.items).contains { $0.id == "fx:vhs" })
+        let found = FeatureSearch.results("vhs", in: list).flatMap(\.items)
+        XCTAssertTrue(found.contains { $0.id == "fx:vhs" })
+        XCTAssertEqual(found.first { $0.id == "fx:vhs" }?.unavailable, loc("Select a clip"))
+    }
+
+    func testRecentComeFirstWithoutAQuery() {
+        let m = model()
+        UserDefaults.standard.removeObject(forKey: FinderRecent.key)
+        FinderRecent.add("app:import")
+        let list = FeatureCatalog.editor(m, tools: [], actions: FinderActions(export: {}, settings: {}))
+        XCTAssertEqual(FeatureSearch.results("", in: list).first?.group, .recent)
+        XCTAssertFalse(FeatureSearch.results("import", in: list).contains { $0.group == .recent }, "no copies while searching")
+        UserDefaults.standard.removeObject(forKey: FinderRecent.key)
+    }
+
+    func testRecentKeepsTheNewestSix() {
+        UserDefaults.standard.removeObject(forKey: FinderRecent.key)
+        for k in 0..<8 { FinderRecent.add("x\(k)") }
+        FinderRecent.add("x3")
+        XCTAssertEqual(FinderRecent.ids, ["x3", "x7", "x6", "x5", "x4", "x2"])
+        UserDefaults.standard.removeObject(forKey: FinderRecent.key)
     }
 }
