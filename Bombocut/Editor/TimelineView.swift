@@ -232,7 +232,9 @@ struct TimelineView: View {
                                      rollDelta: model.roll?.delta ?? 0,
                                      onRoll: { leading, phase, delta, x in roll(clip.id, leading, phase, delta, x) },
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
-                                     showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
+                                     // Mac: only the clips in view (and a quarter view around): frames further out
+                                     // were drawn again on every zoom step for nothing (block 28)
+                                     showFrames: (Self.desk ? inView : onScreen).map { k < $0.count && $0[k] } ?? true)
                                 .equatable()
                                 // Mac: right click (block 29), and effects, filters, transitions and media dragged from
                                 // the workspace. Only on the clips in view: on every clip they made zooming stutter (block 28)
