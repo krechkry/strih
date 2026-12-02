@@ -242,6 +242,7 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
   - Vyzkoušet na Macu: zapnout mřížku ve Vlastnostech, vyťukat tempo, "První doba tady" na začátku taktu písničky, táhnout klip, text a keyframe k mřížce (N vypnout, Cmd podržet), takt 3/4 a hustota 1/8, Zpět po tažení slideru BPM (jeden krok).
 
 - [ ] **32 Hlasitost v dB na Macu** (Krystof přes INBOX 2026-12-02, všechny platformy): místo 0 až 100 % výchozí 0 dB, rozsah -32 až +32 dB (zesílení nad 0 dB smí přebudit, "fried audio" je v pořádku), tlačítko ztlumení beze změny. iOS to staví na `v1.4` (sdílený kód sliderů a zesílení). Mac převezme model z `v1.4`, až bude hotový, a dodělá Mac stranu: Vlastnosti a panel Hlasitost přes `MacSliderRow`, pole s jednotkou dB, desetinná čárka, tažení pole, dvojklik = 0 dB.
+  - Stav 2026-12-02 (session Mac 31): iOS model je na větvi `ios-1.4-08-hlasitost-db` (commit 6fe9891d), ve `v1.4` zatím není. Mac čeká na merge do `v1.4`.
 
 #### Plán z bloku 18 (research 2026-11-30)
 
