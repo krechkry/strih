@@ -101,6 +101,9 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     var sort by remember { mutableStateOf(ProjectSort.modified) }
     var renaming by remember { mutableStateOf<Project?>(null) }
     var deleting by remember { mutableStateOf<Project?>(null) }
+    // Select (iOS): pick several projects, then delete them together
+    var selecting by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
+    var deletingMany by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf<String?>(null) }
     var showStorage by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -170,9 +173,27 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                     Text(loc("Open a project file (.bbc)"), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (projects.isNotEmpty()) item { ProjectsHeader(sort) { sort = it } }
+            if (projects.isNotEmpty()) item {
+                ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it }
+            }
+            selecting?.let { sel ->
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(locf("%lld selected", sel.size), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton({ selecting = if (sel.size == projects.size) emptySet() else projects.map { it.id }.toSet() }) {
+                            Text(loc(if (sel.size == projects.size) "Select none" else "Select all"), color = Theme.accent)
+                        }
+                        TextButton({ if (sel.isNotEmpty()) deletingMany = true }, enabled = sel.isNotEmpty()) {
+                            Text(loc("Delete"), color = if (sel.isNotEmpty()) Color(0xFFFF453A) else Theme.muted, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             items(sort.sorted(projects), key = { it.id }) { p ->
-                ProjectRow(p, onOpen = { open(p.id) }, onRename = { renaming = p }, onDelete = { deleting = p },
+                ProjectRow(p, selected = selecting?.contains(p.id), onOpen = {
+                               val sel = selecting
+                               if (sel != null) selecting = if (p.id in sel) sel - p.id else sel + p.id else open(p.id)
+                           }, onRename = { renaming = p }, onDelete = { deleting = p },
                            onShare = {
                                scope.launch {
                                    importing = loc("Packing your project…")
@@ -195,6 +216,19 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             text = { OutlinedTextField(text, { text = it }, singleLine = true) },
             confirmButton = { TextButton({ store.rename(p, text.trim().ifEmpty { p.name }); renaming = null }) { Text(loc("Save")) } },
             dismissButton = { TextButton({ renaming = null }) { Text(loc("Cancel")) } },
+        )
+    }
+    if (deletingMany) {
+        val sel = selecting ?: emptySet()
+        AlertDialog(
+            onDismissRequest = { deletingMany = false },
+            title = { Text(locf("Delete %lld projects?", sel.size)) },
+            text = { Text(loc("They disappear forever, together with their imported videos. There is no trash bin. Your originals in Photos stay.")) },
+            confirmButton = { TextButton({
+                projects.filter { it.id in sel }.forEach { store.delete(it) }
+                deletingMany = false; selecting = null
+            }) { Text(loc("Delete forever"), color = Color(0xFFFF453A)) } },
+            dismissButton = { TextButton({ deletingMany = false }) { Text(loc("Cancel")) } },
         )
     }
     deleting?.let { p ->
@@ -234,11 +268,12 @@ private fun BigButton(title: String, bg: Color, fg: Color, modifier: Modifier, a
 }
 
 @Composable
-private fun ProjectsHeader(sort: ProjectSort, set: (ProjectSort) -> Unit) {
+private fun ProjectsHeader(sort: ProjectSort, selecting: Boolean, toggleSelect: () -> Unit, set: (ProjectSort) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(loc("Projects").uppercase(), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
+        TextButton(toggleSelect) { Text(loc(if (selecting) "Done" else "Select"), color = Theme.accent, fontWeight = FontWeight.Bold) }
         Box {
             IconButton({ menu = true }, Modifier.size(32.dp)) {
                 Icon(Icons.AutoMirrored.Filled.Sort, loc("Sort by"), tint = Theme.muted)
@@ -254,7 +289,7 @@ private fun ProjectsHeader(sort: ProjectSort, set: (ProjectSort) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectRow(p: Project, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
+private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var thumb by remember(p.id) { mutableStateOf<ImageBitmap?>(null) }
     val first = p.clips.firstOrNull()
@@ -280,7 +315,12 @@ private fun ProjectRow(p: Project, onOpen: () -> Unit, onRename: () -> Unit, onD
                 Text(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size,
                      color = Theme.muted, fontSize = 13.sp)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
+            // selecting: a lime check instead of the arrow
+            if (selected != null) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (selected) Theme.accent else Color.Transparent)
+                    .border(2.dp, if (selected) Theme.accent else Theme.muted, androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center) { if (selected) Text("✓", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 14.sp) }
+            else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
         }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text(loc("Rename")) }, onClick = { menu = false; onRename() })
