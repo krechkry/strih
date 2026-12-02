@@ -164,6 +164,10 @@ object CompositionBuilder {
                                   Presentation.createForWidthAndHeight(width, height, layout),
                                   ClipPlacement.effect(c, start, width, height, stack, stackStart, stackLength,
                                                        framing = if (live) KeyView.framing else null),
+                                  // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
+                                  // then the Stack's own
+                                  CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
+                                  stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
@@ -402,7 +406,8 @@ object CompositionBuilder {
                                   look?.let { LookLut.effect(it.effects, it.filter) },
                                   // Cut-out: only the subject of the layer stays
                                   look?.let { SubjectMaskEffect.layer(it) },
-                                  Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
+                                  Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
+                                  look?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.effects, it.filter)) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()

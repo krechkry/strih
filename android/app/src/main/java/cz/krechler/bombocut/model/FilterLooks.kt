@@ -6,16 +6,20 @@ package cz.krechler.bombocut.model
 import kotlin.math.abs
 import kotlin.math.exp
 
-data class FilterDef(val id: String, val name: String, val mono: Boolean = false)
+/** `fx`: the film effects the filter adds on top of its colors (iOS FilterDef.fx). */
+data class FilterDef(val id: String, val name: String, val mono: Boolean = false, val fx: FilterFX? = null)
 
 object FilterLibrary {
     /** The filters that come with the app, in gallery order. */
     val builtIn = listOf(
         FilterDef("bw", "BW", mono = true), FilterDef("bwPunch", "BW Punchy", mono = true),
-        FilterDef("bwVintage", "BW Vintage", mono = true), FilterDef("orangeTeal", "Orange / Teal"),
-        FilterDef("retro", "Retro"), FilterDef("warmFilm", "Warm Film"), FilterDef("coolNight", "Cool Night"),
+        FilterDef("bwVintage", "BW Vintage", mono = true, fx = FilterFX(grain = 0.45, grainSize = 0.5, vignette = 0.45, halation = 0.35)),
+        FilterDef("orangeTeal", "Orange / Teal"),
+        FilterDef("retro", "Retro", fx = FilterFX(grain = 0.2, vignette = 0.2)),
+        FilterDef("warmFilm", "Warm Film", fx = FilterFX(grain = 0.25, grainSize = 0.35)),
+        FilterDef("coolNight", "Cool Night", fx = FilterFX(vignette = 0.3)),
         FilterDef("bleach", "Bleach Bypass"), FilterDef("matte", "Faded Matte"), FilterDef("vivid", "Vivid Pop"),
-        FilterDef("vhs", "VHS"),
+        FilterDef("vhs", "VHS", fx = FilterFX(grain = 0.15, grainSize = 0.6)),
     )
     fun def(id: String): FilterDef? = builtIn.firstOrNull { it.id == id }
 }
