@@ -6,6 +6,11 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
+- The timeline is a free canvas (branch `mac-tracks`): drag any clip up out of V1 into any video track, and a video down from a track into V1. No "To layer" button any more
+- Every video shows its frames, in V1 and in every track above it
+- Each video's sound sits on its own sound track right under the videos (A1 for V1, then one for each video track), linked to its video: it moves and trims with it. Right click: Detach sound or Mute
+- Scrolling over the timeline: Shift + wheel changes the track height, Option + wheel zooms in time, Control + wheel or the side wheel and trackpad moves along the timeline, the plain wheel scrolls the tracks up and down
+- Zooming and playing are smooth now, even in long projects
 - BOMBOCUT běží na Macu s čipem M (macOS 26 a novější), zatím jen testovací build
 - Mouse and trackpad in the timeline: pinch zooms, Cmd + wheel zooms around the pointer. Resize arrows over trim handles, J / K / L to play backwards, stop and play faster, a File menu with New project, Import and Export, Cmd+, for Settings
 - The window opens at a comfortable size, can't get too small for the editor, and shows the project's name. Texts say "on your Mac" (and "v Macu" in Czech)
@@ -19,7 +24,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Vertical videos can get a big player on the left as tall as the window, with the workspace, panels and timeline beside it (one click in the top bar)
 - The tool bar sits in the middle, sorted into groups (cutting, look, frame, text, sound) with a faint line between them and a soft color for each group
 - The timeline works like a desktop editor (branch `mac-tracks`): time 0 sits at the left edge right after the track headers and the playhead moves along it. Playing past the right edge turns a page. The wheel and trackpad move the view, click or drag anywhere to move the playhead
-- Bigger rows you can read: clips, texts, sound and captions are taller and their labels bigger. Option + wheel or the slider above the track headers makes all rows taller or shorter
+- Bigger rows you can read: clips, texts, sound and captions are taller and their labels bigger. Shift + wheel (was Option) or the slider above the track headers makes all rows taller or shorter
 - Captions have their own band at the top of the timeline, with a line under it
 - Drag the line above the tool bar to make the timeline taller or shorter (double click: back to the usual 38 % of the window). Rows that don't fit scroll up and down with the wheel
 - Bigger track headers. The + for clips, texts and pictures, and sound sit in the track headers
