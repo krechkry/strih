@@ -44,6 +44,8 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Right click everywhere: clips, transitions, texts and layers, sounds, caption lines, track headers, empty timeline, and the effects, transitions, styles and filters in the browser. Put an effect on every clip or a transition on every cut in one go
 - Drag effects, filters and transitions from the browser straight onto a clip or a cut, and media, sounds and pictures onto the timeline
 - Disable is its own button in the tool bar, the Other category is gone
+- Find a feature: your recently used ones on top, and while searching also what doesn't fit the selection (grey, with what to do, e.g. "Select a clip"). Log filters only for Log footage, VHS says which is the effect and which the filter
+- A text's in and out is called Animation on the Mac, not Transition. Right click menus show the keyboard shortcuts
 - Media tab: tiles, rows with details (length, size, frame rate, date, uses) or the plain list, sorted by timeline order, name, date, length, kind or uses
 - Animation right in the timeline (branch `mac-tracks`): Ctrl+V, the curve button or the little button on a selected clip opens a band under the clips. Every keyframe is a diamond, the values that change (position, scale, opacity, Adjust...) are real curves of what plays, with what they are at the playhead next to them. Click, Shift-click or draw a box to pick keyframes, drag them to another time or value, right click for Linear, Ease, Quad or Bezier, Delete removes, double click adds. Works for clips, texts, pictures, videos and Stacks
 - The speed curve in the same band: drag its points up for faster and down for slower, the clip's new length shows while you drag
