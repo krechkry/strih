@@ -3,6 +3,9 @@
 // Not yet: the panel's own undo / redo, Smooth slow motion, the speed label beside the finger, Apply to.
 package cz.krechler.bombocut.editor
 
+import cz.krechler.bombocut.model.Gain
+import androidx.compose.foundation.layout.width
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -296,9 +299,12 @@ fun VolumeSheet(model: EditorModel) {
     val most = maxOf(0.1, minOf(cz.krechler.bombocut.model.Fade.most, c.duration / 2))
     Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { BSlider(vol, 0.0..1.0, { vol = it }, { model.setVolume(vol) }) }
-        Text(cz.krechler.bombocut.app.fmt("%d %%", Math.round(vol * 100)), color = Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.padding(start = 12.dp))
+        // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
+        Box(Modifier.weight(1f)) {
+            BSlider(Gain.position(vol), 0.0..1.0, { vol = Gain.fromPosition(it) }, { model.setVolume(vol) })
+        }
+        Text(Gain.label(vol), color = Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.padding(start = 12.dp).width(66.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
     for ((title, value, set) in listOf(
         Triple("Fade in", fin, { v: Double -> fin = v }),

@@ -66,9 +66,13 @@ object CompositionBuilder {
     }
 
     /** Volume and the sound fades (Swift: volume ramps on the audio mix), on timeline time after the speed change. */
-    fun gain(volume: Double, fades: Pair<Double, Double>, length: Double): AudioProcessor? {
-        if (abs(volume - 1) < 1e-4 && fades.first < 0.01 && fades.second < 0.01) return null
-        return GainProcessor(gainProvider(volume, fades, length))
+    /** Past 0 dB (iOS GainTap): the boost goes first and cuts samples off at full scale, then the plain volume
+     *  (at most 1) and the fades. GainProcessor alone would wrap loud 16-bit samples round to the other side. */
+    fun gain(volume: Double, fades: Pair<Double, Double>, length: Double): List<AudioProcessor> {
+        val boost = BoostProcessor.make(volume)
+        val mix = minOf(volume, 1.0)
+        if (abs(mix - 1) < 1e-4 && fades.first < 0.01 && fades.second < 0.01) return listOfNotNull(boost)
+        return listOfNotNull(boost, GainProcessor(gainProvider(mix, fades, length)))
     }
 
     fun gainProvider(volume: Double, fades: Pair<Double, Double>, length: Double): GainProcessor.GainProvider {
@@ -113,7 +117,7 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = listOfNotNull(gain(c.volume, fades ?: c.fades, length))
+        val audio = gain(c.volume, fades ?: c.fades, length)
         val layout = if (c.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         val video = listOfNotNull(LookLut.effect(c.look(c.inPoint).effects), Presentation.createForWidthAndHeight(width, height, layout))
@@ -163,7 +167,7 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = listOfNotNull(gain(a.volume, a.fades, length))
+        val audio = gain(a.volume, a.fades, length)
         val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
             .setDurationUs(us(a.sourceDuration))
         if (abs(a.speed - 1) > 1e-4) b.setSpeed(SpeedParameters(constantSpeed(a.speed.toFloat()), true))
@@ -315,7 +319,7 @@ object CompositionBuilder {
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
             .build()
-        val audio = listOfNotNull(gain(volume, 0.0 to 0.0, length))
+        val audio = gain(volume, 0.0 to 0.0, length)
         val video = listOf(Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT))
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }

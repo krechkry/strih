@@ -301,9 +301,11 @@ fun SoundSheet(model: EditorModel) {
     var vol by remember(a.id, a.volume) { mutableStateOf(a.volume) }
     Row {
         Text(loc("Volume"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(vol * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
+        Text(cz.krechler.bombocut.model.Gain.label(vol), color = Color.White, fontWeight = FontWeight.Bold)
     }
-    BSlider(vol, 0.0..2.0, { vol = it }, { model.changeAudio(a.id) { it.copy(volume = vol) } })
+    // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
+    BSlider(cz.krechler.bombocut.model.Gain.position(vol), 0.0..1.0, { vol = cz.krechler.bombocut.model.Gain.fromPosition(it) },
+            { model.changeAudio(a.id) { it.copy(volume = vol) } })
     var fin by remember(a.id, a.fadeIn) { mutableStateOf(a.fadeIn ?: 0.0) }
     Row {
         Text(loc("Fade in"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

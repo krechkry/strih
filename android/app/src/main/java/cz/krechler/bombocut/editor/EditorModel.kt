@@ -363,7 +363,7 @@ fun EditorModel.setCurveSticks(on: Boolean) {
 fun EditorModel.setVolume(v: Double) {
     val i = selectedIndex ?: return
     if (project.clips[i].volume == v) return
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, 1.0)) }) }
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, cz.krechler.bombocut.model.Gain.max)) }) }
 }
 
 fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {
