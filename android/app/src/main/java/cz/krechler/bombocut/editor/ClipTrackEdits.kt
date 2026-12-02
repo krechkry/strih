@@ -39,9 +39,11 @@ import cz.krechler.bombocut.model.Tracking
 import kotlinx.coroutines.launch
 
 /** The picked clip's tracking. */
-val EditorModel.editedTracking: Tracking? get() = selectedIndex?.let { project.clips[it].tracking }
+val EditorModel.editedTracking: Tracking?
+    get() = selectedStack?.let { return it.tracking } ?: selectedIndex?.let { project.clips[it].tracking }
 
 private fun EditorModel.changeTracking(change: (Tracking) -> Tracking?) {
+    if (selectedStack != null) { changeStack { st -> st.tracking?.let { st.copy(tracking = change(it)) } ?: st }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val tr = c.tracking ?: return
@@ -52,6 +54,7 @@ private fun EditorModel.changeTracking(change: (Tracking) -> Tracking?) {
 
 /** Track on the picked clip: the playhead goes onto it, then the next tap on the preview picks the subject. */
 fun EditorModel.startTrackPick(): Boolean {
+    if (selectedStack != null) return startStackTrackPick()
     val i = selectedIndex ?: return false
     if (project.clips[i].still) return false
     playheadIntoSelected()
@@ -101,6 +104,7 @@ fun EditorModel.removeTracking() = changeTracking { null }
 
 /** Retain size: the subject keeps the size it has on the frame under the playhead. */
 fun EditorModel.setRetainSize() {
+    stackLocal?.let { l -> changeTracking { it.copy(retain = l) }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val s = c.retime.source((currentTime - project.clipStarts[i]).coerceIn(0.0, c.duration))
@@ -110,6 +114,8 @@ fun EditorModel.setRetainSize() {
 /** The playhead is on the frame whose subject size Retain size keeps. */
 val EditorModel.onRetainFrame: Boolean
     get() {
+        selectedStack?.let { st -> val r = st.tracking?.retain ?: return false; val l = stackLocal ?: return false
+                                    return kotlin.math.abs(l - r) < 0.5 / 30 + 1e-3 }
         val i = selectedIndex ?: return false
         val c = project.clips[i]
         val r = c.tracking?.retain ?: return false
@@ -153,7 +159,7 @@ fun ClipTrackSheet(model: EditorModel, pick: () -> Unit) {
             Text(loc(if (model.onRetainFrame) "The subject keeps its size from this frame" else "Tap Retain size to keep the size from this frame instead"),
                  color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
     }
-    var live by remember(model.selectedClipID) { mutableStateOf<Double?>(null) }
+    var live by remember(model.selectedStackID ?: model.selectedClipID) { mutableStateOf<Double?>(null) }
     Row {
         Text(loc("Smoothness"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text("${Math.round((live ?: tr.smooth) * 100)}", color = Color.White, fontWeight = FontWeight.Bold)

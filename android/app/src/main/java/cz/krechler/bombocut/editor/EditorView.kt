@@ -275,7 +275,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                          onTap = if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
                                  else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
                                  // Track on a clip: the next tap picks the subject
-                                 else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" } else null,
+                                 else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }
+                                 // Track on a Stack: the next tap picks its subject
+                                 else if (model.stackTrackPick != null) { fx, fy -> model.runStackTracking(fx, fy); sheet = "cliptrack" } else null,
                          // Crop: Curve, the shape drawn with a finger
                          onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) } else null)
         Row(
@@ -398,7 +400,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
-        "mask" -> model.selectedIndex != null || model.selectedOverlay?.isMedia == true
+        "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
+        "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust", "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
         null -> false
         else -> model.selectedIndex != null
@@ -512,6 +515,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.pickedKeyColor(null) }
             }
+            // Track on a Stack: picking its subject
+            model.stackTrackPick != null -> {
+                Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.stackTrackPick = null }
+            }
             // Track on a clip: picking the subject
             model.trackPick != null -> {
                 Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -536,6 +545,10 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("stackfilters") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
+                ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
+                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }

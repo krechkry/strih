@@ -37,11 +37,13 @@ import cz.krechler.bombocut.model.SubjectMask
 private val EditorModel.maskLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { it.isMedia }
 
 /** The picked clip's or video layer's mask (null: off). */
-val EditorModel.editedMask: SubjectMask? get() = maskLayer?.mask ?: selectedIndex?.let { project.clips[it].mask }
+val EditorModel.editedMask: SubjectMask?
+    get() = maskLayer?.mask ?: selectedStack?.let { return it.mask } ?: selectedIndex?.let { project.clips[it].mask }
 
 /** Mask kind from the panel; null switches it off (iOS setClipMask / setOverlayMask). A new mask starts with a sharp edge. */
 fun EditorModel.setClipMask(kind: SubjectMask.Kind?) {
     maskLayer?.let { o -> changeOverlay(o.id) { it.copy(mask = kind?.let { k -> (it.mask ?: SubjectMask(feather = 0.0)).copy(kind = k) }) }; return }
+    if (selectedStack != null) { changeStack { it.copy(mask = kind?.let { k -> (it.mask ?: SubjectMask(feather = 0.0)).copy(kind = k) }) }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val n = kind?.let { (c.mask ?: SubjectMask(feather = 0.0)).copy(kind = it) }
@@ -52,6 +54,7 @@ fun EditorModel.setClipMask(kind: SubjectMask.Kind?) {
 /** One step change to the picked clip's mask (iOS setMask / editMask). */
 fun EditorModel.setMask(change: (SubjectMask) -> SubjectMask) {
     maskLayer?.let { o -> changeOverlay(o.id) { it.copy(mask = it.mask?.let(change)) }; return }
+    if (selectedStack != null) { changeStack { it.copy(mask = it.mask?.let(change)) }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
     val m = c.mask ?: return
@@ -70,29 +73,37 @@ fun EditorModel.applyMaskAll() {
 @Composable
 fun MaskSheet(model: EditorModel) {
     model.maskLayer?.let { LayerCutout(model, it); KeySection(model); return }
+    model.selectedStack?.let { st ->
+        val m = st.mask
+        val sources = m?.let { mm -> StackMath.shots(model.project, st).mapNotNull { it.first.maskSource(mm) } } ?: emptyList()
+        ClipMask(model, m, sources, stack = true)
+        KeySection(model)
+        return
+    }
     val i = model.selectedIndex ?: return
-    ClipMask(model, i)
+    val clip = model.project.clips[i]
+    ClipMask(model, clip.mask, listOfNotNull(clip.maskSource))
     KeySection(model)
 }
 
+/** The subject mask of a clip, or of a Stack (found shot by shot: `sources`). */
 @Composable
-private fun ClipMask(model: EditorModel, i: Int) {
-    val clip = model.project.clips[i]
-    val m = clip.mask
+private fun ClipMask(model: EditorModel, m: SubjectMask?, sources: List<cz.krechler.bombocut.engine.MaskSource>, stack: Boolean = false) {
     // reading the counter: the panel updates when a mask is ready
     SubjectMasks.made
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(loc("Subject mask"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
-        val src = clip.maskSource
-        val working = SubjectMasks.working(src)
+        val ready = sources.isNotEmpty() && sources.all { SubjectMasks.track(it) != null }
+        val working = sources.mapNotNull { SubjectMasks.working(it) }.takeIf { it.isNotEmpty() }
+            ?.let { w -> (sources.count { SubjectMasks.track(it) != null } + w.sum()) / sources.size }
         val status = when {
-            src == null -> null
+            sources.isEmpty() -> null
             working != null -> "${loc("Finding it…")} ${Math.round(working * 100)} %"
-            SubjectMasks.track(src) != null -> loc("Ready")
-            SubjectMasks.failed(src) -> loc("Could not find a subject.")
+            ready -> loc("Ready")
+            sources.any { SubjectMasks.failed(it) } -> loc("Could not find a subject.")
             else -> loc("Get ready…")
         }
-        status?.let { Text(it, color = if (working == null && SubjectMasks.track(src) != null) Theme.accent else Theme.muted, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+        status?.let { Text(it, color = if (working == null && ready) Theme.accent else Theme.muted, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
     }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MaskPill("Off", m == null) { model.setClipMask(null) }
@@ -121,7 +132,7 @@ private fun ClipMask(model: EditorModel, i: Int) {
         MaskSlider("Darken", m.dim, 0.0..1.0) { v -> model.setMask { it.copy(dim = v) } }
         MaskSlider("Black & white", m.desaturate, 0.0..1.0) { v -> model.setMask { it.copy(desaturate = v) } }
     }
-    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+    if (!stack) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
         Text(loc("Apply to all"), color = Color.White, fontWeight = FontWeight.Bold,
              modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyMaskAll() }
                  .padding(horizontal = 14.dp, vertical = 8.dp))

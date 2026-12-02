@@ -112,7 +112,7 @@ object CompositionBuilder {
      */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
              removeVideo: Boolean = false, background: List<Double>? = null, start: Double = 0.0,
-             stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0,
+             stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0, stackLength: Double = 0.0,
              audioFile: java.io.File? = null): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
@@ -158,9 +158,10 @@ object CompositionBuilder {
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start),
+                                  stack?.let { SubjectMaskEffect.stack(c, it, start) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
-                                  ClipPlacement.effect(c, start, width, height, stack, stackStart),
+                                  ClipPlacement.effect(c, start, width, height, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
@@ -171,6 +172,10 @@ object CompositionBuilder {
         if (removeVideo) b.setRemoveVideo(true)
         return b.build()
     }
+
+    /** How long the Stack holding clip `id` plays (0 when it isn't in one). */
+    private fun stackLength(project: Project, id: java.util.UUID): Double =
+        project.stack(id)?.let { project.stackTime(it) }?.let { it.second - it.first } ?: 0.0
 
     /** A constant speed as a provider (sounds have one speed, no curves). */
     private fun constantSpeed(speed: Float) = object : SpeedProvider {
@@ -328,7 +333,8 @@ object CompositionBuilder {
                 if (q.roll != r) continue
                 fill(b, q.start - t, width, height)
                 b.addItem(item(q.clip, width, height, fades = q.fades, background = project.background, start = q.start,
-                               stack = project.stack(q.clip.id), stackStart = project.stack(q.clip.id)?.let { project.stackTime(it)?.first } ?: 0.0))
+                               stack = project.stack(q.clip.id), stackStart = project.stack(q.clip.id)?.let { project.stackTime(it)?.first } ?: 0.0,
+                               stackLength = stackLength(project, q.clip.id)))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -532,7 +538,8 @@ object CompositionBuilder {
             val items = project.clips.mapIndexed { k, c ->
                 item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0,
                      background = project.background, start = project.clipStarts[k],
-                     stack = project.stack(c.id), stackStart = project.stack(c.id)?.let { project.stackTime(it)?.first } ?: 0.0)
+                     stack = project.stack(c.id), stackStart = project.stack(c.id)?.let { project.stackTime(it)?.first } ?: 0.0,
+                     stackLength = stackLength(project, c.id))
             }
             // a picture or frozen frame has no sound: the sequence keeps an audio track anyway (Media3 needs it when
             // an item without sound comes before one with sound)

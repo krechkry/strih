@@ -402,6 +402,7 @@ val EditorModel.selectedSource: Double?
 
 /** The playhead moved onto the picked clip when it is elsewhere (iOS playheadIntoSelected, before Transform). */
 fun EditorModel.playheadIntoSelected() {
+    selectedStack?.let { st -> project.stackTime(st)?.let { (a, b) -> if (currentTime < a || currentTime > b) currentTime = a + 0.01 }; return }
     val i = selectedIndex ?: return
     val start = project.clipStarts[i]
     val end = start + project.clips[i].duration

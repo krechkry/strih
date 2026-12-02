@@ -33,6 +33,14 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
             return SubjectMaskEffect(t, m, { us -> rt.source((us / 1_000_000.0 - start).coerceIn(0.0, c.duration)) })
         }
 
+        /** A Stack's mask on one of its clips: the clip's own picture found with the Stack's settings. */
+        fun stack(c: Clip, st: cz.krechler.bombocut.model.ClipStack, start: Double): SubjectMaskEffect? {
+            val m = st.mask ?: return null
+            val t = SubjectMasks.track(c.maskSource(m)) ?: return null
+            val rt = c.retime
+            return SubjectMaskEffect(t, m, { us -> rt.source((us / 1_000_000.0 - start).coerceIn(0.0, c.duration)) })
+        }
+
         /** A video layer's Cut-out: only the subject stays, the rest of the layer is see-through. */
         fun layer(o: cz.krechler.bombocut.model.Overlay): SubjectMaskEffect? {
             val m = o.mask ?: return null

@@ -35,7 +35,11 @@ import kotlinx.coroutines.launch
 
 /** The picked clip's stabilization (the panel edits it). */
 val EditorModel.editedStabilization: Stabilization?
-    get() = selectedIndex?.let { project.clips[it].stabilization }
+    get() = selectedStack?.let { return it.stabilization } ?: selectedIndex?.let { project.clips[it].stabilization }
+
+/** Frame width / height of what is stabilized (the canvas for a Stack, iOS editedAspect). */
+val EditorModel.editedAspect: Double
+    get() = if (selectedStack != null) project.canvas.aspect else selectedIndex?.let { project.clips[it].aspect } ?: (16.0 / 9)
 
 /** A measured path goes onto the clip (the strength it had stays). One undo step. */
 fun EditorModel.setStabilizationPath(id: java.util.UUID, path: List<PathSample>) {
@@ -46,6 +50,7 @@ fun EditorModel.setStabilizationPath(id: java.util.UUID, path: List<PathSample>)
 }
 
 fun EditorModel.editStabilization(change: (Stabilization) -> Stabilization) {
+    if (selectedStack != null) { changeStack { st -> st.stabilization?.let { st.copy(stabilization = change(it)) } ?: st }; return }
     val i = selectedIndex ?: return
     val st = project.clips[i].stabilization ?: return
     val n = change(st)
@@ -54,6 +59,7 @@ fun EditorModel.editStabilization(change: (Stabilization) -> Stabilization) {
 }
 
 fun EditorModel.removeStabilization() {
+    if (selectedStack != null) { changeStack { it.copy(stabilization = null) }; return }
     val i = selectedIndex ?: return
     if (project.clips[i].stabilization == null) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(stabilization = null) }) }
@@ -61,6 +67,7 @@ fun EditorModel.removeStabilization() {
 
 /** Measures the shake of the picked clip's used part (iOS analyzeStabilization); the editor stays usable. */
 fun EditorModel.analyzeStabilization() {
+    if (selectedStack != null) { analyzeStackStabilization(); return }
     val i = selectedIndex ?: return
     if (analysis != null || locked) return
     val c = project.clips[i]
@@ -87,7 +94,7 @@ fun EditorModel.analyzeStabilization() {
 @Composable
 fun StabilizeSheet(model: EditorModel, close: () -> Unit) {
     Text(loc("Stabilize"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
-    if (model.selectedIndex == null) return
+    if (model.selectedIndex == null && model.selectedStack == null) return
     val st = model.editedStabilization
     var strength by remember(model.selectedClipID) { mutableStateOf<Double?>(null) }
     var zoom by remember(model.selectedClipID) { mutableStateOf<Double?>(null) }
@@ -126,8 +133,7 @@ fun StabilizeSheet(model: EditorModel, close: () -> Unit) {
     BSlider(zoom ?: st.maxZoom, 0.03..0.4, { zoom = it }) {
         zoom?.let { v -> model.editStabilization { it.copy(maxZoom = v) } }; zoom = null
     }
-    val clip = model.selectedIndex?.let { model.project.clips[it] }
-    st.curve(clip?.aspect ?: (16.0 / 9))?.let { curve ->
+    st.curve(model.editedAspect)?.let { curve ->
         Text(locf("Zoomed in %lld %% to hide the moving edges. More zoom lets it take out bigger shakes.", Math.round((curve.crop - 1) * 100)),
              color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
     }

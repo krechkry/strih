@@ -43,8 +43,9 @@ fun EditorModel.startPinPick(): Boolean {
 /** A spot of the canvas (0..1 from the top left) onto the upright source of the clip under the playhead, with a box
  *  around it about 15 % of the canvas high: [x, y, w, h] normalized, top-left origin. */
 fun EditorModel.canvasToSourceBox(fx: Double, fy: Double): Pair<Int, List<Double>>? {
-    val (i, local) = project.clipIndex(currentTime) ?: return null
+    val (i, start) = project.clipIndex(currentTime) ?: return null
     val c = project.clips[i]
+    val local = (currentTime - start).coerceIn(0.0, c.duration)
     val A = project.canvas.aspect
     val inv = ClipMap.inverse(ClipMap.map(c, c.retime.source(local), A)) ?: return null
     val d = 0.075

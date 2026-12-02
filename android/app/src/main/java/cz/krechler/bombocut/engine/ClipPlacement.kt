@@ -33,20 +33,24 @@ object ClipPlacement {
      *  clip without moving keyframes gets the plain one. In a Stack (starting at `stackStart`) the Stack's own
      *  placement goes on top, keyframes too. */
     fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int,
-               stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): MatrixTransformation? {
+               stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0, stackLength: Double = 0.0): MatrixTransformation? {
         val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1 || c.autoZoom != null
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
-        val stackStill = stack?.takeIf { !stackMoves }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
+        // the Stack's own AutoZoom, Stabilize and Track work on its whole picture (the canvas), like iOS StackStore
+        val stackStab = stack?.stabilization?.curve(w.toDouble() / maxOf(h, 1))
+        val stackTrack = stack?.tracking?.curve()
+        val stackLive = stack != null && (stackMoves || stack.autoZoom != null || stackStab != null || stackTrack != null)
+        val stackStill = stack?.takeIf { !stackLive }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
         // Track: the subject followed through the clip (iOS FrameCompositor.following)
         val track = c.tracking?.curve()
-        if (!moves && shake == null && !stackMoves && stackStill == null && track == null) return effect(c.look(c.inPoint).transform, w, h)
+        if (!moves && shake == null && !stackLive && stackStill == null && track == null) return effect(c.look(c.inPoint).transform, w, h)
         val m = android.graphics.Matrix()
         val aspect = w.toDouble() / maxOf(h, 1)
         val srcAspect = c.aspect ?: (16.0 / 9)
         val fit = cz.krechler.bombocut.model.ClipFollow.fit(srcAspect, aspect, c.fill)
         val stabCurve = c.stabilization?.curve(srcAspect)
-        val fixed = if (!moves && shake == null && !stackMoves && track == null) {
+        val fixed = if (!moves && shake == null && !stackLive && track == null) {
             // nothing moves: one matrix
             times(values(stackStill!!, w, h), values(c.look(c.inPoint).transform, w, h))
         } else null
@@ -66,13 +70,30 @@ object ClipPlacement {
                 val corr = cz.krechler.bombocut.model.ClipFollow.correction(track.follow(src), fit, v.map { it.toDouble() }.toDoubleArray(), stab)
                 v = times(corr.map { it.toFloat() }.toFloatArray(), v)
             }
-            if (stack != null) {
-                val st = if (stackMoves) stack.look(maxOf(0.0, now - stackStart)).transform else stack.look(0.0).transform
-                if (!st.isIdentity) v = times(values(st, w, h), v)
-            }
+            if (stack != null) v = stackOn(v, stack, maxOf(0.0, now - stackStart), stackLength, stackMoves, stackStab, stackTrack, w, h)
             m.setValues(v)
             m
         }
+    }
+
+    /** The Stack's own placement on the composed clip `v` at Stack time `local`: its stabilization (on the canvas),
+     *  its keyframed transform with AutoZoom, then Track's correction (iOS StackStore / FrameCompositor.following). */
+    fun stackOn(v: FloatArray, stack: cz.krechler.bombocut.model.ClipStack, local: Double, length: Double, moves: Boolean,
+                stab: cz.krechler.bombocut.model.StabCurve?, track: cz.krechler.bombocut.model.TrackCurve?, w: Int, h: Int): FloatArray {
+        var out = v
+        val stabM = stab?.let { stabValues(it.pose(local), w.toDouble() / maxOf(h, 1)) }
+        if (stabM != null) out = times(stabM, out)
+        var st = if (moves) stack.look(local).transform else stack.look(0.0).transform
+        stack.autoZoom?.let { z -> st = z.apply(st, local / maxOf(length, 0.01)) }
+        val place = values(st, w, h)
+        if (!st.isIdentity) out = times(place, out)
+        if (track != null) {
+            val id = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+            val corr = cz.krechler.bombocut.model.ClipFollow.correction(track.follow(local), id, place.map { it.toDouble() }.toDoubleArray(),
+                                                                         stabM?.map { it.toDouble() }?.toDoubleArray())
+            out = times(corr.map { it.toFloat() }.toFloatArray(), out)
+        }
+        return out
     }
 
     /** iOS FrameCompositor.placement's `stab` on the upright source frame, in Media3's normalized device coordinates

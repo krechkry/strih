@@ -32,9 +32,11 @@ import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.model.AutoZoom
 import cz.krechler.bombocut.model.EaseDir
 
-val EditorModel.editedAutoZoom: AutoZoom? get() = selectedIndex?.let { project.clips[it].autoZoom }
+val EditorModel.editedAutoZoom: AutoZoom?
+    get() = selectedStack?.let { return it.autoZoom } ?: selectedIndex?.let { project.clips[it].autoZoom }
 
 fun EditorModel.setAutoZoom(z: AutoZoom?) {
+    if (selectedStack != null) { changeStack { it.copy(autoZoom = z) }; return }
     val i = selectedIndex ?: return
     if (project.clips[i].autoZoom == z) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(autoZoom = z) }) }
@@ -60,6 +62,7 @@ fun EditorModel.setAutoZoomDirection(zoomIn: Boolean) {
 
 /** Apply to all (iOS ApplyRow .autoZoom): the picked clip's AutoZoom on every video clip. */
 fun EditorModel.applyAutoZoomAll() {
+    if (selectedStack != null) return
     val i = selectedIndex ?: return
     val z = project.clips[i].autoZoom
     if (project.clips.all { it.autoZoom == z }) return
@@ -69,6 +72,7 @@ fun EditorModel.applyAutoZoomAll() {
 /** The span of the picked clip on the timeline (iOS selectedSpan). */
 val EditorModel.selectedSpan: Pair<Double, Double>?
     get() {
+        selectedStack?.let { return project.stackTime(it) }
         val i = selectedIndex ?: return null
         val s = project.clipStarts[i]
         return s to s + project.clips[i].duration
@@ -76,16 +80,17 @@ val EditorModel.selectedSpan: Pair<Double, Double>?
 
 @Composable
 fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
-    if (model.selectedIndex == null) return
+    if (model.selectedIndex == null && model.selectedStack == null) return
+    val who = model.selectedStackID ?: model.selectedClipID
     val z = model.editedAutoZoom
-    var end by remember(model.selectedClipID) { mutableStateOf(false) }
-    var live by remember(model.selectedClipID) { mutableStateOf<Triple<Double, Double, Double>?>(null) }
+    var end by remember(who) { mutableStateOf(false) }
+    var live by remember(who) { mutableStateOf<Triple<Double, Double, Double>?>(null) }
     // Start and End: the playhead sits on that frame, so the preview shows the picture that framing is for
     fun pick(e: Boolean) {
         end = e
         model.selectedSpan?.let { (a, b) -> seek(if (e) maxOf(a, b - 1.0 / 30) else a + 0.001) }
     }
-    LaunchedEffect(model.selectedClipID) { pick(false) }
+    LaunchedEffect(who) { pick(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(loc("AutoZoom"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.weight(1f))
         if (z != null) Text("↺", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
@@ -136,7 +141,7 @@ fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
     }
     EaseGrid(z.ease, z.easeDir ?: EaseDir.both) { e, d -> model.setAutoZoom(z.copy(ease = e, easeDir = if (d == EaseDir.both) null else d)) }
     Text(loc("It follows when you trim the clip or change its speed."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+    if (model.selectedStack == null) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
         Text(loc("Apply to all"), color = Color.White, fontWeight = FontWeight.Bold,
              modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyAutoZoomAll() }
                  .padding(horizontal = 14.dp, vertical = 8.dp))

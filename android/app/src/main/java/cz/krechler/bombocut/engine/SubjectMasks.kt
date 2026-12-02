@@ -33,8 +33,11 @@ data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Doub
 private fun stillKind(k: SubjectMask.Kind) = if (k == SubjectMask.Kind.person) k else SubjectMask.Kind.subject
 
 /** A clip's mask source: its picture between its in and out points (none for a still or a disabled clip). */
-val Clip.maskSource: MaskSource?
-    get() = mask?.takeIf { !still }?.let { MaskSource(mediaFile, if (it.kind == SubjectMask.Kind.person) it.kind else SubjectMask.Kind.subject, inPoint, outPoint) }
+val Clip.maskSource: MaskSource? get() = mask?.let { maskSource(it) }
+
+/** The clip's picture found with mask `m` (its own, or its Stack's: a Stack's mask is worked out shot by shot). */
+fun Clip.maskSource(m: SubjectMask): MaskSource? =
+    if (still) null else MaskSource(mediaFile, if (m.kind == SubjectMask.Kind.person) m.kind else SubjectMask.Kind.subject, inPoint, outPoint)
 
 /** A video layer's mask source: its footage over the time it shows (Cut-out). */
 val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?
@@ -194,6 +197,7 @@ object SubjectMasks {
     /** Every clip (and clip in a Stack) whose mask is still missing. */
     fun missing(p: Project): List<MaskSource> =
         (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource } +
+            p.stacks.flatMap { st -> st.mask?.let { m -> p.clips.filter { it.id in st.clipIDs }.mapNotNull { it.maskSource(m) } } ?: emptyList() } +
             p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource })
             .distinct().filter { track(it) == null && key(it) !in failed }
 
