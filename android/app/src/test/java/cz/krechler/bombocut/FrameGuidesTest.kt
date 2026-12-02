@@ -20,3 +20,20 @@ class FrameGuidesTest {
         assertNull(GuideFrame.off.rect(1920.0, 1080.0))
     }
 }
+
+class GuidesRememberedTest {
+    @org.junit.Test fun rememberedLikeIOS() {
+        val d = cz.krechler.bombocut.model.Defaults
+        d.store = cz.krechler.bombocut.model.MemorySettings()
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.off, d.safeZoneShown)
+        d.safeZoneShown = cz.krechler.bombocut.model.SafeZone.tiktok
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.tiktok, d.safeZoneShown)
+        d.safeZoneShown = cz.krechler.bombocut.model.SafeZone.off
+        org.junit.Assert.assertEquals(cz.krechler.bombocut.model.SafeZone.off, d.safeZoneShown)
+        d.guideFrameShown = cz.krechler.bombocut.model.GuideFrame.scope
+        d.guidesShown = emptySet()
+        org.junit.Assert.assertEquals(emptySet<cz.krechler.bombocut.model.FrameGuide>(), d.guidesShown)
+        d.guidesShown = setOf(cz.krechler.bombocut.model.FrameGuide.golden)
+        org.junit.Assert.assertEquals(setOf(cz.krechler.bombocut.model.FrameGuide.golden), d.guidesShown)
+    }
+}

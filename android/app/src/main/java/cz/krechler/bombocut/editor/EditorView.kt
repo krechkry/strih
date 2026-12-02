@@ -75,9 +75,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     val preview = remember(start.id) { PreviewState() }
     val tl = remember { TimelineState() }
     var exporting by remember { mutableStateOf(false) }
-    var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.SafeZone.off) }
-    var guides by remember { mutableStateOf(setOf<cz.krechler.bombocut.model.FrameGuide>()) }
-    var guideFrame by remember { mutableStateOf(cz.krechler.bombocut.model.GuideFrame.off) }
+    // remembered like iOS (@AppStorage safeZone / guides / guideFrame)
+    var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.safeZoneShown) }
+    var guides by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guidesShown) }
+    var guideFrame by remember { mutableStateOf(cz.krechler.bombocut.model.Defaults.guideFrameShown) }
+    androidx.compose.runtime.LaunchedEffect(safeZone, guides, guideFrame) {
+        cz.krechler.bombocut.model.Defaults.safeZoneShown = safeZone
+        cz.krechler.bombocut.model.Defaults.guideFrameShown = guideFrame
+        cz.krechler.bombocut.model.Defaults.guidesShown = guides
+    }
     var sheet by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
