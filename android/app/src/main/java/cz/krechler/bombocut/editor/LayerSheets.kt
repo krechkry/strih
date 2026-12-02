@@ -860,3 +860,31 @@ fun EditorModel.soundFromVideo(): Boolean {
     selectAudio(a.id)
     return true
 }
+
+/** Export the captions (iOS 1.4 CaptionExportActions): share the track as an .srt file, or copy just the words. */
+@Composable
+fun CaptionExportSheet(model: EditorModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val k = model.selectedCue?.first ?: model.project.activeCaption
+    val caps = model.project.captionTracks.getOrNull(k) ?: return
+    Text(loc("Export"), color = Color.White, fontWeight = FontWeight.Black)
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        Text(loc("Share file (SRT)"), color = Color.Black, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50)).clickable {
+                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration)
+                 if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return@clickable }
+                 val several = model.project.captionTracks.size > 1
+                 val name = cz.krechler.bombocut.model.CaptionExport.fileName(model.project.name, if (several) caps.language else null)
+                 val dir = File(context.cacheDir, "share").apply { mkdirs() }
+                 val f = File(dir, name)
+                 runCatching { f.writeText(text) }.onSuccess { cz.krechler.bombocut.model.ProjectFile.share(context, f) }
+                     .onFailure { android.widget.Toast.makeText(context, loc("Could not make the file."), android.widget.Toast.LENGTH_SHORT).show() }
+             }.padding(horizontal = 14.dp, vertical = 8.dp))
+        Text(loc("Copy as text"), color = Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50)).clickable {
+                 val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                 cm.setPrimaryClip(android.content.ClipData.newPlainText("captions", cz.krechler.bombocut.model.CaptionExport.plainText(caps)))
+                 android.widget.Toast.makeText(context, loc("Copied"), android.widget.Toast.LENGTH_SHORT).show()
+             }.padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+}
