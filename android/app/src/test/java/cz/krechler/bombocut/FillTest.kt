@@ -4,6 +4,8 @@ import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.fitClip
 import cz.krechler.bombocut.editor.resetTransform
 import cz.krechler.bombocut.editor.setCrop
+import cz.krechler.bombocut.editor.setTransform
+import cz.krechler.bombocut.editor.toggleKeyframe
 import cz.krechler.bombocut.engine.ClipPlacement
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.ClipTransform
@@ -67,5 +69,29 @@ class CropTest {
         assertEquals(null, cz.krechler.bombocut.engine.CropMask.effect(null))
         // a mirror alone still needs the effect (it flips the picture)
         assertTrue(cz.krechler.bombocut.engine.CropMask.effect(cz.krechler.bombocut.model.CropRect(flipX = true)) != null)
+    }
+}
+
+class KeyframeTest {
+    @org.junit.Test fun diamondAndEditsAtThePlayhead() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a)), null)
+        m.tapClip(a.id)
+        m.currentTime = 1.0
+        m.toggleKeyframe()
+        assertEquals(1, m.project.clips[0].keyframes.size)
+        m.currentTime = 3.0
+        m.setTransform { it.copy(scale = 2.0) }      // with keyframes: a new one here
+        val keys = m.project.clips[0].keyframes
+        assertEquals(listOf(1.0, 3.0), keys.map { it.t })
+        assertEquals(2.0, keys[1].look.transform.scale, 0.0)
+        // in between it is on its way: the matrix follows the frame's time
+        assertTrue(m.project.clips[0].look(2.0).transform.scale in 1.01..1.99)
+        val e = ClipPlacement.effect(m.project.clips[0], 0.0, 1080, 1920)
+        assertTrue(e != null)
+        // the diamond on a keyframe takes it away
+        m.currentTime = 3.0
+        m.toggleKeyframe()
+        assertEquals(listOf(1.0), m.project.clips[0].keyframes.map { it.t })
     }
 }

@@ -333,6 +333,19 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 }
             }
         }
+        // keyframes as small diamonds along the bottom (iOS: the clip's keyframe marks), lime on the one under the playhead
+        if (c.keyframes.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
+            for (kf in c.keyframes) {
+                val x = (c.retime.local(kf.t) * px).toFloat() * density
+                val y = size.height - 9 * density
+                val r = 5 * density
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(x, y - r); lineTo(x + r, y); lineTo(x, y + r); lineTo(x - r, y); close()
+                }
+                drawPath(path, Color.White)
+                drawPath(path, Color.Black, style = androidx.compose.ui.graphics.drawscope.Stroke(width = density))
+            }
+        }
         c.speedLabel?.let {
             androidx.compose.material3.Text(it, color = Color.Black, fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
                 modifier = Modifier.align(Alignment.TopStart).background(Theme.accent, RoundedCornerShape(bottomEnd = 4.dp)).offsetPad())

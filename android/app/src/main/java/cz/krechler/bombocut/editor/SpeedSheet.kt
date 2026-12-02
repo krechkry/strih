@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -389,24 +390,84 @@ fun EditorModel.resetTransform() {
 
 // MARK: Transform (iOS TransformTabView, the clip's placement; crop, stretch, anchor and 3D not yet)
 
-/** The picked clip's placement, one undo step (its keyframes get the same placement, like Fill). */
+/** The picked clip's source time under the playhead (null when the playhead is off it). */
+val EditorModel.selectedSource: Double?
+    get() {
+        val i = selectedIndex ?: return null
+        val c = project.clips[i]
+        val local = currentTime - project.clipStarts[i]
+        if (local < -0.001 || local > c.duration + 0.001) return null
+        return c.retime.source(local.coerceIn(0.0, c.duration))
+    }
+
+/** The playhead moved onto the picked clip when it is elsewhere (iOS playheadIntoSelected, before Transform). */
+fun EditorModel.playheadIntoSelected() {
+    val i = selectedIndex ?: return
+    val start = project.clipStarts[i]
+    val end = start + project.clips[i].duration
+    if (currentTime < start || currentTime > end) currentTime = start + 0.01
+}
+
+/** The keyframe under the playhead (within a frame), if there is one. */
+val EditorModel.keyframeHere: cz.krechler.bombocut.model.Keyframe?
+    get() {
+        val i = selectedIndex ?: return null
+        val s = selectedSource ?: return null
+        return project.clips[i].keyframes.firstOrNull { kotlin.math.abs(it.t - s) < 1.0 / 30 }
+    }
+
+/** The diamond (iOS keyframe button): a keyframe at the playhead with the look it has there, or that one gone. */
+fun EditorModel.toggleKeyframe() {
+    val i = selectedIndex ?: return
+    val s = selectedSource ?: return
+    val c = project.clips[i]
+    val here = keyframeHere
+    val keys = if (here != null) c.keyframes.filter { it.id != here.id }
+               else (c.keyframes + cz.krechler.bombocut.model.Keyframe(t = s, look = c.look(s))).sortedBy { it.t }
+    // the last keyframe gone: the look it had stays as the clip's own
+    val n = if (keys.isEmpty() && here != null) c.withStaticLook(here.look).copy(keyframes = keys) else c.copy(keyframes = keys)
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
+}
+
+/** The picked clip's placement, one undo step. With keyframes it changes the keyframe under the playhead (or adds
+ *  one there), like iOS; without, the clip's own placement. */
 fun EditorModel.setTransform(change: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
     val i = selectedIndex ?: return
     val c = project.clips[i]
-    val t = change(c.transform)
-    if (t == c.transform) return
-    mutate { p ->
-        p.copy(clips = p.clips.toMutableList().also {
-            it[i] = c.copy(transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
-        })
+    val n = if (c.keyframes.isEmpty()) {
+        val t = change(c.transform)
+        if (t == c.transform) return
+        c.copy(transform = t)
+    } else {
+        val s = selectedSource ?: return
+        val here = keyframeHere
+        val look = here?.look ?: c.look(s)
+        val t = change(look.transform)
+        if (t == look.transform) return
+        val k = (here ?: cz.krechler.bombocut.model.Keyframe(t = s, look = look)).copy(look = look.copy(transform = t))
+        c.copy(keyframes = (c.keyframes.filter { it.id != k.id } + k).sortedBy { it.t })
     }
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = n }) }
 }
 
 @Composable
 fun TransformSheet(model: EditorModel) {
     val i = model.selectedIndex ?: return
     val c = model.project.clips[i]
-    var t by remember(c.id, c.transform) { mutableStateOf(c.transform) }
+    val shown = if (c.keyframes.isEmpty()) c.transform else c.look(model.selectedSource ?: c.inPoint).transform
+    var t by remember(c.id, shown) { mutableStateOf(shown) }
+    // the diamond: a keyframe here (lime while the playhead sits on one), how many the clip has
+    val here = model.keyframeHere != null
+    Row(Modifier.clickable { model.toggleKeyframe() }, verticalAlignment = Alignment.CenterVertically) {
+        Text(loc(if (here) "Delete keyframe" else "Add keyframe"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        if (c.keyframes.isNotEmpty()) Text("${c.keyframes.size}", color = Theme.muted, fontWeight = FontWeight.Bold,
+                                           modifier = Modifier.padding(end = 10.dp))
+        Box(Modifier.size(40.dp).clickable { model.toggleKeyframe() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(18.dp).graphicsLayer { rotationZ = 45f }
+                .background(if (here) Theme.accent else Color.Transparent)
+                .border(2.dp, if (here) Theme.accent else Color.White))
+        }
+    }
     @Composable
     fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
             set: (cz.krechler.bombocut.model.ClipTransform, Double) -> cz.krechler.bombocut.model.ClipTransform,

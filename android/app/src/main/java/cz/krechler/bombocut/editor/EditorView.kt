@@ -174,6 +174,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // while playing the playhead follows the player
     LaunchedEffect(preview.time, preview.playing) { if (preview.playing) model.currentTime = preview.time }
 
+    // the model moved the playhead itself (a new clip, a freeze, Transform's playhead into the clip): the picture follows
+    LaunchedEffect(model.currentTime) {
+        if (!preview.playing && kotlin.math.abs(preview.time - model.currentTime) > 0.02) preview.seek(model.currentTime)
+    }
+
     fun scrub(t: Double) {
         preview.player?.pause()
         model.currentTime = t
@@ -381,7 +386,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
-                ToolButton(Icons.Filled.OpenWith, "Transform") { open("transform") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
                 if (!clip.still) {
                     ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }

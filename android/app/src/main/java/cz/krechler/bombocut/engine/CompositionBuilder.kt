@@ -100,7 +100,7 @@ object CompositionBuilder {
      * sound still sits where the timeline (and the iPhone) has it.
      */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
-             removeVideo: Boolean = false, background: List<Double>? = null): EditedMediaItem {
+             removeVideo: Boolean = false, background: List<Double>? = null, start: Double = 0.0): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -124,7 +124,7 @@ object CompositionBuilder {
         val start0 = c.look(c.inPoint)
         val video = listOfNotNull(LookLut.effect(start0.effects, c.filter), CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
-                                  ClipPlacement.effect(start0.transform, width, height),
+                                  ClipPlacement.effect(c, start, width, height),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) })
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
@@ -265,7 +265,7 @@ object CompositionBuilder {
             for (q in placed) {
                 if (q.roll != r) continue
                 fill(b, q.start - t, width, height)
-                b.addItem(item(q.clip, width, height, fades = q.fades, background = project.background))
+                b.addItem(item(q.clip, width, height, fades = q.fades, background = project.background, start = q.start))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -443,7 +443,7 @@ object CompositionBuilder {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
             val items = project.clips.mapIndexed { k, c ->
                 item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0,
-                     background = project.background)
+                     background = project.background, start = project.clipStarts[k])
             }
             video = listOf(EditedMediaItemSequence.Builder(items).build())
         }

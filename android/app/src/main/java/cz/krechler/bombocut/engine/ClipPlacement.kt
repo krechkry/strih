@@ -28,6 +28,20 @@ object ClipPlacement {
         )
     }
 
+    /** The effect for a clip whose own local time 0 sits at timeline second `start`: its keyframed move / zoom /
+     *  turn follows the frame's timeline time (Media3 gives the effects timeline time, checked 2026-12-02), a
+     *  clip without moving keyframes gets the plain one. */
+    fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int): MatrixTransformation? {
+        val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1
+        if (!moves) return effect(c.look(c.inPoint).transform, w, h)
+        val m = android.graphics.Matrix()
+        return MatrixTransformation { us ->
+            val local = (us / 1_000_000.0 - start).coerceIn(0.0, c.duration)
+            m.setValues(values(c.look(c.retime.source(local)).transform, w, h))
+            m
+        }
+    }
+
     /** The effect for a clip's transform, or null when it is left as fitted. */
     fun effect(t: ClipTransform, w: Int, h: Int): MatrixTransformation? {
         if (t.isIdentity) return null
