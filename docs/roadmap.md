@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-30. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -12,9 +12,13 @@ Hotovo (2026-11-29 a 30, po buildu vydané 1.3.2):
 - inbox 2026-12-01: masky (ořez) se keyframují, u klipu i Stacku (vrstvy zatím ne, Android později)
 - pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
 
+Stav 2026-12-02: 1.3.3 je připravená k odeslání (cíl pátek 4. 12.). CI zelené na 79ab384, texty a checklist v [app-store.md](app-store.md#release-133). Zbývá: `./upload.sh` (až Krystof řekne), kontrola v TestFlightu, odeslání v App Store Connect (klikne Krystof).
+
 Otevřené:
+- [ ] Nahrát build 1.3.3 (`./upload.sh`, až Krystof řekne)
+- [ ] Odeslat 1.3.3 ke kontrole v App Store Connect (Krystof, do 4. 12.)
 - [ ] Otestovat titulky a velký projekt na iPhonu se 4 GB (XS, 11, 12, 13), ideálně TestFlight u uživatele s XS
-- [ ] Rozhodnout, jestli 1.3.3 vydat samostatně, nebo opravy pustit až s 1.4 (opravy z `main` se v každém případě sloučí do `v1.4`)
+- [x] Rozhodnuto: 1.3.3 jde ven samostatně (2026-12-02). Opravy z `main` se dál sloučí do `v1.4`.
 
 ## 1.3.2 (vydaná)
 

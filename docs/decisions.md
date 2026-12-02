@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-02
+- **1.3.3 jde ven samostatně, odeslání ke kontrole do pátku 4. 12.** (Krystof přes iOS mastera). Obsah: opravy z inboxu po 1.3.2, pády na 4 GB iPhonech a keyframy masek (bere se jako oprava, maska s keyframy dřív nic nedělala). Nic z 1.4. Texty a checklist v `app-store.md`, sekce "Release 1.3.3".
+
 ## 2026-12-01
 - **Masky (ořez: obdélník, elipsa, křivka) se keyframují s klipem a Stackem** (inbox, Krystof: "vypadá to že dají, ale nic to nedělá"). Každý keyframe si pamatuje svůj ořez, mezi keyframy se plynule přelije se stejným easingem jako vzhled. Keyframy bez vlastního ořezu (starší projekty) berou pevný ořez klipu. Druh tvaru, Invert a zrcadlení se přepnou až na dalším keyframu, křivka se hýbe jen se stejným počtem bodů. Úprava ořezu s keyframy mění keyframe pod playheadem (nebo přidá nový), jako u vzhledu. Vrstvy (overlay) mají vlastní keyframy a zatím zůstávají s pevným ořezem. Android projekty se starým formátem dál otevře (neznámé klíče ignoruje), přenést na Android později.
 

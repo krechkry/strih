@@ -38,6 +38,62 @@ Stav: klíč je na Mac Studiu nastavený a ověřený (2026-11-29, podpis export
 5. App Store Connect: "What's New", promo text EN + CS, screenshoty z `BOMBOCUT/assets/BOMBOCUT-store-art/`.
 6. Zápis do [decisions.md](decisions.md), pokud se něco rozhodlo.
 
+## Release 1.3.3
+
+Cíl: odeslat ke kontrole do pátku 4. 12. 2026. Odeslání klikne Krystof. Připraveno 2026-12-02 z `main` (commit 79ab384, kód 1.3.3).
+
+### Checklist
+
+- [x] `MARKETING_VERSION` je 1.3.3 v `project.yml` (commit 540ad8d)
+- [x] CI na `main` zelené: "Build iPhone app" a "Tests" na 79ab384 (2026-12-01)
+- [x] Na `main` není nic z 1.4: od buildu 1.3.2 (9e7ed7b) jen opravy z inboxu, pády na 4 GB iPhonech a keyframy masek, žádný merge z `v1.4`
+- [x] Update log EN + CS v [changelog.md](changelog.md) a níž
+- [x] What's New, promo text EN + CS a "NEW IN 1.3.3" (níž)
+- [ ] Volitelně: titulky a velký projekt na iPhonu se 4 GB (XS, 11, 12, 13) přes TestFlight
+- [ ] **Krok před odesláním:** Krystof řekne "nahraj 1.3.3" a Claude spustí `./upload.sh` na Mac Studiu (nový build do App Store Connect). Bez toho není co odeslat. Potom asi 15 až 30 minut, než Apple build zpracuje (přijde e-mail). Pozor: je to první nahrání s nárokem "Increased Memory Limit" (oprava pádů na 4 GB iPhonech). Automatické podepisování ho má zapnout samo; kdyby archivace hlásila chybu profilu, zapnout "Increased Memory Limit" v developer.apple.com u App ID `cz.krechler.bombocut` a pustit `./upload.sh` znovu.
+- [ ] Rychlá kontrola buildu v TestFlightu na iPhonu (otevřít projekt, titulky, export)
+- [ ] App Store Connect podle kroků níž, odeslání klikne Krystof
+
+### What's New (EN)
+
+- Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners blend between keyframes, in the preview and in the export
+- A tap on an empty spot in the timeline deselects everything, including a Stack
+- A tap on the preview plays or pauses even when a text is under your finger
+- iPhone SE and mini: the editor fits the small screen even with a larger text size
+- Older iPhones with 4 GB of memory: captions and big projects stop with a clear message instead of closing the app, and the captions model only loads when you make captions
+
+### Co je nového (CS)
+
+- Masky (tvary ořezu) se teď mění v čase s keyframy: poloha, velikost, měkký okraj a rohy se mezi keyframy plynule přelijí, v náhledu i v exportu
+- Klepnutí do prázdné timeline zruší výběr, i u Stacku
+- Klepnutí do náhledu pustí nebo zastaví video, i když je pod prstem text
+- iPhone SE a mini: editor se vejde na malý displej i se zvětšeným písmem
+- Starší iPhony se 4 GB paměti: titulky a velké projekty skončí jasnou hláškou místo zavření appky a model na titulky se načte, až když titulky děláš
+
+### Promo text (max 170 znaků)
+
+- EN (162): Edit on your iPhone with offline captions in 25 languages, speed curves and keyframes. No subscription, nothing collected. New: masks now move with keyframes too.
+- CS (152): Stříhej na iPhonu s offline titulky ve 25 jazycích, rychlostními křivkami a keyframy. Bez předplatného, bez sběru dat. Nově se s keyframy hýbou i masky.
+
+### NEW IN 1.3.3
+
+- Masks move with keyframes
+- Taps on the timeline and preview do what you expect
+- iPhone SE and mini fit with larger text
+- Older iPhones: a message instead of a crash
+
+### Co Krystof klikne v App Store Connect
+
+1. https://appstoreconnect.apple.com, Apps, Bombocut.
+2. Vlevo nahoře u "iOS App" klikni na **+** (nebo "Add Version"), napiš `1.3.3`, Create.
+3. Nahoře vpravo je jazyk. Pro **English (U.S.)**: do "What's New in This Version" vlož EN text výš, do "Promotional Text" EN promo text.
+4. Přepni jazyk na **Czech**: vlož CS "Co je nového" a CS promo text.
+5. Screenshoty, popis a klíčová slova se převezmou z 1.3.2, nic neměň.
+6. Sekce **Build**: klikni na "Add Build" a vyber build 1.3.3 z `./upload.sh` (číslo jako 26120xxxxx). Když se zeptá na šifrování, odpověď je "None" (už je v appce nastavené, většinou se neptá).
+7. **App Review Information** a **Version Release** nech jako u 1.3.2 (Version Release: ručně, nebo automaticky po schválení, jak chceš).
+8. Nahoře **Save**, pak **Add for Review** a **Submit to App Review**.
+9. Kontrola obvykle do jednoho dne. Až bude schváleno (a při ručním vydání klikneš "Release This Version"), napiš Claudovi, ať zapíše 1.3.3 jako vydanou.
+
 ---
 
 Původní návod z `BETA.md` (beta a první nahrání do App Store Connect):

@@ -4,21 +4,23 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## 1.3.3 (rozpracováno, z commitů na `main`)
+## 1.3.3 (připravená k odeslání, kód do commitu 79ab384)
 
-Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.
+Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4. Texty pro App Store Connect a checklist: [app-store.md](app-store.md#release-133).
 
-NEW IN 1.3.3 (návrh, EN)
-- Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners move between keyframes, in the preview and the export
-- A tap on an empty spot in the timeline deselects everything, a tap on the preview plays even over a text
+NEW IN 1.3.3 (EN)
+- Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners blend between keyframes, in the preview and in the export
+- A tap on an empty spot in the timeline deselects everything, including a Stack
+- A tap on the preview plays or pauses even when a text is under your finger
 - iPhone SE and mini: the editor fits the small screen even with a larger text size
-- Fixes: captions and big projects on iPhones with 4 GB of memory end with a clear message instead of closing the app
+- Older iPhones with 4 GB of memory: captions and big projects stop with a clear message instead of closing the app, and the captions model only loads when you make captions
 
-NOVINKY V 1.3.3 (návrh, CS)
+NOVINKY V 1.3.3 (CS)
 - Masky (tvary ořezu) se teď mění v čase s keyframy: poloha, velikost, měkký okraj a rohy se mezi keyframy plynule přelijí, v náhledu i v exportu
-- Klepnutí do prázdné timeline zruší výběr, klepnutí do náhledu pustí video, i když je pod prstem text
+- Klepnutí do prázdné timeline zruší výběr, i u Stacku
+- Klepnutí do náhledu pustí nebo zastaví video, i když je pod prstem text
 - iPhone SE a mini: editor se vejde na malý displej i se zvětšeným písmem
-- Opravy: titulky a velké projekty na iPhonech se 4 GB paměti skončí jasnou hláškou místo zavření appky
+- Starší iPhony se 4 GB paměti: titulky a velké projekty skončí jasnou hláškou místo zavření appky a model na titulky se načte, až když titulky děláš
 
 ## 1.3.2 (vydaná v App Store 2026-11-30, build 2611290909)
 
