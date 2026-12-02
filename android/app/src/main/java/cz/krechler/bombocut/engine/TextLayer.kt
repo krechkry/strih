@@ -47,6 +47,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val file: String? = null, val base: Pair<Double, Double>? = null,
                              /** A picture's chroma key, before its look (iOS KeyRenderer), and Show matte. */
                              val chroma: cz.krechler.bombocut.model.ChromaKey? = null, val matte: Boolean = false,
+                             /** A picture's own crop (iOS OverlayRenderer), after its look and cut-out. */
+                             val crop: cz.krechler.bombocut.model.CropRect? = null,
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
                              val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** Behind subject: hidden where the clip's subject is (iOS draws it under the subject). */
@@ -129,6 +131,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
                           chroma = if (pic != null) KeyView.key(o.key, live) else null, matte = pic != null && KeyView.showMatte(o.id, live),
+                          crop = if (pic != null) o.crop?.takeIf { !it.isEmpty } else null,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
@@ -152,6 +155,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         }.getOrNull()
     }
 
+    private val crops = HashMap<Triple<String, Any?, cz.krechler.bombocut.model.CropRect>, Bitmap>()
     private val keys = HashMap<Triple<String, cz.krechler.bombocut.model.ChromaKey, Boolean>, Bitmap>()
 
     /** The picture with its chroma key, worked out at most 1200 px on its long side (a slider drag stays quick). */
@@ -187,9 +191,16 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
             val l = p.look
             val looked = if (l == null) raw else looks.getOrPut(Triple(f + "|" + p.chroma.hashCode() + p.matte, l.first, l.second)) { LookLut.picture(raw, l.first, l.second) ?: raw }
-            val m = p.mask ?: return looked
+            val m = p.mask
             if (cutouts.size > 12) cutouts.clear()
-            return cutouts.getOrPut(Triple(f, l, m)) { cutout(looked, f, m) ?: looked }
+            val cut = if (m == null) looked else cutouts.getOrPut(Triple(f, l, m)) { cutout(looked, f, m) ?: looked }
+            val c = p.crop ?: return cut
+            if (crops.size > 8) crops.clear()
+            return crops.getOrPut(Triple(f, Triple(l, m, p.chroma), c)) {
+                val w = cut.width; val h = cut.height
+                val px = IntArray(w * h); cut.getPixels(px, 0, w, 0, 0, w, h)
+                Bitmap.createBitmap(cz.krechler.bombocut.model.CropMath.apply(px, w, h, c), w, h, Bitmap.Config.ARGB_8888)
+            }
         }
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
@@ -204,7 +215,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}" }
         if (sig == drawn) return frame
         drawn = sig
         version++

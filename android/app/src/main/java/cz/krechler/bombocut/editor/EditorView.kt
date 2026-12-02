@@ -420,7 +420,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "stackfilters", "stacktransform", "stackvolume" -> model.selectedStack != null
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
-        "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
+        "picture" -> model.selectedOverlay?.isMedia == true
         "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
         "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust", "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
@@ -429,7 +429,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)

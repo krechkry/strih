@@ -406,6 +406,8 @@ object CompositionBuilder {
                                   look?.let { LookLut.effect(it.effects, it.filter) },
                                   // Cut-out: only the subject of the layer stays
                                   look?.let { SubjectMaskEffect.layer(it) },
+                                  // its own crop on its own picture (iOS OverlayRenderer)
+                                  look?.let { CropMask.effect(it.crop) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
                                   look?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.effects, it.filter)) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))

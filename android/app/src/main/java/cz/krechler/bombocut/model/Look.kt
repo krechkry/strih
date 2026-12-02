@@ -497,3 +497,51 @@ data class CropRect(
 @Serializable data class CropEllipse(val cx: Double = 0.5, val cy: Double = 0.5, val rx: Double = 0.3, val ry: Double = 0.3)
 
 @Serializable data class CropPoint(val x: Double, val y: Double)
+
+/** The crop on a picture in memory (picture layers, drawn on the CPU): the same shapes as engine/CropMask's shader. */
+object CropMath {
+    /** How much of each pixel stays (row by row from the top-left), w x h. */
+    fun keep(c: CropRect, w: Int, h: Int): FloatArray {
+        if (c.keepsAll) return FloatArray(w * h) { 1f }
+        if (c.kind == CropKind.curve) return CropCurve.mask(c.points, c.feather, c.invert, w, h)
+        val out = FloatArray(w * h)
+        if (c.kind == CropKind.ellipse) {
+            val e = c.ellipse(w.toDouble() / h)
+            val band = maxOf(0.006, minOf(c.feather, 1.0) * 0.7)
+            for (y in 0 until h) for (x in 0 until w) {
+                val px = (x + 0.5) / w; val py = (y + 0.5) / h
+                val t = kotlin.math.hypot((px - e.cx) / maxOf(e.rx, 1e-4), (py - e.cy) / maxOf(e.ry, 1e-4))
+                val u = ((t - (1 - band)) / band).coerceIn(0.0, 1.0)
+                var k = 1 - u * u * (3 - 2 * u)
+                if (c.invert) k = 1 - k
+                out[y * w + x] = k.toFloat()
+            }
+            return out
+        }
+        val lx = c.left * w; val ly = c.top * h; val hx = (1 - c.right) * w; val hy = (1 - c.bottom) * h
+        val cx = (lx + hx) / 2; val cy = (ly + hy) / 2
+        val hbx = maxOf((hx - lx) / 2, 0.5); val hby = maxOf((hy - ly) / 2, 0.5)
+        val keepW = maxOf(0.01, 1 - c.left - c.right) * w; val keepH = maxOf(0.01, 1 - c.top - c.bottom) * h
+        val r = minOf(c.radius * minOf(keepW, keepH) / 2, minOf(hbx, hby))
+        val soft = c.softness * minOf(w, h) * 0.04 * 3.2
+        for (y in 0 until h) for (x in 0 until w) {
+            val qx = kotlin.math.abs(x + 0.5 - cx) - (hbx - r); val qy = kotlin.math.abs(y + 0.5 - cy) - (hby - r)
+            val d = kotlin.math.hypot(maxOf(qx, 0.0), maxOf(qy, 0.0)) + minOf(maxOf(qx, qy), 0.0) - r
+            out[y * w + x] = (if (soft > 0.5) (-d / soft).coerceIn(0.0, 1.0) else if (d <= 0) 1.0 else 0.0).toFloat()
+        }
+        return out
+    }
+
+    /** ARGB pixels cropped (and mirrored), see-through where the crop leaves out. */
+    fun apply(px: IntArray, w: Int, h: Int, c: CropRect): IntArray {
+        val k = keep(c, w, h)
+        return IntArray(px.size) { i ->
+            // the mirror: this pixel shows the picture's flipped point, the crop goes by that point
+            val x = i % w; val y = i / w
+            val sx = if (c.flipX) w - 1 - x else x; val sy = if (c.flipY) h - 1 - y else y
+            val p = px[sy * w + sx]
+            val a = ((p ushr 24) * k[sy * w + sx] + 0.5f).toInt().coerceIn(0, 255)
+            (a shl 24) or (p and 0xFFFFFF)
+        }
+    }
+}

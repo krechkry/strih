@@ -269,6 +269,8 @@ fun PictureSheet(model: EditorModel) {
         TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
     }
+    // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
+    if (o.isMedia) CropControls(model)
 }
 
 object SoundImport {
