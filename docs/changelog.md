@@ -26,6 +26,7 @@ NEW IN 1.4 (zatím, EN)
 - Import subtitles: bring in an .srt file as a new captions track, or replace or add to a track. They get the same look as your generated captions and stay fully editable. On a Mac, just drop the .srt on the editor.
 - The tool icons at the bottom get a soft color by what they do: cutting white, look lavender, frame sky blue, text pink, sound amber. Lime still means it's on. On Android too.
 - Eight caption presets: Clean, Brainrot (bold capitals, purple and yellow words, the spoken word jumps), Box highlight (a box behind the spoken word), Mixed font (narrow, warm white, soft glow), Cinematic (classic yellow subtitles), Cinematic 2 (yellow on a black block), Write on basic (the letters type on) and Popping (words pop in one by one). Each card shows the real look. Projects with the old Punch or Box keep their look.
+- Project BPM, like in a music app: type in the tempo (decimals too), tap it, or take it from your music. Put the first beat on the playhead, pick 4/4, 3/4 and more. The timeline shows a grid of beats and bars, and cuts, texts and sounds snap to it. Off by default, one switch in the new BPM tool.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -45,6 +46,7 @@ NOVINKY V 1.4 (zatím, CS)
 - Import titulků: přidej soubor .srt jako novou stopu titulků, nebo jím nahraď či doplň stopu. Dostanou stejný vzhled jako vygenerované titulky a dají se dál upravovat. Na Macu stačí .srt přetáhnout do střižny.
 - Ikony nástrojů dole mají jemnou barvu podle toho, co dělají: střih bílý, vzhled levandulový, rámeček nebesky modrý, text růžový, zvuk jantarový. Limetková dál znamená, že je to zapnuté. I na Androidu.
 - Osm presetů titulků: Clean, Brainrot (tučné verzálky, fialová a žlutá slova, mluvené slovo poskočí), Box highlight (pozadí za mluveným slovem), Mixed font (úzké písmo, teplá bílá, jemná záře), Cinematic (klasické žluté titulky), Cinematic 2 (žlutá na černém pruhu), Write on basic (písmena se dopíšou) a Popping (slova vyskakují jedno po druhém). Každá karta ukazuje skutečný vzhled. Projekty se starým Punch nebo Box si vzhled nechají.
+- BPM projektu jako v hudebních aplikacích: napiš tempo (i s desetinami), vyťukej ho, nebo ho vezmi z hudby. První dobu dáš na playhead, takt 4/4, 3/4 a další. Timeline ukáže mřížku dob a taktů a střihy, texty a zvuky se k ní přichytí. Výchozí je vypnuto, jeden přepínač v novém nástroji BPM.
 
 ## 1.3.3 (rozpracováno, z commitů na `main`)
 

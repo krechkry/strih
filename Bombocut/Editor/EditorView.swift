@@ -77,7 +77,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .animation, .speech, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence: return true
+        case .overlay, .captions, .mask, .animation, .speech, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -107,7 +107,7 @@ struct EditorView: View {
         case .filters: return 500
         case .overlayTrack: return 330
         case .silence: return 600
-        case .beats: return 250
+        case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
         case .fx: return 560
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
@@ -1042,6 +1042,9 @@ struct EditorView: View {
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
+                    }
+                    ToolButton(icon: "metronome", label: "BPM", tint: model.project.tempo?.on == true ? Theme.accent : .white) {
+                        model.pause(); sheet = .beats
                     }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
