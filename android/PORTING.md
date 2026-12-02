@@ -19,7 +19,7 @@ stub = placeholder. - = not started.
 | Engine/ModelDownload.swift + SpeechModels | engine/SpeechModel.kt + engine/SpeechDownload.kt | a28b16c | rework: HTTPS Range resume, size + SHA-256 per file, own GitHub release first (Hugging Face fallback); one app-wide download with pause / resume / delete, mobile-data question |
 | Editor/ToolGroups.swift (tool groups, soft icon colors) | editor/ToolGroups.kt | 7f5e280 | 1:1 groups + colors (tested); Mac-only sorting not ported |
 | Editor/CaptionsSheet.swift (generate page) | editor/CaptionsSheet.kt | a28b16c | rework: language, Generate / Generate again / New captions track, phases, cancel; not yet: pick clips, names, translation |
-| Home/HomeView.swift | home/HomeView.kt | ad3827a | partly: list, sort, new project, rename, delete, trial pill and the week-is-over card (export only) (not yet: share / .bbc from a row, iCloud rows, import game) |
+| Home/HomeView.swift | home/HomeView.kt | ad3827a | partly: list, sort, new project, rename, delete, trial pill and the week-is-over card (export only), share as .bbc from a row (not yet: iCloud rows, import game) |
 | Home/StorageView.swift | home/StorageView.kt | a28b16c | rework: temporary files, Automatic Captions model, kept media and projects (no iCloud, voice model, translation packs yet) |
 | Model/Models.swift | model/Models.kt + model/Project.kt | ad3827a | 1:1 (parity: timing.json, projects.json) |
 | Model/Look.swift | model/Look.kt | ad3827a | 1:1 data + math (LookState for the compositor comes with the look engine) |
