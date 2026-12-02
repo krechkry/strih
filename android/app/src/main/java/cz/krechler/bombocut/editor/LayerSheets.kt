@@ -283,13 +283,38 @@ fun TextSheet(model: EditorModel) {
         Text("${(outline * 100).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(outline, 0.0..1.0, { outline = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(strokeWidth = outline)) } })
-    OnOffRow("Shadow", isOn = o.style.shadow) { on -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(shadow = on)) } }
-    OnOffRow("Box", isOn = o.style.box) { on -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(box = on)) } }
-    if (o.style.box) Swatches(o.style.boxColor) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(boxColor = c)) } }
+    // the rest of iOS's Style tab: outline color and outside only, shadow, box color and opacity, capitals, opacity
+    fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
+        model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
+    @Composable
+    fun percent(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "", set: (Double) -> Unit) {
+        var v by remember(o.id, label, value) { mutableStateOf(value) }
+        Row {
+            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(v, range, { v = it }, { set(v) })
+    }
     if (o.style.strokeWidth > 0.001) {
         Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(o.style.stroke) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(stroke = c)) } }
+        Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
+        OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
     }
+    OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
+    if (o.style.shadow) {
+        percent("Shadow opacity", o.style.shadowOpacity, 0.0..1.0) { v -> style { it.copy(shadowOpacity = v) } }
+        percent("Shadow blur", o.style.shadowBlur, 0.0..1.0) { v -> style { it.copy(shadowBlur = v) } }
+        percent("Shadow distance", o.style.shadowDistance, 0.0..0.3) { v -> style { it.copy(shadowDistance = v) } }
+        percent("Shadow angle", o.style.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> style { it.copy(shadowAngle = v) } }
+    }
+    OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
+    if (o.style.box) {
+        Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
+        percent("Box opacity", o.style.boxOpacity, 0.0..1.0) { v -> style { it.copy(boxOpacity = v) } }
+    }
+    OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
+    percent("Opacity", o.opacity, 0.0..1.0) { v -> model.changeOverlay(o.id) { it.copy(opacity = v) } }
     Row {
         TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
