@@ -10,6 +10,8 @@ struct RoboSongSheet: View {
     @State private var searching = false
     @State private var error: String?
     @State private var making: SongHit?
+    /// 0 tempo and key, 1 the song's parts, 2 the robots play it.
+    @State private var makingStep = 0
     @State private var task: Task<Void, Never>?
     @FocusState private var typing: Bool
 
@@ -71,7 +73,7 @@ struct RoboSongSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(loc("Cut to any famous song"))
                 .font(.headline.weight(.bold)).foregroundStyle(.white)
-            Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo and key, so you can cut to the beat. Add the real song when you post."))
+            Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post."))
                 .font(.subheadline).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Text(loc("Your export goes out without the robo song. Then pick the real song in Instagram or TikTok, the cuts land on its beat."))
@@ -127,7 +129,7 @@ struct RoboSongSheet: View {
             cover(h).frame(width: 120, height: 120)
             Text(verbatim: h.title).font(.headline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
             ProgressView().tint(Theme.accent)
-            Text(loc("Finding the tempo and key, then the robots play it…"))
+            Text(loc(["Finding the tempo and key…", "Finding the verses, choruses and drops…", "The robots are playing the whole song…"][min(makingStep, 2)]))
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Spacer()
         }
@@ -164,10 +166,12 @@ struct RoboSongSheet: View {
         task?.cancel()
         making = h
         task = Task {
-            let song = await RoboAnalysis.song(for: h)
+            makingStep = 0
+            let map = await RoboAnalysis.map(for: h) { makingStep = $0 }
             if Task.isCancelled { making = nil; return }
+            makingStep = 2
             do {
-                try await model.addRoboSong(song)
+                try await model.addRoboSong(map)
                 dismiss()
             } catch {
                 making = nil
@@ -177,34 +181,3 @@ struct RoboSongSheet: View {
     }
 }
 
-extension EditorModel {
-    /// The robo song made (or reused, same song and tempo: same file) and put at the playhead, its beats marked and
-    /// the project BPM set to it, the grid starting on its first beat.
-    func addRoboSong(_ song: RoboSong) async throws {
-        let plan = RoboSynth.plan(song)
-        let safe = song.id.map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
-        let name = "robo1-\(safe)-\(Int((plan.bpm * 10).rounded()))-\(plan.key)\(plan.minor ? "m" : "").m4a"
-        let url = Paths.mediaURL(name)
-        if !FileManager.default.fileExists(atPath: url.path) {
-            Paths.ensure()
-            try await Task.detached(priority: .userInitiated) { try RoboSynth.write(plan, to: url) }.value
-        }
-        BeatCache.shared.seed(RoboSynth.beats(plan), file: name)
-        let start = min(max(0, currentTime), max(0, duration - 0.2))
-        var a = AudioItem(file: name, name: String(format: loc("Robo: %@"), song.title), sourceDuration: plan.length,
-                          start: start, duration: min(plan.length, max(0.2, duration - start)))
-        a.robo = song
-        a.beatsOn = true
-        mutate { p in
-            p.audio.append(a)
-            var t = p.tempo ?? ProjectTempo(bpm: plan.bpm)
-            t.bpm = ProjectTempo.clamped(plan.bpm)
-            t.beatsPerBar = 4
-            t.on = true
-            t.offset = ProjectTempo.tidyOffset(start, bpm: t.bpm, beatsPerBar: 4)
-            p.tempo = t
-        }
-        selectedAudioID = a.id
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-}

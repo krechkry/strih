@@ -1,15 +1,15 @@
 import AVFoundation
 import Foundation
 
-// MARK: Robo songs: the BOMBOCUT robo sound
+// MARK: Robo songs: the BOMBOCUT robo sound, the whole song
 //
 // One fixed 8-bit palette for every song, like an old game console: triangle kick and bass (in 16 steps, as the
 // old chips had them), pulse waves for the arpeggio and the robot beeps, a noise channel for the drums, laser
-// zaps, a giant "blat" and a robot shouting "BOMBO" right before the drop. Only tempo, key and the song's seed
-// change. All notes come from BOMBOCUT's own generic patterns in the song's key; nothing follows the original
-// melody or lyrics. The same song always makes the same robo track (seed = the song's ID, no AI, no clock).
-//
-// Phase 1: a 30 s loop (rounded to whole 4 bar phrases): intro, verse, build, BOMBO, drop, power-up outro.
+// zaps on the big moments, a giant "blat" and a robot shouting "BOMBO" right before a drop, a power-up jingle at
+// the end. Only what the song map says changes: length, tempo, bar lines, parts, big moments and key.
+// All notes come from BOMBOCUT's own generic patterns in the song's key: generic chord loops and robot tunes
+// made from the song's ID (the same tune in every chorus, so a chorus sounds like a chorus). Nothing follows the
+// original melody or lyrics. The same map always makes the same track (no AI, no clock, no random).
 
 /// SplitMix64: a small random generator that gives the same numbers on every device for the same seed.
 struct RoboRandom: RandomNumberGenerator {
@@ -33,36 +33,10 @@ struct RoboRandom: RandomNumberGenerator {
 }
 
 enum RoboSynth {
-    static let sampleRate = 44100.0
-    /// Sixteenth notes in a bar (4/4).
-    static let steps = 16
-
-    enum Part: String { case intro, verse, build, drop, outro }
-
-    struct Plan: Equatable {
-        var bpm: Double
-        var key: Int
-        var minor: Bool
-        var bars: Int
-        /// One per bar.
-        var parts: [Part]
-        /// Semitones above the key of each bar's chord root, and whether that chord is minor (4 bar cycle).
-        var chords: [(root: Int, minor: Bool)]
-        /// The robot's tune: per 2 bars, 32 steps of (scale step or nil for a rest).
-        var lead: [Int?]
-        var seed: UInt64
-
-        var beat: Double { 60 / bpm }
-        var bar: Double { beat * 4 }
-        var step: Double { beat / 4 }
-        var length: Double { bar * Double(bars) }
-
-        static func == (a: Plan, b: Plan) -> Bool {
-            a.bpm == b.bpm && a.key == b.key && a.minor == b.minor && a.bars == b.bars && a.parts == b.parts
-                && a.chords.map(\.root) == b.chords.map(\.root) && a.chords.map(\.minor) == b.chords.map(\.minor)
-                && a.lead == b.lead && a.seed == b.seed
-        }
-    }
+    /// Old consoles didn't go higher either, and a 4 minute song stays small in memory.
+    static let sampleRate = 22050.0
+    /// Longest robo track (a 12 minute extended mix gets its first 10 minutes).
+    static let maxLength = 600.0
 
     // Generic chord loops (everyone's, nobody's): semitones above the key, minor or not.
     private static let majorLoops: [[(Int, Bool)]] = [
@@ -77,52 +51,46 @@ enum RoboSynth {
         [(0, true), (10, false), (8, false), (10, false)],   // i VII VI VII
         [(0, true), (0, true), (5, true), (7, false)],       // i i iv V
     ]
-    // Generic robot rhythms over 2 bars (1 = a beep), picked by the seed.
+    // Generic robot rhythms over 2 bars (1 = a beep).
     private static let rhythms: [[Int]] = [
         [1,0,1,0, 1,0,0,1, 0,0,1,0, 1,0,0,0,  1,0,1,0, 1,0,0,1, 0,1,0,1, 1,0,0,0],
         [1,0,0,1, 0,0,1,0, 1,0,1,0, 0,0,0,0,  1,0,0,1, 0,0,1,0, 1,1,1,0, 1,0,0,0],
         [1,1,0,1, 1,0,1,0, 0,0,0,0, 1,0,1,0,  1,1,0,1, 1,0,1,0, 0,0,1,1, 1,0,0,0],
         [1,0,1,1, 0,1,0,0, 1,0,1,1, 0,1,0,0,  1,0,1,1, 0,1,0,0, 1,0,0,0, 1,0,0,0],
+        [1,0,0,0, 1,0,1,0, 1,0,0,0, 1,1,0,0,  1,0,0,0, 1,0,1,0, 0,0,1,0, 1,0,0,0],
+        [0,0,1,0, 1,0,1,0, 0,0,1,0, 1,0,0,1,  0,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,0,0],
     ]
 
-    /// About `seconds` long, in whole 4 bar phrases.
-    static func plan(_ song: RoboSong, seconds: Double = 30) -> Plan {
-        let bpm = ProjectTempo.clamped(song.bpm)
-        let bar = 240 / bpm
-        let bars = max(4, Int((seconds / bar / 4).rounded()) * 4)
-        let seed = RoboRandom.seed(song.id)
-        var rng = RoboRandom(seed: seed)
-
-        let intro = bars / 4, verse = bars / 4, build = bars / 8, outro = 1
-        let drop = bars - intro - verse - build - outro
-        let parts = Array(repeating: Part.intro, count: intro) + Array(repeating: .verse, count: verse)
-            + Array(repeating: .build, count: build) + Array(repeating: .drop, count: drop) + [.outro]
-
-        let loops = song.minor ? minorLoops : majorLoops
-        let chords = loops[Int(rng.next() % UInt64(loops.count))].map { (root: $0.0, minor: $0.1) }
-
-        // the tune: a random walk on the scale, chord tones on the strong steps, the same 2 bars repeated
-        // (robots repeat themselves), always ending on the chord
+    /// The robot's tune for one kind of part: 32 steps (2 bars) of scale steps or rests, the same every time
+    /// this kind of part comes back. A random walk on the scale, chord tones on the strong steps.
+    static func tune(_ map: SongMap, _ kind: SongMap.Kind) -> [Int?] {
+        var rng = RoboRandom(seed: RoboRandom.seed(map.id + "/" + kind.rawValue))
         let rhythm = rhythms[Int(rng.next() % UInt64(rhythms.count))]
-        var lead: [Int?] = []
+        var out: [Int?] = []
         var degree = Int(rng.next() % 5)
         for (i, hit) in rhythm.enumerated() {
-            guard hit == 1 else { lead.append(nil); continue }
+            guard hit == 1 else { out.append(nil); continue }
             if i % 8 == 0 {
                 degree = [0, 2, 4][Int(rng.next() % 3)]
             } else {
                 let jump = [-2, -1, 1, 1, 2, 3, -3][Int(rng.next() % 7)]
                 degree = min(9, max(-2, degree + jump))
             }
-            lead.append(degree)
+            out.append(degree)
         }
-        return Plan(bpm: bpm, key: ((song.key % 12) + 12) % 12, minor: song.minor, bars: bars, parts: parts,
-                    chords: chords, lead: lead, seed: seed)
+        return out
     }
 
-    /// Beat times from the start (seconds), every beat; the timeline marks and the snapping use these.
-    static func beats(_ p: Plan) -> [Double] {
-        (0..<(p.bars * 4)).map { Double($0) * p.beat }
+    /// The chord loop for one kind of part (4 bars): semitones above the key and minor or not.
+    static func chords(_ map: SongMap, _ kind: SongMap.Kind) -> [(root: Int, minor: Bool)] {
+        var rng = RoboRandom(seed: RoboRandom.seed(map.id + "/chords/" + kind.rawValue))
+        let loops = map.minor ? minorLoops : majorLoops
+        return loops[Int(rng.next() % UInt64(loops.count))].map { (root: $0.0, minor: $0.1) }
+    }
+
+    /// Beat times in the robo track (seconds), every beat; the timeline marks and the snapping use these.
+    static func beats(_ map: SongMap) -> [Double] {
+        map.beatTimes.filter { $0 <= min(map.duration, maxLength) }
     }
 
     // MARK: Notes and sounds
@@ -144,10 +112,10 @@ enum RoboSynth {
 
     /// Writes sounds into one buffer.
     private struct Mixer {
-        var x: [Double]
+        var x: [Float]
         let sr = RoboSynth.sampleRate
 
-        init(seconds: Double) { x = [Double](repeating: 0, count: Int(seconds * RoboSynth.sampleRate) + 1) }
+        init(seconds: Double) { x = [Float](repeating: 0, count: Int(seconds * RoboSynth.sampleRate) + 1) }
 
         /// A pulse wave (duty 0.5 = square) from `at` for `length` s, its pitch going from `f0` to `f1` (exponential),
         /// with a decay (0: none) and an optional fast vibrato.
@@ -165,7 +133,7 @@ enum RoboSynth {
                 phase += f / sr
                 phase -= floor(phase)
                 let env = q16((decay > 0 ? exp(-t / decay) : 1) * min(1, Double(n - j) / (0.004 * sr)))
-                x[i] += (phase < duty ? 1 : -1) * gain * env
+                x[i] += Float((phase < duty ? 1 : -1) * gain * env)
             }
         }
 
@@ -184,7 +152,7 @@ enum RoboSynth {
                 let tri = phase < 0.5 ? 4 * phase - 1 : 3 - 4 * phase
                 let stepped = (tri * 7.5).rounded() / 7.5
                 let env = (decay > 0 ? exp(-t / decay) : 1) * min(1, Double(n - j) / (0.004 * sr))
-                x[i] += stepped * gain * env
+                x[i] += Float(stepped * gain * env)
             }
         }
 
@@ -207,7 +175,7 @@ enum RoboSynth {
                 }
                 let t = Double(j) / sr
                 let env = q16(exp(-t / decay))
-                x[i] += ((reg & 1) == 0 ? 1 : -1) * gain * env
+                x[i] += Float(((reg & 1) == 0 ? 1 : -1) * gain * env)
             }
         }
 
@@ -234,7 +202,7 @@ enum RoboSynth {
                 if nasal && u > 0.62 { v = 0.4 * v + 1.8 * nasalBP.run(buzz) } else { _ = nasalBP.run(buzz) }
                 // robots speak in few bits
                 v = (v * 12).rounded() / 12
-                x[i] += v * gain * attack * release
+                x[i] += Float(v * gain * attack * release)
             }
         }
     }
@@ -255,92 +223,135 @@ enum RoboSynth {
         }
     }
 
+
     // MARK: The song
 
-    /// The robo track as mono samples at `sampleRate`, peaks at about -1 dB.
-    static func render(_ p: Plan) -> [Float] {
-        var m = Mixer(seconds: p.length + 0.05)
-        let step = p.step
-        let bassRoot = 36.0 + Double(p.key)       // C2 ... B2
-        let arpRoot = 60.0 + Double(p.key)
-        let leadRoot = 72.0 + Double(p.key)
-        var rng = RoboRandom(seed: p.seed ^ 0xB0B0)
+    /// The robo track as mono samples at `sampleRate`, as long as the song, peaks at about -1 dB.
+    static func render(_ map: SongMap) -> [Float] {
+        let length = min(map.duration, maxLength)
+        var m = Mixer(seconds: length + 0.05)
+        let step = map.bar / 16
+        let bassRoot = 36.0 + Double(map.key)       // C2 ... B2
+        let arpRoot = 60.0 + Double(map.key)
+        let leadRoot = 72.0 + Double(map.key)
+        var rng = RoboRandom(seed: RoboRandom.seed(map.id) ^ 0xB0B0)
+        var tunes: [SongMap.Kind: [Int?]] = [:]
+        var loops: [SongMap.Kind: [(root: Int, minor: Bool)]] = [:]
+        for k in SongMap.Kind.allCases {
+            tunes[k] = tune(map, k)
+            loops[k] = chords(map, k)
+        }
 
-        for bar in 0..<p.bars {
-            let part = p.parts[bar]
-            let t0 = Double(bar) * p.bar
-            let chord = p.chords[bar % p.chords.count]
+        // a few hats in the pickup before the first bar line
+        var pick = map.firstBeat - map.beat / 2
+        while pick > 0.05 { hat(&m, pick, gain: 0.08); pick -= map.beat / 2 }
+
+        let lastBar = Int(((length - map.firstBeat) / map.bar).rounded(.up))
+        for bar in 0..<max(0, min(map.bars, lastBar)) {
+            guard let sec = map.section(at: bar) else { continue }
+            let part = sec.kind
+            let inPart = bar - sec.startBar
+            let t0 = map.time(bar: Double(bar))
+            let next = map.section(at: bar + 1)
+            let lastOfPart = next.map { $0.startBar == bar + 1 } ?? true
+            let intoBig = lastOfPart && (next?.kind == .chorus || next?.kind == .drop) && next?.kind != part
+            let intoDrop = intoBig && next?.kind == .drop
+            let finalBar = bar == map.bars - 1
+            let loop = loops[part]!
+            let chord = loop[inPart % loop.count]
             let tones = triad(chord.minor)
-            let lastBuild = part == .build && (bar + 1 < p.bars && p.parts[bar + 1] == .drop)
-            let firstDrop = part == .drop && bar > 0 && p.parts[bar - 1] != .drop
 
             func at(_ s: Int) -> Double { t0 + Double(s) * step }
 
             // Drums
-            switch part {
-            case .intro, .verse:
-                for s in [0, 8] + (part == .verse ? [10] : []) { kick(&m, at(s)) }
-                for s in [4, 12] { snare(&m, at(s), gain: part == .intro ? 0.3 : 0.42) }
-                for s in stride(from: 0, to: 16, by: 2) { hat(&m, at(s), gain: s % 4 == 2 ? 0.16 : 0.1) }
-            case .build:
-                // a snare roll that speeds up into the drop, the kick drops out in the last bar
-                let every = lastBuild ? 1 : 2
-                for s in stride(from: 0, to: lastBuild ? 8 : 16, by: every) {
+            if intoBig {
+                // a snare roll speeding up into it; before a drop it stops half way for the robot's BOMBO
+                let until = intoDrop ? 8 : 16
+                for s in stride(from: 0, to: until, by: 1) where s < 8 ? s % 2 == 0 : true {
                     snare(&m, at(s), gain: 0.2 + 0.3 * Double(s) / 16)
                 }
-                if !lastBuild { for s in [0, 4, 8, 12] { kick(&m, at(s)) } }
-                // a rising beep
-                m.pulse(at: t0, length: lastBuild ? p.bar / 2 : p.bar, f0: hz(arpRoot), f1: hz(arpRoot + 12),
+                if !intoDrop { kick(&m, at(0)) }
+                m.pulse(at: t0, length: intoDrop ? map.bar / 2 : map.bar, f0: hz(arpRoot), f1: hz(arpRoot + 12),
                         duty: 0.125, gain: 0.08)
-            case .drop:
-                for s in [0, 4, 8, 12] { kick(&m, at(s), gain: 1) }
-                for s in [4, 12] { snare(&m, at(s), gain: 0.5) }
-                for s in 0..<16 { hat(&m, at(s), gain: s % 2 == 1 ? 0.16 : 0.08) }
-            case .outro:
+            } else if finalBar {
                 kick(&m, at(0), gain: 1)
                 snare(&m, at(0), gain: 0.4)
-            }
-
-            // Bass: ping pong, ping pong, pong (root low, root high)
-            if part == .verse || part == .drop || (part == .build && !lastBuild) {
-                let root = bassRoot + Double(chord.root)
-                for s in stride(from: 0, to: 16, by: 2) {
-                    let up = (s / 2) % 2 == 1 && !(part == .drop && s == 14)
-                    m.triangle(at: at(s), length: step * 1.8, f0: hz(root + (up ? 12 : 0)), gain: 0.42, decay: 0.25)
+            } else {
+                switch part {
+                case .intro:
+                    for s in [0, 8] { kick(&m, at(s)) }
+                    if inPart >= 2 { for s in [4, 12] { snare(&m, at(s), gain: 0.3) } }
+                    for s in stride(from: 0, to: 16, by: 2) { hat(&m, at(s), gain: s % 4 == 2 ? 0.14 : 0.08) }
+                case .verse, .instrumental:
+                    for s in [0, 8, 10] { kick(&m, at(s)) }
+                    for s in [4, 12] { snare(&m, at(s), gain: 0.42) }
+                    for s in stride(from: 0, to: 16, by: 2) { hat(&m, at(s), gain: s % 4 == 2 ? 0.16 : 0.1) }
+                case .chorus, .drop:
+                    for s in [0, 4, 8, 12] { kick(&m, at(s), gain: 1) }
+                    for s in [4, 12] { snare(&m, at(s), gain: 0.5) }
+                    for s in 0..<16 { hat(&m, at(s), gain: s % 2 == 1 ? 0.16 : 0.08) }
+                case .bridge:
+                    // half time: the song breathes
+                    kick(&m, at(0))
+                    snare(&m, at(8), gain: 0.4)
+                    for s in stride(from: 0, to: 16, by: 4) { hat(&m, at(s), gain: 0.1) }
+                case .outro:
+                    for s in [0, 8] { kick(&m, at(s)) }
+                    for s in stride(from: 0, to: 16, by: 4) { hat(&m, at(s), gain: 0.1) }
                 }
             }
 
-            // Arpeggio: chord tones on every sixteenth, like a game's menu music
-            if part == .verse || part == .drop || (part == .intro && bar >= p.parts.firstIndex(of: .intro)! + 1) {
-                let root = arpRoot + Double(chord.root)
-                for s in 0..<16 {
-                    let tone = Double(tones[s % (part == .drop ? 4 : 3)])
-                    m.pulse(at: at(s), length: step * 0.9, f0: hz(root + tone), duty: 0.125,
-                            gain: part == .intro ? 0.05 : 0.07, decay: step * 1.2)
+            // Bass: ping pong, ping pong, pong (root low, root high); long notes in the bridge
+            let root = Double(chord.root)
+            if !finalBar && !(intoDrop) {
+                switch part {
+                case .verse, .chorus, .drop, .instrumental:
+                    for s in stride(from: 0, to: 16, by: 2) {
+                        let up = (s / 2) % 2 == 1 && !(part == .drop && s == 14)
+                        m.triangle(at: at(s), length: step * 1.8, f0: hz(bassRoot + root + (up ? 12 : 0)), gain: 0.42, decay: 0.25)
+                    }
+                case .bridge, .outro:
+                    m.triangle(at: at(0), length: step * 15, f0: hz(bassRoot + root), gain: 0.36, decay: 1.2)
+                case .intro:
+                    if inPart >= 2 {
+                        for s in [0, 6, 8, 14] { m.triangle(at: at(s), length: step * 1.6, f0: hz(bassRoot + root), gain: 0.36, decay: 0.2) }
+                    }
                 }
             }
 
-            // The robot's beeps (verse quietly, drop an octave up and louder)
-            if part == .verse || part == .drop {
+            // Arpeggio: chord tones on every sixteenth (eighths in the bridge), like a game's menu music
+            if !finalBar && !intoDrop && part != .outro && !(part == .intro && inPart == 0) {
+                let every = part == .bridge ? 2 : 1
+                for s in stride(from: 0, to: 16, by: every) {
+                    let tone = Double(tones[(s / every) % (part == .chorus || part == .drop ? 4 : 3)])
+                    m.pulse(at: at(s), length: step * 0.9 * Double(every), f0: hz(arpRoot + root + tone), duty: 0.125,
+                            gain: part == .intro ? 0.05 : 0.07, decay: step * 1.2 * Double(every))
+                }
+            }
+
+            // The robot's tune: verses quietly, choruses loud, drops an octave up (same tune every time it comes back)
+            if !finalBar && !intoBig, [.verse, .chorus, .drop, .bridge].contains(part), let tune = tunes[part] {
+                let loud: Double = part == .verse ? 0.08 : part == .bridge ? 0.07 : 0.13
+                let octave: Double = part == .drop ? 12 : 0
                 for s in 0..<16 {
-                    let k = (bar % 2) * 16 + s
-                    guard let d = p.lead[k] else { continue }
-                    let len = (k + 1 < p.lead.count && p.lead[k + 1] == nil) ? step * 1.8 : step * 0.9
-                    let midi = leadRoot + Double(scale(d, minor: p.minor)) + (part == .drop ? 12 : 0)
-                    m.pulse(at: at(s), length: len, f0: hz(midi), duty: 0.25, gain: part == .drop ? 0.13 : 0.09,
+                    let k = (inPart % 2) * 16 + s
+                    guard let d = tune[k] else { continue }
+                    let len = (k + 1 < tune.count && tune[k + 1] == nil) ? step * 1.8 : step * 0.9
+                    let midi = leadRoot + Double(scale(d, minor: map.minor)) + octave
+                    m.pulse(at: at(s), length: len, f0: hz(midi), duty: part == .chorus ? 0.5 : 0.25, gain: loud,
                             decay: 0.3, vibrato: 0.012)
                 }
             }
 
-            // "beep boop" at the end of every 4 bar phrase in the intro and verse
-            if (part == .intro || part == .verse) && bar % 4 == 3 {
-                let hi = arpRoot + 12 + Double(chord.root)
+            // "beep boop" at the end of every 4 bar phrase in quiet parts
+            if [.intro, .verse, .instrumental].contains(part) && inPart % 4 == 3 && !lastOfPart {
+                let hi = arpRoot + 12 + root
                 m.pulse(at: at(12), length: step * 1.5, f0: hz(hi + 7), duty: 0.5, gain: 0.1)
                 m.pulse(at: at(14), length: step * 1.8, f0: hz(hi - 5), f1: hz(hi + 12), duty: 0.5, gain: 0.1)
             }
 
-            // BOMBO: the robot shouts in the last half bar before the drop, everything else holds its breath
-            if lastBuild {
+            // BOMBO: the robot shouts in the last half bar before a drop, everything else holds its breath
+            if intoDrop {
                 let pitch = 125 + Double(rng.next() % 20)
                 m.robotVowel(at: at(8), length: step * 3.2, f0: pitch, f1: pitch * 0.95, formants: (480, 820),
                              gain: 0.55, closeTo: true)       // "BOM"
@@ -348,50 +359,52 @@ enum RoboSynth {
                              gain: 0.6)                        // "BOOO" (dropping, very dumb)
             }
 
-            // The drop: a giant blat and a laser zap on the first beat; zaps every other bar after
-            if firstDrop {
-                let root = bassRoot + Double(chord.root)
-                for detune in [-0.12, 0.0, 0.15] {
-                    m.pulse(at: t0, length: p.beat * 2, f0: hz(root + 12 + detune), f1: hz(root + 10 + detune),
-                            duty: 0.5, gain: 0.16, decay: 0.7)
-                    m.pulse(at: t0, length: p.beat * 2, f0: hz(root + detune), f1: hz(root - 2 + detune),
-                            duty: 0.25, gain: 0.14, decay: 0.7)
+            // Big moments on their first beat: a drop gets the blat, a crash and a zap, a chorus a crash and a zap
+            if inPart == 0 && bar > 0 {
+                let bassNote = bassRoot + root
+                if part == .drop {
+                    for detune in [-0.12, 0.0, 0.15] {
+                        m.pulse(at: t0, length: map.beat * 2, f0: hz(bassNote + 12 + detune), f1: hz(bassNote + 10 + detune),
+                                duty: 0.5, gain: 0.16, decay: 0.7)
+                        m.pulse(at: t0, length: map.beat * 2, f0: hz(bassNote + detune), f1: hz(bassNote - 2 + detune),
+                                duty: 0.25, gain: 0.14, decay: 0.7)
+                    }
                 }
-                m.noise(at: t0, length: 0.9, rate: 18000, gain: 0.22, decay: 0.35, seed: 0x55)
+                if part == .drop || part == .chorus {
+                    m.noise(at: t0, length: 0.9, rate: 18000, gain: part == .drop ? 0.22 : 0.16, decay: 0.35, seed: 0x55)
+                    zap(&m, t0, from: 2600, to: 160)
+                } else if part == .bridge || part == .instrumental {
+                    zap(&m, t0, from: 400, to: 1800)
+                }
             }
-            if part == .drop && (bar % 2 == 0 || firstDrop) {
-                zap(&m, at(0), from: 2600, to: 160)
-            }
+            if part == .drop && inPart > 0 && inPart % 2 == 0 { zap(&m, t0, from: 2600, to: 160) }
 
-            // Power-up: up the chord over two octaves, then one long happy note
-            if part == .outro {
-                let root = arpRoot + Double(chord.root)
-                let up = [0, 4, 7, 12, 16, 19, 24, 28].map { $0 + (p.minor && $0 % 12 == 4 ? -1 : 0) }
+            // Power-up at the very end: up the chord over two octaves, then one long happy note
+            if finalBar {
+                let up = [0, 4, 7, 12, 16, 19, 24, 28].map { $0 + (map.minor && $0 % 12 == 4 ? -1 : 0) }
                 for (k, iv) in up.enumerated() {
-                    m.pulse(at: at(k), length: step * 0.9, f0: hz(root + Double(iv)), duty: 0.25, gain: 0.12)
+                    m.pulse(at: at(k), length: step * 0.9, f0: hz(arpRoot + Double(iv)), duty: 0.25, gain: 0.12)
                 }
-                m.pulse(at: at(8), length: step * 7.5, f0: hz(root + 24), duty: 0.5, gain: 0.12, decay: 0.6,
-                        vibrato: 0.02)
-                m.triangle(at: at(8), length: step * 7.5, f0: hz(bassRoot + Double(chord.root)), gain: 0.4, decay: 0.6)
+                m.pulse(at: at(8), length: step * 7.5, f0: hz(arpRoot + 24), duty: 0.5, gain: 0.12, decay: 0.6, vibrato: 0.02)
+                m.triangle(at: at(8), length: step * 7.5, f0: hz(bassRoot), gain: 0.4, decay: 0.6)
             }
         }
 
         // a gentle top cut (the naive waves are bright), soft clip, peaks at -1 dB
-        var y = 0.0
-        let a = exp(-2 * .pi * 9000 / sampleRate)
-        var out = [Float](repeating: 0, count: m.x.count)
-        var peak = 0.0
+        var y: Float = 0
+        let a = Float(exp(-2 * .pi * 8000 / sampleRate))
+        var peak: Float = 0
         for i in 0..<m.x.count {
             y = (1 - a) * m.x[i] + a * y
-            let v = tanh(y * 1.1)
-            out[i] = Float(v)
+            let v = tanhf(y * 1.1)
+            m.x[i] = v
             peak = max(peak, abs(v))
         }
         if peak > 1e-6 {
-            let g = Float(0.89 / peak)
-            for i in 0..<out.count { out[i] *= g }
+            let g = 0.89 / peak
+            for i in 0..<m.x.count { m.x[i] *= g }
         }
-        return out
+        return m.x
     }
 
     private static func kick(_ m: inout Mixer, _ t: Double, gain: Double = 0.9) {
@@ -411,11 +424,12 @@ enum RoboSynth {
         m.pulse(at: t, length: 0.28, f0: from, f1: to, duty: 0.5, gain: 0.11, decay: 0.15)
     }
 
+
     // MARK: Into a file
 
-    /// Renders the plan through AVAudioEngine (offline, faster than real time) into an AAC .m4a.
-    static func write(_ p: Plan, to url: URL) throws {
-        let samples = render(p)
+    /// Renders the map through AVAudioEngine (offline, faster than real time) into an AAC .m4a.
+    static func write(_ map: SongMap, to url: URL) throws {
+        let samples = render(map)
         guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1) else {
             throw AudioExtract.err("The robo song could not be made.")
         }
@@ -438,22 +452,28 @@ enum RoboSynth {
         defer { engine.stop() }
 
         try? FileManager.default.removeItem(at: url)
-        let file = try AVAudioFile(forWriting: url, settings: [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVSampleRateKey: sampleRate,
-            AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: 128_000,
-        ], commonFormat: .pcmFormatFloat32, interleaved: false)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat,
-                                            frameCapacity: engine.manualRenderingMaximumFrameCount) else {
-            throw AudioExtract.err("The robo song could not be made.")
+        let tmp = url.deletingLastPathComponent().appendingPathComponent(".writing-" + url.lastPathComponent)
+        try? FileManager.default.removeItem(at: tmp)
+        do {
+            let file = try AVAudioFile(forWriting: tmp, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: sampleRate,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderBitRateKey: 64_000,
+            ], commonFormat: .pcmFormatFloat32, interleaved: false)
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat,
+                                                frameCapacity: engine.manualRenderingMaximumFrameCount) else {
+                throw AudioExtract.err("The robo song could not be made.")
+            }
+            let total = AVAudioFramePosition(samples.count)
+            while engine.manualRenderingSampleTime < total {
+                let left = AVAudioFrameCount(total - engine.manualRenderingSampleTime)
+                let status = try engine.renderOffline(min(buffer.frameCapacity, left), to: buffer)
+                guard status == .success else { throw AudioExtract.err("The robo song could not be made.") }
+                try file.write(from: buffer)
+            }
         }
-        let total = AVAudioFramePosition(samples.count)
-        while engine.manualRenderingSampleTime < total {
-            let left = AVAudioFrameCount(total - engine.manualRenderingSampleTime)
-            let status = try engine.renderOffline(min(buffer.frameCapacity, left), to: buffer)
-            guard status == .success else { throw AudioExtract.err("The robo song could not be made.") }
-            try file.write(from: buffer)
-        }
+        // whole or nothing: a half written file never sits under the final name
+        try FileManager.default.moveItem(at: tmp, to: url)
     }
 }

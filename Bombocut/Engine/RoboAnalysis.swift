@@ -5,23 +5,23 @@ import Foundation
 //
 // Deezer often has the BPM (often it's 0). The 30 s preview is read once into a temp file, its tempo and key
 // found right here (BeatDetector for the beat, a chroma key profile for the key), and the file deleted. The
-// tempo found from 30 s is easily half or double the real one, so the two are put together: Deezer says which
-// octave, the analysis says how exact.
+// tempo found from 30 s is easily half, double or 2/3 of the real one and less exact than Deezer's (measured
+// over the whole song). So when the two agree, Deezer's wins; when they don't, it's marked as a guess; when
+// Deezer has none, the analysis (a straight line through all beats of the preview) gives it.
 
 enum RoboTempo {
     /// What a robo track plays at, from Deezer's BPM (nil or 0: unknown) and the one found in the preview.
-    /// `estimated`: neither could be trusted (the user should check it against the real song).
+    /// `estimated`: the two disagree or neither is known (the user should check it against the real song).
     static func reconcile(deezer: Double?, measured: Double?) -> (bpm: Double, estimated: Bool) {
         let d = deezer.flatMap { (40...260).contains($0) ? $0 : nil }
         let m = measured.flatMap { (30...300).contains($0) ? $0 : nil }
         switch (d, m) {
         case let (d?, m?):
-            // the analysis an octave (or a third) off: the version nearest Deezer's
+            // Deezer measured the whole song, the preview only 30 s: when the two agree (the analysis may be an
+            // octave or a third off), Deezer's number wins; the analysis only confirms it
             let candidates = [m, m * 2, m / 2, m * 3 / 2, m * 2 / 3]
             let best = candidates.min { abs(log($0 / d)) < abs(log($1 / d)) }!
-            if abs(log(best / d)) < log(1.04) { return (tidy(best), false) }
-            // they don't agree at all: Deezer's number, but marked as a guess
-            return (tidy(d), true)
+            return (tidy(d), abs(log(best / d)) >= log(1.03))
         case let (d?, nil):
             return (tidy(d), false)
         case let (nil, m?):
@@ -129,11 +129,30 @@ enum RoboAnalysis {
     static func analyzePreview(_ file: URL) async -> (bpm: Double?, key: (root: Int, minor: Bool)?) {
         defer { try? FileManager.default.removeItem(at: file) }
         guard let x = await BeatDetector.samples(file), x.count > Int(BeatDetector.sampleRate * 4) else { return (nil, nil) }
-        return (BeatDetector.tempo(x), KeyDetector.key(x))
+        return (preciseTempo(x), KeyDetector.key(x))
     }
 
-    /// The robo song for a picked hit: Deezer's details, then the preview read on the device (and deleted).
-    static func song(for picked: SongHit) async -> RoboSong {
+    /// The tempo from the beats found over the whole preview (a straight line through them), much finer than the
+    /// tempo estimate alone; that one when the beats are too few.
+    static func preciseTempo(_ x: [Float]) -> Double? {
+        let rough = BeatDetector.tempo(x)
+        let b = BeatDetector.beats(x)
+        guard b.count >= 8, let rough else { return rough }
+        let n = Double(b.count)
+        let idx = (0..<b.count).map(Double.init)
+        let mi = idx.reduce(0, +) / n, mt = b.reduce(0, +) / n
+        var num = 0.0, den = 0.0
+        for (i, t) in zip(idx, b) { num += (i - mi) * (t - mt); den += (i - mi) * (i - mi) }
+        guard den > 0, num > 0 else { return rough }
+        let bpm = 60 / (num / den)
+        // the tracker kept to the same tempo (not a beat skipped or doubled along the way)
+        return abs(log(bpm / rough)) < log(1.04) ? bpm : rough
+    }
+
+    /// The song map for a picked hit: Deezer's details, the preview read on the device (and deleted), the lyric
+    /// timing from LRCLIB (words dropped right away). `step` says what it's doing (0 tempo and key, 1 parts).
+    static func map(for picked: SongHit, step: @escaping @MainActor (Int) -> Void = { _ in }) async -> SongMap {
+        await step(0)
         let hit = await SongSearch.details(picked)
         var measured: Double?
         var key: (root: Int, minor: Bool)?
@@ -141,10 +160,9 @@ enum RoboAnalysis {
             (measured, key) = await analyzePreview(file)
         }
         let tempo = RoboTempo.reconcile(deezer: hit.bpm, measured: measured)
-        // no key found: one from the song's ID (always the same for this song), marked as a guess
-        let fallback = Int(RoboRandom.seed(hit.id) % 12)
-        return RoboSong(id: hit.id, title: hit.title, artist: hit.artist, bpm: tempo.bpm,
-                        key: key?.root ?? fallback, minor: key?.minor ?? false,
-                        estimated: tempo.estimated || key == nil ? true : nil)
+        await step(1)
+        let lyrics = await SongSearch.lyricTiming(hit)
+        return SongMapSource.map(id: hit.id, title: hit.title, artist: hit.artist, duration: hit.duration,
+                                 bpm: tempo.bpm, tempoGuessed: tempo.estimated, key: key, lyrics: lyrics)
     }
 }

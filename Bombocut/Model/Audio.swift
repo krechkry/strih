@@ -29,7 +29,7 @@ struct AudioItem: Codable, Hashable, Identifiable {
     var beatNote: Int?
     /// A robo song (RoboSynth): BOMBOCUT's own 8-bit stand-in for a famous song, to cut to. Never exported: the
     /// user adds the real song on Instagram or TikTok.
-    var robo: RoboSong?
+    var robo: SongMap?
     var isRobo: Bool { robo != nil }
 
     var end: Double { start + duration }

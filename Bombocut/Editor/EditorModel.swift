@@ -3613,6 +3613,8 @@ final class EditorModel: ObservableObject {
         a.duration = min(max(0.2, duration), maxLen, max(0.2, self.duration - a.start))
         project.audio[i] = a
         if done {
+            // a robo song moved: the project grid goes along (part of the same undo step)
+            if a.isRobo { Self.syncGrid(&project, to: a) }
             if let s = audioSnapshot, s != project { pushUndo(s) }
             audioSnapshot = nil
             commit()

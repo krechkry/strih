@@ -83,14 +83,14 @@ Průběžně:
 
 ## Robo Proxy Music (větev `claude/ios-robo-proxy`, verze zatím neurčená)
 
-Zadání: Krystofův dokument "Bombocut Robo Proxy Music". Zatím jen iOS.
+Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 2026-12-02 (celá písnička, ne 30 s smyčka). Zatím jen iOS.
 
-- [x] Fáze 1 (2026-12-02, iOS 1.4 09): hledání Deezer + iTunes, BPM z Deezeru ověřené analýzou ukázky (ukázka jen v temp a hned smazaná), tónina z ukázky, 30 s robo smyčka (8-bit, roboti, BOMBO před dropem, deterministická), doby a BPM projektu na timeline, export bez robo stopy. Testy v `Tests/RoboSongTests.swift`.
+- [x] Celá písnička (2026-12-02, iOS 1.4 09): hledání Deezer + iTunes, `SongMap` (vyměnitelná vrstva časování: délka, BPM, první takt, části, důrazy, tónina), BPM z Deezeru ověřené analýzou ukázky (ukázka jen v temp, hned smazaná), struktura z časů LRCLIB (texty se hned zahodí) nebo odhad, robo stopa přes celou délku (8-bit, každý refrén stejná robo melodie, BOMBO před dropem, deterministická), části a doby na timeline, BPM projektu, výběr začátku písničky, posun rytmu, tap to sync, export bez robo stopy s info "pusť písničku od 0:47". Testy v `Tests/RoboSongTests.swift`.
 - [ ] Krystof: poslechnout a otestovat na iPhonu (Zvuk > Robo song), rozhodnout název funkce a verzi (1.4 nebo později), schválit návrh do privacy.html (v decisions.md)
-- [ ] Před vydáním: podmínky Deezer API pro komerční appku, právní kontrola
-- [ ] Fáze 2: celá délka písničky, struktura z LRCLIB (texty jen pro časy, hned zahodit), značky sekcí, posun dob a tap to sync, cache výsledků
-- [ ] Fáze 3: plná robo paleta, export s robo stopou (vtip), připomínka "pusť písničku od 0:47" po exportu
-- [ ] Android později (logika plánu a syntézy je čistý kód bez UI, jde přenést)
+- [ ] Zpřesnění časování (čeká na research z INBOX): přesná fáze taktů a dropy mimo 30 s ukázku. Nápad: najít, kde ukázka v písničce leží (porovnat zpěv v ukázce s časy řádků z LRCLIB), pak z ukázky vzít přesnou fázi dob a energii. Zdroj se vymění v `SongMapSource`, generátor, timeline a export zůstanou.
+- [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
+- [ ] Fáze 3: export s robo stopou schválně (vtip, end card nebo vodoznak?), plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
+- [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 
 ## Android
 

@@ -452,13 +452,16 @@ struct ExportSheet: View {
         }
     }
 
-    /// A robo song on the timeline: the export goes out without it, then the real song is added on the platform.
+    /// A robo song on the timeline: the export goes out without it, then the real song is added on the platform,
+    /// started where the cut needs it.
     @ViewBuilder private var roboNote: some View {
-        if let song = project.audio.first(where: { $0.isRobo })?.robo {
+        if let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
             Label {
-                Text(verbatim: String(format: loc("No music: the robo song stays out of the export. Add \"%@\" by %@ in Instagram or TikTok, the cuts land on its beat."),
-                                      song.title, song.artist))
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(loc("No music: the robo song stays out of the export."))
+                    Text(verbatim: hint)
+                }
+                .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "music.quarternote.3")
             }
@@ -744,6 +747,14 @@ struct ExportSheet: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
+            }
+            if let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
+                // exported without the robo song: which song, and where to start it
+                Text(verbatim: hint)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.accent)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             ShareLink(item: url) {
                 Label(loc("Share"), systemImage: "square.and.arrow.up")

@@ -5,27 +5,9 @@ import Foundation
 // Robo Proxy Music (phase 1): the user picks any famous song, BOMBOCUT makes its own silly 8-bit robo stand-in
 // with the same tempo and key, the user cuts to it, exports without it and adds the real song on Instagram or
 // TikTok. What goes out: the search text (to Deezer, or iTunes when Deezer finds nothing) and the picked song's
-// ID. Nothing about the user, their videos or projects. No account, no key, no cookies (ephemeral session).
+// ID (and for LRCLIB the picked song's title, artist, album and length). Nothing about the user, their videos or projects. No account, no key, no cookies (ephemeral session).
 // Never YouTube. The 30 s preview is only read into a temp file for the tempo and key, then deleted
 // (RoboAnalysis); it is never kept, played in the editor or exported.
-
-/// The song a robo track stands in for (kept on the sound item: only its name, tempo and key, never its audio).
-struct RoboSong: Codable, Hashable {
-    /// "deezer:3135556" or "itunes:1440833098": the seed of the robo track (same song, same robo track).
-    var id: String
-    var title: String
-    var artist: String
-    /// The tempo the robo track plays at.
-    var bpm: Double
-    /// Key: 0 = C ... 11 = B.
-    var key: Int
-    var minor: Bool
-    /// The tempo or key was guessed (no preview, or the analysis found no steady beat).
-    var estimated: Bool?
-
-    static let names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
-    var keyName: String { Self.names[((key % 12) + 12) % 12] + (minor ? "m" : "") }
-}
 
 /// One song in the search results.
 struct SongHit: Hashable, Identifiable {
@@ -35,6 +17,7 @@ struct SongHit: Hashable, Identifiable {
     var serviceID: String
     var title: String
     var artist: String
+    var album: String?
     /// Seconds (0: unknown).
     var duration: Double
     var cover: URL?
@@ -86,7 +69,7 @@ enum SongParse {
         let artist = (t["artist"] as? [String: Any])?["name"] as? String ?? ""
         let album = t["album"] as? [String: Any]
         let bpm = number(t["bpm"]).flatMap { $0 > 0 ? $0 : nil }
-        return SongHit(source: .deezer, serviceID: id, title: title, artist: artist,
+        return SongHit(source: .deezer, serviceID: id, title: title, artist: artist, album: album?["title"] as? String,
                        duration: number(t["duration"]) ?? 0,
                        cover: url(album?["cover_medium"]) ?? url(album?["cover"]),
                        preview: url(t["preview"]), bpm: bpm)
@@ -112,6 +95,7 @@ enum SongParse {
                   let title = t["trackName"] as? String else { return nil }
             let cover = (t["artworkUrl100"] as? String).flatMap { URL(string: $0.replacingOccurrences(of: "100x100", with: "250x250")) }
             return SongHit(source: .itunes, serviceID: id, title: title, artist: t["artistName"] as? String ?? "",
+                           album: t["collectionName"] as? String,
                            duration: (number(t["trackTimeMillis"]) ?? 0) / 1000,
                            cover: cover?.scheme == "https" ? cover : nil, preview: url(t["previewUrl"]), bpm: nil)
         }
@@ -190,6 +174,19 @@ enum SongSearch {
         if d.cover == nil { d.cover = hit.cover }
         if d.preview == nil { d.preview = hit.preview }
         return d
+    }
+
+    /// When the lines are sung (LRCLIB): only the times and repeats come back, the words are dropped on the way.
+    static func lyricTiming(_ hit: SongHit) async -> LyricTiming.Answer {
+        if let u = SongMapSource.lrclibGetURL(title: hit.title, artist: hit.artist, album: hit.album, duration: hit.duration),
+           let data = try? await get(u) {
+            let a = LyricTiming.parse(data, duration: hit.duration)
+            if a != .none { return a }
+        }
+        guard let u = SongMapSource.lrclibSearchURL(title: hit.title, artist: hit.artist), let data = try? await get(u) else {
+            return .none
+        }
+        return LyricTiming.parse(data, duration: hit.duration)
     }
 
     /// The preview into a temp file (the caller deletes it right after reading it).

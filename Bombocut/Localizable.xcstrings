@@ -42,12 +42,12 @@
         }
       }
     },
-    "Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo and key, so you can cut to the beat. Add the real song when you post.": {
+    "Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Robo písničky jsou praštěné náhražky od Bombocutu. Z písničky berou jen tempo a tóninu, ať můžeš stříhat do rytmu. Pravou písničku přidej, až budeš postovat."
+            "value": "Robo písničky jsou praštěné náhražky od Bombocutu. Z písničky berou jen tempo, tóninu a stavbu, ať můžeš stříhat do rytmu. Pravou písničku přidej, až budeš postovat."
           }
         }
       }
@@ -62,12 +62,32 @@
         }
       }
     },
-    "Finding the tempo and key, then the robots play it…": {
+    "Finding the tempo and key…": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hledám tempo a tóninu, pak to roboti zahrajou…"
+            "value": "Hledám tempo a tóninu…"
+          }
+        }
+      }
+    },
+    "Finding the verses, choruses and drops…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám sloky, refrény a dropy…"
+          }
+        }
+      }
+    },
+    "The robots are playing the whole song…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roboti hrajou celou písničku…"
           }
         }
       }
@@ -92,12 +112,32 @@
         }
       }
     },
-    "No music: the robo song stays out of the export. Add \"%@\" by %@ in Instagram or TikTok, the cuts land on its beat.": {
+    "No music: the robo song stays out of the export.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bez hudby: robo písnička do exportu nejde. Přidej „%@“ od %@ v Instagramu nebo TikToku, střihy padnou do rytmu."
+            "value": "Bez hudby: robo písnička do exportu nejde."
+          }
+        }
+      }
+    },
+    "Pick \"%@\" by %@ in Instagram or TikTok and start it at %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V Instagramu nebo TikToku vyber „%@“ od %@ a pusť ji od %@."
+          }
+        }
+      }
+    },
+    "Pick \"%@\" by %@ in Instagram or TikTok, start it at 0:00 and let it come in at %@ of your video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V Instagramu nebo TikToku vyber „%@“ od %@, pusť ji od 0:00 a nech ji naskočit v %@ videa."
           }
         }
       }
@@ -128,6 +168,216 @@
           "stringUnit": {
             "state": "translated",
             "value": "Robo písničku se nepodařilo vyrobit."
+          }
+        }
+      }
+    },
+    "Intro": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro"
+          }
+        }
+      }
+    },
+    "Verse": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sloka"
+          }
+        }
+      }
+    },
+    "Chorus": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refrén"
+          }
+        }
+      }
+    },
+    "Drop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop"
+          }
+        }
+      }
+    },
+    "Bridge": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bridge"
+          }
+        }
+      }
+    },
+    "Instrumental": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezihra"
+          }
+        }
+      }
+    },
+    "Outro": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro"
+          }
+        }
+      }
+    },
+    "Start the song at": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť písničku od"
+          }
+        }
+      }
+    },
+    "Song from %@ (one bar: %@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písnička od %@ (jeden takt: %@)"
+          }
+        }
+      }
+    },
+    "Line up the beat with the real song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Srovnej rytmus s pravou písničkou"
+          }
+        }
+      }
+    },
+    "First bar at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "První takt v %@"
+          }
+        }
+      }
+    },
+    "%@ BPM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM"
+          }
+        }
+      }
+    },
+    "parts estimated": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "části odhadnuté"
+          }
+        }
+      }
+    },
+    "parts from the song's timing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "části podle časování písničky"
+          }
+        }
+      }
+    },
+    "check the beat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zkontroluj rytmus"
+          }
+        }
+      }
+    },
+    "tempo estimated": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tempo odhadnuté"
+          }
+        }
+      }
+    },
+    "Tap along with the beat (%lld taps)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukej do rytmu (ťuknutí: %lld)"
+          }
+        }
+      }
+    },
+    "Beat lined up with your taps.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rytmus srovnaný podle ťukání."
+          }
+        }
+      }
+    },
+    "Not enough steady taps. Try again, at least 8 on the beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Málo pravidelných ťuknutí. Zkus to znovu, aspoň 8 do rytmu."
+          }
+        }
+      }
+    },
+    "Tap to sync": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Srovnat ťukáním"
+          }
+        }
+      }
+    },
+    "Play the real song on another device and press Tap to sync the moment it starts. Then tap along with the beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť pravou písničku na jiném zařízení a ve chvíli, kdy začne, zmáčkni Srovnat ťukáním. Pak ťukej do rytmu."
           }
         }
       }
