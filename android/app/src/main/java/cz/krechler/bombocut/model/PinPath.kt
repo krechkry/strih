@@ -54,7 +54,15 @@ object ClipMap {
         val place = doubleArrayOf(v[0].toDouble(), v[1].toDouble(), v[2].toDouble(), v[3].toDouble(), v[4].toDouble(), v[5].toDouble())
         // device coordinates (y up) -> canvas fractions from the middle (y down)
         val back = doubleArrayOf(0.5, 0.0, 0.0, 0.0, -0.5, 0.0)
-        return times(back, times(place, times(ndc, m)))
+        var device = times(place, times(ndc, m))
+        // Track on the clip: the picture moved to follow its subject (ClipPlacement, iOS FrameCompositor.following)
+        c.tracking?.curve()?.let { curve ->
+            val fit = ClipFollow.fit(sa, A, c.fill)
+            val stab = c.stabilization?.curve(sa)?.let { sc -> cz.krechler.bombocut.engine.ClipPlacement.stabValues(sc.pose(s), sa).map { it.toDouble() }.toDoubleArray() }
+            val corr = ClipFollow.correction(curve.follow(s), fit, v.map { it.toDouble() }.toDoubleArray(), stab)
+            device = times(doubleArrayOf(corr[0], corr[1], corr[2], corr[3], corr[4], corr[5]), device)
+        }
+        return times(back, device)
     }
 
     /** a after b. */

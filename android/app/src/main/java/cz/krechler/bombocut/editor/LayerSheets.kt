@@ -678,6 +678,7 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
         Swatches(st.highlight) { c -> model.setCaptionStyle(k) { it.copy(highlight = c) } }
     }
     OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
+    OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
     // the 1.4 options (iOS CaptionsSheet Style): word colors, square corners, a box on the spoken word, line cutting
     OnOffRow("Colorful words", isOn = st.wordColors != null) { on ->
         model.setCaptionStyle(k) { it.copy(wordColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotColors else null) } }

@@ -46,6 +46,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val file: String? = null, val base: Pair<Double, Double>? = null,
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
                              val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
+                             /** Behind subject: hidden where the clip's subject is (iOS draws it under the subject). */
+                             val behind: Boolean = false,
                              /** A picture's Cut-out (Mask): only the subject stays. */
                              val mask: cz.krechler.bombocut.model.SubjectMask? = null,
                              /** Captions' per-word state: spoken word, words shown, letters typed (iOS CaptionRenderer). */
@@ -107,7 +109,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
                           active = if (st.anim == CaptionAnim.highlight) maxOf(0, spoken) else null,
                           visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1) else null,
-                          typed = typed, fx = fx, wordOffset = offset))
+                          typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject))
         }
         for (o in project.overlays) {
             val pic = o.kind as? OverlayKind.Image
@@ -124,6 +126,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
+                          behind = o.behindSubject,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
         }
         return out
@@ -179,17 +182,44 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     }
 
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
-        val ps = pieces(presentationTimeUs / 1_000_000.0)
+        val t = presentationTimeUs / 1_000_000.0
+        val ps = pieces(t)
+        // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
+        val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
         val c = Canvas(frame)
         c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        if (subject != null) {
+            // what goes behind the subject first, on its own sheet, cut where the subject is
+            val sheet = under ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { under = it }
+            val uc = Canvas(sheet)
+            uc.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            for (p in ps) if (p.behind) draw(uc, p, paint)
+            val mw = maxOf(1, w / 4); val mh = maxOf(1, h / 4)
+            val px = IntArray(mw * mh) { ((subject.first[it].coerceIn(0f, 1f) * 255).toInt() shl 24) }
+            val cut = Bitmap.createBitmap(px, mw, mh, Bitmap.Config.ARGB_8888)
+            uc.drawBitmap(cut, null, android.graphics.Rect(0, 0, w, h),
+                          Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.DST_OUT) })
+            paint.alpha = 255
+            c.drawBitmap(sheet, 0f, 0f, paint)
+        }
         for (p in ps) {
-            val b = block(p) ?: continue
+            if (subject != null && p.behind) continue
+            draw(c, p, paint)
+        }
+        return frame
+    }
+
+    private var under: Bitmap? = null
+
+    private fun draw(c: Canvas, p: Piece, paint: Paint) {
+        run {
+            val b = block(p) ?: return
             paint.alpha = (p.alpha * 255).toInt().coerceIn(0, 255)
             // a picture fits its share of the canvas (Overlay.baseFraction); text is drawn at the canvas' own size
             val fit = p.base?.let { (bw, bh) -> minOf(bw * w / b.width, bh * h / b.height).toFloat() } ?: 1f
@@ -200,7 +230,6 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             c.drawBitmap(b, -b.width / 2f, -b.height / 2f, paint)
             c.restore()
         }
-        return frame
     }
 
     companion object {

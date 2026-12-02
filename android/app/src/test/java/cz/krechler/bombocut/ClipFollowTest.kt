@@ -54,4 +54,14 @@ class ClipFollowTest {
         val tr = Tracking(s, retain = 1.0)
         assertEquals(0.5, tr.curve()!!.follow(2.0).grow, 0.05)
     }
+
+    @Test fun clipMapFollowsTheTrackedSubject() {
+        val samples = listOf(TrackSample(0.0, 0.7, 0.3, 0.1, 0.1), TrackSample(1.0, 0.7, 0.3, 0.1, 0.1))
+        val c = cz.krechler.bombocut.model.Clip(mediaFile = "a.mov", sourceDuration = 1.0, aspect = 16.0 / 9,
+                                                tracking = Tracking(samples, smooth = 0.0))
+        val m = cz.krechler.bombocut.model.ClipMap.map(c, 0.5, 9.0 / 16)
+        val p = cz.krechler.bombocut.model.ClipMap.apply(m, 0.7, 0.3)
+        // Keep centered: the subject sits in the canvas middle
+        assertEquals(0.0, p.first, 1e-6); assertEquals(0.0, p.second, 1e-6)
+    }
 }

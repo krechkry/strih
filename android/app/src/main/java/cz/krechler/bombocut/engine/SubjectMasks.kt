@@ -156,6 +156,35 @@ object SubjectMasks {
 
     fun track(c: Clip): MaskTrack? = track(c.maskSource)
 
+    /**
+     * The subject of the clip under timeline time `t` on the canvas, `mw` x `mh` (0...1, row by row from the
+     * top-left), with its edge settings; and the source time it shows (for redrawing). Null without a ready mask.
+     * For "Behind subject": layers and captions are hidden where the subject is.
+     */
+    fun onCanvas(p: Project, t: Double, mw: Int, mh: Int): Pair<FloatArray, Double>? {
+        val (i, start) = p.clipIndex(t) ?: return null
+        val c = p.clips[i]
+        val m = c.mask ?: return null
+        if (c.isOff) return null
+        val track = track(c) ?: return null
+        val s = c.retime.source((t - start).coerceIn(0.0, c.duration))
+        val mask = cz.krechler.bombocut.model.MaskMath.refine(track.at(s), track.w, track.h, m)
+        val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, p.canvas.aspect)) ?: return null
+        val out = FloatArray(mw * mh)
+        for (y in 0 until mh) for (x in 0 until mw) {
+            val (u, v) = cz.krechler.bombocut.model.ClipMap.apply(inv, (x + 0.5) / mw - 0.5, (y + 0.5) / mh - 0.5)
+            if (u < 0 || u > 1 || v < 0 || v > 1) continue
+            val fx = (u * track.w - 0.5).coerceIn(0.0, track.w - 1.0); val fy = (v * track.h - 0.5).coerceIn(0.0, track.h - 1.0)
+            val x0 = fx.toInt(); val y0 = fy.toInt()
+            val x1 = minOf(track.w - 1, x0 + 1); val y1 = minOf(track.h - 1, y0 + 1)
+            val ax = (fx - x0).toFloat(); val ay = (fy - y0).toFloat()
+            val top = mask[y0 * track.w + x0] * (1 - ax) + mask[y0 * track.w + x1] * ax
+            val bot = mask[y1 * track.w + x0] * (1 - ax) + mask[y1 * track.w + x1] * ax
+            out[y * mw + x] = top * (1 - ay) + bot * ay
+        }
+        return out to s
+    }
+
     /** A picture's mask source (one frame). */
     fun pictureSource(file: String, kind: SubjectMask.Kind) = MaskSource(file, stillKind(kind), 0.0, 0.0, still = true)
 

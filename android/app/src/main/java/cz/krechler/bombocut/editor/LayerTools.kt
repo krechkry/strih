@@ -95,6 +95,10 @@ fun CompositeSheet(model: EditorModel) {
         Text("${Math.round(op * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(op, 0.05..1.0, { op = it }, { model.editOverlayOpacity(op) })
+    // texts and pictures can go behind the subject of the clip under them (iOS OverlaySheet)
+    if (!o.kind.isVideo && !o.isAdjustment)
+        OnOffRow("Behind subject", "Needs a subject mask on the clip below (Mask tool)", o.behindSubject) { on ->
+            model.changeOverlay(o.id) { it.copy(behindSubject = on) } }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Pill(loc("Duplicate"), false) { model.duplicateOverlay(o.id) }
         Pill(loc("Delete"), false) { model.deleteOverlay(o.id) }
