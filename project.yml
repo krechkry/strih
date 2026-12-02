@@ -27,6 +27,10 @@ targets:
       - path: Models/DeepFilterNet3
         type: folder
         buildPhase: resources
+      # the beat and bar line model (Beat This!, Core ML), for robo songs
+      - path: Models/BeatThis
+        type: folder
+        buildPhase: resources
     scheme:
       storeKitConfiguration: Bombocut.storekit
       testTargets: [BombocutTests]

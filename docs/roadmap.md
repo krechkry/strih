@@ -90,7 +90,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 - [ ] Zpřesnění časování (research hotový, měření v decisions.md 2026-12-02). Zdroj se vymění v `SongMapSource`, generátor, timeline a export zůstanou.
   - [ ] Krystof: v developer.apple.com u App ID `cz.krechler.bombocut` zapnout službu ShazamKit (bez ní ShazamKit nefunguje ani v testu)
   - [ ] ShazamKit offset ukázky: zjistit, odkud z písničky Deezer a iTunes ukázky jsou (měřit v appce na iPhonu), pak fázi dob a energii z ukázky natáhnout přes celou písničku
-  - [ ] Lepší detektor dob a taktů (Beat This! do Core ML): vlastní detektor je půl doby vedle asi u 4 z 10 písniček
+  - [x] Lepší detektor dob a taktů (2026-12-02, iOS 1.4 10, větev `ios-robo-poslouchej`): Beat This! (malý model, MIT) v Core ML (`Models/BeatThis`, 10 MB), převod `bench/beatthis/convert.py`, měření `bench/beatthis/`. Fáze dob 10 z 10 písniček (starý detektor 9 z 10), takt 9 z 10; se simulovaným mikrofonem doby 10 z 10 (starý 7 z 10), takt 8 z 10. Tempo z ukázky do 0,2 BPM u všech 10. Napojené v `SongMapSource.withGrid` a `RoboAnalysis.placed` (mřížka z ukázky, až ShazamKit řekne, odkud ukázka je).
+  - [ ] All-In-One (sekce z modelu): zatím ne, potřebuje rozdělení na stopy (Demucs, stovky MB). Sekce dál z LRCLIB + hlasitosti taktů při poslechu.
   - [ ] Prototyp režimu "Poslouchej" (mikrofon do temp, ShazamKit čas, rozbor v telefonu, nahrávku smazat), změřit na 10 písničkách z reproduktoru
 - [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
 - [ ] Posun obsahu (slip) u všech zvuků na timeline, jako u klipů (dnes jen ořez a u robo písničky výběr části v panelu)

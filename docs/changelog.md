@@ -12,6 +12,7 @@ NEW (EN, draft)
 - Pick where the song starts (the chorus, the drop, any bar), nudge the beat or tap along with the real song to line it up.
 - Export goes out without music by default, and BOMBOCUT tells you where to start the real song in Instagram or TikTok, so the cuts land on its beat. Or keep the robo song in, as a joke.
 - Song search is online. Your videos never leave your phone.
+- Sharper beat finding: a new beat and bar model runs right on your iPhone, so the robo song's tempo and beat line up better with the real one.
 
 NOVÉ (CS, návrh)
 - Hudební knihovna: vyhledej jakoukoli písničku jako na Instagramu, ťukni pro poslech a Přidat. BOMBOCUT ji přímo v iPhonu zahraje celou jako vlastní praštěnou 8-bit robo verzi. Stejné tempo, stejné takty, stejné sloky, refrény a dropy, v tónině písničky. Pípání, laserové zapy na každý refrén a robot, který před dropem zařve BOMBO.
@@ -19,6 +20,7 @@ NOVÉ (CS, návrh)
 - Vyber, odkud písnička hraje (refrén, drop, kterýkoli takt), posuň rytmus nebo ho srovnej ťukáním do pravé písničky.
 - Export odejde bez hudby a BOMBOCUT ti řekne, od kolika pustit pravou písničku v Instagramu nebo TikToku, aby střihy padly do rytmu. Nebo si robo písničku nech ve videu, jako vtip.
 - Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon.
+- Přesnější rytmus: nový model na doby a takty běží přímo v iPhonu, takže tempo a doby robo písničky líp sedí na pravou písničku.
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

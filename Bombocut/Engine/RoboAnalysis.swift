@@ -125,15 +125,28 @@ enum KeyDetector {
 }
 
 enum RoboAnalysis {
-    /// Tempo (nil: no steady beat) and key of a preview file. The file is deleted when this returns, always.
-    static func analyzePreview(_ file: URL) async -> (bpm: Double?, key: (root: Int, minor: Bool)?) {
+    /// What the preview says: its tempo (nil: no steady beat), key, the beats Beat This! heard in it (for the grid,
+    /// once ShazamKit says where in the song the preview is) and that place (seconds into the song).
+    struct Heard {
+        var bpm: Double?
+        var key: (root: Int, minor: Bool)?
+        var activations: BeatThis.Activations?
+        var songTime: Double?
+    }
+
+    /// Reads a preview file. The file is deleted when this returns, always; its sound is only kept in memory here.
+    static func analyzePreview(_ file: URL, recognize: Bool = RoboShazam.available) async -> Heard {
         defer { try? FileManager.default.removeItem(at: file) }
-        guard let x = await BeatDetector.samples(file), x.count > Int(BeatDetector.sampleRate * 4) else { return (nil, nil) }
-        return (preciseTempo(x), KeyDetector.key(x))
+        guard let x = await BeatDetector.samples(file), x.count > Int(BeatDetector.sampleRate * 4) else { return Heard() }
+        var heard = Heard(key: KeyDetector.key(x))
+        heard.activations = try? BeatThis.activations(x)
+        heard.bpm = heard.activations.flatMap { BeatFit.grid($0, bpm: nil)?.bpm } ?? preciseTempo(x)
+        if recognize { heard.songTime = await RoboShazam.songTime(of: x, sampleRate: BeatDetector.sampleRate)?.at }
+        return heard
     }
 
     /// The tempo from the beats found over the whole preview (a straight line through them), much finer than the
-    /// tempo estimate alone; that one when the beats are too few.
+    /// tempo estimate alone; that one when the beats are too few. (Without the Beat This! model.)
     static func preciseTempo(_ x: [Float]) -> Double? {
         let rough = BeatDetector.tempo(x)
         let b = BeatDetector.beats(x)
@@ -154,15 +167,24 @@ enum RoboAnalysis {
     static func map(for picked: SongHit, step: @escaping @MainActor (Int) -> Void = { _ in }) async -> SongMap {
         await step(0)
         let hit = await SongSearch.details(picked)
-        var measured: Double?
-        var key: (root: Int, minor: Bool)?
+        var heard = Heard()
         if let p = hit.preview, let file = await SongSearch.downloadPreview(p) {
-            (measured, key) = await analyzePreview(file)
+            heard = await analyzePreview(file)
         }
-        let tempo = RoboTempo.reconcile(deezer: hit.bpm, measured: measured)
+        let tempo = RoboTempo.reconcile(deezer: hit.bpm, measured: heard.bpm)
         await step(1)
         let lyrics = await SongSearch.lyricTiming(hit)
-        return SongMapSource.map(id: hit.id, title: hit.title, artist: hit.artist, duration: hit.duration,
-                                 bpm: tempo.bpm, tempoGuessed: tempo.estimated, key: key, lyrics: lyrics)
+        let map = SongMapSource.map(id: hit.id, title: hit.title, artist: hit.artist, duration: hit.duration,
+                                    bpm: tempo.bpm, tempoGuessed: tempo.estimated, key: heard.key, lyrics: lyrics)
+        return placed(map, heard: heard)
+    }
+
+    /// The map on the bar lines heard in the preview, when ShazamKit said where in the song the preview is and the
+    /// tempo is sure (a 30 s piece only places the whole song's grid when the tempo is exact).
+    static func placed(_ map: SongMap, heard: Heard) -> SongMap {
+        guard let at = heard.songTime, let a = heard.activations, !map.guesses.tempo,
+              let g = BeatFit.grid(a, bpm: map.bpm, beatsPerBar: map.beatsPerBar, refineTempo: false), g.hits >= 0.7
+        else { return map }
+        return SongMapSource.withGrid(map, bpm: map.bpm, barLine: at + g.barLine, sure: g.barSure >= 0.25, from: "preview")
     }
 }

@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Beat This!": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beat This!"
+          }
+        }
+      }
+    },
+    "CPJKU, JKU Linz. Finds the beats and bar lines of robo songs. License: MIT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPJKU, JKU Linz. Hledá doby a takty u robo písniček. Licence: MIT."
+          }
+        }
+      }
+    },
     "Music library": {
       "localizations": {
         "cs": {

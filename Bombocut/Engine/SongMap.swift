@@ -55,8 +55,12 @@ struct SongMap: Codable, Hashable {
     var sections: [Section]
     var accents: [Accent]
     var guesses = Guesses()
-    /// Where the parts came from: "lyrics" (LRCLIB timing) or "estimate" (a usual pop layout).
+    /// Where the parts came from: "lyrics" (LRCLIB timing) or "estimate" (a usual pop layout); "+listen" when the
+    /// parts were checked against the song heard through the microphone.
     var source: String
+    /// Where the bar lines came from when they were heard in the song itself (Beat This! on the device): "preview"
+    /// (the 30 s preview, placed by ShazamKit) or "listen" (the song through the microphone). Nil: from the lyrics.
+    var gridFrom: String?
 
     var beat: Double { 60 / bpm }
     var bar: Double { beat * Double(beatsPerBar) }
@@ -324,6 +328,38 @@ enum SongStructure {
 }
 
 // MARK: Where the map comes from (swappable)
+
+extension SongMapSource {
+    /// The map on a grid heard in the song (Beat This!): its tempo and a bar line (seconds into the song). The parts
+    /// keep their times and snap to the new bar lines; the first bar line is the heard one nearest the old one, so
+    /// the bars keep their numbers. `sure`: the beat and the bar line were clear (no "check the beat").
+    static func withGrid(_ m: SongMap, bpm: Double, barLine: Double, sure: Bool, from: String) -> SongMap {
+        guard bpm > 0, m.duration > 0 else { return m }
+        var out = m
+        let bar = 60 / bpm * Double(m.beatsPerBar)
+        let first = barLine + ((m.firstBeat - barLine) / bar).rounded() * bar
+        let total = max(1, Int(ceil((m.duration - first) / bar - 0.25)))
+        var starts: [(SongMap.Kind, Int)] = []
+        for s in m.sections {
+            let t = m.time(bar: Double(s.startBar))
+            let b = max(0, min(total - 1, Int(((t - first) / bar).rounded())))
+            if let last = starts.last, b <= last.1 { continue }
+            starts.append((s.kind, b))
+        }
+        if !starts.isEmpty { starts[0].1 = 0 }
+        out.sections = starts.enumerated().map { i, s in
+            let end = i + 1 < starts.count ? starts[i + 1].1 : total
+            return SongMap.Section(kind: s.0, startBar: s.1, bars: max(1, end - s.1))
+        }
+        out.bpm = bpm
+        out.firstBeat = first
+        out.accents = SongStructure.accents(out.sections)
+        out.guesses.grid = !sure
+        out.guesses.tempo = false
+        out.gridFrom = from
+        return out
+    }
+}
 
 /// Today: Deezer (length, BPM) + the preview on the device (tempo check, key) + LRCLIB (the parts).
 enum SongMapSource {
