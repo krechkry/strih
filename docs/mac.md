@@ -237,6 +237,9 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
 - Nestihlo se / další: mezery ve V1 (V1 jako úplně volná stopa, práce na model, blok 2b), ořez a posun přímo na propojeném zvukovém bloku, při tažení klipu přes stopy ukázat cílovou stopu i nad samotným klipem (teď je vidět, kam klip skočí), zoom při přehrávání po bloku 29 ještě zrychlit (menu a cíle přetažení vrstev), setrvačnost posunu trackpadem do strany.
 - Neověřeno (nástroje neumí kolečko s klávesami, tažení ani pravé tlačítko, jen Krystof na Macu): Shift / Option / Control + kolečko, boční kolečko, tažení klipu z V1 nahoru do stopy a videa dolů do V1, pravé tlačítko na zvukovém bloku, odpojení zvuku.
 
+#### Fronta Mac (2026-12-02)
+- [ ] **31 BPM projektu na Macu** (Krystof přes INBOX 2026-12-02, do 1.4): ruční tempo projektu jako v DAW, posun první doby, mřížka dob a taktů v timeline, střihy, texty a zvuky se k ní přichytí. iOS to staví jako "iOS / 1.4 / 07 / BPM projektu" na `v1.4` (zadání `brief-ios-1.4-07-bpm-projektu.md` ve sdílených poznámkách INBOXu). Mac počká na iOS commit a převezme model a přichytávání, na Macu napojit na přichytávání z bloku 28 (klávesa N) a pruh Animace.
+
 #### Plán z bloku 18 (research 2026-11-30)
 
 Podklady: Krystofovy screenshoty v `../inbox/` (mac-editor-titerne-poznamky, mac-onboarding-1 až 4, header art, scrub), snímky Mac buildu přes DebugSnap (okno 2540 x 1380 a 1300 x 860, Úpravy, úvod), kód (`EditorView`, `TimelineView`, `Workspace`, `ToolGroups`, `MacStatusBar`, `Home/Onboarding`), dokumentace a recenze Final Cut Pro, iMovie, CapCut desktop, DaVinci Resolve a LumaFusion.
