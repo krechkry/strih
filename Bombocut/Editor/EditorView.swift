@@ -604,7 +604,7 @@ struct EditorView: View {
     private var previewRow: some View {
         HStack(spacing: 0) {
             if showWorkspace {
-                Workspace(model: model, tools: macTools)
+                Workspace(model: model, tools: macTools, openTool: sideSheet.map(panelTitle))
                     .frame(width: workspaceNow)
                     .padding(.leading, 10)
                     .padding(.bottom, 8)
@@ -774,7 +774,7 @@ struct EditorView: View {
                 HStack(spacing: 10) {
                     if workspace {
                         // it takes whatever room the open panel leaves
-                        Workspace(model: model, tools: macTools)
+                        Workspace(model: model, tools: macTools, openTool: sideSheet.map(panelTitle))
                             .frame(maxWidth: .infinity)
                             .transition(.opacity)
                     }
@@ -1377,12 +1377,17 @@ struct EditorView: View {
         let here = model.keyHere
         return HStack(spacing: 0) {
             HStack(spacing: 0) {
-                smallBarButton("chevron.left", "Previous keyframe", on: keys && model.canStepKey(-1)) { model.stepAnyKeyframe(-1) }
+                // the Inspector has the steps right by the values: the bar keeps only the diamond then (critic K-9)
+                if !inspectorShown {
+                    smallBarButton("chevron.left", "Previous keyframe", on: keys && model.canStepKey(-1)) { model.stepAnyKeyframe(-1) }
+                }
                 ToolButton(icon: here ? "diamond.fill" : "diamond", label: "Keyframe", tint: here ? Theme.accent : .white) {
                     model.toggleAnyKeyframe()
                 }
                 .help(loc(here ? "Delete keyframe" : "Add keyframe") + " (\u{2318}K)")
-                smallBarButton("chevron.right", "Next keyframe", on: keys && model.canStepKey(1)) { model.stepAnyKeyframe(1) }
+                if !inspectorShown {
+                    smallBarButton("chevron.right", "Next keyframe", on: keys && model.canStepKey(1)) { model.stepAnyKeyframe(1) }
+                }
                 // block 22: the curve opens the Animation band under the clips (its shapes are set there)
                 ToolButton(icon: "point.bottomleft.forward.to.point.topright.scurvepath", label: "Animation",
                            tint: model.animOpen ? Theme.accent : .white) {

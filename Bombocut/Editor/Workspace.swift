@@ -11,6 +11,8 @@ struct Workspace: View {
     @ObservedObject var model: EditorModel
     /// Mac (block 29): every tool the bar has for the selection (the Clip tab lists them, sorted the bar's way).
     var tools: [ToolItem] = []
+    /// The name of the tool whose panel is open on the right (its tile gets a lime frame, critic K-6).
+    var openTool: String? = nil
 
     enum Tab: String, CaseIterable, Identifiable {
         case media, clip, effects, transitions, assets
@@ -43,7 +45,7 @@ struct Workspace: View {
             Group {
                 switch tab {
                 case .media: WorkspaceMedia(model: model)
-                case .clip: WorkspaceTools(model: model, tools: tools)
+                case .clip: WorkspaceTools(model: model, tools: tools, openTool: openTool)
                 case .effects: effects
                 case .transitions: transitions
                 case .assets: AssetBrowser(model: model)
@@ -141,6 +143,7 @@ struct Workspace: View {
 struct WorkspaceTools: View {
     @ObservedObject var model: EditorModel
     let tools: [ToolItem]
+    var openTool: String? = nil
     @Environment(\.mac) private var mac
 
     var body: some View {
@@ -224,6 +227,12 @@ struct WorkspaceTools: View {
         .padding(.horizontal, mac.pt(10))
         .frame(maxWidth: .infinity, minHeight: mac.pt(40))
         .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(10)))
+        .overlay {
+            // its panel is the one open on the right
+            if t.label == openTool && !t.on {
+                RoundedRectangle(cornerRadius: mac.pt(10)).strokeBorder(Theme.accent, lineWidth: 1.5)
+            }
+        }
         .opacity(t.enabled ? 1 : 0.4)
         .contentShape(Rectangle())
     }
