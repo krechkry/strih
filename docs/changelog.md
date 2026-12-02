@@ -6,6 +6,8 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
+- Track and clip colors like in DaVinci Resolve: 16 colors. Right click a track's header > Track color and everything in it takes the color (a strip on the header, tinted clips, colored texts and sounds). Right click a clip, text, sound or caption line > Clip color, on one or on all selected clips at once. A clip's own color wins over its track's
+- Tracks like DaVinci: double click a track's name to rename it, set the track volume in dB up to +32 dB (right click > Track volume), Option-click M or S to mute or solo only that track, Shift-click a lock to lock every track. Right click a header for all of it
 - Volume in dB on the Mac, like the iPhone: from silence through 0 dB (the middle) up to +32 dB, louder than the original sound, distorted on purpose when pushed hard. Type a value like -3.5 into the field, drag it sideways, double click the slider for 0 dB. In Properties, the Volume panel and the Sound panel
 - Project BPM on the Mac: type in the tempo, tap it, put the first beat at the playhead, pick the bar (2/4 to 6/8) and how dense the grid is. Beats and bars show as faint lines across the timeline with a lime notch on every bar, and clips, texts, sounds, captions and keyframes snap to them (N turns snapping off, hold Cmd to place freely). It lives in Properties when nothing is selected and in the Beats panel
 - The timeline is a free canvas (branch `mac-tracks`): drag any clip up out of V1 into any video track, and a video down from a track into V1. No "To layer" button any more
