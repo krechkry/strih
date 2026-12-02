@@ -99,7 +99,12 @@ struct FiltersSheet: View {
     /// "Filters", and Reset (takes the filter off) where the filter's name used to be.
     private var header: some View {
         HStack(spacing: 10) {
-            Text("Filters & LUTs").font(.pTitle3.weight(.heavy))
+            if Device.mac {
+                // the Mac's section heading, not a second panel title (Q-5)
+                Text(loc("Filters & LUTs")).font(.system(size: MacMetrics.live.textBody, weight: .bold)).fontWeight(.bold)
+            } else {
+                Text("Filters & LUTs").font(.pTitle3.weight(.heavy))
+            }
             Spacer()
             if Device.mac {
                 // Mac: the same quiet Reset as every panel's section heading (K-18)

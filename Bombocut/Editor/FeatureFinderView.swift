@@ -30,6 +30,8 @@ struct FeatureFinderView: View {
         return max(mac.pt(64), rows * (mac.pt(36) + 2) + CGFloat(g.count) * mac.pt(30) + mac.pt(12))
     }
     private var flat: [Feature] { groups.flatMap(\.items) }
+    /// The first row that works on the selection (-1: none, every result is grey; block 29 critic round 2 K-1).
+    private var firstUsable: Int { flat.firstIndex { $0.unavailable == nil } ?? -1 }
 
     var body: some View {
         GeometryReader { geo in
@@ -49,7 +51,7 @@ struct FeatureFinderView: View {
         }
         .ignoresSafeArea()
         .onAppear { query = initialQuery }
-        .onChange(of: query) { _, _ in picked = 0 }
+        .onChange(of: query) { _, _ in picked = firstUsable }
         .task { await loadPictures() }
     }
 
@@ -133,33 +135,47 @@ struct FeatureFinderView: View {
         }
     }
 
-    private func row(_ f: Feature, picked on: Bool) -> some View {
-        Button { run(f) } label: {
+    private func row(_ f: Feature, picked: Bool) -> some View {
+        // a grey row is never lit (it can't be applied): only its icon and name fade, the reason stays readable
+        let grey = f.unavailable != nil
+        let on = picked && !grey
+        return Button { run(f) } label: {
             HStack(spacing: mac.pt(10)) {
-                preview(f, on: on)
-                    .frame(width: mac.pt(34), height: mac.pt(26))
-                    .clipShape(RoundedRectangle(cornerRadius: mac.pt(6)))
-                Text(verbatim: f.name)
-                    .font(.system(size: mac.pt(13), weight: .bold))
-                    .lineLimit(1)
+                Group {
+                    preview(f, on: on)
+                        .frame(width: mac.pt(34), height: mac.pt(26))
+                        .clipShape(RoundedRectangle(cornerRadius: mac.pt(6)))
+                    Text(verbatim: f.name)
+                        .font(.system(size: mac.pt(13), weight: .bold))
+                        .lineLimit(1)
+                }
+                .opacity(grey ? 0.45 : 1)
                 Spacer(minLength: mac.pt(8))
                 if f.on {
                     Image(systemName: "checkmark")
                         .font(.system(size: mac.pt(11), weight: .heavy))
                         .foregroundStyle(on ? .black : Theme.accent)
                 }
-                if let detail = f.unavailable ?? f.detail {
+                if let detail = f.detail {
                     Text(verbatim: detail)
                         .font(.system(size: mac.pt(11), weight: .semibold))
                         .foregroundStyle(on ? .black.opacity(0.6) : Theme.muted)
                         .lineLimit(1)
+                        .opacity(grey ? 0.6 : 1)
+                }
+                if let why = f.unavailable {
+                    Text(verbatim: why)
+                        .font(.system(size: mac.pt(11), weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .lineLimit(1)
+                        .padding(.horizontal, mac.pt(7)).padding(.vertical, mac.pt(2))
+                        .background(Theme.panel2, in: Capsule())
                 }
             }
             .foregroundStyle(on ? .black : .white)
-            .opacity(f.unavailable == nil ? 1 : 0.45)
             .padding(.horizontal, mac.pt(8))
             .frame(height: mac.pt(36))
-            .background(on ? Theme.accent : (hovered == f.id ? Color.white.opacity(0.07) : .clear),
+            .background(on ? Theme.accent : (hovered == f.id ? Color.white.opacity(grey ? 0.04 : 0.07) : .clear),
                         in: RoundedRectangle(cornerRadius: mac.pt(9)))
             .contentShape(RoundedRectangle(cornerRadius: mac.pt(9)))
         }
@@ -202,7 +218,12 @@ struct FeatureFinderView: View {
     private var footer: some View {
         HStack(spacing: mac.pt(14)) {
             hint("\u{2191}\u{2193}", "choose")
-            hint("\u{21A9}", "apply")
+            // everything found is grey: say what to do instead of promising Return
+            if !flat.isEmpty && firstUsable < 0, let why = flat.first?.unavailable {
+                Text(verbatim: why).foregroundStyle(.white.opacity(0.8))
+            } else {
+                hint("\u{21A9}", "apply")
+            }
             hint("esc", "close")
             Spacer(minLength: 0)
             if clipsHint > 0 {
@@ -231,10 +252,16 @@ struct FeatureFinderView: View {
 
     // MARK: Keys and clicks
 
+    /// Up and down: the next row that works (grey ones are passed over).
     private func move(_ d: Int) {
-        let n = flat.count
-        guard n > 0 else { return }
-        picked = (picked + d + n) % n
+        let list = flat
+        let n = list.count
+        guard n > 0, firstUsable >= 0 else { return }
+        var k = picked
+        for _ in 0..<n {
+            k = (k + d + n) % n
+            if list[k].unavailable == nil { picked = k; return }
+        }
     }
 
     private func apply() {

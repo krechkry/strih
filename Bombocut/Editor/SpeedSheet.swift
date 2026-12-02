@@ -231,11 +231,11 @@ struct SpeedSheet: View {
     /// Old length → new length. Tap the new one to type it (the speed follows).
     private func durationLine(newDuration: Double) -> some View {
         HStack(spacing: 6) {
-            Text(Fmt.duration(originalDuration))
+            Text(verbatim: MacTyped.local(Fmt.duration(originalDuration)))
             Image(systemName: "arrow.right").font(.pCaption.weight(.bold))
             Button { askLength(newDuration) } label: {
                 HStack(spacing: 4) {
-                    Text(Fmt.duration(newDuration))
+                    Text(verbatim: MacTyped.local(Fmt.duration(newDuration)))
                     Image(systemName: "pencil").font(.pCaption2.weight(.heavy)).foregroundStyle(Theme.muted)
                 }
                 .foregroundStyle(.white)
@@ -312,7 +312,7 @@ struct SpeedSheet: View {
     private var constantView: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Fmt.speed(speed))
+                Text(verbatim: MacTyped.local(Fmt.speed(speed)))
                     .font(.ms(44, weight: .heavy).monospacedDigit())
                     .doubleTapNumberReset { speed = 1; commitSpeed(1) }
                 Spacer()
@@ -368,7 +368,7 @@ struct SpeedSheet: View {
         }()
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Tap the line to add · slide to scrub")
+                Text(verbatim: loc(Device.mac ? "Click the line to add a point · drag sideways to scrub" : "Tap the line to add · slide to scrub"))
                     .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                 Spacer()
@@ -476,7 +476,7 @@ struct SpeedSheet: View {
                     line.addLine(to: CGPoint(x: w, y: yy))
                     ctx.stroke(line, with: .color(.white.opacity(v == 1 ? 0.3 : 0.12)),
                                style: StrokeStyle(lineWidth: 1, dash: v == 1 ? [] : [4, 4]))
-                    ctx.draw(Text(loc(label)).font(.ms(10, weight: .bold)).foregroundStyle(.white.opacity(0.45)),
+                    ctx.draw(Text(verbatim: MacTyped.local(loc(label))).font(.ms(10, weight: .bold)).foregroundStyle(.white.opacity(0.45)),
                              // Mac: past the first point, so it doesn't cover the label (K-21)
                              at: CGPoint(x: pad > 0 ? 18 : 8, y: min(max(yy - 8, 8), h - 8)), anchor: .leading)
                 }

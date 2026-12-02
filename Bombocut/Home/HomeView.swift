@@ -47,6 +47,9 @@ struct HomeView: View {
     @State private var syncTrouble: String?
     /// Mac: the Find a feature window is open (block 27).
     @State private var finding = false
+    /// Mac: the search field above the projects (block 30), and Cmd+F into it.
+    @State private var projectSearch = ""
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         deleteDialogs(dialogs(stack))
@@ -691,12 +694,12 @@ extension HomeView {
                         if !exportOnly { downloadBanner }
                         IncomingRows()
                     }
-                    .frame(maxWidth: hm.pt(760), alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     macProjectsHeader
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: hm.pt(320), maximum: hm.pt(480)), spacing: hm.pt(24), alignment: .top)],
                               alignment: .leading, spacing: hm.pt(24)) {
                         if !exportOnly && !selecting { MacNewProjectTile(photos: { showGallery = true }, files: { showFiles = true }) }
-                        ForEach(sort.sorted(store.projects)) { p in
+                        ForEach(macShownProjects) { p in
                             MacProjectCard(project: p, selecting: selecting, selected: selected.contains(p.id)) {
                                 syncTrouble = sync.failure(p.id) ?? sync.problem
                             }
@@ -704,6 +707,10 @@ extension HomeView {
                             .onTapGesture { tapped(p) }
                             .contextMenu { projectMenu(p) }
                         }
+                    }
+                    if !store.projects.isEmpty && macShownProjects.isEmpty {
+                        Text(String(format: loc("No project is called \u{201E}%@\u{201C}."), projectSearch))
+                            .font(.pSubheadline).foregroundStyle(Theme.muted)
                     }
                     if store.projects.isEmpty {
                         Text(loc("Your projects show up here. Drop videos from the Finder anywhere in this window to start one."))
@@ -749,14 +756,49 @@ extension HomeView {
             .help(loc(title))
     }
 
-    /// "Projects" and how many, the sort menu on the right.
+    /// The projects whose name has every typed word (case and accents don't matter), sorted.
+    private var macShownProjects: [Project] {
+        let words = projectSearch.split(separator: " ").map { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        let all = sort.sorted(store.projects)
+        guard !words.isEmpty else { return all }
+        return all.filter { p in
+            let name = p.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            return words.allSatisfy { name.contains($0) }
+        }
+    }
+
+    /// The search field: magnifier, the text, a clear button. Cmd+F jumps in, Esc empties it.
+    private var macSearchField: some View {
+        HStack(spacing: hm.pt(6)) {
+            Image(systemName: "magnifyingglass").font(.system(size: hm.pt(12), weight: .semibold)).foregroundStyle(Theme.muted)
+            TextField(loc("Search projects"), text: $projectSearch)
+                .textFieldStyle(.plain)
+                .font(.pBody)
+                .focused($searchFocused)
+            if !projectSearch.isEmpty {
+                Button { projectSearch = "" } label: {
+                    Image(systemName: "xmark.circle.fill").font(.system(size: hm.pt(12))).foregroundStyle(Theme.muted)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, hm.pt(10))
+        .frame(width: hm.pt(220), height: hm.pt(30))
+        .background(Theme.panel2, in: Capsule())
+        .background {
+            Button("") { searchFocused = true }.keyboardShortcut("f", modifiers: .command).opacity(0)
+        }
+    }
+
+    /// "Projects" and how many, the search and the sort menu on the right.
     private var macProjectsHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: hm.pt(8)) {
+        HStack(alignment: .center, spacing: hm.pt(8)) {
             Text(loc("Projects")).font(.pTitle2)
             if !store.projects.isEmpty {
                 Text(verbatim: "\(store.projects.count)").font(.pSubheadline).foregroundStyle(Theme.muted)
             }
             Spacer()
+            if store.projects.count > 1 { macSearchField }
             if !store.projects.isEmpty {
                 Menu {
                     Picker(selection: $sort) {

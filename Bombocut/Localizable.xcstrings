@@ -16031,6 +16031,76 @@
           }
         }
       }
+    },
+    "Search projects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledat projekty"
+          }
+        }
+      }
+    },
+    "No project is called „%@“.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádný projekt se nejmenuje „%@“."
+          }
+        }
+      }
+    },
+    "used %lld×": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použito %lld×"
+          }
+        }
+      }
+    },
+    "Click the curve and drag: a point appears under the pointer. Drag points anywhere. Double-click to straighten it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na křivku a táhni: pod ukazatelem se objeví bod. Body můžeš táhnout kamkoli. Dvojklikem ji narovnáš."
+          }
+        }
+      }
+    },
+    "Click the line to add a point · drag sideways to scrub": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kliknutím na čáru přidáš bod · tažením do strany se posouváš"
+          }
+        }
+      }
+    },
+    "A preset holds the whole look of the text. Save makes one from this text; right-click a preset to update it with the current look, rename it or delete it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset drží celý vzhled textu. Uložit z tohohle textu udělá nový. Pravým tlačítkem na preset ho aktualizuješ podle současného vzhledu, přejmenuješ nebo smažeš."
+          }
+        }
+      }
+    },
+    "A preset holds the whole caption style. Save makes one from how your captions look now; right-click a preset to update it with the current look or delete it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset drží celý styl titulků. Uložit udělá nový z toho, jak titulky vypadají teď. Pravým tlačítkem na preset ho aktualizuješ podle současného vzhledu nebo smažeš."
+          }
+        }
+      }
     }
   }
 }

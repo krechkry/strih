@@ -44,16 +44,25 @@ struct TextPresetsTab: View {
     @State private var renaming: TextPreset?
     @State private var name = ""
     @Environment(\.panelSide) private var side
+    @Environment(\.mac) private var mac
+
+    /// Mac side panel: tiles and gaps grow with Control size (P-9).
+    private var tileHeight: CGFloat { side ? mac.pt(64) : 84 }
+    private var gap: CGFloat { side ? mac.pt(8) : 10 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: Device.panelGrid(4, spacing: 10, padMin: 150, side: side, sideCount: 4), spacing: 10) {
+            LazyVGrid(columns: Device.panelGrid(4, spacing: gap, padMin: 150, side: side, sideCount: 4), spacing: gap) {
                 ForEach(presets) { p in card(p) }
                 saveTile
             }
+            // Mac side panel: the explanation is the Save tile's tooltip, so presets don't take a third of a
+            // 13" panel (P-10)
+            if !side {
             Text("A preset holds the whole look of the text: size, spacing, font, colors, outline, shadow and box. Save makes one from this text; hold a preset to update it with the current look, rename it or delete it.")
                 .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .alert(loc("Save preset"), isPresented: $saving) {
             TextField("Name", text: $name)
@@ -77,10 +86,11 @@ struct TextPresetsTab: View {
                 Text("Save").font(.pCaption2.weight(.bold)).lineLimit(1)
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 84)
+            .frame(maxWidth: .infinity, minHeight: tileHeight)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
+        .help(loc("A preset holds the whole look of the text. Save makes one from this text; right-click a preset to update it with the current look, rename it or delete it."))
     }
 
     private func card(_ p: TextPreset) -> some View {
@@ -93,7 +103,7 @@ struct TextPresetsTab: View {
                     .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                     .padding(.horizontal, 6)
             }
-            .frame(maxWidth: .infinity, minHeight: 84)
+            .frame(maxWidth: .infinity, minHeight: tileHeight)
             .background(Color.black, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.5 : 1))
         }

@@ -24,6 +24,8 @@ struct MacSliderRow: View {
     /// A small icon before the label, lime when `changed` (the value is off its default, R-32).
     var icon: String? = nil
     var changed = false
+    /// The icon is a button (Volume: mute), so nothing has to sit right of the value field (Q-7).
+    var iconAction: (() -> Void)? = nil
     /// A click on the value field opens the panel's own way of typing a number (Transform's popup).
     var tap: (() -> Void)? = nil
 
@@ -34,11 +36,16 @@ struct MacSliderRow: View {
         HStack(spacing: mac.pt(8)) {
             HStack(spacing: mac.pt(5)) {
                 if let icon {
-                    Image(systemName: icon)
+                    let badge = Image(systemName: icon)
                         .font(.system(size: mac.pt(10), weight: .bold))
                         .foregroundStyle(changed ? Color.black : .white.opacity(0.7))
                         .frame(width: mac.pt(18), height: mac.pt(18))
                         .background(changed ? Theme.accent : Theme.panel2, in: Circle())
+                    if let iconAction {
+                        Button(action: iconAction) { badge }.buttonStyle(.plain)
+                    } else {
+                        badge
+                    }
                 }
                 Text(loc(title))
                     .font(.system(size: mac.textLabel, weight: .medium))
@@ -57,6 +64,7 @@ struct MacSliderRow: View {
         }
         .frame(minHeight: mac.sliderRow)
         .opacity(enabled ? 1 : 0.5)
+        .layoutValue(key: MacRowKey.self, value: true)
     }
 
     @ViewBuilder
@@ -79,7 +87,8 @@ extension MacSliderRow {
         if t.contains("opacity") { return { "\(Int(($0 * 100).rounded())) %" } }
         if t.contains("line spacing") { return { String(format: "%.1fx", $0) } }
         if t.contains("angle") { return { "\(Int($0.rounded()))°" } }
-        return { "\(Int(($0 * 100).rounded()))" }
+        // sizes, outline, shadow and letter spacing are shares of the frame or the font: show them in % (P-4)
+        return { "\(Int(($0 * 100).rounded())) %" }
     }
 }
 
@@ -120,7 +129,7 @@ struct MacValueField: View {
                     .onChange(of: focused) { if !focused && editing { commit() } }
                     .onAppear { focused = true }
             } else {
-                Text(verbatim: display(value))
+                Text(verbatim: MacTyped.local(display(value)))
                     .font(.system(size: mac.textLabel, weight: .semibold).monospacedDigit())
                     .foregroundStyle(keyed ? Color.black : ink)
                     .lineLimit(1)
@@ -201,7 +210,14 @@ enum MacTyped {
     static func text(_ v: Double) -> String {
         let r = (v * 100).rounded() / 100
         let s = r == r.rounded() ? String(Int(r)) : String(r)
-        return s.replacingOccurrences(of: ".", with: Locale.current.decimalSeparator ?? ".")
+        return local(s)
+    }
+
+    /// A shown number in the app's language: "1,2 s" in Czech, "1.2 s" in English (P-8). Only a dot between
+    /// digits changes, so "2.0x" becomes "2,0x" and nothing else is touched.
+    static func local(_ s: String) -> String {
+        guard Device.mac, AppLanguage.current == "cs" else { return s }
+        return s.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1,$2", options: .regularExpression)
     }
 
     /// Typed number to value, when the shown number goes evenly from one end of the range to the other
@@ -230,6 +246,7 @@ struct MacSectionHeader: View {
         HStack(spacing: mac.pt(8)) {
             Text(loc(title))
                 .font(.system(size: mac.textBody, weight: .bold))
+                .fontWeight(.bold)   // wins over the app's medium (P-2: headings did not look bold)
                 .lineLimit(1)
             Spacer(minLength: 0)
             if let reset {
@@ -245,12 +262,14 @@ struct MacResetButton: View {
     var enabled = true
     let action: () -> Void
     @Environment(\.mac) private var mac
+    @State private var hover = false
 
     var body: some View {
         Button(action: action) {
+            // quiet white, lime only under the pointer: lime is Export's and the selection's color (block 29 K-10)
             Text(loc("Reset section"))
                 .font(.system(size: mac.textLabel, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.accent : Color.white.opacity(0.3))
+                .foregroundStyle(!enabled ? Color.white.opacity(0.3) : hover ? Theme.accent : Color.white.opacity(0.7))
                 .padding(.horizontal, mac.pt(6))
                 .frame(minHeight: mac.pt(22))
                 .contentShape(Rectangle())
@@ -258,6 +277,7 @@ struct MacResetButton: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .help(loc("Back to the default"))
+        .onHover { hover = $0 }
     }
 }
 

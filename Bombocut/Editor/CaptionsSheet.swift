@@ -27,6 +27,7 @@ struct CaptionsSheet: View {
     /// Mac: the tall panel beside the video. Style and Presets are one tab there, every style section one under
     /// the other (no small section tabs).
     @Environment(\.panelSide) private var side
+    @Environment(\.mac) private var mac
 
     /// The tab showing: on the Mac, Presets is part of Style.
     private var shownTab: Int { side && tab == 4 ? 1 : tab }
@@ -594,7 +595,8 @@ struct CaptionsSheet: View {
 
     private func presetGrid(_ caps: Captions) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: Device.panelGrid(4, spacing: 10, padMin: 150, side: side, sideCount: 4), spacing: 10) {
+            LazyVGrid(columns: Device.panelGrid(4, spacing: side ? mac.pt(8) : 10, padMin: 150, side: side, sideCount: 4),
+                      spacing: side ? mac.pt(8) : 10) {
                 ForEach(templates) { t in templateCard(t, selected: caps.templateID == t.id) }
                 Button { templateName = ""; savingTemplate = true } label: {
                     VStack(spacing: 6) {
@@ -602,14 +604,18 @@ struct CaptionsSheet: View {
                         Text("Save").font(.pCaption2.weight(.bold))
                     }
                     .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 84)
+                    .frame(maxWidth: .infinity, minHeight: side ? mac.pt(64) : 84)
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
+                .help(loc("A preset holds the whole caption style. Save makes one from how your captions look now; right-click a preset to update it with the current look or delete it."))
             }
+            // Mac side panel: the explanation is the Save tile's tooltip (P-10)
+            if !side {
             Text("A preset holds the whole style: layout, font, colors, outline, shadow, box and animation. Save makes one from how your captions look now; hold a preset to update it with the current look or delete it.")
                 .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -789,7 +795,7 @@ struct CaptionsSheet: View {
                     .shadow(color: st.strokeWidth > 0 ? .black : .clear, radius: 0, x: 1, y: 1)
                 Text(t.name).font(.pCaption2.weight(.bold)).foregroundStyle(.white).lineLimit(1)
             }
-            .frame(maxWidth: .infinity, minHeight: 84)
+            .frame(maxWidth: .infinity, minHeight: side ? mac.pt(64) : 84)
             .background(Color.black, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Theme.accent : Theme.line, lineWidth: selected ? 2.5 : 1))
         }

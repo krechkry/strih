@@ -90,23 +90,20 @@ struct VolumeSheet: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        // Mac: slider rows 28 + 4 apart like every panel (25b P-1)
+        VStack(alignment: .leading, spacing: Device.mac ? MacMetrics.live.pt(4) : 18) {
             if let v = model.editedVolume {
                 if Device.mac {
-                    // Mac: one row like the other sliders (the panel's title already says Volume, K-17)
-                    HStack(spacing: 8) {
-                        MacSliderRow(title: "Volume", value: Binding(get: { v }, set: { model.setVolume($0, live: true) }),
-                                     range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
-                                     onEditingChanged: { editing in model.volumeEditing(editing) },
-                                     reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) },
-                                     ink: abs(v - 1) < 0.005 ? .white : Theme.accent)
-                        Button { model.setVolume(v < 0.01 ? 1 : 0, live: false) } label: {
-                            Image(systemName: v < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                                .font(.pBody).frame(width: 28)
-                        }
-                        .buttonStyle(.plain)
+                    // Mac: one row like the other sliders (the panel's title already says Volume, K-17); the speaker
+                    // before the label mutes, so the value fields of Volume and Fade line up (Q-7)
+                    MacSliderRow(title: "Volume", value: Binding(get: { v }, set: { model.setVolume($0, live: true) }),
+                                 range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" },
+                                 onEditingChanged: { editing in model.volumeEditing(editing) },
+                                 reset: { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) },
+                                 ink: abs(v - 1) < 0.005 ? .white : Theme.accent,
+                                 icon: v < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill", changed: v < 0.01,
+                                 iconAction: { model.setVolume(v < 0.01 ? 1 : 0, live: false) })
                         .help(loc(v < 0.01 ? "Unmute" : "Mute"))
-                    }
                 } else {
                 HStack {
                     Text("Volume").font(.pHeadline)
@@ -923,7 +920,7 @@ struct StabilizeSheet: View {
                     if st.mode == .smooth, Device.mac {
                         MacSliderRow(title: "Strength", value: Binding(get: { st.strength }, set: { v in
                             model.editStabilization { $0.strength = v }
-                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded()))" }, onEditingChanged: { e in
+                        }), range: 0...1, display: { "\(Int(($0 * 100).rounded())) %" }, onEditingChanged: { e in
                             if e { model.liveEditBegan() } else { model.liveEditEnded() }
                         }, reset: { model.liveEditBegan(); model.editStabilization { $0.strength = 0.6 }; model.liveEditEnded() })
                     } else if st.mode == .smooth {
