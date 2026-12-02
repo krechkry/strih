@@ -114,3 +114,19 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | addMediaOverlay(isVideo) | editor/LayerSheets.kt addVideoLayer, PictureImport | v1.4 | Overlay picks pictures and videos |
 | ProjectFile contents fonts / LUTs | model/ProjectFile.kt extras, pack, unpack | v1.4 | both ways (ProjectFileTest) |
 
+## Android 06 (2026-12-02 noc 3, branch claude/android-06-parita, from origin/v1.4 4710b62e)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| Engine/KeyRenderer.swift, ChromaKeyEdits.swift, MaskSheet keySection | engine/ChromaKeyEffect.kt (GL keyer + matte cleanup passes, KeyView), model/ChromaKey.kt KeyMath (picture layers on the CPU), editor/ChromaKeyEdits.kt | v1.4 | 1:1 math (ChromaKeyTest checks the shader against ChromaKey.key); morphology is a square (iOS round); eyedropper reads the preview with PixelCopy (keys off while picking, tap or drag) |
+| StackEdits.swift analyzeStackStabilization / runStackTracking, MaskSheet stackMask, AutoZoom on a Stack | editor/StackAnalysis.kt, ClipPlacement.stackOn, SubjectMaskEffect.stack | v1.4 | stored like iOS (Stack time, canvas fractions); measured shot by shot on the footage (iOS reads the composed Stack picture); Track picks the subject up again at each cut where it was last seen (no re-detection) |
+| Stack.swift layerIDs, pruneStackLayers, followStacks, setStackLayers, toggleStackOpen | model/Stack.kt (layerFits, drawnPose, StackLayers.place), editor/StackEdits.kt | v1.4 | layers move / split / duplicate / delete with the Stack, drawn under its placement and opacity (its filter and effects not on them yet); pinStackLayers (trim keeps layers on their frames) not yet |
+| Preview.swift zoomFrames / snapZoomMove, track box pick, mask outline | editor/PreviewTools.kt, Preview.kt overlay + onBox | v1.4 | AutoZoom frames drag / corner / snap / switch; Track: tap or box; outline from SubjectMasks.onCanvas |
+| Engine/MaskExporter.swift + MaskSheet filesRow | engine/MaskExporter.kt, SubjectMaskEffect matte mode, MaskEdits MaskFiles | v1.4 | matte 1:1 (H.264); transparent video: no alpha encoder on Android, so a green screen MP4; Use as overlay keys it out |
+| EffectsRenderer.canvas, FilterRenderer.effects / merged, FilterDef.fx | engine/CanvasFX.kt, model/Filter.kt FilterEffects, FilterLooks fx | v1.4 | one shader; Core Image filters matched by size and blend (vignette and bloom curves approximated); picture layers not yet |
+| CropSheet on a layer, OverlayRenderer crop | SpeedSheet CropControls (cropLayer), CompositionBuilder layerItem CropMask, model/Look.kt CropMath | v1.4 | video layers on the GPU, picture layers on the CPU |
+| AdjustSheet Effects tab, SaveFilterMenu, MyFilterStore, FilterRenderer own looks | editor/AdjustSheet.kt, model/Filter.kt MyFilterStore, LookLut own | v1.4 | no Advanced tab (curves, HSL) yet; own filter's tweak sliders not yet |
+| keyframed look (lookAt effects) | engine/AnimatedLook.kt | v1.4 | 17-step LUT per moment |
+| keyframe diamond / Easing for Stacks and layers | editor/Easing.kt KeySet, SpeedSheet toggleKeyframe | v1.4 | |
+| FontMenu + FontBrowser | editor/LayerSheets.kt FontPicker / FontBrowser | v1.4 | full-screen dialog, 3 columns |
+| fix | CompositionBuilder.item | | the clip's footage start hid its timeline start: effects of every clip not at 0 read the wrong moment |
+

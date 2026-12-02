@@ -4,6 +4,17 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android 1.4 (větev `claude/android-06-parita`, interní, bez vydání)
+
+- Chroma key in the Mask panel: green or blue screen, or any color picked from the video with the eyedropper, with strength, softness, spill removal, shrink / grow, feather, fill holes and Show matte. Clips, Stacks and picture and video layers.
+- Stacks: Mask, Stabilize, AutoZoom and Track on the whole Stack, Layers (texts, pictures and videos that belong to the Stack) and Open stack.
+- Drag on the preview: AutoZoom's start and end frames, a box around the subject for Track, the lime outline of the subject while the mask is tuned.
+- Mask > Files: the matte, or the cut-out on a green screen, saved to the gallery or added back as a layer.
+- Vignette, grain, chroma, halation, bloom, clarity and texture now show on Android, the filters' grain and vignette too. Adjust has the Effects tab.
+- Save as filter in Adjust: your own looks under Mine in Filters.
+- Crop on picture and video layers, colors that change between keyframes, keyframes and easing for Stacks and layers, a full-screen font picker.
+- Fix: the mask, keyframed moves, stabilization and Track on clips that don't start at 0 read the wrong moment.
+
 ## Music / Hudba (větev `claude/ios-robo-proxy`, půjde do 1.4)
 
 NEW (EN, draft)
