@@ -6,7 +6,7 @@ Speech model used by Bombocut for Android to make captions on the phone (files u
 
 License: Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
 
-## Czech word list (captions spelling, app/src/main/assets/cs-words.txt.gz)
+## Czech word list (captions spelling, app/src/main/assets/cs-words.dat, gzip)
 
 49,756 Czech words used to turn Polish and Slovak spellings in captions into Czech ones: words seen at least 200 times
 in Hermit Dave's FrequencyWords (2018 Czech list, built from OpenSubtitles 2018), Czech letters only.
