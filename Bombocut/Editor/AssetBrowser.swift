@@ -145,6 +145,13 @@ struct AssetBrowser: View {
                 ForEach(textPresets) { p in
                     let on = selectedText.map { TextPreset.look($0.style) == TextPreset.look(p.style) } ?? false
                     tile(p.name, on: on, verbatim: true, action: { useText(p) }) { StyleSample(style: p.style) }
+                        .contextMenu {
+                            // block 29: right click
+                            Button { model.pause(); model.addText(style: p.style) } label: { Label(loc("New text in this style"), systemImage: "plus") }
+                            if selectedText != nil {
+                                Button { useText(p) } label: { Label(loc("Put on the selected text"), systemImage: "textformat") }
+                            }
+                        }
                 }
             }
             if textPresets.isEmpty {
@@ -170,6 +177,10 @@ struct AssetBrowser: View {
                 ForEach(captionStyles) { t in
                     tile(t.name, on: model.project.captions?.templateID == t.id, verbatim: true, action: { useCaptions(t) }) {
                         StyleSample(style: t.style)
+                    }
+                    .contextMenu {
+                        Button { useCaptions(t) } label: { Label(loc("Put on the captions"), systemImage: "captions.bubble") }
+                            .disabled(model.project.captions == nil)
                     }
                 }
             }
@@ -211,6 +222,14 @@ struct AssetBrowser: View {
                             .font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.accent)
                     }
                 }
+                .contextMenu {
+                    Button { useFilter(d) } label: {
+                        Label(loc(model.editedFilter?.id == d.id ? "Take off the selected clip" : "Put on the selected clip"),
+                              systemImage: "camera.filters")
+                    }
+                    .disabled(!model.filterTarget)
+                }
+                .draggable(DragItem.filter(d.id).text)
             }
         }
     }
@@ -241,6 +260,12 @@ struct AssetBrowser: View {
         LazyVGrid(columns: grid, spacing: 8) {
             ForEach(FXKind.allCases) { k in
                 iconTile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
+                    .contextMenu {
+                        Button { model.putEffect(k) } label: { Label(loc("Put on the selected clip"), systemImage: "sparkles") }
+                            .disabled(model.selectedIndex == nil)
+                        Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
+                    }
+                    .draggable(DragItem.effect(k.rawValue).text)
             }
         }
     }
@@ -249,11 +274,21 @@ struct AssetBrowser: View {
         LazyVGrid(columns: grid, spacing: 8) {
             ForEach(MotionAnim.allCases.filter { $0 != .none }, id: \.self) { k in
                 iconTile(k.title, k.icon, on: false) { model.putTransition { model.setCutTransition(k) } }
+                    .contextMenu { transitionMenu { model.setCutTransition(k) } }
+                    .draggable(DragItem.transition(k.rawValue).text)
             }
             ForEach(CutStyleKind.allCases) { k in
                 iconTile(k.title, k.icon, on: false) { model.putTransition { model.setCutStyle(k) } }
+                    .contextMenu { transitionMenu { model.setCutStyle(k) } }
+                    .draggable(DragItem.cutStyle(k.rawValue).text)
             }
         }
+    }
+
+    @ViewBuilder
+    private func transitionMenu(_ apply: @escaping () -> Void) -> some View {
+        Button { model.putTransition(apply) } label: { Label(loc("On the cut at the playhead"), systemImage: "scissors") }
+        Button { model.macTransitionEverywhere(apply) } label: { Label(loc("On every cut"), systemImage: "square.stack") }
     }
 
     // MARK: Stacks
@@ -277,6 +312,12 @@ struct AssetBrowser: View {
                             Image(systemName: "square.stack.3d.up.fill").font(.system(size: 16, weight: .heavy))
                                 .foregroundStyle(.white).shadow(radius: 3)
                         }
+                    }
+                    .contextMenu {
+                        Button { model.pause(); model.scrub(to: start + 0.01); model.selectStack(s.id) } label: {
+                            Label(loc("Select"), systemImage: "cursorarrow.click")
+                        }
+                        Button { model.toggleStackOpen(s.id) } label: { Label(loc(s.open ? "Close stack" : "Open stack"), systemImage: "square.stack.3d.up") }
                     }
                 }
             }
@@ -304,6 +345,7 @@ struct AssetBrowser: View {
                         .contextMenu {
                             Button(loc("Keep in my library")) { keep(Paths.mediaURL(s.file), name: s.name) }
                         }
+                        .draggable(DragItem.media(s.file).text)
                     }
                 }
             }
@@ -317,6 +359,7 @@ struct AssetBrowser: View {
                             Image(systemName: "music.note").font(.system(size: 20, weight: .bold)).foregroundStyle(Theme.accent)
                         }
                         .contextMenu { libraryMenu(item) }
+                        .draggable(DragItem.librarySound(item.url.path).text)
                     }
                 }
             }
@@ -342,6 +385,7 @@ struct AssetBrowser: View {
                         .contextMenu {
                             Button(loc("Keep in my library")) { keep(url, name: loc("Picture")) }
                         }
+                        .draggable(DragItem.media(file).text)
                     }
                 }
             }
@@ -353,6 +397,7 @@ struct AssetBrowser: View {
                     ForEach(libraryPictures) { item in
                         tile(item.name, on: false, verbatim: true, action: { useLibrary(item) }) { picture(item.url) }
                             .contextMenu { libraryMenu(item) }
+                            .draggable(DragItem.libraryPicture(item.url.path).text)
                     }
                 }
             }

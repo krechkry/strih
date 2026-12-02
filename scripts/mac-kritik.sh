@@ -138,9 +138,14 @@ sada() {
   # graf editor v timeline (blok 22, větev mac-tracks)
   snap "$p-26-animace"          $w $h $s "Pruh Animace pod klipem: keyframy, Velikost a Pozice X" -- -demo anim -macWorkspaceTab media
   snap "$p-27-animace-rychlost" $w $h $s "Pruh Animace: rychlostní křivka" -- -demo animspeed -macWorkspaceTab media
+  # blok 29: Inspector vpravo, záložka Klip vlevo
+  snap "$p-28-ws-klip"          $w $h $s "Workspace Klip (nástroje vybraného klipu), Inspector vpravo" -- -demo selected -macWorkspaceTab clip
+  snap "$p-29-ws-klip-nic"      $w $h $s "Workspace Klip bez výběru, Inspector bez výběru" -- -demo editor -macWorkspaceTab clip
+  snap "$p-30-media-dlazdice"   $w $h $s "Média jako dlaždice" -- -demo pro -macWorkspaceTab media -macMediaView tiles
+  snap "$p-31-media-detaily"    $w $h $s "Média jako řádky s detaily, řazení podle názvu" -- -demo pro -macWorkspaceTab media -macMediaView details -macMediaSort name
   # blok 30: titulky stylem Punch v náhledu (srovnání s iPhonem), volba velikosti při prvním otevření projektu
-  snap "$p-28-titulky-nahled"   $w $h $s "Titulky Punch v náhledu, bez panelu" -- -demo captionsframe -macWorkspaceTab media
-  snap "$p-29-velikost"         $w $h $s "První otevření projektu: volba velikosti ovládání" -- -demo sizechoose -macWorkspaceTab media
+  snap "$p-32-titulky-nahled"   $w $h $s "Titulky Punch v náhledu, bez panelu" -- -demo captionsframe -macWorkspaceTab media
+  snap "$p-33-velikost"         $w $h $s "První otevření projektu: volba velikosti ovládání" -- -demo sizechoose -macWorkspaceTab media
 }
 
 # blok 30: úvodní obrazovky jedním stylem (domov, volba velikosti, celý úvod); 4K s Normální = nová výchozí velikost

@@ -18,6 +18,11 @@ final class ToolMenuTests: XCTestCase {
         XCTAssertEqual(tools.sortedByGroup.map(\.label), ["Split", "Speed", "Text", "Import SRT", "Adjust", "Volume"])
     }
 
+    func testAddSoundIsInTheSoundCategory() {
+        XCTAssertEqual(ToolGroup.of("Add sound"), .sound)
+        XCTAssertEqual(ToolGroup.of("Audio"), .sound)
+    }
+
     func testEveryCategoryHasANameAndIcon() {
         let all: [ToolGroup] = [.cut, .text, .frame, .look, .sound, .other]
         XCTAssertEqual(Set(all.map(\.title)).count, all.count)

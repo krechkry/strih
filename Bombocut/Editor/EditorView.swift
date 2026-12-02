@@ -96,6 +96,19 @@ struct EditorView: View {
         return max(min(min(max(want, r.lowerBound), r.upperBound), room), 360)
     }
 
+    /// Mac (block 29): the Inspector right of the video while no tool panel is open (top bar button, remembered).
+    @AppStorage("macInspector") private var inspectorOn = true
+    private var inspectorShown: Bool {
+        sideLayout && inspectorOn && sideSheet == nil && sheet != .trackPick && windowWidth >= 1100
+    }
+    /// The column right of the video holds something: a tool panel or the Inspector (same width, the video
+    /// doesn't jump when one replaces the other).
+    private var rightColumn: Bool { sideSheet != nil || inspectorShown }
+
+    private var inspector: some View {
+        MacInspector(model: model, open: { s in model.pause(); sheet = s }, close: { inspectorOn = false })
+    }
+
     /// The panel shown on the right (Mac). Picking a subject stays at the bottom: it covers the clips it scrubs.
     private var sideSheet: EditorSheet? {
         guard sideLayout, let s = sheet, s != .export, s != .trackPick else { return nil }
@@ -399,6 +412,8 @@ struct EditorView: View {
             // Claude (MCP): this is the editor its tools work in
             BomboLink.editor = model
             BomboLink.showExport = { model.pause(); sheet = .export }
+            // block 29: Finder files dropped on the timeline (its own drop takes them first)
+            MacDropBridge.files = { urls in dropped(urls) }
         }
         .onChange(of: model.project.name) { _, n in MacWindow.title(n) }
         // Mac: Find a feature (Shift+Space) over the whole editor
@@ -414,6 +429,7 @@ struct EditorView: View {
         .onDisappear {
             MacWindow.title(nil)
             if BomboLink.editor === model { BomboLink.editor = nil; BomboLink.showExport = nil }
+            MacDropBridge.files = nil
         }
     }
 
@@ -587,7 +603,7 @@ struct EditorView: View {
     private var previewRow: some View {
         HStack(spacing: 0) {
             if showWorkspace {
-                Workspace(model: model)
+                Workspace(model: model, tools: macTools)
                     .frame(width: workspaceNow)
                     .padding(.leading, 10)
                     .padding(.bottom, 8)
@@ -598,7 +614,7 @@ struct EditorView: View {
             }
             playerColumn
                 .padding(.leading, showWorkspace ? 0 : 12)
-                .padding(.trailing, sideSheet != nil ? 0 : 12)
+                .padding(.trailing, rightColumn ? 0 : 12)
                 .frame(maxHeight: .infinity)
                 .background { panelDismissArea }
             if let s = sideSheet {
@@ -609,9 +625,18 @@ struct EditorView: View {
                     .padding(.trailing, 10)
                     .padding(.bottom, 8)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else if inspectorShown {
+                WidthHandle(width: sidePanelWidth, grows: -1, set: setPanelWidth) { panelDragged = 0 }
+                    .padding(.bottom, 8)
+                inspector
+                    .frame(width: sidePanelWidth)
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 8)
+                    .transition(.opacity)
             }
         }
         .animation(.easeOut(duration: 0.25), value: sideSheet)
+        .animation(.easeOut(duration: 0.25), value: inspectorShown)
     }
 
     /// The video; on the Mac with playing and the time right under it (the only place they are, plan of block 18).
@@ -652,7 +677,7 @@ struct EditorView: View {
         // one width for every tab, so the video never jumps when the tab changes (block 25a, K-13)
         var want = workspaceDragged > 0 ? mm.pt(workspaceDragged) : mm.workspaceDefault
         want = min(max(want, r.lowerBound), r.upperBound)
-        let room = windowWidth - (sideSheet == nil ? 0 : mm.panelRange.lowerBound + 22) - 440
+        let room = windowWidth - (rightColumn ? mm.panelRange.lowerBound + 22 : 0) - 440
         return max(min(want, room), 300)
     }
 
@@ -727,7 +752,7 @@ struct EditorView: View {
     private var tallWorkspace: Bool {
         let right = windowWidth - tallPreviewWidth
         let ws = mm.workspaceRange.lowerBound
-        return right >= (sideSheet == nil ? ws + 20 : ws + sidePanelWidth + 42)
+        return right >= (rightColumn ? ws + sidePanelWidth + 42 : ws + 20)
     }
 
     /// The workspace is on screen (its buttons are in the top bar then).
@@ -748,7 +773,7 @@ struct EditorView: View {
                 HStack(spacing: 10) {
                     if workspace {
                         // it takes whatever room the open panel leaves
-                        Workspace(model: model)
+                        Workspace(model: model, tools: macTools)
                             .frame(maxWidth: .infinity)
                             .transition(.opacity)
                     }
@@ -758,8 +783,14 @@ struct EditorView: View {
                         sidePanel(s)
                             .frame(width: sidePanelWidth)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
+                    } else if inspectorShown {
+                        WidthHandle(width: sidePanelWidth, grows: -1, set: setPanelWidth) { panelDragged = 0 }
+                            .padding(.horizontal, -10)
+                        inspector
+                            .frame(width: sidePanelWidth)
+                            .transition(.opacity)
                     }
-                    if !workspace && panel == nil { Color.clear }
+                    if !workspace && !rightColumn { Color.clear }
                 }
                 .padding(.trailing, 10)
                 .padding(.bottom, 8)
@@ -768,6 +799,30 @@ struct EditorView: View {
                 bottomStack
             }
         }
+    }
+
+    /// Mac (block 29): the Inspector on / off; lime while it's on.
+    /// Not lime (that is Export's color): a lime icon while the Inspector is what the right column shows. With a
+    /// tool panel there, a click closes the panel and the Inspector comes back (block 29 critic K-2).
+    private var inspectorButton: some View {
+        let shown = inspectorShown
+        return Button {
+            withAnimation(.easeOut(duration: 0.25)) {
+                if sideSheet != nil && inspectorOn { sheet = nil } else { inspectorOn.toggle() }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "sidebar.right").foregroundStyle(shown ? Theme.accent : .white.opacity(0.85))
+                Text(loc("Inspector")).foregroundStyle(.white.opacity(shown ? 1 : 0.85))
+            }
+            .font(pillFont)
+            .padding(.horizontal, mm.pt(12)).frame(height: pillHeight)
+            .background(Theme.panel2, in: Capsule())
+            .overlay { if shown { Capsule().strokeBorder(Theme.accent.opacity(0.6), lineWidth: 1.5) } }
+        }
+        .buttonStyle(.plain)
+        .help(loc("Show or hide the Inspector"))
+        .accessibilityLabel(loc("Inspector"))
     }
 
     /// Mac, vertical video: the big player on the left on / off; lime while it's on.
@@ -937,10 +992,11 @@ struct EditorView: View {
                 pill
             }
             Spacer()
-            // the apps' layouts are for vertical videos only
-            if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
-            if pro { guidesMenu }
+            // the apps' layouts are for vertical videos only (Mac, block 29: both live under the video, `macTransport`)
+            if !Device.mac && pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu() }
+            if !Device.mac && pro { guidesMenu }
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
+            if sideLayout && windowWidth >= 1100 { inspectorButton }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(pillFont)
@@ -957,17 +1013,18 @@ struct EditorView: View {
     }
 
     /// Opens the social layout panel; shows which app's layout is on.
-    private var safeZoneMenu: some View {
+    private func safeZoneMenu(short: Bool = false) -> some View {
         let on = safeZoneAlways && safeZone != .off
         return HStack(spacing: 5) {
             Image(systemName: "rectangle.dashed")
-            Text(loc(on ? safeZone.short : "Socials overlay"))
+            if !short { Text(loc(on ? safeZone.short : "Socials overlay")).lineLimit(1) }
         }
         .font(pillFont)
         .foregroundStyle(on ? .black : .white.opacity(0.85))
         .padding(.horizontal, Device.mac ? mm.pt(12) : 10).frame(height: pillHeight)
         .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         .contentShape(Capsule())
+        .help(loc("Socials overlay"))
         // tap: the layout panel; hold: switch the layout on / off right here
         .onTapGesture { model.pause(); sheet = sheet == .layout ? nil : .layout }
         .onLongPressGesture(minimumDuration: 0.22) {
@@ -1156,7 +1213,14 @@ struct EditorView: View {
     private var macTransport: some View {
         let m = mm
         return HStack(spacing: 0) {
-            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            // block 29 (Krystof 2026-12-02): the socials overlay and the guides belong to the player, so they sit
+            // right under it, left of playing (short when the player is narrow)
+            ViewThatFits(in: .horizontal) {
+                playerLooks(short: false)
+                playerLooks(short: true)
+                Color.clear.frame(width: 1, height: 1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: m.pt(10)) {
                 transportButton("backward.end.fill", "Previous cut") { jumpToCut(-1) }
                 Button { model.togglePlay() } label: {
@@ -1192,6 +1256,21 @@ struct EditorView: View {
         }
         .disabled(model.project.clips.isEmpty)
         .frame(height: m.transportHeight)
+    }
+
+    /// Mac: the socials overlay and the guides under the video (Pro only, like before in the top bar).
+    @ViewBuilder
+    private func playerLooks(short: Bool) -> some View {
+        if pro {
+            HStack(spacing: mm.pt(6)) {
+                if SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu(short: short) }
+                guidesMenu.help(loc("Guides"))
+            }
+            .fixedSize()
+            .padding(.leading, mm.pt(4))
+        } else {
+            Color.clear.frame(width: 1, height: 1)
+        }
     }
 
     private func transportButton(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -1620,10 +1699,10 @@ struct EditorView: View {
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: {
-                ToolLabel(icon: "music.note", label: "Audio")
+                ToolLabel(icon: "music.note", label: addSoundLabel)
             }
-            .toolGroup("Audio")
-            .toolItem(ToolItem(label: "Audio", icon: "music.note", children: [
+            .toolGroup(addSoundLabel)
+            .toolItem(ToolItem(label: addSoundLabel, icon: "music.note", children: [
                 ToolItem(label: "From Files", icon: "folder") {
                     model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
                 },
@@ -1759,6 +1838,10 @@ struct EditorView: View {
                        tint: off ? Theme.accent : .white) { model.toggleDisabled() }
         }
     }
+
+    /// The music / sound button with nothing selected. Mac: "Add sound", so it isn't "Sound" inside the Sound
+    /// category (Krystof 2026-12-01, block 26); it's named so in the Clip menu and Find a feature too. iPhone: "Audio".
+    private var addSoundLabel: String { Device.mac ? "Add sound" : "Audio" }
 
     /// What the bottom bar is showing tools for.
     private var toolbarKey: String {
