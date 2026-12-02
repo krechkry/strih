@@ -13397,6 +13397,96 @@
           }
         }
       }
+    },
+    "BPM" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BPM"
+          }
+        }
+      }
+    },
+    "Project BPM" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BPM projektu"
+          }
+        }
+      }
+    },
+    "Enter BPM manually" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadat BPM ručně"
+          }
+        }
+      }
+    },
+    "Tap" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni"
+          }
+        }
+      }
+    },
+    "First beat here" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "První doba tady"
+          }
+        }
+      }
+    },
+    "First beat at %@" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "První doba v %@"
+          }
+        }
+      }
+    },
+    "Project BPM is off. Turn it on for a grid of beats and bars on the timeline." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BPM projektu je vypnuté. Zapni ho a na timeline uvidíš mřížku dob a taktů."
+          }
+        }
+      }
+    },
+    "Cuts, texts and sounds snap to the project grid (it wins over the beats of the music)." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Střihy, texty a zvuky se přichytí k mřížce projektu (má přednost před dobami hudby)."
+          }
+        }
+      }
+    },
+    "Cuts, texts and sounds snap to the grid." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Střihy, texty a zvuky se přichytí k mřížce."
+          }
+        }
+      }
     }
   }
 }

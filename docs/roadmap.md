@@ -63,6 +63,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [ ] Stejné presety na Macu (zatím nestavět)
   - [x] Stejné presety na Androidu (2026-12-02, větev `claude/android-02-screens-v14`; karty jako jména v písmu presetu, ne obrázky)
+- [x] BPM projektu (2026-12-02, nápad diváka): ruční tempo jako v DAW, tap tempo, první doba podle playheadu, takt, mřížka dob a taktů na timeline, přichytávání k ní (má přednost před dobami hudby). Výchozí vypnuto. Nástroj BPM v liště bez výběru a v panelu Beats.
+  - [ ] Otestovat na iPhonu: zadat BPM ručně, vyťukat, První doba tady, mřížka při zoomu, přichytávání střihu, textu a zvuku, vypnout a zapnout
+  - [ ] BPM projektu na Mac: zatím ne. Android: model, nástroj BPM a mřížka hotové 2026-12-02 (větev `claude/android-02-screens-v14`), přichytávání ještě ne
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
   - [ ] SUBS-01 Yellow Box
   - [ ] SUBS-02 Stacked Emphasis

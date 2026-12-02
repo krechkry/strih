@@ -5085,9 +5085,12 @@ extension EditorModel {
 
     private var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
 
-    /// The beats of every sound with Beats on, on the timeline (a sound being moved doesn't snap to its own).
+    /// What snaps to the beat: the project's own BPM grid when it's on (it wins over the beats found in music, see
+    /// decisions 2026-12-02), otherwise the beats of every sound with Beats on (a sound being moved doesn't snap
+    /// to its own).
     func beatTimes(excluding id: UUID? = nil) -> [Double] {
-        project.audio.filter { $0.id != id }.flatMap(\.timelineBeats)
+        if let g = project.tempo, g.on { return g.times(from: 0, to: project.contentEnd + g.beat * Double(g.beatsPerBar)) }
+        return project.audio.filter { $0.id != id }.flatMap(\.timelineBeats)
     }
 
     /// Beats on the selected sound: its beats are found (once, then kept) and marked on it; clip edges, cuts,

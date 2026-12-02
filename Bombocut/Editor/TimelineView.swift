@@ -100,6 +100,12 @@ struct TimelineView: View {
             let shift = headShift
             let shown = shownClips
             ZStack(alignment: .top) {
+                // Project BPM: beats and bars as faint lines behind the lanes (a lime notch per bar in the ruler)
+                if let g = model.project.tempo, g.on {
+                    TempoGridView(tempo: g, offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width,
+                                  half: half, end: max(model.duration, model.project.contentEnd))
+                        .allowsHitTesting(false)
+                }
                 RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: half)
                     .frame(height: 20)
                     .allowsHitTesting(false)
@@ -828,6 +834,47 @@ private struct PickMark: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Project BPM on the timeline: a line on every mark of the grid's note value, faint on beats, brighter on bars,
+/// fainter still between beats; only the visible part is drawn. Zoomed out the finer marks drop away (beats,
+/// then everything but bars), like the beat notches on a sound.
+struct TempoGridView: View {
+    let tempo: ProjectTempo
+    let offsetX: CGFloat
+    let pxPerSec: CGFloat
+    let width: CGFloat
+    let half: CGFloat
+    let end: Double
+
+    /// The weakest mark level still readable at this zoom (3 = none at all).
+    static func least(_ tempo: ProjectTempo, pxPerSec: CGFloat, minGap: CGFloat = 6) -> Int {
+        let n = tempo.note ?? 4
+        let beatPx = CGFloat(tempo.beat) * pxPerSec
+        let barPx = beatPx * CGFloat(max(1, tempo.beatsPerBar))
+        if n >= 8, beatPx / CGFloat(n / 4) >= minGap { return 0 }
+        if n == 2, beatPx * 2 >= minGap { return 1 }
+        if n >= 4, beatPx >= minGap { return 1 }
+        return barPx >= minGap ? 2 : 3
+    }
+
+    var body: some View {
+        SwiftUI.Canvas { ctx, size in
+            let least = Self.least(tempo, pxPerSec: pxPerSec)
+            guard least < 3 else { return }
+            let t0 = max(0, Double((offsetX - half) / pxPerSec))
+            let t1 = min(end, Double((offsetX - half + width) / pxPerSec))
+            guard t1 > t0 else { return }
+            for m in tempo.marks(from: t0, to: t1) where m.level >= least {
+                let x = (CGFloat(m.t) * pxPerSec - offsetX + half).rounded() + 0.5
+                let a: Double = m.level == 2 ? 0.16 : m.level == 1 ? 0.07 : 0.035
+                ctx.fill(Path(CGRect(x: x - 0.5, y: 20, width: 1, height: size.height - 20)), with: .color(.white.opacity(a)))
+                if m.level == 2 {
+                    ctx.fill(Path(CGRect(x: x - 1, y: 0, width: 2, height: 7)), with: .color(Theme.accent.opacity(0.8)))
+                }
+            }
+        }
     }
 }
 

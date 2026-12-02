@@ -742,6 +742,8 @@ struct Project: Identifiable, Codable, Hashable {
     var cloudPhotos: [ProjectFile.PhotosRef]?
     /// Auto Mix's result (categories, ducking, the platform for the master stage at export); nil until it ran.
     var autoMix: AutoMixState?
+    /// The project's own tempo (typed-in BPM, first beat, beats in a bar); nil until someone sets one.
+    var tempo: ProjectTempo?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -814,7 +816,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix
+        case layerRows, stacks, background, cloudPhotos, autoMix, tempo
     }
 
     func encode(to e: Encoder) throws {
@@ -834,6 +836,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let background { try c.encode(background, forKey: .background) }
         if let cloudPhotos, !cloudPhotos.isEmpty { try c.encode(cloudPhotos, forKey: .cloudPhotos) }
         if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
+        if let tempo { try c.encode(tempo, forKey: .tempo) }
     }
 
     init(from d: Decoder) throws {
@@ -860,6 +863,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let b = try? c.decodeIfPresent([Double].self, forKey: .background), b.count == 3 { background = b }
         cloudPhotos = try? c.decodeIfPresent([ProjectFile.PhotosRef].self, forKey: .cloudPhotos)
         autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
+        tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through
