@@ -331,6 +331,16 @@
           }
         }
       }
+    },
+    "Tap the subject to track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na objekt, který se má sledovat"
+          }
+        }
+      }
     }
   }
 }

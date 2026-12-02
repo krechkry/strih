@@ -188,6 +188,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     /** Track on a layer: picking the spot in the clip it sticks to (a tap on the preview), the layer hidden meanwhile. */
     var pinPick by mutableStateOf<UUID?>(null)
+    /** Track on a clip: picking the subject (a tap on the preview) for this clip. */
+    var trackPick by mutableStateOf<UUID?>(null)
 
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null
