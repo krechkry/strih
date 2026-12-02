@@ -13,6 +13,30 @@ extension View {
     }
 }
 
+/// Block 29: the keys of the Edit, Clip and File menus, shown next to the same entries in the right click menus
+/// (like every Mac app). Only these: the menus run them, the right click menu just shows them.
+enum MacMenuKeys {
+    static func key(_ title: String) -> (KeyEquivalent, EventModifiers)? {
+        switch title {
+        case "Split": return ("b", .command)
+        case "Duplicate": return ("d", .command)
+        case "Delete": return (.delete, [])
+        case "Keyframe": return ("k", .command)
+        case "Show or hide animation": return ("v", .control)
+        case "Import": return ("i", .command)
+        default: return nil
+        }
+    }
+}
+
+extension View {
+    /// The menu entry `title` shows its key, when it has one.
+    @ViewBuilder
+    func macMenuKey(_ title: String) -> some View {
+        if let (k, m) = MacMenuKeys.key(title) { keyboardShortcut(k, modifiers: m) } else { self }
+    }
+}
+
 extension EditorModel {
     /// Right click on a clip: it becomes the selection (no quick menu, which a second plain click opens).
     func macSelectClip(_ id: UUID) {
@@ -128,6 +152,7 @@ struct ClipContextMenu: View {
             }
             entry(clip.isOff ? "Enable" : "Disable", clip.isOff ? "eye" : "eye.slash") { model.toggleDisabled() }
             Button(role: .destructive) { select(); model.deleteSelected() } label: { Label(loc("Delete"), systemImage: "trash") }
+                .macMenuKey("Delete")
         }
     }
 
@@ -152,6 +177,7 @@ struct ClipContextMenu: View {
                 model.toggleDisabled()
             }
             Button(role: .destructive) { select(); model.deleteSelectedStack() } label: { Label(loc("Delete"), systemImage: "trash") }
+                .macMenuKey("Delete")
         }
     }
 
@@ -162,11 +188,13 @@ struct ClipContextMenu: View {
     private func quick(_ a: QuickAction, _ clip: Clip? = nil) -> some View {
         if (!a.pro || UIMode.isPro) && !(clip?.still == true && !a.forStills) {
             Button { select(); model.performQuick(a) } label: { Label(loc(a.title), systemImage: a.icon) }
+                .macMenuKey(a.title)
         }
     }
 
     private func entry(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button { select(); action() } label: { Label(loc(title), systemImage: icon) }
+            .macMenuKey(title)
     }
 }
 
@@ -246,12 +274,14 @@ struct OverlayContextMenu: View {
                 Button(role: .destructive) { model.macSelectOverlay(id); model.deleteOverlay() } label: {
                     Label(loc("Delete"), systemImage: "trash")
                 }
+                .macMenuKey("Delete")
             }
         }
     }
 
     private func entry(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button { model.macSelectOverlay(id); action() } label: { Label(loc(title), systemImage: icon) }
+            .macMenuKey(title)
     }
 }
 
@@ -272,12 +302,14 @@ struct AudioContextMenu: View {
                 Button(role: .destructive) { model.macSelectAudio(id); model.deleteAudio() } label: {
                     Label(loc("Delete"), systemImage: "trash")
                 }
+                .macMenuKey("Delete")
             }
         }
     }
 
     private func entry(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button { model.macSelectAudio(id); action() } label: { Label(loc(title), systemImage: icon) }
+            .macMenuKey(title)
     }
 }
 
@@ -338,7 +370,8 @@ struct TimelineContextMenu: View {
     let model: EditorModel
 
     var body: some View {
-        Button { model.requestAddClips() } label: { Label(loc("Import") + " (\u{2318}I)", systemImage: "square.and.arrow.down") }
+        Button { model.requestAddClips() } label: { Label(loc("Import"), systemImage: "square.and.arrow.down") }
+            .macMenuKey("Import")
         Button { model.pause(); model.addText() } label: { Label(loc("Text"), systemImage: "textformat") }
         Button { model.macPanel(.captions) } label: { Label(loc("Captions"), systemImage: "captions.bubble") }
         Button { model.macPanel(.canvas) } label: { Label(loc("Aspect"), systemImage: "aspectratio") }
