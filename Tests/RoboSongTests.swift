@@ -181,7 +181,8 @@ final class RoboSongTests: XCTestCase {
 
     func testTapSyncEveryOtherBeat() {
         var m = map()
-        m.firstBeat = 2.0
+        // the bar line was guessed at 2.2 s; the taps (every other beat) say the beat is at .27, nearest: 2.27
+        m.firstBeat = 2.2
         let taps = (0..<6).map { 10.27 + Double($0) * 1.0 }
         XCTAssertEqual(TapSync.firstBeat(taps: taps, map: m) ?? -1, 2.27, accuracy: 0.01)
     }
