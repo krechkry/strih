@@ -69,7 +69,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, TextLayer.hasAny(project), blends) {
+    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends) {
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect

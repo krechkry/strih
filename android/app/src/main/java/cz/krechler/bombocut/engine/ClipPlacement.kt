@@ -30,21 +30,42 @@ object ClipPlacement {
 
     /** The effect for a clip whose own local time 0 sits at timeline second `start`: its keyframed move / zoom /
      *  turn follows the frame's timeline time (Media3 gives the effects timeline time, checked 2026-12-02), a
-     *  clip without moving keyframes gets the plain one. */
-    fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int): MatrixTransformation? {
+     *  clip without moving keyframes gets the plain one. In a Stack (starting at `stackStart`) the Stack's own
+     *  placement goes on top, keyframes too. */
+    fun effect(c: cz.krechler.bombocut.model.Clip, start: Double, w: Int, h: Int,
+               stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): MatrixTransformation? {
         val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
-        if (!moves && shake == null) return effect(c.look(c.inPoint).transform, w, h)
+        val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
+        val stackStill = stack?.takeIf { !stackMoves }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
+        if (!moves && shake == null && !stackMoves && stackStill == null) return effect(c.look(c.inPoint).transform, w, h)
         val m = android.graphics.Matrix()
         val aspect = w.toDouble() / maxOf(h, 1)
+        val fixed = if (!moves && shake == null && !stackMoves) {
+            // nothing moves: one matrix
+            times(values(stackStill!!, w, h), values(c.look(c.inPoint).transform, w, h))
+        } else null
         return MatrixTransformation { us ->
-            val local = (us / 1_000_000.0 - start).coerceIn(0.0, c.duration)
+            if (fixed != null) { m.setValues(fixed); return@MatrixTransformation m }
+            val now = us / 1_000_000.0
+            val local = (now - start).coerceIn(0.0, c.duration)
             var t = if (moves) c.look(c.retime.source(local)).transform else c.look(c.inPoint).transform
             // Camera Shake (iOS FXRenderer.shaken): the shake at this moment of the clip on top of its placement
             if (shake != null) t = cz.krechler.bombocut.model.ShakeMotion.shaken(t, shake, local, aspect)
-            m.setValues(values(t, w, h))
+            var v = values(t, w, h)
+            if (stack != null) {
+                val st = if (stackMoves) stack.look(maxOf(0.0, now - stackStart)).transform else stack.look(0.0).transform
+                if (!st.isIdentity) v = times(values(st, w, h), v)
+            }
+            m.setValues(v)
             m
         }
+    }
+
+    /** a x b for row-major 3 x 3 matrices (b goes first, then a). */
+    fun times(a: FloatArray, b: FloatArray): FloatArray = FloatArray(9) { i ->
+        val r = i / 3; val c = i % 3
+        a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]
     }
 
     /** The effect for a clip's transform, or null when it is left as fitted. */

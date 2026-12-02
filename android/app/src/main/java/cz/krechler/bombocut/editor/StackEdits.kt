@@ -1,0 +1,122 @@
+// Stacks (iOS 1.4 EditorModel stackClips / unstackSelected / deleteSelectedStack, the Stack tools): clips held
+// together and acting as one clip: one move / zoom / turn, look, filter and keyframes on top of each clip's own.
+// Android-obdoba of the pick: the Stack tool, then taps on the clips, then ✓. Layers in Stacks, Open stack and the
+// Stack's own speed / crop / mask are not on Android yet (iOS keeps them in the project).
+package cz.krechler.bombocut.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import cz.krechler.bombocut.model.ClipStack
+import cz.krechler.bombocut.model.ClipTransform
+import java.util.UUID
+
+val EditorModel.selectedStack: ClipStack? get() = selectedStackID?.let { id -> project.stacks.firstOrNull { it.id == id } }
+
+/** The picked clips (and any between them) become a Stack (a clip in another Stack moves over). One clip alone
+ *  makes no Stack on Android (iOS: only with a layer over it). */
+fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
+    val idx = project.clips.indices.filter { project.clips[it].id in ids }
+    val a = idx.minOrNull() ?: return false
+    val b = idx.max()
+    if (b == a) return false
+    val members = project.clips.subList(a, b + 1).map { it.id }
+    val st = ClipStack(clipIDs = members)
+    mutate { p ->
+        p.copy(stacks = p.stacks.map { it.copy(clipIDs = it.clipIDs.filter { id -> id !in members }) }.filter { it.clipIDs.isNotEmpty() } + st)
+            .syncStackSpeeds()
+    }
+    selectedClipID = null
+    selectedStackID = st.id
+    return true
+}
+
+/** The Stack's clips come back exactly as they were. */
+fun EditorModel.unstackSelected() {
+    val st = selectedStack ?: return
+    mutate { p -> p.copy(stacks = p.stacks.filter { it.id != st.id }).syncStackSpeeds() }
+    selectedStackID = null
+    selectedClipID = st.clipIDs.firstOrNull()
+}
+
+/** The Stack and its clips gone (iOS deleteSelectedStack). */
+fun EditorModel.deleteSelectedStack() {
+    val st = selectedStack ?: return
+    mutate { p -> p.copy(clips = p.clips.filter { it.id !in st.clipIDs }, stacks = p.stacks.filter { it.id != st.id }) }
+    selectedStackID = null
+}
+
+fun EditorModel.changeStack(change: (ClipStack) -> ClipStack) {
+    val st = selectedStack ?: return
+    val n = change(st)
+    if (n == st) return
+    mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == st.id) n else it }).syncStackSpeeds() }
+}
+
+/** The Stack's time under the playhead (seconds from its start), null when the playhead is off it. */
+val EditorModel.stackLocal: Double?
+    get() {
+        val st = selectedStack ?: return null
+        val (a, b) = project.stackTime(st) ?: return null
+        return if (currentTime < a - 0.001 || currentTime > b + 0.001) null else (currentTime - a).coerceIn(0.0, b - a)
+    }
+
+/** The Stack's placement, like a clip's: with keyframes it changes (or adds) the one under the playhead. */
+fun EditorModel.setStackTransform(change: (ClipTransform) -> ClipTransform) = changeStack { st ->
+    if (st.keyframes.isEmpty()) st.copy(transform = change(st.transform))
+    else {
+        val s = stackLocal ?: return@changeStack st
+        val here = st.keyframes.firstOrNull { kotlin.math.abs(it.t - s) < 1.0 / 30 }
+        val look = here?.look ?: st.look(s)
+        val k = (here ?: cz.krechler.bombocut.model.Keyframe(t = s, look = look)).copy(look = look.copy(transform = change(look.transform)))
+        st.copy(keyframes = (st.keyframes.filter { it.id != k.id } + k).sortedBy { it.t })
+    }
+}
+
+// MARK: Stack panels (iOS stackTools: Transform, Filters on the Stack)
+
+@androidx.compose.runtime.Composable
+fun StackTransformSheet(model: EditorModel) {
+    val st = model.selectedStack ?: return
+    val shown = if (st.keyframes.isEmpty()) st.transform else st.look(model.stackLocal ?: 0.0).transform
+    var t by androidx.compose.runtime.remember(st.id, shown) { androidx.compose.runtime.mutableStateOf(shown) }
+    @androidx.compose.runtime.Composable
+    fun row(title: String, text: String, value: Double, range: ClosedFloatingPointRange<Double>,
+            set: (ClipTransform, Double) -> ClipTransform) {
+        androidx.compose.foundation.layout.Row {
+            androidx.compose.material3.Text(cz.krechler.bombocut.app.loc(title), color = cz.krechler.bombocut.app.Theme.muted,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = androidx.compose.ui.Modifier.weight(1f))
+            androidx.compose.material3.Text(text, color = androidx.compose.ui.graphics.Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        }
+        BSlider(value, range, { v -> t = set(t, v) }, { val now = t; model.setStackTransform { now } })
+    }
+    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Stack"), color = androidx.compose.ui.graphics.Color.White,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+    row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0) { tr, v -> tr.copy(x = v / 100) }
+    row("Y", "${Math.round(t.y * 100)} %", t.y * 100, -100.0..100.0) { tr, v -> tr.copy(y = v / 100) }
+    row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0)) { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }
+    row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0) { tr, v -> tr.copy(rotation = Math.toRadians(v)) }
+}
+
+@androidx.compose.runtime.Composable
+fun StackFiltersSheet(model: EditorModel) {
+    val st = model.selectedStack ?: return
+    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Filters"), color = androidx.compose.ui.graphics.Color.White,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        val choices = listOf<Pair<String, String?>>("None" to null) + cz.krechler.bombocut.model.FilterLibrary.builtIn.map { it.name to it.id }
+        for ((name, id) in choices) {
+            val on = st.filter?.id == id
+            androidx.compose.material3.Text(cz.krechler.bombocut.app.loc(name), color = if (on) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                modifier = androidx.compose.ui.Modifier.background(if (on) cz.krechler.bombocut.app.Theme.accent else cz.krechler.bombocut.app.Theme.panel2,
+                        androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .clickable { model.changeStack { it.copy(filter = id?.let { f -> cz.krechler.bombocut.model.LookFilter(f) }) } }
+                    .padding(horizontal = 14.dp, vertical = 8.dp))
+        }
+    }
+}

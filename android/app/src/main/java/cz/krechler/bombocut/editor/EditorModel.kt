@@ -33,6 +33,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedAudioID by mutableStateOf<UUID?>(null)
     /** A caption line picked in its lane (track, line). */
     var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    /** A Stack picked (a tap on one of its clips picks the whole Stack, like iOS). */
+    var selectedStackID by mutableStateOf<UUID?>(null)
+    /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */
+    var stackPick by mutableStateOf<Set<UUID>?>(null)
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -270,8 +274,16 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
      *  tap time (a value remembered when the clip was first drawn went stale after a split). */
     fun tapClip(id: UUID) {
+        // choosing clips for a Stack: a tap adds or takes away
+        stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
+        // a clip in a Stack: the Stack is picked (tap again: let go)
+        project.stack(id)?.let { st ->
+            if (selectedStackID == st.id) selectedStackID = null
+            else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
+            return
+        }
         selectedClipID = if (selectedClipID == id) null else id
-        if (selectedClipID != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
+        if (selectedClipID != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
     }
 
     fun deleteSelected() {

@@ -117,6 +117,12 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         model.project.clips.forEachIndexed { i, c ->
             ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY)
         }
+        // Stacks: a lime bar over their clips (brighter when the Stack is picked), iOS shows them as one block
+        for (st in model.project.stacks) {
+            val (a, b) = model.project.stackTime(st) ?: continue
+            Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
+                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id) 1f else 0.55f), RoundedCornerShape(2.dp)))
+        }
         // the big + after the last clip adds clips (iOS: adding clips lives on the timeline's + only)
         Box(
             Modifier.offset(x = x0 + (model.duration * px).dp + 6.dp, y = stripY)
@@ -275,7 +281,9 @@ private fun Modifier.laneDrag(h: LaneDragHandler, mode: LaneDrag, px: Float): Mo
 
 @Composable
 private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp) {
-    val selected = model.selectedClipID == c.id
+    // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
+    val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
+    val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
@@ -351,7 +359,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 modifier = Modifier.align(Alignment.TopStart).background(Theme.accent, RoundedCornerShape(bottomEnd = 4.dp)).offsetPad())
         }
     }
-    if (selected) {
+    if (model.selectedClipID == c.id) {
         TrimHandle(model, c, x, leading = true, px, stripY)
         TrimHandle(model, c, x + widthDp.dp, leading = false, px, stripY)
     }

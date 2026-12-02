@@ -33,6 +33,10 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.LayersClear
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Equalizer
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -322,13 +326,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "captions", "canvas", "guides", "bpm", "background", "automix" -> true
         "layeranim" -> model.selectedOverlay != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
+        "stackfilters", "stacktransform" -> model.selectedStack != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
         null -> false
         else -> model.selectedIndex != null
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "layeranim" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 360.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -347,6 +352,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "filters" -> FiltersSheet(model)
                     "fx" -> FXSheet(model)
                     "slip" -> SlipSheet(model)
+                    "stackfilters" -> StackFiltersSheet(model)
+                    "stacktransform" -> StackTransformSheet(model)
                     "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
                     "layeranim" -> LayerAnimSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
@@ -364,6 +371,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
     val context = androidx.compose.ui.platform.LocalContext.current
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
+        model.stackPick != null -> null
+        model.selectedStackID != null -> { { model.deleteSelectedStack() } }
         model.selectedAudioID != null -> { { model.deleteAudio(model.selectedAudioID!!) } }
         model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
         model.selectedCue != null -> { { val (k, id) = model.selectedCue!!; model.deleteCue(k, id) } }
@@ -379,7 +388,25 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         val overlay = model.selectedOverlay
         val cue = model.selectedCue
         val i = model.selectedIndex
+        val stack = model.selectedStack
         when {
+            // choosing clips for a Stack: a hint, ✓ makes it, ✕ stops (iOS pick session)
+            model.stackPick != null -> {
+                Text(loc("Tap the clips to stack, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Check, "Done", tint = Theme.accent) {
+                    val ids = model.stackPick ?: emptySet()
+                    model.stackPick = null
+                    if (!model.stackClips(ids)) android.widget.Toast.makeText(context, loc("Pick at least two clips."), android.widget.Toast.LENGTH_SHORT).show()
+                }
+                ToolButton(Icons.Filled.Close, "Cancel") { model.stackPick = null }
+            }
+            // a Stack (iOS stackTools)
+            stack != null -> {
+                ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("stackfilters") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+            }
             // a sound (iOS soundTools)
             audio != null -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAudio() }
@@ -435,6 +462,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             else -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAll() }
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
+                if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") {
+                    model.selectedClipID = null; model.stackPick = emptySet()
+                }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
                 ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
                 if (model.project.clips.isNotEmpty()) {

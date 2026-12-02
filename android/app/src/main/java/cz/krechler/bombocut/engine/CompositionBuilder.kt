@@ -109,7 +109,8 @@ object CompositionBuilder {
      * sound still sits where the timeline (and the iPhone) has it.
      */
     fun item(c: Clip, width: Int, height: Int, head: Double = 0.0, tail: Double = 0.0, fades: Pair<Double, Double>? = null,
-             removeVideo: Boolean = false, background: List<Double>? = null, start: Double = 0.0): EditedMediaItem {
+             removeVideo: Boolean = false, background: List<Double>? = null, start: Double = 0.0,
+             stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): EditedMediaItem {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
@@ -131,11 +132,11 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
-        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter),
+        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
-                                  ClipPlacement.effect(c, start, width, height),
+                                  ClipPlacement.effect(c, start, width, height, stack, stackStart),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) })
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
@@ -276,7 +277,8 @@ object CompositionBuilder {
             for (q in placed) {
                 if (q.roll != r) continue
                 fill(b, q.start - t, width, height)
-                b.addItem(item(q.clip, width, height, fades = q.fades, background = project.background, start = q.start))
+                b.addItem(item(q.clip, width, height, fades = q.fades, background = project.background, start = q.start,
+                               stack = project.stack(q.clip.id), stackStart = project.stack(q.clip.id)?.let { project.stackTime(it)?.first } ?: 0.0))
                 t = q.end
             }
             fill(b, total - t, width, height)
@@ -454,7 +456,8 @@ object CompositionBuilder {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
             val items = project.clips.mapIndexed { k, c ->
                 item(c, width, height, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0,
-                     background = project.background, start = project.clipStarts[k])
+                     background = project.background, start = project.clipStarts[k],
+                     stack = project.stack(c.id), stackStart = project.stack(c.id)?.let { project.stackTime(it)?.first } ?: 0.0)
             }
             // a picture or frozen frame has no sound: the sequence keeps an audio track anyway (Media3 needs it when
             // an item without sound comes before one with sound)
