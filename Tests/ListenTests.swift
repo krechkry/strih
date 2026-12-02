@@ -111,3 +111,23 @@ final class ListenTests: XCTestCase {
         }
     }
 }
+
+/// ShazamKit's part that runs without the internet: is it the same song, and the 16 kHz buffer it needs.
+final class RoboShazamTests: XCTestCase {
+    func testSameSongIgnoresCaseAccentsAndFeat() {
+        XCTAssertTrue(RoboShazam.same(("Blinding Lights", "The Weeknd"), ("blinding lights", "The Weeknd")))
+        XCTAssertTrue(RoboShazam.same(("Levitating (feat. DaBaby)", "Dua Lipa"), ("Levitating", "Dua Lipa")))
+        XCTAssertTrue(RoboShazam.same(("Déjà Vu", "Olivia Rodrigo"), ("Deja Vu", "Olivia Rodrigo")))
+        XCTAssertTrue(RoboShazam.same(("Get Lucky", "Daft Punk feat. Pharrell Williams"), ("Get Lucky", "Daft Punk")))
+        XCTAssertFalse(RoboShazam.same(("Happy", "Pharrell Williams"), ("Levels", "Avicii")))
+        XCTAssertFalse(RoboShazam.same(("", ""), ("Levels", "Avicii")))
+    }
+
+    func testBufferIs16kMono() throws {
+        let x = [Float](repeating: 0.1, count: 22_050)
+        let b = try XCTUnwrap(RoboShazam.buffer(x[...], sampleRate: 22_050))
+        XCTAssertEqual(b.format.sampleRate, 16_000)
+        XCTAssertEqual(b.format.channelCount, 1)
+        XCTAssertEqual(Double(b.frameLength), 16_000, accuracy: 200)
+    }
+}

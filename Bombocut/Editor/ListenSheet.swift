@@ -18,12 +18,18 @@ final class SongListener: ObservableObject {
     private var recorder: MicRecorder?
     private var timer: Timer?
     private var stream: RoboShazam.Stream?
+    /// Recognizing was on (the song could start anywhere).
+    private var recognizing = false
 
     func start(_ map: SongMap, recognize: Bool) async {
         guard await VoiceoverSession.permission() else { phase = .failed(ListenError.denied.localizedDescription); return }
         do {
             try MicRecorder.activateSession()
             let r = MicRecorder()
+            recognizing = recognize
+            songTimeAtStart = nil
+            recognized = nil
+            otherSong = nil
             if recognize, let s = RoboShazam.Stream(title: map.title, artist: map.artist) {
                 stream = s
                 s.onMatch = { [weak self] m in
@@ -85,7 +91,11 @@ final class SongListener: ObservableObject {
             result = (r.0, r.1)
             phase = .done
         case .failure(let e):
-            phase = .failed(Self.message(e))
+            if recognizing, start == nil, (e as? ListenAnalysis.Failure) == .noStart {
+                phase = .failed(loc("The song wasn't recognized (is the internet on?). Press Start, then start the song from the beginning."))
+            } else {
+                phase = .failed(Self.message(e))
+            }
         }
     }
 

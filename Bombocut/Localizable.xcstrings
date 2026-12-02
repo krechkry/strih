@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "The song wasn't recognized (is the internet on?). Press Start, then start the song from the beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písničku se nepodařilo rozpoznat (je zapnutý internet?). Zmáčkni Start a pak ji pusť od začátku."
+          }
+        }
+      }
+    },
     "Listen": {
       "localizations": {
         "cs": {
