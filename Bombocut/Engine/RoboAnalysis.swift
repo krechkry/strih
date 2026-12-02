@@ -3,11 +3,10 @@ import Foundation
 
 // MARK: Robo songs: tempo and key of the picked song, on the device
 //
-// Deezer often has the BPM (often it's 0). The 30 s preview is read once into a temp file, its tempo and key
-// found right here (BeatDetector for the beat, a chroma key profile for the key), and the file deleted. The
-// tempo found from 30 s is easily half, double or 2/3 of the real one and less exact than Deezer's (measured
-// over the whole song). So when the two agree, Deezer's wins; when they don't, it's marked as a guess; when
-// Deezer has none, the analysis (a straight line through all beats of the preview) gives it.
+// Deezer often has the BPM (often it's 0, iTunes never has one). No preview is read (only the song's details,
+// Krystof 2026-12-02): when Deezer has none, the tempo is a guess until the user lets BOMBOCUT hear the song
+// (Listen, a screen recording, a song file). `reconcile` still weighs a measured tempo against Deezer's: a tempo
+// measured from a short piece is easily half, double or 2/3 of the real one.
 
 enum RoboTempo {
     /// What a robo track plays at, from Deezer's BPM (nil or 0: unknown) and the one found in the preview.
@@ -125,32 +124,22 @@ enum KeyDetector {
 }
 
 enum RoboAnalysis {
-    /// What the preview says: its tempo (nil: no steady beat), key, the beats Beat This! heard in it (for the grid,
-    /// once ShazamKit says where in the song the preview is) and that place (seconds into the song).
-    struct Heard {
-        var bpm: Double?
-        var key: (root: Int, minor: Bool)?
-        var activations: BeatThis.Activations?
-        var songTime: Double?
+    /// The song map for a picked hit: the song's details (Deezer or iTunes: length, BPM), the parts from LRCLIB while
+    /// it's on (words dropped right away), else a usual layout. No preview is downloaded or read (Krystof
+    /// 2026-12-02, "b) jen údaje"): the beat, tempo and key come from Listen, a screen recording or a song file.
+    /// `step` says what it's doing (0 details, 1 parts).
+    static func map(for picked: SongHit, step: @escaping @MainActor (Int) -> Void = { _ in }) async -> SongMap {
+        await step(0)
+        let hit = await SongSearch.details(picked)
+        let tempo = RoboTempo.reconcile(deezer: hit.bpm, measured: nil)
+        await step(1)
+        let lyrics = await SongSearch.lyricTiming(hit)
+        return SongMapSource.map(id: hit.id, title: hit.title, artist: hit.artist, duration: hit.duration,
+                                 bpm: tempo.bpm, tempoGuessed: tempo.estimated, key: nil, lyrics: lyrics)
     }
 
-    /// Reads a preview file. The file is deleted when this returns, always; its sound is only kept in memory here.
-    static func analyzePreview(_ file: URL, title: String = "", artist: String = "", recognize: Bool = RoboShazam.available) async -> Heard {
-        defer { try? FileManager.default.removeItem(at: file) }
-        guard let x = await BeatDetector.samples(file), x.count > Int(BeatDetector.sampleRate * 4) else { return Heard() }
-        var heard = Heard(key: KeyDetector.key(x))
-        heard.activations = try? BeatThis.activations(x)
-        heard.bpm = heard.activations.flatMap { BeatFit.grid($0, bpm: nil)?.bpm } ?? preciseTempo(x)
-        // where in the song the preview is (only when Shazam heard the same song, not a remix of another one)
-        if recognize, let m = await RoboShazam.songTime(of: x, sampleRate: BeatDetector.sampleRate),
-           RoboShazam.same((m.title, m.artist), (title, artist)) {
-            heard.songTime = m.at
-        }
-        return heard
-    }
-
-    /// The tempo from the beats found over the whole preview (a straight line through them), much finer than the
-    /// tempo estimate alone; that one when the beats are too few. (Without the Beat This! model.)
+    /// The tempo from the beats found in a piece of sound (a straight line through them), much finer than the tempo
+    /// estimate alone; that one when the beats are too few. (Without the Beat This! model.)
     static func preciseTempo(_ x: [Float]) -> Double? {
         let rough = BeatDetector.tempo(x)
         let b = BeatDetector.beats(x)
@@ -164,32 +153,5 @@ enum RoboAnalysis {
         let bpm = 60 / (num / den)
         // the tracker kept to the same tempo (not a beat skipped or doubled along the way)
         return abs(log(bpm / rough)) < log(1.04) ? bpm : rough
-    }
-
-    /// The song map for a picked hit: Deezer's details, the preview read on the device (and deleted), the lyric
-    /// timing from LRCLIB (words dropped right away). `step` says what it's doing (0 tempo and key, 1 parts).
-    static func map(for picked: SongHit, step: @escaping @MainActor (Int) -> Void = { _ in }) async -> SongMap {
-        await step(0)
-        let hit = await SongSearch.details(picked)
-        var heard = Heard()
-        if let p = hit.preview, let file = await SongSearch.downloadPreview(p) {
-            heard = await analyzePreview(file, title: hit.title, artist: hit.artist)
-        }
-        let tempo = RoboTempo.reconcile(deezer: hit.bpm, measured: heard.bpm)
-        await step(1)
-        let lyrics = await SongSearch.lyricTiming(hit)
-        let map = SongMapSource.map(id: hit.id, title: hit.title, artist: hit.artist, duration: hit.duration,
-                                    bpm: tempo.bpm, tempoGuessed: tempo.estimated, key: heard.key, lyrics: lyrics)
-        return placed(map, heard: heard)
-    }
-
-    /// The map on the bar lines heard in the preview, when ShazamKit said where in the song the preview is and the
-    /// tempo is sure (a 30 s piece only places the whole song's grid when the tempo is exact).
-    static func placed(_ map: SongMap, heard: Heard) -> SongMap {
-        guard let at = heard.songTime, let a = heard.activations, !map.guesses.tempo,
-              let g = BeatFit.grid(a, bpm: map.bpm, beatsPerBar: map.beatsPerBar, refineTempo: false), g.hits >= 0.7
-        else { return map }
-        return SongMapSource.withGrid(map, bpm: map.bpm, barLine: at + g.barLine, sure: g.barSure >= 0.25, from: "preview",
-                                     at: at + Double(a.beat.count) / BeatThis.fps / 2)
     }
 }

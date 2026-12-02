@@ -126,8 +126,17 @@ enum ListenAnalysis {
         }
         out.accents.sort { $0.bar < $1.bar }
         if !out.source.hasSuffix("+listen") { out.source += "+listen" }
+        heardKey(&out, x, sampleRate: sampleRate)
         return (out, ListenReport(heard: heard, hits: g.hits, bpm: bpm, barSure: sure,
                                   placedByShazam: songTimeAtStart != nil, bigMoments: marked))
+    }
+
+    /// The key heard in the song when the map only guessed it (no preview is read: the song's details only).
+    static func heardKey(_ m: inout SongMap, _ x: [Float], sampleRate: Double) {
+        guard m.guesses.key, let k = KeyDetector.key(x, sampleRate: sampleRate) else { return }
+        m.key = k.root
+        m.minor = k.minor
+        m.guesses.key = false
     }
 
     /// Seconds of the song a quick listen takes (about 16 beats at 120 BPM).
@@ -146,8 +155,9 @@ enum ListenAnalysis {
         } else { throw Failure.noStart }
         let heard = length - from
         guard heard >= 5 else { throw Failure.tooShort }
+        // the tempo unknown (no BPM from Deezer): measured from the beats heard, a line through them
         guard let g = BeatFit.grid(activations, bpm: map.guesses.tempo ? nil : map.bpm, beatsPerBar: map.beatsPerBar,
-                                   refineTempo: false), g.hits >= 0.5 else { throw Failure.noBeat }
+                                   refineTempo: map.guesses.tempo), g.hits >= 0.5 else { throw Failure.noBeat }
         var bpm = map.guesses.tempo ? RoboTempo.tidy(g.bpm) : map.bpm
         var barLine = g.barLine + offset
         var sure = g.hits >= 0.75 && g.barSure >= 0.25
@@ -176,7 +186,8 @@ enum ListenAnalysis {
                 at = (tA + tB) / 2
             }
         }
-        let out = SongMapSource.withGrid(map, bpm: bpm, barLine: barLine, sure: sure, from: "listen", at: at)
+        var out = SongMapSource.withGrid(map, bpm: bpm, barLine: barLine, sure: sure, from: "listen", at: at)
+        heardKey(&out, x, sampleRate: sampleRate)
         return (out, ListenReport(heard: heard, hits: g.hits, bpm: bpm, barSure: sure,
                                   placedByShazam: songTimeAtStart != nil, bigMoments: 0, tempoPinned: pinned))
     }

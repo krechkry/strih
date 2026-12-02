@@ -2,7 +2,9 @@
 
 Stav k 2. 12. 2026. Shrnutí podmínek služeb, které používá Music (robo písničky). Není to právní rada: před vydáním to ať projde právník (viz konec).
 
-Co appka posílá: jen hledaný text, ID vybrané písničky a u LRCLIB název, interpreta, album a délku. Nic o uživateli ani jeho videích.
+Co appka posílá: jen hledaný text a ID vybrané písničky (LRCLIB je od 2. 12. 2026 vypnutý, viz níže). Nic o uživateli ani jeho videích.
+
+**Rozhodnutí Krystofa 2. 12. 2026: "b) jen údaje".** Z Deezeru a iTunes bere appka jen údaje o písničce: název, interpret, album, délka, BPM (Deezer) a obal. Žádná ukázka (preview) se nestahuje, nerozebírá, nepřehrává ani nedává do videa, ani se neposílá ShazamKitu. Tempo, doby, takty a tónina jsou jen z rozboru zvuku, který pustí uživatel sám (Poslouchej pár sekund, záznam obrazovky nebo soubor). Části písničky: obvyklé rozložení, dokud je LRCLIB vypnutý. Obal a BPM jen pokud to podmínky dovolují (Deezer: komerční použití bez souhlasu nejde, viz níže, ověřit před vydáním).
 
 ## Deezer API (hledání, BPM, 30s ukázka)
 Zdroj: developers.deezer.com/termsofuse (verze z 27. 10. 2026), developers.deezer.com/guidelines, /guidelines/logo.
@@ -47,7 +49,9 @@ Musíme:
 - poslat User-Agent s názvem appky, verzí a odkazem (hotovo: `Bombocut/<verze> (https://github.com/krechkry/strih)`),
 - při odpovědi 429 počkat podle Retry-After, dotazy posílat po jednom (appka posílá jen 1 až 2 dotazy na vybranou písničku).
 
-Nenašli jsme: licenci dat ani výslovné povolení komerčního použití. Před vydáním ověřit (napsat autorovi nebo najít licenci).
+Nenašli jsme: licenci dat ani výslovné povolení komerčního použití.
+
+**Výsledek ověření (2. 12. 2026):** licence dat není nikde uvedená, MIT platí jen pro kód serveru, issues #111, #134 a #145 (dotazy na licenci dat a komerční použití) jsou bez odpovědi autora, PR #74 s označením "non-commercial" je otevřený. **Proto je LRCLIB v appce vypnutý** jedním přepínačem v kódu (`SongMapSource.lrclibOn = false`, ne v nastavení appky), dokud Krystof nerozhodne jinak. Music bez něj plně funguje: části jsou obvyklé rozložení (intro, sloky, refrény, outro podle délky a tempa) a Poslouchej nebo záznam obrazovky srovná doby, takty a velké momenty. Text o LRCLIB pod výsledky se ukazuje jen se zapnutým přepínačem.
 
 Uvedení zdroje: nevyžadují, uvádíme ze slušnosti.
 
@@ -58,6 +62,6 @@ Uvedení zdroje: nevyžadují, uvádíme ze slušnosti.
 
 ## Co rozhodnout před vydáním
 1. Deezer: požádat o komerční souhlas, nebo ho nahradit.
-2. iTunes: přestat stahovat ukázky (jen metadata), nebo iTunes vyhodit.
-3. LRCLIB: ověřit licenci dat pro placenou appku.
+2. iTunes: hotovo 2. 12., ukázky se nestahují (jen údaje).
+3. LRCLIB: vypnutý (2. 12.), zapnout jen po jasné licenci dat nebo souhlasu autora.
 4. Celé Music nechat projít právníkem (hudební práva, ochranné známky jmen písniček).

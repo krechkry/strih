@@ -148,7 +148,9 @@ struct RoboSongSheet: View {
             if hits.contains(where: { $0.source == .itunes }) {
                 Text(loc("Some results provided courtesy of iTunes."))
             }
-            Text(loc("Song parts from the times of lyrics at LRCLIB (lrclib.net)."))
+            if SongMapSource.lrclibOn {
+                Text(loc("Song parts from the times of lyrics at LRCLIB (lrclib.net)."))
+            }
         }
         .font(.caption2).foregroundStyle(Theme.muted)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,7 +204,7 @@ struct RoboSongSheet: View {
             cover(h).frame(width: 120, height: 120)
             Text(verbatim: h.title).font(.headline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
             ProgressView().tint(Theme.accent)
-            Text(loc(["Finding the tempo and key…", "Finding the verses, choruses and drops…", "The robots are playing the whole song…"][min(makingStep, 2)]))
+            Text(loc(["Getting the song details…", "Finding the verses, choruses and drops…", "The robots are playing the whole song…"][min(makingStep, 2)]))
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Spacer()
         }

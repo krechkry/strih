@@ -298,10 +298,8 @@ final class RoboSongTests: XCTestCase {
         XCTAssertEqual(hits[0].artist, "Daft Punk")
         XCTAssertEqual(hits[0].album, "Discovery")
         XCTAssertEqual(hits[0].duration, 224)
-        XCTAssertEqual(hits[0].preview?.host, "cdnt-preview.dzcdn.net")
         XCTAssertNotNil(hits[0].cover)
         XCTAssertNil(hits[0].bpm, "search answers have no BPM")
-        XCTAssertNil(hits[1].preview, "empty preview")
         XCTAssertNil(hits[1].cover, "only https links")
     }
 
@@ -309,7 +307,19 @@ final class RoboSongTests: XCTestCase {
         let t = SongParse.deezerTrackDetail(Data(deezerTrack.utf8))
         XCTAssertEqual(t?.bpm, 123.4)
         XCTAssertEqual(t?.serviceID, "3135556")
-        XCTAssertNotNil(t?.preview)
+    }
+
+    func testLrclibOffMeansNoPartsFromLyrics() async {
+        // LRCLIB stays off until its data licence is clear: nothing is asked, the parts are a usual layout
+        XCTAssertFalse(SongMapSource.lrclibOn)
+        let hit = SongHit(source: .deezer, serviceID: "3135556", title: "Harder, Better, Faster, Stronger", artist: "Daft Punk",
+                          album: "Discovery", duration: 224, cover: nil, bpm: 123)
+        let lyrics = await SongSearch.lyricTiming(hit)
+        XCTAssertEqual(lyrics, .none)
+        let m = SongMapSource.map(id: hit.id, title: hit.title, artist: hit.artist, duration: 224, bpm: 123,
+                                  tempoGuessed: false, key: nil, lyrics: lyrics)
+        XCTAssertEqual(m.source, "estimate")
+        XCTAssertFalse(m.sections.isEmpty)
     }
 
     func testDeezerZeroBPMIsUnknown() {

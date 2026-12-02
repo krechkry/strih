@@ -149,6 +149,18 @@ final class ListenTests: XCTestCase {
         }
     }
 
+    func testQuickListenMeasuresAnUnknownTempo() throws {
+        // no BPM from Deezer (iTunes never has one): the tempo comes from the 9 s heard, the song from the start
+        var m0 = map()
+        m0.guesses.tempo = true
+        m0.bpm = 120
+        let x = recording(quiet: 1, seconds: 10)
+        let a = activations(seconds: 10, first: 1.1, period: 60 / 123.0)
+        let (m, _) = try ListenAnalysis.applyQuick(x, sampleRate: sr, to: m0, songTimeAtStart: nil, activations: a)
+        XCTAssertEqual(m.bpm, 123)
+        XCTAssertFalse(m.guesses.tempo)
+    }
+
     func testNotEnoughToHear() {
         let x = recording(quiet: 1, seconds: 10)
         XCTAssertThrowsError(try ListenAnalysis.apply(x, sampleRate: sr, to: map(), songTimeAtStart: nil,

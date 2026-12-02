@@ -4,9 +4,9 @@ import Foundation
 //
 // Everything the robo track, the timeline and the export need to know about the real song: its length, tempo,
 // where the beats and bars fall, its parts (intro, verse, chorus, drop...), the big moments and its key. Never
-// its audio, melody or words. Where this comes from is one swappable layer (`SongMapSource`): today Deezer
-// (length, BPM), the 30 s preview (tempo check, key) and LRCLIB (when lines are sung, for the parts), tomorrow
-// maybe something more exact. The robo track, the timeline marks and the export read only this.
+// its audio, melody or words. Where this comes from is one swappable layer (`SongMapSource`): today the song's
+// details from Deezer or iTunes (length, BPM), LRCLIB for the parts only while `lrclibOn` (else a usual layout),
+// and the beat from the sound the user plays themselves (Listen, a screen recording or a song file). The robo track, the timeline marks and the export read only this.
 
 struct SongMap: Codable, Hashable {
     enum Kind: String, Codable, CaseIterable {
@@ -365,8 +365,13 @@ extension SongMapSource {
     }
 }
 
-/// Today: Deezer (length, BPM) + the preview on the device (tempo check, key) + LRCLIB (the parts).
+/// Today: Deezer or iTunes details (length, BPM) + LRCLIB (the parts, only while `lrclibOn`) + Listen.
 enum SongMapSource {
+    /// LRCLIB (when the lines of a song are sung, for its parts). Off until Krystof decides: the licence of its data
+    /// isn't stated anywhere (checked 2026-12-02, `docs/music-zdroje.md`). Off: the parts are a usual pop layout and
+    /// Listen (or a screen recording) lines up the beat and big moments; Music works fully without it.
+    static let lrclibOn = false
+
     static func lrclibGetURL(title: String, artist: String, album: String?, duration: Double) -> URL? {
         var c = URLComponents(string: "https://lrclib.net/api/get")
         var q = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]

@@ -5,9 +5,11 @@ import Foundation
 // Robo Proxy Music (phase 1): the user picks any famous song, BOMBOCUT makes its own silly 8-bit robo stand-in
 // with the same tempo and key, the user cuts to it, exports without it and adds the real song on Instagram or
 // TikTok. What goes out: the search text (to Deezer, or iTunes when Deezer finds nothing) and the picked song's
-// ID (and for LRCLIB the picked song's title, artist, album and length). Nothing about the user, their videos or projects. No account, no key, no cookies (ephemeral session).
-// Never YouTube. The 30 s preview is only read into a temp file for the tempo and key, then deleted
-// (RoboAnalysis); it is never kept, played in the editor or exported.
+// ID (and, only while `SongMapSource.lrclibOn`, the picked song's title, artist, album and length for LRCLIB).
+// Nothing about the user, their videos or projects. No account, no key, no cookies (ephemeral session).
+// Never YouTube. Only the song's details are taken (title, artist, album, length, BPM, cover): no preview is
+// downloaded, read or played (Krystof 2026-12-02, "b) jen údaje"). The beat comes from the sound the user plays
+// themselves (Listen, a screen recording, a song file).
 
 /// One song in the search results.
 struct SongHit: Hashable, Identifiable {
@@ -21,7 +23,6 @@ struct SongHit: Hashable, Identifiable {
     /// Seconds (0: unknown).
     var duration: Double
     var cover: URL?
-    var preview: URL?
     /// From Deezer's track details (0 or nil: unknown, which is often the case).
     var bpm: Double?
 
@@ -72,7 +73,7 @@ enum SongParse {
         return SongHit(source: .deezer, serviceID: id, title: title, artist: artist, album: album?["title"] as? String,
                        duration: number(t["duration"]) ?? 0,
                        cover: url(album?["cover_medium"]) ?? url(album?["cover"]),
-                       preview: url(t["preview"]), bpm: bpm)
+                       bpm: bpm)
     }
 
     /// `https://api.deezer.com/search?q=...`: the songs found (an error answer: none).
@@ -97,12 +98,12 @@ enum SongParse {
             return SongHit(source: .itunes, serviceID: id, title: title, artist: t["artistName"] as? String ?? "",
                            album: t["collectionName"] as? String,
                            duration: (number(t["trackTimeMillis"]) ?? 0) / 1000,
-                           cover: cover?.scheme == "https" ? cover : nil, preview: url(t["previewUrl"]), bpm: nil)
+                           cover: cover?.scheme == "https" ? cover : nil, bpm: nil)
         }
     }
 }
 
-/// The online part: search, track details and the 30 s preview (to a temp file). No cookies, no cache, no account.
+/// The online part: search and track details. No cookies, no cache, no account.
 enum SongSearch {
     private static let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -169,17 +170,17 @@ enum SongSearch {
         }
     }
 
-    /// Deezer's track details (BPM and a fresh preview link); the hit as it is for iTunes or when it fails.
+    /// Deezer's track details (BPM); the hit as it is for iTunes or when it fails.
     static func details(_ hit: SongHit) async -> SongHit {
         guard hit.source == .deezer, let u = URL(string: "https://api.deezer.com/track/\(hit.serviceID)"),
               let data = try? await get(u), var d = SongParse.deezerTrackDetail(data) else { return hit }
         if d.cover == nil { d.cover = hit.cover }
-        if d.preview == nil { d.preview = hit.preview }
         return d
     }
 
     /// When the lines are sung (LRCLIB): only the times and repeats come back, the words are dropped on the way.
     static func lyricTiming(_ hit: SongHit) async -> LyricTiming.Answer {
+        guard SongMapSource.lrclibOn else { return .none }
         if let u = SongMapSource.lrclibGetURL(title: hit.title, artist: hit.artist, album: hit.album, duration: hit.duration),
            let data = try? await get(u) {
             let a = LyricTiming.parse(data, duration: hit.duration)
@@ -189,20 +190,5 @@ enum SongSearch {
             return .none
         }
         return LyricTiming.parse(data, duration: hit.duration)
-    }
-
-    /// The preview into a temp file (the caller deletes it right after reading it).
-    static func downloadPreview(_ url: URL) async -> URL? {
-        guard url.scheme == "https", let (tmp, response) = try? await session.download(from: url),
-              (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
-        let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension
-        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("robo-preview-\(UUID().uuidString).\(ext)")
-        do {
-            try FileManager.default.moveItem(at: tmp, to: dest)
-            return dest
-        } catch {
-            try? FileManager.default.removeItem(at: tmp)
-            return nil
-        }
     }
 }

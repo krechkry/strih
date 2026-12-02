@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Getting the song details…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítám údaje o písničce…"
+          }
+        }
+      }
+    },
     "Song search by Deezer.": {
       "localizations": {
         "cs": {

@@ -111,17 +111,6 @@ final class BeatThisTests: XCTestCase {
         XCTAssertEqual(m.bars, Int(ceil((64 - 0.2) / (240 / 121.0) - 0.25)))
     }
 
-    func testPreviewPlacedOnlyWithItsPlaceInTheSong() {
-        let a = activations(bpm: 120, phase: 0.1, barBeat: 0)
-        var heard = RoboAnalysis.Heard(bpm: 120, activations: a)
-        XCTAssertEqual(RoboAnalysis.placed(map(), heard: heard), map(), "no ShazamKit place: the lyric grid stays")
-        heard.songTime = 30
-        let m = RoboAnalysis.placed(map(), heard: heard)
-        XCTAssertEqual(m.gridFrom, "preview")
-        // bar lines at 30.1 + 2k: the one nearest 0.2 is 0.1
-        XCTAssertEqual(m.firstBeat, 0.1, accuracy: 0.015)
-    }
-
     // MARK: The model itself (in the app)
 
     func testModelHearsAClickTrack() throws {

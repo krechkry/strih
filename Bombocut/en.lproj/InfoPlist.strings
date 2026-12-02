@@ -1,2 +1,2 @@
 "CFBundleDisplayName" = "BOMBOCUT";
-"NSMicrophoneUsageDescription" = "BOMBOCUT records your voice for a voiceover, and listens to a song you play so its robo version matches the beat. The sound is never saved or sent.";
+"NSMicrophoneUsageDescription" = "BOMBOCUT records your voice for a voiceover, and listens to a song you play so its robo version matches the beat. The song is only heard on your iPhone and never saved. If you turn on song recognition, only a sound fingerprint (not the sound) goes to Apple's Shazam.";
