@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.VolumeOff
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -192,11 +193,17 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
 /** Bombocut's ToolButton: icon over a small label, 66 x 60. */
 @Composable
 fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White, action: () -> Unit) {
-    TextButton(action, Modifier.width(66.dp).height(64.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
-            Icon(icon, null, tint = ToolGroup.iconTint(label, tint), modifier = Modifier.size(22.dp))
-            Text(loc(label), color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
-        }
+    // the whole 66 wide box for the label (a TextButton's own side padding cut "Duplicate" to "Duplicat");
+    // like iOS ToolLabel: icon in a fixed box at the top, the label hangs below it on up to two lines
+    Column(
+        Modifier.width(66.dp).height(72.dp)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+            .padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
+        Icon(icon, null, tint = ToolGroup.iconTint(label, tint), modifier = Modifier.size(22.dp))
+        Text(loc(label), color = tint, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, maxLines = 2)
     }
 }
