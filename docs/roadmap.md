@@ -62,7 +62,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [ ] Stejné presety na Macu (zatím nestavět)
-  - [ ] Stejné presety na Androidu (zatím nestavět, potřebuje barvy po slovech, záři, hranatý box, pozadí za slovem a dvě nové animace)
+  - [x] Stejné presety na Androidu (2026-12-02, větev `claude/android-02-screens-v14`; karty jako jména v písmu presetu, ne obrázky)
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
   - [ ] SUBS-01 Yellow Box
   - [ ] SUBS-02 Stacked Emphasis
@@ -76,7 +76,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
-- [ ] Android: novinky 1.4 zatím nejsou portované
+- [ ] Android: novinky 1.4 portované jen zčásti (presety titulků, hlasitost v dB, 2026-12-02), zbytek viz android.md
 
 ## Android
 

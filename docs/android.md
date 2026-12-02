@@ -21,19 +21,20 @@ Funguje:
 - Paywall při prvním spuštění (trial 7 dní nebo koupě) a po konci trialu (koupit nebo jen exportovat). Nic se nekupovalo.
 
 Chyby:
-- [ ] České titulky nejdou vůbec: Android při balení appky rozbalí `assets/cs-words.txt.gz` na `cs-words.txt`, `CzechWords.kt` hledá `.gz` a spadne na FileNotFoundException. Angličtina jde. Malá oprava (přejmenovat soubor, nebo číst `cs-words.txt`).
-- [ ] Výběr klipu klepnutím: klip, který byl vybraný ve chvíli, kdy vznikl (třeba druhá půlka po splitu), už nejde klepnutím vybrat a jiný nejde klepnutím odznačit. Příčina: `TimelineView.kt` ClipBlock, `pointerInput(c.id)` si pamatuje starou hodnotu `selected`.
-- [ ] Náhled videa po splitu ukazoval jiný snímek, než je čas přehrávací hlavy (stál na 6,8 s, hlava na 3,4 a 5,3 s). Ověřit na skutečném telefonu, může to být emulátor.
-- [ ] Export měl jen asi 16 snímků za sekundu místo 30. Ověřit na telefonu (emulátor kóduje softwarově).
-- [ ] Drobnost: popisky v liště akcí se uřezávají ("Remove" místo Remove silence, "Duplicat").
+- [x] České titulky nejdou vůbec (Android při balení rozbalí `.gz` asset a slovník se nenašel). Opraveno: `cs-words.dat` + test.
+- [x] Výběr klipu klepnutím po splitu. Opraveno: `EditorModel.tapClip` čte výběr v okamžiku klepnutí + test.
+- [ ] Náhled videa po splitu ukazoval jiný snímek, než je čas přehrávací hlavy. Bez přechodu se později choval správně. S přechodem náhled v emulátoru stojí (emulátor má jen 5 dekodérů videa, přechod potřebuje dva klipy naráz). Ověřit na telefonu.
+- [x] Export měl jen asi 16 snímků za sekundu a export s přechodem padal ("Codec exception"). Příčina: náhled držel dekodéry i během exportu. Opraveno: náhled se při exportu uvolní, export s přechodem projde, ~26 fps v emulátoru. Na telefonu ověřit 30 fps.
+- [x] Uříznuté popisky v liště akcí. Opraveno (celá šířka tlačítka, dva řádky jako iOS).
 
-Chybí oproti iPhonu (podle `android/PORTING.md`): efekty, look a filtry v UI, ořez a maska, přechody v UI, sdílení .bbc a trial štítek na domově, písma appky, animace po slovech, překlad titulků, jména v titulcích, SafeZone a vodítka, všechny novinky 1.4.
+Chybí oproti iPhonu (stav 2026-12-02 11:00, podrobně `android/PORTING.md`): efekty, filtry a LUT, ořez a maska, pozadí (barva), keyframy v UI a pohyb klipu po keyframech, Freeze, Reverse, Stack UI, voiceover, Auto Mix, beats a BPM, překlad titulků, vlastní (importovaná) písma, oblíbená písma, SafeZone a vodítka, nové přechody 1.4 (Flash, Shake, Light leak, Glitch), efekty 1.4 (Camera Shake, Mosaic, VHS), LOG footage.
 
 Google Play (ověřeno 2026-12-02 na support.google.com/googleplay/android-developer/answer/14151465): osobní účet založený po 13. 11. 2023 musí mít uzavřený test s aspoň 12 testery, kteří jsou přihlášení 14 dní v kuse. Teprve pak jde požádat o produkci (Google se ptá, jestli testeři zkusili všechny funkce a co se z testu změnilo, kontrola trvá obvykle do 7 dní). Před spuštěním uzavřeného testu musí být v Play Console hotové nastavení appky (listing, hodnocení obsahu, zásady ochrany soukromí, bezpečnost dat).
 
 Doporučení: (a) testery shánět hned. Sehnat 12 lidí a jejich Google e-maily trvá a 14 dní začíná běžet až s prvním buildem v uzavřeném testu. Hlavní cesta funguje, chybějící funkce test nevadí. Před nahráním buildu ale opravit české titulky (malá oprava) a výběr klipu, aby testeři nehlásili hned to samé.
 
 ## Hotovo
+- 2026-12-02 (větev `claude/android-02-screens-v14`): české titulky, výběr klipu, popisky v liště, hlasitost v dB (-32 až +32, 0 dB uprostřed, zesílení nad 0 dB v náhledu i exportu, stejný formát jako iOS), 74 písem appky v textech a titulcích s váhami a kurzívou a výběr písma, osm presetů titulků 1.4 (barvy slov, záře, box za slovem, Poskakování, Vyskakující slova), Aspect (formát videa), Fill a Reset, panel Transform, vykreslení posunu / zvětšení / otočení klipu, přechody mezi klipy (výběr a délka), štítek trialu na domově a karta po konci trialu, uložení zachová hodnoty z iPhonu, které Android ještě nezná (i v .bbc), náhled se při exportu uvolní.
 - 2026-12-01: Jemné barvy skupin u ikon v liště akcí (`editor/ToolGroups.kt`, kopie iOS `ToolGroups.swift`).
 - 2026-11-30: Import SRT do titulků (panel Titulky a panel řádku titulků), parser 1:1 s iOS, testy proti `shared/srt/`.
 
