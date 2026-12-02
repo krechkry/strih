@@ -16052,6 +16052,16 @@
         }
       }
     },
+    "used %lld×": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použito %lld×"
+          }
+        }
+      }
+    },
     "Click the curve and drag: a point appears under the pointer. Drag points anywhere. Double-click to straighten it.": {
       "localizations": {
         "cs": {

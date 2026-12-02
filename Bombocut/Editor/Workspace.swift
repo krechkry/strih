@@ -175,7 +175,8 @@ struct WorkspaceTools: View {
 
     /// The bar's groups, cutting last: its tools are always in the bar, this tab is for the rest (Look first).
     private var groups: [[ToolItem]] {
-        let order: [ToolGroup] = [.look, .frame, .sound, .text, .other, .cut]
+        // the bar's order (critic round 2 K-7), cutting last: it is always in the bar
+        let order: [ToolGroup] = [.text, .frame, .look, .sound, .other, .cut]
         return ToolMenuSections.split(tools).sorted { a, b in
             (order.firstIndex(of: a.first?.group ?? .other) ?? 9) < (order.firstIndex(of: b.first?.group ?? .other) ?? 9)
         }
@@ -211,20 +212,26 @@ struct WorkspaceTools: View {
     }
 
     private func face(_ t: ToolItem) -> some View {
-        HStack(spacing: mac.pt(8)) {
+        // one size for every name, two lines when needed (no shrinking, critic round 2 K-5); a menu's arrow sits in
+        // the corner, not in the name's room
+        HStack(spacing: mac.pt(6)) {
             Image(systemName: t.symbol).font(.system(size: mac.pt(14), weight: .bold))
                 .foregroundStyle(t.on ? .black : (t.group.tint ?? Theme.accent))
-                .frame(width: mac.pt(20))
-            Text(loc(t.label)).font(.system(size: mac.textLabel, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
+                .frame(width: mac.pt(18))
+            Text(loc(t.label)).font(.system(size: mac.textLabel, weight: .semibold)).lineLimit(2)
                 .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(t.on ? .black : .white)
             Spacer(minLength: 0)
+        }
+        .overlay(alignment: .topTrailing) {
             if !t.children.isEmpty {
-                Image(systemName: "chevron.down").font(.system(size: mac.pt(10), weight: .heavy))
+                Image(systemName: "chevron.down").font(.system(size: mac.pt(8), weight: .heavy))
                     .foregroundStyle(t.on ? .black : .white.opacity(0.6))
+                    .offset(x: mac.pt(4), y: -mac.pt(2))
             }
         }
-        .padding(.horizontal, mac.pt(10))
+        .padding(.horizontal, mac.pt(8))
         .frame(maxWidth: .infinity, minHeight: mac.pt(40))
         .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(10)))
         .overlay {
@@ -268,6 +275,7 @@ struct WorkspaceTabs: View {
 /// The Media tab: every file the project uses, in your folders, each with a color if you gave it one.
 private struct WorkspaceMedia: View {
     @ObservedObject var model: EditorModel
+    @Environment(\.mac) private var mac
     @ObservedObject private var thumbs = ThumbnailCache.shared
     @State private var closed: Set<UUID> = []
     @State private var renaming: MediaFolder?
@@ -339,10 +347,10 @@ private struct WorkspaceMedia: View {
         HStack(spacing: 4) {
             ForEach(MediaView.allCases, id: \.self) { v in
                 Button { viewRaw = v.rawValue } label: {
-                    Image(systemName: v.icon).font(.system(size: 12, weight: .bold))
+                    Image(systemName: v.icon).font(.system(size: mac.pt(13), weight: .bold))
                         .foregroundStyle(view == v ? .black : .white.opacity(0.8))
-                        .frame(width: 34, height: 26)
-                        .background(view == v ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
+                        .frame(width: mac.pt(32), height: mac.pt(28))
+                        .background(view == v ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(6)))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -367,8 +375,8 @@ private struct WorkspaceMedia: View {
                     Text(loc(sort.title)).font(.pCaption.weight(.bold)).lineLimit(1)
                 }
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 8).frame(height: 26)
-                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
+                .padding(.horizontal, mac.pt(8)).frame(height: mac.pt(28))
+                .background(Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(6)))
                 .contentShape(Rectangle())
             }
             .menuStyle(.button)
@@ -387,7 +395,7 @@ private struct WorkspaceMedia: View {
         case .details:
             ForEach(list) { item in detailRow(item) }
         case .tiles:
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: mac.pt(120)), spacing: mac.pt(8))], spacing: mac.pt(8)) {
                 ForEach(list) { item in tile(item) }
             }
         }
@@ -439,11 +447,11 @@ private struct WorkspaceMedia: View {
         }
         var second: [String] = []
         if let d = m?.date { second.append(d.formatted(date: .numeric, time: .shortened)) }
-        second.append(String(format: loc(item.uses == 1 ? "used once" : "used %lld times"), item.uses))
+        second.append(String(format: loc("used %lld\u{00D7}"), item.uses))
         return Button { show(item) } label: {
             HStack(spacing: 10) {
                 thumb(item)
-                    .frame(width: 64, height: 44)
+                    .frame(width: mac.pt(64), height: mac.pt(48))
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay(alignment: .bottom) {
                         if let color { Rectangle().fill(color.color).frame(height: 4) }
@@ -610,7 +618,7 @@ private struct WorkspaceMedia: View {
     private func detail(_ item: MediaItem) -> String {
         var parts: [String] = []
         if item.kind != .picture { parts.append(Self.clock(item.length)) }
-        parts.append(String(format: loc(item.uses == 1 ? "used once" : "used %lld times"), item.uses))
+        parts.append(String(format: loc("used %lld\u{00D7}"), item.uses))
         return parts.joined(separator: " · ")
     }
 

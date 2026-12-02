@@ -204,7 +204,8 @@ struct MacInspector: View {
             let keyed = model.transformKeyed
             section("Transform", reset: {
                 model.setTransform { $0.x = 0; $0.y = 0; $0.scale = 1; $0.rotation = 0 }
-            }, canReset: t.x != 0 || t.y != 0 || t.scale != 1 || t.rotation != 0)
+            }, canReset: t.x != 0 || t.y != 0 || t.scale != 1 || t.rotation != 0,
+               panel: ("Transform", .crop, { model.transformTab = .transform }))
             if isOpen("Transform") {
             plainRow("Position X", t.x * 100, -100...100, keyed, unit: " %") { v, tr in tr.x = v / 100 } reset: { $0.x = 0 }
             plainRow("Position Y", t.y * 100, -100...100, keyed, unit: " %") { v, tr in tr.y = v / 100 } reset: { $0.y = 0 }
@@ -220,7 +221,6 @@ struct MacInspector: View {
             plainRow("Rotation", t.rotation * 180 / .pi, -180...180, keyed, unit: "°") { v, tr in
                 tr.rotation = v * .pi / 180
             } reset: { $0.rotation = 0 }
-            moreButton("Transform", .crop) { model.transformTab = .transform }
             }
         }
     }
@@ -256,7 +256,8 @@ struct MacInspector: View {
                 var n = c
                 n.left = 0; n.right = 0; n.top = 0; n.bottom = 0
                 model.setCropShape(n)
-            }, canReset: c.kind == .rect && (c.left > 0 || c.right > 0 || c.top > 0 || c.bottom > 0))
+            }, canReset: c.kind == .rect && (c.left > 0 || c.right > 0 || c.top > 0 || c.bottom > 0),
+               panel: ("Crop", .crop, { model.transformTab = .crop }))
             if isOpen("Crop") {
             if c.kind == .rect {
                 cropRow("Left", c.left, other: c.right) { v in model.editCrop { $0.left = v } }
@@ -267,7 +268,6 @@ struct MacInspector: View {
                 note(c.kind == .ellipse ? "Cropped to an ellipse. Change it in the Transform panel."
                                         : "Cropped to a drawn shape. Change it in the Transform panel.")
             }
-            moreButton("Crop", .crop) { model.transformTab = .crop }
             }
         }
     }
@@ -353,14 +353,13 @@ struct MacInspector: View {
     private func speedSection(clip i: Int) -> some View {
         let c = model.project.clips[i]
         if !c.still {
-            section("Speed")
+            section("Speed", panel: ("Speed", .speed, nil))
             if isOpen("Speed") {
             if c.hasCurve {
                 note("This clip has a speed curve. Change it in the Speed panel or in the Animation band.")
             } else {
                 speedRow(current: c.speed) { model.setSpeed($0) }
             }
-            moreButton("Speed", .speed)
             }
         }
     }
@@ -410,7 +409,7 @@ struct MacInspector: View {
     @ViewBuilder
     private var volumeSection: some View {
         if let v = model.editedVolume {
-            section("Sound")
+            section("Sound", panel: ("Volume", .volume, nil))
             if isOpen("Sound") {
             HStack(spacing: mac.pt(6)) {
                 MacSliderRow(title: "Volume", value: Binding(get: { v }, set: { model.setVolume($0, live: true) }),
@@ -420,14 +419,13 @@ struct MacInspector: View {
                              ink: abs(v - 1) < 0.005 ? .white : Theme.accent)
                 muteButton(muted: v < 0.01) { model.setVolume(v < 0.01 ? 1 : 0, live: false) }
             }
-            moreButton("Volume", .volume)
             }
         }
     }
 
     @ViewBuilder
     private func soundSection(_ a: AudioItem) -> some View {
-        section("Sound")
+        section("Sound", panel: ("Audio", .audio, nil))
         if isOpen("Sound") {
         HStack(spacing: mac.pt(6)) {
             MacSliderRow(title: "Volume", value: Binding(get: { a.volume }, set: { model.setAudioVolume($0, done: false) }),
@@ -437,7 +435,6 @@ struct MacInspector: View {
                          ink: abs(a.volume - 1) < 0.005 ? .white : Theme.accent)
             muteButton(muted: a.volume < 0.01) { model.setAudioVolume(a.volume < 0.01 ? 1 : 0, done: true) }
         }
-        moreButton("Audio", .audio)
         }
     }
 
@@ -464,7 +461,11 @@ struct MacInspector: View {
     }
 
     /// A section's heading: a chevron and the name (click folds the section), "Reset section" on the right.
-    private func section(_ title: String, reset: (() -> Void)? = nil, canReset: Bool = true) -> some View {
+    /// `panel`: the full tool panel for the section (its name, the panel, what to set first), a quiet icon on the
+    /// right of the heading (block 29 critic round 2 K-3: a row of its own under each section cost the 13" screen
+    /// the Volume row).
+    private func section(_ title: String, reset: (() -> Void)? = nil, canReset: Bool = true,
+                         panel: (String, EditorSheet, (() -> Void)?)? = nil) -> some View {
         let open = isOpen(title)
         return HStack(spacing: mac.pt(6)) {
             Button { toggle(title) } label: {
@@ -483,6 +484,20 @@ struct MacInspector: View {
             .help(loc(open ? "Fold" : "Unfold"))
             // only when there is something to reset (a grey Reset looked broken, critic K-10)
             if let reset, open, canReset { MacResetButton(action: reset) }
+            if let (name, sheet, before) = panel {
+                let help = String(format: loc("Open the %@ panel"), loc(name))
+                Button { before?(); self.open(sheet) } label: {
+                    Image(systemName: "arrow.up.right.square")
+                        .font(.system(size: mac.pt(13), weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .frame(width: mac.pt(28), height: mac.pt(28))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .hoverEffect(.highlight)
+                .help(help)
+                .accessibilityLabel(help)
+            }
         }
         .frame(minHeight: mac.sectionRow)
         .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
