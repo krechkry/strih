@@ -1584,7 +1584,8 @@ struct EditorView: View {
             ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
             if pro {
                 ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
-                if model.project.clips.count > 1 {
+                // Mac (block 28): no "To layer", the timeline is a free canvas: drag the clip up into any track
+                if model.project.clips.count > 1 && !Device.mac {
                     ToolButton(icon: "arrow.up.to.line", label: "To layer") { model.moveClipToLayer() }
                 }
             }
@@ -1718,7 +1719,8 @@ struct EditorView: View {
             ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetOverlayTransform() }
         }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
-        if model.canMoveToMainTrack {
+        // Mac (block 28): dragged down into V1 instead
+        if model.canMoveToMainTrack && !Device.mac {
             ToolButton(icon: "arrow.down.to.line", label: "To main track") { model.moveOverlayToMainTrack() }
         }
         if video {

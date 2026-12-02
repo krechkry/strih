@@ -284,6 +284,17 @@ struct TimelineView: View {
                     .overlay(alignment: .leading) {
                         if model.pick == nil && model.slip == nil { stackFrames(shown) }
                     }
+                    .overlay(alignment: .topLeading) {
+                        // Mac (block 28): a video layer pulled down into V1 goes in at this cut
+                        if let id = model.mainDropID, let o = model.project.overlays.first(where: { $0.id == id }) {
+                            let k = model.project.mainCut(near: o.start)
+                            RoundedRectangle(cornerRadius: 2).fill(Theme.accent)
+                                .frame(width: 5, height: stripHeight + 8)
+                                .shadow(color: .black.opacity(0.6), radius: 3)
+                                .offset(x: slotX(shown, k) - 2.5, y: -4)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
@@ -894,10 +905,16 @@ struct TimelineView: View {
         switch phase {
         case .began:
             swipeFrom = nil
+            let clips = model.project.clips
+            // Mac (block 28, a free canvas): any clip, not only the selected one, goes up by dragging it
+            if Self.desk, reorder == nil, model.slip == nil, model.trim == nil, model.pick == nil, clips.count > 1,
+               let k = clips.indices.first(where: { start.x >= slotX(clips, $0) && start.x <= slotX(clips, $0) + width(clips[$0]) }),
+               clips[k].id != model.selectedClipID, !model.trackLocked(TrackKey.main) {
+                model.tapClip(clips[k].id)
+            }
             guard reorder == nil, model.slip == nil, model.trim == nil, model.pick == nil,
                   let id = model.selectedClipID, model.project.clips.count > 1,
                   let i = model.project.clips.firstIndex(where: { $0.id == id }) else { return }
-            let clips = model.project.clips
             let x0: CGFloat = slotX(clips, i)
             let x1: CGFloat = x0 + width(clips[i])
             guard start.x >= x0, start.x <= x1 else { return }
@@ -921,7 +938,21 @@ struct TimelineView: View {
         } else if dy > -8 {
             model.liftEnd(keep: false)
         }
-        if model.clipLift != nil { model.liftMove(by: Double(dx / max(model.pxPerSec, 0.001))) }
+        if model.clipLift != nil {
+            if Self.desk { model.liftRow(Self.liftRow(up: -dy, rows: model.liftRows)) }
+            model.liftMove(by: Double(dx / max(model.pxPerSec, 0.001)))
+        }
+    }
+
+    /// Mac (block 28): which layer row a clip dragged `up` points up out of the clips' row lands in, with `rows`
+    /// layer rows above the clips (counted from the top; -1: a new row on top). Just out of the clips: the row right
+    /// above them (where it fits, nil). The rows sit right above the clips, one `OverlayLane.rowStep` each.
+    static func liftRow(up: CGFloat, rows: Int) -> Int? {
+        guard rows > 0 else { return nil }
+        let above = up - LaneLayout.strip / 2 - LaneLayout.gap
+        guard above > 0 else { return nil }
+        let k = Int(above / OverlayLane.rowStep)      // 0: the lowest row
+        return max(rows - 1 - k, -1)
     }
 
     private func reorderEvent(_ id: UUID, _ phase: ClipTile.TrimPhase, _ dx: CGFloat, _ fingerX: CGFloat) {
@@ -2038,6 +2069,13 @@ struct OverlayLane: View {
         min(max(row + Int((dy / Self.rowStep).rounded()), -1), rows)
     }
 
+    /// Mac (block 28): pulled down from `row` by `dy` past the lowest layer row and into the clips' row below.
+    static func intoMain(_ dy: CGFloat, from row: Int, rows: Int) -> Bool {
+        // the bottom of the lowest row, then the gap, then a quarter into the clips
+        let toClips = CGFloat(rows - row) * rowStep - rowHeight / 2 + LaneLayout.gap + LaneLayout.strip * 0.25
+        return dy > toClips
+    }
+
     @ViewBuilder
     private func landingMark(_ rows: Int, px: CGFloat) -> some View {
         if let l = lift, let o = model.project.overlays.first(where: { $0.id == l.id }) {
@@ -2164,16 +2202,30 @@ struct OverlayLane: View {
             },
             onEnded: {
                 finish(o.id)
+                let toMain = model.mainDropID == o.id
+                model.mainDropID = nil
                 if let l = lift, l.id == o.id {
                     let t = target(l.dy, from: row, rows: rows)
                     lift = nil
-                    if t != row { model.moveOverlayRow(o.id, to: t) }
+                    if toMain {
+                        // Mac (block 28): down into V1, at the cut nearest to where it starts
+                        model.selectOverlay(o.id)
+                        model.moveOverlayToMainTrack()
+                    } else if t != row {
+                        model.moveOverlayRow(o.id, to: t)
+                    }
                 }
             },
             onVertical: { dy in
                 let was = lift.map { target($0.dy, from: row, rows: rows) }
                 lift = (o.id, dy)
                 if was != nil, was != target(dy, from: row, rows: rows) { UISelectionFeedbackGenerator().selectionChanged() }
+                // Mac (block 28): a video pulled down past the lowest row goes into the clips' row (V1)
+                let main = Device.mac && Self.intoMain(dy, from: row, rows: rows) && model.canGoToMainTrack(o.id)
+                if main != (model.mainDropID == o.id) {
+                    model.mainDropID = main ? o.id : nil
+                    UISelectionFeedbackGenerator().selectionChanged()
+                }
             },
             enabled: model.pick == nil && !locked))
         .disabledLook(o.isOff)

@@ -107,6 +107,8 @@ final class EditorModel: ObservableObject {
     @Published var project: Project
     /// A selected clip being swiped up into an overlay (see `liftBegin`).
     @Published var clipLift: ClipLift?
+    /// Mac (block 28): a video layer being dragged down into V1 (the clips' row shows where it goes in).
+    @Published var mainDropID: UUID?
     /// The playhead's time. Mac (block 28): while playing, the editor's views hear about it about 15 times a second
     /// instead of 60 (every change redrew the whole editor, and playback and zooming stuttered). What has to move
     /// smoothly (the playhead line, the time readout) watches `clock` instead, which changes every time. The value
@@ -6278,6 +6280,10 @@ extension EditorModel {
         let base: Project        // before: the clip in the track
         let shortened: Project   // the clip out, no overlay yet
         var overlayID: UUID { overlay.id }
+        /// Mac (block 28): the layer row the mouse is over (-1: a new row on top), nil: where it fits.
+        var row: Int?
+        /// Where it starts now (moved sideways).
+        var start: Double
     }
 
     @discardableResult
@@ -6291,7 +6297,7 @@ extension EditorModel {
         for k in project.stacks.indices { project.stacks[k].clipIDs.removeAll { $0 == clipID } }
         project.cleanStacks()
         followFootage(from: base)
-        clipLift = ClipLift(clipID: clipID, overlay: o, base: base, shortened: project)
+        clipLift = ClipLift(clipID: clipID, overlay: o, base: base, shortened: project, start: o.start)
         selectedClipID = nil
         placeLift(at: o.start)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -6321,14 +6327,37 @@ extension EditorModel {
         }
     }
 
+    /// Mac (block 28): the lifted clip goes into layer row `row` of the timeline without it (-1: a new row on top,
+    /// the number of rows: a new row at the bottom), nil: wherever it fits.
+    func liftRow(_ row: Int?) {
+        guard var l = clipLift, l.row != row else { return }
+        l.row = row
+        clipLift = l
+        placeLift(at: l.start)
+    }
+
+    /// The layer rows of the timeline while a clip is lifted out of it (where `liftRow` counts from).
+    var liftRows: Int { clipLift.map { $0.shortened.overlayRows().count } ?? project.overlayRows().count }
+
     /// Recomputed from the shortened timeline every time, so the other overlays' rows follow it live.
     private func placeLift(at start: Double) {
-        guard let l = clipLift else { return }
+        guard var l = clipLift else { return }
         var p = l.shortened
         var n = l.overlay
         n.start = onFrame(min(max(0, start), max(0, p.duration - 0.2)))
-        p.placeNewOverlay(&n)
-        p.overlays.append(n)
+        l.start = n.start
+        clipLift = l
+        if let r = l.row {
+            // from a new row at the bottom (the rows above keep their numbers) up to row r: a free row takes it,
+            // a busy one gets a new row right below it
+            p.normalizeOverlays()
+            n.track = (p.overlays.compactMap(\.track).max() ?? -1) + 1
+            p.overlays.append(n)
+            p.moveOverlay(n.id, toRow: r)
+        } else {
+            p.placeNewOverlay(&n)
+            p.overlays.append(n)
+        }
         project = p
     }
 
@@ -6343,8 +6372,7 @@ extension EditorModel {
         let o = project.overlays[oi]
         let base = project
         // the cut nearest to its start (the end of the last clip counts too)
-        let cuts = project.clipStarts + [project.duration]
-        let at = cuts.indices.min { abs(cuts[$0] - o.start) < abs(cuts[$1] - o.start) } ?? project.clips.count
+        let at = project.mainCut(near: o.start)
         project.overlays.remove(at: oi)
         for k in project.stacks.indices { project.stacks[k].layerIDs.removeAll { $0 == o.id } }
         project.clips.insert(c, at: min(at, project.clips.count))
@@ -6366,7 +6394,13 @@ extension EditorModel {
     /// Whether the selected layer can go down into the main track: a video, not part of a Stack.
     var canMoveToMainTrack: Bool {
         guard let oi = selectedOverlayIndex else { return false }
-        return project.overlays[oi].kind.isVideo && project.stack(ofLayer: project.overlays[oi].id) == nil
+        return canGoToMainTrack(project.overlays[oi].id)
+    }
+
+    /// Whether this layer can go down into the main track: a video, not part of a Stack, the clips' row not locked.
+    func canGoToMainTrack(_ id: UUID) -> Bool {
+        guard let o = project.overlays.first(where: { $0.id == id }) else { return false }
+        return o.kind.isVideo && project.stack(ofLayer: id) == nil && !trackLocked(TrackKey.main)
     }
 
     /// A video layer as a main track clip (the other way of `overlay(from:at:)`).

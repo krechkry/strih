@@ -424,6 +424,13 @@ extension Captions {
 extension Project {
     /// The layer rows, top to bottom (the top row is drawn on top). Texts, pictures and videos share them, so a
     /// text can go under a picture and the other way round.
+    /// The cut in the main track nearest to time `t` (0: before the first clip, the number of clips: after the last),
+    /// where a video going down into the main track is put in.
+    func mainCut(near t: Double) -> Int {
+        let cuts = clipStarts + [duration]
+        return cuts.indices.min { abs(cuts[$0] - t) < abs(cuts[$1] - t) } ?? clips.count
+    }
+
     func overlayRows() -> [[Overlay]] {
         guard !overlays.isEmpty else { return [] }
         let n = (overlays.compactMap(\.track).max() ?? 0) + 1
