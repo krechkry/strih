@@ -4,6 +4,8 @@ import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.maxCutDuration
 import cz.krechler.bombocut.editor.setCutDuration
 import cz.krechler.bombocut.editor.setCutTransition
+import cz.krechler.bombocut.editor.setCutStyle
+import org.junit.Assert.assertTrue
 import cz.krechler.bombocut.editor.transitionCutForSelection
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.MotionAnim
@@ -40,5 +42,29 @@ class TransitionPickTest {
     @Test fun longestCut() {
         // two 4 s clips with no footage past their ends: 45 % of 4 s
         assertEquals(1.8, model().maxCutDuration(0), 1e-9)
+    }
+}
+
+class CutStyleTest {
+    @org.junit.Test fun looksAndCurves() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0)
+        val b = Clip(mediaFile = "b.mp4", sourceDuration = 4.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a, b)), null)
+        m.setCutStyle(0, cz.krechler.bombocut.model.CutStyleKind.glitch)
+        val cut = m.project.clips[1].cut!!
+        assertEquals(MotionAnim.fade, cut.kind)
+        assertEquals(cz.krechler.bombocut.model.CutStyleKind.glitch, cut.style!!.kind)
+        assertEquals(1, cz.krechler.bombocut.engine.CutStyles.windows(m.project).size)
+        // a plain kind takes the look away
+        m.setCutTransition(0, MotionAnim.zoomIn)
+        assertEquals(null, m.project.clips[1].cut!!.style)
+        // curves: the flash peaks at its peak, the shake is strongest at the cut, glitch chaos at the switch
+        assertEquals(1.0, cz.krechler.bombocut.model.CutStyleCurve.flash(0.5, 0.5), 1e-6)
+        assertEquals(1.0, cz.krechler.bombocut.model.CutStyleCurve.shake(0.5), 1e-9)
+        assertEquals(0.0, cz.krechler.bombocut.model.CutStyleCurve.chaos(0.0), 1e-9)
+        assertEquals(1.0, cz.krechler.bombocut.model.CutStyleCurve.chaos(0.5), 1e-9)
+        val r = cz.krechler.bombocut.model.CutStyleCurve.rand(1, 3)
+        assertEquals(r, cz.krechler.bombocut.model.CutStyleCurve.rand(1, 3), 0.0)
+        assertTrue(r in 0.0..1.0)
     }
 }

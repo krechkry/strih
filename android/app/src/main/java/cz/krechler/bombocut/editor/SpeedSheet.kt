@@ -523,10 +523,22 @@ fun EditorModel.setCutTransition(k: Int, kind: cz.krechler.bombocut.model.Motion
             var d = old?.duration ?: cz.krechler.bombocut.model.Defaults.transitionLength
             if (kind == cz.krechler.bombocut.model.MotionAnim.smooth && old?.kind != kind) d = 0.2
             if (kind != cz.krechler.bombocut.model.MotionAnim.smooth && old?.kind == cz.krechler.bombocut.model.MotionAnim.smooth) d = cz.krechler.bombocut.model.Defaults.transitionLength
-            (old ?: cz.krechler.bombocut.model.CutTransition()).copy(kind = kind, duration = d, handles = true)
+            (old ?: cz.krechler.bombocut.model.CutTransition()).copy(kind = kind, duration = d, handles = true, style = null)
         }
         p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = cut) })
     }
+}
+
+/** A transition look at cut k (iOS setCutStyle): a fade with the look over it, its factory settings. */
+fun EditorModel.setCutStyle(k: Int, kind: cz.krechler.bombocut.model.CutStyleKind) {
+    if (k < 0 || k + 1 >= project.clips.size) return
+    val old = project.clips[k + 1].cut
+    if (old?.style?.kind == kind) return
+    var d = old?.duration ?: cz.krechler.bombocut.model.Defaults.transitionLength
+    if (old?.kind == cz.krechler.bombocut.model.MotionAnim.smooth) d = cz.krechler.bombocut.model.Defaults.transitionLength
+    val cut = cz.krechler.bombocut.model.CutTransition(kind = cz.krechler.bombocut.model.MotionAnim.fade, duration = d, handles = true,
+                                                      style = cz.krechler.bombocut.model.CutStyle.factory(kind))
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = cut) }) }
 }
 
 fun EditorModel.setCutDuration(k: Int, d: Double) {
@@ -540,7 +552,8 @@ fun EditorModel.setCutDuration(k: Int, d: Double) {
 fun TransitionSheet(model: EditorModel) {
     val k = model.transitionCutForSelection ?: return
     val cut = model.project.clips[k + 1].cut
-    val current = cut?.kind ?: cz.krechler.bombocut.model.MotionAnim.none
+    val style = cut?.style
+    val current = if (style != null) null else cut?.kind ?: cz.krechler.bombocut.model.MotionAnim.none
     Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -550,10 +563,17 @@ fun TransitionSheet(model: EditorModel) {
                  modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
                      .clickable { model.setCutTransition(k, m) }.padding(horizontal = 14.dp, vertical = 10.dp))
         }
+        // the 1.4 looks (iOS setCutStyle): a crossfade with the look over it
+        for (sk in cz.krechler.bombocut.model.CutStyleKind.entries) {
+            val on = style?.kind == sk
+            Text(loc(sk.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                     .clickable { model.setCutStyle(k, sk) }.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
     }
     if (cut != null) {
         val maxLen = model.maxCutDuration(k)
-        val range = if (current == cz.krechler.bombocut.model.MotionAnim.smooth) 0.04..maxOf(0.08, minOf(0.6, maxLen))
+        val range = if (current == cz.krechler.bombocut.model.MotionAnim.smooth && style == null) 0.04..maxOf(0.08, minOf(0.6, maxLen))
                     else 0.1..maxOf(0.2, minOf(3.0, maxLen))
         var len by remember(k, cut.duration) { mutableStateOf(cut.duration) }
         Row {

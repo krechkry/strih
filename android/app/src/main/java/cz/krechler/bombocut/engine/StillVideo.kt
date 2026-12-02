@@ -1,5 +1,5 @@
 // Ported from Bombocut/Engine/StillVideo.swift (iOS b0b0c78): a picture as a video file, so it plays like any clip
-// (Freeze, pictures as clips). One frame a second for a minute, H.264; a clip uses the first 2 s and can stretch.
+// (Freeze, pictures as clips). 30 frames a second for 30 s, H.264; a clip uses the first 2 s and can stretch.
 // Made with Media3 Transformer from the picture instead of AVAssetWriter.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
@@ -26,7 +26,7 @@ import kotlin.coroutines.resume
 object StillVideo {
     const val defaultDuration = 2.0
     /** How long the file is (the clip can be stretched up to this). */
-    const val length = 60.0
+    const val length = 30.0   // iOS: 60 s at 1 fps; here 30 fps, so half the room keeps the making quick
     private const val maxSide = 3840
 
     /** A still video holding `image`, in Media/ (null when it could not be made). */
@@ -44,7 +44,9 @@ object StillVideo {
         val ok = withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
                 val item = MediaItem.Builder().setUri(android.net.Uri.fromFile(png)).setImageDurationMs((length * 1000).toLong()).build()
-                val edited = EditedMediaItem.Builder(item).setFrameRate(1).build()
+                // 30 frames a second: Media3 composes at the inputs' own rate, so a 1 fps still (iOS's choice) made
+                // transitions, texts and keyframes over a picture move once a second in the export
+                val edited = EditedMediaItem.Builder(item).setFrameRate(30).build()
                 val t = Transformer.Builder(context).setVideoMimeType(MimeTypes.VIDEO_H264)
                     .addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: ExportResult) { if (cont.isActive) cont.resume(true) }
@@ -53,7 +55,10 @@ object StillVideo {
                             if (cont.isActive) cont.resume(false)
                         }
                     }).build()
-                t.start(edited, out.path)
+                // with a silent sound track: a picture between clips with sound in one sequence (a transition's roll)
+                // otherwise stopped the export ("Muxer error")
+                val seq = androidx.media3.transformer.EditedMediaItemSequence.Builder(edited).experimentalSetForceAudioTrack(true).build()
+                t.start(Composition.Builder(seq).build(), out.path)
                 cont.invokeOnCancellation { t.cancel() }
             }
         }

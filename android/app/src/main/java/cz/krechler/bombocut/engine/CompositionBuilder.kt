@@ -274,7 +274,7 @@ object CompositionBuilder {
     private fun rolls(project: Project, placed: List<Placed>, width: Int, height: Int): List<Pair<Int, EditedMediaItemSequence>> {
         val total = placed.last().end
         return (0..1).filter { r -> placed.any { it.roll == r } }.map { r -> r to run {
-            val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO)).experimentalSetForceAudioTrack(true)
+            val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_VIDEO))
             var t = 0.0
             for (q in placed) {
                 if (q.roll != r) continue
@@ -469,6 +469,8 @@ object CompositionBuilder {
         settings?.let { b.setVideoCompositorSettings(it) }
         // over the whole picture: texts and captions; export: the frame rate asked for (the preview plays the footage's own)
         val whole = listOfNotNull(
+            // the 1.4 transition looks over the clips, under the texts
+            CutStyles.effect(project),
             TextLayer.effect(project, width, height, livePreview),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )
