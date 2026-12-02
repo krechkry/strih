@@ -1,0 +1,117 @@
+import SwiftUI
+
+/// Where the step's card goes: a comic speech bubble coming out of the ball. The ball rests right next to the
+/// control it shows, the bubble hangs off the ball with its tail pointing at it, on the side where it fits
+/// (small iPhones too) and, where it can, without covering the control. The rules without the screen, so tests
+/// can run them.
+struct HelperBubbleLayout: Equatable {
+    /// Where the ball rests (its centre).
+    var ball: CGPoint
+    /// The card, without its tail.
+    var bubble: CGRect
+    /// The ball is above the bubble (the tail on the bubble's top edge), else below it.
+    var ballAbove: Bool
+    /// The tail's x inside the bubble.
+    var tailX: CGFloat
+
+    /// How far the tail sticks out of the bubble (it ends at the ball's edge).
+    static let tail: CGFloat = 12
+    /// The ball's radius.
+    static let radius: CGFloat = HelperBall.ballSize / 2
+    /// Room to the screen's sides.
+    static let margin: CGFloat = 12
+    /// From the control's outline to the ball.
+    static let gap: CGFloat = HelperBall.pad + 6
+
+    /// `card`: the bubble's size. `target`: the control the step shows (nil: nothing to show here).
+    /// `keyboardTop`: the keyboard is up, the bubble stays above it.
+    static func make(screen: CGSize, safeTop: CGFloat, safeBottom: CGFloat, card: CGSize, target: CGRect?,
+                     keyboardTop: CGFloat? = nil) -> HelperBubbleLayout {
+        let r = radius
+        let w = min(card.width, screen.width - margin * 2), h = card.height
+        let top = safeTop + 8
+        let bottom = (keyboardTop ?? (screen.height - safeBottom)) - 8
+        // ball, tail and bubble, one above the other
+        let unit = r * 2 + tail + h
+
+        func build(_ ballX: CGFloat, _ ballY: CGFloat, above: Bool) -> HelperBubbleLayout {
+            let minX = min(max(ballX - w / 2, margin), screen.width - margin - w)
+            let tailX = min(max(ballX - minX, 26), w - 26)
+            var ballY = ballY
+            var bubbleY = above ? ballY + r + tail : ballY - r - tail - h
+            // never off the screen: the pair moves in together
+            let pairTop = above ? ballY - r : bubbleY
+            let pairBottom = above ? bubbleY + h : ballY + r
+            var dy: CGFloat = 0
+            if pairBottom > bottom { dy = bottom - pairBottom }
+            if pairTop + dy < top { dy = top - pairTop }
+            ballY += dy; bubbleY += dy
+            return HelperBubbleLayout(ball: CGPoint(x: minX + tailX, y: ballY),
+                                      bubble: CGRect(x: minX, y: bubbleY, width: w, height: h),
+                                      ballAbove: above, tailX: tailX)
+        }
+
+        if let k = keyboardTop {
+            // typing: the bubble sits right on the keyboard, the ball on top of it
+            let x = target?.midX ?? screen.width / 2
+            return build(x, k - 8 - h - tail - r, above: true)
+        }
+        guard let t = target else {
+            // nothing to point at: the pair waits a little above the middle
+            let bubbleY = screen.height * 0.42 - h / 2
+            return build((screen.width - w) / 2 + 44, bubbleY - tail - r, above: true)
+        }
+        let x = min(max(t.midX, margin + r), screen.width - margin - r)
+        let roomBelow = bottom - (t.maxY + gap)
+        let roomAbove = (t.minY - gap) - top
+        let fitsBelow = roomBelow >= unit, fitsAbove = roomAbove >= unit
+        if fitsBelow && (!fitsAbove || t.midY < screen.height * 0.5) {
+            return build(x, t.maxY + gap + r, above: true)
+        }
+        if fitsAbove {
+            return build(x, t.minY - gap - r, above: false)
+        }
+        // a big control (a list, the video): the pair goes over it, on the side with more room
+        if roomBelow >= roomAbove {
+            return build(x, bottom - h - tail - r, above: true)
+        }
+        return build(x, top + h + tail + r, above: false)
+    }
+}
+
+/// The card's shape: a rounded box with a tail that points at the ball.
+struct HelperBubbleShape: Shape {
+    var tailX: CGFloat
+    /// The tail is on the top edge (the ball is above), else on the bottom one.
+    var tailTop: Bool
+    var corner: CGFloat = 14
+    var tail: CGFloat = HelperBubbleLayout.tail
+
+    func path(in rect: CGRect) -> Path {
+        let c = min(corner, rect.height / 2)
+        let half: CGFloat = 10
+        let tx = rect.minX + min(max(tailX, c + half), rect.width - c - half)
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + c, y: rect.minY))
+        if tailTop {
+            p.addLine(to: CGPoint(x: tx - half, y: rect.minY))
+            p.addLine(to: CGPoint(x: tx, y: rect.minY - tail))
+            p.addLine(to: CGPoint(x: tx + half, y: rect.minY))
+        }
+        p.addLine(to: CGPoint(x: rect.maxX - c, y: rect.minY))
+        p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: rect.minY + c), radius: c)
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - c))
+        p.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.maxX - c, y: rect.maxY), radius: c)
+        if !tailTop {
+            p.addLine(to: CGPoint(x: tx + half, y: rect.maxY))
+            p.addLine(to: CGPoint(x: tx, y: rect.maxY + tail))
+            p.addLine(to: CGPoint(x: tx - half, y: rect.maxY))
+        }
+        p.addLine(to: CGPoint(x: rect.minX + c, y: rect.maxY))
+        p.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.maxY - c), radius: c)
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + c))
+        p.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: rect.minX + c, y: rect.minY), radius: c)
+        p.closeSubpath()
+        return p
+    }
+}

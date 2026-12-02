@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-01 (větev `v1.5`, Helper blok 07). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-02 (větev `claude/ios-15-08-helper-obrazovka` z `v1.5`, Helper blok 08). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -81,7 +81,8 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Helper 05: průvodce učí a nerozbije se (feedback z TestFlightu 2611302157): bez "Další" u kroků s akcí, radostný poskok a sám dál, ťuká se jen na ukázanou věc, nový projekt přes Fotky i Soubory, zvýraznění klipů, rady podle obrazovky, karta nad klávesnicí (2026-12-01)
 - [x] Helper 06: prohlídka domovské obrazovky sama při prvním spuštění (a jednou po updatu), jde přeskočit; Helper sám otevře Nastavení, Úložiště, Export a panel Efekty, "Vezmi mě tam"; průvodci Nastavení a Uvolnit místo (2026-12-01)
 - [x] Helper 07: kulička naznačí gesto: posun jezdí jako prst, pinch se rozdělí na dvě půlky, ťuknutí a podržení zamáčkne; Snížit pohyb jen značka (2026-12-01)
-- [ ] Helper 08: doladění (kotvy v panelech, popisy panelů v bázi) a Android
+- [x] Helper 08: průvodce drží obrazovku (feedback z TestFlightu 2612012302): kroky s akcí bez "Další", tvrdé zamčení mimo ukázanou věc, krok jen na své obrazovce (jinak pauza a "Vezmi mě zpátky"), bublina z kuličky s ocáskem a limetkovým obrysem, úvod jako vedená prohlídka Úložiště a Nastavení, širší prohlídky (Střih a trimování, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled, Export a sdílení). Ve větvi `claude/ios-15-08-helper-obrazovka`, do `v1.5` až po Krystofově ano (2026-12-02)
+- [ ] Helper 09: doladění (kotvy v panelech, popisy panelů v bázi) a Android
 
 Čeká na Krystofa:
 - [ ] Otestovat Helper 01 až 04 na iPhonu: TestFlight build 2611302157 (2026-11-30, v TestFlightu vedený jako 1.4, protože `v1.5` ještě nezvedla číslo verze). Seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md)

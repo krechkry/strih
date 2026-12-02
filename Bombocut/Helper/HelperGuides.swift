@@ -2,8 +2,14 @@ import Combine
 import Foundation
 
 /// One step of a guide: what to point at and what to tell the user. The Helper only shows, it never taps.
+///
+/// Two kinds of steps:
+/// - an action step (`waits`): the user does something (a tap, a gesture, opening or closing a screen). Only
+///   that control takes touches, there is no Next, doing it moves the guide on.
+/// - an info step: the user only reads. Next moves on, every touch on the app is caught.
 struct HelperStep {
-    /// The control to outline (an id from `.helperAnchor`). nil: no pointing, just the card.
+    /// The control to outline (an id from `.helperAnchor`). nil: no pointing, just the card, and the user works
+    /// on this screen freely (picking clips in the picker).
     var anchor: String?
     /// English key, translated when shown.
     var text: String
@@ -21,14 +27,23 @@ struct HelperStep {
     /// Going back one step when this shows up again for a while (the user cancelled what the step before
     /// started, e.g. closed the Photos picker without picking).
     var redo: String? = nil
-    /// The Helper opens this screen itself a moment after the step begins (Settings, Export, a panel), so the
-    /// user lands where the next step happens. It only opens screens, it never changes the video.
+    /// The screen "Take me there" opens when the user is somewhere else (Settings, Export, a panel). The Helper
+    /// never opens it by itself: the user taps the button, that's the step.
     var go: HelperGo? = nil
-    /// Skipped quietly when its control isn't on this screen (a tour: no projects yet, no project list).
+    /// Skipped quietly when its control isn't there (a tour: no projects yet, a tool only in Advanced).
     var optional = false
-    /// What the user does with their finger (the ball acts it out). nil: a tap when the step is done on its
-    /// control, nothing on steps that only show (`hint`).
+    /// What the user does with their finger (the ball acts it out). A swipe, pinch or hold makes the step an
+    /// action: doing it on the control moves on. nil: a tap when the step is done on its control.
     var gesture: HelperGesture? = nil
+    /// Only runs when this is on screen as the step begins (else it's skipped): the editor part of the home tour.
+    var when: String? = nil
+    /// Done once this is gone (a panel closed, by its check or by itself).
+    var untilGone: String? = nil
+    /// While the step's control isn't on screen, this area takes touches so the user can get to it (the
+    /// timeline, to scroll to a clip's edge).
+    var seek: String? = nil
+    /// The screen the step belongs to, when its anchor doesn't say (`HelperPlace.of`).
+    var on: HelperPlace? = nil
 
     /// What tapping does this step.
     var tapTargets: [String] {
@@ -37,15 +52,46 @@ struct HelperStep {
         return [anchor]
     }
 
-    /// The user does this step (a tap, or something that shows up), so there is no Next: the Helper moves on
-    /// by itself. Steps that only show something keep Next.
-    var waits: Bool { until != nil || !tapTargets.isEmpty }
+    /// The step's gesture is something to do, not just shown (a swipe, pinch or hold).
+    var gestureAction: Bool {
+        guard let gesture else { return false }
+        return gesture != .tap
+    }
+
+    /// An action step: the user does it (a tap, a gesture, something that shows up or goes away), so there is no
+    /// Next. Steps that only show something keep Next.
+    var waits: Bool { until != nil || untilGone != nil || !tapTargets.isEmpty || gestureAction }
+
+    /// The screen this step happens on. The card only shows there.
+    var place: HelperPlace { on ?? anchor.map(HelperPlace.of) ?? .anywhere }
 
     /// The text as shown, in the app's language.
     var display: String {
         guard let arg else { return loc(text) }
         return String(format: loc(text), loc(arg))
     }
+}
+
+/// The screens a guide step can belong to.
+enum HelperPlace: Equatable {
+    case home, editor, settings, storage, export
+    /// Another of the app's screens (a picker, About): no step belongs there.
+    case other
+    /// The step doesn't care (it has nothing to point at).
+    case anywhere
+
+    /// Where a control lives, from its id.
+    static func of(_ anchor: String) -> HelperPlace {
+        if anchor.hasPrefix("home.") { return .home }
+        if anchor.hasPrefix("editor.") || anchor.hasPrefix("tool.") { return .editor }
+        if anchor.hasPrefix("settings.") { return .settings }
+        if anchor.hasPrefix("storage.") { return .storage }
+        if anchor.hasPrefix("export.") { return .export }
+        return .anywhere
+    }
+
+    /// One of the screens that open over home or the editor.
+    var isSheet: Bool { self == .settings || self == .storage || self == .export || self == .other }
 }
 
 /// A ready-made walk through one task. Texts are English keys (`loc` translates them).
@@ -71,6 +117,8 @@ enum HelperGo: Equatable {
     /// An editor panel ("fx", the raw value of `EditorSheet`), opened like its tool in the bottom bar does.
     /// Only while that tool is there (the right thing is selected).
     case panel(String, tool: String)
+    /// Closes the screen that's open over home or the editor (Settings, Storage, Export), like its Done does.
+    case closeSheet
 
     /// Opened from the home screen (else from the editor).
     var fromHome: Bool { self == .settings || self == .storage }
@@ -82,8 +130,11 @@ enum HelperGo: Equatable {
 final class HelperRouter {
     static let shared = HelperRouter()
     let requests = PassthroughSubject<HelperGo, Never>()
+    /// A control the Helper points at is scrolled out of view: the list or bar it is in scrolls to it.
+    let reveals = PassthroughSubject<String, Never>()
 
     func go(_ g: HelperGo) { requests.send(g) }
+    func reveal(_ id: String) { reveals.send(id) }
 }
 
 /// Anchor ids used by the guides. The views mark themselves with these (`.helperAnchor`).
@@ -116,11 +167,22 @@ enum HelperAnchor {
     /// An open editor panel (it covers the tools and the timeline) and its check that closes it.
     static let editorPanel = "editor.panel"
     static let editorPanelDone = "editor.panel.done"
+    /// The right edge (trim handle) of the selected clip.
+    static let editorTrim = "editor.trim"
+    /// The red bin that deletes what's selected.
+    static let editorDelete = "editor.delete"
     /// Inside screens that open over the app: Settings, Storage, Export.
     static let settingsMode = "settings.mode"
     static let settingsLanguage = "settings.language"
     static let settingsDone = "settings.done"
+    static let settingsICloud = "settings.icloud"
+    static let settingsDefaults = "settings.defaults"
+    static let settingsSubtitles = "settings.subtitles"
     static let storageTotal = "storage.total"
+    static let storageClean = "storage.clean"
+    static let storageModels = "storage.models"
+    static let storageDone = "storage.done"
+    static let exportPresets = "export.presets"
     static let exportStart = "export.start"
 
     static func tool(_ label: String) -> String { "tool." + label }
@@ -129,7 +191,7 @@ enum HelperAnchor {
     /// or used with gestures.
     static func taps(_ id: String) -> Bool {
         id.hasPrefix("tool.") || [homePhotos, homeFiles, homeSettings, homeStorage, editorExport, editorPlay, editorBack,
-                                  settingsDone, exportStart].contains(id)
+                                  settingsDone, storageDone, exportStart].contains(id)
     }
 
     /// Lives on a screen that opens over the app (Settings, Storage, Export), not on home or in the editor.
@@ -190,32 +252,70 @@ extension HelperStep {
 }
 
 enum HelperGuides {
+    // Every guide is a walk through a whole topic (not one small task): the user does the actions, the Helper
+    // shows the rest. Action steps say what to do to go on; info steps have Next.
+
+    /// Storage, from home: open it, what's inside, close it.
+    private static let storageWalk: [HelperStep] = [
+        HelperStep(anchor: HelperAnchor.homeStorage, text: "Storage lives behind the drive icon. Tap it.", icon: "internaldrive",
+                   until: HelperAnchor.storageTotal, go: .storage),
+        HelperStep(anchor: HelperAnchor.storageTotal, text: "This is how much space BOMBOCUT takes on your iPhone right now.", icon: "internaldrive"),
+        HelperStep(anchor: HelperAnchor.storageClean, text: "Clean up: old exports, unused videos and caches. Clean all does it in one go, your projects stay.", icon: "sparkles"),
+        HelperStep(anchor: HelperAnchor.storageModels, text: "AI models for captions and voice. Delete the ones you don't use, they download again when you need them.", icon: "cpu"),
+        HelperStep(anchor: HelperAnchor.storageDone, text: "Tap Done to close Storage.", icon: "checkmark", untilGone: HelperAnchor.storageDone),
+    ]
+
+    /// Settings, from home: open them, what's inside, close them.
+    private static let settingsWalk: [HelperStep] = [
+        HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings are behind the gear. Tap it.", icon: "gearshape",
+                   until: HelperAnchor.settingsDone, go: .settings),
+        HelperStep(anchor: HelperAnchor.settingsMode, text: "Basic shows the tools you need most, Advanced shows all of them. Switch any time.", icon: "slider.horizontal.3"),
+        HelperStep(anchor: HelperAnchor.settingsICloud, text: "iCloud: your projects, presets and fonts on all your devices. It goes to your own iCloud, never to us.", icon: "icloud"),
+        HelperStep(anchor: HelperAnchor.settingsLanguage, text: "The app's language.", icon: "globe"),
+        HelperStep(anchor: HelperAnchor.settingsDefaults, text: "Defaults: how new clips start out, like filling the frame or keeping the pitch of voices.", icon: "slider.horizontal.below.rectangle"),
+        HelperStep(anchor: HelperAnchor.settingsSubtitles, text: "Subtitle languages: the languages BOMBOCUT makes captions in.", icon: "captions.bubble"),
+        HelperStep(anchor: HelperAnchor.settingsDone, text: "Tap Done to close Settings.", icon: "checkmark", untilGone: HelperAnchor.settingsDone),
+    ]
+
+    /// A panel the step before opened: the user works in it, the guide goes on when it closes.
+    private static func panel(_ text: String, icon: String) -> HelperStep {
+        HelperStep(anchor: HelperAnchor.editorPanel, text: text, icon: icon, optional: true, untilGone: HelperAnchor.editorPanel)
+    }
+
+    /// A tool to look at (Next): it's there, this is what it does. Skipped when the tool isn't in this bar.
+    private static func look(_ tool: String, _ text: String, icon: String) -> HelperStep {
+        HelperStep(anchor: HelperAnchor.tool(tool), text: text, icon: icon, taps: [], optional: true)
+    }
+
     static let all: [HelperGuide] = [
-        HelperGuide(id: "tour", title: "Quick tour of the editor", icon: "sparkles",
-                    keywords: "start begin basics overview editor prohlidka zaklady editor zacatek jak zacit",
+        HelperGuide(id: "welcome", title: "Tour of the home screen", icon: "hand.wave",
+                    keywords: "home screen tour welcome hello first menu storage settings domovska uvodni obrazovka prohlidka uvod ahoj vitej poprve menu uloziste nastaveni",
+                    steps: [
+                        HelperStep(anchor: HelperAnchor.homeHelp, text: "Hi, I'm the Helper! I'll show you around. Tap only what I point at, I'll lead the way.", icon: "hand.wave", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeNew, text: "Every video starts here: pick your clips from Photos, or from Files.", icon: "plus.rectangle.on.rectangle", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, share or delete it.", icon: "film.stack", taps: [], optional: true),
+                    ] + storageWalk + settingsWalk + [
+                        HelperStep(anchor: HelperAnchor.homeHelp, text: "Stuck? Tap the question mark: I have a tour for every part of the app, and you can ask me.", icon: "questionmark", taps: []),
+                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Now open a project: tap it.", icon: "film.stack",
+                                   until: HelperAnchor.editorTimeline, optional: true),
+                        HelperStep(anchor: HelperAnchor.editorHelp, text: "This is the editor. Tap the question mark here any time for the editor tour. Have fun editing!", icon: "questionmark",
+                                   taps: [], when: HelperAnchor.editorTimeline),
+                    ],
+                    skippable: true),
+        HelperGuide(id: "tour", title: "Tour of the editor", icon: "sparkles",
+                    keywords: "start begin basics overview editor tour prohlidka zaklady editor zacatek jak zacit",
                     steps: [
                         .openProject,
                         HelperStep(anchor: HelperAnchor.editorPreview, text: "This is your video. Everything you change shows here right away.", icon: "play.rectangle"),
-                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play and pause. Try it: tap Play.", icon: "play.fill"),
-                        HelperStep(anchor: HelperAnchor.editorClips, text: "Your clips, one after another. Swipe to move through the video.", icon: "film", gesture: .swipe),
-                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Pinch with two fingers to zoom the timeline in and out.", icon: "arrow.up.left.and.arrow.down.right", gesture: .pinch),
-                        HelperStep(anchor: HelperAnchor.editorAdd, text: "Right next to your clips you add more: clips, texts, pictures and music.", icon: "plus"),
+                        HelperStep(anchor: HelperAnchor.editorPlay, text: "Play and pause. Tap Play to try it.", icon: "play.fill"),
+                        HelperStep(anchor: HelperAnchor.editorClips, text: "Your clips, one after another. Swipe them sideways to move through the video.", icon: "film", gesture: .swipe),
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Pinch the timeline with two fingers to zoom in and out.", icon: "arrow.up.left.and.arrow.down.right", gesture: .pinch),
+                        HelperStep(anchor: HelperAnchor.editorAdd, text: "Right next to your clips you add more: clips, texts, pictures and music.", icon: "plus", taps: []),
                         HelperStep(anchor: HelperAnchor.editorTools, text: "Tools. Select a clip and they change to tools for that clip.", icon: "slider.horizontal.3"),
                         HelperStep(anchor: HelperAnchor.editorUndo, text: "Made a mistake? Undo and Redo.", icon: "arrow.uturn.backward"),
                         HelperStep(anchor: HelperAnchor.editorExport, text: "When you're happy, Export saves the video to Photos.", icon: "square.and.arrow.up", taps: []),
-                        HelperStep(anchor: HelperAnchor.editorHelp, text: "Need me again? I'm right here.", icon: "questionmark"),
+                        HelperStep(anchor: HelperAnchor.editorHelp, text: "Need me again? I'm right here, with a tour for every part of the editor.", icon: "questionmark"),
                     ]),
-        HelperGuide(id: "welcome", title: "Quick tour of the home screen", icon: "hand.wave",
-                    keywords: "home screen tour welcome hello first domovska obrazovka prohlidka uvod ahoj vitej poprve",
-                    steps: [
-                        HelperStep(anchor: HelperAnchor.homeHelp, text: "Hi, I'm the Helper! Let me show you around, it takes a few seconds.", icon: "hand.wave", taps: []),
-                        HelperStep(anchor: HelperAnchor.homeNew, text: "Every video starts here: pick your clips from Photos, or from Files.", icon: "plus.rectangle.on.rectangle", taps: []),
-                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, share or delete it.", icon: "film.stack", taps: [], optional: true, gesture: .hold),
-                        HelperStep(anchor: HelperAnchor.homeStorage, text: "Storage: how much space BOMBOCUT takes, and cleaning up when your phone is full.", icon: "internaldrive", taps: []),
-                        HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings: the app's language, Basic or Advanced, iCloud and more.", icon: "gearshape", taps: []),
-                        HelperStep(anchor: HelperAnchor.homeHelp, text: "Stuck? Tap the question mark and ask me. Have fun editing!", icon: "questionmark", taps: []),
-                    ],
-                    skippable: true),
         HelperGuide(id: "newProject", title: "Start a new project", icon: "plus.rectangle.on.rectangle",
                     keywords: "new project import clips photos files novy projekt import klipy fotky soubory",
                     steps: [
@@ -225,86 +325,85 @@ enum HelperGuides {
                         HelperStep(anchor: nil, text: "Pick your clips in the order you want them and add them. Then name the project, or keep the name I suggest.",
                                    icon: "hand.tap", until: HelperAnchor.editorTimeline, redo: HelperAnchor.homeNew),
                     ]),
-        HelperGuide(id: "split", title: "Cut a clip in two", icon: "scissors",
-                    keywords: "split cut trim scissors rozdelit strih stribnout nuzky rozstrihnout",
+        HelperGuide(id: "cutting", title: "Cutting and trimming", icon: "scissors",
+                    keywords: "split cut trim shorten move reorder delete zoom timeline gestures scissors rozdelit strih stribnout zkratit trimovani posunout presunout smazat zoom gesta nuzky rozstrihnout",
                     steps: [
                         .openProject,
-                        .selectClip,
+                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Pinch the timeline with two fingers to zoom in, so you can cut exactly.", icon: "arrow.up.left.and.arrow.down.right", gesture: .pinch),
                         HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline until the white line sits where you want the cut.", icon: "arrow.left.and.right", gesture: .swipe),
+                        .selectClip,
                         HelperStep(anchor: HelperAnchor.tool("Split"), text: "Tap Split. The clip is cut in two at the white line.", icon: "scissors"),
+                        HelperStep(anchor: HelperAnchor.editorTrim, text: "The lime edges of a selected clip trim it. Drag this edge to make the clip shorter or longer.",
+                                   icon: "arrow.left.and.right", missing: "Swipe the timeline to the lime edge of the selected clip, or tap a clip first.", gesture: .swipe,
+                                   seek: HelperAnchor.editorTimeline),
+                        HelperStep(anchor: HelperAnchor.editorClips, text: "To move a clip, hold it, then drag it where you want it.", icon: "hand.draw", gesture: .hold),
+                        HelperStep(anchor: HelperAnchor.editorDelete, text: "The red bin deletes what's selected.", icon: "trash", optional: true),
+                        look("Duplicate", "Duplicate makes a copy of the clip right after it.", icon: "plus.square.on.square"),
+                        HelperStep(anchor: HelperAnchor.editorUndo, text: "Cut something you wanted? Undo brings it back, as many steps as you need.", icon: "arrow.uturn.backward"),
                     ]),
-        HelperGuide(id: "speed", title: "Speed up or slow down a clip", icon: "speedometer",
-                    keywords: "speed slow motion fast ramp curve rychlost zpomalit zrychlit zpomalenka krivka",
+        HelperGuide(id: "speed", title: "Speed and time", icon: "speedometer",
+                    keywords: "speed slow motion fast ramp curve freeze reverse rychlost cas zpomalit zrychlit zpomalenka krivka zmrazit pozpatku",
                     steps: [
                         .openProject,
                         .selectClip,
-                        HelperStep(anchor: HelperAnchor.tool("Speed"), text: "Tap Speed. Pick a speed, or draw your own ramp in Curve.", icon: "speedometer"),
+                        HelperStep(anchor: HelperAnchor.tool("Speed"), text: "Tap Speed.", icon: "speedometer"),
+                        panel("Pick a speed, or draw your own ramp in Curve. Smooth slow motion makes slowed down clips fluid. Tap the check when you're done.", icon: "speedometer"),
+                        look("Freeze", "Freeze holds the frame under the white line, like a photo in your video.", icon: "snowflake"),
+                        look("Reverse", "Reverse plays the clip backwards.", icon: "backward"),
                     ]),
-        HelperGuide(id: "captions", title: "Add captions", icon: "captions.bubble",
-                    keywords: "captions subtitles transcribe speech titulky podtitulky prepis titulkovani",
+        HelperGuide(id: "captions", title: "Captions and text", icon: "captions.bubble",
+                    keywords: "captions subtitles transcribe speech text title font write titulky podtitulky prepis titulkovani text napis titulek pismo",
                     steps: [
                         .openProject,
                         .selectNothing,
                         HelperStep(anchor: HelperAnchor.tool("Captions"), text: "Tap Captions. BOMBOCUT listens to your video and writes the captions, right on your phone.", icon: "captions.bubble"),
+                        panel("Pick the language people speak and make the captions. Style, presets and translation are here too. Tap the check when you're done.", icon: "captions.bubble"),
+                        .selectNothing,
+                        HelperStep(anchor: HelperAnchor.tool("Text"), text: "Now a text of your own: tap Text.", icon: "textformat"),
+                        panel("Type your text. Font, color and animation are right here. Tap the check when you're done.", icon: "textformat"),
+                        HelperStep(anchor: HelperAnchor.editorPreview, text: "On the video, drag a text to move it and pinch it to make it bigger.", icon: "hand.draw"),
                     ]),
-        HelperGuide(id: "text", title: "Add a text", icon: "textformat",
-                    keywords: "text title font write napis text titulek pismo",
+        HelperGuide(id: "sound", title: "Sound and music", icon: "music.note",
+                    keywords: "music song audio sound voiceover volume fades beats silence hudba pisnicka zvuk audio komentar hlasitost slabnuti beaty ticho",
                     steps: [
                         .openProject,
                         .selectNothing,
-                        HelperStep(anchor: HelperAnchor.editorTimeline, text: "Swipe the timeline to where the text should start.", icon: "arrow.left.and.right", gesture: .swipe),
-                        HelperStep(anchor: HelperAnchor.tool("Text"), text: "Tap Text. A new text appears on your video, ready to type.", icon: "textformat"),
+                        HelperStep(anchor: HelperAnchor.tool("Audio"), text: "Audio adds a song from Files, or the sound of a video from Photos.", icon: "music.note", taps: []),
+                        look("Voiceover", "Voiceover records your voice while the video plays.", icon: "mic.fill"),
+                        look("Auto Mix", "Auto Mix sets the volumes for you: the music goes down while someone speaks.", icon: "music.note"),
+                        look("Remove silence", "Remove silence cuts out the quiet parts of your clips.", icon: "waveform.path.badge.minus"),
+                        HelperStep(anchor: HelperAnchor.editorSounds, text: "Tap a sound or song on the timeline to select it.", icon: "hand.tap",
+                                   until: HelperAnchor.tool("Fades"), optional: true),
+                        look("Volume", "Volume: louder or quieter.", icon: "speaker.wave.2"),
+                        look("Fades", "Fades: the sound comes in and goes out softly.", icon: "waveform.path"),
+                        look("Beats", "Beats finds the beat of the song, so your cuts can land on it.", icon: "metronome"),
                     ]),
-        HelperGuide(id: "music", title: "Add music", icon: "music.note",
-                    keywords: "music song audio sound hudba pisnicka zvuk audio",
-                    steps: [
-                        .openProject,
-                        .selectNothing,
-                        HelperStep(anchor: HelperAnchor.tool("Audio"), text: "Tap Audio and pick a song from Files, or the sound of a video in Photos.", icon: "music.note"),
-                    ]),
-        HelperGuide(id: "filters", title: "Give a clip a look", icon: "camera.filters",
-                    keywords: "filter look color grade lut filtr barvy barevne korekce vzhled",
-                    steps: [
-                        .openProject,
-                        .selectClip,
-                        HelperStep(anchor: HelperAnchor.tool("Filters"), text: "Tap Filters and pick a look. Your own .cube LUTs go in here too.", icon: "camera.filters"),
-                    ]),
-        HelperGuide(id: "effects", title: "Add an effect", icon: "wand.and.rays",
-                    keywords: "effect shake vhs mosaic blur efekt tres vhs mozaika rozmazani",
+        HelperGuide(id: "look", title: "Look: adjust, filters, effects", icon: "camera.filters",
+                    keywords: "filter look color grade lut adjust effect shake vhs blur filtr barvy barevne korekce vzhled upravy efekt tres vhs rozmazani",
                     steps: [
                         .openProject,
                         .selectClip,
-                        HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Effects are in the tools. I'll open them for you.", icon: "wand.and.rays",
-                                   until: HelperAnchor.editorPanel, go: .panel("fx", tool: "Effects")),
-                        HelperStep(anchor: HelperAnchor.editorPanel, text: "Pick an effect. One per clip, and it remembers your last settings. Tap the check when you're happy.",
-                                   icon: "wand.and.rays", taps: [HelperAnchor.editorPanelDone]),
+                        HelperStep(anchor: HelperAnchor.tool("Filters"), text: "Tap Filters.", icon: "camera.filters"),
+                        panel("Pick a look. Your own .cube LUTs go in here too. Tap the check when you're done.", icon: "camera.filters"),
+                        look("Adjust", "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time.", icon: "slider.horizontal.3"),
+                        HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
+                        panel("Pick an effect. One per clip, and it remembers your last settings. Tap the check when you're happy.", icon: "wand.and.rays"),
                     ]),
-        HelperGuide(id: "export", title: "Save the video", icon: "square.and.arrow.up",
-                    keywords: "export save share render ulozit export sdilet vyrenderovat",
+        HelperGuide(id: "export", title: "Export and sharing", icon: "square.and.arrow.up",
+                    keywords: "export save share render quality 4k ulozit export sdilet vyrenderovat kvalita",
                     steps: [
                         .openProject,
-                        HelperStep(anchor: HelperAnchor.editorExport, text: "Export is at the top right. I'll open it for you.", icon: "square.and.arrow.up",
+                        HelperStep(anchor: HelperAnchor.editorExport, text: "Export is at the top right. Tap it.", icon: "square.and.arrow.up",
                                    until: HelperAnchor.exportStart, go: .export),
-                        HelperStep(anchor: HelperAnchor.exportStart, text: "Pick the quality, or keep what I chose for your clips. Then tap Export and the video goes to Photos.",
-                                   icon: "square.and.arrow.up"),
+                        HelperStep(anchor: HelperAnchor.exportPresets, text: "Pick the quality: the same as your first clip, or Full HD or 4K at 30 or 60 fps.", icon: "dial.medium"),
+                        HelperStep(anchor: HelperAnchor.exportStart, text: "Export saves the video to Photos, from there you share it anywhere. Tap it when you're ready.", icon: "square.and.arrow.up"),
                     ]),
-        HelperGuide(id: "settings", title: "Change the settings", icon: "gearshape",
-                    keywords: "settings language basic advanced mode nastaveni jazyk zakladni pokrocily rezim",
-                    steps: [
-                        HelperStep(anchor: HelperAnchor.homeSettings, text: "Settings are behind the gear. I'll open them for you.", icon: "gearshape",
-                                   until: HelperAnchor.settingsMode, go: .settings),
-                        HelperStep(anchor: HelperAnchor.settingsMode, text: "Basic shows the tools you need most, Advanced shows all of them. Switch any time.", icon: "slider.horizontal.3", taps: []),
-                        HelperStep(anchor: HelperAnchor.settingsLanguage, text: "The app's language. Subtitles have their own languages further down.", icon: "globe", taps: []),
-                        HelperStep(anchor: HelperAnchor.settingsDone, text: "Tap Done when you're finished.", icon: "checkmark"),
-                    ]),
-        HelperGuide(id: "storage", title: "Free up space", icon: "internaldrive",
-                    keywords: "storage space full memory clean delete uloziste misto plny pamet uklidit smazat",
-                    steps: [
-                        HelperStep(anchor: HelperAnchor.homeStorage, text: "Storage is behind the drive icon. I'll open it for you.", icon: "internaldrive",
-                                   until: HelperAnchor.storageTotal, go: .storage),
-                        HelperStep(anchor: HelperAnchor.storageTotal, text: "How much space BOMBOCUT takes. Below you can clean up temporary files and caches, and delete AI models you don't use. Your projects stay.",
-                                   icon: "internaldrive", taps: []),
-                    ]),
+        HelperGuide(id: "settings", title: "Settings", icon: "gearshape",
+                    keywords: "settings language basic advanced mode icloud defaults nastaveni jazyk zakladni pokrocily rezim icloud vychozi",
+                    steps: settingsWalk),
+        HelperGuide(id: "storage", title: "Storage and free space", icon: "internaldrive",
+                    keywords: "storage space full memory clean delete models uloziste misto plny pamet uklidit smazat modely",
+                    steps: storageWalk),
     ]
 
     /// Guides that fit the words typed, best first (all of them for an empty query). Accents, case and Czech

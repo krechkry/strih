@@ -1,16 +1,23 @@
 import SwiftUI
 
 /// Everything the Helper draws, in its own window over the app: the dimmed screen with the ball, the list of
-/// guides (with search) and the card for each step.
+/// guides (with search) and the speech bubble for each step, always coming out of the ball.
 struct HelperOverlay: View {
     @ObservedObject var helper: Helper
     @State private var ball = HelperBall()
     @State private var dimmer = HelperDimmer()
+    /// The bubble's measured size (its height depends on the text).
+    @State private var cardSize = CGSize(width: 340, height: 150)
+    /// Where the ball last rested by its bubble (it waits there while a step changes the screen).
+    @State private var rest = Rest()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    final class Rest { var point: CGPoint? }
 
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
+            let lay = layout(size)
             ZStack(alignment: .topLeading) {
                 SwiftUI.TimelineView(.animation(paused: !helper.shown)) { tl in
                     SwiftUI.Canvas { ctx, canvasSize in
@@ -27,12 +34,13 @@ struct HelperOverlay: View {
                             ball.nudged = helper.nudgedAt
                             ball.shake()
                         }
-                        let acting = mime(tl.date)
-                        ball.step(tl.date, goal: reduceMotion ? goal(canvasSize) : (acting.map { .mime($0.rect, $0.gesture, $0.pose) } ?? goal(canvasSize)))
+                        let acting = reduceMotion ? nil : mime(tl.date)
+                        ball.step(tl.date, goal: acting.map { .mime($0.rect, $0.gesture, $0.pose) } ?? goal(canvasSize, lay))
                         ball.happy = helper.cheering
+                        ball.light(tl.date, around: lit, press: press(tl.date))
                         let d = dimmer.step(tl.date, to: dims ? 1 : 0)
                         ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date)
-                        if reduceMotion, let acting { badge(&ctx, acting.gesture, on: acting.rect) }
+                        if reduceMotion, let b = still { badge(&ctx, b.gesture, on: b.rect) }
                     }
                 }
                 .allowsHitTesting(false)
@@ -45,8 +53,8 @@ struct HelperOverlay: View {
                     HelperPanel(helper: helper, screen: size, insets: insets)
                         .transition(.scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity))
                 }
-                if let g = helper.guide, let s = helper.step, !helper.systemUp {
-                    stepCard(g, s, screen: size)
+                if let g = helper.guide, let s = helper.step, !helper.systemUp, let lay {
+                    bubble(g, s, lay)
                 }
             }
         }
@@ -57,21 +65,45 @@ struct HelperOverlay: View {
         UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
     }
 
-    /// The screen dims around what the ball shows (and behind the list). With nothing to show here, the user
-    /// has something to do on this screen, so it stays bright.
-    private var dims: Bool {
-        if helper.panelOpen { return true }
-        guard helper.guide != nil, !helper.systemUp else { return false }
+    /// The control the step shows, outlined (nothing while paused or between screens).
+    private var lit: CGRect? {
+        guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen else { return nil }
         switch helper.target {
-        case .rect, .covered: return true
-        default: return false
+        case .rect(let r), .covered(let r): return r
+        default: return nil
         }
     }
 
-    /// The gesture the ball acts out this frame, and on what (`HelperMime`): only while a step's control is
-    /// in view (or the tools, for a tool further along the bar), after the ball got there, until the user did it.
+    /// Where the bubble and the ball go now; nil when no bubble shows (another screen, a system screen).
+    private func layout(_ size: CGSize) -> HelperBubbleLayout? {
+        guard helper.guide != nil, helper.step != nil, !helper.systemUp, !helper.panelOpen else { return nil }
+        if helper.offScreen && helper.cheering { return nil }
+        let card = CGSize(width: min(340, size.width - 32), height: max(60, cardSize.height))
+        return HelperBubbleLayout.make(screen: size, safeTop: insets.top, safeBottom: insets.bottom, card: card,
+                                       target: lit, keyboardTop: helper.keyboardTop)
+    }
+
+    /// The screen dims around what the ball shows (and behind the list, and while a step waits for Next).
+    private var dims: Bool {
+        if helper.panelOpen { return true }
+        guard helper.guide != nil, !helper.systemUp else { return false }
+        if helper.paused { return true }
+        if lit != nil { return true }
+        return helper.step.map { !$0.waits } ?? false
+    }
+
+    /// A swipe or pinch the ball acts out this frame, on what (`HelperMime`): only while the step's control is in
+    /// view (or the tools, for a tool further along the bar), a round at a time, until the user did it.
     private func mime(_ now: Date) -> (rect: CGRect, gesture: HelperGesture, pose: HelperMimePose)? {
-        guard let s = helper.step, !helper.panelOpen, !helper.cheering, !helper.systemUp, helper.keyboardTop == nil else { return nil }
+        guard let b = still, b.gesture == .swipe || b.gesture == .pinch,
+              let pose = HelperMime.round(b.gesture, since: now.timeIntervalSince(helper.stepStart)) else { return nil }
+        return (b.rect, b.gesture, pose)
+    }
+
+    /// The gesture the step wants and the control it's on, without the timing.
+    private var still: (rect: CGRect, gesture: HelperGesture)? {
+        guard let s = helper.step, !helper.panelOpen, !helper.cheering, !helper.systemUp, !helper.offScreen,
+              helper.keyboardTop == nil else { return nil }
         let rect: CGRect
         var off = false
         switch helper.target {
@@ -81,9 +113,15 @@ struct HelperOverlay: View {
             rect = r; off = true
         default: return nil
         }
+        guard let g = HelperMime.gesture(for: s, offscreen: off, done: helper.gestured) else { return nil }
+        return (rect, g)
+    }
+
+    /// A tap or hold: the outline presses in, the way a finger would.
+    private func press(_ now: Date) -> CGFloat {
+        guard !reduceMotion, let b = still, b.gesture == .tap || b.gesture == .hold else { return 0 }
         let t = now.timeIntervalSince(helper.stepStart) - HelperMime.lead
-        guard t >= 0, let g = HelperMime.gesture(for: s, offscreen: off, done: helper.gestured) else { return nil }
-        return (rect, g, HelperMime.pose(g, at: t))
+        return HelperMime.pose(b.gesture, at: t).press
     }
 
     /// Reduce Motion: no acting, a still sign at the control's corner says which gesture it wants.
@@ -102,69 +140,42 @@ struct HelperOverlay: View {
         ctx.draw(img, at: c, anchor: .center)
     }
 
-    /// Where the ball goes this frame: on the list, around the step's control, or on top of the step card.
-    private func goal(_ size: CGSize) -> BallGoal {
+    /// Where the ball goes this frame: on the list, or resting by its bubble.
+    private func goal(_ size: CGSize, _ lay: HelperBubbleLayout?) -> BallGoal {
         if helper.panelOpen {
             let p = helper.panelRect
             if p.width > 0 { return .ball(CGPoint(x: p.minX + 34, y: p.minY - 4)) }
             return .ball(helper.home ?? CGPoint(x: size.width - 40, y: 80))
         }
-        if helper.cheering, let p = helper.cheerPoint { return .ball(p) }
         if helper.systemUp, helper.guide != nil {
             // a system screen is on top: the ball waits small at the side, out of the way
             return .gone(CGPoint(x: size.width - 24, y: size.height * 0.5))
         }
         if helper.step != nil {
-            switch helper.target {
-            case .rect(let r), .covered(let r): return .outline(r)
-            default: break
+            if let lay {
+                rest.point = lay.ball
+                return .ball(lay.ball)
             }
-            let c = helper.cardRect
-            if c.width > 0 { return .ball(CGPoint(x: c.minX + 34, y: c.minY - 4)) }
-            return .ball(CGPoint(x: size.width / 2, y: size.height * 0.45))
+            return .ball(rest.point ?? CGPoint(x: size.width / 2, y: size.height * 0.45))
         }
         return .gone(helper.home ?? ball.pos)
     }
 
-    // MARK: Step card
+    // MARK: The bubble
 
-    private func stepCard(_ g: HelperGuide, _ s: HelperStep, screen: CGSize) -> AnyView {
-        let width = min(360, screen.width - 32)
-        let typing = helper.keyboardTop != nil
-        let card = HelperStepCard(helper: helper, guide: g, step: s, note: helper.note(for: s), compact: typing)
-            .frame(width: width)
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { helper.cardRect = $0 }
-            .id(g.id + "\(helper.stepIndex)")
-            .transition(.opacity.combined(with: .scale(scale: 0.96)))
-        let gap: CGFloat = HelperBall.pad + 18
-        if let k = helper.keyboardTop {
-            // typing: the card sits right on the keyboard, never under it
-            return AnyView(card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, screen.height - k + 8))
-        }
-        if helper.step?.anchor == nil {
-            // nothing to point at, the user works on this screen (a picker): the card waits low, out of the way
-            return AnyView(card.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, insets.bottom + 96))
-        }
-        switch helper.target {
-        case .rect(let r), .covered(let r):
-            let x = min(max(r.midX, 16 + width / 2), screen.width - 16 - width / 2)
-            if r.midY > screen.height * 0.5 {
-                // the control is low: the card goes above it
-                return AnyView(card.frame(maxWidth: .infinity)
-                    .offset(x: x - screen.width / 2)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, max(insets.bottom + 8, screen.height - r.minY + gap)))
-            } else {
-                return AnyView(card.frame(maxWidth: .infinity)
-                    .offset(x: x - screen.width / 2)
-                    .padding(.top, min(r.maxY + gap, screen.height - 220)))
+    private func bubble(_ g: HelperGuide, _ s: HelperStep, _ lay: HelperBubbleLayout) -> some View {
+        HelperStepCard(helper: helper, guide: g, step: s, note: helper.paused ? nil : helper.note(for: s),
+                       compact: helper.keyboardTop != nil, tailX: lay.tailX, tailTop: lay.ballAbove)
+            .frame(width: lay.bubble.width)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { h in
+                if abs(h - cardSize.height) > 0.5 { cardSize.height = h }
             }
-        default:
-            return AnyView(card.frame(maxWidth: .infinity, maxHeight: .infinity)
-                .offset(y: screen.height * 0.08))
-        }
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { helper.cardRect = $0 }
+            .id(g.id + "\(helper.stepIndex)" + (helper.paused ? "p" : ""))
+            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: lay.ballAbove ? .top : .bottom)))
+            .offset(x: lay.bubble.minX, y: lay.bubble.minY)
+            .animation(.snappy(duration: 0.35), value: lay.bubble.origin)
     }
 }
 
@@ -181,8 +192,8 @@ final class HelperDimmer {
     }
 }
 
-/// The card under (or over) the outlined control: what to do now, in the style of the app's tips.
-/// A step the user does (a tap, a selection) has no Next: doing it moves the guide on.
+/// The speech bubble: what to do now, said by the ball. A step the user does (a tap, a gesture) has no Next:
+/// doing it moves the guide on. On another screen it only says how to get back.
 struct HelperStepCard: View {
     @ObservedObject var helper: Helper
     let guide: HelperGuide
@@ -190,24 +201,33 @@ struct HelperStepCard: View {
     let note: String?
     /// The keyboard is up: just the words, small, so the card covers as little as it can.
     var compact = false
+    /// The tail, pointing at the ball.
+    var tailX: CGFloat = 40
+    var tailTop = true
 
     var body: some View {
         let last = helper.stepIndex + 1 >= guide.steps.count
+        let paused = helper.paused
+        let way = helper.way(for: step)
         VStack(alignment: .leading, spacing: compact ? 6 : 10) {
             HStack(alignment: .top, spacing: 8) {
                 Label {
-                    Text(step.display).fixedSize(horizontal: false, vertical: true)
+                    Text(paused ? loc(way == nil ? "This step is on another screen. Go back there and we'll carry on."
+                                                 : "This step is on another screen. Tap Take me back and we'll carry on.")
+                                : step.display)
+                        .fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: step.icon).foregroundStyle(Theme.accent)
+                    Image(systemName: paused ? "pause.circle" : step.icon).foregroundStyle(Theme.accent)
                 }
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // leaving the guide is always possible
                 Button { helper.close() } label: {
                     Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 28, height: 24)
                 }
                 .tint(.white.opacity(0.75))
-                .accessibilityLabel(loc("Close"))
+                .accessibilityLabel(loc("End the guide"))
             }
 
             if let note {
@@ -216,10 +236,10 @@ struct HelperStepCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            if !compact, helper.way(for: step) != nil {
+            if !compact, way != nil {
                 // the Helper can open the screen where this step happens (it never edits for the user)
                 Button { withAnimation(.snappy(duration: 0.3)) { helper.takeThere() } } label: {
-                    Label(loc("Take me there"), systemImage: "arrow.turn.up.right")
+                    Label(loc(paused ? "Take me back" : "Take me there"), systemImage: "arrow.turn.up.right")
                         .font(.footnote.weight(.bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 14).frame(height: 30)
@@ -227,7 +247,7 @@ struct HelperStepCard: View {
                 }
             }
 
-            if !compact {
+            if !compact && !paused {
                 HStack(spacing: 8) {
                     Text(verbatim: "\(helper.stepIndex + 1) / \(guide.steps.count)")
                         .font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.muted)
@@ -239,7 +259,7 @@ struct HelperStepCard: View {
                         }
                     }
                     Spacer()
-                    if helper.stepIndex > 0 {
+                    if helper.backIndex != nil {
                         Button { withAnimation(.snappy(duration: 0.3)) { helper.back() } } label: {
                             Text(loc("Back"))
                                 .font(.footnote.weight(.bold))
@@ -263,9 +283,13 @@ struct HelperStepCard: View {
         }
         .buttonStyle(.plain)
         .padding(12)
-        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.line, lineWidth: 1))
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
+        .background {
+            // a comic bubble out of the ball, with a lime outline so it never melts into dark lists
+            let shape = HelperBubbleShape(tailX: tailX, tailTop: tailTop)
+            shape.fill(Theme.panel2)
+                .overlay(shape.stroke(Theme.accent, lineWidth: 2))
+                .shadow(color: .black.opacity(0.5), radius: 18, y: 6)
+        }
         .disabled(helper.cheering)
     }
 }

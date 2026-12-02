@@ -14347,6 +14347,616 @@
           }
         }
       }
+    },
+    "AI models for captions and voice. Delete the ones you don't use, they download again when you need them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI modely pro titulky a hlas. Ty, které nepoužíváš, smaž, stáhnou se znovu, až je budeš potřebovat."
+          }
+        }
+      }
+    },
+    "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úpravy: světlo, barvy a ostrost ručně, s keyframy, když chceš, aby se měnily v čase."
+          }
+        }
+      }
+    },
+    "Audio adds a song from Files, or the sound of a video from Photos.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk přidá písničku ze Souborů nebo zvuk z videa ve Fotkách."
+          }
+        }
+      }
+    },
+    "Auto Mix sets the volumes for you: the music goes down while someone speaks.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto Mix nastaví hlasitosti za tebe: když někdo mluví, hudba se ztiší."
+          }
+        }
+      }
+    },
+    "Beats finds the beat of the song, so your cuts can land on it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beaty najdou rytmus písničky, aby ti střihy padly přesně do něj."
+          }
+        }
+      }
+    },
+    "Captions and text": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky a text"
+          }
+        }
+      }
+    },
+    "Clean up: old exports, unused videos and caches. Clean all does it in one go, your projects stay.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úklid: staré exporty, nepoužitá videa a mezipaměť. Uklidit vše to udělá najednou, projekty zůstanou."
+          }
+        }
+      }
+    },
+    "Cut something you wanted? Undo brings it back, as many steps as you need.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ustřihl jsi něco, co jsi chtěl? Zpět to vrátí, o kolik kroků potřebuješ."
+          }
+        }
+      }
+    },
+    "Cutting and trimming": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střih a trimování"
+          }
+        }
+      }
+    },
+    "Defaults: how new clips start out, like filling the frame or keeping the pitch of voices.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výchozí: jak začínají nové klipy, třeba vyplnění záběru nebo zachování výšky hlasu."
+          }
+        }
+      }
+    },
+    "Duplicate makes a copy of the clip right after it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplikovat udělá kopii klipu hned za ním."
+          }
+        }
+      }
+    },
+    "End the guide": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončit průvodce"
+          }
+        }
+      }
+    },
+    "Export and sharing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a sdílení"
+          }
+        }
+      }
+    },
+    "Export is at the top right. Tap it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export je vpravo nahoře. Ťukni na něj."
+          }
+        }
+      }
+    },
+    "Export saves the video to Photos, from there you share it anywhere. Tap it when you're ready.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export uloží video do Fotek, odtud ho sdílíš kamkoli. Ťukni, až budeš připravený."
+          }
+        }
+      }
+    },
+    "Fades: the sound comes in and goes out softly.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prolínání: zvuk jemně nastoupí a jemně odezní."
+          }
+        }
+      }
+    },
+    "Freeze holds the frame under the white line, like a photo in your video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmrazit podrží snímek pod bílou čárou, jako fotku ve videu."
+          }
+        }
+      }
+    },
+    "Hi, I'm the Helper! I'll show you around. Tap only what I point at, I'll lead the way.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahoj, já jsem Helper! Provedu tě. Ťukej jen na to, co ukážu, cestu znám."
+          }
+        }
+      }
+    },
+    "Look: adjust, filters, effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzhled: úpravy, filtry, efekty"
+          }
+        }
+      }
+    },
+    "Need me again? I'm right here, with a tour for every part of the editor.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potřebuješ mě zas? Jsem tady, s prohlídkou ke každé části editoru."
+          }
+        }
+      }
+    },
+    "Now a text of your own: tap Text.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď vlastní text: ťukni na Text."
+          }
+        }
+      }
+    },
+    "Now open a project: tap it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď otevři projekt: ťukni na něj."
+          }
+        }
+      }
+    },
+    "Now tap Effects.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teď ťukni na Efekty."
+          }
+        }
+      }
+    },
+    "On the video, drag a text to move it and pinch it to make it bigger.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na videu text posuneš tažením a zvětšíš roztažením dvou prstů."
+          }
+        }
+      }
+    },
+    "Pick a look. Your own .cube LUTs go in here too. Tap the check when you're done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber look. Patří sem i tvoje vlastní .cube LUTy. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Pick a speed, or draw your own ramp in Curve. Smooth slow motion makes slowed down clips fluid. Tap the check when you're done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber rychlost, nebo si v Křivce nakresli vlastní. Plynulé zpomalení udělá zpomalené klipy hladké. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Pick the language people speak and make the captions. Style, presets and translation are here too. Tap the check when you're done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber jazyk, kterým se ve videu mluví, a vytvoř titulky. Je tu i styl, presety a překlad. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Pick the quality: the same as your first clip, or Full HD or 4K at 30 or 60 fps.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber kvalitu: stejnou jako první klip, nebo Full HD či 4K na 30 nebo 60 fps."
+          }
+        }
+      }
+    },
+    "Pinch the timeline with two fingers to zoom in and out.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roztáhni nebo stáhni timeline dvěma prsty a přiblížíš ji nebo oddálíš."
+          }
+        }
+      }
+    },
+    "Pinch the timeline with two fingers to zoom in, so you can cut exactly.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roztáhni timeline dvěma prsty a přibliž si ji, ať střiháš přesně."
+          }
+        }
+      }
+    },
+    "Play and pause. Tap Play to try it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát a pauza. Zkus to: ťukni na Přehrát."
+          }
+        }
+      }
+    },
+    "Remove silence cuts out the quiet parts of your clips.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstranit ticho vystřihne z klipů tichá místa."
+          }
+        }
+      }
+    },
+    "Reverse plays the clip backwards.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozpátku přehraje klip obráceně."
+          }
+        }
+      }
+    },
+    "Settings are behind the gear. Tap it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavení je pod ozubeným kolečkem. Ťukni na něj."
+          }
+        }
+      }
+    },
+    "Sound and music": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk a hudba"
+          }
+        }
+      }
+    },
+    "Speed and time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rychlost a čas"
+          }
+        }
+      }
+    },
+    "Storage and free space": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úložiště a volné místo"
+          }
+        }
+      }
+    },
+    "Storage lives behind the drive icon. Tap it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úložiště je pod ikonou disku. Ťukni na ni."
+          }
+        }
+      }
+    },
+    "Stuck? Tap the question mark: I have a tour for every part of the app, and you can ask me.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nevíš si rady? Ťukni na otazník: mám prohlídku ke každé části appky a můžeš se mě zeptat."
+          }
+        }
+      }
+    },
+    "Subtitle languages: the languages BOMBOCUT makes captions in.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jazyky titulků: jazyky, ve kterých BOMBOCUT dělá titulky."
+          }
+        }
+      }
+    },
+    "Take me back": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vezmi mě zpátky"
+          }
+        }
+      }
+    },
+    "Tap Done to close Settings.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na Hotovo a Nastavení zavřeš."
+          }
+        }
+      }
+    },
+    "Tap Done to close Storage.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na Hotovo a Úložiště zavřeš."
+          }
+        }
+      }
+    },
+    "Tap Filters.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na Filtry."
+          }
+        }
+      }
+    },
+    "Tap Speed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na Rychlost."
+          }
+        }
+      }
+    },
+    "The app's language.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jazyk appky."
+          }
+        }
+      }
+    },
+    "The lime edges of a selected clip trim it. Drag this edge to make the clip shorter or longer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zelenými okraji vybraného klipu ho zkracuješ. Táhni tenhle okraj a klip bude kratší nebo delší."
+          }
+        }
+      }
+    },
+    "The red bin deletes what's selected.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Červený koš smaže, co je vybrané."
+          }
+        }
+      }
+    },
+    "This is how much space BOMBOCUT takes on your iPhone right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tolik místa teď BOMBOCUT v iPhonu zabírá."
+          }
+        }
+      }
+    },
+    "This is the editor. Tap the question mark here any time for the editor tour. Have fun editing!": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle je editor. Kdykoli ťukni tady na otazník a provedu tě editorem. Užij si stříhání!"
+          }
+        }
+      }
+    },
+    "This step is on another screen. Go back there and we'll carry on.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle krok je na jiné obrazovce. Vrať se tam a pokračujeme."
+          }
+        }
+      }
+    },
+    "This step is on another screen. Tap Take me back and we'll carry on.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle krok je na jiné obrazovce. Ťukni na Vezmi mě zpátky a pokračujeme."
+          }
+        }
+      }
+    },
+    "To move a clip, hold it, then drag it where you want it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip přesuneš tak, že ho podržíš a pak táhneš, kam chceš."
+          }
+        }
+      }
+    },
+    "Tour of the editor": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prohlídka editoru"
+          }
+        }
+      }
+    },
+    "Tour of the home screen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prohlídka úvodní obrazovky"
+          }
+        }
+      }
+    },
+    "Type your text. Font, color and animation are right here. Tap the check when you're done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Napiš svůj text. Písmo, barva a animace jsou hned tady. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Voiceover records your voice while the video plays.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Komentář nahraje tvůj hlas, zatímco video hraje."
+          }
+        }
+      }
+    },
+    "Volume: louder or quieter.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitost: hlasitěji nebo tišeji."
+          }
+        }
+      }
+    },
+    "Your clips, one after another. Swipe them sideways to move through the video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje klipy, jeden za druhým. Táhni je do stran a projedeš video."
+          }
+        }
+      }
+    },
+    "iCloud: your projects, presets and fonts on all your devices. It goes to your own iCloud, never to us.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud: tvoje projekty, presety a písma na všech zařízeních. Jde to do tvého iCloudu, nikdy k nám."
+          }
+        }
+      }
+    },
+    "Swipe the timeline to the lime edge of the selected clip, or tap a clip first.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posuň timeline k zelenému okraji vybraného klipu, nebo nejdřív ťukni na klip."
+          }
+        }
+      }
     }
   }
 }

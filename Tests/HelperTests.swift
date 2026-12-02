@@ -20,7 +20,9 @@ final class HelperTests: XCTestCase {
     func testGuidesSearch() {
         XCTAssertEqual(HelperGuides.search("titulky").first?.id, "captions")
         XCTAssertEqual(HelperGuides.search("jak zpomalit video").first?.id, "speed")
-        XCTAssertEqual(HelperGuides.search("hudba").first?.id, "music")
+        XCTAssertEqual(HelperGuides.search("hudba").first?.id, "sound")
+        XCTAssertEqual(HelperGuides.search("rozdelit klip").first?.id, "cutting")
+        XCTAssertEqual(HelperGuides.search("trimovani").first?.id, "cutting")
         XCTAssertEqual(HelperGuides.search("").count, HelperGuides.all.count)
     }
 
@@ -159,8 +161,17 @@ final class HelperTests: XCTestCase {
 
     func testStepsWithSomethingToDoHaveNoNext() {
         for g in HelperGuides.all {
-            for s in g.steps where s.anchor?.hasPrefix("tool.") == true {
+            for s in g.steps where s.anchor?.hasPrefix("tool.") == true && s.taps == nil {
                 XCTAssertTrue(s.waits, "\(g.id): tapping \(s.anchor!) should move the guide on")
+            }
+            // a step that tells the user to tap something waits for that tap: no Next
+            for s in g.steps where s.text.hasPrefix("Tap ") || s.text.hasPrefix("Now ") || s.text.contains(". Tap it")
+                || s.text.hasSuffix("Tap it.") {
+                XCTAssertTrue(s.waits, "\(g.id): \(s.text)")
+            }
+            // and one with a gesture to do moves on when it's done
+            for s in g.steps where s.gesture == .swipe || s.gesture == .pinch || s.gesture == .hold {
+                XCTAssertTrue(s.waits, "\(g.id): \(s.text)")
             }
         }
         let tour = guide("tour").steps
@@ -168,6 +179,142 @@ final class HelperTests: XCTestCase {
         XCTAssertFalse(tour.first { $0.anchor == HelperAnchor.editorExport }!.waits, "the tour only shows Export")
         XCTAssertTrue(tour.first { $0.anchor == HelperAnchor.editorPlay }!.waits)
         XCTAssertTrue(guide("export").steps.last!.waits)
+        // closing a screen is an action too: Done, never Next
+        XCTAssertTrue(guide("storage").steps.last!.waits)
+        XCTAssertTrue(guide("settings").steps.last!.waits)
+    }
+
+    // MARK: The lock and the screens (block 08)
+
+    func testActionStepLetsOnlyItsControlThrough() {
+        let play = guide("tour").steps.first { $0.anchor == HelperAnchor.editorPlay }!
+        let button = CGRect(x: 180, y: 400, width: 40, height: 40)
+        let lock = F.lock(for: play, target: .rect(button), paused: false, canLeadBack: false)
+        XCTAssertFalse(F.catches(CGPoint(x: 200, y: 420), lock), "the control itself goes to the app")
+        XCTAssertTrue(F.catches(CGPoint(x: 30, y: 700), lock), "anything else is caught")
+        XCTAssertTrue(F.catches(CGPoint(x: 20, y: 300), lock), "the swipe back from the edge too")
+        // a tap somewhere else changes nothing
+        let steps = guide("tour").steps
+        let i = steps.firstIndex { $0.anchor == HelperAnchor.editorPlay }!
+        XCTAssertEqual(F.check(steps, at: i, sees: { _ in true }, tapped: false, pointable: true), .stay)
+        XCTAssertEqual(F.check(steps, at: i, sees: { _ in true }, tapped: true, pointable: true), .done)
+    }
+
+    func testInfoStepCatchesEverything() {
+        let preview = guide("tour").steps.first { $0.anchor == HelperAnchor.editorPreview }!
+        let r = CGRect(x: 0, y: 100, width: 390, height: 400)
+        let lock = F.lock(for: preview, target: .rect(r), paused: false, canLeadBack: false)
+        XCTAssertTrue(F.catches(CGPoint(x: 200, y: 300), lock), "even the shown control: it's only to look at")
+        XCTAssertTrue(F.catches(CGPoint(x: 200, y: 700), lock))
+        // the welcome's project list is to look at: tapping a project doesn't open the editor under the tour
+        let projects = guide("welcome").steps.first { $0.anchor == HelperAnchor.homeProjects }!
+        XCTAssertFalse(projects.waits)
+        XCTAssertTrue(F.catches(CGPoint(x: 100, y: 500), F.lock(for: projects, target: .rect(CGRect(x: 0, y: 400, width: 390, height: 300)),
+                                                                 paused: false, canLeadBack: false)))
+    }
+
+    func testNotOnScreenYetOnlyTheWayThere() {
+        // the clip's edge is further along: only the timeline works, to scroll to it
+        let trim = guide("cutting").steps.first { $0.anchor == HelperAnchor.editorTrim }!
+        let timeline = CGRect(x: 0, y: 560, width: 390, height: 140)
+        let lock = F.lock(for: trim, target: .missing, paused: false, canLeadBack: false, seek: timeline)
+        XCTAssertFalse(F.catches(CGPoint(x: 100, y: 600), lock))
+        XCTAssertTrue(F.catches(CGPoint(x: 100, y: 200), lock))
+        // an open panel covers the tools: its check closes it
+        let speed = guide("speed").steps.first { $0.anchor == "tool.Speed" }!
+        let check = CGRect(x: 330, y: 500, width: 44, height: 44)
+        XCTAssertFalse(F.catches(CGPoint(x: 350, y: 520), F.lock(for: speed, target: .covered(check), paused: false, canLeadBack: false)))
+        // a step the user does on their own (picking clips) lets everything through
+        let pick = guide("newProject").steps[1]
+        XCTAssertFalse(F.catches(CGPoint(x: 10, y: 10), F.lock(for: pick, target: .none, paused: false, canLeadBack: false)))
+    }
+
+    func testStepBelongsToItsScreen() {
+        let welcome = guide("welcome").steps
+        XCTAssertEqual(welcome.first { $0.anchor == HelperAnchor.homeProjects }!.place, .home)
+        XCTAssertEqual(welcome.first { $0.anchor == HelperAnchor.storageTotal }!.place, .storage)
+        XCTAssertEqual(welcome.first { $0.anchor == HelperAnchor.settingsMode }!.place, .settings)
+        XCTAssertEqual(guide("export").steps.last!.place, .export)
+        XCTAssertEqual(HelperStep.selectClip.place, .editor)
+        XCTAssertEqual(guide("newProject").steps[1].place, .anywhere)
+
+        // the home tour, then the user opens a project: the step is done, the next card is the editor's
+        let open = welcome.firstIndex { $0.text.hasPrefix("Now open a project") }!
+        let editor: Set<String> = [HelperAnchor.editorTimeline, HelperAnchor.editorHelp]
+        XCTAssertEqual(F.check(welcome, at: open, sees: editor.contains, tapped: false, pointable: false), .done)
+        let next = F.catchUp(welcome, from: open + 1, sees: editor.contains)
+        XCTAssertEqual(welcome[next].place, .editor)
+        // no project yet: the tour ends on home, the editor step never shows there
+        let home: Set<String> = [HelperAnchor.homeNew, HelperAnchor.homeHelp]
+        XCTAssertEqual(F.catchUp(welcome, from: open, sees: home.contains), welcome.count)
+    }
+
+    func testPausedGuideLeadsBackAndGoesOn() {
+        let total = guide("storage").steps[1]
+        // the user ended up on home: paused, the card leads back to Storage
+        XCTAssertEqual(F.wayBack(to: total, from: .home), .storage)
+        XCTAssertEqual(F.wayBack(to: total, from: .storage), nil, "back where it belongs: no pause")
+        // a screen over the app that isn't the step's: it closes first
+        XCTAssertEqual(F.wayBack(to: HelperStep.selectClip, from: .export), .closeSheet)
+        XCTAssertEqual(F.wayBack(to: HelperStep.selectClip, from: .other), .closeSheet)
+        // home steps from the editor: home first
+        XCTAssertEqual(F.wayBack(to: guide("welcome").steps[0], from: .editor), .home)
+        // nothing to lead back with (an editor step from home): the user goes back on their own
+        XCTAssertNil(F.wayBack(to: HelperStep.selectClip, from: .home))
+        XCTAssertFalse(F.catches(CGPoint(x: 5, y: 5), F.lock(for: HelperStep.selectClip, target: .none, paused: true, canLeadBack: false)))
+        XCTAssertTrue(F.catches(CGPoint(x: 5, y: 5), F.lock(for: total, target: .none, paused: true, canLeadBack: true)))
+        // an earlier screen's step (Storage, closed long ago) doesn't pull a later screen's step back
+        let w = guide("welcome").steps
+        let lang = w.firstIndex { $0.anchor == HelperAnchor.settingsLanguage }!
+        let inSettings: Set<String> = [HelperAnchor.settingsDone, HelperAnchor.settingsMode]
+        XCTAssertEqual(F.check(w, at: lang, sees: inSettings.contains, tapped: false, pointable: false), .stay)
+    }
+
+    func testPanelStepsGoOnWhenThePanelCloses() {
+        let steps = guide("speed").steps
+        let i = steps.firstIndex { $0.anchor == HelperAnchor.editorPanel }!
+        XCTAssertTrue(steps[i].waits)
+        let open: Set<String> = [HelperAnchor.editorTimeline, HelperAnchor.editorPanel, "tool.Speed"]
+        XCTAssertEqual(F.check(steps, at: i, sees: open.contains, tapped: false, pointable: true), .stay)
+        let closed: Set<String> = [HelperAnchor.editorTimeline, "tool.Speed"]
+        XCTAssertEqual(F.check(steps, at: i, sees: closed.contains, tapped: false, pointable: false), .done)
+    }
+
+    func testBubbleComesOutOfTheBall() {
+        let L = HelperBubbleLayout.self
+        // iPhone SE and Pro Max, a short and a tall card, controls all over the screen
+        let screens: [(CGSize, CGFloat, CGFloat)] = [(CGSize(width: 375, height: 667), 20, 0), (CGSize(width: 440, height: 956), 62, 34)]
+        for (size, top, bottom) in screens {
+            for card in [CGSize(width: 340, height: 110), CGSize(width: 340, height: 220)] {
+                let targets: [CGRect?] = [
+                    nil,
+                    CGRect(x: size.width - 90, y: top + 4, width: 30, height: 30),       // a button top right
+                    CGRect(x: 10, y: size.height - bottom - 70, width: 66, height: 60),  // a tool at the bottom
+                    CGRect(x: 0, y: top + 40, width: size.width, height: size.height * 0.75),  // a big list
+                    CGRect(x: 16, y: size.height * 0.5, width: size.width - 32, height: 60),
+                ]
+                for t in targets {
+                    let l = L.make(screen: size, safeTop: top, safeBottom: bottom, card: card, target: t)
+                    // on screen, whole
+                    XCTAssertGreaterThanOrEqual(l.bubble.minY, top, "\(size) \(String(describing: t))")
+                    XCTAssertLessThanOrEqual(l.bubble.maxY, size.height - bottom, "\(size) \(String(describing: t))")
+                    XCTAssertGreaterThanOrEqual(l.bubble.minX, 0); XCTAssertLessThanOrEqual(l.bubble.maxX, size.width)
+                    // right next to the ball, the tail between them
+                    let edge = l.ballAbove ? l.bubble.minY : l.bubble.maxY
+                    XCTAssertEqual(abs(l.ball.y - edge), L.radius + L.tail, accuracy: 0.5)
+                    XCTAssertEqual(l.ball.x, l.bubble.minX + l.tailX, accuracy: 0.5)
+                    // small controls stay uncovered
+                    if let t, t.height < 100 {
+                        XCTAssertFalse(l.bubble.intersects(t), "\(size) \(t)")
+                        XCTAssertLessThan(abs(l.ball.y - (l.ballAbove ? t.maxY : t.minY)), L.radius + L.gap + 1)
+                    }
+                }
+            }
+        }
+        // typing: above the keyboard
+        let k = L.make(screen: CGSize(width: 390, height: 844), safeTop: 47, safeBottom: 34, card: CGSize(width: 340, height: 120),
+                       target: nil, keyboardTop: 500)
+        XCTAssertLessThanOrEqual(k.bubble.maxY, 500)
     }
 
     func testNewProjectWithPhotosOrFiles() {
@@ -198,7 +345,7 @@ final class HelperTests: XCTestCase {
     }
 
     func testSelectingMovesOnByItself() {
-        let steps = guide("filters").steps
+        let steps = guide("look").steps
         let before: Set<String> = [HelperAnchor.editorTimeline, "tool.Text"]
         XCTAssertEqual(HelperFlow.catchUp(steps, from: 0, sees: before.contains), 1)
         let after: Set<String> = [HelperAnchor.editorTimeline, "tool.Filters"]
@@ -206,7 +353,7 @@ final class HelperTests: XCTestCase {
     }
 
     func testUndoneStepGoesBack() {
-        let steps = guide("filters").steps
+        let steps = guide("look").steps
         // on "tap Filters", the user let go of the clip: back to "tap a clip"
         let deselected: Set<String> = [HelperAnchor.editorTimeline, "tool.Text"]
         XCTAssertEqual(HelperFlow.check(steps, at: 2, sees: deselected.contains, tapped: false, pointable: false), .back(1))
@@ -219,7 +366,7 @@ final class HelperTests: XCTestCase {
 
     func testNotesTellTheTruth() {
         typealias F = HelperFlow
-        let text = guide("text").steps.last!
+        let text = guideStep("captions", "Now a text")!
         // typing (a new text, naming a project): wait, don't send the user anywhere
         XCTAssertEqual(F.missingNote(for: text, on: .init(editor: true, keyboard: true)), "Finish typing first, I'll wait right here.")
         // Text isn't an Advanced-only tool: never say it is
@@ -252,18 +399,23 @@ final class HelperTests: XCTestCase {
 
     // MARK: First launch and opening screens (block 06)
 
-    func testWelcomeTourIsShortAndSkippable() {
+    func testWelcomeIsAGuidedWalkThroughTheMenus() {
         let g = guide("welcome")
         XCTAssertTrue(g.skippable)
-        XCTAssertLessThanOrEqual(g.steps.count, 6)
-        // only looking: every step has Next, nothing waits for a tap
-        XCTAssertTrue(g.steps.allSatisfy { !$0.waits })
-        // home screen only, and it points at Storage and Settings
-        XCTAssertTrue(g.steps.allSatisfy { $0.anchor?.hasPrefix("home.") == true })
-        XCTAssertTrue(g.steps.contains { $0.anchor == HelperAnchor.homeStorage })
-        XCTAssertTrue(g.steps.contains { $0.anchor == HelperAnchor.homeSettings })
         XCTAssertEqual(HelperWelcome.guide, g.id)
-        XCTAssertEqual(HelperGuides.search("prohlidka domovske obrazovky").first?.id, "welcome")
+        XCTAssertEqual(HelperGuides.search("prohlidka uvodni obrazovky").first?.id, "welcome")
+        // the user opens Storage and Settings themselves, looks around inside, and closes them
+        let storage = g.steps.firstIndex { $0.anchor == HelperAnchor.homeStorage }!
+        XCTAssertTrue(g.steps[storage].waits)
+        XCTAssertEqual(g.steps[storage].until, HelperAnchor.storageTotal)
+        XCTAssertTrue(g.steps.contains { $0.place == .storage && !$0.waits })
+        XCTAssertTrue(g.steps.contains { $0.anchor == HelperAnchor.storageDone && $0.waits })
+        let settings = g.steps.firstIndex { $0.anchor == HelperAnchor.homeSettings }!
+        XCTAssertTrue(g.steps[settings].waits)
+        XCTAssertGreaterThan(g.steps.filter { $0.place == .settings && !$0.waits }.count, 2)
+        XCTAssertTrue(g.steps.contains { $0.anchor == HelperAnchor.settingsDone && $0.waits })
+        // the Helper never opens them by itself: those steps wait for the user's tap
+        XCTAssertEqual(g.steps[settings].tapTargets, [HelperAnchor.homeSettings])
     }
 
     func testWelcomeComesOnce() {
@@ -280,38 +432,38 @@ final class HelperTests: XCTestCase {
         let g = guide("welcome")
         // no projects yet: the project list step goes by quietly
         let i = g.steps.firstIndex { $0.anchor == HelperAnchor.homeProjects }!
-        XCTAssertEqual(F.catchUp(g.steps, from: i, sees: { $0 != HelperAnchor.homeProjects }), i + 1)
-        XCTAssertEqual(F.catchUp(g.steps, from: i, sees: { _ in true }), i)
+        let home: Set<String> = [HelperAnchor.homeHelp, HelperAnchor.homeNew, HelperAnchor.homeStorage, HelperAnchor.homeSettings]
+        XCTAssertEqual(F.catchUp(g.steps, from: i, sees: home.contains), i + 1)
+        XCTAssertEqual(F.catchUp(g.steps, from: i, sees: home.union([HelperAnchor.homeProjects]).contains), i)
+        // a tool further along the bar is there: its step isn't skipped
+        let freeze = guide("speed").steps.firstIndex { $0.anchor == "tool.Freeze" }!
+        XCTAssertEqual(F.catchUp(guide("speed").steps, from: freeze, sees: { _ in false }, has: { $0 == "tool.Freeze" }), freeze)
         // a normal step whose control isn't here is not skipped (the card says where it is)
-        let split = guide("split").steps
-        XCTAssertEqual(F.catchUp(split, from: 3, sees: { _ in false }), 3)
+        let cutting = guide("cutting").steps
+        let split = cutting.firstIndex { $0.anchor == "tool.Split" }!
+        XCTAssertEqual(F.catchUp(cutting, from: split, sees: { _ in false }), split)
     }
 
-    func testHelperOpensTheStepsScreen() {
+    func testTakeMeThere() {
         let export = guide("export").steps[1]
         XCTAssertEqual(export.go, .export)
         XCTAssertEqual(F.way(for: export, on: .init(editor: true)), .export)
-        // not before the ball has shown the button for a moment, not twice, not when it isn't there
-        XCTAssertFalse(F.opensNow(export, on: .init(editor: true), pointing: true, waited: 0.5, already: false))
-        XCTAssertTrue(F.opensNow(export, on: .init(editor: true), pointing: true, waited: 2.1, already: false))
-        XCTAssertFalse(F.opensNow(export, on: .init(editor: true), pointing: true, waited: 5, already: true))
-        XCTAssertFalse(F.opensNow(export, on: .init(editor: true), pointing: false, waited: 5, already: false))
         // never while typing or with another screen open
         XCTAssertNil(F.way(for: export, on: .init(editor: true, keyboard: true)))
         XCTAssertNil(F.way(for: export, on: .init(editor: true, underAnotherScreen: true)))
 
         let settings = guide("settings").steps[0]
         XCTAssertEqual(F.way(for: settings, on: .init(editor: false)), .settings)
-        // Settings live on the home screen: from the editor the Helper goes home first, by button, not by itself
+        // Settings live on the home screen: from the editor the Helper goes home first
         XCTAssertEqual(F.way(for: settings, on: .init(editor: true)), .home)
-        XCTAssertFalse(F.opensNow(settings, on: .init(editor: true), pointing: true, waited: 5, already: false))
         XCTAssertEqual(F.way(for: guide("storage").steps[0], on: .init(editor: false)), .storage)
 
         // home screen steps from the editor: "Take me there" goes home
         XCTAssertEqual(F.way(for: guide("newProject").steps[0], on: .init(editor: true)), .home)
         // editor steps without a screen of their own: nothing to open
-        XCTAssertNil(F.way(for: guide("split").steps[3], on: .init(editor: true)))
-        XCTAssertNil(F.way(for: guide("split").steps[3], on: .init(editor: false)))
+        let split = guide("cutting").steps.first { $0.anchor == "tool.Split" }!
+        XCTAssertNil(F.way(for: split, on: .init(editor: true)))
+        XCTAssertNil(F.way(for: split, on: .init(editor: false)))
     }
 
     func testOpeningIsNeverAnEdit() {
@@ -327,7 +479,7 @@ final class HelperTests: XCTestCase {
                 case .export: XCTAssertEqual(s.anchor, HelperAnchor.editorExport)
                 case .settings: XCTAssertEqual(s.anchor, HelperAnchor.homeSettings)
                 case .storage: XCTAssertEqual(s.anchor, HelperAnchor.homeStorage)
-                case .home: XCTFail("going home is only a button")
+                case .home, .closeSheet: XCTFail("going home or closing is only a button")
                 }
                 // what it opens shows up: the step is done then
                 XCTAssertNotNil(s.until, s.text)
@@ -343,7 +495,7 @@ final class HelperTests: XCTestCase {
         // inside Settings from the editor: home first; inside Export from home: open a project
         let mode = guide("settings").steps[1]
         XCTAssertTrue(F.missingNote(for: mode, on: .init(editor: true)).contains("home screen"))
-        let start = guide("export").steps[2]
+        let start = guide("export").steps[3]
         XCTAssertEqual(F.missingNote(for: start, on: .init(editor: false)), "That's in the editor: open a project first.")
     }
 
@@ -360,13 +512,15 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(guideStep("speed", "Tap Speed")?.hint, .tap)
         XCTAssertNil(guideStep("tour", "This is your video")?.hint)
         XCTAssertNil(guideStep("newProject", "Pick your clips")?.hint)   // nothing to point at
-        XCTAssertEqual(guideStep("split", "Swipe the timeline")?.hint, .swipe)
-        XCTAssertEqual(guideStep("text", "Swipe the timeline")?.hint, .swipe)
+        XCTAssertEqual(guideStep("cutting", "Swipe the timeline")?.hint, .swipe)
+        XCTAssertEqual(guideStep("cutting", "The lime edges")?.hint, .swipe)
         XCTAssertEqual(guideStep("tour", "Your clips")?.hint, .swipe)
         XCTAssertEqual(guideStep("tour", "Pinch")?.hint, .pinch)
-        XCTAssertEqual(guideStep("welcome", "Your projects")?.hint, .hold)
-        // gesture steps you only look at still have Next
-        XCTAssertFalse(guideStep("tour", "Pinch")?.waits ?? true)
+        XCTAssertEqual(guideStep("cutting", "To move a clip")?.hint, .hold)
+        XCTAssertNil(guideStep("welcome", "Your projects")?.hint, "only to look at")
+        // a gesture to do is an action: no Next, doing it moves on
+        XCTAssertTrue(guideStep("tour", "Pinch")?.waits ?? false)
+        XCTAssertTrue(guideStep("tour", "Pinch")?.gestureAction ?? false)
     }
 
     func testWhatTheBallActsOut() {
@@ -414,5 +568,13 @@ final class HelperTests: XCTestCase {
         }
         XCTAssertGreaterThan(pressed(.tap), 0.1); XCTAssertLessThan(pressed(.tap), 0.3)
         XCTAssertGreaterThan(pressed(.hold), 0.9)
+    }
+
+    func testSwipeIsActedOutInRoundsWithARest() {
+        let m = HelperMime.self
+        XCTAssertNil(m.round(.swipe, since: 0.2), "still flying there")
+        XCTAssertNotNil(m.round(.swipe, since: m.lead + 0.5))
+        XCTAssertNil(m.round(.swipe, since: m.lead + m.cycle(.swipe) + 0.5), "resting by its bubble")
+        XCTAssertNotNil(m.round(.swipe, since: m.lead + m.cycle(.swipe) + m.rest + 0.5), "and again")
     }
 }

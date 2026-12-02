@@ -33,10 +33,12 @@ struct StorageView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     total
                         .helperAnchor(HelperAnchor.storageTotal)
+                        .id(HelperAnchor.storageTotal)
                     section("Clean up") {
                         cleanAllButton
                         row(icon: "clock.arrow.circlepath", title: "Temporary files",
@@ -56,6 +58,8 @@ struct StorageView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
+                    .helperAnchor(HelperAnchor.storageClean)
+                    .id(HelperAnchor.storageClean)
                     section("AI Models") {
                         ForEach(SpeechModel.allCases, id: \.self) { m in modelRow(m) }
                         voiceRow
@@ -63,6 +67,8 @@ struct StorageView: View {
                             detail: "Makes the voice model load fast. Deleting means the next load takes minutes again.",
                             bytes: report.optimized, action: { confirm = .optimized }, green: true)
                     }
+                    .helperAnchor(HelperAnchor.storageModels)
+                    .id(HelperAnchor.storageModels)
                     if !packs.installed.isEmpty {
                         section("Translation languages") {
                             ForEach(packs.installed.sorted { TranslationPacks.title($0) < TranslationPacks.title($1) }, id: \.self) { d in
@@ -81,12 +87,19 @@ struct StorageView: View {
                 }
                 .padding(16)
             }
+            // the Helper points at a part further down: the list scrolls to it
+            .onReceive(HelperRouter.shared.reveals) { id in
+                guard id.hasPrefix("storage.") else { return }
+                withAnimation(.snappy(duration: 0.4)) { scroller.scrollTo(id, anchor: .center) }
+            }
+            }
             .background(Theme.bg)
             .navigationTitle("Storage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }.font(.body.weight(.bold))
+                        .helperAnchor(HelperAnchor.storageDone)
                 }
             }
             .overlay { if busy { ProgressView().tint(Theme.accent).scaleEffect(1.4) } }

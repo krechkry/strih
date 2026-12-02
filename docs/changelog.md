@@ -15,7 +15,9 @@ NEW IN 1.5 (zatím, EN)
 - Ask out loud: tap the mic in the Helper and just say what you want to do. It listens right on your iPhone, nothing is sent anywhere, and reads the answer back to you. Don't want it to talk? Tap the speaker to turn it off.
 - The Helper's guides wait for you: do the step and the little ball jumps for joy and moves on. Tapped something else by mistake? Nothing breaks, it shows you the way back.
 - A quick tour the first time you open BOMBOCUT: the Helper says hi and shows you where everything is. Skip it any time.
-- The Helper takes you there: it opens Settings, Storage, Export or the Effects panel for you when a guide needs it. It only opens screens, your edit is all yours.
+- Tours of the whole app: the home screen with Storage and Settings, the editor, cutting and trimming, speed, captions and text, sound and music, the look of your video, export. You tap, the Helper shows the way.
+- The Helper keeps you on track: tap only what it shows, the rest of the screen waits. Steps you do have no Next, you just do them. Lost your way? "Take me back" brings you to the step.
+- The Helper talks in comic speech bubbles, right next to the little lime ball.
 - The Helper acts it out: the little ball slides like a finger where you should swipe, splits in two halves to show a pinch, and presses where you tap or hold, until you do it.
 
 NOVINKY V 1.5 (zatím, CS)
@@ -25,7 +27,9 @@ NOVINKY V 1.5 (zatím, CS)
 - Zeptej se nahlas: ťukni na mikrofon v Helperovi a prostě řekni, co chceš udělat. Poslouchá přímo v iPhonu, nic se nikam neposílá, a odpověď ti přečte. Nechceš, aby mluvil? Ťukni na reproduktor a vypneš to. (Mikrofon se ukáže jen tam, kde iPhone umí rozpoznat řeč v jazyce appky bez internetu.)
 - Průvodci Helpera na tebe počkají: udělej krok a kulička radostně poskočí a jde dál. Ťukl jsi omylem jinam? Nic se nerozbije, ukáže ti cestu zpátky.
 - Krátká prohlídka při prvním spuštění: Helper se představí a ukáže ti, co kde je. Přeskočit jde kdykoli.
-- Helper tě tam vezme: když to průvodce potřebuje, sám otevře Nastavení, Úložiště, Export nebo panel Efekty. Jen otevírá obrazovky, stříháš ty.
+- Prohlídky celé appky: úvodní obrazovka s Úložištěm a Nastavením, editor, střih a trimování, rychlost, titulky a text, zvuk a hudba, vzhled videa, export. Ťukáš ty, Helper ukazuje cestu.
+- Helper tě drží na cestě: ťukáš jen na to, co ukáže, zbytek obrazovky počká. Kroky, které máš udělat, nemají "Další", prostě je uděláš. Zabloudil jsi? "Vezmi mě zpátky" tě vrátí ke kroku.
+- Helper mluví v komiksových bublinách, hned vedle limetkové kuličky.
 - Helper to předvede: kulička jezdí jako prst, kde máš posunout, rozdělí se na dvě půlky, když máš roztáhnout dvěma prsty, a zamáčkne se, kde máš ťuknout nebo podržet. Dokud to neuděláš.
 
 ## 1.4 (rozpracováno, větev `v1.4`)

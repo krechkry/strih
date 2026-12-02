@@ -453,16 +453,20 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     group("Interface") {
                         UIModeSwitch(mode: $mode)
                             .helperAnchor(HelperAnchor.settingsMode)
+                            .id(HelperAnchor.settingsMode)
                         Text(loc((UIMode(rawValue: mode) ?? .pro).summary))
                             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     group("iCloud") { CloudSettings { dismiss() } }
+                        .helperAnchor(HelperAnchor.settingsICloud)
+                        .id(HelperAnchor.settingsICloud)
                     group("App language") {
                         HStack(spacing: 10) {
                             ForEach(AppLanguage.options, id: \.code) { o in
@@ -480,8 +484,11 @@ struct SettingsView: View {
                             }
                         }
                         .helperAnchor(HelperAnchor.settingsLanguage)
+                        .id(HelperAnchor.settingsLanguage)
                     }
                     group("Defaults") { DefaultsSettings() }
+                        .helperAnchor(HelperAnchor.settingsDefaults)
+                        .id(HelperAnchor.settingsDefaults)
                     group("Quick menu") { QuickMenuSettings() }
                     group("Playback") {
                         OnOffRow(title: "Smooth playback",
@@ -521,8 +528,16 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    .helperAnchor(HelperAnchor.settingsSubtitles)
+                    .id(HelperAnchor.settingsSubtitles)
                 }
                 .padding(20)
+            }
+            // the Helper points at a part further down: the list scrolls to it
+            .onReceive(HelperRouter.shared.reveals) { id in
+                guard id.hasPrefix("settings.") else { return }
+                withAnimation(.snappy(duration: 0.4)) { scroller.scrollTo(id, anchor: .center) }
+            }
             }
             .background(Theme.bg)
             .navigationTitle(loc("Settings"))

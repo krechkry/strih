@@ -65,7 +65,16 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - Snížit pohyb: kulička nic nehraje, jen obkreslí místo a v rohu má stojící značku gesta (šipky pro posun, šipky do rohů pro pinch, ruka pro podržení)
   - krok má `gesture` (`.tap`, `.hold`, `.swipe`, `.pinch`), výchozí: ťuknutí u kroků, které se dělají na ukázané věci, nic u kroků jen na koukání. Doplněno: prohlídka editoru (klipy = posun, nový krok s pinch zoomem na timeline), prohlídka domova (projekty = podržení), Rozdělit klip a Přidat text (posun timeline)
   - kód: `HelperMime.swift` (gesto, časování, co hrát, testované), `HelperBall` cíl `.mime`, Helper vidí posun, pinch a podržení gesty na oknech appky (nic nebere)
-- [ ] **08 Doladění a Android**
+- [x] **08 Průvodce drží obrazovku, širší prohlídky** (2026-12-02, feedback Krystofa z TestFlightu 2612012302)
+  - dva druhy kroků: krok s akcí (ťuknutí, gesto, otevřít nebo zavřít obrazovku) nemá "Další", propustí jen dotyk na ukázanou věc a posune se jen akcí. Krok s informací má "Další" a chytí každý dotyk, i na ukázanou věc. Gesta (posun, pinch, podržení) jsou teď akce: udělat je = krok hotový
+  - tvrdé zamčení: mimo ukázanou věc nejde nic (ťuknutí, posun, swipe zpět, stažení obrazovky dolů, podržení projektu). Volně se ťuká jen v kroku bez ukazování (výběr klipů) a v pauze, ze které Helper neumí vést zpátky. Pravidla `HelperFlow.lock` / `catches`, testovaná
+  - krok patří k obrazovce (`HelperPlace`: domov, editor, Nastavení, Úložiště, Export). Karta se ukáže jen na své obrazovce. Když akce obrazovku změní (ťuknutí na projekt), plynule pokračuje krok nové obrazovky. Jinak se průvodce pozastaví: bublina "Tenhle krok je na jiné obrazovce" a "Vezmi mě zpátky" (zavře obrazovku navrch, z editoru domů, z domova do Nastavení nebo Úložiště)
+  - bublina jako v komiksu: vždy hned u kuličky, s ocáskem k ní, limetkový obrys. Kulička už se nemění v obrys, sedí vedle ukázané věci, obrys kreslí zvlášť. Bublina jde pod nebo nad věc podle místa (i SE), věc nezakrývá, velké věci (seznam, video) překryje na straně s víc místem. Pravidla `HelperBubbleLayout`, testovaná na SE a Pro Max
+  - Helper už nic neotevírá sám: uživatel ťukne sám (to je ten krok). `go` zůstává jen pro "Vezmi mě tam / zpátky"
+  - seznamy se samy posunou k ukázané věci (lišta nástrojů, Nastavení, Úložiště: `HelperRouter.reveal`)
+  - širší prohlídky místo úzkých úkolů: Prohlídka úvodní obrazovky (vedená prohlídka menu Úložiště a Nastavení, na konci projekt a editor), Prohlídka editoru, Nový projekt, Střih a trimování, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled (úpravy, filtry, efekty), Export a sdílení, Nastavení, Úložiště a volné místo
+  - nové kotvy: `storage.clean`, `storage.models`, `storage.done`, `settings.icloud`, `settings.defaults`, `settings.subtitles`, `export.presets`, `editor.trim` (pravý okraj vybraného klipu), `editor.delete` (červený koš)
+- [ ] **09 Doladění a Android**
   - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
   - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)
   - Android port podle iOS
@@ -79,7 +88,8 @@ Soubory v `Bombocut/Helper/`:
 - `Helper.swift`: stav (seznam, průvodce, krok), vlastní průhledné okno nad appkou. Během průvodce propouští dotyky jen tam, kam kulička ukazuje, ťuknutí v appce sleduje (nebere) gestem na oknech appky, hlídá klávesnici a co je navrchu (`HelperScreen`). Tlačítko `HelperButton`.
 - `HelperBall.swift`: fyzika a kreslení kuličky (pružiny, squash and stretch, oči), ztlumení s výřezem. Cíl `.mime` = zahrané gesto.
 - `HelperMime.swift`: gesta kroků (`HelperGesture`, `HelperStep.hint`) a jejich časování (`HelperMime.pose`).
-- `HelperOverlay.swift`: Canvas s kuličkou, karta kroku (styl tipů appky) a panel se seznamem, hledáním a chatem.
+- `HelperOverlay.swift`: Canvas s kuličkou, bublina kroku (komiksová, z kuličky) a panel se seznamem, hledáním a chatem.
+- `HelperBubble.swift`: kam jde bublina a kulička (`HelperBubbleLayout`) a tvar bubliny s ocáskem.
 - `HelperKnowledge.swift`: znalostní báze (`Knowledge.json`) a hledání.
 - `HelperVoice.swift`: hlas. `HelperVoice.shared.ear` řekne, jestli a jak poslouchá (mikrofon se podle toho ukáže), `listen` / `stopListening`, `say` přečte odpověď, `speaks` je přepínač. `HelperVoiceRules` jsou pravidla (jazyk, kdy přestat poslouchat, co přečíst, výběr hlasu).
 - `HelperAsk.swift`: otázky vlastními slovy. `HelperAsk.brain` řekne, jak se odpovídá (`.model` Apple Intelligence, `.prepared` připravené odpovědi, `.search` jen hledání), `snippets` vybere úryvky pro model, `resolve` zkontroluje odpověď modelu, `prepared` je odpověď bez modelu. `HelperModel` je jediné místo, které sahá na Foundation Models.
@@ -94,7 +104,7 @@ Kotvy, které už jsou:
 - obrazovky přes appku: `settings.mode` (Základní / Pokročilý), `settings.language`, `settings.done`, `storage.total`, `export.start` (tlačítko Export dole v Exportu)
 - každý nástroj ve spodní liště editoru: `tool.` + anglický název (`tool.Speed`, `tool.Split`, `tool.Captions`...), přidává se samo v `ToolLabel`
 
-Helper otevře obrazovku sám: krok s `go: .settings / .storage / .export / .panel("fx", tool: "Effects")` a `until` na kotvu, která se v té obrazovce objeví. Nová obrazovka = případ v `HelperGo` a jeho obsluha v `HomeView` (Nastavení, Úložiště) nebo `EditorView` (Export, panely, zpět domů), vždy jen to, co dělá jeho tlačítko.
+Helper obrazovku sám neotevírá (od bloku 08): krok s akcí čeká na ťuknutí uživatele, `go` (`.settings / .storage / .export / .panel(...)`) jen říká, kam vede "Vezmi mě tam". Krok s panelem: `untilGone: editor.panel` (hotovo, když se panel zavře). Krok se ukáže jen na své obrazovce (`HelperStep.place`, podle prefixu kotvy). Nová obrazovka = případ v `HelperGo` a jeho obsluha v `HomeView` (Nastavení, Úložiště) nebo `EditorView` (Export, panely, zpět domů), vždy jen to, co dělá jeho tlačítko.
 
 Nový průvodce: přidat `HelperGuide` do `HelperGuides.all`, texty přeložit do `Localizable.xcstrings` (cs). Chybí kotva? Přidat `.helperAnchor(...)` k danému view a id do `HelperAnchor`.
 
@@ -185,3 +195,15 @@ Bez Apple Intelligence (vypnutá nebo starší iPhone): pole jen hledá jako v b
 - nic neskáče: kulička plynule přejde z obrysu do prstu a zpátky, i když se mezitím změní krok
 - Nastavení iPhonu > Zpřístupnění > Pohyb > Snížit pohyb: kulička nic nehraje, jen obkreslí místo a v rohu má limetkovou značku gesta
 - ťuknutí a posouvání v appce fungují jako dřív (timeline, lišta, seznamy), Helper gesta jen vidí
+
+## Na iPhonu vyzkoušet (blok 08)
+
+- první spuštění (nebo ? > Prohlídka úvodní obrazovky): ťuknutí jinam než na ukázanou věc nic neudělá (kulička zavrtí hlavou). U kroků jen na koukání "Další", u kroků s akcí žádné "Další"
+- Úložiště: Helper ukáže ikonu, ťukneš ty. Uvnitř bublina ukáže celkem, Úklid, AI modely (seznam se sám posune), pak "Ťukni na Hotovo". Stažení obrazovky dolů nejde
+- Nastavení stejně: Základní / Pokročilý, iCloud, jazyk, Výchozí, Jazyky titulků (sjede dolů sám), Hotovo
+- na konci "Teď otevři projekt": ťukneš na projekt a bublina pokračuje v editoru, nikdy nevisí bublina z úvodu přes editor
+- bublina je vždy hned u kuličky s ocáskem, limetkový obrys, nesplývá s tmavým seznamem. Na malém iPhonu (SE, mini) se vejde
+- Střih a trimování: pinch, posun timeline, ťuknout na klip, Rozdělit, táhnout zelený okraj, podržet a přesunout klip, koš, Duplikovat, Zpět
+- Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled, Export a sdílení: panel se otevře tvým ťuknutím, průvodce jde dál, až ho zavřeš fajfkou
+- pauza: kdyby se obrazovka změnila jinak (např. pád sheetu), bublina řekne "Tenhle krok je na jiné obrazovce" a "Vezmi mě zpátky"
+- křížek v bublině průvodce vždy ukončí

@@ -51,6 +51,14 @@ final class HelperBall {
     private(set) var look = CGVector(dx: 0, dy: 0.4)
     private var placed = false
     private var last: Date?
+    /// The lime outline around the control the step shows (the ball itself rests next to it, by its bubble).
+    private(set) var light = CGRect.zero
+    private(set) var lightAlpha: CGFloat = 0
+    private var lightVel: CGFloat = 0
+    /// Tap and hold: the outline presses in.
+    private(set) var lightPress: CGFloat = 0
+    private var lightPressVel: CGFloat = 0
+    private var lightLast: Date?
 
     /// Which opening of the Helper it last came out for (`Helper.appearance`).
     var appearance = -1
@@ -191,6 +199,35 @@ final class HelperBall {
         }
     }
 
+    /// Moves the outline one frame towards the control (nil: it fades). `press`: tap or hold acted out on it.
+    func light(_ now: Date, around r: CGRect?, press: CGFloat) {
+        let dt = CGFloat(min(1.0 / 30, max(0, now.timeIntervalSince(lightLast ?? now))))
+        lightLast = now
+        if let r {
+            let want = r.insetBy(dx: -Self.pad, dy: -Self.pad)
+            if lightAlpha < 0.05 || light == .zero {
+                light = want
+            } else {
+                let k = min(1, dt * 14)
+                light = CGRect(x: light.minX + (want.minX - light.minX) * k, y: light.minY + (want.minY - light.minY) * k,
+                               width: light.width + (want.width - light.width) * k, height: light.height + (want.height - light.height) * k)
+            }
+        }
+        let h = dt / 3
+        for _ in 0..<3 {
+            spring(&lightAlpha, &lightVel, to: r == nil ? 0 : 1, k: 160, zeta: 1, h: h)
+            spring(&lightPress, &lightPressVel, to: press, k: 500, zeta: 0.8, h: h)
+        }
+        lightAlpha = min(1, max(0, lightAlpha))
+        lightPress = min(1, max(0, lightPress))
+    }
+
+    private var lightPath: Path {
+        let inset = min(5, light.width * 0.1, light.height * 0.1) * lightPress
+        let r = light.insetBy(dx: inset, dy: inset)
+        return Path(roundedRect: r, cornerRadius: min(16, r.height / 2), style: .continuous)
+    }
+
     private func spring(_ x: inout CGFloat, _ v: inout CGFloat, to target: CGFloat, k: CGFloat, zeta: CGFloat, h: CGFloat) {
         let c = 2 * zeta * sqrt(k)
         v += (-(x - target) * k - v * c) * h
@@ -250,12 +287,19 @@ final class HelperBall {
                 l.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(0.58 * dim)))
                 l.blendMode = .destinationOut
                 if areaAlpha > 0.01 { l.fill(areaPath, with: .color(.black.opacity(Double(areaAlpha)))) }
+                if lightAlpha > 0.01 { l.fill(lightPath, with: .color(.black.opacity(Double(lightAlpha)))) }
                 if visible {
                     if pinching { for h in halves { l.fill(h.path, with: .color(.black)) } } else { l.fill(shape, with: .color(.black)) }
                 }
             }
         }
         let lime = Theme.accent
+        if lightAlpha > 0.01 {
+            let a = Double(lightAlpha)
+            ctx.stroke(lightPath, with: .color(lime.opacity(0.22 * a)), lineWidth: 10)
+            ctx.stroke(lightPath, with: .color(lime.opacity(0.95 * a)), lineWidth: 2.5)
+            if lightPress > 0.01 { ctx.fill(lightPath, with: .color(lime.opacity(0.3 * Double(lightPress) * a))) }
+        }
         if areaAlpha > 0.01 {
             ctx.stroke(areaPath, with: .color(lime.opacity(0.18 * Double(areaAlpha))), lineWidth: 8)
             ctx.stroke(areaPath, with: .color(lime.opacity(0.55 * Double(areaAlpha))), lineWidth: 1.5)

@@ -1008,7 +1008,7 @@ struct ClipTile: View {
                         .overlay(alignment: .top) { Rectangle().fill(color).frame(height: 2.5) }
                         .overlay(alignment: .bottom) { Rectangle().fill(color).frame(height: 2.5) }
                         .allowsHitTesting(false)
-                    if trail && selected { handle(leading: false) } else { Color.clear.frame(width: handleW, height: height).allowsHitTesting(false) }
+                    if trail && selected { handle(leading: false).helperAnchor(HelperAnchor.editorTrim) } else { Color.clear.frame(width: handleW, height: height).allowsHitTesting(false) }
                 }
                 .offset(x: -handleW)
             }

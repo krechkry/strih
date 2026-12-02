@@ -308,6 +308,7 @@ struct ExportSheet: View {
                 group("Presets", footer: pro ? nil : String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(project.duration))) {
                     presetGrid
                 }
+                .helperAnchor(HelperAnchor.exportPresets)
                 if pro { proSettings }
                 hdrGroup
                 endCardGroup

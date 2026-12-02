@@ -28,23 +28,28 @@ enum HelperFlow {
     }
 
     /// Where a guide really starts: steps the user has already done are skipped, quietly.
-    /// `steps.count` means everything is done already.
-    static func catchUp(_ steps: [HelperStep], from i: Int, sees: (String) -> Bool) -> Int {
+    /// `steps.count` means everything is done already. `has`: the control is there at all (a tool further
+    /// along the bar counts), defaults to `sees`.
+    static func catchUp(_ steps: [HelperStep], from i: Int, sees: (String) -> Bool, has: ((String) -> Bool)? = nil) -> Int {
         var i = i
-        while i < steps.count, skips(steps[i], sees: sees) { i += 1 }
+        while i < steps.count, has.map({ skips(steps[i], sees: sees, has: $0) }) ?? skips(steps[i], sees: sees) { i += 1 }
         return i
     }
 
-    /// Already done (its `until` is there), or an optional step with nothing to show here.
-    static func skips(_ s: HelperStep, sees: (String) -> Bool) -> Bool {
+    /// Already done (its `until` is there), an optional step with nothing to show here, or a step that only
+    /// runs on a screen that isn't there (`when`).
+    static func skips(_ s: HelperStep, sees: (String) -> Bool) -> Bool { skips(s, sees: sees, has: sees) }
+
+    static func skips(_ s: HelperStep, sees: (String) -> Bool, has: (String) -> Bool) -> Bool {
         if let u = s.until, sees(u) { return true }
-        if s.optional, let a = s.anchor, !sees(a) { return true }
+        if let w = s.when, !sees(w) { return true }
+        if s.optional, let a = s.anchor, !has(a) { return true }
         return false
     }
 
     // MARK: Opening screens (the Helper may open a screen, never edit)
 
-    /// The screen the Helper can open to get the user to this step, nil when it can't (or needn't).
+    /// The screen "Take me there" opens to get the user to this step, nil when it can't (or needn't).
     /// From the editor, home-screen things go home first (the arrow at the top left); the step's own screen
     /// (Settings, Export, a panel) opens from where it lives.
     static func way(for step: HelperStep, on screen: Screen) -> HelperGo? {
@@ -56,30 +61,74 @@ enum HelperFlow {
         return g.fromHome == !screen.editor ? g : nil
     }
 
-    /// The Helper opens the step's screen by itself: once per step, after the ball has shown the button for a
-    /// moment (so the user learns where it is), only when the button is right there and nothing is in the way.
-    static let goAfter: TimeInterval = 2.0
+    /// The guide is paused (the user is on another screen than the step's): the way back to the step's
+    /// screen, nil when the Helper can't take them there.
+    static func wayBack(to step: HelperStep, from here: HelperPlace) -> HelperGo? {
+        let want = step.place
+        guard want != .anywhere, want != here else { return nil }
+        // another screen over home or the editor: close it first
+        if here.isSheet { return .closeSheet }
+        switch (here, want) {
+        case (.editor, .home), (.editor, .settings), (.editor, .storage): return .home
+        case (.home, .settings): return .settings
+        case (.home, .storage): return .storage
+        case (.editor, .export): return .export
+        default: return nil
+        }
+    }
 
-    static func opensNow(_ step: HelperStep, on screen: Screen, pointing: Bool, waited: TimeInterval, already: Bool) -> Bool {
-        guard let g = step.go, !already, pointing, waited >= goAfter else { return false }
-        return way(for: step, on: screen) == g
+    // MARK: The lock (where touches may go while a step runs)
+
+    /// What the app may get while a step runs: touches inside `open`, or everything when `free`.
+    struct Lock: Equatable {
+        var open: CGRect? = nil
+        var free = false
+    }
+
+    /// Only an action step lets its control be touched (and the area to get to it, `seek`, while it's not on
+    /// screen); a step to look at catches everything; a step the user does on their own lets everything
+    /// through. Paused on another screen: everything is caught when the card can lead back, else the user
+    /// finds the way.
+    static func lock(for s: HelperStep, target: HelperTarget, paused: Bool, canLeadBack: Bool,
+                     seek: CGRect? = nil, tools: CGRect? = nil) -> Lock {
+        if paused { return Lock(free: !canLeadBack) }
+        if s.anchor == nil { return Lock(free: true) }
+        switch target {
+        case .rect(let r): return Lock(open: s.waits ? r : nil)
+        // an open panel covers the control: its check closes it
+        case .covered(let d): return Lock(open: d)
+        case .offscreen where s.waits: return Lock(open: tools)
+        default: return Lock(open: s.waits ? seek : nil)
+        }
+    }
+
+    /// The Helper catches this touch (it never reaches the app).
+    static func catches(_ p: CGPoint, _ lock: Lock) -> Bool {
+        if let o = lock.open, o.insetBy(dx: -8, dy: -8).contains(p) { return false }
+        return !lock.free
     }
 
     /// What happens on the current step now. `tapped`: the user tapped one of the step's controls.
     /// `pointable`: the step's control is on screen (when it isn't, an earlier step may have come undone).
     /// `aheadAtStart`: the next step was already done when this one began (then getting there doesn't count).
+    /// `has`: the control is there at all (for `untilGone`), defaults to `sees`.
     static func check(_ steps: [HelperStep], at i: Int, sees: (String) -> Bool, tapped: Bool, pointable: Bool,
-                      aheadAtStart: Bool = true) -> Move {
+                      aheadAtStart: Bool = true, has: ((String) -> Bool)? = nil) -> Move {
         guard i < steps.count else { return .stay }
         let s = steps[i]
         if tapped && !s.tapTargets.isEmpty { return .done }
         if let u = s.until, sees(u) { return .done }
+        if let g = s.untilGone, !(has?(g) ?? sees(g)) { return .done }
         // the user got past this step another way (the control is gone, and what the next step waits for is
         // there): it counts as done
         if !pointable, !aheadAtStart, i + 1 < steps.count, let u = steps[i + 1].until, sees(u) { return .done }
         if !pointable {
-            for j in 0..<i {
-                if let u = steps[j].until, !sees(u) { return .back(j) }
+            // something done earlier on this same screen came undone (the clip isn't selected any more, the
+            // editor closed): back to that step. Steps of other screens (Storage, closed long ago) don't count.
+            for j in 0..<i where !steps[j].optional {
+                if let u = steps[j].until, !sees(u), HelperPlace.of(u) == s.place {
+                    return .back(j)
+                }
             }
         }
         return .stay

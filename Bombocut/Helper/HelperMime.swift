@@ -30,6 +30,17 @@ struct HelperMimePose: Equatable {
 enum HelperMime {
     /// Seconds the ball gets to fly to the control and open up before it starts acting.
     static let lead: TimeInterval = 0.9
+    /// A swipe or pinch is acted out once, then the ball rests by its bubble this long before the next round.
+    static let rest: TimeInterval = 1.6
+
+    /// Where an acted-out swipe or pinch is `t` seconds after the step began (lead, a round, a rest, again).
+    /// nil: the ball rests by its bubble now.
+    static func round(_ g: HelperGesture, since t: TimeInterval) -> HelperMimePose? {
+        let t = t - lead
+        guard t >= 0 else { return nil }
+        let c = t.truncatingRemainder(dividingBy: cycle(g) + rest)
+        return c < cycle(g) ? pose(g, at: c) : nil
+    }
 
     /// One round of the gesture, it repeats until the user does it.
     static func cycle(_ g: HelperGesture) -> TimeInterval {
@@ -102,6 +113,6 @@ extension HelperStep {
     /// that only show something have none.
     var hint: HelperGesture? {
         if let gesture { return gesture }
-        return waits && anchor != nil ? .tap : nil
+        return anchor != nil && (until != nil || !tapTargets.isEmpty) ? .tap : nil
     }
 }

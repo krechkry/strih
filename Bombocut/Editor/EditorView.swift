@@ -848,6 +848,7 @@ struct EditorView: View {
                     if let delete = pinnedDelete {
                         DoneCheck(icon: "trash", fill: Color(red: 0.95, green: 0.27, blue: 0.25), ink: .white,
                                   label: "Delete", action: delete)
+                            .helperAnchor(HelperAnchor.editorDelete)
                     } else {
                         DoneCheck(action: finish)
                     }
@@ -899,6 +900,7 @@ struct EditorView: View {
     }
 
     private var toolScroller: some View {
+        ScrollViewReader { scroller in
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 4) {
                 if let vo = model.voiceover {
@@ -1069,6 +1071,12 @@ struct EditorView: View {
                 }
             }
             .padding(.horizontal, 10)
+        }
+        // the Helper points at a tool further along the bar: the bar scrolls to it
+        .onReceive(HelperRouter.shared.reveals) { id in
+            guard id.hasPrefix("tool.") else { return }
+            withAnimation(.snappy(duration: 0.4)) { scroller.scrollTo(id, anchor: .center) }
+        }
         }
         // a new selection starts the bar from its left end, never where the last one was scrolled to
         .id(toolbarKey)
@@ -1778,8 +1786,9 @@ struct ToolLabel: View {
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
         .frame(width: 66, height: 60, alignment: .top)
         .contentShape(Rectangle())
-        // the Helper finds every tool by its English label ("tool.Speed")
+        // the Helper finds every tool by its English label ("tool.Speed"), and scrolls the bar to it
         .helperAnchor(HelperAnchor.tool(label))
+        .id(HelperAnchor.tool(label))
     }
 }
 

@@ -33,8 +33,7 @@ final class Helper: ObservableObject {
 
     /// The user just did the step: the ball does a little happy hop, then the guide moves on by itself.
     @Published private(set) var cheering = false
-    /// Where the hop happens and when it started.
-    private(set) var cheerPoint: CGPoint?
+    /// When the hop started.
     private(set) var cheerStart = Date.distantPast
     /// A tap the Helper didn't let through (not what it shows): the ball shakes its head.
     private(set) var nudgedAt = Date.distantPast
@@ -42,22 +41,30 @@ final class Helper: ObservableObject {
     @Published private(set) var keyboardTop: CGFloat?
     /// A system screen is on top (an alert, the system Photos picker, Files, sharing): the Helper steps aside.
     @Published private(set) var systemUp = false
+    /// The user is on another screen than the step's (the step's card never shows there).
+    @Published private(set) var offScreen = false
+    /// Which screen the user is on now.
+    @Published private(set) var place: HelperPlace = .home
 
-    /// Where touches may go to the app while a guide runs (what the ball shows); nil: anywhere.
+    /// The guide waits on another screen (not while cheering, when the screen changes by the step itself).
+    var paused: Bool { offScreen && !cheering }
+
+    /// Where touches may go to the app while a guide runs (the control of an action step); nil: nowhere.
     private var allowedRect: CGRect?
+    /// Everything goes to the app (a step the user does on their own, a pause the Helper can't lead back from).
+    private var free = false
+    /// When the Helper last asked a list to scroll to the step's control.
+    private var revealedAt = Date.distantPast
     /// Taps here do the current step.
     private var tapRects: [CGRect] = []
     /// Since when the step's `redo` control has been back on screen.
     private var redoSince: Date?
     /// The next step was already done when this one began (`HelperFlow.check`).
     private var aheadAtStart = true
-    /// When the current step began (the Helper opens a step's screen after a moment, `HelperFlow.goAfter`).
+    /// When the current step began.
     private(set) var stepStart = Date()
     /// The user already did the step's swipe, pinch or hold: the ball stops acting it out.
     private(set) var gestured = false
-    /// Steps whose screen the Helper already opened in this guide: it doesn't open it again when the user
-    /// closes it (then the card offers "Take me there").
-    private var opened: Set<Int> = []
     private var cheerTask: Task<Void, Never>?
     private var tapWatchers: [(window: UIWindow, recognizers: [UIGestureRecognizer])] = []
     private let tapWatcher = HelperTapWatcher()
@@ -156,7 +163,7 @@ final class Helper: ObservableObject {
         cheering = false
         guide = g
         stepIndex = 0
-        opened = []
+        HelperLock.shared.on = true
         withAnimation(.snappy(duration: 0.35)) { panelOpen = false }
         watchTaps()
         enter(0)
@@ -169,20 +176,26 @@ final class Helper: ObservableObject {
     }
 
     func back() {
-        guard let g = guide, !cheering else { return }
-        // back to the last step that isn't done already (going back to a done one would only skip forward again)
-        var j = stepIndex - 1
-        while j >= 0, HelperFlow.skips(g.steps[j], sees: sees) { j -= 1 }
-        guard j >= 0 else { return }
+        guard let j = backIndex, !cheering else { return }
         stepIndex = j
         began()
         refresh()
     }
 
+    /// Back goes to the step before when it's one to look at on this same screen (an action can't be undone
+    /// by going back, and the card never leads to another screen).
+    var backIndex: Int? {
+        guard let g = guide, let s = step else { return nil }
+        var j = stepIndex - 1
+        while j >= 0, HelperFlow.skips(g.steps[j], sees: sees, has: has) { j -= 1 }
+        guard j >= 0, !g.steps[j].waits, g.steps[j].place == s.place else { return nil }
+        return j
+    }
+
     /// Goes to step `i`, quietly past the ones the user has already done; past the end the guide is finished.
     private func enter(_ i: Int) {
         guard let g = guide else { return }
-        let j = HelperFlow.catchUp(g.steps, from: i, sees: sees)
+        let j = HelperFlow.catchUp(g.steps, from: i, sees: sees, has: has)
         if j >= g.steps.count { close(); return }
         stepIndex = j
         began()
@@ -204,11 +217,6 @@ final class Helper: ObservableObject {
     /// The user did the step: the ball hops for joy, and half a second later the guide moves on.
     private func complete() {
         guard let g = guide, !cheering else { return }
-        cheerPoint = {
-            if case .rect(let r) = target { return CGPoint(x: r.midX, y: r.midY) }
-            if cardRect.width > 0 { return CGPoint(x: cardRect.minX + 34, y: cardRect.minY - 4) }
-            return nil
-        }()
         cheerStart = Date()
         cheering = true
         UINotificationFeedbackGenerator().notificationOccurred(.success)
@@ -229,12 +237,15 @@ final class Helper: ObservableObject {
     }
 
     /// A swipe, pinch or hold in the app (seen, never taken): on what the ball shows, it stops acting it out.
+    /// When that gesture is what the step asks for, the step is done.
     func gestured(_ g: HelperGesture, at p: CGPoint) {
-        guard guide != nil, !gestured, let s = step, let allowed = allowedRect,
+        guard guide != nil, !gestured, !cheering, let s = step, let allowed = allowedRect,
               allowed.insetBy(dx: -8, dy: -8).contains(p) else { return }
         var off = false
         if case .offscreen = target { off = true }
-        if HelperMime.gesture(for: s, offscreen: off, done: false) == g { gestured = true }
+        guard HelperMime.gesture(for: s, offscreen: off, done: false) == g else { return }
+        gestured = true
+        if !off, s.gestureAction, case .rect = target { complete() }
     }
 
     func close() {
@@ -244,7 +255,10 @@ final class Helper: ObservableObject {
         cheering = false
         stopWatchingTaps()
         allowedRect = nil
+        free = false
         tapRects = []
+        HelperLock.shared.on = false
+        offScreen = false
         withAnimation(.snappy(duration: 0.3)) {
             panelOpen = false
             guide = nil
@@ -266,16 +280,16 @@ final class Helper: ObservableObject {
 
     // MARK: Touches
 
-    /// The overlay window takes a touch on its own cards. While a guide runs, only what the ball shows goes
-    /// through to the app (plus anything, when there's nothing to show on this screen); other taps are caught,
-    /// so a stray tap can't change the screen under the guide.
+    /// The overlay window takes a touch on its own cards. While a guide runs, only the control of an action step
+    /// goes through to the app; every other touch is caught (taps, swipes, the swipe back, pulling a screen
+    /// down), so nothing can change the screen under the guide. A step the user does on their own (picking
+    /// clips) lets everything through, and so does a pause the Helper can't lead back from.
     func takesTouch(at p: CGPoint, touch: Bool) -> Bool {
         if panelOpen { return true }
         guard guide != nil, !systemUp else { return false }
         if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
         if cheering { return true }
-        guard let allowed = allowedRect else { return false }
-        if allowed.insetBy(dx: -8, dy: -8).contains(p) { return false }
+        guard HelperFlow.catches(p, HelperFlow.Lock(open: allowedRect, free: free)) else { return false }
         if touch, Date().timeIntervalSince(nudgedAt) > 0.5 {
             nudgedAt = Date()
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
@@ -322,6 +336,21 @@ final class Helper: ObservableObject {
     /// On screen now (for `until`: what the user did shows, even under a panel).
     private func sees(_ id: String) -> Bool { visibleRect(id) != nil }
 
+    /// There at all, maybe scrolled out of view (a tool further along the bar, a row further down Settings).
+    private func has(_ id: String) -> Bool { HelperAnchors.shared.rect(id) != nil }
+
+    /// Which screen the user is on: home, the editor, or one of the screens over them.
+    private func placeNow() -> HelperPlace {
+        let w = appWindow
+        if HelperScreen.mainOnTop(w) { return has(HelperAnchor.editorTimeline) ? .editor : .home }
+        if HelperScreen.sheetOnTop(w) {
+            if has(HelperAnchor.settingsDone) { return .settings }
+            if has(HelperAnchor.storageDone) { return .storage }
+            if has(HelperAnchor.exportStart) { return .export }
+        }
+        return .other
+    }
+
     /// Where the step's control is for the user: on top, under an editor panel, under another screen, or not here.
     private func pointing(_ s: HelperStep) -> HelperTarget {
         guard let a = s.anchor else { return .none }
@@ -342,17 +371,24 @@ final class Helper: ObservableObject {
     }
 
     /// Follows the screen a few times a second: what the step shows, whether the user did it, or undid an
-    /// earlier step.
+    /// earlier step, and whether the user is still on the step's screen.
     private func refresh() {
         guard let g = guide, stepIndex < g.steps.count else {
             if target != .none { target = .none }
-            allowedRect = nil; tapRects = []
+            allowedRect = nil; tapRects = []; free = false
             return
         }
         // a system screen on top, or clips coming in: the Helper steps aside and waits
         let up = HelperScreen.systemOnTop(appWindow) || sees(HelperAnchor.homeBusy)
         if up != systemUp { withAnimation(.snappy(duration: 0.3)) { systemUp = up } }
-        if cheering { return }
+        let here = placeNow()
+        if here != place { place = here }
+        if cheering {
+            // the step itself may change the screen (tapping a project opens the editor): its card goes
+            let off = g.steps[stepIndex].place != .anywhere && g.steps[stepIndex].place != here
+            if off != offScreen { withAnimation(.snappy(duration: 0.25)) { offScreen = off } }
+            return
+        }
         watchTaps()   // a window that came later (rare) gets watched too
 
         var s = g.steps[stepIndex]
@@ -362,7 +398,8 @@ final class Helper: ObservableObject {
         case .rect, .covered, .none: pointable = true
         default: pointable = false
         }
-        switch HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable, aheadAtStart: aheadAtStart) {
+        switch HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
+                                aheadAtStart: aheadAtStart, has: has) {
         case .done:
             complete()
             return
@@ -390,32 +427,41 @@ final class Helper: ObservableObject {
             redoSince = nil
         }
 
-        switch new {
-        case .rect(let r):
-            allowedRect = r
+        // the step belongs to another screen: the guide pauses (no card of another screen, ever)
+        let off = s.place != .anywhere && s.place != here
+        if off != offScreen { withAnimation(.snappy(duration: 0.3)) { offScreen = off } }
+        if off {
+            // the card leads back when it can; when it can't, the user finds the way and the guide goes on there
+            let lock = HelperFlow.lock(for: s, target: .none, paused: true, canLeadBack: HelperFlow.wayBack(to: s, from: here) != nil)
+            allowedRect = lock.open
+            free = lock.free
+            tapRects = []
+            if target != .none { withAnimation(.snappy(duration: 0.35)) { target = .none } }
+            return
+        }
+
+        // a control further along the bar or down the list: the bar or list scrolls to it
+        if let a = s.anchor, has(a) {
+            switch new {
+            case .missing, .offscreen:
+                if Date().timeIntervalSince(revealedAt) > 0.8 {
+                    revealedAt = Date()
+                    HelperRouter.shared.reveal(a)
+                }
+            default: break
+            }
+        }
+
+        let lock = HelperFlow.lock(for: s, target: new, paused: false, canLeadBack: false,
+                                   seek: s.seek.flatMap(visibleRect), tools: visibleRect(HelperAnchor.editorTools))
+        allowedRect = lock.open
+        free = lock.free
+        if case .rect(let r) = new {
             tapRects = s.tapTargets.compactMap { $0 == s.anchor ? r : visibleRect($0) }
-        case .covered(let d):
-            allowedRect = d
-            tapRects = []
-        case .offscreen:
-            allowedRect = visibleRect(HelperAnchor.editorTools)
-            tapRects = []
-        default:
-            allowedRect = nil
+        } else {
             tapRects = []
         }
         if !new.same(as: target) { withAnimation(.snappy(duration: 0.35)) { target = new } }
-
-        // the step happens on another screen (Settings, Export, a panel): the ball has shown where it opens,
-        // now the Helper opens it (once; it only opens screens, never edits)
-        var pointingHere = false
-        if case .rect = new { pointingHere = true }
-        if !up, HelperFlow.opensNow(s, on: screenNow(), pointing: pointingHere,
-                                    waited: Date().timeIntervalSince(stepStart), already: opened.contains(stepIndex)),
-           let g = s.go {
-            opened.insert(stepIndex)
-            HelperRouter.shared.go(g)
-        }
     }
 
     /// What the rules need to know about the screen now.
@@ -426,8 +472,10 @@ final class Helper: ObservableObject {
                           underAnotherScreen: underAnotherScreen)
     }
 
-    /// "Take me there" on the card: the screen the Helper can open when the step's control isn't here.
+    /// "Take me there" on the card: the screen the Helper can open when the step's control isn't here, or the
+    /// way back to the step's screen while the guide is paused.
     func way(for s: HelperStep) -> HelperGo? {
+        if offScreen { return HelperFlow.wayBack(to: s, from: place) }
         switch target {
         case .missing, .offscreen: return HelperFlow.way(for: s, on: screenNow())
         default: return nil
@@ -436,7 +484,11 @@ final class Helper: ObservableObject {
 
     func takeThere() {
         guard let s = step, let g = way(for: s), !cheering else { return }
-        opened.insert(stepIndex)
+        if g == .closeSheet {
+            // like the screen's own Done: the screen on top closes
+            HelperScreen.top(appWindow)?.dismiss(animated: true)
+            return
+        }
         HelperRouter.shared.go(g)
     }
 
@@ -472,6 +524,9 @@ final class Helper: ObservableObject {
         case .covered:
             return loc("First close this panel: tap the check.")
         case .hidden, .missing:
+            // only scrolled out of view: the list is on its way to it
+            if let a = s.anchor, has(a), ["tool.", "settings.", "storage."].contains(where: { a.hasPrefix($0) }),
+               !HelperAnchor.onSheet(a) || HelperScreen.sheetOnTop(appWindow) { return nil }
             return loc(HelperFlow.missingNote(for: s, on: screenNow(underAnotherScreen: target == .hidden)))
         default:
             return nil
@@ -665,4 +720,12 @@ struct HelperButton: View {
         .accessibilityLabel(loc("Help"))
         .helperAnchor(anchor)
     }
+}
+
+/// A guide is running: screens turn off what could carry the user away from it (holding a project for its
+/// menu). Its own small object, so the home screen doesn't redraw with every move of the Helper.
+@MainActor
+final class HelperLock: ObservableObject {
+    static let shared = HelperLock()
+    @Published var on = false
 }

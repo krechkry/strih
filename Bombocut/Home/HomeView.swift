@@ -45,6 +45,8 @@ struct HomeView: View {
     @AppStorage("projectSort") private var sort = ProjectSort.modified
     /// Why a project's red cloud is red (tapped).
     @State private var syncTrouble: String?
+    /// A Helper guide is running (the project menu stays shut).
+    @ObservedObject private var helperLock = HelperLock.shared
 
     var body: some View {
         deleteDialogs(dialogs(stack))
@@ -80,7 +82,8 @@ struct HomeView: View {
                                         }
                                     }
                                     .contextMenu {
-                                        if !selecting {
+                                        // not while a guide runs: the menu would carry the user away from it
+                                        if !selecting && !helperLock.on {
                                             Button("Select", systemImage: "checkmark.circle") {
                                                 withAnimation(.snappy) { selecting = true; selected = [p.id] }
                                             }
