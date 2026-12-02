@@ -31,7 +31,7 @@ struct ClaudeSettings: View {
     private var status: some View {
         HStack(spacing: 8) {
             Circle().fill(statusColor).frame(width: 9, height: 9)
-            Text(statusText).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            Text(statusText).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
         }
         .padding(.horizontal, 4)
     }
@@ -54,7 +54,7 @@ struct ClaudeSettings: View {
 
     private func setup(_ hint: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc(hint)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            Text(loc(hint)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top) {
                 Text(verbatim: text).font(.system(.footnote, design: .monospaced))
@@ -64,7 +64,7 @@ struct ClaudeSettings: View {
                     UIPasteboard.general.string = text
                     copied = text
                 } label: {
-                    Text(loc(copied == text ? "Copied" : "Copy")).font(.footnote.weight(.bold))
+                    Text(loc(copied == text ? "Copied" : "Copy")).font(.pFootnote.weight(.bold))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 12).frame(height: 30)
                         .background(Theme.accent, in: Capsule())

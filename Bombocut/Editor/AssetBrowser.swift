@@ -67,7 +67,7 @@ struct AssetBrowser: View {
                             } else {
                                 HStack(spacing: 8) {
                                     Image(systemName: c.icon).font(.system(size: 14, weight: .bold)).frame(width: 20)
-                                    Text(loc(c.short)).font(.footnote.weight(.bold)).lineLimit(1)
+                                    Text(loc(c.short)).font(.pFootnote.weight(.bold)).lineLimit(1)
                                     Spacer(minLength: 0)
                                 }
                                 .padding(.horizontal, 9).frame(height: 34)
@@ -91,8 +91,8 @@ struct AssetBrowser: View {
     private var content: some View {
         let page = ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                Text(loc(category.title)).font(.headline.weight(.heavy))
-                Text(loc(category.hint)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(loc(category.title)).font(.pHeadline.weight(.heavy))
+                Text(loc(category.hint)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 switch category {
                 case .texts: texts
@@ -117,12 +117,12 @@ struct AssetBrowser: View {
     private var grid: [GridItem] { [GridItem(.adaptive(minimum: 84), spacing: 8)] }
 
     private func section(_ title: String) -> some View {
-        Text(loc(title)).font(.caption.weight(.heavy)).foregroundStyle(.white.opacity(0.7))
+        Text(loc(title)).font(.pCaption.weight(.heavy)).foregroundStyle(.white.opacity(0.7))
             .textCase(.uppercase).padding(.top, 4)
     }
 
     private func empty(_ s: String) -> some View {
-        Text(loc(s)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(s)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -494,10 +494,10 @@ struct AssetBrowser: View {
                     .frame(maxWidth: .infinity).frame(height: 54)
                     .background(on ? Theme.accent.opacity(0.25) : Theme.bg.opacity(0.5))
                     .clipShape(RoundedRectangle(cornerRadius: 9))
-                Text(verbatim ? title : loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(verbatim ? title : loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.75)
                     .foregroundStyle(on ? .black : .white)
                 if let detail {
-                    Text(verbatim: detail).font(.caption2.weight(.semibold)).foregroundStyle(on ? .black.opacity(0.6) : Theme.muted)
+                    Text(verbatim: detail).font(.pCaption2.weight(.semibold)).foregroundStyle(on ? .black.opacity(0.6) : Theme.muted)
                 }
             }
             .padding(5)

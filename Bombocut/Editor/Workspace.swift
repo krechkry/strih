@@ -115,7 +115,7 @@ struct Workspace: View {
     private var grid: [GridItem] { [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)] }
 
     private func hint(_ s: String) -> some View {
-        Text(loc(s)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+        Text(loc(s)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -124,7 +124,7 @@ struct Workspace: View {
             VStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 20, weight: .bold))
                     .foregroundStyle(on ? .black : Theme.accent)
-                Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
                     .foregroundStyle(on ? .black : .white)
             }
             .frame(maxWidth: .infinity, minHeight: 74)
@@ -141,28 +141,33 @@ struct Workspace: View {
 struct WorkspaceTools: View {
     @ObservedObject var model: EditorModel
     let tools: [ToolItem]
+    @Environment(\.mac) private var mac
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            VStack(alignment: .leading, spacing: mac.pt(10)) {
+                Text(loc(subtitle)).font(.system(size: mac.textHelp, weight: .semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                     if let g = group.first?.group, g != .other {
-                        HStack(spacing: 6) {
-                            Image(systemName: g.icon).font(.system(size: 12, weight: .bold))
-                            Text(loc(g.title)).font(.subheadline.weight(.heavy))
+                        HStack(spacing: mac.pt(6)) {
+                            Image(systemName: g.icon).font(.system(size: mac.pt(12), weight: .bold))
+                            Text(loc(g.title)).font(.system(size: mac.textBody, weight: .heavy))
                         }
                         .foregroundStyle(g.tint ?? .white)
                         .padding(.top, 4)
                     }
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: mac.pt(8)), GridItem(.flexible(), spacing: mac.pt(8))],
+                              spacing: mac.pt(8)) {
                         ForEach(Array(group.enumerated()), id: \.offset) { _, t in tile(t) }
                     }
                 }
             }
-            .padding(10)
+            .padding(.horizontal, mac.pt(12))
+            .padding(.vertical, mac.pt(10))
         }
+        // the tiles never run under the scroll bar (K-7 of block 29)
+        .contentMargins(.trailing, mac.pt(8), for: .scrollContent)
     }
 
     /// The bar's groups, cutting last: its tools are always in the bar, this tab is for the rest (Look first).
@@ -203,22 +208,22 @@ struct WorkspaceTools: View {
     }
 
     private func face(_ t: ToolItem) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: t.symbol).font(.system(size: 15, weight: .bold))
+        HStack(spacing: mac.pt(8)) {
+            Image(systemName: t.symbol).font(.system(size: mac.pt(14), weight: .bold))
                 .foregroundStyle(t.on ? .black : (t.group.tint ?? Theme.accent))
-                .frame(width: 22)
-            Text(loc(t.label)).font(.caption.weight(.bold)).lineLimit(2).minimumScaleFactor(0.85)
+                .frame(width: mac.pt(20))
+            Text(loc(t.label)).font(.system(size: mac.textLabel, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.85)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(t.on ? .black : .white)
             Spacer(minLength: 0)
             if !t.children.isEmpty {
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .heavy))
+                Image(systemName: "chevron.down").font(.system(size: mac.pt(10), weight: .heavy))
                     .foregroundStyle(t.on ? .black : .white.opacity(0.6))
             }
         }
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
+        .padding(.horizontal, mac.pt(10))
+        .frame(maxWidth: .infinity, minHeight: mac.pt(40))
+        .background(t.on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: mac.pt(10)))
         .opacity(t.enabled ? 1 : 0.4)
         .contentShape(Rectangle())
     }
@@ -278,10 +283,10 @@ private struct WorkspaceMedia: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(String(format: loc("%lld files"), items.count))
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     Spacer()
                     Button { newFolder() } label: {
-                        Label(loc("New folder"), systemImage: "folder.badge.plus").font(.caption.weight(.bold))
+                        Label(loc("New folder"), systemImage: "folder.badge.plus").font(.pCaption.weight(.bold))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.accent)
@@ -327,7 +332,7 @@ private struct WorkspaceMedia: View {
                 Button { viewRaw = v.rawValue } label: {
                     Image(systemName: v.icon).font(.system(size: 12, weight: .bold))
                         .foregroundStyle(view == v ? .black : .white.opacity(0.8))
-                        .frame(width: 30, height: 24)
+                        .frame(width: 34, height: 26)
                         .background(view == v ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
                         .contentShape(Rectangle())
                 }
@@ -350,10 +355,10 @@ private struct WorkspaceMedia: View {
             } label: {
                 HStack(spacing: 4) {
                     Image(systemName: ascending ? "arrow.up" : "arrow.down").font(.system(size: 10, weight: .heavy))
-                    Text(loc(sort.title)).font(.caption.weight(.bold)).lineLimit(1)
+                    Text(loc(sort.title)).font(.pCaption.weight(.bold)).lineLimit(1)
                 }
                 .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 8).frame(height: 24)
+                .padding(.horizontal, 8).frame(height: 26)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 6))
                 .contentShape(Rectangle())
             }
@@ -384,13 +389,14 @@ private struct WorkspaceMedia: View {
         let color = bin.color(of: item.file)
         return Button { show(item) } label: {
             VStack(alignment: .leading, spacing: 4) {
-                thumb(item)
-                    .frame(maxWidth: .infinity)
+                // a fixed 16:10 frame, the picture fills it (vertical videos too)
+                Color.clear
                     .aspectRatio(16 / 10, contentMode: .fit)
+                    .overlay { thumb(item) }
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .overlay(alignment: .bottomTrailing) {
                         if item.kind != .picture {
-                            Text(verbatim: Self.clock(item.length)).font(.caption2.weight(.bold).monospacedDigit())
+                            Text(verbatim: Self.clock(item.length)).font(.pCaption2.weight(.bold).monospacedDigit())
                                 .padding(.horizontal, 5).padding(.vertical, 2)
                                 .background(.black.opacity(0.65), in: Capsule())
                                 .padding(5)
@@ -399,7 +405,7 @@ private struct WorkspaceMedia: View {
                     .overlay(alignment: .bottom) {
                         if let color { Rectangle().fill(color.color).frame(height: 4) }
                     }
-                Text(verbatim: item.name).font(.caption.weight(.semibold)).lineLimit(1)
+                Text(verbatim: item.name).font(.pCaption.weight(.semibold)).lineLimit(1)
             }
             .padding(5)
             .background(isSelected(item) ? Theme.panel2 : .clear, in: RoundedRectangle(cornerRadius: 10))
@@ -417,7 +423,11 @@ private struct WorkspaceMedia: View {
         var first: [String] = []
         if item.kind != .picture { first.append(Self.clock(item.length)) }
         if let s = m?.size { first.append("\(Int(s.width)) × \(Int(s.height))") }
-        if let f = m?.fps, f > 0 { first.append(String(format: f == f.rounded() ? "%.0f fps" : "%.2f fps", f)) }
+        if let f = m?.fps, f > 0 {
+            // 29.97 stays, 30.0001 reads 30
+            let r = (f * 100).rounded() / 100
+            first.append(String(format: abs(r - r.rounded()) < 0.015 ? "%.0f fps" : "%.2f fps", r))
+        }
         var second: [String] = []
         if let d = m?.date { second.append(d.formatted(date: .numeric, time: .shortened)) }
         second.append(String(format: loc(item.uses == 1 ? "used once" : "used %lld times"), item.uses))
@@ -430,15 +440,15 @@ private struct WorkspaceMedia: View {
                         if let color { Rectangle().fill(color.color).frame(height: 4) }
                     }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(verbatim: first.joined(separator: " · ")).font(.caption.weight(.semibold).monospacedDigit())
+                    Text(verbatim: item.name).font(.pSubheadline.weight(.semibold)).lineLimit(1)
+                    Text(verbatim: first.joined(separator: " · ")).font(.pCaption.weight(.semibold).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.75)).lineLimit(1)
-                    Text(verbatim: second.joined(separator: " · ")).font(.caption.weight(.semibold))
+                    Text(verbatim: second.joined(separator: " · ")).font(.pCaption.weight(.semibold))
                         .foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: item.kind == .sound ? "waveform" : item.kind == .picture ? "photo" : "film")
-                    .font(.caption.weight(.bold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.bold)).foregroundStyle(Theme.muted)
             }
             .padding(6)
             .background(isSelected(item) ? Theme.panel2 : .clear, in: RoundedRectangle(cornerRadius: 10))
@@ -466,9 +476,9 @@ private struct WorkspaceMedia: View {
                 Image(systemName: open ? "chevron.down" : "chevron.right").font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Theme.muted).frame(width: 12)
                 Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
-                Text(verbatim: f.name).font(.subheadline.weight(.bold)).lineLimit(1)
+                Text(verbatim: f.name).font(.pSubheadline.weight(.bold)).lineLimit(1)
                 Spacer()
-                Text(verbatim: "\(f.files.count)").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(verbatim: "\(f.files.count)").font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .padding(.vertical, 7).padding(.horizontal, 6)
             .contentShape(Rectangle())
@@ -494,11 +504,11 @@ private struct WorkspaceMedia: View {
                 Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                 Text(loc(empty ? "Clips, pictures and sounds you add show up here." : "Drag videos, pictures or sounds here from the Finder"))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(loc("or click to import (\u{2318}I)"))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .padding(.vertical, 22).padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 150)
@@ -524,8 +534,8 @@ private struct WorkspaceMedia: View {
                         if let color { Rectangle().fill(color.color).frame(height: 4) }
                     }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(verbatim: detail(item)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(verbatim: item.name).font(.pSubheadline.weight(.semibold)).lineLimit(1)
+                    Text(verbatim: detail(item)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if let color { Circle().fill(color.color).frame(width: 9, height: 9) }

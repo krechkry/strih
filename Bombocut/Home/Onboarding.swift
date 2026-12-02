@@ -110,20 +110,21 @@ struct OnboardingView: View {
                 MacHeaderArt()
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Everything runs offline, on your iPhone. No cloud, no account, no data collection.")
-                        .font(.title3.weight(.bold))
+                        .font(.pTitle3.weight(.bold))
                         .fixedSize(horizontal: false, vertical: true)
                     Text("Made by a filmmaker in Czechia.")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.pSubheadline.weight(.semibold))
                         .foregroundStyle(Theme.muted)
-                    Spacer(minLength: 16)
-                    Text("App language").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                    // right under the text, not pushed down to the bar (critic V-10)
+                    Color.clear.frame(height: 14)
+                    Text("App language").font(.pSubheadline.weight(.semibold)).textCase(Device.mac ? nil : .uppercase).foregroundStyle(Theme.muted)
                     HStack(spacing: 10) {
                         ForEach(AppLanguage.options, id: \.code) { o in
                             let on = language == o.code
                             Button { pickLanguage(o.code) } label: {
                                 HStack(spacing: 8) {
                                     Text(o.flag)
-                                    Text(verbatim: o.name).font(.headline.weight(.bold))
+                                    Text(verbatim: o.name).font(.pHeadline.weight(.bold))
                                 }
                                 .foregroundStyle(on ? .black : .white)
                                 .padding(.horizontal, 22).frame(minHeight: 40)
@@ -146,21 +147,21 @@ struct OnboardingView: View {
             MemeView(meme: .cameraGrin)
                 .frame(width: 84, height: 84)
             VStack(alignment: .leading, spacing: 10) {
-                Text("BOMBOCUT").font(.system(size: 44, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
+                Text("BOMBOCUT").font(.ms(44, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.7)
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Automatic subtitles in 25 languages. And all the other features you would expect.")
                     Text("Everything runs offline, on your iPhone. No cloud, no account, no data collection.")
                 }
-                .font(.title3.weight(.semibold))
+                .font(.pTitle3.weight(.semibold))
                 .foregroundStyle(.white.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
                 Text("Made by a filmmaker in Czechia.")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.pSubheadline.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .padding(.top, 6)
             }
             Spacer(minLength: 10)
-            Text("App language").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            Text("App language").font(.pSubheadline.weight(.semibold)).textCase(Device.mac ? nil : .uppercase).foregroundStyle(Theme.muted)
             HStack(spacing: 10) {
                 ForEach(AppLanguage.options, id: \.code) { o in
                     let on = language == o.code
@@ -170,7 +171,7 @@ struct OnboardingView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Text(o.flag)
-                            Text(verbatim: o.name).font(.headline.weight(.bold))
+                            Text(verbatim: o.name).font(.pHeadline.weight(.bold))
                         }
                         .foregroundStyle(on ? .black : .white)
                         .frame(maxWidth: .infinity, minHeight: 52)
@@ -183,7 +184,7 @@ struct OnboardingView: View {
                 withAnimation(.snappy) { step = 1 }
             } label: {
                 Text("Continue")
-                    .font(.headline.weight(.bold))
+                    .font(.pHeadline.weight(.bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -253,7 +254,7 @@ struct PaywallView: View {
                 Button("Skip (Xcode build)") { purchases.debugUnlock(); dismiss() }
                 #endif
             }
-            .font(.footnote.weight(.bold))
+            .font(.pFootnote.weight(.bold))
             .foregroundStyle(.white.opacity(0.8))
             .buttonStyle(.plain)
             .disabled(purchases.busy)
@@ -262,13 +263,13 @@ struct PaywallView: View {
                 HStack(alignment: .top, spacing: 28) {
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(headline).font(.system(size: 28, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                            Text(headline).font(.ms(28, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
                             if mode == .start {
                                 Text("Then buy it once, or don't.")
-                                    .font(.system(size: 28, weight: .heavy)).foregroundStyle(Theme.accent)
+                                    .font(.ms(28, weight: .heavy)).foregroundStyle(Theme.accent)
                                     .fixedSize(horizontal: false, vertical: true)
                             } else {
-                                Text(subline).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                                Text(subline).font(.pSubheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
@@ -283,7 +284,7 @@ struct PaywallView: View {
                             point("iphone", "You own BOMBOCUT on iPhone, so you get the Mac version cheaper.", font: .subheadline.weight(.semibold))
                         }
                         Text(disclosure)
-                            .font(.footnote.weight(.semibold))
+                            .font(.pFootnote.weight(.semibold))
                             .foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -303,7 +304,7 @@ struct PaywallView: View {
                     Spacer()
                     if mode == .buy {
                         Button { dismiss() } label: {
-                            Image(systemName: "xmark").font(.body.weight(.bold))
+                            Image(systemName: "xmark").font(.pBody.weight(.bold))
                                 .frame(width: 36, height: 36)
                                 .background(Theme.panel2, in: Circle())
                         }
@@ -313,14 +314,14 @@ struct PaywallView: View {
                 .frame(height: 36)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(headline).font(.system(size: 32, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
+                    Text(headline).font(.ms(32, weight: .heavy)).fixedSize(horizontal: false, vertical: true)
                     if mode == .start {
                         // the deal in one breath, as big as the offer: nobody reads the small line
                         Text("Then buy it once, or don't.")
-                            .font(.system(size: 32, weight: .heavy)).foregroundStyle(Theme.accent)
+                            .font(.ms(32, weight: .heavy)).foregroundStyle(Theme.accent)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Text(subline).font(.headline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+                        Text(subline).font(.pHeadline.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -352,7 +353,7 @@ struct PaywallView: View {
                 .overlay { if purchases.busy { ProgressView().tint(.white) } }
 
                 Text(disclosure)
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -363,7 +364,7 @@ struct PaywallView: View {
                     Button("Skip (Xcode build)") { purchases.debugUnlock(); dismiss() }
                     #endif
                 }
-                .font(.footnote.weight(.bold))
+                .font(.pFootnote.weight(.bold))
                 .foregroundStyle(.white.opacity(0.8))
                 .buttonStyle(.plain)
             }
@@ -399,15 +400,15 @@ struct PaywallView: View {
     private var team: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Made by a filmmaker in Czechia.", systemImage: "heart.fill")
-                .font(.subheadline.weight(.heavy))
+                .font(.pSubheadline.weight(.heavy))
                 .foregroundStyle(Theme.accent)
             Text("BOMBOCUT is made by one filmmaker. Buying it keeps the updates coming, and your feedback actually matters.")
-                .font(.subheadline.weight(.semibold))
+                .font(.pSubheadline.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
             if let url = Support.mailURL() {
                 Button { openURL(url) } label: {
                     Label("Send feedback", systemImage: "envelope.fill")
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 38)
                         .background(Theme.panel2, in: Capsule())
@@ -431,7 +432,7 @@ struct PaywallView: View {
     private func primary(_ title: String, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             Text(loc(title))
-                .font(.headline.weight(.bold))
+                .font(.pHeadline.weight(.bold))
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -443,7 +444,7 @@ struct PaywallView: View {
     private func secondary(_ title: String, _ action: @escaping () async -> Void) -> some View {
         Button { Task { await action() } } label: {
             Text(loc(title))
-                .font(.headline.weight(.bold))
+                .font(.pHeadline.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
@@ -465,10 +466,10 @@ struct TrialPill: View {
                 HStack(spacing: 10) {
                     Image(systemName: "hourglass").foregroundStyle(Theme.accent)
                     Text(purchases.daysLeft == 1 ? loc("Free trial: 1 day left") : String.localizedStringWithFormat(loc("Free trial: %lld days left"), purchases.daysLeft))
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                     Spacer()
                     Text(String(format: loc("Buy for %@"), purchases.price))
-                        .font(.subheadline.weight(.heavy))
+                        .font(.pSubheadline.weight(.heavy))
                         .foregroundStyle(.black)
                         .padding(.horizontal, 12).frame(height: 32)
                         .background(Theme.accent, in: Capsule())
@@ -482,20 +483,20 @@ struct TrialPill: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: "hourglass.bottomhalf.filled").foregroundStyle(Theme.accent)
-                    Text("Your 7 free days are over").font(.subheadline.weight(.heavy))
+                    Text("Your 7 free days are over").font(.pSubheadline.weight(.heavy))
                 }
                 Text("Tap a project to export it as it is. Buy BOMBOCUT once to keep editing.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 10) {
                     Button { Task { await purchases.buyApp() } } label: {
                         Text(String(format: loc("Buy for %@"), purchases.price))
-                            .font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+                            .font(.pSubheadline.weight(.heavy)).foregroundStyle(.black)
                             .padding(.horizontal, 16).frame(height: 38)
                             .background(Theme.accent, in: Capsule())
                     }
                     Button("Restore purchase") { Task { await purchases.restore() } }
-                        .font(.footnote.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                        .font(.pFootnote.weight(.bold)).foregroundStyle(.white.opacity(0.8))
                 }
                 .buttonStyle(.plain)
                 .disabled(purchases.busy)
@@ -516,18 +517,18 @@ struct BetaCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(verbatim: "BETA")
-                    .font(.caption.weight(.heavy))
+                    .font(.pCaption.weight(.heavy))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 7).padding(.vertical, 3)
                     .background(Theme.accent, in: Capsule())
-                Text("Free while in beta").font(.subheadline.weight(.bold))
+                Text("Free while in beta").font(.pSubheadline.weight(.bold))
             }
-            Text("Found a bug or want something? Take a screenshot and tap Share Beta Feedback, or open TestFlight and tap Send Beta Feedback. Every message gets read.")
-                .font(.footnote.weight(.semibold))
+            Text(verbatim: loc(Device.mac ? "Found a bug or want something? Open TestFlight on your Mac and click Send Beta Feedback. Every message gets read." : "Found a bug or want something? Take a screenshot and tap Share Beta Feedback, or open TestFlight and tap Send Beta Feedback. Every message gets read."))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
+        .padding(Device.mac ? 16 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
     }

@@ -28,6 +28,11 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Captions have their own band at the top of the timeline, with a line under it
 - Drag the line above the tool bar to make the timeline taller or shorter (double click: back to the usual 38 % of the window). Rows that don't fit scroll up and down with the wheel
 - Bigger track headers. The + for clips, texts and pictures, and sound sit in the track headers
+- One set of text sizes on the Mac and the iPhone's font weight: no more random big and tiny texts, nothing looks like a placeholder
+- The first time you open a project, pick how big the controls should be (three sizes with a small preview). Change it any time in View > Control size. Normal is the default now, also on a 4K monitor
+- A new home screen for the Mac: your projects in a grid of big previews, a tile for a new project (Files, Photos or drop videos), Storage, Settings and About as buttons in the bar
+- The welcome screens, the home screen and the size card share one style: the same buttons, edges and titles
+- Caption presets (Clean, Punch, Box) are there on a new Mac too, so captions get their highlight, pop and slide like on the iPhone
 - Track headers left of the timeline (branch `mac-tracks`, comes with video in upper tracks): V1 for the clips, V2, V3... for the layers, A1, A2... for sound, C1... for captions. Hide a video row or captions with the eye, lock any row, Mute, Solo and a volume bar for each sound row. The preview and the export follow, and so does the iPhone
 - Tool panels use the tall space on the right: Text shows its presets, font and style at once, Captions has Style and Presets on one page, Adjust shows every slider together, filters, transitions and animations sit in a grid across the panel
 - Assets: a browser with categories down the side (text styles, caption styles, filters, effects, transitions, Stacks, sounds, pictures). Click a tile and it goes into your project

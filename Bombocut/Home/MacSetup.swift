@@ -12,7 +12,8 @@ enum MacSetup {
     static let window = CGSize(width: 720, height: 560)
     /// The same in the app's points, for the card in a big window (minus the title bar).
     static let card = CGSize(width: 935, height: 690)
-    static let pad: CGFloat = 28
+    /// 24 points on the screen, the same edge as home and the control size card (critic V-6).
+    static let pad: CGFloat = 31
     static let bar: CGFloat = 72
     static let button: CGFloat = 40
     static let header: CGFloat = 300
@@ -44,44 +45,31 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(spacing: 12) {
                 if let back {
-                    Button(action: back) {
-                        Label(loc("Back"), systemImage: "chevron.left")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.white.opacity(0.8))
-                            .padding(.horizontal, 12).frame(height: 32)
-                            .background(Theme.panel2, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .keyboardShortcut(secondary == nil || !escSecondary ? .cancelAction : nil)
+                    Button(action: back) { Label(loc("Back"), systemImage: "chevron.left") }
+                        .buttonStyle(MacPill())
+                        .keyboardShortcut(secondary == nil || !escSecondary ? .cancelAction : nil)
                 }
-                if let step { dots(step) }
+                // with two buttons on the right (Later, Buy) the dots sit after Back, else in the middle (critic W-1)
+                if secondary != nil, let step { dots(step) }
                 leading
                 Spacer(minLength: 12)
+                // one button style with home and the control size card (block 30, critic U-3)
                 if let secondary {
-                    Button(action: secondary.action) {
-                        Text(verbatim: secondary.title)
-                            .font(.headline.weight(.bold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                            .padding(.horizontal, 20).frame(minWidth: 120, minHeight: MacSetup.button)
-                            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(secondary.disabled)
-                    .keyboardShortcut(escSecondary ? .cancelAction : nil)
+                    Button(action: secondary.action) { Text(verbatim: secondary.title).lineLimit(1) }
+                        .buttonStyle(MacPill())
+                        .disabled(secondary.disabled)
+                        .keyboardShortcut(escSecondary ? .cancelAction : nil)
                 }
                 Button(action: primary.action) {
-                    Text(verbatim: primary.title)
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(.black)
-                        .lineLimit(1)
-                        .padding(.horizontal, 24).frame(minWidth: 150, minHeight: MacSetup.button)
-                        .background(Theme.accent, in: RoundedRectangle(cornerRadius: 10))
+                    Text(verbatim: primary.title).lineLimit(1).frame(minWidth: MacMetrics.live.pt(64))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(MacPill(lime: true))
                 .disabled(primary.disabled)
+                .opacity(primary.disabled ? 0.5 : 1)
                 .macDefaultAction()
             }
+            // the step dots in the middle of the bar, so they don't move when Back comes and goes (critic V-4)
+            .overlay { if secondary == nil, let step { dots(step) } }
             .padding(.horizontal, MacSetup.pad)
             .frame(height: MacSetup.bar)
             .background(Theme.panel)
@@ -118,10 +106,10 @@ struct MacSetupTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(verbatim: title).font(.system(size: 28, weight: .heavy))
+            Text(verbatim: title).font(.ms(28, weight: .heavy))
             if let subtitle {
                 Text(verbatim: subtitle)
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -143,7 +131,7 @@ struct MacHeaderArt: View {
             .frame(height: MacSetup.header)
             .overlay(alignment: .top) {
                 Text(verbatim: "BOMBOCUT")
-                    .font(.system(size: 84, weight: .black))
+                    .font(.ms(84, weight: .black))
                     .foregroundStyle(Theme.accent)
                     .padding(.top, 22)
             }
@@ -181,8 +169,8 @@ struct MacModeCards: View {
             VStack(alignment: .leading, spacing: 14) {
                 bar(m)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 120)
-                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 12))
+                    .frame(height: 150)
+                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: 10))
                 HStack(spacing: 8) {
                     Image(systemName: m == .basic ? "square.grid.2x2" : "slider.horizontal.3")
                     Text(verbatim: loc(m.title))
@@ -190,16 +178,16 @@ struct MacModeCards: View {
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(on ? Theme.accent : Theme.muted)
                 }
-                .font(.title3.weight(.heavy))
+                .font(.pTitle3)
                 Text(verbatim: loc(m.summary))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(.white)
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.5 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.6 : 1))
             .contentShape(RoundedRectangle(cornerRadius: 16))
         }
         .buttonStyle(.plain)
@@ -209,12 +197,15 @@ struct MacModeCards: View {
     private func bar(_ m: UIMode) -> some View {
         if m == .basic {
             HStack(spacing: 0) {
-                ForEach(EditorMock.basicTools, id: \.1) { tool($0, icon: 22, label: 10).frame(maxWidth: .infinity) }
+                ForEach(EditorMock.basicTools.prefix(5), id: \.1) { tool($0, icon: 22, label: 14.3).frame(maxWidth: .infinity) }
             }
             .padding(.horizontal, 8)
         } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 8) {
-                ForEach(EditorMock.proTools, id: \.1) { tool($0, icon: 13, label: 7.5) }
+            // two rows you can read (11 points), the rest as "+ N more" (critic U-4: 7.5 was unreadable)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 10) {
+                ForEach(EditorMock.proTools.prefix(9), id: \.1) { tool($0, icon: 20, label: 14.3) }
+                Text(verbatim: "+\(max(0, EditorMock.proTools.count - 9))")
+                    .font(.ms(17, weight: .bold)).foregroundStyle(Theme.accent)
             }
             .padding(.horizontal, 8)
         }
@@ -223,7 +214,7 @@ struct MacModeCards: View {
     private func tool(_ t: (String, String), icon: CGFloat, label: CGFloat) -> some View {
         VStack(spacing: 4) {
             Image(systemName: t.0).font(.system(size: icon, weight: .semibold)).frame(height: icon + 2)
-            Text(verbatim: loc(t.1)).font(.system(size: label, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+            Text(verbatim: loc(t.1)).font(.system(size: label, weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(.white.opacity(0.9))
     }
@@ -239,8 +230,8 @@ extension View {
                 Theme.bg.ignoresSafeArea()
                 self
                     .frame(width: MacSetup.card.width, height: MacSetup.card.height)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.line, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 21))
+                    .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.line, lineWidth: 1))
                     .shadow(color: .black.opacity(0.5), radius: 30, y: 10)
             }
         } else {

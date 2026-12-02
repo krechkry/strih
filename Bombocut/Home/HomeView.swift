@@ -92,59 +92,18 @@ struct HomeView: View {
 
     private var stack: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    TrialPill()
-                    if !exportOnly {
-                        downloadBanner
-                        newProjectCard
-                    }
-                    IncomingRows()
-                    if !store.projects.isEmpty {
-                        projectsHeader
-                        LazyVStack(spacing: 10) {
-                            ForEach(sort.sorted(store.projects)) { p in
-                                ProjectRow(project: p, selecting: selecting, selected: selected.contains(p.id)) {
-                                    syncTrouble = sync.failure(p.id) ?? sync.problem
-                                }
-                                    .opacity(checking == p.id ? 0.5 : 1)
-                                    .onTapGesture {
-                                        if selecting {
-                                            if selected.contains(p.id) { selected.remove(p.id) } else { selected.insert(p.id) }
-                                        } else if exportOnly {
-                                            exporting = p
-                                        } else {
-                                            open(p)
-                                        }
-                                    }
-                                    .contextMenu {
-                                        if !selecting {
-                                            Button("Select", systemImage: "checkmark.circle") {
-                                                withAnimation(.snappy) { selecting = true; selected = [p.id] }
-                                            }
-                                            Button("Rename", systemImage: "pencil") { renameText = p.name; renaming = p }
-                                            Button("Share project", systemImage: "square.and.arrow.up") { transfer.ask([p]) }
-                                            syncButton(p)
-                                            Button("Delete", systemImage: "trash", role: .destructive) { deleting = p }
-                                        }
-                                    }
-                            }
-                        }
-                    }
-                }
-                .padding(16)
-                .padding(.bottom, selecting ? 80 : 0)
-                .readableWidth()
-            }
+            homeContent
             .background(Theme.bg)
             .navigationTitle(selecting ? String.localizedStringWithFormat(loc("%lld selected"), selected.count) : "BOMBOCUT")
             .navigationBarTitleDisplayMode(.inline)
+            // Mac: the desktop home has its own bar with Storage and Settings in sight (block 30)
+            .toolbar(Device.mac ? .hidden : .automatic, for: .navigationBar)
             .overlay(alignment: .bottom) { if selecting { selectionBar } }
             .toolbar {
                 // the name in the middle of the bar, bold
                 if !selecting {
                     ToolbarItem(placement: .principal) {
-                        Text("BOMBOCUT").font(.system(size: 22, weight: .heavy)).foregroundStyle(.white)
+                        Text("BOMBOCUT").font(.ms(22, weight: .heavy)).foregroundStyle(.white)
                     }
                 }
                 if selecting {
@@ -152,11 +111,11 @@ struct HomeView: View {
                         Button(selected.count == store.projects.count ? loc("Select none") : loc("Select all")) {
                             selected = selected.count == store.projects.count ? [] : Set(store.projects.map(\.id))
                         }
-                        .font(.body.weight(.semibold))
+                        .font(.pBody.weight(.semibold))
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(loc("Done")) { withAnimation(.snappy) { selecting = false; selected = [] } }.macDefaultAction()
-                            .font(.body.weight(.bold))
+                            .font(.pBody.weight(.bold))
                     }
                 } else {
                 ToolbarItem(placement: .topBarLeading) {
@@ -223,11 +182,87 @@ struct HomeView: View {
         }
     }
 
+    /// iPhone and iPad: the list. Mac: the desktop home (block 30, `macHome`).
+    @ViewBuilder
+    private var homeContent: some View {
+        if Device.mac {
+            macHome
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    TrialPill()
+                    if !exportOnly {
+                        downloadBanner
+                        newProjectCard
+                    }
+                    IncomingRows()
+                    if !store.projects.isEmpty {
+                        projectsHeader
+                        LazyVStack(spacing: 10) {
+                            ForEach(sort.sorted(store.projects)) { p in
+                                ProjectRow(project: p, selecting: selecting, selected: selected.contains(p.id)) {
+                                    syncTrouble = sync.failure(p.id) ?? sync.problem
+                                }
+                                    .opacity(checking == p.id ? 0.5 : 1)
+                                    .onTapGesture {
+                                        if selecting {
+                                            if selected.contains(p.id) { selected.remove(p.id) } else { selected.insert(p.id) }
+                                        } else if exportOnly {
+                                            exporting = p
+                                        } else {
+                                            open(p)
+                                        }
+                                    }
+                                    .contextMenu {
+                                        if !selecting {
+                                            Button("Select", systemImage: "checkmark.circle") {
+                                                withAnimation(.snappy) { selecting = true; selected = [p.id] }
+                                            }
+                                            Button("Rename", systemImage: "pencil") { renameText = p.name; renaming = p }
+                                            Button("Share project", systemImage: "square.and.arrow.up") { transfer.ask([p]) }
+                                            syncButton(p)
+                                            Button("Delete", systemImage: "trash", role: .destructive) { deleting = p }
+                                        }
+                                    }
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+                .padding(.bottom, selecting ? 80 : 0)
+                .readableWidth()
+            }
+        }
+    }
+
+    private func tapped(_ p: Project) {
+        if selecting {
+            if selected.contains(p.id) { selected.remove(p.id) } else { selected.insert(p.id) }
+        } else if exportOnly {
+            exporting = p
+        } else {
+            open(p)
+        }
+    }
+
+    @ViewBuilder
+    private func projectMenu(_ p: Project) -> some View {
+        if !selecting {
+            Button("Select", systemImage: "checkmark.circle") {
+                withAnimation(.snappy) { selecting = true; selected = [p.id] }
+            }
+            Button("Rename", systemImage: "pencil") { renameText = p.name; renaming = p }
+            Button("Share project", systemImage: "square.and.arrow.up") { transfer.ask([p]) }
+            syncButton(p)
+            Button("Delete", systemImage: "trash", role: .destructive) { deleting = p }
+        }
+    }
+
     /// "PROJECTS" with the sort menu on its right.
     private var projectsHeader: some View {
         HStack {
             Text("Projects")
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(Theme.muted)
             Spacer()
@@ -240,7 +275,7 @@ struct HomeView: View {
                 .pickerStyle(.inline)
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.footnote.weight(.bold))
+                    .font(.pFootnote.weight(.bold))
                     .foregroundStyle(Theme.muted)
                     .frame(width: 32, height: 26)
                     .contentShape(Rectangle())
@@ -265,11 +300,11 @@ struct HomeView: View {
     /// Selecting projects: delete them together.
     private var selectionBar: some View {
         HStack(spacing: 12) {
-            Text(String.localizedStringWithFormat(loc("%lld selected"), selected.count)).font(.subheadline.weight(.bold))
+            Text(String.localizedStringWithFormat(loc("%lld selected"), selected.count)).font(.pSubheadline.weight(.bold))
             Spacer()
             Button { shareSelected() } label: {
                 Label("Share", systemImage: "square.and.arrow.up")
-                    .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, 16).frame(height: 40)
                     .background(Theme.panel2.opacity(selected.isEmpty ? 0.5 : 1), in: Capsule())
@@ -278,7 +313,7 @@ struct HomeView: View {
             .disabled(selected.isEmpty)
             Button(role: .destructive) { confirmDeleteSelected = true } label: {
                 Label("Delete", systemImage: "trash")
-                    .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                     .padding(.horizontal, 16).frame(height: 40)
                     .background(selected.isEmpty ? Color.red.opacity(0.35) : Color.red, in: Capsule())
             }
@@ -432,14 +467,14 @@ struct HomeView: View {
                          : failed ? String(format: loc("Speech model stopped at %lld %%"), Int(f * 100))
                          : speech.waitingForNetwork ? String(format: loc("Waiting for the network · %lld %%"), Int(f * 100))
                          : String(format: loc("Downloading speech model %lld %%"), Int(f * 100)))
-                        .font(.subheadline.weight(.bold))
+                        .font(.pSubheadline.weight(.bold))
                     ProgressView(value: f).tint(paused || failed ? Theme.muted : Theme.accent)
                 }
                 Button {
                     if paused || failed { speech.resume(m) } else { speech.pause(m) }
                 } label: {
                     Image(systemName: paused || failed ? "play.fill" : "pause.fill")
-                        .font(.subheadline.weight(.heavy))
+                        .font(.pSubheadline.weight(.heavy))
                         .foregroundStyle(paused || failed ? .black : .white)
                         .frame(width: 38, height: 38)
                         .background(paused || failed ? Theme.accent : Theme.panel2, in: Circle())
@@ -454,11 +489,11 @@ struct HomeView: View {
 
     private var newProjectCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("New project").font(.title3.weight(.semibold))
+            Text("New project").font(.pTitle3.weight(.semibold))
             HStack(spacing: 10) {
                 Button { showGallery = true } label: {
                     Label("Photos", systemImage: "photo.on.rectangle")
-                        .font(.body.weight(.semibold))
+                        .font(.pBody.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.black)
@@ -466,14 +501,14 @@ struct HomeView: View {
                 .buttonStyle(.plain)
                 Button { showFiles = true } label: {
                     Label("Files", systemImage: "folder")
-                        .font(.body.weight(.semibold))
+                        .font(.pBody.weight(.semibold))
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
             }
             Text("Pick clips in the order you want them. Original quality is kept.")
-                .font(.footnote).foregroundStyle(Theme.muted)
+                .font(.pFootnote).foregroundStyle(Theme.muted)
         }
         .padding(16)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 18))
@@ -635,6 +670,229 @@ struct HomeView: View {
 }
 
 /// Projects coming down from iCloud (Sync projects): shown until every file is in, then they're real projects.
+// MARK: Mac home (block 30)
+
+/// Mac: a desktop home instead of the phone's narrow list (Krystof 2026-12-02: "empty, Storage and Settings
+/// hidden"). A bar with the name, Storage, Settings and About as labelled buttons; under it the projects in a grid of
+/// big previews, the first tile makes a new project (Files, Photos, or videos dragged in from the Finder). All sizes
+/// on the type scale of `MacText.swift`, times View > Control size. iPhone and iPad keep the list.
+extension HomeView {
+    private var hm: MacMetrics { MacMetrics.live }
+
+    var macHome: some View {
+        VStack(spacing: 0) {
+            macHomeBar
+            Rectangle().fill(Theme.line).frame(height: 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: hm.pt(20)) {
+                    // the beta / trial note, the speech model download, projects coming from other devices
+                    VStack(alignment: .leading, spacing: hm.pt(10)) {
+                        TrialPill()
+                        if !exportOnly { downloadBanner }
+                        IncomingRows()
+                    }
+                    .frame(maxWidth: hm.pt(760), alignment: .leading)
+                    macProjectsHeader
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hm.pt(320), maximum: hm.pt(480)), spacing: hm.pt(24), alignment: .top)],
+                              alignment: .leading, spacing: hm.pt(24)) {
+                        if !exportOnly && !selecting { MacNewProjectTile(photos: { showGallery = true }, files: { showFiles = true }) }
+                        ForEach(sort.sorted(store.projects)) { p in
+                            MacProjectCard(project: p, selecting: selecting, selected: selected.contains(p.id)) {
+                                syncTrouble = sync.failure(p.id) ?? sync.problem
+                            }
+                            .opacity(checking == p.id ? 0.5 : 1)
+                            .onTapGesture { tapped(p) }
+                            .contextMenu { projectMenu(p) }
+                        }
+                    }
+                    if store.projects.isEmpty {
+                        Text(loc("Your projects show up here. Drop videos from the Finder anywhere in this window to start one."))
+                            .font(.pSubheadline).foregroundStyle(Theme.muted)
+                    }
+                }
+                .padding(.horizontal, hm.pt(24))
+                .padding(.top, hm.pt(24))
+                .padding(.bottom, hm.pt(selecting ? 96 : 32))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    /// Name on the left; Storage, Settings and About as labelled buttons on the right (they were bare icons).
+    private var macHomeBar: some View {
+        HStack(spacing: hm.pt(8)) {
+            Text(verbatim: "BOMBOCUT").font(.pLargeTitle).foregroundStyle(.white)
+            Spacer()
+            if selecting {
+                Button(selected.count == store.projects.count ? loc("Select none") : loc("Select all")) {
+                    selected = selected.count == store.projects.count ? [] : Set(store.projects.map(\.id))
+                }
+                .buttonStyle(MacPill())
+                Button(loc("Done")) { withAnimation(.snappy) { selecting = false; selected = [] } }
+                    .buttonStyle(MacPill(lime: true))
+                    .macDefaultAction()
+            } else {
+                SyncActivity { showSettings = true }
+                macBarButton("Storage", "internaldrive") { showStorage = true }
+                macBarButton("Settings", "gearshape") { showSettings = true }
+                macBarButton("About", "info.circle") { showAbout = true }
+            }
+        }
+        .padding(.horizontal, hm.pt(24))
+        .frame(height: hm.pt(56))
+        .background(Theme.bg)
+    }
+
+    private func macBarButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(loc(title), systemImage: icon) }
+            .buttonStyle(MacPill())
+            .help(loc(title))
+    }
+
+    /// "Projects" and how many, the sort menu on the right.
+    private var macProjectsHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: hm.pt(8)) {
+            Text(loc("Projects")).font(.pTitle2)
+            if !store.projects.isEmpty {
+                Text(verbatim: "\(store.projects.count)").font(.pSubheadline).foregroundStyle(Theme.muted)
+            }
+            Spacer()
+            if !store.projects.isEmpty {
+                Menu {
+                    Picker(selection: $sort) {
+                        ForEach(ProjectSort.allCases) { o in Label(loc(o.title), systemImage: o.icon).tag(o) }
+                    } label: { EmptyView() }
+                    .pickerStyle(.inline)
+                } label: {
+                    Label(loc(sort.title), systemImage: "arrow.up.arrow.down")
+                }
+                .menuStyle(.button)
+                .buttonStyle(MacPill())
+                .fixedSize()
+                .accessibilityLabel(loc("Sort by"))
+            }
+        }
+    }
+}
+
+/// The Mac's one button style (block 30, critic U-3): a capsule 30 points high, 13 semibold, lime with black text for
+/// the main action, grey for the others. Home, the control size card and the setup window all use it.
+struct MacPill: ButtonStyle {
+    var lime = false
+    /// A fixed size (the control size card stays at Normal while you pick); else View > Control size.
+    var mac: MacMetrics? = nil
+
+    func makeBody(configuration: Configuration) -> some View {
+        let m = mac ?? MacMetrics.live
+        return configuration.label
+            .font(.system(size: m.pt(13), weight: .semibold))
+            .foregroundStyle(lime ? .black : .white)
+            .labelStyle(.titleAndIcon)
+            .padding(.horizontal, m.pt(12))
+            .frame(height: m.pt(30))
+            .background(lime ? Theme.accent : Theme.panel2, in: Capsule())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .contentShape(Capsule())
+    }
+}
+
+/// The first tile of the grid: a new project from Files or Photos, or videos dropped from the Finder.
+private struct MacNewProjectTile: View {
+    var photos: () -> Void
+    var files: () -> Void
+    private var m: MacMetrics { MacMetrics.live }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: m.pt(8)) {
+            // a 16:9 box like the project previews, the buttons in its middle
+            RoundedRectangle(cornerRadius: m.pt(10))
+                .fill(Theme.panel)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay(RoundedRectangle(cornerRadius: m.pt(10))
+                    .strokeBorder(Theme.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+                .overlay {
+                    VStack(spacing: m.pt(10)) {
+                        HStack(spacing: m.pt(8)) {
+                            Button(action: files) { Label(loc("Files"), systemImage: "folder") }
+                                .buttonStyle(MacPill(lime: true))
+                            Button(action: photos) { Label(loc("Photos"), systemImage: "photo.on.rectangle") }
+                                .buttonStyle(MacPill())
+                        }
+                        Text(loc("or drop videos here"))
+                            .font(.pCaption).foregroundStyle(Theme.muted)
+                    }
+                    .padding(m.pt(8))
+                }
+            Text(loc("New project")).font(.pHeadline)
+        }
+    }
+}
+
+/// A project in the Mac grid: a big preview of its first clip, the name, length, clips and size, its sync state.
+private struct MacProjectCard: View {
+    let project: Project
+    var selecting = false
+    var selected = false
+    var trouble: () -> Void = {}
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+    @State private var hover = false
+    private var m: MacMetrics { MacMetrics.live }
+
+    private var detail: String {
+        let size = ByteCountFormatter.string(fromByteCount: ProjectSort.bytes(project), countStyle: .file)
+        return String(format: loc(project.clips.count == 1 ? "%lld clip" : "%lld clips"), project.clips.count) + " · " + size
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: m.pt(8)) {
+            ZStack(alignment: .bottomTrailing) {
+                // a 16:9 box filled with the first clip (a vertical video is cut to its middle)
+                Theme.panel2
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay {
+                        if let c = project.clips.first, let img = thumbs.image(file: c.mediaFile, at: c.inPoint + 0.3) {
+                            Image(uiImage: img).resizable().scaledToFill()
+                        }
+                    }
+                    .clipped()
+                Text(verbatim: Fmt.duration(project.duration))
+                    .font(.pCaption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, m.pt(6)).padding(.vertical, m.pt(2))
+                    .background(.black.opacity(0.65), in: Capsule())
+                    .padding(m.pt(6))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: m.pt(10)))
+            .overlay(RoundedRectangle(cornerRadius: m.pt(10))
+                .strokeBorder(selected ? Theme.accent : hover ? Color.white.opacity(0.35) : Theme.line, lineWidth: selected ? 2.5 : 1))
+            .overlay(alignment: .topLeading) {
+                if selecting {
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: m.pt(17), weight: .semibold))
+                        .foregroundStyle(selected ? Theme.accent : .white)
+                        .shadow(radius: 3)
+                        .padding(m.pt(8))
+                }
+            }
+            HStack(alignment: .center, spacing: m.pt(6)) {
+                Text(verbatim: project.name).font(.pHeadline).lineLimit(1)
+                Spacer(minLength: 0)
+                SyncBadge(project: project, trouble: trouble)
+                    .help(loc("iCloud: grey dots = not synced, lime = in iCloud, red = a problem (click)"))
+            }
+            HStack(spacing: m.pt(4)) {
+                Text(verbatim: detail).font(.pCaption).foregroundStyle(Theme.muted).lineLimit(1)
+                if project.missingFiles > 0 {
+                    Text(verbatim: "· " + String(format: loc("Missing: %lld"), project.missingFiles))
+                        .font(.pCaption).foregroundStyle(.orange).lineLimit(1)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { hover = $0 }
+    }
+}
+
 private struct IncomingRows: View {
     @ObservedObject private var sync = CloudBackup.shared
 
@@ -645,14 +903,14 @@ private struct IncomingRows: View {
                     HStack(spacing: 14) {
                         ZStack {
                             Theme.panel2
-                            Image(systemName: "icloud.and.arrow.down").font(.title3.weight(.bold)).foregroundStyle(Theme.accent)
+                            Image(systemName: "icloud.and.arrow.down").font(.pTitle3.weight(.bold)).foregroundStyle(Theme.accent)
                         }
                         .frame(width: 56, height: 72)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(verbatim: i.name).font(.body.weight(.semibold)).lineLimit(1)
+                            Text(verbatim: i.name).font(.pBody.weight(.semibold)).lineLimit(1)
                             Text(verbatim: String(format: loc("Downloading %lld of %lld"), i.done, i.total))
-                                .font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                                .font(.pFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
                             ProgressView(value: Double(i.done), total: Double(max(1, i.total))).tint(Theme.accent)
                         }
                         Spacer()
@@ -690,7 +948,7 @@ private struct ProjectRow: View {
         HStack(spacing: 14) {
             if selecting {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(.title2.weight(.semibold))
+                    .font(.pTitle2.weight(.semibold))
                     .foregroundStyle(selected ? Theme.accent : Theme.muted)
                     .transition(.scale.combined(with: .opacity))
             }
@@ -705,11 +963,11 @@ private struct ProjectRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(project.name).font(.body.weight(.semibold)).lineLimit(1)
+                Text(project.name).font(.pBody.weight(.semibold)).lineLimit(1)
                 Text(Fmt.duration(project.duration))
-                    .font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
+                    .font(.pFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(.white.opacity(0.85))
                 HStack(spacing: 7) {
-                    detail.font(.footnote)
+                    detail.font(.pFootnote)
                     SyncBadge(project: project, trouble: trouble)
                 }
             }
@@ -791,12 +1049,12 @@ private struct SyncBadge: View {
                     .accessibilityLabel(loc("Syncing…"))
             case .synced:
                 Image(systemName: "checkmark.icloud.fill")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.ms(15, weight: .semibold))
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel(loc("Synced"))
             case .failed:
                 Image(systemName: "exclamationmark.icloud.fill")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.ms(15, weight: .semibold))
                     .foregroundStyle(.red)
                     .frame(width: 30, height: 24)
                     .contentShape(Rectangle())

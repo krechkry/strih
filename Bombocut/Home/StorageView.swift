@@ -51,7 +51,7 @@ struct StorageView: View {
                         }
                         if locked {
                             Text("Deleting is off while the voice model downloads.")
-                                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
@@ -76,7 +76,7 @@ struct StorageView: View {
                     }
                     if CloudBackup.enabled || cloud.cloudProjects > 0 { icloud }
                     Text("Your originals in Photos are never touched. Deleting here is permanent, there is no trash bin.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
                 .padding(16)
             }
@@ -85,7 +85,7 @@ struct StorageView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }.font(.body.weight(.bold)).macDefaultAction()
+                    Button("Done") { dismiss() }.font(.pBody.weight(.bold)).macDefaultAction()
                 }
             }
             .overlay { if busy { ProgressView().tint(Theme.accent).scaleEffect(1.4) } }
@@ -126,14 +126,14 @@ struct StorageView: View {
 
     private var total: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("BOMBOCUT uses").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            Text(Self.size(report.total)).font(.system(size: 40, weight: .heavy).monospacedDigit())
+            Text("BOMBOCUT uses").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(Self.size(report.total)).font(.ms(40, weight: .heavy).monospacedDigit())
         }
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(loc(title)).font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            Text(loc(title)).font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
             VStack(spacing: 8) { content() }
         }
     }
@@ -208,27 +208,27 @@ struct StorageView: View {
     private func row(icon: String, title: String, detail: String, bytes: Int64?, action: (() -> Void)?,
                      download: Download? = nil, green: Bool = false) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: icon).font(.body.weight(.semibold)).frame(width: 26)
+            Image(systemName: icon).font(.pBody.weight(.semibold)).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text(loc(title)).font(.subheadline.weight(.bold))
-                Text(loc(detail)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(loc(title)).font(.pSubheadline.weight(.bold))
+                Text(loc(detail)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if let bytes {
-                Text(Self.size(bytes)).font(.subheadline.weight(.bold).monospacedDigit())
+                Text(Self.size(bytes)).font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             switch download {
             case .start(let go):
                 Button(action: go) {
-                    Image(systemName: "arrow.down").font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+                    Image(systemName: "arrow.down").font(.pSubheadline.weight(.heavy)).foregroundStyle(.black)
                         .frame(width: 36, height: 36)
                         .background(Theme.accent, in: Circle())
                 }
                 .buttonStyle(.plain)
             case .pause(let go):
                 Button(action: go) {
-                    Image(systemName: "pause.fill").font(.subheadline.weight(.heavy)).foregroundStyle(.white)
+                    Image(systemName: "pause.fill").font(.pSubheadline.weight(.heavy)).foregroundStyle(.white)
                         .frame(width: 36, height: 36)
                         .background(Theme.panel2, in: Circle())
                 }
@@ -236,7 +236,7 @@ struct StorageView: View {
                 .accessibilityLabel(loc("Pause download"))
             case .resume(let go):
                 Button(action: go) {
-                    Image(systemName: "play.fill").font(.subheadline.weight(.heavy)).foregroundStyle(.black)
+                    Image(systemName: "play.fill").font(.pSubheadline.weight(.heavy)).foregroundStyle(.black)
                         .frame(width: 36, height: 36)
                         .background(Theme.accent, in: Circle())
                 }
@@ -249,7 +249,7 @@ struct StorageView: View {
             }
             if let action, (bytes ?? 0) > 0 {
                 Button(action: action) {
-                    Image(systemName: "trash").font(.subheadline.weight(.bold)).foregroundStyle(locked ? Theme.muted : .red)
+                    Image(systemName: "trash").font(.pSubheadline.weight(.bold)).foregroundStyle(locked ? Theme.muted : .red)
                         .frame(width: 36, height: 36)
                         .background(Theme.panel2, in: Circle())
                 }
@@ -271,7 +271,7 @@ struct StorageView: View {
                 detail: String(format: loc("%lld projects, every clip stored once"), cloud.cloudProjects),
                 bytes: cloud.cloudBytes, action: nil)
             Text("Clips leave iCloud a day after no project uses them. Projects deleted everywhere keep theirs for 30 days (Settings > iCloud > Recently deleted). See your whole iCloud in the Settings app: your name > iCloud.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -285,10 +285,10 @@ struct StorageView: View {
     private var cleanAllButton: some View {
         Button { confirm = .all } label: {
             HStack(spacing: 8) {
-                Image(systemName: "sparkles").font(.subheadline.weight(.heavy))
-                Text("Clean up all").font(.headline.weight(.heavy))
+                Image(systemName: "sparkles").font(.pSubheadline.weight(.heavy))
+                Text("Clean up all").font(.pHeadline.weight(.heavy))
                 Spacer()
-                Text(Self.size(junk)).font(.subheadline.weight(.bold).monospacedDigit())
+                Text(Self.size(junk)).font(.pSubheadline.weight(.bold).monospacedDigit())
             }
             .foregroundStyle(.black)
             .padding(.horizontal, 16).frame(height: 50)

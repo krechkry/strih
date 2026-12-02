@@ -176,7 +176,7 @@ struct LayoutSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("Social layout").font(.title3.weight(.heavy))
+                Text("Social layout").font(.pTitle3.weight(.heavy))
                 Spacer()
                 Toggle("", isOn: Binding(get: { on }, set: { v in on = v; if zone == .off { zone = .reels } }))
                     .labelsHidden()
@@ -190,7 +190,7 @@ struct LayoutSheet: View {
                         on = true
                     } label: {
                         Text(loc(z.short))
-                            .font(.subheadline.weight(.bold))
+                            .font(.pSubheadline.weight(.bold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                             .foregroundStyle(picked ? .black : .white)
@@ -201,7 +201,7 @@ struct LayoutSheet: View {
                 }
             }
             Text("Shows the app's buttons and texts over your video while you edit. The shaded area is what they cover; a title that goes into it lights the layout up orange.")
-                .font(.footnote.weight(.semibold))
+                .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }

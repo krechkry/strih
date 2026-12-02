@@ -297,13 +297,13 @@ struct ProjectTransferLayer: ViewModifier {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea()
             VStack(spacing: 14) {
-                Text(verbatim: transfer.title).font(.headline)
+                Text(verbatim: transfer.title).font(.pHeadline)
                 ProgressView(value: transfer.fraction).tint(Theme.accent)
                 Text(verbatim: "\(Int(transfer.fraction * 100)) %")
-                    .font(.footnote.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
                 Button { transfer.cancel() } label: {
                     Text("Cancel")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.horizontal, 18).frame(height: 40)
                         .background(Theme.panel2, in: Capsule())

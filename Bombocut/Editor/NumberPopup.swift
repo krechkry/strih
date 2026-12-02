@@ -48,9 +48,9 @@ struct PopupCard<Content: View>: View {
                     circleButton("xmark", fill: Theme.panel2, ink: .white, label: "Cancel", action: cancel)
                     Spacer()
                     VStack(spacing: 1) {
-                        Text(loc(title)).font(.headline.weight(.heavy))
+                        Text(loc(title)).font(.pHeadline.weight(.heavy))
                         if let subtitle {
-                            Text(loc(subtitle)).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                            Text(loc(subtitle)).font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                         }
                     }
                     Spacer()
@@ -130,14 +130,14 @@ struct LengthWheels: View {
         HStack(spacing: 2) {
             Picker("", selection: value) {
                 ForEach(values, id: \.self) { v in
-                    Text(verbatim: text(v)).font(.title2.weight(.semibold).monospacedDigit()).tag(v)
+                    Text(verbatim: text(v)).font(.pTitle2.weight(.semibold).monospacedDigit()).tag(v)
                 }
             }
             .pickerStyle(.wheel)
             .frame(width: 66)
             .clipped()
             .contentShape(Rectangle())
-            Text(loc(unit)).font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
+            Text(loc(unit)).font(.pFootnote.weight(.bold)).foregroundStyle(Theme.muted)
                 .frame(width: 26, alignment: .leading)
         }
     }

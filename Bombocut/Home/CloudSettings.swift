@@ -27,8 +27,9 @@ struct CloudSetupView: View {
     private var macBody: some View {
         MacSetupPage(step: step, back: back, primary: MacSetupButton(title: loc("Continue"), action: save)) {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .top, spacing: 16) {
-                    Image(systemName: "icloud").font(.system(size: 36, weight: .bold)).foregroundStyle(Theme.accent)
+                // icon above the title, so the title, its line and the switches share one left edge (critic U-14)
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: "icloud").font(.ms(36, weight: .bold)).foregroundStyle(Theme.accent)
                     MacSetupTitle(title: "iCloud", subtitle: loc("It all goes to your own iCloud, never to us. You can change it any time in Settings."))
                 }
                 CloudToggles(prefs: $prefs, projects: $projects)
@@ -44,11 +45,11 @@ struct CloudSetupView: View {
     private var phoneBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             Spacer(minLength: 10)
-            Image(systemName: "icloud").font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.accent)
+            Image(systemName: "icloud").font(.ms(44, weight: .bold)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 8) {
-                Text("iCloud").font(.title2.weight(.heavy))
+                Text("iCloud").font(.pTitle2.weight(.heavy))
                 Text("It all goes to your own iCloud, never to us. You can change it any time in Settings.")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             CloudToggles(prefs: $prefs, projects: $projects)
@@ -60,7 +61,7 @@ struct CloudSetupView: View {
             Spacer(minLength: 10)
             Button(action: save) {
                 Text("Continue")
-                    .font(.headline.weight(.bold))
+                    .font(.pHeadline.weight(.bold))
                     .foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -126,7 +127,7 @@ struct CloudSettings: View {
                 }
             if !projects {
                 Text("With this off, you can still sync single projects: hold one on Home and tap Sync.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if projects || !backup.synced.isEmpty || !backup.recentlyDeleted.isEmpty {
@@ -135,7 +136,7 @@ struct CloudSettings: View {
                         ProgressView().controlSize(.small).tint(Theme.accent)
                     }
                     Text(verbatim: status)
-                        .font(.footnote.weight(.semibold))
+                        .font(.pFootnote.weight(.semibold))
                         .foregroundStyle(trouble == nil ? Theme.muted : .red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -167,7 +168,7 @@ struct CloudSettings: View {
 
     private func chip(_ title: String, _ icon: String) -> some View {
         Label(loc(title), systemImage: icon)
-            .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+            .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
             .lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Theme.panel2, in: Capsule())
@@ -187,7 +188,7 @@ struct RecentlyDeletedView: View {
             VStack(alignment: .leading, spacing: 10) {
                 if backup.recentlyDeleted.isEmpty {
                     Text("Nothing deleted in the last 30 days.")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                         .padding(.top, 20)
                 }
                 ForEach(backup.recentlyDeleted) { note in
@@ -195,7 +196,7 @@ struct RecentlyDeletedView: View {
                         .buttonStyle(.plain)
                 }
                 Text("Deleted everywhere. Each one stays here for 30 days; tap it to bring it back on all your devices or delete it permanently.")
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
             }
@@ -231,10 +232,10 @@ struct RecentlyDeletedView: View {
 
     private func row(_ note: CloudBackup.Note) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "film.stack").font(.title3.weight(.bold)).foregroundStyle(Theme.accent)
+            Image(systemName: "film.stack").font(.pTitle3.weight(.bold)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: note.name).font(.body.weight(.bold)).lineLimit(1)
-                Text(verbatim: detail(note)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text(verbatim: note.name).font(.pBody.weight(.bold)).lineLimit(1)
+                Text(verbatim: detail(note)).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             Spacer()
             Image(systemName: "ellipsis.circle").foregroundStyle(Theme.muted)

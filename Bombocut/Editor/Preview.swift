@@ -111,7 +111,7 @@ struct PreviewArea: View {
             HStack(spacing: 8) {
                 Image(systemName: "eyedropper").font(.system(size: 13, weight: .bold))
                 Text(model.eyedropperFrame == nil ? loc("Getting the frame…") : loc("Drag on the video to pick a color"))
-                    .font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.pFootnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
                 Button { model.finishEyedropper(nil) } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .heavy))
                         .frame(width: 26, height: 26)
@@ -482,7 +482,7 @@ struct PreviewArea: View {
                 }
             }
             if let e = model.buildError {
-                Text(e).font(.footnote).padding(8)
+                Text(e).font(.pFootnote).padding(8)
                     .background(.red.opacity(0.8), in: RoundedRectangle(cornerRadius: 8))
                     .padding(12)
                     .onTapGesture { model.hideNote() }
@@ -594,7 +594,7 @@ struct PreviewArea: View {
                 // what to do, right on the picture (the panel below only has the buttons)
                 // just the words (no button look: there is nothing to tap here, the picture itself is the target)
                 Label(loc(model.pinPickOverlay != nil ? "Select a spot" : "Select subject"), systemImage: "viewfinder")
-                    .font(.title3.weight(.bold)).foregroundStyle(.white)
+                    .font(.pTitle3.weight(.bold)).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.6), radius: 6, y: 1)
                     .allowsHitTesting(false)
             }
@@ -613,7 +613,7 @@ struct PreviewArea: View {
 
     private func pill(_ title: String, lime: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(loc(title)).font(.subheadline.weight(.bold)).foregroundStyle(lime ? .black : .white)
+            Text(loc(title)).font(.pSubheadline.weight(.bold)).foregroundStyle(lime ? .black : .white)
                 .lineLimit(1).fixedSize()
                 .padding(.horizontal, lime ? 20 : 14).frame(height: 42)
                 .background(lime ? Theme.accent : Theme.panel2, in: Capsule())
@@ -1317,7 +1317,7 @@ struct PreviewArea: View {
             strokePath(stroke.map { $0.applying(zoom) }, add: model.paintAdds, width: brush)
             VStack {
                 Text(loc(model.paintAdds ? "Paint over what to keep" : "Paint over what to remove"))
-                    .font(.subheadline.weight(.bold))
+                    .font(.pSubheadline.weight(.bold))
                     .foregroundStyle(.black)
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background(model.paintAdds ? Theme.accent : Color(red: 1, green: 0.42, blue: 0.4), in: Capsule())
@@ -1376,7 +1376,7 @@ struct PreviewArea: View {
                 .position(x: b.midX, y: b.midY)
                 .allowsHitTesting(false)
             HStack(spacing: 12) {
-                Text(loc(a.title) + " \(Int(a.progress * 100)) %").font(.subheadline.weight(.bold).monospacedDigit())
+                Text(loc(a.title) + " \(Int(a.progress * 100)) %").font(.pSubheadline.weight(.bold).monospacedDigit())
                 ProgressView(value: a.progress).tint(Theme.accent).frame(width: 90)
                 Button { model.cancelAnalysis() } label: {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .heavy)).foregroundStyle(.white)
@@ -1393,10 +1393,10 @@ struct PreviewArea: View {
 
     private func analysisOverlay(_ a: AnalysisState) -> some View {
         VStack(spacing: 10) {
-            Text(loc(a.title) + " \(Int(a.progress * 100)) %").font(.headline.weight(.bold))
+            Text(loc(a.title) + " \(Int(a.progress * 100)) %").font(.pHeadline.weight(.bold))
             ProgressView(value: a.progress).tint(Theme.accent).frame(width: 180)
             Button { model.cancelAnalysis() } label: {
-                Text("Cancel").font(.subheadline.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                Text("Cancel").font(.pSubheadline.weight(.bold)).foregroundStyle(.white.opacity(0.8))
             }
             .buttonStyle(.plain)
         }
@@ -1607,7 +1607,7 @@ struct TrimTwoUp: View {
                 // trimming (not rolling, popup not open yet): how to get the exact length
                 if !view.roll && !view.precise {
                     Label(loc("Tap anywhere while holding for precise trim"), systemImage: "pencil")
-                        .font(.caption.weight(.bold))
+                        .font(.pCaption.weight(.bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(.black.opacity(0.55), in: Capsule())
@@ -1704,7 +1704,7 @@ struct FullscreenPlayer: View {
                     Spacer()
                     Text(Fmt.time(model.duration)).foregroundStyle(.white.opacity(0.6))
                 }
-                .font(.footnote.monospacedDigit().weight(.semibold))
+                .font(.pFootnote.monospacedDigit().weight(.semibold))
             }
             // a visible way out next to the bar (double-tap and swiping still work too)
             Button(action: exit) {

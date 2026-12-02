@@ -18,8 +18,8 @@ struct AboutView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("BOMBOCUT").font(.largeTitle.weight(.heavy))
-                        Text(version).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
+                        Text("BOMBOCUT").font(.pLargeTitle.weight(.heavy))
+                        Text(version).font(.pSubheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.muted)
                     }
                     block("Made by a filmmaker in Czechia.", "BOMBOCUT is made by one filmmaker. Buying it keeps the updates coming, and your feedback actually matters.")
                     HStack(spacing: 10) {
@@ -32,7 +32,7 @@ struct AboutView: View {
                     }
                     if purchases.access == .owned {
                         Label("Bought. Thank you!", systemImage: "checkmark.seal.fill")
-                            .font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+                            .font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.accent)
                     }
                     block("Privacy", "Everything runs offline on your iPhone, using its battery and chip. No cloud, no account, no analytics, no data collection. Your videos, captions and projects never leave your phone. The internet is used only to download the speech model once (from Hugging Face), caption translation models for the languages you pick (from Mozilla), and to check your purchase with the App Store.")
                     // App Review 5.1.1(i): the privacy policy is reachable inside the app too
@@ -49,7 +49,7 @@ struct AboutView: View {
                     credit("Google Fonts", "The fonts for texts and captions, by their designers. License: SIL Open Font License 1.1 (Luckiest Guy and Ultra: Apache 2.0).")
                     credit("ZIPFoundation", "Thomas Zoechling. Packs projects into .bbc files. License: MIT.")
                     credit("Apple Vision, Video Toolbox, Core Image", "Subject tracking, masks, motion blur, smooth slow motion, effects.")
-                    Text("Made in Czechia.").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    Text("Made in Czechia.").font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     #if DEBUG
                     block("Test (Xcode builds only)", nil)
                     HStack(spacing: 10) {
@@ -65,22 +65,22 @@ struct AboutView: View {
             .navigationTitle("About")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.body.weight(.bold)).macDefaultAction() }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() }.font(.pBody.weight(.bold)).macDefaultAction() }
             }
         }
     }
 
     private func block(_ title: LocalizedStringKey, _ text: LocalizedStringKey?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
-            if let text { Text(text).font(.subheadline.weight(.semibold)) }
+            Text(title).font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            if let text { Text(text).font(.pSubheadline.weight(.semibold)) }
         }
     }
 
     private func pill(_ title: LocalizedStringKey, _ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .font(.subheadline.weight(.bold))
+                .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14).frame(height: 38)
                 .background(Theme.panel2, in: Capsule())
@@ -90,8 +90,8 @@ struct AboutView: View {
 
     private func credit(_ name: String, _ text: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: name).font(.subheadline.weight(.bold))
-            Text(text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            Text(verbatim: name).font(.pSubheadline.weight(.bold))
+            Text(text).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

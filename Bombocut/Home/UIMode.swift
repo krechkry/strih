@@ -70,8 +70,8 @@ struct ModePickerView: View {
     private var phoneBody: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("How much do you want to see?").font(.title2.weight(.heavy))
-                Text("You can switch any time in Settings.").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                Text("How much do you want to see?").font(.pTitle2.weight(.heavy))
+                Text("You can switch any time in Settings.").font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 22)
@@ -87,13 +87,13 @@ struct ModePickerView: View {
                 // the same sliding switch as in Settings (and Captions > Translate)
                 UIModeSwitch(mode: $mode)
                 Text(loc(picked.summary))
-                    .font(.footnote.weight(.semibold))
+                    .font(.pFootnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, minHeight: 50, alignment: .topLeading)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: done) {
                     Text("Continue")
-                        .font(.headline.weight(.bold))
+                        .font(.pHeadline.weight(.bold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
@@ -205,19 +205,19 @@ struct EditorMock: View, Animatable {
 
     private var topBar: some View {
         HStack(spacing: 5) {
-            Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold))
+            Image(systemName: "chevron.left").font(.ms(10, weight: .bold))
             Spacer()
             HStack(spacing: 3) {
                 Image(systemName: "rectangle.dashed")
                 Text(loc("Socials overlay"))
             }
-            .font(.system(size: 7, weight: .bold))
+            .font(.ms(7, weight: .bold))
             .padding(.horizontal, 6).frame(height: 15)
             .background(Theme.panel2, in: Capsule())
             .opacity(pro)
             .scaleEffect(CGFloat(0.7 + 0.3 * pro))
             Text(loc("Export"))
-                .font(.system(size: 7, weight: .bold))
+                .font(.ms(7, weight: .bold))
                 .foregroundStyle(.black)
                 .padding(.horizontal, 7).frame(height: 15)
                 .background(Theme.accent, in: Capsule())
@@ -265,10 +265,10 @@ struct EditorMock: View, Animatable {
         let time = Text(verbatim: Fmt.time(Self.now)).foregroundStyle(.white)
             + Text(verbatim: " / " + Fmt.time(Self.cuts.last ?? 0)).foregroundStyle(.white.opacity(0.6))
         return HStack(spacing: 3) {
-            Image(systemName: "play.fill").font(.system(size: 6, weight: .bold))
+            Image(systemName: "play.fill").font(.ms(6, weight: .bold))
             time
         }
-        .font(.system(size: 6, weight: .semibold).monospacedDigit())
+        .font(.ms(6, weight: .semibold).monospacedDigit())
         .padding(.horizontal, 5).frame(height: 13)
         .background(.black.opacity(0.45), in: Capsule())
         .position(x: 38, y: size.height - 12)
@@ -286,7 +286,7 @@ struct EditorMock: View, Animatable {
             Image(systemName: "arrow.uturn.forward").opacity(0.4)
             Image(systemName: "arrow.up.left.and.arrow.down.right")
         }
-        .font(.system(size: 9, weight: .bold))
+        .font(.ms(9, weight: .bold))
         .frame(height: 12)
     }
 
@@ -304,7 +304,7 @@ struct EditorMock: View, Animatable {
                 let tx = x(Double(s))
                 c.fill(Path(CGRect(x: tx, y: 6, width: 0.6, height: s % 2 == 0 ? 3 : 1.5)), with: .color(.white.opacity(0.35)))
                 if s % 2 == 0 {
-                    c.draw(Text(verbatim: "\(s)s").font(.system(size: 5, weight: .semibold)).foregroundStyle(.white.opacity(0.45)),
+                    c.draw(Text(verbatim: "\(s)s").font(.ms(5, weight: .semibold)).foregroundStyle(.white.opacity(0.45)),
                            at: CGPoint(x: tx + 1, y: 2.5), anchor: .leading)
                 }
             }
@@ -478,7 +478,7 @@ struct SettingsView: View {
                     group("Interface") {
                         UIModeSwitch(mode: $mode)
                         Text(loc((UIMode(rawValue: mode) ?? .pro).summary))
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     group("iCloud") { CloudSettings { dismiss() } }
@@ -490,7 +490,7 @@ struct SettingsView: View {
                                     language = o.code
                                     AppLanguage.set(o.code)
                                 } label: {
-                                    Text(verbatim: "\(o.flag) \(o.name)").font(.subheadline.weight(.bold))
+                                    Text(verbatim: "\(o.flag) \(o.name)").font(.pSubheadline.weight(.bold))
                                         .foregroundStyle(on ? .black : .white)
                                         .frame(maxWidth: .infinity, minHeight: 44)
                                         .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
@@ -528,9 +528,9 @@ struct SettingsView: View {
                         Button { showLanguages = true } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("Subtitle languages").font(.body.weight(.bold))
+                                    Text("Subtitle languages").font(.pBody.weight(.bold))
                                     Text(verbatim: Prefs.languages.sorted().map { CaptionLanguage.name($0) }.joined(separator: ", "))
-                                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(2)
+                                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted).lineLimit(2)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").foregroundStyle(Theme.muted)
@@ -547,7 +547,7 @@ struct SettingsView: View {
             .navigationTitle(loc("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.body.weight(.bold)).macDefaultAction() }
+                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.pBody.weight(.bold)).macDefaultAction() }
             }
             .sheet(isPresented: $showLanguages) { LanguageSetupView().presentationDetents([.large]) }
         }
@@ -555,7 +555,7 @@ struct SettingsView: View {
 
     private func group<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(loc(title)).font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            Text(loc(title)).font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
             content()
         }
     }

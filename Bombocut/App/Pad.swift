@@ -290,7 +290,7 @@ struct SideSection<Content: View>: View {
             if Device.mac {
                 MacSectionHeader(title: title, reset: reset, canReset: canReset)
             } else {
-                Text(loc(title)).font(.headline.weight(.heavy))
+                Text(loc(title)).font(.pHeadline.weight(.heavy))
             }
             content()
         }

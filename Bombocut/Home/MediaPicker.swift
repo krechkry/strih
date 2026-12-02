@@ -63,7 +63,7 @@ struct MediaPicker: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { dismiss() } label: { Image(systemName: "xmark").font(.body.weight(.bold)) }
+                    Button { dismiss() } label: { Image(systemName: "xmark").font(.pBody.weight(.bold)) }
                         .tint(.white)
                         .accessibilityLabel(loc("Cancel"))
                 }
@@ -106,9 +106,9 @@ struct MediaPicker: View {
         } label: {
             HStack(spacing: 5) {
                 Text(verbatim: albumTitle)
-                    .font(.subheadline.weight(.bold))
+                    .font(.pSubheadline.weight(.bold))
                     .lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption.weight(.heavy))
+                Image(systemName: "chevron.down").font(.pCaption.weight(.heavy))
             }
             .foregroundStyle(picked ? .black : .white)
             .padding(.horizontal, 14).frame(height: 34)
@@ -137,7 +137,7 @@ struct MediaPicker: View {
         } label: {
             // the size of Home's sort icon, white like the close button next to it
             Image(systemName: "arrow.up.arrow.down")
-                .font(.footnote.weight(.bold))
+                .font(.pFootnote.weight(.bold))
                 .foregroundStyle(.white)
         }
         .accessibilityLabel(loc("Sort by"))
@@ -165,10 +165,10 @@ struct MediaPicker: View {
         let on = filter == f
         Group {
             if f == .favorites {
-                Image(systemName: on ? "heart.fill" : "heart").font(.subheadline.weight(.bold))
+                Image(systemName: on ? "heart.fill" : "heart").font(.pSubheadline.weight(.bold))
                     .frame(width: 22)
             } else {
-                Text(loc(f.title)).font(.subheadline.weight(.bold))
+                Text(loc(f.title)).font(.pSubheadline.weight(.bold))
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
@@ -184,7 +184,7 @@ struct MediaPicker: View {
             done(assets)
         } label: {
             Text(String(format: loc("Add %lld"), picked.count))
-                .font(.headline.weight(.heavy)).foregroundStyle(.black)
+                .font(.pHeadline.weight(.heavy)).foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Theme.accent, in: Capsule())
         }
@@ -195,21 +195,21 @@ struct MediaPicker: View {
 
     private var noAccess: some View {
         VStack(spacing: 14) {
-            Image(systemName: "photo.on.rectangle.angled").font(.system(size: 40, weight: .semibold)).foregroundStyle(Theme.muted)
-            Text("BOMBOCUT can't see your library").font(.title3.weight(.heavy))
+            Image(systemName: "photo.on.rectangle.angled").font(.ms(40, weight: .semibold)).foregroundStyle(Theme.muted)
+            Text("BOMBOCUT can't see your library").font(.pTitle3.weight(.heavy))
             Text("Allow access in Settings to pick clips here, with slide to select. Or pick them in the system picker.")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pSubheadline.weight(.semibold)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
             Button {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             } label: {
-                Text("Open Settings").font(.headline.weight(.bold)).foregroundStyle(.black)
+                Text("Open Settings").font(.pHeadline.weight(.bold)).foregroundStyle(.black)
                     .padding(.horizontal, 22).frame(height: 46)
                     .background(Theme.accent, in: Capsule())
             }
             .buttonStyle(.plain)
             Button("Use the system picker") { dismiss(); fallback() }
-                .font(.subheadline.weight(.bold)).tint(.white)
+                .font(.pSubheadline.weight(.bold)).tint(.white)
         }
         .padding(30)
     }
@@ -259,7 +259,7 @@ struct MediaPicker: View {
         .overlay(alignment: .bottomLeading) {
             // a favorite in Photos: a little heart, like in Photos
             if a.isFavorite {
-                Image(systemName: "heart.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: "heart.fill").font(.ms(11, weight: .bold)).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.7), radius: 2)
                     .padding(5)
                     .accessibilityLabel(loc("Favorites"))
@@ -267,7 +267,7 @@ struct MediaPicker: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if a.mediaType == .video {
-                Text(Self.time(a.duration)).font(.caption2.weight(.heavy).monospacedDigit()).foregroundStyle(.white)
+                Text(Self.time(a.duration)).font(.pCaption2.weight(.heavy).monospacedDigit()).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.7), radius: 2)
                     .padding(5)
             }
@@ -275,7 +275,7 @@ struct MediaPicker: View {
         .overlay {
             if used.contains(id) && order == nil {
                 // already in the timeline: a check in the middle
-                Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy)).foregroundStyle(.black)
+                Image(systemName: "checkmark").font(.ms(20, weight: .heavy)).foregroundStyle(.black)
                     .frame(width: 40, height: 40)
                     .background(Theme.accent, in: Circle())
                     .shadow(color: .black.opacity(0.4), radius: 3)
@@ -285,7 +285,7 @@ struct MediaPicker: View {
         }
         .overlay(alignment: .topTrailing) {
             if let order {
-                Text(verbatim: "\(order + 1)").font(.caption.weight(.heavy)).foregroundStyle(.black)
+                Text(verbatim: "\(order + 1)").font(.pCaption.weight(.heavy)).foregroundStyle(.black)
                     .frame(width: 24, height: 24).background(Theme.accent, in: Circle())
                     .overlay(Circle().strokeBorder(.black.opacity(0.3), lineWidth: 1))
                     .padding(5)
@@ -374,11 +374,11 @@ struct MediaPicker: View {
     private var limitedNote: some View {
         HStack(alignment: .center, spacing: 12) {
             Text("BOMBOCUT sees only the items you allowed.")
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button { manageAccess = true } label: {
-                Text("Manage").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                Text("Manage").font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, 14).frame(height: 34)
                     .background(Theme.panel2, in: Capsule())
