@@ -118,15 +118,16 @@ object CompositionBuilder {
         val rt = c.retime
         val h = head.coerceIn(0.0, maxOf(0.0, rt.outDuration - 0.05))
         val t = tail.coerceIn(0.0, maxOf(0.0, rt.outDuration - h - 0.05))
-        val start = if (h > 0) rt.source(h) else c.inPoint
+        // where it starts in its footage (`start` is where it starts on the timeline: the effects go by that)
+        val from = if (h > 0) rt.source(h) else c.inPoint
         val end = if (t > 0) rt.source(rt.outDuration - t) else c.outPoint
         val length = rt.outDuration - h - t
-        android.util.Log.i("Bombocut", "clip ${c.id}: source ${start}..${end}, plays ${length} s (head $h, tail $t)")
+        android.util.Log.i("Bombocut", "clip ${c.id}: source ${from}..${end}, plays ${length} s (head $h, tail $t)")
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(audioFile ?: Paths.mediaFile(c.mediaFile)))
             .setClippingConfiguration(
                 MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionUs(us(start))
+                    .setStartPositionUs(us(from))
                     .setEndPositionUs(us(end))
                     .build()
             )
@@ -137,7 +138,7 @@ object CompositionBuilder {
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
                 .setDurationUs(us(c.sourceDuration))
-            speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
+            speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
             return b.build()
         }
         val layout = if (c.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
@@ -155,7 +156,9 @@ object CompositionBuilder {
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
                                   ClipPlacement.stabEffect(c, start),
-                                  LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
+                                  // the look; keyframed colors move with the keyframes (a LUT for each moment)
+                                  AnimatedLook.effect(c, start, stack, stackStart)
+                                      ?: LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
@@ -174,7 +177,7 @@ object CompositionBuilder {
                     (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
-        speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
+        speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
         if (removeVideo) b.setRemoveVideo(true)
         return b.build()
     }
