@@ -50,4 +50,43 @@ object LookLut {
         cache.get(key)?.let { return it }
         return SingleColorLut.createFromCube(cube(e, filter = f, outer = o ?: of?.let { Effects() }, outerFilter = of)).also { cache.put(key, it) }
     }
+
+    /** A color through the cube (trilinear), for pictures drawn on the CPU. */
+    fun lookup(cube: Array<Array<IntArray>>, r: Double, g: Double, b: Double): Int {
+        val n = cube.size
+        val x = r.coerceIn(0.0, 1.0) * (n - 1); val y = g.coerceIn(0.0, 1.0) * (n - 1); val z = b.coerceIn(0.0, 1.0) * (n - 1)
+        val x0 = minOf(x.toInt(), n - 2); val y0 = minOf(y.toInt(), n - 2); val z0 = minOf(z.toInt(), n - 2)
+        val fx = x - x0; val fy = y - y0; val fz = z - z0
+        var out = 0xFF shl 24
+        for (sh in intArrayOf(16, 8, 0)) {
+            fun c(i: Int, j: Int, k: Int) = (cube[i][j][k] shr sh and 0xFF).toDouble()
+            val c00 = c(x0, y0, z0) * (1 - fx) + c(x0 + 1, y0, z0) * fx
+            val c10 = c(x0, y0 + 1, z0) * (1 - fx) + c(x0 + 1, y0 + 1, z0) * fx
+            val c01 = c(x0, y0, z0 + 1) * (1 - fx) + c(x0 + 1, y0, z0 + 1) * fx
+            val c11 = c(x0, y0 + 1, z0 + 1) * (1 - fx) + c(x0 + 1, y0 + 1, z0 + 1) * fx
+            val v = (c00 * (1 - fy) + c10 * fy) * (1 - fz) + (c01 * (1 - fy) + c11 * fy) * fz
+            out = out or (Math.round(v).toInt().coerceIn(0, 255) shl sh)
+        }
+        return out
+    }
+
+    /** A picture layer with its Adjust and filter (a copy; the alpha stays). Null when the look changes nothing. */
+    fun picture(src: android.graphics.Bitmap, e: Effects, filter: LookFilter?): android.graphics.Bitmap? {
+        val f = filter?.takeIf { it.strength > 0.001 && known(it.id) }
+        if (!e.hasColor && f == null) return null
+        val cube = cube(e, filter = f)
+        val w = src.width; val h = src.height
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        val memo = HashMap<Int, Int>()
+        for (i in px.indices) {
+            val p = px[i]
+            val a = p ushr 24
+            if (a == 0) continue
+            val rgb = p and 0xFFFFFF
+            val o = memo.getOrPut(rgb) { lookup(cube, (rgb shr 16 and 0xFF) / 255.0, (rgb shr 8 and 0xFF) / 255.0, (rgb and 0xFF) / 255.0) }
+            px[i] = (a shl 24) or (o and 0xFFFFFF)
+        }
+        return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    }
 }

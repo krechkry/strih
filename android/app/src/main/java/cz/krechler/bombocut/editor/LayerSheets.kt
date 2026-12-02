@@ -87,6 +87,14 @@ fun EditorModel.addText(text: String = loc("Text")) {
     selectOverlay(o.id)
 }
 
+/** iOS addAdjustment: an adjustment layer at the playhead, picked (its Adjust panel opens). */
+fun EditorModel.addAdjustment() {
+    val start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    val o = Overlay(kind = OverlayKind.Adjustment, start = start, duration = minOf(Defaults.layerLength, maxOf(0.5, duration - start)))
+    mutate { p -> p.copy(overlays = p.overlays + o) }
+    selectOverlay(o.id)
+}
+
 fun EditorModel.changeOverlay(id: UUID, change: (Overlay) -> Overlay) {
     val i = project.overlays.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
     val n = change(project.overlays[i])

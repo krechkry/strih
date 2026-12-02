@@ -44,6 +44,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val cx: Float, val cy: Float, val scale: Float, val rotation: Float, val alpha: Float,
                              /** A picture layer: its file and the share of the canvas it fits in at scale 1. */
                              val file: String? = null, val base: Pair<Double, Double>? = null,
+                             /** A picture's own Adjust and filter (iOS OverlayLook). */
+                             val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** Captions' per-word state: spoken word, words shown, letters typed (iOS CaptionRenderer). */
                              val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
                              /** Bounce / Pop words: the word moving on its own and its phase (0..1, in steps). */
@@ -118,13 +120,15 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             if (alpha <= 0.004) continue
             out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx) * w).toFloat(), (h / 2 + (tr.y + a.dy) * h).toFloat(),
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
-                          file = pic?.file,
+                          file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
         }
         return out
     }
 
     private val pictures = HashMap<String, Bitmap?>()
+    /** Pictures with their look, made once per look. */
+    private val looks = HashMap<Triple<String, cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>, Bitmap>()
 
     /** A picture layer's file, at most 2400 px on its long side (iOS keeps big photos manageable the same way). */
     private fun picture(file: String): Bitmap? = pictures.getOrPut(file) {
@@ -139,7 +143,11 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     }
 
     private fun block(p: Piece): Bitmap? {
-        p.file?.let { return picture(it) }
+        p.file?.let { f ->
+            val raw = picture(f) ?: return null
+            val l = p.look ?: return raw
+            return looks.getOrPut(Triple(f, l.first, l.second)) { LookLut.picture(raw, l.first, l.second) ?: raw }
+        }
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
         return blocks.getOrPut(Triple(p.text, p.style, p.state)) {
@@ -150,7 +158,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         val ps = pieces(presentationTimeUs / 1_000_000.0)
         // rounded, so a still layer doesn't redraw every frame
-        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}" }
+        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}" }
         if (sig == drawn) return frame
         drawn = sig
         version++

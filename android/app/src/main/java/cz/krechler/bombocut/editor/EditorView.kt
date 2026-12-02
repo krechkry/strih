@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -386,6 +387,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
+        "adjust", "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
         null -> false
         else -> model.selectedIndex != null
     }
@@ -520,8 +522,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(if (overlay.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("layervolume") }
                     ToolButton(Icons.Filled.Speed, "Speed", tint = if (overlay.isCurved || kotlin.math.abs(overlay.speed - 1) > 1e-3) Theme.accent else Color.White) { open("layerspeed") }
                 }
-                if (!overlay.isText) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
-                ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
+                if (!overlay.isText) {
+                    ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
+                    ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
+                }
+                if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
             // a caption line (iOS caption tools)
@@ -567,6 +573,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             // nothing picked: everything under the playhead, adding things, the project (iOS order)
             else -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAll() }
+                if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.Exposure, "Adjustment") { model.addAdjustment(); open("adjust") }
                 ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
                 if (model.project.clips.size > 1) ToolButton(Icons.Filled.Layers, "Stack") {
                     model.selectedClipID = null; model.stackPick = emptySet()

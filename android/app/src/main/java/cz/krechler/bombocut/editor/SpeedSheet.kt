@@ -675,6 +675,8 @@ fun BackgroundSheet(model: EditorModel) {
 // MARK: Filters (iOS FiltersSheet, compact): the built-in looks, after Adjust, with their strength
 
 fun EditorModel.setFilter(f: cz.krechler.bombocut.model.LookFilter?) {
+    // pictures, video and adjustment layers take a look too (iOS Overlay.takesFilter)
+    selectedOverlay?.takeIf { it.takesFilter }?.let { o -> changeOverlay(o.id) { it.copy(filter = f) }; return }
     val i = selectedIndex ?: return
     if (project.clips[i].filter == f) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(filter = f) }) }
@@ -682,8 +684,10 @@ fun EditorModel.setFilter(f: cz.krechler.bombocut.model.LookFilter?) {
 
 @Composable
 fun FiltersSheet(model: EditorModel) {
-    val i = model.selectedIndex ?: return
-    val cur = model.project.clips[i].filter
+    val layer = model.selectedOverlay?.takeIf { it.takesFilter }
+    val i = model.selectedIndex
+    if (layer == null && i == null) return
+    val cur = layer?.filter ?: i?.let { model.project.clips[it].filter }
     Text(loc("Filters"), color = Color.White, fontWeight = FontWeight.Black)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
