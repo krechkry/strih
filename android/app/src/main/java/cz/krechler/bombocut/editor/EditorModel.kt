@@ -203,6 +203,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         selectedClipID = b.id
     }
 
+    /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
+     *  tap time (a value remembered when the clip was first drawn went stale after a split). */
+    fun tapClip(id: UUID) {
+        selectedClipID = if (selectedClipID == id) null else id
+    }
+
     fun deleteSelected() {
         val i = selectedIndex ?: return
         mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.removeAt(i) }) }

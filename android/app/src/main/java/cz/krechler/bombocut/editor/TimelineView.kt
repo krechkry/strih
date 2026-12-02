@@ -242,7 +242,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
             .clip(shape)
             .background(Theme.panel2)
             .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
-            .pointerInput(c.id) { detectTapGestures { model.selectedClipID = if (selected) null else c.id } },
+            .pointerInput(c.id) { detectTapGestures { model.tapClip(c.id) } },
     ) {
         Row {
             val rt = c.retime
