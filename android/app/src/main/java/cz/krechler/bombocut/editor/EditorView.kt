@@ -31,6 +31,8 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.RestartAlt
@@ -74,6 +76,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     val tl = remember { TimelineState() }
     var exporting by remember { mutableStateOf(false) }
     var safeZone by remember { mutableStateOf(cz.krechler.bombocut.model.SafeZone.off) }
+    var guides by remember { mutableStateOf(setOf<cz.krechler.bombocut.model.FrameGuide>()) }
+    var guideFrame by remember { mutableStateOf(cz.krechler.bombocut.model.GuideFrame.off) }
     var sheet by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -103,11 +107,22 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             // the social layout on the preview (iOS safeZoneMenu): tap goes through Reels, TikTok, Shorts, Stories, off
             if (cz.krechler.bombocut.model.SafeZone.fits(model.project.canvas.aspect)) {
                 val on = safeZone != cz.krechler.bombocut.model.SafeZone.off
-                Text(loc(if (on) safeZone.short else "Socials overlay"), color = if (on) Color.Black else Color.White.copy(alpha = 0.85f),
-                     fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
-                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                         .clickable { safeZone = cz.krechler.bombocut.model.SafeZone.entries[(safeZone.ordinal + 1) % cz.krechler.bombocut.model.SafeZone.entries.size] }
-                         .padding(horizontal = 10.dp, vertical = 5.dp))
+                // a narrow phone: off shows just the icon (iOS ViewThatFits), on shows the app's short name
+                Row(Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                        .clickable { safeZone = cz.krechler.bombocut.model.SafeZone.entries[(safeZone.ordinal + 1) % cz.krechler.bombocut.model.SafeZone.entries.size] }
+                        .padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.CropFree, loc("Socials overlay"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
+                    if (on) Text(loc(safeZone.short), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
+                                 modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+            // composition guides (iOS guidesMenu): opens the Guides panel; lime while some are on
+            run {
+                val on = guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off
+                Icon(Icons.Filled.GridOn, loc("Guides"), tint = if (on) Color.Black else Color.White.copy(alpha = 0.85f),
+                     modifier = Modifier.padding(start = 6.dp)
+                         .background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                         .clickable { preview.player?.pause(); sheet = "guides" }.padding(horizontal = 9.dp, vertical = 5.dp).size(18.dp))
             }
             Spacer(Modifier.weight(1f))
             if (!exportOnly) IconButton({ model.undo() }, enabled = model.canUndo) {
@@ -124,7 +139,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
-        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone)
+        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -151,14 +166,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "sound" -> model.selectedAudio != null
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null
-        "captions", "canvas" -> true
+        "captions", "canvas", "guides" -> true
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
         null -> false
         else -> model.selectedIndex != null
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 580.dp; "transition" -> 360.dp; "guides" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -172,6 +187,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "canvas" -> CanvasSheet(model) { sheet = null }
                     "transform" -> TransformSheet(model)
                     "transition" -> TransitionSheet(model)
+                    "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
             }
         }

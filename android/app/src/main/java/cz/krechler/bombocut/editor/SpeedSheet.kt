@@ -500,3 +500,25 @@ fun TransitionSheet(model: EditorModel) {
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
     }
 }
+
+// MARK: Guides (iOS GuidesSheet, compact): any mix of guides, and a frame for another shape
+
+@Composable
+fun GuidesSheet(on: Set<cz.krechler.bombocut.model.FrameGuide>, set: (Set<cz.krechler.bombocut.model.FrameGuide>) -> Unit,
+                frame: cz.krechler.bombocut.model.GuideFrame, setFrame: (cz.krechler.bombocut.model.GuideFrame) -> Unit) {
+    @Composable
+    fun pill(label: String, lit: Boolean, tap: () -> Unit) {
+        Text(loc(label), color = if (lit) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(if (lit) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    Text(loc("Guides"), color = Color.White, fontWeight = FontWeight.Black)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+        for (g in cz.krechler.bombocut.model.FrameGuide.entries) pill(g.title, g in on) { set(if (g in on) on - g else on + g) }
+    }
+    Text(loc("Frame for"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+        for (f in cz.krechler.bombocut.model.GuideFrame.entries) pill(f.title, f == frame) { setFrame(f) }
+    }
+}
