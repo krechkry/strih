@@ -375,9 +375,16 @@ struct SpeedSheet: View {
                 durationLine(newDuration: preview)
             }
             GeometryReader { g in
-                curveGraph(size: g.size, origin: g.frame(in: .global).origin)
+                // Mac (P-5, block 28): the points at the very start and end, and at the top and bottom, sit inside
+                // a margin instead of half cut off by the edge
+                let pad: CGFloat = Device.mac ? 13 : 0
+                let o = g.frame(in: .global).origin
+                curveGraph(size: CGSize(width: g.size.width - 2 * pad, height: g.size.height - 2 * pad),
+                           origin: CGPoint(x: o.x + pad, y: o.y + pad), pad: pad)
+                    .padding(pad)
             }
-            .frame(height: 190)
+            // Mac: taller, the panel has room (P-5)
+            .frame(height: Device.mac ? 230 : 190)
             HStack(spacing: 10) {
                 Button {
                     points = SpeedCurve.flat(1)
@@ -454,12 +461,14 @@ struct SpeedSheet: View {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
-    private func curveGraph(size: CGSize, origin: CGPoint) -> some View {
+    /// `pad`: a margin around the graph that is drawn on (the background and the points reach into it).
+    private func curveGraph(size: CGSize, origin: CGPoint, pad: CGFloat = 0) -> some View {
         let w = size.width, h = size.height
         let head = playheadU
         return ZStack {
-            RoundedRectangle(cornerRadius: 14).fill(Theme.panel2)
+            RoundedRectangle(cornerRadius: 14).fill(Theme.panel2).padding(-pad)
             SwiftUI.Canvas { ctx, _ in
+                ctx.translateBy(x: pad, y: pad)
                 for (v, label) in [(15.0, "15x"), (4.0, "4x"), (1.0, "1x"), (0.5, "0.5x"), (0.25, "0.25x"), (0.1, "0.1x")] {
                     let yy = min(max(y(for: v, h: h), 1), h - 1)
                     var line = Path()
@@ -468,7 +477,8 @@ struct SpeedSheet: View {
                     ctx.stroke(line, with: .color(.white.opacity(v == 1 ? 0.3 : 0.12)),
                                style: StrokeStyle(lineWidth: 1, dash: v == 1 ? [] : [4, 4]))
                     ctx.draw(Text(loc(label)).font(.ms(10, weight: .bold)).foregroundStyle(.white.opacity(0.45)),
-                             at: CGPoint(x: 8, y: min(max(yy - 8, 8), h - 8)), anchor: .leading)
+                             // Mac: past the first point, so it doesn't cover the label (K-21)
+                             at: CGPoint(x: pad > 0 ? 18 : 8, y: min(max(yy - 8, 8), h - 8)), anchor: .leading)
                 }
                 var curve = Path()
                 let steps = 120
@@ -494,6 +504,7 @@ struct SpeedSheet: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 14))
+            .padding(-pad)
 
             // the speed under your finger, just above it (below it near the top, so it never leaves the screen)
             if let f = fingerAt, let i = dragIndex, i >= 0, i < points.count {
