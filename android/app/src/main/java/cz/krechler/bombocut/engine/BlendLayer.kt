@@ -63,7 +63,7 @@ class BlendLayer(private val project: Project, private val id: java.util.UUID, p
     companion object {
         /** One pass per text or picture layer with a blend mode (in the timeline's order). */
         fun effects(project: Project, w: Int, h: Int, live: Boolean): List<BlendLayer> =
-            project.overlays.filter { it.blend != BlendMode.normal && (it.kind is OverlayKind.Text || it.kind is OverlayKind.Image) }
+            project.overlays.filter { !it.isOff && it.blend != BlendMode.normal && (it.kind is OverlayKind.Text || it.kind is OverlayKind.Image) }
                 .map { BlendLayer(project, it.id, it.blend, w, h, live) }
 
         /** The blend formula on one channel (b: below, s: the layer), as the shader does it (tested on the JVM). */

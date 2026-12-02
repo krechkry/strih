@@ -58,6 +58,8 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Animation
@@ -554,6 +556,11 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
                 ToolButton(Icons.Filled.FormatColorFill, "Background") { open("background") }
             }
+        }
+        // Disable / Enable at the end of every picked thing's tools (iOS disableButton)
+        if (model.stackPick == null) model.selectionOff?.let { off ->
+            ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
+                       tint = if (off) Theme.accent else Color.White) { model.toggleDisabled() }
         }
     }
     // the pinned red trash on the right while something is picked (iOS DoneCheck "Delete")

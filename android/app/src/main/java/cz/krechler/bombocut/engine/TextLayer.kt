@@ -57,8 +57,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         val out = mutableListOf<Piece>()
         // captions under the text layers (iOS draws them first)
         project.captionTracks.forEachIndexed { k, caps ->
-            if (only != null) return@forEachIndexed
-            val cue = caps.cue(t) ?: return@forEachIndexed
+            if (only != null || caps.isOff) return@forEachIndexed
+            val cue = caps.cue(t)?.takeIf { it.disabled != true } ?: return@forEachIndexed
             val st = caps.style
             val local = t - cue.start
             val inT = minOf(1.0, local / 0.18); val outT = minOf(1.0, (cue.end - t) / 0.12)
@@ -107,7 +107,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val pic = o.kind as? OverlayKind.Image
             // video layers play as their own compositor inputs (CompositionBuilder.layerSequence)
             val text = (o.kind as? OverlayKind.Text)?.text
-            if (text == null && pic == null) continue
+            if (text == null && pic == null || o.isOff) continue
             if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
             val (tr, opacity) = o.pose(t)

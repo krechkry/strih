@@ -286,10 +286,13 @@ data class Clip(
     val key: ChromaKey? = null,
     /** The clip's video effect (Effects panel, iOS 1.4). */
     val fx: ClipFX? = null,
+    /** Disable: the clip keeps its place but shows the background and stays silent (iOS isOff). */
+    val disabled: Boolean? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
 ) {
+    val isOff: Boolean get() = disabled == true
     val blurAmount: Double get() = maxOf(if (motionBlurOn) motionBlur else 0.0, stackBlur)
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn, fadeOut, duration)
     val rate: Double get() = maxOf(speed * outerSpeed, 0.01)

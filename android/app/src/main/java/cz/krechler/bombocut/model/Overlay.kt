@@ -114,7 +114,10 @@ data class Overlay(
     val curveIn: Double? = null,
     val curveSpan: Double? = null,
     val pin: OverlayPin? = null,
+    /** Disable: hidden and silent, kept in its row (iOS isOff). */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment

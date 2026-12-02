@@ -12,13 +12,15 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 
-class BackgroundFill(private val rgb: List<Double>) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, rgb)
+/** `whole`: only the color (a disabled clip). */
+class BackgroundFill(private val rgb: List<Double>, private val whole: Boolean = false) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, rgb, whole)
 
-    private class Program(useHdr: Boolean, rgb: List<Double>) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, rgb: List<Double>, whole: Boolean) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
             setFloatsUniform("uBg", floatArrayOf(rgb[0].toFloat(), rgb[1].toFloat(), rgb[2].toFloat()))
+            setFloatUniform("uWhole", if (whole) 1f else 0f)
         }
 
         override fun configure(inputWidth: Int, inputHeight: Int) = Size(inputWidth, inputHeight)
@@ -45,9 +47,10 @@ class BackgroundFill(private val rgb: List<Double>) : GlEffect {
             precision mediump float;
             uniform sampler2D uTexSampler;
             uniform vec3 uBg;
+            uniform float uWhole;
             varying vec2 vTexSamplingCoord;
             void main() {
-              vec4 c = texture2D(uTexSampler, vTexSamplingCoord);
+              vec4 c = texture2D(uTexSampler, vTexSamplingCoord) * (1.0 - uWhole);
               gl_FragColor = vec4(c.rgb * c.a + uBg * (1.0 - c.a), 1.0);
             }"""
     }

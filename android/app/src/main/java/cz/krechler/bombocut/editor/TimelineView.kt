@@ -138,7 +138,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             caps.cues.forEach { cue ->
                 LaneBlock(x0 + (cue.start * px).dp, ((cue.end - cue.start) * px).toFloat(), y, LaneLayout.caption,
                           Theme.accent.copy(alpha = if (p.activeCaption == k) 0.4f else 0.22f), cue.text, Color.White,
-                          selected = model.selectedCue == (k to cue.id)) {
+                          selected = model.selectedCue == (k to cue.id), off = cue.disabled == true || caps.isOff) {
                     // tap a line: its words in the panel
                     // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
                     if (model.selectedCue == (k to cue.id)) pick("caption") else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
@@ -151,7 +151,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             row.forEach { o -> androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id, px = px,
+                          selected = model.selectedOverlayID == o.id, px = px, off = o.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -163,7 +163,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             val y = stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * r
             row.forEach { a -> androidx.compose.runtime.key(a.id) {
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
-                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px,
+                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px, off = a.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
@@ -227,12 +227,15 @@ private fun Ruler(x0: Dp, px: Float, duration: Double) {
 
 @Composable
 private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, label: String, ink: Color,
-                      selected: Boolean = false, px: Float = 60f, drag: LaneDragHandler? = null, tap: (() -> Unit)? = null) {
+                      selected: Boolean = false, px: Float = 60f, drag: LaneDragHandler? = null, off: Boolean = false,
+                      tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
         Modifier
             .offset(x = x, y = y)
             .size(w, height)
+            // disabled: faded (iOS)
+            .graphicsLayer { alpha = if (off) 0.35f else 1f }
             .clip(RoundedCornerShape(4.dp))
             .background(fill)
             .border(if (selected) 2.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, RoundedCornerShape(4.dp))
@@ -296,7 +299,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
         Modifier
             .offset(x = x, y = stripY)
             .zIndex(if (held) 2f else 0f)
-            .graphicsLayer { translationX = lift; if (held) { scaleY = 1.08f; alpha = 0.9f } }
+            .graphicsLayer { translationX = lift; alpha = if (c.isOff) 0.35f else 1f; if (held) { scaleY = 1.08f; alpha = 0.9f } }
             .pointerInput(c.id) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { held = true; lift = 0f; if (model.selectedClipID != c.id) model.tapClip(c.id) },

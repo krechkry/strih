@@ -27,13 +27,13 @@ object AutoMixAnalyzer {
         val out = mutableListOf<Input>()
         val starts = p.clipStarts
         p.clips.forEachIndexed { i, c ->
-            if (c.volume > 0.001 && !c.still && c.outPoint - c.inPoint > 0.05)
+            if (c.volume > 0.001 && !c.isOff && !c.still && c.outPoint - c.inPoint > 0.05)
                 out.add(Input(c.id, true, locf("Clip %lld", i + 1), c.mediaFile, c.inPoint, c.outPoint, starts[i], starts[i] + c.duration,
                               false, c.volume))
         }
         val end = p.duration
         for (a in p.audio) {
-            if (a.volume <= 0.001 || a.start >= end) continue
+            if (a.volume <= 0.001 || a.isOff || a.start >= end) continue
             val len = minOf(a.duration, end - a.start)
             if (len <= 0.05) continue
             out.add(Input(a.id, false, a.name, a.file, a.inPoint, a.inPoint + len * a.speed, a.start, a.start + len,

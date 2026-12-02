@@ -129,7 +129,7 @@ object CompositionBuilder {
             )
             .build()
         // Speech: the cleaned sound plays in its own row (speechSequence), the clip's own sound is silent
-        val volume = if (audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume * (stack?.volume ?: 1.0)
+        val volume = if (c.isOff || audioFile == null && SpeechCleanup.ready(c) != null) 0.0 else c.volume * (stack?.volume ?: 1.0)
         val audio = gain(volume, fades ?: c.fades, length)
         if (audioFile != null) {
             val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
@@ -141,7 +141,10 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
-        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
+        // Disable: the clip keeps its time, the background shows instead (iOS FrameCompositor info.off)
+        val video = if (c.isOff) listOf(Presentation.createForWidthAndHeight(width, height, layout),
+                                        BackgroundFill(background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0), whole = true))
+                    else listOfNotNull(LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
@@ -211,7 +214,7 @@ object CompositionBuilder {
     fun soundSequences(project: Project): List<EditedMediaItemSequence> {
         val total = project.duration
         val rows = mutableListOf<MutableList<AudioItem>>()
-        for (a in project.audio.filter { it.start < total - 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
+        for (a in project.audio.filter { !it.isOff && it.start < total - 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
             val row = rows.firstOrNull { it.last().end <= a.start + 1e-6 }
             if (row != null) row.add(a) else rows.add(mutableListOf(a))
         }
@@ -351,7 +354,7 @@ object CompositionBuilder {
     /** Video layers that play over the clips, top first (the last in the project's list is drawn on top, like TextLayer). */
     fun videoLayers(project: Project): List<Overlay> {
         val total = project.duration
-        return project.overlays.filter { it.kind is OverlayKind.Video && it.start < total - 0.01 && it.duration > 0.01 }.asReversed()
+        return project.overlays.filter { it.kind is OverlayKind.Video && !it.isOff && it.start < total - 0.01 && it.duration > 0.01 }.asReversed()
     }
 
     /**

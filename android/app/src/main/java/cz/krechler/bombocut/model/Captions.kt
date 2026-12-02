@@ -16,6 +16,8 @@ data class CaptionCue(
     val end: Double,
     val text: String,
     val words: List<CaptionWord>,
+    /** Disable: this line isn't shown (iOS). */
+    val disabled: Boolean? = null,
 ) {
     /** Swift setText: the new text, its words spread evenly over the line (by letters), after a manual edit. */
     fun withText(t: String): CaptionCue {
@@ -175,7 +177,10 @@ data class Captions(
     val style: CaptionStyle,
     @Serializable(with = UUIDSerializer::class) val templateID: UUID? = null,
     val cuts: List<Double>? = null,
+    /** Disable: the whole track isn't shown (iOS isOff). */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
     fun cue(t: Double): CaptionCue? {
         var lo = 0; var hi = cues.size - 1
         while (lo <= hi) {
