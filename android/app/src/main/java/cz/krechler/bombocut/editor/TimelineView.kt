@@ -77,7 +77,7 @@ class TimelineState { var pxPerSec by mutableStateOf(60f) }
 
 @Composable
 fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit, modifier: Modifier = Modifier,
-                 pick: (String) -> Unit = {}) {
+                 pick: (String) -> Unit = {}, addClips: () -> Unit = {}) {
     val density = LocalDensity.current
     val p = model.project
     val layerRows = p.overlayRows()
@@ -114,6 +114,15 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         model.project.clips.forEachIndexed { i, c ->
             ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY)
         }
+        // the big + after the last clip adds clips (iOS: adding clips lives on the timeline's + only)
+        Box(
+            Modifier.offset(x = x0 + (model.duration * px).dp + 6.dp, y = stripY)
+                .size(LaneLayout.strip, LaneLayout.strip)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Theme.panel2)
+                .pointerInput(Unit) { detectTapGestures { addClips() } },
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.material3.Text("+", color = Color.White, fontSize = androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp)) }
         // captions on top, one lane per track
         p.captionTracks.forEachIndexed { k, caps ->
             val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k

@@ -203,6 +203,27 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         selectedClipID = b.id
     }
 
+    /** New clips go into the cut nearest the playhead (or the start / end); everything after them moves on, with
+     *  the text, overlays, sound and captions that belong to it (iOS addClips). */
+    fun addClips(clips: List<Clip>) {
+        if (clips.isEmpty()) return
+        val k = nearestCut(currentTime)
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.addAll(k, clips) }) }
+        selectedClipID = clips[0].id
+        currentTime = project.clipStarts[k]
+    }
+
+    /** Index of the cut closest to time t: 0 = before the first clip, clips.size = after the last. */
+    fun nearestCut(t: Double): Int {
+        val starts = project.clipStarts
+        var best = 0; var gap = kotlin.math.abs(t)
+        for (k in 1..project.clips.size) {
+            val at = if (k < project.clips.size) starts[k] else duration
+            if (kotlin.math.abs(at - t) < gap) { gap = kotlin.math.abs(at - t); best = k }
+        }
+        return best
+    }
+
     /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
      *  tap time (a value remembered when the clip was first drawn went stale after a split). */
     fun tapClip(id: UUID) {

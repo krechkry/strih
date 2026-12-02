@@ -29,3 +29,21 @@ class ClipSelectTest {
         m.tapClip(half); assertEquals(half, m.selectedClipID)
     }
 }
+
+class AddClipsTest {
+    @org.junit.Test fun newClipsGoIntoTheNearestCut() {
+        val a = Clip(mediaFile = "a.mp4", sourceDuration = 4.0)
+        val b = Clip(mediaFile = "b.mp4", sourceDuration = 4.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(a, b)), null)
+        val c = Clip(mediaFile = "c.mp4", sourceDuration = 2.0)
+        m.currentTime = 3.5            // nearest cut: between a and b (4 s)
+        m.addClips(listOf(c))
+        assertEquals(listOf("a.mp4", "c.mp4", "b.mp4"), m.project.clips.map { it.mediaFile })
+        assertEquals(c.id, m.selectedClipID)
+        assertEquals(4.0, m.currentTime, 1e-9)
+        m.currentTime = 9.9           // the end
+        m.addClips(listOf(Clip(mediaFile = "d.mp4", sourceDuration = 1.0)))
+        assertEquals("d.mp4", m.project.clips.last().mediaFile)
+        m.undo(); assertEquals(3, m.project.clips.size)
+    }
+}

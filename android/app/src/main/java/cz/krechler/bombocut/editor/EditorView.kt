@@ -93,6 +93,20 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (SoundImport.add(context, uri, model)) sheet = "sound"
         }
     }
+    // more clips into the project (iOS: the timeline's big +), in the order they are picked
+    val clipPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val clips = mutableListOf<cz.krechler.bombocut.model.Clip>()
+            for (u in uris) {
+                val f = cz.krechler.bombocut.model.Media.copyIn(context, u) ?: continue
+                val made = cz.krechler.bombocut.model.Media.videoClip(f)
+                if (made == null) { f.delete(); continue }
+                clips += made.first
+            }
+            model.addClips(clips)
+        }
+    }
     val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             if (PictureImport.add(context, uri, model)) sheet = "picture"
@@ -158,7 +172,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
             Spacer(Modifier.weight(1f))
         }
-        TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it })
+        TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
+            preview.player?.pause()
+            clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly))
+        })
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
