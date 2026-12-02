@@ -228,6 +228,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      *  tap time (a value remembered when the clip was first drawn went stale after a split). */
     fun tapClip(id: UUID) {
         selectedClipID = if (selectedClipID == id) null else id
+        if (selectedClipID != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
     }
 
     fun deleteSelected() {

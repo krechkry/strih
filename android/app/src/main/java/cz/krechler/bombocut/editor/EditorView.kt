@@ -15,10 +15,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -31,6 +33,10 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.GridOn
@@ -223,39 +229,83 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 
 @Composable
 private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> Unit, open: (String) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
+    val delete: (() -> Unit)? = when {
+        model.selectedAudioID != null -> { { model.deleteAudio(model.selectedAudioID!!) } }
+        model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
+        model.selectedCue != null -> { { val (k, id) = model.selectedCue!!; model.deleteCue(k, id) } }
+        model.selectedIndex != null -> { { model.deleteSelected() } }
+        else -> null
+    }
+    Row(Modifier.fillMaxWidth().height(76.dp), verticalAlignment = Alignment.CenterVertically) {
     Row(
-        Modifier.fillMaxWidth().height(72.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+        Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ToolButton(Icons.Filled.ContentCut, "Split") {
-            when {
-                model.selectedAudioID != null -> model.splitAudio()
-                model.selectedOverlayID != null -> model.splitOverlay()
-                else -> model.split()
+        val audio = model.selectedAudio
+        val overlay = model.selectedOverlay
+        val cue = model.selectedCue
+        val i = model.selectedIndex
+        when {
+            // a sound (iOS soundTools)
+            audio != null -> {
+                ToolButton(Icons.Filled.ContentCut, "Split") { model.splitAudio() }
+                ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("sound") }
+                ToolButton(Icons.Filled.GraphicEq, "Fades",
+                    tint = if ((audio.fadeIn ?: 0.0) > 0 || (audio.fadeOut ?: 0.0) > 0) Theme.accent else Color.White) { open("sound") }
+                ToolButton(Icons.Filled.Timer, "Beats", tint = if (audio.beatsOn == true) Theme.accent else Color.White) { open("sound") }
+                ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateAudio(audio.id) }
+            }
+            // a text, a picture or a video layer (iOS overlay tools)
+            overlay != null -> {
+                ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
+                if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
+                else ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
+            }
+            // a caption line (iOS caption tools)
+            cue != null -> {
+                ToolButton(Icons.Filled.TextFields, "Edit text") { open("caption") }
+                ToolButton(Icons.Filled.Brush, "Style") { open("caption") }
+                ToolButton(Icons.Filled.GridView, "Presets") { open("caption") }
+                ToolButton(Icons.Filled.Refresh, "Regenerate") { model.regenerateCue(context, cue.first, cue.second) }
+            }
+            // a clip (iOS clip tools, in the same order)
+            i != null -> {
+                val clip = model.project.clips[i]
+                ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
+                ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
+                ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { open("transform") }
+                if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
+                ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
+                if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
+                ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
+                ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
+                ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
+            }
+            // nothing picked: everything under the playhead, adding things, the project (iOS order)
+            else -> {
+                ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
+                ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
+                ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
+                ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
+                ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
+                ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
             }
         }
-        if (model.selectedIndex == null) {
-            // nothing picked: add a text or a sound at the playhead (iOS: the island's + buttons)
-            ToolButton(Icons.Filled.ClosedCaption, "Captions") { open("captions") }
-            ToolButton(Icons.Filled.TextFields, "Text") { model.addText(); open("text") }
-            ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
-            ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
-            ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
-            ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
+    }
+    // the pinned red trash on the right while something is picked (iOS DoneCheck "Delete")
+    if (delete != null) {
+        Box(Modifier.padding(start = 6.dp, end = 14.dp).size(44.dp)
+                .background(Color(0xFFF2453F), androidx.compose.foundation.shape.CircleShape)
+                .clickable(onClick = delete),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Delete, loc("Delete"), tint = Color.White, modifier = Modifier.size(22.dp))
         }
-        if (model.selectedIndex != null) {
-            ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
-            ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
-            ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
-            ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
-            if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
-            ToolButton(Icons.Filled.OpenWith, "Transform") { open("transform") }
-            ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
-            val placed = model.project.clips[model.selectedIndex!!].let { it.fill || !it.transform.isIdentity }
-            if (placed) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
-            ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
-            ToolButton(Icons.Filled.Delete, "Delete") { model.deleteSelected() }
-        }
+    }
     }
 }
 

@@ -131,7 +131,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           Theme.accent.copy(alpha = if (p.activeCaption == k) 0.4f else 0.22f), cue.text, Color.White,
                           selected = model.selectedCue == (k to cue.id)) {
                     // tap a line: its words in the panel
-                    if (model.selectedCue == (k to cue.id)) model.selectCue(k, null) else { model.selectCue(k, cue.id); pick("caption") }
+                    // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
+                    if (model.selectedCue == (k to cue.id)) pick("caption") else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
                 }
             }
         }
@@ -144,7 +145,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           selected = model.selectedOverlayID == o.id, px = px,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
-                    else { model.selectOverlay(o.id); pick(if (o.isText) "text" else "picture") }
+                    else model.selectOverlay(o.id)
                 }
             } }
         }
@@ -155,7 +156,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
                           Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
-                    if (model.selectedAudioID == a.id) model.selectAudio(null) else { model.selectAudio(a.id); pick("sound") }
+                    if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
                 // beat ticks on the sound (iOS BeatTicks)
                 for (b in a.timelineBeats) {
