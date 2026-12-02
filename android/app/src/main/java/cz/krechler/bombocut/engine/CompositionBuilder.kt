@@ -138,7 +138,9 @@ object CompositionBuilder {
                                   Presentation.createForWidthAndHeight(width, height, layout),
                                   ClipPlacement.effect(c, start, width, height, stack, stackStart),
                                   // the project's background color in the space the clip leaves free
-                                  background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) })
+                                  background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
+                    // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
+                    (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }

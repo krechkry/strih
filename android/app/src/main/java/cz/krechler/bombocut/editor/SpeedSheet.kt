@@ -827,8 +827,7 @@ fun FXSheet(model: EditorModel) {
     Text(loc("One effect per clip. It starts with the settings you used last."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
         pill("None", fx == null) { model.setFX(null) }
-        // VHS is kept with a clip from the iPhone but not drawn on Android yet: offered only when the clip has it
-        for (k in cz.krechler.bombocut.model.FXKind.entries) if (k != cz.krechler.bombocut.model.FXKind.vhs || fx?.kind == k) pill(k.title, fx?.kind == k) {
+        for (k in cz.krechler.bombocut.model.FXKind.entries) pill(k.title, fx?.kind == k) {
             if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k))
         }
     }
@@ -853,6 +852,17 @@ fun FXSheet(model: EditorModel) {
         cz.krechler.bombocut.model.FXKind.vhs -> {
             val v = fx.vhsSettings
             slider("Intensity", v.intensity) { model.setFX(fx.copy(vhs = v.copy(intensity = it))) }
+            slider("Scanlines", v.scanlines) { model.setFX(fx.copy(vhs = v.copy(scanlines = it))) }
+            slider("Noise", v.noise) { model.setFX(fx.copy(vhs = v.copy(noise = it))) }
+            slider("Jitter", v.jitter) { model.setFX(fx.copy(vhs = v.copy(jitter = it))) }
+            slider("Color bleed", v.bleed) { model.setFX(fx.copy(vhs = v.copy(bleed = it))) }
+            Row(horizontalArrangement = gap) { pill("Tracking band", v.tracking) { model.setFX(fx.copy(vhs = v.copy(tracking = !v.tracking))) } }
+            if (v.tracking) slider("Tracking", v.trackingAmount) { model.setFX(fx.copy(vhs = v.copy(trackingAmount = it))) }
+            Text(loc("Screen text"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = gap) {
+                for (t in cz.krechler.bombocut.model.VHSText.entries) pill(t.title, v.text == t) { model.setFX(fx.copy(vhs = v.copy(text = t))) }
+                pill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
+            }
         }
         null -> {}
     }
