@@ -18,11 +18,14 @@ object LookLut {
 
     /** A built-in filter on a color (after Adjust), mixed in at its strength (iOS FilterRenderer). */
     fun filtered(c: DoubleArray, f: LookFilter?): DoubleArray {
-        if (f == null || f.strength <= 0.001 || FilterLibrary.def(f.id) == null) return c
-        val o = FilterLooks.apply(f.id, c)
+        if (f == null || f.strength <= 0.001 || !known(f.id)) return c
+        // a .cube (the Apple Log looks, your own) or a built-in formula
+        val o = cz.krechler.bombocut.model.LUTLibrary.cube(f.id)?.apply(c) ?: FilterLooks.apply(f.id, c)
         val k = f.strength.coerceIn(0.0, 1.0)
         return DoubleArray(3) { i -> (c[i] + (o[i] - c[i]) * k).coerceIn(0.0, 1.0) }
     }
+
+    fun known(id: String) = FilterLibrary.def(id) != null || (cz.krechler.bombocut.model.LUTLibrary.isLut(id) && cz.krechler.bombocut.model.LUTLibrary.cube(id) != null)
 
     /** The cube for these effects and filter: cube[r][g][b] = ARGB of what that color becomes. */
     fun cube(e: Effects, n: Int = SIZE, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): Array<Array<IntArray>> = Array(n) { r ->
@@ -39,8 +42,8 @@ object LookLut {
 
     /** Media3's LUT effect for a clip's look, nil when it changes nothing. */
     fun effect(e: Effects, filter: LookFilter? = null, outer: Effects? = null, outerFilter: LookFilter? = null): SingleColorLut? {
-        val f = filter?.takeIf { it.strength > 0.001 && FilterLibrary.def(it.id) != null }
-        val of = outerFilter?.takeIf { it.strength > 0.001 && FilterLibrary.def(it.id) != null }
+        val f = filter?.takeIf { it.strength > 0.001 && known(it.id) }
+        val of = outerFilter?.takeIf { it.strength > 0.001 && known(it.id) }
         val o = outer?.takeIf { it.hasColor || of != null }
         if (!e.hasColor && f == null && o == null && of == null) return null
         val key = listOf(e, f, o, of)

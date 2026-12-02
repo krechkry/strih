@@ -699,7 +699,7 @@ fun FiltersSheet(model: EditorModel) {
                     for (k in 0 until steps) {
                         val u = k / (steps - 1.0)
                         val src = doubleArrayOf(0.85 - 0.6 * u, 0.55, 0.3 + 0.6 * u)
-                        val c = if (id == null) src else cz.krechler.bombocut.model.FilterLooks.apply(id, src)
+                        val c = if (id == null) src else cz.krechler.bombocut.model.LUTLibrary.cube(id)?.apply(src) ?: cz.krechler.bombocut.model.FilterLooks.apply(id, src)
                         drawRect(Color(c[0].toFloat().coerceIn(0f, 1f), c[1].toFloat().coerceIn(0f, 1f), c[2].toFloat().coerceIn(0f, 1f)),
                                  androidx.compose.ui.geometry.Offset(size.width * k / steps, 0f),
                                  androidx.compose.ui.geometry.Size(size.width / steps + 1, size.height))
@@ -710,6 +710,45 @@ fun FiltersSheet(model: EditorModel) {
         }
         card("None", null, cur == null)
         for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
+    }
+    // the Apple Log looks (for log footage) and your own .cube files (iOS gallery tabs Log and My LUTs)
+    Text(loc("Apple Log"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (f in cz.krechler.bombocut.model.LUTLibrary.appleLog) {
+            val on = cur?.id == f.id
+            Text(f.name, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.setFilter(cz.krechler.bombocut.model.LookFilter(f.id, strength = cur?.strength ?: 1.0)) }
+                     .padding(horizontal = 12.dp, vertical = 7.dp))
+        }
+    }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var mine by remember { mutableStateOf(cz.krechler.bombocut.model.LUTLibrary.files()) }
+    val pickLut = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val name = runCatching {
+            context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        }.getOrNull() ?: "LUT.cube"
+        val text = runCatching { context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() } }.getOrNull()
+        val added = text?.let { cz.krechler.bombocut.model.LUTLibrary.add(name, it) }
+        if (added == null) android.widget.Toast.makeText(context, loc("This file isn't a LUT."), android.widget.Toast.LENGTH_SHORT).show()
+        else { mine = cz.krechler.bombocut.model.LUTLibrary.files(); model.setFilter(cz.krechler.bombocut.model.LookFilter(cz.krechler.bombocut.model.LUTLibrary.lutID(added))) }
+    }
+    Text(loc("My LUTs"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (file in mine) {
+            val id = cz.krechler.bombocut.model.LUTLibrary.lutID(file)
+            val on = cur?.id == id
+            Text(cz.krechler.bombocut.model.LUTLibrary.title(file), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.setFilter(cz.krechler.bombocut.model.LookFilter(id, strength = cur?.strength ?: 1.0)) }
+                     .padding(horizontal = 12.dp, vertical = 7.dp))
+        }
+        Text("+ " + loc("Add LUT"), color = Theme.accent, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable { pickLut.launch(arrayOf("*/*")) }.padding(horizontal = 12.dp, vertical = 7.dp))
     }
     if (cur != null) {
         var k by remember(cur.id, cur.strength) { mutableStateOf(cur.strength) }

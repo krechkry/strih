@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    paths: ['android/**', 'shared/**', 'Bombocut/Localizable.xcstrings', 'Bombocut/Fonts/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'shared/**', 'Bombocut/Localizable.xcstrings', 'Bombocut/Fonts/**', 'Bombocut/Resources/*.cube', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:

@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         AppLanguage.load(this)
         Paths.init(this)
         cz.krechler.bombocut.engine.Fonts.assets = assets
+        cz.krechler.bombocut.model.LUTLibrary.assets = assets
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
         Defaults.store = PrefsSettings(this)
         val store = ProjectStore()
