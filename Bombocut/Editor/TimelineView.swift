@@ -1309,7 +1309,12 @@ private struct RulerView: View {
                 t += step
             }
         }
+        // a new drawing for every zoom and scroll: a Canvas kept its old drawing after the zoom changed
+        // (the clips had the new scale, the ruler still the old one, block 28)
+        .id(RulerKey(px: pxPerSec, x: offsetX, w: width, lead: half))
     }
+
+    private struct RulerKey: Hashable { let px, x, w, lead: CGFloat }
 }
 
 /// One clip on the strip: filmstrip thumbnails, duration and speed labels, trim handles when selected.
@@ -2494,6 +2499,14 @@ struct LinkedSoundLane: View {
 
     final class HoverBox { var item: LinkedSound? }
 
+    private struct DrawKey: Hashable {
+        let px: CGFloat
+        let items: [String]
+        let selected: UUID?
+        let peaks: [Int]
+        let visible: [Double]?
+    }
+
     static var rowHeight: CGFloat { AudioLane.rowHeight }
     /// A calmer green than the free sounds (lime): it belongs to its video.
     static let fill = Color(red: 0.42, green: 0.70, blue: 0.47)
@@ -2511,6 +2524,10 @@ struct LinkedSoundLane: View {
                 // one drawing per row (dozens of block views made zooming stutter, block 28)
                 let items = row.items.filter { waves.peaks($0.file)?.isEmpty != true }   // no sound at all: no block
                 SwiftUI.Canvas { ctx, size in draw(items, px: px, in: &ctx, height: size.height) }
+                    // a new drawing when the zoom, the blocks or the selection change (a Canvas can keep its old one)
+                    .id(DrawKey(px: px, items: items.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)" },
+                                selected: model.selectedClipID ?? model.selectedOverlayID, peaks: items.map { waves.peaks($0.file)?.count ?? -1 },
+                                visible: visible.map { [$0.lowerBound, $0.upperBound] }))
                     .frame(width: max(1, CGFloat(model.duration) * px), height: Self.rowHeight)
                     .contentShape(Rectangle())
                     .onContinuousHover(coordinateSpace: .local) { phase in

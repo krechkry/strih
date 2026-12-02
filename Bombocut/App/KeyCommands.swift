@@ -23,6 +23,18 @@ enum EditorKey {
 
 /// Mac: the modifier keys held right now. Catalyst has no AppKit to import, so AppKit's NSEvent is asked by name
 /// (like the cursor in `MacPointer`). Empty on iPhone and iPad.
+/// Mac (block 28): snapping on the timeline (View > Snapping, N), remembered. Held ⌘ while dragging: off for that
+/// moment, like in other editors. iPhone and iPad always snap.
+enum Snapping {
+    static let key = "macSnapping"
+    static var on: Bool {
+        guard Device.mac else { return true }
+        let d = UserDefaults.standard
+        let saved = d.object(forKey: key) == nil ? true : d.bool(forKey: key)
+        return saved && !MacKeys.held.contains(.command)
+    }
+}
+
 enum MacKeys {
     static var held: UIKeyModifierFlags {
         guard Device.mac, let cls = NSClassFromString("NSEvent") as? NSObject.Type,
@@ -94,6 +106,7 @@ extension FocusedValues {
 struct EditorCommands: Commands {
     @FocusedValue(\.editorKeys) private var keys
     @FocusedValue(\.homeKeys) private var home
+    @AppStorage(Snapping.key) private var snapping = true
 
     /// Home can act: nothing covers it, and an open editor isn't busy (typing, a picker or export on top).
     private var homeFree: Bool { (home?.enabled ?? false) && (keys?.enabled ?? true) }
@@ -141,6 +154,12 @@ struct EditorCommands: Commands {
         // Mac: View > Control size (Normal, Larger, Largest), empty on iPhone and iPad
         CommandGroup(after: .toolbar) {
             MacSizeMenu()
+            // Mac (block 28): blocks snap to the playhead and to each other's edges, N switches it (like DaVinci)
+            if Device.mac {
+                Toggle(loc("Snapping"), isOn: $snapping)
+                    .keyboardShortcut("n", modifiers: [])
+                    .disabled(!(keys?.enabled ?? false))
+            }
         }
         // Mac: every tool of the tool bar, also those inside its categories (block 25a K-1, 26). They change with
         // what is selected, like the bar. iPhone and iPad have no such menu.
