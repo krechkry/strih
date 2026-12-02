@@ -4,6 +4,8 @@
 // Stack's own speed / crop / mask are not on Android yet (iOS keeps them in the project).
 package cz.krechler.bombocut.editor
 
+import cz.krechler.bombocut.model.layerFits
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
@@ -45,8 +47,40 @@ fun EditorModel.unstackSelected() {
 /** The Stack and its clips gone (iOS deleteSelectedStack). */
 fun EditorModel.deleteSelectedStack() {
     val st = selectedStack ?: return
-    mutate { p -> p.copy(clips = p.clips.filter { it.id !in st.clipIDs }, stacks = p.stacks.filter { it.id != st.id }) }
+    mutate { p -> p.copy(clips = p.clips.filter { it.id !in st.clipIDs }, overlays = p.overlays.filter { it.id !in st.layerIDs },
+                         stacks = p.stacks.filter { it.id != st.id }) }
     selectedStackID = null
+}
+
+/** Open stack: its clips (and layers) can be picked and edited one by one; Close stack picks the whole Stack again. */
+fun EditorModel.toggleStackOpen(id: UUID) {
+    val st = project.stacks.firstOrNull { it.id == id } ?: return
+    val open = !st.open
+    mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == id) it.copy(open = open) else it }) }
+    if (open) selectedStackID = null
+    else {
+        if (selectedClipID in st.clipIDs) selectedClipID = null
+        if (selectedOverlayID in st.layerIDs) selectedOverlayID = null
+        selectedStackID = id
+    }
+}
+
+/** Layers: pick the texts, pictures and videos over the picked Stack's clips that belong to it. */
+fun EditorModel.startStackLayersPick() {
+    val st = selectedStack ?: return
+    stackLayersPick = st.id to st.layerIDs.toSet()
+}
+
+/** The Stack's layers become exactly `ids` (the ones over its clips, taken out of any other Stack). One undo step. */
+fun EditorModel.setStackLayers(stackID: UUID, ids: Set<UUID>) {
+    val st = project.stacks.firstOrNull { it.id == stackID } ?: return
+    val list = project.overlays.filter { it.id in ids && project.layerFits(it, st) }.map { it.id }
+    if (list != st.layerIDs) {
+        val set = list.toSet()
+        mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == stackID) it.copy(layerIDs = list) else it.copy(layerIDs = it.layerIDs.filter { id -> id !in set }) }) }
+    }
+    selectedOverlayID = null; selectedClipID = null
+    selectedStackID = stackID
 }
 
 fun EditorModel.changeStack(change: (ClipStack) -> ClipStack) {
@@ -146,7 +180,11 @@ fun EditorModel.splitStack(): Boolean {
     val first = clips.subList(r.first, last + 1).map { it.id }
     val second = clips.subList(last + 1, end + 1).map { it.id }
     if (first.isEmpty() || second.isEmpty()) return false
-    val (sa, sb) = st.halves(local, length, first, second)
+    val (h1, h2) = st.halves(local, length, first, second)
+    // its layers go with the half they start in (iOS splitStack)
+    val starts = project.overlays.associate { it.id to it.start }
+    val sa = h1.copy(layerIDs = st.layerIDs.filter { (starts[it] ?: 0.0) < now })
+    val sb = h2.copy(layerIDs = st.layerIDs.filter { (starts[it] ?: 0.0) >= now })
     mutate { p ->
         val k = p.stacks.indexOfFirst { it.id == st.id }
         p.copy(clips = clips, stacks = p.stacks.toMutableList().also { it[k] = sa; it.add(k + 1, sb) }).syncStackSpeeds()
@@ -162,12 +200,15 @@ fun EditorModel.duplicateStack() {
     val copies = project.clips.subList(r.first, r.last + 1).mapIndexed { j, c ->
         c.copy(id = UUID.randomUUID(), cut = if (j == 0) null else c.cut)
     }
-    val n = st.copy(id = UUID.randomUUID(), open = false, clipIDs = copies.map { it.id })
-    mutate { p ->
+    // its layers are copied too, onto the copy's time (iOS duplicateStack)
+    val length = project.stackTime(st)?.let { it.second - it.first } ?: 0.0
+    val layers = project.overlays.filter { it.id in st.layerIDs }.map { it.copy(id = UUID.randomUUID(), start = it.start + length) }
+    val n = st.copy(id = UUID.randomUUID(), open = false, clipIDs = copies.map { it.id }, layerIDs = layers.map { it.id })
+    mutate({ p ->
         val k = p.stacks.indexOfFirst { it.id == st.id }
         p.copy(clips = p.clips.toMutableList().also { it.addAll(r.last + 1, copies) },
                stacks = p.stacks.toMutableList().also { it.add(k + 1, n) }).syncStackSpeeds()
-    }
+    }, { p -> p.copy(overlays = p.overlays + layers) })
     selectedStackID = n.id
 }
 

@@ -2,8 +2,12 @@
 // the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
 package cz.krechler.bombocut.editor
 
+import cz.krechler.bombocut.model.stack
+
 import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
@@ -515,6 +519,17 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Close, "Cancel") { model.pickedKeyColor(null) }
             }
+            // Layers of a Stack: tap the layers over its clips, ✓ sets them (iOS pick session .stackLayers)
+            model.stackLayersPick != null -> {
+                Text(loc("Tap the layers that belong to the Stack, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Check, "Done", tint = Theme.accent) {
+                    val (sid, set) = model.stackLayersPick ?: return@ToolButton
+                    model.stackLayersPick = null
+                    model.setStackLayers(sid, set)
+                }
+                ToolButton(Icons.Filled.Close, "Cancel") { model.stackLayersPick = null }
+            }
             // Track on a Stack: picking its subject
             model.stackTrackPick != null -> {
                 Text(loc("Tap the subject to track"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -540,9 +555,11 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             }
             // a Stack (iOS stackTools)
             stack != null -> {
+                ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
                 ToolButton(Icons.Filled.ContentCut, "Split") {
                     if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the stack."), android.widget.Toast.LENGTH_SHORT).show()
                 }
+                ToolButton(Icons.Filled.Layers, "Layers", tint = if (stack.layerIDs.isEmpty()) Color.White else Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("stackfilters") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
@@ -573,6 +590,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             }
             // a text, a picture or a video layer (iOS overlay tools)
             overlay != null -> {
+                model.project.stack(ofLayer = overlay.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close stack", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
                 if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (overlay.anim.isNone) Color.White else Theme.accent) { open("layeranim") }
@@ -605,6 +623,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             // a clip (iOS clip tools, in the same order)
             i != null -> {
                 val clip = model.project.clips[i]
+                // a clip of an open Stack: Close stack first (iOS)
+                model.project.stack(clip.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close stack", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }

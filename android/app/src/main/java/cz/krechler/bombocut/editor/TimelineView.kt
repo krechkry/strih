@@ -151,7 +151,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             row.forEach { o -> androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id, px = px, off = o.isOff,
+                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
+                              model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true, px = px, off = o.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)

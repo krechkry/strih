@@ -9,6 +9,7 @@
 package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.shownPose
+import cz.krechler.bombocut.model.drawnPose
 
 import android.net.Uri
 import androidx.media3.common.C
@@ -456,7 +457,7 @@ object CompositionBuilder {
     fun layerPose(o: Overlay, t: Double, canvasAspect: Double = 9.0 / 16, project: Project? = null): RollPose {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
         // a pinned (Track) layer moves with its point
-        val (tr, opacity) = project?.shownPose(o, t) ?: o.pose(t)
+        val (tr, opacity) = project?.drawnPose(o, t) ?: o.pose(t)
         val a = o.anim.pose(t - o.start, o.duration)
         return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation)
     }

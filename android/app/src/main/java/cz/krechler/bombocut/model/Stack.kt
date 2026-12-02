@@ -10,6 +10,12 @@ import kotlin.math.abs
 data class ClipStack(
     @Serializable(with = UUIDSerializer::class) val id: UUID = UUID.randomUUID(),
     val clipIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
+    /** Texts, pictures and videos over its clips that belong to it (iOS 1.4): they move, duplicate and delete with
+     *  it and sit under its layer (its placement and opacity go over them too, like a compound clip). Written only
+     *  when there are some, like iOS. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val layerIDs: List<@Serializable(with = UUIDSerializer::class) UUID> = emptyList(),
     val open: Boolean = false,
     val transform: ClipTransform = ClipTransform(),
     val opacity: Double = 1.0,
@@ -94,5 +100,79 @@ data class ClipStack(
         a = a.copy(anim = a.anim.copy(outAnim = MotionAnim.none), fadeOut = 0.0)
         b = b.copy(anim = b.anim.copy(inAnim = MotionAnim.none), fadeIn = 0.0)
         return a to b.shiftTime(-local)
+    }
+}
+
+// MARK: A Stack's own layers (iOS Stack.swift layerFits / stack(ofLayer:) / pruneStackLayers / followStacks)
+
+/** One frame: a layer joins a Stack only when it overlaps the Stack's clips at least this long. */
+const val STACK_JOIN_OVERLAP = 1.0 / 30
+
+/** The layer overlaps the Stack's clips by at least a frame. */
+fun Project.layerFits(o: Overlay, s: ClipStack): Boolean {
+    val (a, b) = stackTime(s) ?: return false
+    return minOf(o.end, b) - maxOf(o.start, a) >= STACK_JOIN_OVERLAP - 1e-6
+}
+
+/** The Stack a text, picture, video or adjustment layer belongs to, if any. */
+fun Project.stack(ofLayer: UUID): ClipStack? = stacks.firstOrNull { ofLayer in it.layerIDs }
+
+/** Layers stay in a Stack only while they exist, overlap its clips by a frame and aren't in another Stack. */
+fun Project.pruneStackLayers(): Project {
+    if (stacks.none { it.layerIDs.isNotEmpty() }) return this
+    val byID = overlays.associateBy { it.id }
+    val taken = HashSet<UUID>()
+    var changed = false
+    val next = stacks.map { s ->
+        if (s.layerIDs.isEmpty()) return@map s
+        val kept = s.layerIDs.filter { id -> val o = byID[id]; o != null && id !in taken && layerFits(o, s) && taken.add(id) }
+        if (kept != s.layerIDs) { changed = true; s.copy(layerIDs = kept) } else s
+    }
+    return if (changed) copy(stacks = next) else this
+}
+
+/** The layers of a Stack keep their place against it when the Stack only moved (the same length, somewhere else). */
+fun Project.followStacks(old: Project): Project {
+    if (stacks.none { it.layerIDs.isNotEmpty() }) return this
+    val oldStart = old.overlays.associate { it.id to it.start }
+    var out = overlays
+    for (s in stacks) {
+        if (s.layerIDs.isEmpty()) continue
+        val before = old.stacks.firstOrNull { it.id == s.id } ?: continue
+        val a = old.stackTime(before) ?: continue
+        val b = stackTime(s) ?: continue
+        if (abs((a.second - a.first) - (b.second - b.first)) >= 1e-3) continue
+        val dt = b.first - a.first
+        if (abs(dt) < 1e-9) continue
+        out = out.map { o -> if (o.id in s.layerIDs) oldStart[o.id]?.let { o.copy(start = maxOf(0.0, it + dt)) } ?: o else o }
+    }
+    return if (out === overlays) this else copy(overlays = out)
+}
+
+/**
+ * Where a layer is drawn at timeline time t: its own pose (`shownPose`), then, while its Stack plays, the Stack's
+ * placement (keyframes and AutoZoom) and opacity on top, like a compound clip (iOS draws it under the Stack's layer).
+ */
+fun Project.drawnPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
+    val (tr, op) = shownPose(o, t)
+    val s = stack(ofLayer = o.id) ?: return tr to op
+    val (a, b) = stackTime(s) ?: return tr to op
+    if (t < a - 1e-6 || t >= b) return tr to op
+    val local = t - a
+    val look = s.look(local)
+    var st = look.transform
+    s.autoZoom?.let { z -> st = z.apply(st, local / maxOf(b - a, 0.01)) }
+    return StackLayers.place(st, tr, canvas.aspect) to op * look.opacity
+}
+
+object StackLayers {
+    /** Layer transform `l` seen through the Stack's transform `s` on a canvas of aspect w / h (stretch left aside). */
+    fun place(s: ClipTransform, l: ClipTransform, aspect: Double): ClipTransform {
+        if (s.isIdentity) return l
+        val c = kotlin.math.cos(s.rotation); val n = kotlin.math.sin(s.rotation)
+        // in canvas heights, so the turn is a true turn
+        val px = l.x * aspect; val py = l.y
+        val qx = s.scale * (c * px - n * py); val qy = s.scale * (n * px + c * py)
+        return l.copy(x = s.x + qx / aspect, y = s.y + qy, scale = l.scale * s.scale, rotation = l.rotation + s.rotation)
     }
 }

@@ -3,6 +3,8 @@
 // Not yet: fonts, colors, outline / shadow / box tabs, presets, keyframes, moving and trimming in the lanes.
 package cz.krechler.bombocut.editor
 
+import cz.krechler.bombocut.model.stack
+
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -45,7 +47,17 @@ import cz.krechler.bombocut.engine.timelineBeats
 import java.io.File
 import java.util.UUID
 
-fun EditorModel.selectOverlay(id: UUID?) { selectedOverlayID = id; if (id != null) { selectedClipID = null; selectedAudioID = null; selectedCue = null } }
+fun EditorModel.selectOverlay(id: UUID?) {
+    // choosing a Stack's layers: a tap adds or takes away
+    stackLayersPick?.let { (sid, set) -> if (id != null) stackLayersPick = sid to (if (id in set) set - id else set + id); return }
+    // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)
+    id?.let { project.stack(ofLayer = it) }?.takeIf { !it.open }?.let { st ->
+        selectedOverlayID = null; selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = st.id
+        return
+    }
+    selectedOverlayID = id
+    if (id != null) { selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
+}
 fun EditorModel.selectAudio(id: UUID?) { selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
     selectedCue = id?.let { track to it }

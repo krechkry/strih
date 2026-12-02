@@ -20,6 +20,8 @@ import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
 import cz.krechler.bombocut.model.followFootage
+import cz.krechler.bombocut.model.followStacks
+import cz.krechler.bombocut.model.pruneStackLayers
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
@@ -190,6 +192,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var pinPick by mutableStateOf<UUID?>(null)
     /** Track on a clip: picking the subject (a tap on the preview) for this clip. */
     var trackPick by mutableStateOf<UUID?>(null)
+    /** Layers of a Stack: the Stack and the layers picked so far (null = not choosing). */
+    var stackLayersPick by mutableStateOf<Pair<UUID, Set<UUID>>?>(null)
     /** Track on a Stack: picking its subject (a tap on the preview). */
     var stackTrackPick by mutableStateOf<UUID?>(null)
     /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
@@ -202,11 +206,15 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     // MARK: Undo
 
     /** One undo step: the change, then captions / overlays / sounds follow their footage, then commit. */
-    fun mutate(change: (Project) -> Project) {
+    fun mutate(change: (Project) -> Project) = mutate(change, null)
+
+    /** `after`: one more change in the same undo step, made after the layers followed their footage (new layers
+     *  placed on the new timeline, like a duplicated Stack's). */
+    fun mutate(change: (Project) -> Project, after: ((Project) -> Project)?) {
         if (locked) return
         val before = project
         pushUndo(before)
-        project = change(before).followFootage(before)
+        project = change(before).followFootage(before).followStacks(before).let { after?.invoke(it) ?: it }
         commit()
     }
 
@@ -231,7 +239,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     }
 
     private fun commit() {
-        project = project.normalizeOverlays().cleanStacks().copy(modified = AppleDate.now())
+        project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
         canUndo = undoStack.isNotEmpty()
         canRedo = redoStack.isNotEmpty()
@@ -324,8 +332,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        // a clip in a Stack: the Stack is picked (tap again: let go)
-        project.stack(id)?.let { st ->
+        // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
+        project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null
             else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
             return
