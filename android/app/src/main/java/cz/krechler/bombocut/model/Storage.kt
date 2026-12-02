@@ -58,7 +58,11 @@ class ProjectStore {
     fun save(p: Project) {
         val file = File(Paths.projects, p.id.toString().uppercase() + ".json")
         val tmp = File(file.path + ".tmp")
-        tmp.writeText(BomboJson.encodeToString(Project.serializer(), p))
+        // what iOS stored that Android has no field for yet stays in the file (JsonKeep)
+        val fresh = BomboJson.encodeToJsonElement(Project.serializer(), p)
+        val old = runCatching { if (file.exists()) BomboJson.parseToJsonElement(file.readText()) else null }.getOrNull()
+        val out = if (old != null) JsonKeep.merge(fresh, old, Project.serializer().descriptor) else fresh
+        tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
         tmp.renameTo(file)
         val list = _projects.value.toMutableList()
         val i = list.indexOfFirst { it.id == p.id }

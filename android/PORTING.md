@@ -63,6 +63,12 @@ stub = placeholder. - = not started.
 - Decoding is tolerant on iOS (missing keys get defaults): Kotlin uses `ignoreUnknownKeys` and default values the same way.
 - Swift `String(format:)` always writes a dot: Kotlin uses `fmt(...)` (Locale.ROOT), never plain `String.format`.
 
+## Values Android doesn't know yet (JsonKeep, 2026-12-02)
+Android reads with `ignoreUnknownKeys`. So a save on Android doesn't drop what iOS stored for features Android has
+no field for yet (masks, crop, effects, newer options), `ProjectStore.save` puts those keys back from the file as it
+was on disk (`model/JsonKeep.kt`, matched by the model's own field names; lists by `id`). Keys Android knows and
+leaves out on purpose stay out. Not covered: a .bbc opened on Android (it is decoded before the first save).
+
 ## Decode tolerance (known difference)
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
