@@ -14,7 +14,7 @@ import cz.krechler.bombocut.model.RGBA
 object MaskExporter {
     /** The green the cut-out sits on, and the key that takes it away again (Use as overlay). */
     val screen = listOf(0.0, 1.0, 0.0)
-    val screenKey = ChromaKey(color = RGBA(0.0, 1.0, 0.0), strength = 0.7, softness = 0.15, spill = 0.5)
+    val screenKey = ChromaKey(color = RGBA(0.0, 1.0, 0.0), strength = 0.75, softness = 0.2, spill = 1.0, edge = -0.15)
 
     /** The one-clip project that renders it: the clip alone (silent), the background black (matte) or green. */
     fun project(p: Project, c: Clip, mode: MaskOut): Project = p.copy(
