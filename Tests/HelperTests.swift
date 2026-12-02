@@ -270,6 +270,15 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(F.check(w, at: lang, sees: inSettings.contains, tapped: false, pointable: false), .stay)
     }
 
+    func testUndoneGoesBackToTheLatestStep() {
+        // Captions and text: on "tap Text" the captions got selected, back to "nothing selected" right before,
+        // not all the way to the first one (that would make captions again)
+        let steps = guide("captions").steps
+        let text = steps.firstIndex { $0.anchor == "tool.Text" }!
+        let captionsSelected: Set<String> = [HelperAnchor.editorTimeline, "tool.Style"]
+        XCTAssertEqual(F.check(steps, at: text, sees: captionsSelected.contains, tapped: false, pointable: false), .back(text - 1))
+    }
+
     func testPanelStepsGoOnWhenThePanelCloses() {
         let steps = guide("speed").steps
         let i = steps.firstIndex { $0.anchor == HelperAnchor.editorPanel }!

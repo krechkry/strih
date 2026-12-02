@@ -125,10 +125,15 @@ enum HelperFlow {
         if !pointable {
             // something done earlier on this same screen came undone (the clip isn't selected any more, the
             // editor closed): back to that step. Steps of other screens (Storage, closed long ago) don't count.
-            for j in 0..<i where !steps[j].optional {
-                if let u = steps[j].until, !sees(u), HelperPlace.of(u) == s.place {
-                    return .back(j)
-                }
+            // the latest such step, and the ones right before it that came undone too (left the editor: back
+            // to opening a project, not only to selecting a clip)
+            func undone(_ j: Int) -> Bool {
+                guard !steps[j].optional, let u = steps[j].until else { return false }
+                return !sees(u) && HelperPlace.of(u) == s.place
+            }
+            if var j = (0..<i).last(where: undone) {
+                while j > 0, undone(j - 1) { j -= 1 }
+                return .back(j)
             }
         }
         return .stay
