@@ -250,6 +250,8 @@ struct AnimBand: View {
             Rectangle().fill(Color.black.opacity(0.28))
             if let tr {
                 SwiftUI.Canvas { ctx, _ in draw(&ctx, tr, base: base!, shown: shown) }
+                    // a new drawing after a zoom or scroll (a Canvas could keep its old one, block 28)
+                    .id([Double(px), Double(origin), Double(width), Double(height)])
                     .allowsHitTesting(false)
                 if tr.keys.isEmpty && tr.speed == nil {
                     hint(loc("No keyframes yet. Add one with the diamond (\u{2318}K) or double click here."))
