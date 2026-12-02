@@ -699,31 +699,94 @@ private fun Pill(label: String, on: Boolean, face: android.graphics.Typeface? = 
 }
 
 /**
- * The font picker (iOS FontPicker, compact): tabs by look, the families of that look drawn in their own font
- * (the phone's fonts among them), then the picked family's weights and italic. Not yet: liked fonts, imported
- * fonts, the full-screen grid.
+ * The font picker (iOS FontPicker, compact): tabs Liked (a heart), Imported, then by look; the families of that tab
+ * drawn in their own font (the phone's fonts among them), then the picked family's weights and italic. A second tap
+ * on the font you have (a double tap) likes it or unlikes it, like iOS. Imported: add .ttf / .otf files, remove one.
+ * Not yet: the full-screen grid.
  */
 @Composable
 fun FontPicker(style: cz.krechler.bombocut.model.CaptionStyle, pick: (FontChoice) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { cz.krechler.bombocut.app.PrefsSettings(context) }
+    var likedRaw by remember { mutableStateOf(prefs.string(cz.krechler.bombocut.model.FontLikes.key) ?: "") }
+    val liked = cz.krechler.bombocut.model.FontLikes.parse(likedRaw)
+    var families by remember { mutableStateOf(cz.krechler.bombocut.model.FontCatalog.families) }
     val current = cz.krechler.bombocut.model.FontCatalog.lookup(style.fontName, style.fontWeight)
-    var look by androidx.compose.runtime.saveable.rememberSaveable {
-        mutableStateOf(current?.first?.looks?.firstOrNull()?.name
+    var tab by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf(prefs.string("fontTab")?.takeIf { it == "liked" || it == "imported" }
+            ?: current?.first?.let { if (it.imported) "imported" else it.looks.firstOrNull()?.name }
             ?: builtInFonts.firstOrNull { it.first == style.font }?.third?.name ?: cz.krechler.bombocut.model.FontLook.clean.name)
     }
-    val tab = cz.krechler.bombocut.model.FontLook.valueOf(look)
+    var lastTap by remember { mutableStateOf<Pair<String, Long>?>(null) }
+    /** Tap picks it; a second quick tap on the font you have likes it, or unlikes it (iOS tapped). */
+    fun tapped(key: String, on: Boolean, select: () -> Unit) {
+        val now = System.currentTimeMillis()
+        val l = lastTap
+        if (on && l != null && l.first == key && now - l.second < 400) {
+            likedRaw = cz.krechler.bombocut.model.FontLikes.toggled(likedRaw, key)
+            prefs.set(cz.krechler.bombocut.model.FontLikes.key, likedRaw)
+            lastTap = null
+            return
+        }
+        if (!on) select()
+        lastTap = key to now
+    }
+    val addFonts = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        var added = 0
+        for (uri in uris) {
+            val name = runCatching {
+                context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            }.getOrNull() ?: continue
+            val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: continue
+            added += cz.krechler.bombocut.model.FontLibrary.add(name, bytes)
+        }
+        families = cz.krechler.bombocut.model.FontCatalog.families
+        if (uris.isNotEmpty() && added == 0)
+            android.widget.Toast.makeText(context, loc("No fonts were added. Pick .ttf or .otf files."), android.widget.Toast.LENGTH_SHORT).show()
+    }
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     Text(loc("Font"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
-        for (l in cz.krechler.bombocut.model.FontLook.entries) Pill(loc(l.title), l == tab) { look = l.name }
+        Pill("♥ " + loc("Liked"), tab == "liked") { tab = "liked"; prefs.set("fontTab", "liked") }
+        Pill(loc("Imported"), tab == "imported") { tab = "imported"; prefs.set("fontTab", "imported") }
+        for (l in cz.krechler.bombocut.model.FontLook.entries) Pill(loc(l.title), l.name == tab) { tab = l.name; prefs.set("fontTab", l.name) }
+    }
+    @Composable fun builtIn(f: cz.krechler.bombocut.model.CaptionFont, title: String) {
+        val key = "builtin." + f.name
+        val on = style.fontName == null && style.font == f
+        Pill((if (key in liked) "♥ " else "") + loc(title), on, cz.krechler.bombocut.engine.TextRenderer.typeface(f)) { tapped(key, on) { pick(FontChoice(f)) } }
+    }
+    @Composable fun family(fam: cz.krechler.bombocut.model.FontFamily) {
+        val (face, w) = fam.resolve(fam.defaultWeight, false)
+        val on = current?.first?.id == fam.id
+        Pill((if (fam.id in liked) "♥ " else "") + fam.title, on, cz.krechler.bombocut.engine.Fonts.typeface(face.ps, w ?: face.weight)) {
+            tapped(fam.id, on) { pick(FontChoice(style.font, face.ps, w)) }
+        }
     }
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
-        for ((f, title, l) in builtInFonts) if (l == tab) {
-            Pill(loc(title), style.fontName == null && style.font == f, cz.krechler.bombocut.engine.TextRenderer.typeface(f)) { pick(FontChoice(f)) }
-        }
-        for (fam in cz.krechler.bombocut.model.FontCatalog.families) if (tab in fam.looks) {
-            val (face, w) = fam.resolve(fam.defaultWeight, false)
-            Pill(fam.title, current?.first?.id == fam.id, cz.krechler.bombocut.engine.Fonts.typeface(face.ps, w ?: face.weight)) {
-                pick(FontChoice(style.font, face.ps, w))
+        when (tab) {
+            "liked" -> {
+                if (liked.isEmpty()) Text(loc("Double-tap the font you use to like it."), color = Theme.muted, fontWeight = FontWeight.SemiBold)
+                for (k in liked) {
+                    builtInFonts.firstOrNull { "builtin." + it.first.name == k }?.let { builtIn(it.first, it.second) }
+                    families.firstOrNull { it.id == k }?.let { family(it) }
+                }
+            }
+            "imported" -> {
+                for (fam in families) if (fam.imported) family(fam)
+                Pill("+ " + loc("Add font"), false) { addFonts.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream", "*/*")) }
+                current?.first?.takeIf { it.imported }?.let { fam ->
+                    Pill(loc("Remove"), false) {
+                        cz.krechler.bombocut.model.FontLibrary.remove(fam)
+                        families = cz.krechler.bombocut.model.FontCatalog.families
+                        pick(FontChoice(style.font))
+                    }
+                }
+            }
+            else -> {
+                val look = cz.krechler.bombocut.model.FontLook.valueOf(tab)
+                for ((f, title, l) in builtInFonts) if (l == look) builtIn(f, title)
+                for (fam in families) if (look in fam.looks) family(fam)
             }
         }
     }

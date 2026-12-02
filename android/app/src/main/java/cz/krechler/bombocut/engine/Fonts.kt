@@ -19,7 +19,7 @@ object Fonts {
         val key = "${src.file}|${src.weight}"
         cache[key]?.let { return it }
         return try {
-            val b = Typeface.Builder(am, "fonts/" + src.file)
+            val b = if (src.disk) Typeface.Builder(java.io.File(src.file)) else Typeface.Builder(am, "fonts/" + src.file)
             src.weight?.let { w ->
                 b.setFontVariationSettings("'wght' ${"%.1f".format(java.util.Locale.ROOT, w)}")
                 b.setWeight(w.toInt().coerceIn(1, 1000))

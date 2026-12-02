@@ -1,6 +1,6 @@
 // Ported from Bombocut/Model/FontCatalog.swift (iOS b0b0c78): the families that come with the app, their
 // weights and italics, and how a stored font name (CaptionStyle.fontName, a PostScript name) and weight find
-// their file. Imported fonts (FontLibrary) are not ported yet.
+// their file. Imported fonts: FontLibrary.kt.
 package cz.krechler.bombocut.model
 
 import kotlin.math.abs
@@ -28,6 +28,8 @@ data class FontFamily(
     /** The weight it starts with when picked (the cut that suits captions best). */
     val defaultWeight: Double,
     val faces: List<FontFace>,
+    /** One of your own fonts (FontLibrary): its faces' `file` is a path on the phone. */
+    val imported: Boolean = false,
 ) {
     val hasItalic: Boolean get() = faces.any { it.italic }
 
@@ -61,14 +63,20 @@ data class FontFamily(
 }
 
 /** Where a stored font draws from: the asset file, its weight-axis value (null: the file's own), italic. */
-data class FontSource(val file: String, val weight: Double?, val italic: Boolean, val variable: Boolean)
+data class FontSource(val file: String, val weight: Double?, val italic: Boolean, val variable: Boolean,
+                      /** `file` is a font you imported (a path on the phone), not one in the app's assets. */
+                      val disk: Boolean = false)
 
 object FontCatalog {
-    val families: List<FontFamily> get() = FontCatalogData.bundled
+    /** The app's families, then your imported ones (iOS: bundled + FontLibrary). */
+    val families: List<FontFamily> get() = FontCatalogData.bundled + FontLibrary.families
 
-    private val byPs: Map<String, Pair<FontFamily, FontFace>> by lazy {
-        buildMap { for (fam in FontCatalogData.bundled) for (f in fam.faces) put(f.ps, fam to f) }
-    }
+    @Volatile private var psIndex: Map<String, Pair<FontFamily, FontFace>>? = null
+    private val byPs: Map<String, Pair<FontFamily, FontFace>>
+        get() = psIndex ?: buildMap { for (fam in families) for (f in fam.faces) put(f.ps, fam to f) }.also { psIndex = it }
+
+    /** Imported fonts changed: names are looked up again. */
+    fun changed() { psIndex = null }
 
     /** The family a stored font belongs to, with the weight and slant it is set to (Swift: lookup). */
     fun lookup(name: String?, weight: Double?): Triple<FontFamily, Double, Boolean>? {
@@ -94,9 +102,9 @@ object FontCatalog {
         var ps: String = name
         var w = weight
         FontCatalogData.legacy[name]?.let { (lps, lw) -> ps = lps; if (w == null) w = lw }
-        byPs[ps]?.let { (_, f) ->
+        byPs[ps]?.let { (fam, f) ->
             val r = f.range
-            return FontSource(f.file, if (r != null) (w ?: f.weight).coerceIn(r.start, r.endInclusive) else null, f.italic, r != null)
+            return FontSource(f.file, if (r != null) (w ?: f.weight).coerceIn(r.start, r.endInclusive) else null, f.italic, r != null, fam.imported)
         }
         val file = FontCatalogData.instances[ps] ?: return null
         // a named cut of a variable file: the variable face of that file tells the axis

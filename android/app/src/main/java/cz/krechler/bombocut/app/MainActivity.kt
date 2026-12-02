@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
         cz.krechler.bombocut.engine.SpeechCleanup.init(this)
         cz.krechler.bombocut.engine.Fonts.assets = assets
         cz.krechler.bombocut.model.LUTLibrary.assets = assets
+        // your own fonts (iOS FontLibrary), read once at start
+        cz.krechler.bombocut.model.FontLibrary.reload()
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
         Defaults.store = PrefsSettings(this)
         val store = ProjectStore()

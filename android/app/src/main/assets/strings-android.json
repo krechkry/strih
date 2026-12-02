@@ -251,6 +251,26 @@
           }
         }
       }
+    },
+    "Double-tap the font you use to like it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvojitým klepnutím na písmo, které používáš, ho dáš mezi oblíbená."
+          }
+        }
+      }
+    },
+    "No fonts were added. Pick .ttf or .otf files.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné písmo se nepřidalo. Vyber soubory .ttf nebo .otf."
+          }
+        }
+      }
     }
   }
 }
