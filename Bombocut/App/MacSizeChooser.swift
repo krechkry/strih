@@ -82,7 +82,7 @@ struct MacSizeChooser: ViewModifier {
             VStack(alignment: .leading, spacing: m.pt(8)) {
                 // the sample at its real size; bigger shows less, faded out at the bottom (critic U-5)
                 SizeSample(mac: MacMetrics(size: s))
-                    .frame(width: m.pt(176), height: m.pt(104), alignment: .topLeading)
+                    .frame(width: m.pt(176), height: m.pt(104), alignment: .leading)
                     .clipped()
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
                                          startPoint: .top, endPoint: .bottom))

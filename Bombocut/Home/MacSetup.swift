@@ -49,6 +49,8 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                         .buttonStyle(MacPill())
                         .keyboardShortcut(secondary == nil || !escSecondary ? .cancelAction : nil)
                 }
+                // with two buttons on the right (Later, Buy) the dots sit after Back, else in the middle (critic W-1)
+                if secondary != nil, let step { dots(step) }
                 leading
                 Spacer(minLength: 12)
                 // one button style with home and the control size card (block 30, critic U-3)
@@ -67,7 +69,7 @@ struct MacSetupPage<Content: View, Leading: View>: View {
                 .macDefaultAction()
             }
             // the step dots in the middle of the bar, so they don't move when Back comes and goes (critic V-4)
-            .overlay { if let step { dots(step) } }
+            .overlay { if secondary == nil, let step { dots(step) } }
             .padding(.horizontal, MacSetup.pad)
             .frame(height: MacSetup.bar)
             .background(Theme.panel)
@@ -167,7 +169,7 @@ struct MacModeCards: View {
             VStack(alignment: .leading, spacing: 14) {
                 bar(m)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 120)
+                    .frame(height: 150)
                     .background(Theme.bg, in: RoundedRectangle(cornerRadius: 10))
                 HStack(spacing: 8) {
                     Image(systemName: m == .basic ? "square.grid.2x2" : "slider.horizontal.3")
@@ -200,9 +202,9 @@ struct MacModeCards: View {
             .padding(.horizontal, 8)
         } else {
             // two rows you can read (11 points), the rest as "+ N more" (critic U-4: 7.5 was unreadable)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 10) {
-                ForEach(EditorMock.proTools.prefix(11), id: \.1) { tool($0, icon: 20, label: 14.3) }
-                Text(verbatim: "+\(max(0, EditorMock.proTools.count - 11))")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 10) {
+                ForEach(EditorMock.proTools.prefix(9), id: \.1) { tool($0, icon: 20, label: 14.3) }
+                Text(verbatim: "+\(max(0, EditorMock.proTools.count - 9))")
                     .font(.ms(17, weight: .bold)).foregroundStyle(Theme.accent)
             }
             .padding(.horizontal, 8)
@@ -212,7 +214,7 @@ struct MacModeCards: View {
     private func tool(_ t: (String, String), icon: CGFloat, label: CGFloat) -> some View {
         VStack(spacing: 4) {
             Image(systemName: t.0).font(.system(size: icon, weight: .semibold)).frame(height: icon + 2)
-            Text(verbatim: loc(t.1)).font(.system(size: label, weight: .bold)).lineLimit(1).minimumScaleFactor(0.9)
+            Text(verbatim: loc(t.1)).font(.system(size: label, weight: .bold)).lineLimit(1)
         }
         .foregroundStyle(.white.opacity(0.9))
     }

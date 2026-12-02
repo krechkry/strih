@@ -693,7 +693,7 @@ extension HomeView {
                     }
                     .frame(maxWidth: hm.pt(760), alignment: .leading)
                     macProjectsHeader
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hm.pt(260), maximum: hm.pt(380)), spacing: hm.pt(24), alignment: .top)],
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: hm.pt(320), maximum: hm.pt(480)), spacing: hm.pt(24), alignment: .top)],
                               alignment: .leading, spacing: hm.pt(24)) {
                         if !exportOnly && !selecting { MacNewProjectTile(photos: { showGallery = true }, files: { showFiles = true }) }
                         ForEach(sort.sorted(store.projects)) { p in
