@@ -315,6 +315,14 @@ struct TimelineView: View {
                     .allowsHitTesting(!model.trackLocked(TrackKey.main))
                     .overlay { LockedRowCatcher(model: model, key: TrackKey.main) }
                     if lanes.anim > 0 { animRow(lanes.anim, x0: max(0, lead + shift)) }
+                    if lanes.linked > 0 {
+                        // Mac (block 28): the videos' own sound, linked to them
+                        LinkedSoundLane(model: model, visible: Self.inView(offsetX: offsetX, width: screenW, lead: lead + shift,
+                                                                           px: model.pxPerSec))
+                            .frame(height: lanes.linked, alignment: .top)
+                            .opacity(reorder == nil ? (model.mergePick == nil && !model.trackPick ? 1 : 0.3) : 0)
+                            .allowsHitTesting(reorder == nil && !model.trackPick && model.pick == nil)
+                    }
                     lane(lanes.music, empty: model.project.audio.isEmpty && model.voiceover?.recording != true) {
                         AudioLane(model: model)
                     }
@@ -711,6 +719,13 @@ struct TimelineView: View {
         reorder == nil && !model.edgeEditing && model.slip == nil && model.pick == nil && model.laneFinger == nil
             && model.clipLift == nil && model.preciseTrim == nil && zoomAnchor == nil && !paintingPick
             && !model.project.clips.isEmpty && !(model.animOpen && model.animUI.hover)
+    }
+
+    /// Mac: the timeline seconds in view, with half a view more on each side (block 28).
+    static func inView(offsetX: CGFloat, width: CGFloat, lead: CGFloat, px: CGFloat) -> ClosedRange<Double> {
+        let p = max(px, 0.001)
+        let a = Double((offsetX - lead - width / 2) / p), b = Double((offsetX - lead + width * 1.5) / p)
+        return a...max(a, b)
     }
 
     /// The timeline time at `x` in the strip's content (`lead`: the room before time 0).
@@ -1494,7 +1509,8 @@ struct ClipTile: View, Equatable {
     /// follows trims, speed (curves too) and fades; dim when the clip is muted. Nothing for a clip without sound.
     @ViewBuilder
     private func clipWave(_ w: CGFloat) -> some View {
-        if showFrames, !clip.still, w > 12, let peaks = waves.peaks(clip.mediaFile), !peaks.isEmpty {
+        // Mac (block 28): the sound has a row of its own under the clips (`LinkedSoundLane`)
+        if showFrames, !Device.mac, !clip.still, w > 12, let peaks = waves.peaks(clip.mediaFile), !peaks.isEmpty {
             let f = clip.fades
             let len = max(clip.duration, 0.01)
             let full = CGFloat(clip.duration) * pxPerSec
@@ -2413,6 +2429,104 @@ final class StillThumbs: ObservableObject {
     }
 }
 
+/// Mac (block 28): the videos' own sound as blocks on sound rows of their own, right under the clips (A1 = V1's
+/// sound, then the layer rows' videos), linked to their video (`Project.linkedSoundRows`): they move and trim with
+/// it. A click selects the video, right click: Detach sound (it becomes a sound of its own, the video goes silent).
+struct LinkedSoundLane: View {
+    @ObservedObject var model: EditorModel
+    @ObservedObject private var zoom = TimelineZoom.shared
+    @ObservedObject private var waves = WaveformCache.shared
+    /// The timeline seconds in view (and a bit around): only those blocks draw their waveform.
+    var visible: ClosedRange<Double>? = nil
+    /// The block under the pointer, for the right-click menu (a box: moving the pointer redraws nothing).
+    @State private var hover = HoverBox()
+
+    final class HoverBox { var item: LinkedSound? }
+
+    static var rowHeight: CGFloat { AudioLane.rowHeight }
+    /// A calmer green than the free sounds (lime): it belongs to its video.
+    static let fill = Color(red: 0.42, green: 0.70, blue: 0.47)
+    static let ink = Color(red: 0.07, green: 0.22, blue: 0.11)
+
+    static func height(_ rows: Int) -> CGFloat {
+        rows == 0 ? 0 : CGFloat(rows) * rowHeight + CGFloat(rows - 1) * 3
+    }
+
+    var body: some View {
+        let px = model.pxPerSec
+        let rows = model.project.linkedSoundRows()
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                // one drawing per row (dozens of block views made zooming stutter, block 28)
+                let items = row.items.filter { waves.peaks($0.file)?.isEmpty != true }   // no sound at all: no block
+                SwiftUI.Canvas { ctx, size in draw(items, px: px, in: &ctx, height: size.height) }
+                    .frame(width: max(1, CGFloat(model.duration) * px), height: Self.rowHeight)
+                    .contentShape(Rectangle())
+                    .onContinuousHover(coordinateSpace: .local) { phase in
+                        if case .active(let p) = phase { hover.item = item(at: p.x, in: items, px: px) } else { hover.item = nil }
+                    }
+                    .onTapGesture(coordinateSpace: .local) { p in
+                        if let s = item(at: p.x, in: items, px: px) { select(s) } else { model.selectedClipID = nil; model.selectedOverlayID = nil }
+                    }
+                    .contextMenu {
+                        Button { if let s = hover.item { select(s); model.pause(); Task { await model.extractClipAudio() } } } label: {
+                            Label(loc("Detach sound"), systemImage: "link.badge.plus")
+                        }
+                        Button { if let s = hover.item { select(s); model.setLinkedSoundMuted(s.volume > 0.001) } } label: {
+                            Label(loc("Mute / unmute"), systemImage: "speaker.slash")
+                        }
+                    }
+                    .help(loc("Sound of the video, moves with it. Right click: Detach sound"))
+                    // the video's row hidden or locked: its sound row too
+                    .opacity(model.project.trackState(row.video).isHidden ? 0.35 : 1)
+                    .allowsHitTesting(!model.trackLocked(row.video))
+            }
+        }
+    }
+
+    private func item(at x: CGFloat, in items: [LinkedSound], px: CGFloat) -> LinkedSound? {
+        let t = Double(x / max(px, 0.001))
+        return items.last { t >= $0.start && t <= $0.start + $0.duration }
+    }
+
+    private func draw(_ items: [LinkedSound], px: CGFloat, in ctx: inout GraphicsContext, height h: CGFloat) {
+        let link = ctx.resolve(Image(systemName: "link"))
+        let slash = ctx.resolve(Image(systemName: "speaker.slash.fill"))
+        for s in items {
+            let r = CGRect(x: CGFloat(s.start) * px, y: 0, width: max(6, CGFloat(s.duration) * px - 2), height: h)
+            let shape = Path(roundedRect: r, cornerRadius: 5)
+            let muted = s.volume < 0.001
+            let dim: Double = s.off ? 0.4 : 1
+            ctx.fill(shape, with: .color(Self.fill.opacity((muted ? 0.3 : 0.85) * dim)))
+            let inView = visible.map { s.start <= $0.upperBound && s.start + s.duration >= $0.lowerBound } ?? true
+            if inView, let peaks = waves.peaks(s.file), !peaks.isEmpty {
+                let len = max(s.duration, 0.01)
+                let wave = WaveformShape(peaks: peaks, from: s.from, length: s.length, fadeIn: s.fadeIn / len,
+                                         fadeOut: s.fadeOut / len, retime: s.retime).path(in: r)
+                ctx.fill(wave, with: .color(Self.ink.opacity((muted ? 0.4 : 1) * dim)))
+            }
+            let selected = s.isClip ? model.selectedClipID == s.id : model.selectedOverlayID == s.id
+            ctx.stroke(Path(roundedRect: r.insetBy(dx: selected ? 1.5 : 0.5, dy: selected ? 1.5 : 0.5), cornerRadius: 5),
+                       with: .color(selected ? Theme.accent : .white.opacity(0.15)), lineWidth: selected ? 3 : 1)
+            if r.width > 26 {
+                let tag = CGRect(x: r.minX + 3, y: 3, width: 16, height: 16)
+                ctx.fill(Path(roundedRect: tag, cornerRadius: 3), with: .color(.black.opacity(0.45)))
+                var img = muted ? slash : link
+                img.shading = .color(.white)
+                ctx.draw(img, in: tag.insetBy(dx: 3, dy: 3))
+            }
+        }
+    }
+
+    private func select(_ s: LinkedSound) {
+        if s.isClip {
+            if model.selectedClipID != s.id { model.tapClip(s.id) }
+        } else if model.selectedOverlayID != s.id {
+            model.selectOverlay(s.id)
+        }
+    }
+}
+
 /// Sound below the clips: tap to select, hold and slide to move, drag the edges to trim. Edges snap to the
 /// playhead, the clips and the other sounds; at the screen edge the strip keeps scrolling.
 struct AudioLane: View {
@@ -2647,6 +2761,9 @@ struct LaneLayout {
     let captions: CGFloat
     /// Mac (block 22): the Animation band under the clips, 0 when it is closed.
     let anim: CGFloat
+    /// Mac (block 28): the videos' own sound rows under the clips (`LinkedSoundLane`), 0 elsewhere.
+    let linked: CGFloat
+    let linkedRows: Int
     /// Basic mode has no picture / video overlays (unless the project already has some): no + for them.
     let showOverlay: Bool
 
@@ -2654,6 +2771,8 @@ struct LaneLayout {
     /// `newCaption`: a dashed lane for a captions track about to be made (picking where captions go).
     init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false, anim: CGFloat = 0) {
         self.anim = anim
+        linkedRows = Device.mac ? p.linkedSoundRows().count : 0
+        linked = LinkedSoundLane.height(linkedRows)
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers
         // (Mac: no island, its + buttons are in the track headers)
@@ -2669,7 +2788,7 @@ struct LaneLayout {
 
     var total: CGFloat {
         Self.top + Self.strip + Self.gap + layers + Self.gap + music + (captions > 0 ? Self.captionGap + captions : 0)
-            + (anim > 0 ? anim + Self.gap : 0) + Self.bottom
+            + (anim > 0 ? anim + Self.gap : 0) + (linked > 0 ? linked + Self.gap : 0) + Self.bottom
     }
 
     /// Captions and layers sit above the clip strip: how far down (below the ruler) the strip starts.

@@ -254,12 +254,22 @@ struct TrackHeaders: View {
             header(TrackKey.main, height: LaneLayout.strip, icon: "film", sound: false, extra: add?(.clips))
             // Mac (block 22): the Animation band's values, next to the band itself
             if lanes.anim > 0 { AnimHeader(model: model, ui: model.animUI, height: lanes.anim) }
+            // Mac (block 28): the videos' own sound rows first (A1 = V1's sound), then the sounds
+            let linked = lanes.linkedRows
+            if linked > 0 {
+                VStack(spacing: 3) {
+                    ForEach(Array(p.linkedSoundRows().enumerated()), id: \.offset) { k, row in
+                        linkedHeader(k + 1, video: row.video)
+                    }
+                }
+                .frame(height: lanes.linked, alignment: .top)
+            }
             let sounds = Project.audioRows(p.audio).count
             VStack(spacing: 3) {
                 ForEach(0..<sounds, id: \.self) { r in
-                    header(TrackKey.audio(r + 1), height: AudioLane.rowHeight, icon: nil, sound: true)
+                    header(TrackKey.audio(r + 1), height: AudioLane.rowHeight, icon: nil, sound: true, name: "A\(linked + r + 1)")
                 }
-                if sounds == 0, let a = add?(.sound) { placeholder("A1", height: lanes.music, a) }
+                if sounds == 0, let a = add?(.sound) { placeholder("A\(linked + 1)", height: lanes.music, a) }
             }
             .frame(height: lanes.music, alignment: .top)
         }
@@ -286,14 +296,34 @@ struct TrackHeaders: View {
         .background(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
     }
 
-    private func header(_ key: String, height: CGFloat, icon: String?, sound: Bool, extra: AnyView? = nil) -> some View {
+    /// Mac (block 28): a linked sound row: its number and the video row it belongs to. Its switches are the video
+    /// row's (hide, lock); the sound itself has Mute and Detach on its block (right click).
+    private func linkedHeader(_ n: Int, video: String) -> some View {
+        HStack(spacing: 3) {
+            Text(verbatim: "A\(n)").font(.system(size: Self.font, weight: .heavy, design: .rounded)).monospacedDigit()
+                .frame(width: Self.labelWidth, alignment: .leading)
+            Image(systemName: "link").font(.system(size: Self.glyph, weight: .bold))
+            Text(TrackKey.label(video)).font(.system(size: Self.font * 0.9, weight: .bold, design: .rounded))
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Theme.muted)
+        .padding(.leading, 6)
+        .padding(.trailing, 3)
+        .frame(height: LinkedSoundLane.rowHeight)
+        .background(RoundedRectangle(cornerRadius: 5).fill(Theme.panel2.opacity(0.6)))
+        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.06), lineWidth: 1))
+        .help(String(format: loc("Sound of %@, linked to its videos"), TrackKey.label(video)))
+    }
+
+    private func header(_ key: String, height: CGFloat, icon: String?, sound: Bool, extra: AnyView? = nil,
+                        name: String? = nil) -> some View {
         let s = model.project.trackState(key)
         let big = height >= 40
         let heard = !sound || model.project.audioRowGain((Int(key.dropFirst()) ?? 1) - 1) > 0.001
         return HStack(spacing: 3) {
             HStack(spacing: 3) {
                 if big, let icon { Image(systemName: icon).font(.system(size: Self.glyph, weight: .bold)) }
-                Text(TrackKey.label(key)).font(.system(size: Self.font, weight: .heavy, design: .rounded)).monospacedDigit()
+                Text(verbatim: name ?? TrackKey.label(key)).font(.system(size: Self.font, weight: .heavy, design: .rounded)).monospacedDigit()
             }
             .foregroundStyle(s.isHidden || !heard ? Theme.muted : .white)
             .frame(width: big && icon != nil ? Self.labelWidth + Self.glyph + 3 : Self.labelWidth, alignment: .leading)

@@ -3944,13 +3944,23 @@ final class EditorModel: ObservableObject {
             let id = layer?.id ?? c.id
             mutate { p in
                 p.audio.append(a)
-                if let j = p.clips.firstIndex(where: { $0.id == id }) { p.clips[j].volume = 0 }
-                if let j = p.overlays.firstIndex(where: { $0.id == id }) { p.overlays[j].volume = 0 }
+                if let j = p.clips.firstIndex(where: { $0.id == id }) { p.clips[j].volume = 0; p.clips[j].soundDetached = true }
+                if let j = p.overlays.firstIndex(where: { $0.id == id }) { p.overlays[j].volume = 0; p.overlays[j].soundDetached = true }
             }
             selectedAudioID = a.id
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } catch {
             audioError = error.localizedDescription
+        }
+    }
+
+    /// Mac (block 28), right click on a video's linked sound: mutes it, or brings it back at full volume.
+    func setLinkedSoundMuted(_ muted: Bool) {
+        let v = muted ? 0.0 : 1.0
+        if let i = selectedVideoLayerIndex {
+            mutate { $0.overlays[i].volume = v }
+        } else if let i = selectedIndex {
+            mutate { $0.clips[i].volume = v }
         }
     }
 
@@ -6454,6 +6464,7 @@ extension EditorModel {
         c.pitchCorrect = o.keepsPitch
         c.asset = o.asset
         c.disabled = o.disabled
+        c.soundDetached = o.soundDetached
         return c
     }
 
@@ -6509,6 +6520,7 @@ extension EditorModel {
         o.fadeIn = c.fadeIn > 0.001 ? c.fadeIn : nil
         o.fadeOut = c.fadeOut > 0.001 ? c.fadeOut : nil
         o.pitchCorrect = c.pitchCorrect ? nil : false
+        o.soundDetached = c.soundDetached
         return o
     }
 }
@@ -7065,6 +7077,7 @@ extension EditorModel {
                 n.track = o.track
                 n.key = o.key
                 n.disabled = o.disabled
+                n.soundDetached = o.soundDetached
                 n.asset = o.asset
                 if k > 0 { n.anim.inAnim = .none }
                 if k < pieces.count - 1 { n.anim.outAnim = .none }

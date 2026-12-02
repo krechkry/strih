@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Blok 28: změří plynulost timeline při přehrávání a zoomu (App/ZoomBench.swift).
-# Použití: scripts/zoom-bench.sh [výstupní soubor]   (BENCH_SKIP_BUILD=1 použije poslední build)
+# Použití: scripts/zoom-bench.sh [výstupní soubor]   (BENCH_SKIP_BUILD=1 použije poslední build,
+#   BENCH_MEDIA=složka s demo1.mp4 až demo3.mp4 se zvukem, výchozí art/store/footage je bez zvuku)
 # Postaví Mac Debug build s optimalizací (-O, jako vydaná appka), spustí appku s demo projektem (36 klipů, 6 video vrstev) v okně 1470 x 920
 # a vypíše fps a počet sekanců (snímky nad 25 a 50 ms) pro: přehrávání, přehrávání + zoom, zoom bez přehrávání.
 set -u
@@ -21,7 +22,7 @@ if [[ -z "${BENCH_SKIP_BUILD:-}" || ! -d "$APP" ]]; then
 fi
 HOMEDIR=$(mktemp -d "${TMPDIR:-/tmp}/bombocut-bench.XXXXXX")
 mkdir -p "$HOMEDIR/Documents/Media"
-cp "$REPO"/art/store/footage/demo*.mp4 "$HOMEDIR/Documents/Media/"
+cp "${BENCH_MEDIA:-$REPO/art/store/footage}"/demo*.mp4 "$HOMEDIR/Documents/Media/"
 rm -f "$OUT"
 open -n -W --env "CFFIXED_USER_HOME=$HOMEDIR" --env "BOMBO_BENCH=$OUT" --env "BOMBO_SNAP_SIZE=1470x920" \
   "$APP" --args -AppleLanguages "(cs)" -uiMode pro -demo zoombench &
