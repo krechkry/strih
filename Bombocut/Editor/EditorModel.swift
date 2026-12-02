@@ -3613,6 +3613,8 @@ final class EditorModel: ObservableObject {
         a.duration = min(max(0.2, duration), maxLen, max(0.2, self.duration - a.start))
         project.audio[i] = a
         if done {
+            // a robo song moved: the project grid goes along (part of the same undo step)
+            if a.isRobo { Self.syncGrid(&project, to: a) }
             if let s = audioSnapshot, s != project { pushUndo(s) }
             audioSnapshot = nil
             commit()
@@ -5593,6 +5595,8 @@ extension EditorModel {
         if limit && !st.atLimit { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
         st.atLimit = limit
         project.audio[i].inPoint = newIn
+        // a robo song: the project grid slides with the song (bar lines stay on its bars)
+        if project.audio[i].isRobo { Self.syncGrid(&project, to: project.audio[i]) }
         if done { st.dragFrom = newIn }
         slip = st
     }

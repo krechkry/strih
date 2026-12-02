@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-01. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -84,6 +84,35 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
 - [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. Zbytek (maska osoby, překlad, Track u klipu, prolnutí video vrstev, Enhance voice) viz android.md
+
+## Robo Proxy Music (větev `claude/ios-robo-proxy`, verze zatím neurčená)
+
+Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 2026-12-02 (celá písnička, ne 30 s smyčka). Zatím jen iOS.
+
+- [x] Celá písnička (2026-12-02, iOS 1.4 09): hledání Deezer + iTunes, `SongMap` (vyměnitelná vrstva časování: délka, BPM, první takt, části, důrazy, tónina), BPM z Deezeru ověřené analýzou ukázky (ukázka jen v temp, hned smazaná), struktura z časů LRCLIB (texty se hned zahodí) nebo odhad, robo stopa přes celou délku (8-bit, každý refrén stejná robo melodie, BOMBO před dropem, deterministická), části a doby na timeline, BPM projektu, výběr začátku písničky, posun rytmu, tap to sync, export bez robo stopy s info "pusť písničku od 0:47". Testy v `Tests/RoboSongTests.swift`.
+- [x] Název a verze: "Music" / "Hudba", půjde do 1.4, výjimka z offline jen pro hledání (2026-12-02)
+- [x] Shrnutí podmínek Deezer, iTunes, LRCLIB v `docs/music-zdroje.md`, zdroj uvedený pod výsledky, User-Agent pro LRCLIB (2026-12-02)
+- [ ] Krystof: rozhodnout Deezer (písemný souhlas, nebo náhrada) a iTunes (jen metadata) podle `docs/music-zdroje.md`, ověřit licenci LRCLIB
+- [ ] Krystof: potvrdit text do privacy.html a App Privacy štítek (návrh v `docs/app-store.md`, sekce Music), pak ho vložit
+- [ ] Krystof: poslechnout a otestovat na iPhonu (Zvuk > Hudba)
+- [ ] Zpřesnění časování (research hotový, měření v decisions.md 2026-12-02). Zdroj se vymění v `SongMapSource`, generátor, timeline a export zůstanou.
+  - [x] ShazamKit u App ID `cz.krechler.bombocut` je zapnutý (ověřeno 2026-12-02 přes App Store Connect API: SHAZAM_KIT). Vypínač v kódu `RoboShazam.serviceOn`.
+  - [x] ShazamKit v appce (2026-12-02, iOS 1.4 10): poloha ukázky v písničce (mřížka z ukázky přes celou písničku, `RoboAnalysis.placed`) a začátek poslechu (Poslouchej od kteréhokoli místa, přepínač "Rozpoznat písničku (potřebuje internet)"). Bez internetu nebo bez služby vše jede dál bez něj.
+  - [x] Změřeno, odkud jsou ukázky (2026-12-02, simulátor): Deezer skoro vždy kolem 48 s písničky (9 z 10 poznáno), iTunes různě podle verze (10 z 10). Čísla v decisions.md.
+  - [ ] Na iPhonu (TestFlight, podepsaný build) ověřit, že chyby 401 zmizí a jak přesně sedí `matchOffset` proti slyšené mřížce (research: možné zpoždění 1 až 3 s; kdyby ujížděl, přidat kontrolu proti taktům z LRCLIB)
+  - [x] Lepší detektor dob a taktů (2026-12-02, iOS 1.4 10, větev `ios-robo-poslouchej`): Beat This! (malý model, MIT) v Core ML (`Models/BeatThis`, 10 MB), převod `bench/beatthis/convert.py`, měření `bench/beatthis/`. Fáze dob 10 z 10 písniček (starý detektor 9 z 10), takt 9 z 10; se simulovaným mikrofonem doby 10 z 10 (starý 7 z 10), takt 8 z 10. Tempo z ukázky do 0,2 BPM u všech 10. Napojené v `SongMapSource.withGrid` a `RoboAnalysis.placed` (mřížka z ukázky, až ShazamKit řekne, odkud ukázka je).
+  - [ ] All-In-One (sekce z modelu): zatím ne, potřebuje rozdělení na stopy (Demucs, stovky MB). Sekce dál z LRCLIB + hlasitosti taktů při poslechu.
+  - [x] Režim "Poslouchej" (2026-12-02, iOS 1.4 10): tlačítko "Poslouchej pravou písničku" v Music library (u připravené písničky) a v panelu robo písničky. Mikrofon jen do paměti (nikdy soubor), `.playAndRecord` + `.mixWithOthers` + `.measurement` (bez voice processing), Beat This! přes celou písničku, tempo z celé písničky, takty, velké momenty z hlasitosti taktů, nahrávka se zahodí hned po rozboru. Bez ShazamKitu se písnička pouští od začátku po Startu. Testy `Tests/ListenTests.swift`.
+  - [x] Rychlé Poslouchej (2026-12-02, iOS 1.4 10, Krystofův feedback): poslech asi 10 s a sám skončí (ShazamKit, dvě shodné odpovědi, Beat This! z pár sekund, zbytek z mapy, tempo ze dvou míst v písničce). Nově Záznam obrazovky a Soubor s písničkou, přečte celou písničku za pár sekund i s velkými momenty. Měření v `docs/decisions.md`.
+  - [x] Jen údaje z Deezeru a iTunes (2026-12-02, Krystof "b)"): ukázky se nestahují ani nerozebírají, tempo, doby, takty a tónina jen z Poslouchej, záznamu obrazovky nebo souboru. LRCLIB vypnutý přepínačem v kódu (`SongMapSource.lrclibOn`), části jsou obvyklé rozložení.
+  - [ ] Krystof: rozhodnout o LRCLIB (zapnout jen po jasné licenci dat), o Deezeru (komerční souhlas) a o obalech
+  - [ ] Krystof: vyzkoušet rychlé Poslouchej a záznam obrazovky na iPhonu (z jiného telefonu i ze Spotify v tomtéž iPhonu) na pár písničkách, jestli sedí doby a takty a jestli je to dost rychlé
+  - [ ] Změřit Poslouchej na 10 písničkách z reproduktoru (skutečný mikrofon, jen na iPhonu)
+- [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
+- [x] Slip (posun obsahu) u zvuků už existoval; u robo písničky s ním jede mřížka BPM (2026-12-02)
+- [ ] Bombo Library (AUD-04): záložka v Hudbě připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
+- [ ] Fáze 3: u exportu s robo stopou end card nebo vodoznak? plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
+- [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 
 ## Android
 
