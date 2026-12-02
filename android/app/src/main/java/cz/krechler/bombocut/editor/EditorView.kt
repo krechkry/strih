@@ -309,8 +309,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             IconButton({ preview.toggle() }, Modifier.size(44.dp)) {
                 Icon(if (preview.playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (preview.playing) "Pause" else "Play", tint = Color.White)
             }
-            if (model.selectedIndex != null) {
-                val here = model.keyframeHere != null
+            // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
+            val keyed = model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false
+            if (keyed) {
+                val here = model.anyKeyframeHere
                 Box(Modifier.size(40.dp).clickable { preview.player?.pause(); model.toggleKeyframe() }
                         .semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
                     contentAlignment = Alignment.Center) {
@@ -326,7 +328,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp)
             }
-            Spacer(Modifier.width(if (model.selectedIndex != null) 124.dp else 44.dp))
+            Spacer(Modifier.width(if (keyed) 124.dp else 44.dp))
         }
         TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
             preview.player?.pause()
@@ -415,7 +417,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "captions" -> model.captionPick == null
         "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
         "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
-        "easing" -> model.selectedIndex != null
+        "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "stackfilters", "stacktransform", "stackvolume" -> model.selectedStack != null
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null

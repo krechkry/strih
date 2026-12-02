@@ -29,16 +29,45 @@ import cz.krechler.bombocut.model.EaseDir
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 
+/**
+ * The keyframes of what is picked, the same for a clip, a Stack and a layer (iOS: Easing works on all three):
+ * their times in its own clock, the playhead in that clock, their easings, the timeline time of a key time, and how
+ * to write changed easings back.
+ */
+class KeySet(val times: List<Double>, val now: Double, val eases: List<Pair<Ease, EaseDir?>>,
+             val toTimeline: (Double) -> Double, val write: (List<Pair<Ease, EaseDir?>>) -> Unit)
+
+val EditorModel.keySet: KeySet?
+    get() {
+        selectedStack?.let { st ->
+            val (a, _) = project.stackTime(st) ?: return null
+            return KeySet(st.keyframes.map { it.t }, currentTime - a, st.keyframes.map { it.ease to it.easeDir }, { it + a }) { e ->
+                changeStack { s -> s.copy(keyframes = s.keyframes.mapIndexed { j, k -> k.copy(ease = e[j].first, easeDir = e[j].second) }) }
+            }
+        }
+        selectedOverlay?.let { o ->
+            return KeySet(o.keys.map { it.t }, currentTime - o.start, o.keys.map { it.ease to it.easeDir }, { it + o.start }) { e ->
+                changeOverlay(o.id) { x -> x.copy(keys = x.keys.mapIndexed { j, k -> k.copy(ease = e[j].first, easeDir = e[j].second) }) }
+            }
+        }
+        val i = selectedIndex ?: return null
+        val c = project.clips[i]
+        val start = project.clipStarts[i]
+        return KeySet(c.keyframes.map { it.t }, selectedSource ?: return null, c.keyframes.map { it.ease to it.easeDir },
+                      { start + c.retime.local(it) }) { e ->
+            mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(keyframes = it[i].keyframes.mapIndexed { j, k -> k.copy(ease = e[j].first, easeDir = e[j].second) }) }) }
+        }
+    }
+
 /** The keyframe whose easing the panel edits: the one under the playhead, or the one the playhead moves away from. */
 val EditorModel.easeKeyIndex: Int?
     get() {
-        val i = selectedIndex ?: return null
-        val c = project.clips[i]
-        if (c.keyframes.size < 2) return null
-        val last = c.keyframes.size - 2
-        keyframeHere?.let { h -> return minOf(c.keyframes.indexOfFirst { it.id == h.id }, last) }
-        val s = selectedSource ?: return null
-        return (c.keyframes.indexOfLast { it.t <= s }).coerceIn(0, last)
+        val ks = keySet ?: return null
+        if (ks.times.size < 2) return null
+        val last = ks.times.size - 2
+        val here = ks.times.indexOfFirst { kotlin.math.abs(it - ks.now) < 1.0 / 30 }
+        if (here >= 0) return minOf(here, last)
+        return (ks.times.indexOfLast { it <= ks.now }).coerceIn(0, last)
     }
 
 val EditorModel.canEase: Boolean get() = easeKeyIndex != null
@@ -46,26 +75,24 @@ val EditorModel.canEase: Boolean get() = easeKeyIndex != null
 val EditorModel.currentEase: Pair<Ease, EaseDir>?
     get() {
         val k = easeKeyIndex ?: return null
-        val key = project.clips[selectedIndex!!].keyframes[k]
-        return key.ease to (key.easeDir ?: EaseDir.both)
+        val e = keySet?.eases?.getOrNull(k) ?: return null
+        return e.first to (e.second ?: EaseDir.both)
     }
 
-/** The easing from the current keyframe to the next (or between all of the clip's keyframes), one undo step. */
+/** The easing from the current keyframe to the next (or between all keyframes), one undo step. */
 fun EditorModel.setEasing(e: Ease, dir: EaseDir, all: Boolean = false) {
     val k = easeKeyIndex ?: return
-    val i = selectedIndex ?: return
-    val c = project.clips[i]
-    val keys = c.keyframes.mapIndexed { j, key -> if (all || j == k) key.copy(ease = e, easeDir = if (dir == EaseDir.both) null else dir) else key }
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = c.copy(keyframes = keys) }) }
+    val ks = keySet ?: return
+    val d = if (dir == EaseDir.both) null else dir
+    val next = ks.eases.mapIndexed { j, x -> if (all || j == k) e to d else x }
+    if (next != ks.eases) ks.write(next)
 }
 
-/** The picked clip's keyframes on the timeline (seconds). */
+/** The picked clip's, Stack's or layer's keyframes on the timeline (seconds). */
 val EditorModel.selectedKeyframeTimes: List<Double>
     get() {
-        val i = selectedIndex ?: return emptyList()
-        val c = project.clips[i]
-        val start = project.clipStarts[i]
-        return c.keyframes.map { start + c.retime.local(it.t) }.sorted()
+        val ks = keySet ?: return emptyList()
+        return ks.times.map(ks.toTimeline).sorted()
     }
 
 /** The previous / next keyframe's time (iOS stepKeyframe), null when there is none that way. */

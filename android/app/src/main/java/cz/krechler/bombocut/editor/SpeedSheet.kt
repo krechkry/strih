@@ -412,6 +412,13 @@ fun EditorModel.playheadIntoSelected() {
 }
 
 /** The keyframe under the playhead (within a frame), if there is one. */
+/** A keyframe under the playhead for what is picked (clip, Stack or layer): the diamond lights up. */
+val EditorModel.anyKeyframeHere: Boolean
+    get() {
+        val ks = keySet ?: return false
+        return ks.times.any { kotlin.math.abs(it - ks.now) < 1.0 / 30 }
+    }
+
 val EditorModel.keyframeHere: cz.krechler.bombocut.model.Keyframe?
     get() {
         val i = selectedIndex ?: return null
@@ -421,6 +428,33 @@ val EditorModel.keyframeHere: cz.krechler.bombocut.model.Keyframe?
 
 /** The diamond (iOS keyframe button): a keyframe at the playhead with the look it has there, or that one gone. */
 fun EditorModel.toggleKeyframe() {
+    // a Stack: its own keyframes in Stack time (iOS toggleKeyframe on a Stack)
+    selectedStack?.let { st ->
+        val l = stackLocal ?: return
+        val here = st.keyframes.firstOrNull { kotlin.math.abs(it.t - l) < 1.0 / 30 }
+        changeStack { s ->
+            val keys = if (here != null) s.keyframes.filter { it.id != here.id }
+                       else (s.keyframes + cz.krechler.bombocut.model.Keyframe(t = l, look = s.look(l))).sortedBy { it.t }
+            if (keys.isEmpty() && here != null) s.withLook(here.look).copy(keyframes = keys) else s.copy(keyframes = keys)
+        }
+        return
+    }
+    // a layer: its placement keys (iOS OverlayKey)
+    selectedOverlay?.let { o ->
+        val l = currentTime - o.start
+        if (l < -1e-3 || l > o.duration + 1e-3) return
+        val here = o.keys.firstOrNull { kotlin.math.abs(it.t - l) < 1.0 / 30 }
+        changeOverlay(o.id) { x ->
+            if (here != null) {
+                val keys = x.keys.filter { it.id != here.id }
+                if (keys.isEmpty()) x.copy(keys = keys, transform = here.transform, opacity = here.opacity) else x.copy(keys = keys)
+            } else {
+                val (tr, op) = x.pose(currentTime)
+                x.copy(keys = (x.keys + cz.krechler.bombocut.model.OverlayKey(t = l.coerceIn(0.0, x.duration), transform = tr, opacity = op)).sortedBy { it.t })
+            }
+        }
+        return
+    }
     val i = selectedIndex ?: return
     val s = selectedSource ?: return
     val c = project.clips[i]
