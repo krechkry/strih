@@ -353,3 +353,35 @@ fun CanvasSheet(model: EditorModel, close: () -> Unit) {
         }
     }
 }
+
+// MARK: Fill / Reset (iOS EditorModel.fitClip, resetTransform)
+
+/** Fill the canvas with the picked clip (no black bars), or fit it back. Older clips stored "fill" as a mode:
+ *  it is folded into the scale so everything stays where it was. Keyframed moves get the same placement. */
+fun EditorModel.fitClip(fill: Boolean) {
+    val i = selectedIndex ?: return
+    val a0 = project.canvas.aspect
+    mutate { p ->
+        var c = p.clips[i]
+        val a = c.aspect ?: a0
+        val fitB = cz.krechler.bombocut.model.Clip.baseFraction(a, false, a0)
+        val fillB = cz.krechler.bombocut.model.Clip.baseFraction(a, true, a0)
+        val fillScale = fillB.first / maxOf(fitB.first, 1e-6)
+        val t = cz.krechler.bombocut.model.ClipTransform(scale = if (fill) fillScale else 1.0)
+        c = c.copy(fill = false, transform = t,
+                   keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
+        p.copy(clips = p.clips.toMutableList().also { it[i] = c })
+    }
+}
+
+/** Back to fitted, in the middle, upright. */
+fun EditorModel.resetTransform() {
+    val i = selectedIndex ?: return
+    val t = cz.krechler.bombocut.model.ClipTransform()
+    mutate { p ->
+        val c = p.clips[i]
+        p.copy(clips = p.clips.toMutableList().also {
+            it[i] = c.copy(fill = false, transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
+        })
+    }
+}

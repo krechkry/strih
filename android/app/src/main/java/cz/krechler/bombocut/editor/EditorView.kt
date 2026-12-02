@@ -30,6 +30,8 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Pause
@@ -187,6 +189,9 @@ private fun ToolRow(model: EditorModel, addSound: () -> Unit, addPicture: () -> 
             ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
             ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
             ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("volume") }
+            ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
+            val placed = model.project.clips[model.selectedIndex!!].let { it.fill || !it.transform.isIdentity }
+            if (placed) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
             ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
             ToolButton(Icons.Filled.Delete, "Delete") { model.deleteSelected() }
         }

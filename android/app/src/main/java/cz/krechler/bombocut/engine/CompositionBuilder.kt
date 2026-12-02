@@ -120,7 +120,10 @@ object CompositionBuilder {
         val audio = gain(c.volume, fades ?: c.fades, length)
         val layout = if (c.fill) Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP else Presentation.LAYOUT_SCALE_TO_FIT
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
-        val video = listOfNotNull(LookLut.effect(c.look(c.inPoint).effects), Presentation.createForWidthAndHeight(width, height, layout))
+        // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
+        val start0 = c.look(c.inPoint)
+        val video = listOfNotNull(LookLut.effect(start0.effects), Presentation.createForWidthAndHeight(width, height, layout),
+                                  ClipPlacement.effect(start0.transform, width, height))
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, start)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
