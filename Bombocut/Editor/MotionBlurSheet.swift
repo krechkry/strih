@@ -481,10 +481,10 @@ struct FadeSliders: View {
     private func row(_ title: String, _ value: Double, _ change: @escaping (Double) -> Void) -> some View {
         if Device.mac {
             MacSliderRow(title: title, value: Binding(get: { min(value, most) }, set: { change($0) }), range: 0...most,
-                         display: { $0 < 0.05 ? loc("Off") : String(format: "%.1f s", $0) },
+                         display: { String(format: "%.1f s", $0 < 0.05 ? 0 : $0) },
                          onEditingChanged: { e in if e { began() } else { done() } },
                          reset: { began(); change(0); done() }, typed: { $0 },
-                         ink: value < 0.05 ? .white : Theme.accent)
+                         ink: value < 0.05 ? .white.opacity(0.5) : Theme.accent)
         } else {
         VStack(alignment: .leading, spacing: 8) {
             HStack {

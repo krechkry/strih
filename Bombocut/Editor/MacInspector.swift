@@ -469,14 +469,15 @@ struct MacInspector: View {
         let open = isOpen(title)
         return HStack(spacing: mac.pt(6)) {
             Button { toggle(title) } label: {
+                // the name first, the fold arrow on the right (R-33, Q-15)
                 HStack(spacing: mac.pt(6)) {
+                    Text(loc(title)).font(.system(size: mac.textBody, weight: .bold)).fontWeight(.bold).lineLimit(1)
+                    Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
                         .font(.system(size: mac.pt(10), weight: .heavy))
                         .foregroundStyle(.white.opacity(0.6))
                         .rotationEffect(.degrees(open ? 90 : 0))
                         .frame(width: mac.pt(12))
-                    Text(loc(title)).font(.system(size: mac.textBody, weight: .bold)).lineLimit(1)
-                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }

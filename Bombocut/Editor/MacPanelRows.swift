@@ -249,7 +249,8 @@ struct MacSectionHeader: View {
                 .fontWeight(.bold)   // wins over the app's medium (P-2: headings did not look bold)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if let reset {
+            // hidden when there is nothing to reset, like the Inspector (Q-14: grey looked broken)
+            if let reset, canReset {
                 MacResetButton(enabled: canReset, action: reset)
             }
         }

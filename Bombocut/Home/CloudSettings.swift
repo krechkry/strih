@@ -32,12 +32,15 @@ struct CloudSetupView: View {
                     Image(systemName: "icloud").font(.ms(36, weight: .bold)).foregroundStyle(Theme.accent)
                     MacSetupTitle(title: "iCloud", subtitle: loc("It all goes to your own iCloud, never to us. You can change it any time in Settings."))
                 }
+                Spacer(minLength: 0)
                 CloudToggles(prefs: $prefs, projects: $projects)
                     .onReceive(NotificationCenter.default.publisher(for: CloudSwitches.changed)) { _ in
                         prefs = CloudPrefs.enabled
                         projects = CloudBackup.enabled
                     }
+                Spacer(minLength: 0)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .padding(MacSetup.pad)
         }
     }

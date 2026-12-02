@@ -184,11 +184,14 @@ struct FontMenu: View {
         let label: String = usable ? weightLabel(cur) : loc("Thickness")
         if Device.mac && !usable {
             // K-20: no greyed slider, just say why there is nothing to change
-            HStack(spacing: 8) {
+            // in the label column like a slider row, 28 high (Q-11)
+            HStack(spacing: MacMetrics.live.pt(8)) {
                 Text(loc("Thickness")).font(.pSubheadline.weight(.medium)).foregroundStyle(.white.opacity(0.85))
+                    .frame(width: MacMetrics.live.sliderLabel, alignment: .leading)
                 Text(loc("One weight only")).font(.pSubheadline).foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
             }
+            .frame(minHeight: MacMetrics.live.sliderRow)
             .help(loc("This font has only one weight. Pick another font to make it thinner or heavier."))
         } else if Device.mac {
             MacSliderRow(title: "Thickness", value: Binding(get: { cur.map { nearest($0.weight, in: ws) } ?? 0.5 }, set: { w in

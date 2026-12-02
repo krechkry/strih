@@ -277,7 +277,8 @@ struct PaywallView: View {
                             }
                         }
                         VStack(alignment: .leading, spacing: 10) {
-                            ForEach(points, id: \.1) { p in point(p.0, p.1, font: .pSubheadline.weight(.semibold), ink: Theme.muted) }
+                            // the offline line is on the Welcome step already (critic V-13)
+                            ForEach(points.filter { $0.0 != "wifi.slash" }, id: \.1) { p in point(p.0, p.1, font: .pSubheadline.weight(.semibold), ink: Theme.muted) }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

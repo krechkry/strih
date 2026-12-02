@@ -59,10 +59,15 @@ struct ModePickerView: View {
     /// Mac: two cards side by side in the setup window, a click picks one, Return goes on.
     private var macBody: some View {
         MacSetupPage(step: 1, back: back, primary: MacSetupButton(title: loc("Continue"), action: done)) {
+            // the title stays at the top like every step, the cards sit in the middle of the room left (no empty
+            // bottom half, critic W-4)
             VStack(alignment: .leading, spacing: 22) {
                 MacSetupTitle(title: loc("How much do you want to see?"), subtitle: loc("You can switch any time in Settings."))
+                Spacer(minLength: 0)
                 MacModeCards(mode: $mode)
+                Spacer(minLength: 0)
             }
+            .frame(maxHeight: .infinity, alignment: .top)
             .padding(MacSetup.pad)
         }
     }

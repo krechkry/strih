@@ -508,7 +508,8 @@ struct SpeedSheet: View {
 
             // the speed under your finger, just above it (below it near the top, so it never leaves the screen)
             if let f = fingerAt, let i = dragIndex, i >= 0, i < points.count {
-                Text(verbatim: Self.label(points[i].v))
+                // Mac: one way of writing a speed everywhere ("1x", "0,5x", like the Inspector, Q-12)
+                Text(verbatim: Device.mac ? MacTyped.local(MacInspector.speedText(points[i].v)) : Self.label(points[i].v))
                     .font(.ms(15, weight: .heavy).monospacedDigit())
                     .foregroundStyle(.black)
                     .padding(.horizontal, 10).padding(.vertical, 5)

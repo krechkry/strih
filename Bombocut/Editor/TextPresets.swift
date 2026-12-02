@@ -52,9 +52,16 @@ struct TextPresetsTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if side && presets.isEmpty {
+                // Mac, nothing saved yet: one small button instead of a big empty tile (Q-10)
+                Button { name = ""; saving = true } label: { Label(loc("Save as preset"), systemImage: "plus") }
+                    .buttonStyle(MacPill())
+                    .help(loc("A preset holds the whole look of the text. Save makes one from this text; right-click a preset to update it with the current look, rename it or delete it."))
+            } else {
             LazyVGrid(columns: Device.panelGrid(4, spacing: gap, padMin: 150, side: side, sideCount: 4), spacing: gap) {
                 ForEach(presets) { p in card(p) }
                 saveTile
+            }
             }
             // Mac side panel: the explanation is the Save tile's tooltip, so presets don't take a third of a
             // 13" panel (P-10)

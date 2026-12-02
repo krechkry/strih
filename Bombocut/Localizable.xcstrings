@@ -16101,6 +16101,16 @@
           }
         }
       }
+    },
+    "Save as preset": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložit jako preset"
+          }
+        }
+      }
     }
   }
 }
