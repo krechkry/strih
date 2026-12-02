@@ -47,7 +47,8 @@ class MainActivity : ComponentActivity() {
                         androidx.activity.compose.BackHandler { open = null }
                         Paywall(PaywallMode.expired, exportOnly = { exportOnly = true })
                     }
-                    p != null -> EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false }
+                    // a fresh editor per project: panels, selection and the playhead never carry over from the last one
+                    p != null -> androidx.compose.runtime.key(p.id) { EditorView(p, store, exportOnly = expired) { open = null; exportOnly = false } }
                     else -> HomeView(store) { open = it.toString() }
                 }
             }
