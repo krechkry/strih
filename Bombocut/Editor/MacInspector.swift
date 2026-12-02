@@ -86,11 +86,10 @@ struct MacInspector: View {
 
     // MARK: Header
 
+    /// The same heading as a tool panel in this column (name, heavy, then the cross; critic K-8 of block 29), so the
+    /// column doesn't change its look when a panel replaces the Inspector.
     private var header: some View {
-        HStack(spacing: mac.pt(8)) {
-            Image(systemName: kind.icon)
-                .font(.system(size: mac.pt(13), weight: .bold))
-                .foregroundStyle(Theme.accent)
+        HStack(spacing: 8) {
             Text(loc(kind.title)).font(.system(size: mac.title, weight: .heavy)).lineLimit(1)
             Spacer(minLength: 0)
             if pro && model.keysSelection { keys }
@@ -108,7 +107,7 @@ struct MacInspector: View {
         }
         .padding(.leading, 16)
         .padding(.trailing, 12)
-        .frame(maxWidth: .infinity, minHeight: mac.pt(44), maxHeight: mac.pt(44))
+        .frame(maxWidth: .infinity, minHeight: max(44, mac.pt(40)), maxHeight: max(44, mac.pt(40)))
     }
 
     /// Previous keyframe, the diamond (add or delete the keyframe under the playhead), next keyframe: the same as in

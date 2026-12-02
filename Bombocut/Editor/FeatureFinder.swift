@@ -45,13 +45,15 @@ enum FinderSelection: Equatable {
 /// The groups of the list, in the order they show.
 enum FeatureGroup: Int, CaseIterable, Comparable {
     // the tools for the selection first (Split, Speed... are what you use most), then the looks (KRITIK K-1)
-    case tools, effects, filters, transitions, text, animation, sound, assets, app
+    // block 29: what was used last comes first (only while nothing is typed)
+    case recent, tools, effects, filters, transitions, text, animation, sound, assets, app
 
     static func < (a: FeatureGroup, b: FeatureGroup) -> Bool { a.rawValue < b.rawValue }
 
     /// English name (searched too, whatever the app's language).
     var english: String {
         switch self {
+        case .recent: return "Recently used"
         case .effects: return "Effects"
         case .transitions: return "Transitions"
         case .filters: return "Filters"
@@ -68,6 +70,7 @@ enum FeatureGroup: Int, CaseIterable, Comparable {
 
     var icon: String {
         switch self {
+        case .recent: return "clock.arrow.circlepath"
         case .effects: return "sparkles"
         case .transitions: return "arrow.left.and.right.square"
         case .filters: return "camera.filters"
@@ -91,19 +94,22 @@ struct Feature: Identifiable {
         case filter(String)
     }
 
-    let id: String
+    var id: String
     /// What it is called, in the app's language.
     let name: String
     /// The English name (searched too).
     var english: String
-    let group: FeatureGroup
+    var group: FeatureGroup
     var preview: Preview
     /// A word on what it is, under the name (e.g. "Text style"), in the app's language.
     var detail: String? = nil
     /// It is on already (the selection has this effect, filter...): a check, and picking it again takes it off
     /// where that is what a click in its panel does.
     var on = false
-    let run: () -> Void
+    /// Block 29: it doesn't work on the selection, and why ("Select a clip"). Shown grey, only while searching,
+    /// so a search for "VHS" with nothing selected says what to do instead of finding nothing.
+    var unavailable: String? = nil
+    var run: () -> Void
 
     var symbol: String {
         switch preview {
@@ -145,9 +151,14 @@ enum FeatureSearch {
     /// What fits, in groups. Without a query: everything in the groups' order. With one: the group with the best
     /// fit first, the best fit first in each group (so Return takes the best one).
     static func results(_ query: String, in features: [Feature]) -> [(group: FeatureGroup, items: [Feature])] {
+        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
         let scored = features.enumerated().compactMap { k, f -> (Int, Int, Feature)? in
+            // nothing typed: only what works, with the recent ones on top; typing: no recent copies, and what
+            // doesn't work on the selection after everything that does
+            if searching ? f.group == .recent : f.unavailable != nil { return nil }
             let s = score(query, f)
-            return s > 0 ? (s, k, f) : nil
+            guard s > 0 else { return nil }
+            return (f.unavailable == nil ? s + 1000 : s, k, f)
         }
         var byGroup: [FeatureGroup: [(Int, Int, Feature)]] = [:]
         for e in scored { byGroup[e.2.group, default: []].append(e) }
@@ -329,44 +340,54 @@ enum FeatureCatalog {
         let sel = m.finderSelection
         var out: [Feature] = []
 
-        // Effects: on the selected clip(s)
-        if sel.isClips {
+        // Effects: on the selected clip(s); otherwise shown grey while searching (block 29)
+        do {
             let idx = m.finderClipIDs.compactMap { id in m.project.clips.first { $0.id == id } }
             for k in FXKind.allCases {
                 out.append(Feature(id: "fx:\(k.rawValue)", name: loc(k.title), english: k.title, group: .effects,
-                                   preview: .symbol(k.icon),
-                                   on: !idx.isEmpty && idx.allSatisfy { $0.fx?.kind == k }) { m.finderEffect(k) })
+                                   preview: .symbol(k.icon), detail: k == .vhs ? loc("Effect: noise, lines and wobble") : nil,
+                                   on: sel.isClips && !idx.isEmpty && idx.allSatisfy { $0.fx?.kind == k },
+                                   unavailable: sel.isClips ? nil : loc("Select a clip")) { m.finderEffect(k) })
             }
         }
 
-        // Transitions: need a cut
-        if m.project.clips.count > 1 && (sel.isClips || sel == .nothing || sel == .stack) {
+        // Transitions: need a cut (otherwise grey while searching, with the reason)
+        do {
+            let why: String? = m.project.clips.count < 2 ? loc("Needs two clips")
+                : (sel.isClips || sel == .nothing || sel == .stack) ? nil : loc("Select a clip")
             // where it goes (KRITIK K-6)
             let whereTo = sel.isMany ? loc("Before each clip") : loc("On the cut at the playhead")
             for k in MotionAnim.transitions where k != .none {
                 out.append(Feature(id: "cut:\(k.rawValue)", name: loc(k.title), english: k.title, group: .transitions,
-                                   preview: .symbol(k.icon), detail: whereTo) {
+                                   preview: .symbol(k.icon), detail: whereTo, unavailable: why) {
                     m.finderTransition { m.setCutTransition(k) }
                 })
             }
             for k in CutStyleKind.allCases {
                 out.append(Feature(id: "cutstyle:\(k.rawValue)", name: loc(k.title), english: k.title, group: .transitions,
-                                   preview: .symbol(k.icon), detail: whereTo) {
+                                   preview: .symbol(k.icon), detail: whereTo, unavailable: why) {
                     m.finderTransition { m.setCutStyle(k) }
                 })
             }
         }
 
-        // Filters: clips, Stacks, pictures, videos, adjustment layers
-        if sel.isMany || m.filterTarget {
+        // Filters: clips, Stacks, pictures, videos, adjustment layers. The Log filters only for Log footage
+        // (block 29: on other clips they only look wrong); everything else grey while searching.
+        do {
+            let target = sel.isMany || m.filterTarget
             let mine = MyFilterStore.load().map(FilterLibrary.def)
             let luts = LUTLibrary.files().map { FilterDef(id: FilterLibrary.lutID($0), name: LUTLibrary.title($0), colors: .lut($0)) }
             let current = sel.isMany ? nil : m.editedFilter?.id
             let idx = m.finderClipIDs.compactMap { id in m.project.clips.first { $0.id == id } }
+            let logIDs = Set(FilterLibrary.appleLog.map(\.id))
+            let log = m.finderSelectionIsLog
             for d in mine + luts + FilterLibrary.builtIn + FilterLibrary.appleLog {
-                let on = sel.isMany ? idx.allSatisfy { $0.filter?.id == d.id } : current == d.id
+                let on = target && (sel.isMany ? idx.allSatisfy { $0.filter?.id == d.id } : current == d.id)
+                let why: String? = !target ? loc("Select a clip or a layer")
+                    : (logIDs.contains(d.id) && !log && !on) ? loc("Only for Log footage") : nil
                 out.append(Feature(id: "filter:\(d.id)", name: loc(d.name), english: d.name, group: .filters,
-                                   preview: .filter(d.id), on: on) { m.finderFilter(d.id) })
+                                   preview: .filter(d.id), detail: d.id == "vhs" ? loc("Filter: colors and grain only") : nil,
+                                   on: on, unavailable: why) { m.finderFilter(d.id) })
             }
         }
 
@@ -403,8 +424,9 @@ enum FeatureCatalog {
             }
         }
 
-        // Animation: in and out, on clips, Stacks and layers (an adjustment layer only fades)
-        if sel.animates {
+        // Animation: in and out, on clips, Stacks and layers (an adjustment layer only fades); grey otherwise
+        do {
+            let why: String? = sel.animates ? nil : loc("Select a clip or a layer")
             let kinds = sel == .adjustment ? [MotionAnim.fade] : MotionAnim.animations.filter { $0 != .none }
             for exit in [false, true] {
                 let now = m.finderAnim(out: exit)
@@ -414,7 +436,7 @@ enum FeatureCatalog {
                 for k in kinds {
                     out.append(Feature(id: "anim:\(side):\(k.rawValue)", name: word + ": " + loc(k.title),
                                        english: "Animation \(side.lowercased()): \(k.title)", group: .animation,
-                                       preview: .symbol(k.icon), on: now == k) {
+                                       preview: .symbol(k.icon), on: why == nil && now == k, unavailable: why) {
                         m.finderAnimation(k, out: exit)
                     })
                 }
@@ -470,7 +492,7 @@ enum FeatureCatalog {
         if m.canUndo { out.append(app("Undo", "arrow.uturn.backward", "app:undo") { m.undo() }) }
         if m.canRedo { out.append(app("Redo", "arrow.uturn.forward", "app:redo") { m.redo() }) }
         out.append(app("Settings", "gearshape", "app:settings") { actions.settings() })
-        return out
+        return FinderRecent.withRecent(out)
     }
 
     /// The home screen: only the app's own actions.
@@ -500,5 +522,51 @@ enum FeatureCatalog {
 
     private static func app(_ title: String, _ icon: String, _ id: String, _ run: @escaping () -> Void) -> Feature {
         Feature(id: id, name: loc(title), english: title, group: .app, preview: .symbol(icon), run: run)
+    }
+}
+
+/// Block 29: the features used last (by id, newest first, on this Mac). They show as the first group while
+/// nothing is typed, when they still work on the selection.
+enum FinderRecent {
+    static let key = "macFinderRecent"
+    static let most = 6
+
+    static var ids: [String] { UserDefaults.standard.stringArray(forKey: key) ?? [] }
+
+    static func add(_ id: String) {
+        var list = ids.filter { $0 != id }
+        list.insert(id, at: 0)
+        UserDefaults.standard.set(Array(list.prefix(most)), forKey: key)
+    }
+
+    /// Every feature remembers itself when run, and the recent ones that work now come first as their own group.
+    static func withRecent(_ features: [Feature]) -> [Feature] {
+        let all = features.map { f -> Feature in
+            var g = f
+            let run = f.run, id = f.id
+            g.run = { add(id); run() }
+            return g
+        }
+        let recent = ids.compactMap { id in all.first { $0.id == id && $0.unavailable == nil } }.map { f -> Feature in
+            var g = f
+            g.id = "recent:" + f.id
+            g.group = .recent
+            return g
+        }
+        return recent + all
+    }
+}
+
+extension EditorModel {
+    /// The selected clips are Apple Log footage (read from the files once, in the background; until then: no).
+    /// A clip that already has a Log filter counts too.
+    var finderSelectionIsLog: Bool {
+        let clips = finderClipIDs.compactMap { id in project.clips.first { $0.id == id } }
+        guard !clips.isEmpty else { return false }
+        let logFilters = Set(FilterLibrary.appleLog.map(\.id))
+        LogFootage.preload(clips.map(\.mediaFile))
+        return clips.allSatisfy { c in
+            (c.filter.map { logFilters.contains($0.id) } ?? false) || LogFootage.known[c.mediaFile] == true
+        }
     }
 }

@@ -145,6 +145,15 @@ extension EditorModel {
         return true
     }
 
+    /// Block 28: ← / → with keyframes picked in the band move them one frame (instead of the playhead).
+    /// False when nothing is picked.
+    @discardableResult
+    func animNudge(_ frames: Int) -> Bool {
+        guard animHasSelection, !animUI.keys.isEmpty else { return false }
+        animMoveKeys(animUI.keys, by: Double(frames) / Self.fps, channel: nil, dv: 0)
+        return true
+    }
+
     /// Shift + wheel over the band: the values zoom (up = closer).
     func animWheel(_ dy: CGFloat) {
         animUI.valueZoom = min(max(animUI.valueZoom * exp(Double(-dy) / 200), 0.1), 40)
@@ -221,10 +230,18 @@ struct AnimBand: View {
         /// the mouse while the curve changes).
         var ranges: [String: ClosedRange<Double>]
         var track: AnimTrack
+        /// Moving keyframes: the grabbed one's time when the drag began, and the sideways movement snapped to the
+        /// playhead or a cut (points), set as the mouse moves (block 28).
+        var anchor: Double?
+        var snapDX: CGFloat?
     }
 
     @State private var drag: Drag?
     @State private var lastClick: (at: Date, p: CGPoint)?
+    /// Block 28: a keyframe's exact value being typed (double click on it): which one, which value, where.
+    @State private var exact: (id: UUID, ch: AnimChannel, at: CGPoint)?
+    @State private var exactText = ""
+    @FocusState private var exactFocus: Bool
     /// What a right click acts on: the keyframes under the pointer (or the part it is over).
     @State private var menuKeys: Set<UUID> = []
     @State private var menuTime: Double = 0
@@ -250,6 +267,8 @@ struct AnimBand: View {
             Rectangle().fill(Color.black.opacity(0.28))
             if let tr {
                 SwiftUI.Canvas { ctx, _ in draw(&ctx, tr, base: base!, shown: shown) }
+                    // a new drawing after a zoom or scroll (a Canvas could keep its old one, block 28)
+                    .id([Double(px), Double(origin), Double(width), Double(height)])
                     .allowsHitTesting(false)
                 if tr.keys.isEmpty && tr.speed == nil {
                     hint(loc("No keyframes yet. Add one with the diamond (\u{2318}K) or double click here."))
@@ -267,8 +286,55 @@ struct AnimBand: View {
         .contextMenu { if let base { menu(base, shown) } }
         .gesture(AnimHover { p, mods in hovered(p, mods, base, shown) })
         .overlay(alignment: .bottom) { heightHandle }
+        .overlay(alignment: .topLeading) { exactField }
         .onAppear { model.animSync() }
         .onChange(of: target) { model.animSync() }
+    }
+
+    /// Block 28: the small field for a keyframe's exact value, next to where it was double clicked.
+    @ViewBuilder
+    private var exactField: some View {
+        if let e = exact {
+            HStack(spacing: 6) {
+                Circle().fill(AnimLook.color(e.ch)).frame(width: 8, height: 8)
+                Text(loc(e.ch.title)).font(.ms(12, weight: .bold)).lineLimit(1)
+                TextField("", text: $exactText)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.ms(13, weight: .semibold).monospacedDigit())
+                    .frame(width: 80)
+                    .focused($exactFocus)
+                    .onSubmit(commitExact)
+                    .onKeyPress(.escape) { exact = nil; return .handled }
+                if !e.ch.unit.isEmpty { Text(verbatim: e.ch.unit).font(.ms(12, weight: .semibold)).foregroundStyle(Theme.muted) }
+                Button { commitExact() } label: {
+                    Image(systemName: "checkmark").font(.ms(11, weight: .heavy)).foregroundStyle(.black)
+                        .frame(width: 24, height: 24).background(Theme.accent, in: Circle())
+                }
+                .buttonStyle(.plain)
+                Button { exact = nil } label: {
+                    Image(systemName: "xmark").font(.ms(11, weight: .heavy)).foregroundStyle(.white)
+                        .frame(width: 24, height: 24).background(Theme.panel2, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.15)))
+            .shadow(color: .black.opacity(0.5), radius: 8, y: 3)
+            .fixedSize()
+            .offset(x: min(max(8, e.at.x - 60), max(8, width - 320)), y: min(max(4, e.at.y - 46), max(4, height - 40)))
+            .onAppear { exactFocus = true }
+        }
+    }
+
+    /// The typed value goes into the keyframe (one undo step). Anything that isn't a number: nothing changes.
+    private func commitExact() {
+        guard let e = exact else { return }
+        exact = nil
+        guard let v = TypedSeconds.value(exactText), let tr = model.animTrack,
+              let k = tr.keys.first(where: { $0.id == e.id }) else { return }
+        let dv = v - e.ch.shown(k.look)
+        if abs(dv) > 1e-9 { model.animMoveKeys([e.id], by: 0, channel: e.ch, dv: dv) }
     }
 
     private func hint(_ s: String) -> some View {
@@ -567,6 +633,7 @@ struct AnimBand: View {
             .onChanged { v in
                 if var d = drag {
                     d.now = v.location
+                    d.snapDX = snapped(d)
                     drag = d
                     return
                 }
@@ -606,13 +673,37 @@ struct AnimBand: View {
         case nil:
             kind = .box(add: mods.contains(.shift) || mods.contains(.command))
         }
-        drag = Drag(kind: kind, start: start, now: now, lock: mods.contains(.shift), ranges: ranges(tr, shown), track: tr)
+        var anchor: Double?
+        if case .key(let id, _)? = hit(start, tr, shown) { anchor = tr.keys.first { $0.id == id }?.time }
+        drag = Drag(kind: kind, start: start, now: now, lock: mods.contains(.shift), ranges: ranges(tr, shown), track: tr,
+                    anchor: anchor)
+    }
+
+    /// Block 28: keyframes dragged sideways snap to the playhead and to the cuts between clips (the grabbed
+    /// keyframe lands on them, a lime line shows it). View > Snapping (N) off or ⌘ held: free. nil: no snap.
+    private func snapped(_ d: Drag) -> CGFloat? {
+        guard case .keys = d.kind, let a = d.anchor, !d.lock, !MacKeys.held.contains(.shift) else {
+            model.showSnap(nil)
+            return nil
+        }
+        let reach = model.snapReach
+        let t = a + Double((d.now.x - d.start.x) / px)
+        var edges = [model.currentTime]
+        let starts = model.project.clipStarts
+        for (i, c) in model.project.clips.enumerated() { edges.append(starts[i]); edges.append(starts[i] + c.duration) }
+        guard let e = edges.min(by: { abs($0 - t) < abs($1 - t) }), abs(e - t) < reach else {
+            model.showSnap(nil)
+            return nil
+        }
+        model.showSnap(e)
+        return CGFloat(e - a) * px
     }
 
     /// The drag's movement: timeline seconds and shown units (or the speed scale's 0...1), Shift keeping one.
     private func moved(_ d: Drag) -> (dx: CGFloat, dy: CGFloat) {
         var dx = d.now.x - d.start.x, dy = d.now.y - d.start.y
         if d.lock || MacKeys.held.contains(.shift) { if abs(dx) >= abs(dy) { dy = 0 } else { dx = 0 } }
+        if let s = d.snapDX { dx = s }
         return (dx, dy)
     }
 
@@ -646,6 +737,7 @@ struct AnimBand: View {
         guard let d = drag else { return }
         let m = moved(d)
         drag = nil
+        model.showSnap(nil)
         switch d.kind {
         case .keys(let ids, let ch):
             let dv = ch.map { -Double(m.dy) * perPoint($0, d.ranges[$0.id] ?? 0...1) } ?? 0
@@ -685,7 +777,16 @@ struct AnimBand: View {
         lastClick = double ? nil : (now, p)
         let adding = mods.contains(.shift) || mods.contains(.command)
         switch hit(p, tr, shown) {
-        case .key(let id, _)?:
+        case .key(let id, let ch)?:
+            // a double click on a keyframe: type its exact value (the curve's value, or the first value shown)
+            if double, !adding, let c = ch ?? shown.first(where: { $0.group != .speed }),
+               let k = tr.keys.first(where: { $0.id == id }) {
+                ui.keys = [id]
+                ui.speedPoints = []
+                exactText = TypedSeconds.text(c.shown(k.look)).replacingOccurrences(of: TypedSeconds.separator + "00", with: "")
+                exact = (id, c, p)
+                return
+            }
             if mods.contains(.command) && ui.keys.contains(id) { ui.keys.remove(id) }
             else { ui.keys = adding ? ui.keys.union([id]) : [id] }
             ui.speedPoints = []

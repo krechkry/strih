@@ -1309,7 +1309,12 @@ private struct RulerView: View {
                 t += step
             }
         }
+        // a new drawing for every zoom and scroll: a Canvas kept its old drawing after the zoom changed
+        // (the clips had the new scale, the ruler still the old one, block 28)
+        .id(RulerKey(px: pxPerSec, x: offsetX, w: width, lead: half))
     }
+
+    private struct RulerKey: Hashable { let px, x, w, lead: CGFloat }
 }
 
 /// One clip on the strip: filmstrip thumbnails, duration and speed labels, trim handles when selected.
@@ -2483,6 +2488,15 @@ final class StillThumbs: ObservableObject {
 /// Mac (block 28): the videos' own sound as blocks on sound rows of their own, right under the clips (A1 = V1's
 /// sound, then the layer rows' videos), linked to their video (`Project.linkedSoundRows`): they move and trim with
 /// it. A click selects the video, right click: Detach sound (it becomes a sound of its own, the video goes silent).
+extension Project {
+    /// Mac (block 28): the linked sound rows the timeline shows: a row whose videos have no sound at all (known once
+    /// their sound was read) or were all detached is left out.
+    @MainActor
+    func shownLinkedRows() -> [LinkedSoundRow] {
+        linkedSoundRows().filter { row in row.items.contains { WaveformCache.shared.peaks($0.file)?.isEmpty != true } }
+    }
+}
+
 struct LinkedSoundLane: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var zoom = TimelineZoom.shared
@@ -2491,8 +2505,20 @@ struct LinkedSoundLane: View {
     var visible: ClosedRange<Double>? = nil
     /// The block under the pointer, for the right-click menu (a box: moving the pointer redraws nothing).
     @State private var hover = HoverBox()
+    /// Counts zooms that settled: while the zoom changes the blocks are drawn without their waveform (zooming
+    /// stayed smooth), a moment after it stops they get it (block 28).
+    @State private var settled = 0
 
     final class HoverBox { var item: LinkedSound? }
+
+    private struct DrawKey: Hashable {
+        let px: CGFloat
+        let items: [String]
+        let selected: UUID?
+        let peaks: [Int]
+        let visible: [Double]?
+        let settled: Int
+    }
 
     static var rowHeight: CGFloat { AudioLane.rowHeight }
     /// A calmer green than the free sounds (lime): it belongs to its video.
@@ -2505,12 +2531,16 @@ struct LinkedSoundLane: View {
 
     var body: some View {
         let px = model.pxPerSec
-        let rows = model.project.linkedSoundRows()
+        let rows = model.project.shownLinkedRows()
         VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 // one drawing per row (dozens of block views made zooming stutter, block 28)
                 let items = row.items.filter { waves.peaks($0.file)?.isEmpty != true }   // no sound at all: no block
                 SwiftUI.Canvas { ctx, size in draw(items, px: px, in: &ctx, height: size.height) }
+                    // a new drawing when the zoom, the blocks or the selection change (a Canvas can keep its old one)
+                    .id(DrawKey(px: px, items: items.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)" },
+                                selected: model.selectedClipID ?? model.selectedOverlayID, peaks: items.map { waves.peaks($0.file)?.count ?? -1 },
+                                visible: visible.map { [$0.lowerBound, $0.upperBound] }, settled: settled))
                     .frame(width: max(1, CGFloat(model.duration) * px), height: Self.rowHeight)
                     .contentShape(Rectangle())
                     .onContinuousHover(coordinateSpace: .local) { phase in
@@ -2533,6 +2563,10 @@ struct LinkedSoundLane: View {
                     .allowsHitTesting(!model.trackLocked(row.video))
             }
         }
+        .task(id: px) {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { settled &+= 1 }
+        }
     }
 
     private func item(at x: CGFloat, in items: [LinkedSound], px: CGFloat) -> LinkedSound? {
@@ -2550,7 +2584,8 @@ struct LinkedSoundLane: View {
             let dim: Double = s.off ? 0.4 : 1
             ctx.fill(shape, with: .color(Self.fill.opacity((muted ? 0.3 : 0.85) * dim)))
             let inView = visible.map { s.start <= $0.upperBound && s.start + s.duration >= $0.lowerBound } ?? true
-            if inView, let peaks = waves.peaks(s.file), !peaks.isEmpty {
+            let zooming = CACurrentMediaTime() - TimelineZoom.shared.changedAt < 0.25
+            if inView, !zooming, let peaks = waves.peaks(s.file), !peaks.isEmpty {
                 let len = max(s.duration, 0.01)
                 let wave = WaveformShape(peaks: peaks, from: s.from, length: s.length, fadeIn: s.fadeIn / len,
                                          fadeOut: s.fadeOut / len, retime: s.retime).path(in: r)
@@ -2823,7 +2858,7 @@ struct LaneLayout {
     /// `newCaption`: a dashed lane for a captions track about to be made (picking where captions go).
     init(_ p: Project, pro: Bool, liveTake: Bool = false, newCaption: Bool = false, anim: CGFloat = 0) {
         self.anim = anim
-        linkedRows = Device.mac ? p.linkedSoundRows().count : 0
+        linkedRows = Device.mac ? MainActor.assumeIsolated { p.shownLinkedRows().count } : 0   // laid out by views, on the main thread
         linked = LinkedSoundLane.height(linkedRows)
         showOverlay = pro || p.overlays.contains { !$0.isText }
         // room for the island's two + (text, picture) next to the layers

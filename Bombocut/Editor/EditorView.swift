@@ -289,7 +289,9 @@ struct EditorView: View {
         case .track, .trackPick, .overlayTrack: return "Track"
         case .overlay:
             switch OverlaySheet.Tab(rawValue: model.overlayTab ?? "") {
-            case .animation: return "Transition"
+            case .animation:
+                let text = model.selectedOverlayIndex.map { model.project.overlays[$0].isText } ?? false
+                return Device.mac && text ? "In / Out" : "Transition"
             case .blend: return "Composite"
             case .speed: return "Speed"
             default: return "Text"
@@ -604,7 +606,7 @@ struct EditorView: View {
     private var previewRow: some View {
         HStack(spacing: 0) {
             if showWorkspace {
-                Workspace(model: model, tools: macTools)
+                Workspace(model: model, tools: macTools, openTool: sideSheet.map(panelTitle))
                     .frame(width: workspaceNow)
                     .padding(.leading, 10)
                     .padding(.bottom, 8)
@@ -774,7 +776,7 @@ struct EditorView: View {
                 HStack(spacing: 10) {
                     if workspace {
                         // it takes whatever room the open panel leaves
-                        Workspace(model: model, tools: macTools)
+                        Workspace(model: model, tools: macTools, openTool: sideSheet.map(panelTitle))
                             .frame(maxWidth: .infinity)
                             .transition(.opacity)
                     }
@@ -1377,12 +1379,17 @@ struct EditorView: View {
         let here = model.keyHere
         return HStack(spacing: 0) {
             HStack(spacing: 0) {
-                smallBarButton("chevron.left", "Previous keyframe", on: keys && model.canStepKey(-1)) { model.stepAnyKeyframe(-1) }
+                // the Inspector has the steps right by the values: the bar keeps only the diamond then (critic K-9)
+                if !inspectorShown {
+                    smallBarButton("chevron.left", "Previous keyframe", on: keys && model.canStepKey(-1)) { model.stepAnyKeyframe(-1) }
+                }
                 ToolButton(icon: here ? "diamond.fill" : "diamond", label: "Keyframe", tint: here ? Theme.accent : .white) {
                     model.toggleAnyKeyframe()
                 }
                 .help(loc(here ? "Delete keyframe" : "Add keyframe") + " (\u{2318}K)")
-                smallBarButton("chevron.right", "Next keyframe", on: keys && model.canStepKey(1)) { model.stepAnyKeyframe(1) }
+                if !inspectorShown {
+                    smallBarButton("chevron.right", "Next keyframe", on: keys && model.canStepKey(1)) { model.stepAnyKeyframe(1) }
+                }
                 // block 22: the curve opens the Animation band under the clips (its shapes are set there)
                 ToolButton(icon: "point.bottomleft.forward.to.point.topright.scurvepath", label: "Animation",
                            tint: model.animOpen ? Theme.accent : .white) {
@@ -1563,7 +1570,10 @@ struct EditorView: View {
             if o.isText {
                 ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
             }
-            ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
+            // Mac (block 29): a text's way in and out is "In / Out" (as in Find a feature), so it isn't mistaken for a
+            // transition between clips nor for the Animation band (the curve, Ctrl+V)
+            ToolButton(icon: Device.mac ? "wand.and.stars" : "arrow.left.and.right.square",
+                       label: Device.mac ? "In / Out" : "Transition") { openOverlay(.animation) }
             ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
             if o.kind.isVideo {
                 ToolButton(icon: o.volume < 0.01 ? "speaker.slash" : "speaker.wave.2", label: "Volume") {
@@ -2276,11 +2286,16 @@ struct EditorView: View {
         case "zoombench":
             // block 28: how smooth zooming is while playing (`App/ZoomBench.swift`)
             await ZoomBench.run(model)
-        case "canvas":
-            // block 28: a long project with video layers (frames in every row, sound under every video)
+        case "canvas", "canvaszoom":
+            // block 28: a long project with video layers (frames in every row, sound under every video);
+            // canvaszoom: zoomed in afterwards like the wheel does (the ruler has to follow at once)
             ZoomBench.makeLong(model)
             model.pxPerSec = 40
             model.scrub(to: 1)
+            if mode == "canvaszoom" {
+                try? await Task.sleep(for: .seconds(2))
+                model.pxPerSec = 150
+            }
         case "zoom":
             guard clips.count > 1 else { break }
             let id = clips[1].id
@@ -2301,7 +2316,7 @@ struct EditorView: View {
                 try? await Task.sleep(for: .seconds(2))
                 model.scrub(to: model.project.clipStarts[1] + 0.6)
             }
-        case "find", "findclip", "findclips", "findsearch", "findtext":
+        case "find", "findclip", "findclips", "findsearch", "findtext", "findgrey":
             // Mac, block 27: the Find a feature window with nothing selected, a clip, three clips, a search, a text
             if mode == "findclip" || mode == "findsearch", clips.count > 1 {
                 model.selectedClipID = clips[1].id
@@ -2313,7 +2328,8 @@ struct EditorView: View {
             }
             if mode == "findtext" { model.addText("BOMBOCUT") }
             try? await Task.sleep(for: .seconds(0.8))
-            finding = mode == "findsearch" ? "prolin" : ""
+            // block 29: "findgrey" searches "vhs" with nothing selected (the effect and filter grey, with why)
+            finding = mode == "findsearch" ? "prolin" : mode == "findgrey" ? "vhs" : ""
         case "quickmenu":
             guard clips.count > 1 else { break }
             model.selectedClipID = clips[1].id
@@ -3184,7 +3200,7 @@ extension EditorView {
         switch k {
         case .play: model.togglePlay()
         case .shuttle(let d): model.shuttle(d)
-        case .frame(let d): stepTime(Double(d) / EditorModel.fps)
+        case .frame(let d): if !model.animNudge(d) { stepTime(Double(d) / EditorModel.fps) }
         case .second(let d): stepTime(Double(d))
         case .cut(let d): jumpToCut(d)
         case .start: model.pause(); model.scrub(to: 0)

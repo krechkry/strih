@@ -258,7 +258,7 @@ struct TrackHeaders: View {
             let linked = lanes.linkedRows
             if linked > 0 {
                 VStack(spacing: 3) {
-                    ForEach(Array(p.linkedSoundRows().enumerated()), id: \.offset) { k, row in
+                    ForEach(Array(p.shownLinkedRows().enumerated()), id: \.offset) { k, row in
                         linkedHeader(k + 1, video: row.video)
                     }
                 }

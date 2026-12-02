@@ -142,6 +142,7 @@ sada() {
   snap "$p-28-ws-klip"          $w $h $s "Workspace Klip (nástroje vybraného klipu), Inspector vpravo" -- -demo selected -macWorkspaceTab clip
   snap "$p-29-ws-klip-nic"      $w $h $s "Workspace Klip bez výběru, Inspector bez výběru" -- -demo editor -macWorkspaceTab clip
   snap "$p-30-media-dlazdice"   $w $h $s "Média jako dlaždice" -- -demo pro -macWorkspaceTab media -macMediaView tiles
+  snap "$p-32-najit-sede"       $w $h $s "Najít funkci bez výběru, hledání \"vhs\": šedé položky s důvodem" -- -demo findgrey
   snap "$p-31-media-detaily"    $w $h $s "Média jako řádky s detaily, řazení podle názvu" -- -demo pro -macWorkspaceTab media -macMediaView details -macMediaSort name
   # blok 30: titulky stylem Punch v náhledu (srovnání s iPhonem), volba velikosti při prvním otevření projektu
   snap "$p-32-titulky-nahled"   $w $h $s "Titulky Punch v náhledu, bez panelu" -- -demo captionsframe -macWorkspaceTab media
