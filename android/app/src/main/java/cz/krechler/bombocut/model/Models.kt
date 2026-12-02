@@ -17,9 +17,27 @@ data class ClipTransform(
     val y: Double = 0.0,          // offset as a fraction of canvas height, + = down
     val scale: Double = 1.0,
     val rotation: Double = 0.0,   // radians, + = clockwise
+    // iOS 1.3.1 values, written only when set (null = the default, like Swift's encode(to:)), so an iPhone
+    // project keeps them when Android saves it. Stretch is drawn; anchor and the 3D turn not yet.
+    val stretchX: Double? = null, // extra squeeze / stretch across (on top of scale), default 1
+    val stretchY: Double? = null, // extra squeeze / stretch up and down, default 1
+    val anchorX: Double? = null,  // pivot, fraction of the picture's width from its middle, default 0
+    val anchorY: Double? = null,
+    val tiltX: Double? = null,    // 3D, radians, default 0
+    val tiltY: Double? = null,
+    val roll: Double? = null,
+    val perspective: Double? = null, // default 0.5
+    val depth: Double? = null,
+    val hideBack: Boolean? = null,
 ) {
+    val sx: Double get() = stretchX ?: 1.0
+    val sy: Double get() = stretchY ?: 1.0
+    /** Stretch, anchor or a 3D turn are set. */
+    val hasExtras: Boolean
+        get() = abs(sx - 1) > 1e-4 || abs(sy - 1) > 1e-4 || abs(anchorX ?: 0.0) > 1e-4 || abs(anchorY ?: 0.0) > 1e-4 ||
+            abs(tiltX ?: 0.0) > 1e-4 || abs(tiltY ?: 0.0) > 1e-4 || abs(roll ?: 0.0) > 1e-4 || abs(depth ?: 0.0) > 1e-4
     val isIdentity: Boolean
-        get() = abs(x) < 1e-4 && abs(y) < 1e-4 && abs(scale - 1) < 1e-4 && abs(rotation) < 1e-4
+        get() = abs(x) < 1e-4 && abs(y) < 1e-4 && abs(scale - 1) < 1e-4 && abs(rotation) < 1e-4 && !hasExtras
 }
 
 /** One point of a custom speed curve. */

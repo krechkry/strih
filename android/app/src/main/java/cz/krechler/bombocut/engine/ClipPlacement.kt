@@ -18,9 +18,12 @@ object ClipPlacement {
         val s = sin(t.rotation)
         val hw = h.toDouble() / w
         val wh = w.toDouble() / h
+        // stretch on the picture's own axes, before the turn
+        val sx = t.sx
+        val sy = t.sy
         return floatArrayOf(
-            (sc * c).toFloat(), (sc * s * hw).toFloat(), (2 * t.x).toFloat(),
-            (-sc * s * wh).toFloat(), (sc * c).toFloat(), (-2 * t.y).toFloat(),
+            (sc * c * sx).toFloat(), (sc * s * sy * hw).toFloat(), (2 * t.x).toFloat(),
+            (-sc * s * sx * wh).toFloat(), (sc * c * sy).toFloat(), (-2 * t.y).toFloat(),
             0f, 0f, 1f,
         )
     }

@@ -37,4 +37,17 @@ class FillTest {
         val y = r[3] * 0 + r[4] * 1 + r[5]
         assertEquals(1920f / 1080f, x, 1e-5f); assertEquals(0f, y, 1e-5f)
     }
+
+    @Test fun iPhoneExtrasStayInTheProject() {
+        val json = """{"x":0.1,"y":0,"scale":1,"rotation":0,"stretchX":1.5,"anchorY":0.2,"tiltX":0.3,"hideBack":true}"""
+        val t = cz.krechler.bombocut.model.BomboJson.decodeFromString(ClipTransform.serializer(), json)
+        assertEquals(1.5, t.sx, 0.0); assertEquals(0.3, t.tiltX!!, 0.0)
+        val back = cz.krechler.bombocut.model.BomboJson.encodeToString(ClipTransform.serializer(), t)
+        for (k in listOf("stretchX", "anchorY", "tiltX", "hideBack")) assertTrue(k, back.contains(k))
+        // a plain transform writes only the four values, like iOS
+        val plain = cz.krechler.bombocut.model.BomboJson.encodeToString(ClipTransform.serializer(), ClipTransform(scale = 2.0))
+        assertEquals("""{"x":0.0,"y":0.0,"scale":2.0,"rotation":0.0}""", plain)
+        assertTrue(!ClipTransform(stretchX = 1.2).isIdentity)
+        assertEquals(1.2f * 1f, ClipPlacement.values(ClipTransform(stretchX = 1.2), 1080, 1920)[0], 1e-6f)
+    }
 }
