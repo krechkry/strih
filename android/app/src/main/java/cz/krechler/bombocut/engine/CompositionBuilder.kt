@@ -122,7 +122,9 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
-        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter), CropMask.effect(c.crop),
+        val video = listOfNotNull(LookLut.effect(start0.effects, c.filter),
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
+                                  CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
                                   ClipPlacement.effect(c, start, width, height),
                                   // the project's background color in the space the clip leaves free

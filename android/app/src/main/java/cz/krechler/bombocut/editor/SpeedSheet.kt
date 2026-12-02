@@ -794,3 +794,67 @@ fun CropControls(model: EditorModel) {
         pill("↕", c.flipY) { model.setCrop { it.copy(flipY = !it.flipY) } }
     }
 }
+
+// MARK: Effects (iOS FXSheet, EFF): one video effect per clip, replacing the one before
+
+fun EditorModel.setFX(fx: cz.krechler.bombocut.model.ClipFX?) {
+    val i = selectedIndex ?: return
+    if (project.clips[i].fx == fx) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(fx = fx) }) }
+}
+
+@Composable
+fun FXSheet(model: EditorModel) {
+    val i = model.selectedIndex ?: return
+    val fx = model.project.clips[i].fx
+    @Composable
+    fun pill(label: String, on: Boolean, tap: () -> Unit) {
+        Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+             modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+    @Composable
+    fun slider(label: String, value: Double, set: (Double) -> Unit) {
+        var v by remember(label, value) { mutableStateOf(value) }
+        Row {
+            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(v, 0.0..1.0, { v = it }, { set(v) })
+    }
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black)
+    Text(loc("One effect per clip. It starts with the settings you used last."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
+        pill("None", fx == null) { model.setFX(null) }
+        // VHS is kept with a clip from the iPhone but not drawn on Android yet: offered only when the clip has it
+        for (k in cz.krechler.bombocut.model.FXKind.entries) if (k != cz.krechler.bombocut.model.FXKind.vhs || fx?.kind == k) pill(k.title, fx?.kind == k) {
+            if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k))
+        }
+    }
+    when (fx?.kind) {
+        cz.krechler.bombocut.model.FXKind.cameraShake -> {
+            val s = fx.shakeSettings
+            Row(horizontalArrangement = gap) {
+                for (st in cz.krechler.bombocut.model.ShakeStyle.entries) pill(st.title, s.style == st) { model.setFX(fx.copy(shake = s.copy(style = st))) }
+            }
+            slider("Intensity", s.intensity) { model.setFX(fx.copy(shake = s.copy(intensity = it))) }
+            slider("Speed", s.frequency) { model.setFX(fx.copy(shake = s.copy(frequency = it))) }
+            slider("Rotation", s.rotation) { model.setFX(fx.copy(shake = s.copy(rotation = it))) }
+            Row(horizontalArrangement = gap) {
+                pill("Shuffle", false) { model.setFX(fx.copy(shake = s.copy(seed = s.seed + 1))) }
+                pill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }
+            }
+        }
+        cz.krechler.bombocut.model.FXKind.mosaic -> {
+            val m = fx.mosaicSettings
+            slider("Block size", m.blockSize) { model.setFX(fx.copy(mosaic = m.copy(blockSize = it))) }
+        }
+        cz.krechler.bombocut.model.FXKind.vhs -> {
+            val v = fx.vhsSettings
+            slider("Intensity", v.intensity) { model.setFX(fx.copy(vhs = v.copy(intensity = it))) }
+        }
+        null -> {}
+    }
+    if (fx != null) Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
+}

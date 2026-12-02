@@ -284,6 +284,8 @@ data class Clip(
     val fadeOut: Double = 0.0,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
+    /** The clip's video effect (Effects panel, iOS 1.4). */
+    val fx: ClipFX? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
     @kotlinx.serialization.Transient val outerSpeed: Double = 1.0,
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
