@@ -15892,6 +15892,26 @@
         }
       }
     },
+    "Effect: noise, lines and wobble": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efekt: šum, pruhy a chvění"
+          }
+        }
+      }
+    },
+    "Filter: colors and grain only": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtr: jen barvy a zrno"
+          }
+        }
+      }
+    },
     "Your projects show up here. Drop videos from the Finder anywhere in this window to start one.": {
       "localizations": {
         "cs": {
@@ -15942,12 +15962,72 @@
         }
       }
     },
+    "In / Out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nástup / Odchod"
+          }
+        }
+      }
+    },
     "Like other Mac apps. Most room for the video.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Jako ostatní appky na Macu. Nejvíc místa pro video."
+          }
+        }
+      }
+    },
+    "Needs two clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potřebuje dva klipy"
+          }
+        }
+      }
+    },
+    "Only for Log footage": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jen pro Log záběry"
+          }
+        }
+      }
+    },
+    "Recently used": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naposledy použité"
+          }
+        }
+      }
+    },
+    "Select a clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klip"
+          }
+        }
+      }
+    },
+    "Select a clip or a layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber klip nebo vrstvu"
           }
         }
       }

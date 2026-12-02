@@ -148,7 +148,7 @@ struct FeatureFinderView: View {
                         .font(.system(size: mac.pt(11), weight: .heavy))
                         .foregroundStyle(on ? .black : Theme.accent)
                 }
-                if let detail = f.detail {
+                if let detail = f.unavailable ?? f.detail {
                     Text(verbatim: detail)
                         .font(.system(size: mac.pt(11), weight: .semibold))
                         .foregroundStyle(on ? .black.opacity(0.6) : Theme.muted)
@@ -156,6 +156,7 @@ struct FeatureFinderView: View {
                 }
             }
             .foregroundStyle(on ? .black : .white)
+            .opacity(f.unavailable == nil ? 1 : 0.45)
             .padding(.horizontal, mac.pt(8))
             .frame(height: mac.pt(36))
             .background(on ? Theme.accent : (hovered == f.id ? Color.white.opacity(0.07) : .clear),
@@ -243,6 +244,8 @@ struct FeatureFinderView: View {
     }
 
     private func run(_ f: Feature) {
+        // grey: it doesn't work on the selection (its reason is on the row)
+        guard f.unavailable == nil else { return }
         close()
         // after the window is gone, so a panel or picker the feature opens isn't covered
         DispatchQueue.main.async { f.run() }

@@ -40,6 +40,22 @@ enum LogFootage {
         }
     }
 
+    /// Block 29: files already read (Find a feature offers the Log filters only for Log footage).
+    @MainActor static var known: [String: Bool] = [:]
+
+    /// Reads the files not known yet, in the background.
+    @MainActor static func preload(_ files: [String]) {
+        let todo = Set(files).filter { known[$0] == nil }
+        guard !todo.isEmpty else { return }
+        for f in todo { known[f] = false }
+        Task {
+            for f in todo {
+                let log = await isAppleLog(Paths.mediaURL(f))
+                await MainActor.run { known[f] = log }
+            }
+        }
+    }
+
     /// The new clips shot in LOG (videos without a filter yet; a reused file is read once).
     static func logClips(_ clips: [Clip]) async -> Set<UUID> {
         var known: [String: Bool] = [:]
