@@ -27,7 +27,7 @@ stub = placeholder. - = not started.
 | Model/Overlay.swift | model/Overlay.kt + Project.kt (rows) | ad3827a | 1:1 except placeNewOverlay / moveOverlay, remapOverlays (with Captions remap) |
 | Model/Anim.swift | model/Anim.kt | ad3827a | 1:1 |
 | Model/Audio.swift | model/Audio.kt | ad3827a | Fade, AudioItem 1:1; extractRetimed / sound engine: rework |
-| Model/Captions.swift | model/Captions.kt + Color.kt | ad3827a | data only; CaptionCutter, split / merge / restyle, locate / timeline / remap: next |
+| Model/Captions.swift | model/Captions.kt + Color.kt | fa38194 | data incl. 1.4 presets (8 looks, same ids), wordColors / shadowColor / boxRadius / wordBox, Bounce and Pop words, unknown animation reads as Fade; preset migration of saved templates not yet; CaptionCutter, split / merge / restyle, locate / timeline / remap: next |
 | Model/Stack.swift | model/Stack.kt + Project.kt | ad3827a | 1:1 |
 | Model/Filter.swift | model/Filter.kt | ad3827a | stored types 1:1; FilterLibrary / LUT formulas with the look engine |
 | Model/ChromaKey.swift | model/ChromaKey.kt | ad3827a | 1:1 |
@@ -45,7 +45,7 @@ stub = placeholder. - = not started.
 | Editor/EditorModel.swift | editor/EditorModel.kt | ad3827a | part 1: undo / redo, split, delete, duplicate, move, ripple trim, speed, volume, adjust |
 | Engine/CompositionBuilder.swift | engine/CompositionBuilder.kt | ad3827a | rework on Media3: clips, speed curves, pitch, volume / fades, fit / fill, sound items (audio sequences), transitions as A / B rolls through the compositor (every iOS shape, handles, sound crossfade; Pop on top via roll choice), video layers as their own compositor inputs (placement, keyframes, in / out animations, speed / curve, volume); video inputs never use Media3 gaps (black filler clip); not yet: video layers' look / crop / mask / blend mode / z-order among picture and text layers, motion blur in transitions |
 | Engine/EffectsRenderer.swift (color) | engine/LookMath.kt + LookLut.kt | ad3827a | 1:1 math as a 33-point LUT: exposure, contrast, saturation, temperature, tint, shadows, highlights match colors.json within 3 levels (4 for white balance) |
-| Engine/CaptionRenderer.swift + OverlayRenderer text | engine/TextRenderer.kt + TextLayer.kt | ad3827a | rework on Canvas: size, wrap, box, outline, shadow, keyframes, in / out animations, caption fade / pop / slide, app fonts with weights; not yet: per-word animations, pinned texts |
+| Engine/CaptionRenderer.swift + OverlayRenderer text | engine/TextRenderer.kt + TextLayer.kt | ad3827a | rework on Canvas: size, wrap, box, outline, shadow, keyframes, in / out animations, caption fade / pop / slide, app fonts with weights, 1.4 word colors, word box, glow, box corners, Bounce and Pop words; not yet: preset cards as pictures, pinned texts |
 | Model/Captions.swift CaptionCutter, absorbEdits, restyle | model/CaptionCutter.kt | ad3827a | 1:1, captions.json parity (130 cuts, wraps, edit-then-recut) |
 | Model/CaptionImport.swift (SRT import) | model/CaptionImport.kt | 25e51bd | 1:1, shared/srt test files (CaptionImportTest); not ported: guessLanguage (Android keeps the track's or last caption language) |
 | Editor/CaptionImportActions.swift | editor/CaptionImportActions.kt | 25e51bd | rework: system file picker, Toast; Captions panel (new track, or replace / add / new track) and a caption line's panel (replace / add) |

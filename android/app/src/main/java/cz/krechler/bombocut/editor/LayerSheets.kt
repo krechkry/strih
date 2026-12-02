@@ -507,6 +507,14 @@ fun EditorModel.setCaptionStyle(track: Int, change: (cz.krechler.bombocut.model.
     p.copy(captionTracks = tracks)
 }
 
+/** A preset's whole look on a captions track; its lines and length cut the lines again (your edits kept). */
+fun EditorModel.applyCaptionPreset(track: Int, t: cz.krechler.bombocut.model.CaptionTemplate) = mutate { p ->
+    val tracks = p.captionTracks.toMutableList()
+    val caps = tracks.getOrNull(track) ?: return@mutate p
+    tracks[track] = caps.restyled { t.style }.copy(templateID = t.id)
+    p.copy(captionTracks = tracks)
+}
+
 /** Lines and length cut the lines again from the words (your edits kept, like iOS restyle). */
 fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { p ->
     val tracks = p.captionTracks.toMutableList()
@@ -520,6 +528,19 @@ fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { 
 private fun CaptionStyleControls(model: EditorModel, k: Int) {
     val st = model.project.captionTracks.getOrNull(k)?.style ?: return
     Text(loc("Style"), color = Color.White, fontWeight = FontWeight.Black)
+    // the eight looks of 1.4 (iOS preset cards; here as names drawn in the preset's font)
+    val templateID = model.project.captionTracks.getOrNull(k)?.templateID
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (t in cz.krechler.bombocut.model.CaptionTemplate.builtIns) {
+            val on = t.id == templateID
+            Text(loc(t.name), color = if (on) Color.Black else Color.White, fontWeight = if (t.style.fontName == null) FontWeight.Bold else null,
+                 fontFamily = androidx.compose.ui.text.font.FontFamily(cz.krechler.bombocut.engine.TextRenderer.typeface(t.style)),
+                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.applyCaptionPreset(k, t) }
+                     .padding(horizontal = 14.dp, vertical = 8.dp))
+        }
+    }
     // 1 or 2 lines and the characters per line in one row (like iOS Layout)
     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -575,10 +596,8 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
     Text(loc("Animation"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for ((a, name) in listOf(cz.krechler.bombocut.model.CaptionAnim.none to "None", cz.krechler.bombocut.model.CaptionAnim.fade to "Fade",
-                                 cz.krechler.bombocut.model.CaptionAnim.pop to "Pop", cz.krechler.bombocut.model.CaptionAnim.slide to "Slide up",
-                                 cz.krechler.bombocut.model.CaptionAnim.highlight to "Highlight", cz.krechler.bombocut.model.CaptionAnim.words to "Word by word",
-                                 cz.krechler.bombocut.model.CaptionAnim.typewriter to "Typewriter")) {
+        for (a in cz.krechler.bombocut.model.CaptionAnim.entries) {
+            val name = a.title
             val on = st.anim == a
             Text(loc(name), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
                  modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))

@@ -2,7 +2,7 @@
 // as one Media3 BitmapOverlay the size of the canvas, used by the preview and the export alike. The frame is
 // drawn again only when what shows changes (a new line, a layer coming in, a keyframe or an animation moving).
 // Pictures are drawn too (fit, keyframes, animations); video layers play in the compositor. Not yet: blend modes, crop / mask / effects
-// on pictures, pinned (tracked) layers, per-word caption animations.
+// on pictures, pinned (tracked) layers.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -35,7 +35,13 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              /** A picture layer: its file and the share of the canvas it fits in at scale 1. */
                              val file: String? = null, val base: Pair<Double, Double>? = null,
                              /** Captions' per-word state: spoken word, words shown, letters typed (iOS CaptionRenderer). */
-                             val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null)
+                             val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
+                             /** Bounce / Pop words: the word moving on its own and its phase (0..1, in steps). */
+                             val fx: Pair<Int, Double>? = null,
+                             /** Word colors run on along the whole track: words in the lines before this one. */
+                             val wordOffset: Int = 0) {
+        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset"
+    }
 
     /** What shows at timeline time t, top layer last. */
     private fun pieces(t: Double): List<Piece> {
@@ -49,7 +55,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val inT = minOf(1.0, local / 0.18); val outT = minOf(1.0, (cue.end - t) / 0.12)
             var alpha = 1.0; var scale = 1.0; var dy = 0.0
             when (st.anim) {
-                CaptionAnim.fade, CaptionAnim.highlight, CaptionAnim.typewriter -> alpha = minOf(inT, outT)
+                CaptionAnim.fade, CaptionAnim.highlight, CaptionAnim.typewriter, CaptionAnim.bounce -> alpha = minOf(inT, outT)
                 CaptionAnim.pop -> {
                     val p = minOf(1.0, local / 0.22)
                     scale = if (p < 0.6) 0.55 + (p / 0.6) * 0.6 else 1.15 - ((p - 0.6) / 0.4) * 0.15
@@ -60,18 +66,33 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                     dy = h * 0.035 * (1 - p)
                     alpha = minOf(p, outT)
                 }
-                CaptionAnim.words, CaptionAnim.none -> {}
+                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.none -> {}
             }
             if (alpha <= 0.004) return@forEachIndexed
             val spoken = cue.words.indexOfLast { it.start <= t }
             val dur = maxOf(cue.end - cue.start, 0.01)
             val typed = if (st.anim == CaptionAnim.typewriter)
                 Math.round(minOf(1.0, local / maxOf(minOf(dur * 0.7, 1.6), 0.2)) * 40) / 40.0 else null
+            // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in)
+            var fx: Pair<Int, Double>? = null
+            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords) {
+                val since = t - (if (spoken >= 0 && spoken < cue.words.size) cue.words[spoken].start else cue.start)
+                val length = if (st.anim == CaptionAnim.bounce) 0.3 else 0.24
+                if (since >= 0 && since < length) {
+                    val step = minOf(9, (since / length * 10).toInt())
+                    fx = maxOf(0, spoken) to (step + 0.5) / 10
+                }
+            }
+            var offset = 0
+            if (st.wordColors != null) {
+                val ci = caps.cues.indexOfFirst { it.id == cue.id }
+                for (j in 0 until maxOf(ci, 0)) offset += caps.cues[j].words.size
+            }
             out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w).toFloat(), (h * st.y + dy).toFloat(),
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
                           active = if (st.anim == CaptionAnim.highlight) maxOf(0, spoken) else null,
-                          visibleWords = if (st.anim == CaptionAnim.words) maxOf(1, spoken + 1) else null,
-                          typed = typed))
+                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1) else null,
+                          typed = typed, fx = fx, wordOffset = offset))
         }
         for (o in project.overlays) {
             val pic = o.kind as? OverlayKind.Image
@@ -109,15 +130,15 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         p.file?.let { return picture(it) }
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
-        return blocks.getOrPut(Triple(p.text, p.style, "${p.active}|${p.visibleWords}|${p.typed}")) {
-            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed)
+        return blocks.getOrPut(Triple(p.text, p.style, p.state)) {
+            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset)
         }
     }
 
     override fun getBitmap(presentationTimeUs: Long): Bitmap {
         val ps = pieces(presentationTimeUs / 1_000_000.0)
         // rounded, so a still layer doesn't redraw every frame
-        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.active}|${it.visibleWords}|${it.typed}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}" }
+        val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}" }
         if (sig == drawn) return frame
         drawn = sig
         val c = Canvas(frame)
