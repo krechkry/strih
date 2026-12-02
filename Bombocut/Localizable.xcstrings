@@ -16031,6 +16031,16 @@
           }
         }
       }
+    },
+    "used %lld×": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "použito %lld×"
+          }
+        }
+      }
     }
   }
 }

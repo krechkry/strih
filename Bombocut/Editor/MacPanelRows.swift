@@ -245,12 +245,14 @@ struct MacResetButton: View {
     var enabled = true
     let action: () -> Void
     @Environment(\.mac) private var mac
+    @State private var hover = false
 
     var body: some View {
         Button(action: action) {
+            // quiet white, lime only under the pointer: lime is Export's and the selection's color (block 29 K-10)
             Text(loc("Reset section"))
                 .font(.system(size: mac.textLabel, weight: .semibold))
-                .foregroundStyle(enabled ? Theme.accent : Color.white.opacity(0.3))
+                .foregroundStyle(!enabled ? Color.white.opacity(0.3) : hover ? Theme.accent : Color.white.opacity(0.7))
                 .padding(.horizontal, mac.pt(6))
                 .frame(minHeight: mac.pt(22))
                 .contentShape(Rectangle())
@@ -258,6 +260,7 @@ struct MacResetButton: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .help(loc("Back to the default"))
+        .onHover { hover = $0 }
     }
 }
 
