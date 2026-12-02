@@ -59,6 +59,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.GridOn
@@ -376,6 +377,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "stackfilters", "stacktransform", "stackvolume" -> model.selectedStack != null
+        "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Image
         null -> false
@@ -383,7 +385,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -411,6 +413,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "speech" -> SpeechSheet(model)
                     "stackvolume" -> StackVolumeSheet(model)
                     "composite" -> CompositeSheet(model)
+                    "motionblur" -> MotionBlurSheet(model)
                     "layervolume" -> LayerVolumeSheet(model)
                     "layerspeed" -> LayerSpeedSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
@@ -466,6 +469,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("stackfilters") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack() }
@@ -521,6 +525,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
+                if (!clip.still) ToolButton(Icons.Filled.Air, "Motion blur", tint = if (clip.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
                 if (!clip.still) {
                     ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }

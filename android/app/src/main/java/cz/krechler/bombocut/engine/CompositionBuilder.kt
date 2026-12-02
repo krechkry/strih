@@ -144,7 +144,10 @@ object CompositionBuilder {
         // Disable: the clip keeps its time, the background shows instead (iOS FrameCompositor info.off)
         val video = if (c.isOff) listOf(Presentation.createForWidthAndHeight(width, height, layout),
                                         BackgroundFill(background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0), whole = true))
-                    else listOfNotNull(LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
+                    else listOfNotNull(
+                                  // Motion blur on the clip's own footage, before anything moves it on the canvas
+                                  c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
+                                  LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
