@@ -54,6 +54,7 @@ stub = placeholder. - = not started.
 | Model/ProjectFile.swift (.bbc) | model/ProjectFile.kt | ad3827a | open + share (format 1, everything inside); fonts / LUTs / light files not yet |
 | Editor/FontPicker.swift | editor/LayerSheets.kt FontPicker | b0b0c78 | rework, compact: tabs by look, families in their own font, weights, italic; not yet: liked, imported, full grid |
 | Model/Gain.swift + Engine/GainTap.swift | model/Gain.kt + engine/BoostProcessor.kt | 1bc4c77 | 1:1 math (GainDbTest), boost past 0 dB clips at full scale before Media3's GainProcessor |
+| Editor/Sheets.swift CanvasSheet (Aspect) | editor/SpeedSheet.kt CanvasSheet | b0b0c78 | 1:1 (six shapes, one undo step); Background sheet not yet (and the background color is not drawn yet) |
 | App/Purchases.swift + PaywallView | app/Purchases.kt + home/Paywall.kt | ad3827a | rework on Play Billing 8.3: trial kept on the phone (Play trials are subscription-only), one-time product cz.krechler.bombocut.full |
 
 ## Notes for the JSON contract

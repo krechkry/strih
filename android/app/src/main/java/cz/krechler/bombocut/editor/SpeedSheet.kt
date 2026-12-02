@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.width
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -312,5 +315,41 @@ fun VolumeSheet(model: EditorModel) {
         Row { Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
               Text(if (value < 0.05) loc("Off") else cz.krechler.bombocut.app.fmt("%.1f s", minOf(value, most)), color = Color.White) }
         BSlider(minOf(value, most), 0.0..most, set, { model.setClipFade(fin, fout) })
+    }
+}
+
+// MARK: Aspect (iOS CanvasSheet)
+
+/** The shapes a video can have (iOS CanvasSheet.presets). */
+val canvasPresets = listOf(9.0 to 16.0, 4.0 to 5.0, 1.0 to 1.0, 4.0 to 3.0, 16.0 to 9.0, 2.39 to 1.0)
+
+fun EditorModel.setCanvas(c: cz.krechler.bombocut.model.Canvas) {
+    if (project.canvas == c) return
+    mutate { it.copy(canvas = c) }
+}
+
+/** The video's shape: a row of outlines with their ratio; picking one closes the panel. */
+@Composable
+fun CanvasSheet(model: EditorModel, close: () -> Unit) {
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for ((w, h) in canvasPresets) {
+            val c = cz.krechler.bombocut.model.Canvas(w, h)
+            val on = kotlin.math.abs(model.project.canvas.aspect - w / h) < 0.005
+            Column(
+                Modifier.weight(1f).height(74.dp)
+                    .background(if (on) Theme.accent.copy(alpha = 0.1f) else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    .clickable { if (!on) model.setCanvas(c); close() },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+            ) {
+                val bw = if (w >= h) 30f else 30f * (w / h).toFloat()
+                val bh = if (w >= h) 30f * (h / w).toFloat() else 30f
+                Box(Modifier.size(bw.dp, bh.dp)
+                    .background(if (on) Theme.accent.copy(alpha = 0.25f) else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                    .border(2.dp, if (on) Theme.accent else Color.White.copy(alpha = 0.8f), androidx.compose.foundation.shape.RoundedCornerShape(3.dp)))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(7.dp))
+                Text(c.label, color = if (on) Theme.accent else Color.White, fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1)
+            }
+        }
     }
 }
