@@ -113,3 +113,67 @@ extension Project {
         return out
     }
 }
+
+/// Mac (block 29, Krystof 2026-12-02: "druhy zobrazení v media pool a řazení jako v každém SW"): how the Media tab
+/// shows the files and in what order. Both remembered (`macMediaView`, `macMediaSort`, `macMediaAscending`).
+enum MediaView: String, CaseIterable {
+    case tiles, details, list
+
+    var title: String {
+        switch self {
+        case .tiles: return "Tiles"
+        case .details: return "Rows with details"
+        case .list: return "List"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .tiles: return "square.grid.2x2"
+        case .details: return "list.bullet.rectangle"
+        case .list: return "list.bullet"
+        }
+    }
+}
+
+enum MediaSort: String, CaseIterable {
+    /// Where it is first used on the timeline (how the list was before).
+    case timeline, name, date, length, kind, uses
+
+    var title: String {
+        switch self {
+        case .timeline: return "Timeline order"
+        case .name: return "Name"
+        case .date: return "Date"
+        case .length: return "Length"
+        case .kind: return "Kind"
+        case .uses: return "Uses"
+        }
+    }
+
+    /// The files in this order. `dates`: when each file was made (missing ones count as the oldest). Ties keep
+    /// the timeline order, so the list never jumps between two equal files.
+    func sorted(_ items: [MediaItem], ascending: Bool, dates: [String: Date] = [:]) -> [MediaItem] {
+        let base = Dictionary(items.enumerated().map { ($1.file, $0) }, uniquingKeysWith: { a, _ in a })
+        func rank(_ k: MediaItem.Kind) -> Int { k == .video ? 0 : k == .picture ? 1 : 2 }
+        func before(_ a: MediaItem, _ b: MediaItem) -> Bool? {
+            switch self {
+            case .timeline: return nil
+            case .name:
+                let r = a.name.localizedStandardCompare(b.name)
+                return r == .orderedSame ? nil : r == .orderedAscending
+            case .date:
+                let x = dates[a.file] ?? .distantPast, y = dates[b.file] ?? .distantPast
+                return x == y ? nil : x < y
+            case .length: return a.length == b.length ? nil : a.length < b.length
+            case .kind: return rank(a.kind) == rank(b.kind) ? nil : rank(a.kind) < rank(b.kind)
+            case .uses: return a.uses == b.uses ? nil : a.uses < b.uses
+            }
+        }
+        return items.sorted { a, b in
+            if let r = before(a, b) { return ascending ? r : !r }
+            let x = base[a.file] ?? 0, y = base[b.file] ?? 0
+            return ascending || self == .timeline ? x < y : x > y
+        }
+    }
+}

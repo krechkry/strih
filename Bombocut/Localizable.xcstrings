@@ -15212,6 +15212,16 @@
         }
       }
     },
+    "Ascending": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzestupně"
+          }
+        }
+      }
+    },
     "close": {
       "localizations": {
         "cs": {
@@ -15362,6 +15372,26 @@
         }
       }
     },
+    "Date": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datum"
+          }
+        }
+      }
+    },
+    "Descending": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sestupně"
+          }
+        }
+      }
+    },
     "Drop it on a clip": {
       "localizations": {
         "cs": {
@@ -15412,12 +15442,32 @@
         }
       }
     },
+    "Kind": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Vlevo"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seznam"
           }
         }
       }
@@ -15458,6 +15508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otevřít panel %@"
+          }
+        }
+      }
+    },
+    "Order": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pořadí"
           }
         }
       }
@@ -15532,6 +15592,16 @@
         }
       }
     },
+    "Rows with details": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Řádky s detaily"
+          }
+        }
+      }
+    },
     "Show or hide the Inspector": {
       "localizations": {
         "cs": {
@@ -15578,6 +15648,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vrstva má rychlostní křivku. Změníš ji v panelu Rychlost u vrstvy."
+          }
+        }
+      }
+    },
+    "Tiles": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlaždice"
+          }
+        }
+      }
+    },
+    "Timeline order": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pořadí v timeline"
           }
         }
       }
@@ -15668,6 +15758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rozbalit"
+          }
+        }
+      }
+    },
+    "Uses": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použití"
           }
         }
       }

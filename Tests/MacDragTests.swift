@@ -30,3 +30,30 @@ final class MacDragTests: XCTestCase {
         XCTAssertFalse(DragItem.media("a.mov").forClip)
     }
 }
+
+/// Mac block 29: the Media tab's sort orders.
+final class MediaSortTests: XCTestCase {
+    private let items = [
+        MediaItem(file: "a", kind: .sound, length: 30, firstUse: 0, uses: 1, name: "Zvuk"),
+        MediaItem(file: "b", kind: .video, length: 5, firstUse: 1, uses: 3, name: "Video 10"),
+        MediaItem(file: "c", kind: .picture, length: 0, firstUse: 2, uses: 1, name: "Video 2"),
+    ]
+
+    func testTimelineOrderKeepsTheList() {
+        XCTAssertEqual(MediaSort.timeline.sorted(items, ascending: true).map(\.file), ["a", "b", "c"])
+    }
+
+    func testNameSortsNumbersNaturally() {
+        XCTAssertEqual(MediaSort.name.sorted(items, ascending: true).map(\.file), ["c", "b", "a"])
+        XCTAssertEqual(MediaSort.name.sorted(items, ascending: false).map(\.file), ["a", "b", "c"])
+    }
+
+    func testLengthKindUsesAndDate() {
+        XCTAssertEqual(MediaSort.length.sorted(items, ascending: true).map(\.file), ["c", "b", "a"])
+        XCTAssertEqual(MediaSort.kind.sorted(items, ascending: true).map(\.file), ["b", "c", "a"])
+        XCTAssertEqual(MediaSort.uses.sorted(items, ascending: false).first?.file, "b")
+        let d = Date()
+        let dates = ["a": d, "b": d.addingTimeInterval(-60), "c": d.addingTimeInterval(60)]
+        XCTAssertEqual(MediaSort.date.sorted(items, ascending: true, dates: dates).map(\.file), ["b", "a", "c"])
+    }
+}
