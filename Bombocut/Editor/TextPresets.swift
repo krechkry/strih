@@ -90,7 +90,7 @@ struct TextPresetsTab: View {
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
-        .help(loc("A preset holds the whole look of the text: size, spacing, font, colors, outline, shadow and box. Save makes one from this text; hold a preset to update it with the current look, rename it or delete it."))
+        .help(loc("A preset holds the whole look of the text. Save makes one from this text; right-click a preset to update it with the current look, rename it or delete it."))
     }
 
     private func card(_ p: TextPreset) -> some View {

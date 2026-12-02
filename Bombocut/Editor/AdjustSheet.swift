@@ -360,8 +360,9 @@ private struct AdvancedAdjust: View {
                        began: { model.lookEditBegan() },
                        changed: { pts in model.editLook { $0.effects[keyPath: curveKey] = pts } },
                        ended: { model.lookEditEnded() })
-                .frame(height: 200)
-            Text("Touch the curve and drag: a point appears under your finger. Drag points anywhere. Double tap to straighten it.")
+                // Mac: grows with Control size and leaves the 13" panel room (Q-6)
+                .frame(height: Device.mac ? MacMetrics.live.pt(150) : 200)
+            Text(verbatim: loc(Device.mac ? "Click the curve and drag: a point appears under the pointer. Drag points anywhere. Double-click to straighten it." : "Touch the curve and drag: a point appears under your finger. Drag points anywhere. Double tap to straighten it."))
                 .font(.pFootnote.weight(.semibold))
                 .foregroundStyle(Theme.muted)
         }

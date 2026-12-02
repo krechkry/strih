@@ -176,10 +176,11 @@ struct TransformTabView: View {
     var body: some View {
         let t = model.editedTransform ?? ClipTransform()
         let keyed = model.transformKeyed
-        VStack(alignment: .leading, spacing: 14) {
+        // Mac: rows 28 + 4 apart, headings like every panel (blok 30, Q-4)
+        VStack(alignment: .leading, spacing: Device.mac ? MacMetrics.live.pt(4) : 14) {
             // the mirror lives with the crop: pictures, videos, clips and Stacks (not texts)
             if model.editsCrop { mirrorRow }
-            Text(loc("Position")).font(.pSubheadline.weight(.heavy))
+            TransformHeading(title: "Position")
             row("X", t.x * 100, "%", -100...100, keyed) { v, tr in tr.x = v / 100 }
             row("Y", t.y * 100, "%", -100...100, keyed) { v, tr in tr.y = v / 100 }
             scaleRow(t, keyed)
@@ -227,7 +228,7 @@ struct TransformTabView: View {
     @ViewBuilder
     private func stretchRows(_ t: ClipTransform, _ keyed: Bool) -> some View {
         HStack {
-            Text(loc("Stretch")).font(.pSubheadline.weight(.heavy))
+            TransformHeading(title: "Stretch")
             Spacer()
             Button {
                 linked.toggle()
@@ -273,7 +274,7 @@ struct TransformTabView: View {
     /// The pivot, from the picture's middle (-50 % ... 50 % = its edges). Moving it never moves the picture.
     @ViewBuilder
     private func anchorRows(_ t: ClipTransform, _ keyed: Bool) -> some View {
-        Text(loc("Anchor point")).font(.pSubheadline.weight(.heavy))
+        TransformHeading(title: "Anchor point")
         TransformRow(title: "X", text: label(t.anchorX * 100, "%"), keyed: keyed, slider: t.anchorX * 100, range: -50...50,
                      changed: { v in model.setAnchor(v / 100, model.editedTransform?.anchorY ?? 0) },
                      began: { model.lookEditBegan() }, ended: { model.lookEditEnded() },
@@ -290,7 +291,7 @@ struct TransformTabView: View {
     private func desqueezeRow(_ d: Double) -> some View {
         let factors: [Double] = [1, 1.33, 1.5, 1.55, 1.8, 2]
         return VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Anamorphic de-squeeze")).font(.pSubheadline.weight(.heavy))
+            TransformHeading(title: "Anamorphic de-squeeze")
             HStack(spacing: 6) {
                 ForEach(factors.prefix(3), id: \.self) { f in desqueezeChip(f, d) }
             }
@@ -317,7 +318,7 @@ struct TransformTabView: View {
     private var mirrorRow: some View {
         let c = model.editedCrop ?? CropRect()
         return VStack(alignment: .leading, spacing: 8) {
-            Text(loc("Mirror")).font(.pSubheadline.weight(.heavy))
+            TransformHeading(title: "Mirror")
             HStack(spacing: 6) {
                 TransformChip(title: "Horizontal", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right", on: c.flipX) {
                     var n = c
@@ -330,6 +331,18 @@ struct TransformTabView: View {
                     model.setCropShape(n)
                 }
             }
+        }
+    }
+}
+
+/// A heading in Transform: the Mac's section heading (13 bold, row 32), the iPhone's small heavy label.
+private struct TransformHeading: View {
+    let title: String
+    var body: some View {
+        if Device.mac {
+            MacSectionHeader(title: title)
+        } else {
+            Text(loc(title)).font(.pSubheadline.weight(.heavy))
         }
     }
 }

@@ -24,6 +24,8 @@ struct MacSliderRow: View {
     /// A small icon before the label, lime when `changed` (the value is off its default, R-32).
     var icon: String? = nil
     var changed = false
+    /// The icon is a button (Volume: mute), so nothing has to sit right of the value field (Q-7).
+    var iconAction: (() -> Void)? = nil
     /// A click on the value field opens the panel's own way of typing a number (Transform's popup).
     var tap: (() -> Void)? = nil
 
@@ -34,11 +36,16 @@ struct MacSliderRow: View {
         HStack(spacing: mac.pt(8)) {
             HStack(spacing: mac.pt(5)) {
                 if let icon {
-                    Image(systemName: icon)
+                    let badge = Image(systemName: icon)
                         .font(.system(size: mac.pt(10), weight: .bold))
                         .foregroundStyle(changed ? Color.black : .white.opacity(0.7))
                         .frame(width: mac.pt(18), height: mac.pt(18))
                         .background(changed ? Theme.accent : Theme.panel2, in: Circle())
+                    if let iconAction {
+                        Button(action: iconAction) { badge }.buttonStyle(.plain)
+                    } else {
+                        badge
+                    }
                 }
                 Text(loc(title))
                     .font(.system(size: mac.textLabel, weight: .medium))
@@ -209,7 +216,7 @@ enum MacTyped {
     /// A shown number in the app's language: "1,2 s" in Czech, "1.2 s" in English (P-8). Only a dot between
     /// digits changes, so "2.0x" becomes "2,0x" and nothing else is touched.
     static func local(_ s: String) -> String {
-        guard AppLanguage.current == "cs" else { return s }
+        guard Device.mac, AppLanguage.current == "cs" else { return s }
         return s.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1,$2", options: .regularExpression)
     }
 

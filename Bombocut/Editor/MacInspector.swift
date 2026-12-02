@@ -27,7 +27,8 @@ struct MacInspector: View {
         VStack(spacing: 0) {
             header
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: mac.pt(6)) {
+                // rows 28 + 4 apart like the panels (blok 30, Q-3)
+                VStack(alignment: .leading, spacing: mac.pt(4)) {
                     content
                 }
                 .padding(.horizontal, mac.pt(14))

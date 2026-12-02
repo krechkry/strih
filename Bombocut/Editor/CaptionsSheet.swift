@@ -608,7 +608,7 @@ struct CaptionsSheet: View {
                     .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
-                .help(loc("A preset holds the whole style: layout, font, colors, outline, shadow, box and animation. Save makes one from how your captions look now; hold a preset to update it with the current look or delete it."))
+                .help(loc("A preset holds the whole caption style. Save makes one from how your captions look now; right-click a preset to update it with the current look or delete it."))
             }
             // Mac side panel: the explanation is the Save tile's tooltip (P-10)
             if !side {
