@@ -2,6 +2,11 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.editor
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+
 import android.view.SurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,7 +49,8 @@ class PreviewState {
 fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier,
                 safeZone: cz.krechler.bombocut.model.SafeZone = cz.krechler.bombocut.model.SafeZone.off,
                 guides: Set<cz.krechler.bombocut.model.FrameGuide> = emptySet(),
-                guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off) {
+                guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off,
+                onTap: ((Double, Double) -> Unit)? = null) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -135,6 +141,14 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * density,
                         pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
             }
+        }
+        // picking a spot on the picture (Track): a lime outline, the tap as fractions of the picture (0..1, top left)
+        if (onTap != null) {
+            androidx.compose.foundation.layout.Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
+                .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
+                .pointerInput(onTap) {
+                    detectTapGestures { o -> onTap((o.x / size.width).toDouble().coerceIn(0.0, 1.0), (o.y / size.height).toDouble().coerceIn(0.0, 1.0)) }
+                })
         }
     }
 }

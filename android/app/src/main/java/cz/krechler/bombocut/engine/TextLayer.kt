@@ -1,10 +1,12 @@
 // Text layers and captions over the picture (iOS: OverlayRenderer text + CaptionRenderer in FrameCompositor),
 // as one Media3 BitmapOverlay the size of the canvas, used by the preview and the export alike. The frame is
 // drawn again only when what shows changes (a new line, a layer coming in, a keyframe or an animation moving).
-// Pictures are drawn too (fit, keyframes, animations); video layers play in the compositor. Not yet: blend modes, crop / mask / effects
-// on pictures, pinned (tracked) layers.
+// Pictures are drawn too (fit, keyframes, animations); video layers play in the compositor. Pinned (Track) layers move with their point
+// (PinPath). Not yet: crop / mask / effects on pictures.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
+
+import cz.krechler.bombocut.model.shownPose
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -110,7 +112,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             if (text == null && pic == null || o.isOff) continue
             if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
-            val (tr, opacity) = o.pose(t)
+            val (tr, opacity) = project.shownPose(o, t)
             val a = o.anim.pose(t - o.start, o.duration)
             val alpha = opacity * a.opacity
             if (alpha <= 0.004) continue

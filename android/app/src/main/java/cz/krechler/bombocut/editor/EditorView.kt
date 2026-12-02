@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.GridOn
@@ -263,7 +264,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
-        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame)
+        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
+                         // Track on a layer: the next tap on the picture picks the spot it sticks to
+                         onTap = if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) } else null)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -375,7 +378,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
         "captions", "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
-        "layeranim", "composite", "layervolume", "layerspeed" -> model.selectedOverlay != null
+        "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "stackfilters", "stacktransform", "stackvolume" -> model.selectedStack != null
@@ -387,7 +390,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -417,6 +420,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "composite" -> CompositeSheet(model)
                     "motionblur" -> MotionBlurSheet(model)
                     "stabilize" -> StabilizeSheet(model) { sheet = null }
+                    "overlaytrack" -> OverlayTrackSheet(model) {
+                        if (model.startPinPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
+                        else android.widget.Toast.makeText(context, loc("Put the overlay over a video clip to track it"), android.widget.Toast.LENGTH_SHORT).show()
+                    }
                     "layervolume" -> LayerVolumeSheet(model)
                     "layerspeed" -> LayerSpeedSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
@@ -454,6 +461,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         val i = model.selectedIndex
         val stack = model.selectedStack
         when {
+            // Track: picking the spot a layer sticks to (iOS pick mode hint)
+            model.pinPick != null -> {
+                Text(loc("Tap or box the spot the overlay sticks to"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Close, "Cancel") { model.pinPick = null }
+            }
             // choosing clips for a Stack: a hint, ✓ makes it, ✕ stops (iOS pick session)
             model.stackPick != null -> {
                 Text(loc("Tap the clips to stack, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -506,6 +519,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.Speed, "Speed", tint = if (overlay.isCurved || kotlin.math.abs(overlay.speed - 1) > 1e-3) Theme.accent else Color.White) { open("layerspeed") }
                 }
                 if (!overlay.isText) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
             // a caption line (iOS caption tools)

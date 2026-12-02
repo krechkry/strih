@@ -8,6 +8,8 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.engine
 
+import cz.krechler.bombocut.model.shownPose
+
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -421,9 +423,10 @@ object CompositionBuilder {
     }
 
     /** Where a video layer is at timeline time t (TextLayer's placement): offset from the center, scale, turn. */
-    fun layerPose(o: Overlay, t: Double, canvasAspect: Double = 9.0 / 16): RollPose {
+    fun layerPose(o: Overlay, t: Double, canvasAspect: Double = 9.0 / 16, project: Project? = null): RollPose {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
-        val (tr, opacity) = o.pose(t)
+        // a pinned (Track) layer moves with its point
+        val (tr, opacity) = project?.shownPose(o, t) ?: o.pose(t)
         val a = o.anim.pose(t - o.start, o.duration)
         return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation)
     }
@@ -441,7 +444,7 @@ object CompositionBuilder {
 
         override fun getOverlaySettings(inputId: Int, presentationTimeUs: Long): OverlaySettings {
             val t = presentationTimeUs / 1_000_000.0
-            val p = if (inputId < layers.size) layerPose(layers[inputId], t, w.toDouble() / h)
+            val p = if (inputId < layers.size) layerPose(layers[inputId], t, w.toDouble() / h, project)
                     else rollPose(placed, project, rollOf.getOrElse(inputId - layers.size) { 0 }, t)
             if (p.alpha > 0.01 && p.alpha < 0.99 && logged < 12) { logged++; android.util.Log.i("Bombocut", "blend input $inputId at $presentationTimeUs us: alpha ${p.alpha}") }
             if (inputId < layers.size && p.alpha > 0.01 && logged < 16) { logged++; android.util.Log.i("Bombocut", "layer input $inputId at $presentationTimeUs us: $p") }
