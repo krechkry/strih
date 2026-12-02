@@ -105,6 +105,20 @@ tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenois
 val sherpaVersion = "2.0.3"
 val sherpaSha256 = "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50"
 val sherpaAar = file("libs/sherpa-onnx-$sherpaVersion.aar")
+/** Downloads `url` to `tmp`, trying again twice (Maven Central or GitHub can drop a connection on CI). */
+fun download(url: String, tmp: File) {
+    var last: Exception? = null
+    repeat(3) { attempt ->
+        try {
+            URI(url).toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+            return
+        } catch (e: Exception) {
+            last = e
+            Thread.sleep(3000L * (attempt + 1))
+        }
+    }
+    throw last!!
+}
 fun sha256(f: File): String = MessageDigest.getInstance("SHA-256").let { md ->
     f.inputStream().use { i -> val b = ByteArray(1 shl 20); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
     md.digest().joinToString("") { "%02x".format(it) }
@@ -112,8 +126,7 @@ fun sha256(f: File): String = MessageDigest.getInstance("SHA-256").let { md ->
 if (!sherpaAar.exists() || sha256(sherpaAar) != sherpaSha256) {
     sherpaAar.parentFile.mkdirs()
     val tmp = File(sherpaAar.path + ".part")
-    URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/sherpa-onnx-$sherpaVersion.aar")
-        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    download("https://github.com/k2-fsa/sherpa-onnx/releases/download/v$sherpaVersion/sherpa-onnx-$sherpaVersion.aar", tmp)
     check(sha256(tmp) == sherpaSha256) { "sherpa-onnx AAR checksum mismatch" }
     tmp.renameTo(sherpaAar)
 }
@@ -121,8 +134,7 @@ if (!sherpaAar.exists() || sha256(sherpaAar) != sherpaSha256) {
 if (!gtcrnFile.exists() || sha256(gtcrnFile) != gtcrnSha256) {
     gtcrnFile.parentFile.mkdirs()
     val tmp = File(gtcrnFile.path + ".part")
-    URI("https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx")
-        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    download("https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx", tmp)
     check(sha256(tmp) == gtcrnSha256) { "GTCRN model checksum mismatch" }
     tmp.renameTo(gtcrnFile)
 }
@@ -132,7 +144,7 @@ for ((name, url, sum) in mattingModels) {
     if (!f.exists() || sha256(f) != sum) {
         f.parentFile.mkdirs()
         val tmp = File(f.path + ".part")
-        URI(url).toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        download(url, tmp)
         check(sha256(tmp) == sum) { "$name checksum mismatch" }
         tmp.renameTo(f)
     }
@@ -151,8 +163,7 @@ val ortAar = file("libs/onnxruntime-android-$ortVersion.aar")
 if (!ortAar.exists() || sha256(ortAar) != ortSha256) {
     ortAar.parentFile.mkdirs()
     val tmp = File(ortAar.path + ".part")
-    URI("https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ortVersion/onnxruntime-android-$ortVersion.aar")
-        .toURL().openStream().use { i -> tmp.outputStream().use { i.copyTo(it) } }
+    download("https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ortVersion/onnxruntime-android-$ortVersion.aar", tmp)
     check(sha256(tmp) == ortSha256) { "onnxruntime AAR checksum mismatch" }
     tmp.renameTo(ortAar)
 }
