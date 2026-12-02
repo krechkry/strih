@@ -61,6 +61,9 @@ struct SongMap: Codable, Hashable {
     /// Where the bar lines came from when they were heard in the song itself (Beat This! on the device): "preview"
     /// (the 30 s preview, placed by ShazamKit) or "listen" (the song through the microphone). Nil: from the lyrics.
     var gridFrom: String?
+    /// Where in the song (seconds) the bar lines were heard: the middle of the heard piece. A second piece heard
+    /// far from it pins the tempo exactly (the beats between the two must be a whole number).
+    var gridAt: Double?
 
     var beat: Double { 60 / bpm }
     var bar: Double { beat * Double(beatsPerBar) }
@@ -333,7 +336,7 @@ extension SongMapSource {
     /// The map on a grid heard in the song (Beat This!): its tempo and a bar line (seconds into the song). The parts
     /// keep their times and snap to the new bar lines; the first bar line is the heard one nearest the old one, so
     /// the bars keep their numbers. `sure`: the beat and the bar line were clear (no "check the beat").
-    static func withGrid(_ m: SongMap, bpm: Double, barLine: Double, sure: Bool, from: String) -> SongMap {
+    static func withGrid(_ m: SongMap, bpm: Double, barLine: Double, sure: Bool, from: String, at: Double? = nil) -> SongMap {
         guard bpm > 0, m.duration > 0 else { return m }
         var out = m
         let bar = 60 / bpm * Double(m.beatsPerBar)
@@ -357,6 +360,7 @@ extension SongMapSource {
         out.guesses.grid = !sure
         out.guesses.tempo = false
         out.gridFrom = from
+        out.gridAt = at
         return out
     }
 }

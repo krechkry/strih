@@ -6,7 +6,8 @@ import ShazamKit
 //
 // Used two ways, both only to place the timing (never to get any sound): where in the song Deezer's 30 s preview
 // is (so its beat grid covers the whole song), and where in the song Listen started (so the song may play from
-// anywhere). ShazamKit sends a sound fingerprint (not the sound) to Apple's Shazam catalog, so it needs the
+// anywhere: Listen asks with what it heard so far, 3.5 s in and every 3 s after, until it hits). ShazamKit sends
+// a sound fingerprint (not the sound) to Apple's Shazam catalog, so it needs the
 // internet. It needs the ShazamKit service on the App ID `cz.krechler.bombocut` (on since 2026-12-02, checked in
 // App Store Connect). Everything works without it: `serviceOn = false` turns it off in code, and a failed call
 // just leaves the timing as it was.
@@ -82,93 +83,5 @@ enum RoboShazam {
         let titles = t1 == t2 || t1.contains(t2) || t2.contains(t1)
         let artists = a1.isEmpty || a2.isEmpty || a1.contains(a2) || a2.contains(a1)
         return titles && artists
-    }
-
-    /// Recognizes the song while listening: the microphone's pieces go into 10 s fingerprints, each one is matched
-    /// until one hits (6 tries at most). Where in the song listening started = the match's place minus the
-    /// seconds heard before that fingerprint.
-    final class Stream: @unchecked Sendable {
-        struct Match {
-            var title: String
-            var artist: String
-            /// Where in the song the listening started (seconds).
-            var songTimeAtStart: Double
-            /// The same song as the robo one (title and artist alike).
-            var sameSong: Bool
-        }
-        var onMatch: ((Match) -> Void)?
-        private let want: (String, String)
-        private let lock = NSLock()
-        private var gen = SHSignatureGenerator()
-        private var converter: AVAudioConverter?
-        private let out = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: RoboShazam.rate, channels: 1, interleaved: false)!
-        /// Seconds heard in all, and where the current fingerprint started.
-        private var heard = 0.0
-        private var pieceStart = 0.0
-        private var tries = 0
-        private var done = false
-        private var matched = false
-        private let session = SHSession()
-
-        init?(title: String, artist: String) {
-            guard RoboShazam.available else { return nil }
-            want = (title, artist)
-        }
-
-        private func firstMatch() -> Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            let first = !matched
-            matched = true
-            done = true
-            return first
-        }
-
-        private var errors = 0
-        private func failedOnce() {
-            lock.lock()
-            errors += 1
-            if errors >= 3 { done = true }
-            lock.unlock()
-        }
-
-        /// A piece from the microphone (on the audio thread).
-        func append(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime) {
-            lock.lock()
-            defer { lock.unlock() }
-            guard !done else { return }
-            if converter == nil || converter?.inputFormat != buffer.format {
-                converter = AVAudioConverter(from: buffer.format, to: out)
-            }
-            let seconds = Double(buffer.frameLength) / buffer.format.sampleRate
-            if let c = converter, let b = RoboShazam.convert(buffer, with: c, to: out) {
-                try? gen.append(b, at: nil)
-            }
-            heard += seconds
-            guard heard - pieceStart >= 10 else { return }
-            let sig = gen.signature()
-            let at = pieceStart
-            gen = SHSignatureGenerator()
-            pieceStart = heard
-            tries += 1
-            if tries >= 6 { done = true }
-            Task { [weak self] in
-                guard let self else { return }
-                let result = await self.session.result(from: sig)
-                switch result {
-                case .match(let m):
-                    guard let item = m.mediaItems.first else { return }
-                    guard self.firstMatch() else { return }
-                    let title = item.title ?? "", artist = item.artist ?? ""
-                    self.onMatch?(Match(title: title, artist: artist, songTimeAtStart: item.matchOffset - at,
-                                        sameSong: RoboShazam.same((title, artist), self.want)))
-                case .noMatch:
-                    break
-                case .error:
-                    // no internet or the service said no (3 times): stop trying, listening goes on without it
-                    self.failedOnce()
-                }
-            }
-        }
     }
 }

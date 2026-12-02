@@ -13,7 +13,8 @@ NEW (EN, draft)
 - Export goes out without music by default, and BOMBOCUT tells you where to start the real song in Instagram or TikTok, so the cuts land on its beat. Or keep the robo song in, as a joke.
 - Song search is online. Your videos never leave your phone.
 - Sharper beat finding: a new beat and bar model runs right on your iPhone, so the robo song's tempo and beat line up better with the real one.
-- Listen: play the real song out loud (on another phone, a speaker, or Spotify and Apple Music on the same iPhone) and BOMBOCUT listens to the whole thing, then lines up the robo song's beats, bars and big moments with it. The sound stays in memory and is gone right after, nothing is saved or sent.
+- Listen: play the real song out loud (on another phone, a speaker, or Spotify and Apple Music on the same iPhone) and about 10 seconds later the robo song's beats and bars line up with it, for the whole song. The sound stays in memory and is gone right after, nothing is saved or sent.
+- Listen from a screen recording or a song file: pick it and the whole song is read in a few seconds, big moments included. The sound isn't kept.
 - With song recognition on (needs the internet), Listen works from anywhere in the song, and BOMBOCUT knows where in the song you are.
 
 NOVÉ (CS, návrh)
@@ -23,7 +24,8 @@ NOVÉ (CS, návrh)
 - Export odejde bez hudby a BOMBOCUT ti řekne, od kolika pustit pravou písničku v Instagramu nebo TikToku, aby střihy padly do rytmu. Nebo si robo písničku nech ve videu, jako vtip.
 - Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon.
 - Přesnější rytmus: nový model na doby a takty běží přímo v iPhonu, takže tempo a doby robo písničky líp sedí na pravou písničku.
-- Poslouchej: pusť pravou písničku nahlas (z jiného telefonu, reproduktoru, nebo ze Spotify či Apple Music v tomtéž iPhonu) a BOMBOCUT ji celou poslechne a srovná podle ní doby, takty a velké momenty robo písničky. Zvuk zůstává jen v paměti a hned zmizí, nic se neukládá ani neposílá.
+- Poslouchej: pusť pravou písničku nahlas (z jiného telefonu, reproduktoru, nebo ze Spotify či Apple Music v tomtéž iPhonu) a asi za 10 sekund sednou doby a takty robo písničky na celou písničku. Zvuk zůstává jen v paměti a hned zmizí, nic se neukládá ani neposílá.
+- Poslouchej ze záznamu obrazovky nebo ze souboru: vyber ho a celá písnička se načte za pár sekund, i s velkými momenty. Zvuk se neuchovává.
 - Se zapnutým rozpoznáním písničky (potřebuje internet) jde Poslouchej pustit od kteréhokoli místa písničky a BOMBOCUT ví, kde v ní zrovna jsi.
 
 ## 1.4 (rozpracováno, větev `v1.4`)

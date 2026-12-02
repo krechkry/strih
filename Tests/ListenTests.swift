@@ -47,14 +47,14 @@ final class ListenTests: XCTestCase {
     }
 
     /// Beat logits for a recording: beats every 0.5 s from `first`, a bar line on every 4th.
-    private func activations(seconds: Double, first: Double) -> BeatThis.Activations {
+    private func activations(seconds: Double, first: Double, period: Double = 0.5) -> BeatThis.Activations {
         let n = Int(seconds * BeatThis.fps) + 1
         var beat = [Float](repeating: -6, count: n), down = beat
         var t = first, k = 0
         while t < seconds {
             let f = Int((t * BeatThis.fps).rounded())
             if f < n { beat[f] = 4; if k % 4 == 0 { down[f] = 3 } }
-            t += 0.5
+            t += period
             k += 1
         }
         return .init(beat: beat, downbeat: down)
@@ -91,6 +91,62 @@ final class ListenTests: XCTestCase {
         let (m, r) = try ListenAnalysis.apply(x, sampleRate: sr, to: map(), songTimeAtStart: 40, activations: a)
         XCTAssertEqual(m.firstBeat, 0.1, accuracy: 0.03)
         XCTAssertTrue(r.placedByShazam)
+    }
+
+    /// A map whose grid was heard in the preview (at song 50 s) at a tempo a bit off (120 instead of 120.15).
+    private func previewMap(sure: Bool) -> SongMap {
+        var m = SongMapSource.withGrid(map(), bpm: 120, barLine: 50.1, sure: sure, from: "preview", at: 50)
+        m.duration = 240
+        return m
+    }
+
+    func testQuickListenPinsTheTempoAgainstThePreview() throws {
+        // the real song runs at 120.15 BPM with a bar line at song 50.1 s; listening 9 s from song 140 s
+        let p = 60 / 120.15
+        var first = 50.1
+        while first < 140 { first += p }
+        let x = recording(quiet: 0, seconds: 9)
+        let a = activations(seconds: 9, first: first - 140, period: p)
+        let (m, r) = try ListenAnalysis.applyQuick(x, sampleRate: sr, to: previewMap(sure: true), songTimeAtStart: 140, activations: a)
+        XCTAssertTrue(r.tempoPinned)
+        XCTAssertEqual(m.bpm, 120.15, accuracy: 0.02)
+        XCTAssertFalse(m.guesses.grid)
+        XCTAssertEqual(m.gridFrom, "listen")
+        // the grid now lands on the beats both where the preview was and where it was heard
+        for t in [50.1, first] {
+            let k = ((t - m.firstBeat) / m.beat).rounded()
+            XCTAssertEqual(m.firstBeat + k * m.beat, t, accuracy: 0.02)
+        }
+        // and the bar line stays the preview's (it was sure)
+        let bars = (50.1 - m.firstBeat) / m.bar
+        XCTAssertEqual(bars, bars.rounded(), accuracy: 0.02)
+    }
+
+    func testQuickListenFromTheStartWithoutShazam() throws {
+        // no preview grid: the song starts 1 s into the recording, bar lines at 0.1 + 2k song time
+        let x = recording(quiet: 1, seconds: 10)
+        let a = activations(seconds: 10, first: 1.1)
+        let (m, r) = try ListenAnalysis.applyQuick(x, sampleRate: sr, to: map(), songTimeAtStart: nil, activations: a)
+        XCTAssertEqual(m.firstBeat, 0.1, accuracy: 0.03)
+        XCTAssertEqual(m.bpm, 120)
+        XCTAssertFalse(r.tempoPinned)
+        XCTAssertFalse(r.placedByShazam)
+        XCTAssertEqual(r.heard, 9, accuracy: 0.1)
+        XCTAssertEqual(m.gridAt ?? 0, 4.5, accuracy: 0.1)
+        XCTAssertEqual(m.source, "lyrics", "a few seconds don't check the parts")
+    }
+
+    func testQuickListenTooCloseToThePreviewKeepsTheTempo() throws {
+        // heard 5 s after the preview's place: too close to pin anything, the tempo stays
+        let x = recording(quiet: 0, seconds: 9)
+        let a = activations(seconds: 9, first: 0.1)
+        let (m, r) = try ListenAnalysis.applyQuick(x, sampleRate: sr, to: previewMap(sure: true), songTimeAtStart: 54, activations: a)
+        XCTAssertFalse(r.tempoPinned)
+        XCTAssertEqual(m.bpm, 120)
+        XCTAssertThrowsError(try ListenAnalysis.applyQuick(recording(quiet: 1, seconds: 5), sampleRate: sr, to: map(),
+                                                           songTimeAtStart: nil, activations: activations(seconds: 5, first: 1.1))) {
+            XCTAssertEqual($0 as? ListenAnalysis.Failure, .tooShort)
+        }
     }
 
     func testNotEnoughToHear() {

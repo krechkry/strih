@@ -1,13 +1,15 @@
 import AVFoundation
 import Foundation
 
-// MARK: Listen: the real song through the microphone, read on the device, then forgotten
+// MARK: Listen: the real song through the microphone (or a screen recording / song file), read on the device
 //
-// The user plays the real song out loud (another phone, a speaker, or Spotify / Apple Music on this iPhone) and
-// BOMBOCUT listens. The sound stays in memory only (never a file, never sent anywhere) and is dropped right after
-// it's read: Beat This! finds the beats and bar lines over the whole song, the loudness of every bar finds the big
-// moments, and the song map gets the heard grid. If ShazamKit is on, it says where in the song the listening
-// started (so the song may start anywhere); without it the song has to start after Listen is pressed.
+// Quick listen: the user plays the real song out loud (another phone, a speaker, or Spotify / Apple Music on this
+// iPhone) and BOMBOCUT listens for about 10 seconds. ShazamKit says where in the song that was (or, without it, the
+// song is started after Start), Beat This! finds the beats and the bar line in those seconds, and the rest of the
+// song comes from the map (tempo from the preview, parts from the lyrics). When the map's grid was already heard
+// somewhere else in the song (the preview), the whole number of beats between the two places pins the tempo.
+// A screen recording or a song file is read whole, faster than it plays (a few seconds), with the big moments
+// too. The sound stays in memory only (never saved, never sent) and is dropped right after it's read.
 
 /// What was heard and what it changed.
 struct ListenReport: Equatable {
@@ -22,6 +24,8 @@ struct ListenReport: Equatable {
     var placedByShazam: Bool
     /// Big moments found in the loudness (drops and hits).
     var bigMoments: Int
+    /// The tempo was pinned between two places heard in the song (the preview and this one).
+    var tempoPinned = false
 }
 
 enum ListenAnalysis {
@@ -99,7 +103,8 @@ enum ListenAnalysis {
             bpm = abs(g.bpm - g.bpm.rounded()) < 0.05 ? g.bpm.rounded() : (g.bpm * 100).rounded() / 100
         }
         let sure = g.hits >= 0.75 && g.barSure >= 0.25
-        var out = SongMapSource.withGrid(map, bpm: bpm, barLine: g.barLine + offset, sure: sure, from: "listen")
+        var out = SongMapSource.withGrid(map, bpm: bpm, barLine: g.barLine + offset, sure: sure, from: "listen",
+                                         at: offset + (max(0, -offset) + Double(x.count) / sampleRate) / 2)
 
         // big moments in the loudness, on the heard bars
         let loud = barLoudness(x, sampleRate: sampleRate, barLine: g.barLine, bpm: bpm, beatsPerBar: map.beatsPerBar)
@@ -123,6 +128,57 @@ enum ListenAnalysis {
         if !out.source.hasSuffix("+listen") { out.source += "+listen" }
         return (out, ListenReport(heard: heard, hits: g.hits, bpm: bpm, barSure: sure,
                                   placedByShazam: songTimeAtStart != nil, bigMoments: marked))
+    }
+
+    /// Seconds of the song a quick listen takes (about 16 beats at 120 BPM).
+    static let quickSeconds = 8.0
+
+    /// A few seconds of the song, the rest from the map. `songTimeAtStart`: where in the song the recording
+    /// started (ShazamKit), else the song is taken to start where the music starts in the recording. The beats
+    /// heard place the grid; when the map's grid was heard somewhere else in the song (`gridAt`, the preview) and
+    /// 20 s or more away, the beats between the two places must be a whole number, which pins the tempo.
+    static func applyQuick(_ x: [Float], sampleRate: Double, to map: SongMap, songTimeAtStart: Double?,
+                           activations: BeatThis.Activations) throws -> (SongMap, ListenReport) {
+        let length = Double(x.count) / sampleRate
+        let offset: Double, from: Double
+        if let s = songTimeAtStart { offset = s; from = 0 } else if let m = musicStart(x, sampleRate: sampleRate) {
+            offset = -m; from = m
+        } else { throw Failure.noStart }
+        let heard = length - from
+        guard heard >= 5 else { throw Failure.tooShort }
+        guard let g = BeatFit.grid(activations, bpm: map.guesses.tempo ? nil : map.bpm, beatsPerBar: map.beatsPerBar,
+                                   refineTempo: false), g.hits >= 0.5 else { throw Failure.noBeat }
+        var bpm = map.guesses.tempo ? RoboTempo.tidy(g.bpm) : map.bpm
+        var barLine = g.barLine + offset
+        var sure = g.hits >= 0.75 && g.barSure >= 0.25
+        var at = offset + (from + length) / 2
+        var pinned = false
+        if let a = map.gridAt, map.gridFrom != nil, !map.guesses.tempo {
+            let p = 60 / bpm
+            // a beat of the map's grid where it was heard, and one of the beats heard now, near the middle (the
+            // map's tempo has to be close enough that the count between them is clear: under a third of a beat off)
+            let tA = map.firstBeat + ((a - map.firstBeat) / p).rounded() * p
+            let tB = barLine + ((at - barLine) / p).rounded() * p
+            let beats = (tB - tA) / p
+            let n = beats.rounded()
+            if abs(tB - tA) >= 20, abs(beats - n) < 0.35, n != 0, abs((tB - tA) / n / p - 1) < 0.01 {
+                let q = (tB - tA) / n
+                bpm = (60 / q * 100).rounded() / 100
+                pinned = true
+                // the bar line: the map's when it was sure, else the one heard now (both moved onto the new grid)
+                let barA = map.time(bar: ((tA - map.firstBeat) / map.bar).rounded())
+                if !map.guesses.grid {
+                    barLine = tA + ((barA - tA) / p).rounded() * q
+                    sure = true
+                } else {
+                    barLine = tB + ((barLine - tB) / p).rounded() * q
+                }
+                at = (tA + tB) / 2
+            }
+        }
+        let out = SongMapSource.withGrid(map, bpm: bpm, barLine: barLine, sure: sure, from: "listen", at: at)
+        return (out, ListenReport(heard: heard, hits: g.hits, bpm: bpm, barSure: sure,
+                                  placedByShazam: songTimeAtStart != nil, bigMoments: 0, tempoPinned: pinned))
     }
 }
 
@@ -188,6 +244,12 @@ final class MicRecorder: @unchecked Sendable {
         return (Double(samples.count) / Self.sampleRate, lastLevel)
     }
 
+    /// A copy of what was heard so far (for ShazamKit and the song's start while listening).
+    func snapshot() -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return samples
+    }
+
     /// Stops and hands over the samples (the recorder keeps none).
     func stop() -> [Float] {
         engine.inputNode.removeTap(onBus: 0)
@@ -200,9 +262,10 @@ final class MicRecorder: @unchecked Sendable {
 }
 
 enum ListenError: LocalizedError {
-    case noMic, denied
+    case noMic, denied, noSound
     var errorDescription: String? {
         switch self {
+        case .noSound: return loc("This file has no sound.")
         case .noMic: return loc("The microphone isn't available right now.")
         case .denied: return loc("BOMBOCUT can't use the microphone. Allow it in Settings, BOMBOCUT, Microphone.")
         }

@@ -189,6 +189,7 @@ enum RoboAnalysis {
         guard let at = heard.songTime, let a = heard.activations, !map.guesses.tempo,
               let g = BeatFit.grid(a, bpm: map.bpm, beatsPerBar: map.beatsPerBar, refineTempo: false), g.hits >= 0.7
         else { return map }
-        return SongMapSource.withGrid(map, bpm: map.bpm, barLine: at + g.barLine, sure: g.barSure >= 0.25, from: "preview")
+        return SongMapSource.withGrid(map, bpm: map.bpm, barLine: at + g.barLine, sure: g.barSure >= 0.25, from: "preview",
+                                     at: at + Double(a.beat.count) / BeatThis.fps / 2)
     }
 }

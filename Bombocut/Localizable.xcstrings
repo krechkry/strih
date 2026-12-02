@@ -2,6 +2,146 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Recognized: %@. Checking where in the song…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznáno: %@. Ověřuji, kde v písničce jsme…"
+          }
+        }
+      }
+    },
+    "Play \"%@\" out loud and hold your phone near it. About 10 seconds are enough to line up the beats and bars of the whole song.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť nahlas „%@“ a drž telefon blízko. Stačí asi 10 sekund a doby a takty sednou na celou písničku."
+          }
+        }
+      }
+    },
+    "Or read the song from a screen recording or a song file. It takes a few seconds, the sound isn't kept.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebo načti písničku ze záznamu obrazovky nebo ze souboru. Trvá to pár sekund, zvuk se neukládá."
+          }
+        }
+      }
+    },
+    "Screen recording": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záznam obrazovky"
+          }
+        }
+      }
+    },
+    "Song file": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor s písničkou"
+          }
+        }
+      }
+    },
+    "Recognizing the song…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznávám písničku…"
+          }
+        }
+      }
+    },
+    "Waiting for the song to start…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čekám, až písnička začne…"
+          }
+        }
+      }
+    },
+    "Got the start. A few more seconds…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek mám. Ještě pár sekund…"
+          }
+        }
+      }
+    },
+    "%@ BPM, heard %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM, slyšeno %@"
+          }
+        }
+      }
+    },
+    "Tempo checked between two places in the song, the beat holds to the end.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo ověřené mezi dvěma místy v písničce, doby sedí až do konce."
+          }
+        }
+      }
+    },
+    "Big moments: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velké momenty: %lld"
+          }
+        }
+      }
+    },
+    "Couldn't tell where in the song the recording starts. Turn on recognizing the song, or record the song from its beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepoznal jsem, odkud z písničky záznam je. Zapni poznávání písničky, nebo nahraj písničku od začátku."
+          }
+        }
+      }
+    },
+    "Too little of the song heard. Turn it up or hold the phone closer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z písničky bylo slyšet moc málo. Zesil ji nebo dej telefon blíž."
+          }
+        }
+      }
+    },
+    "About 10 seconds, or a screen recording. Makes the beat and bars exact.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asi 10 sekund, nebo záznam obrazovky. Doby a takty pak sedí přesně."
+          }
+        }
+      }
+    },
     "The song wasn't recognized (is the internet on?). Press Start, then start the song from the beginning.": {
       "localizations": {
         "cs": {
@@ -32,16 +172,6 @@
         }
       }
     },
-    "Makes the beat, bars and drops exact.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zpřesní doby, takty a dropy."
-          }
-        }
-      }
-    },
     "Beat heard in the real song. Listen again any time.": {
       "localizations": {
         "cs": {
@@ -58,16 +188,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "rytmus slyšený z písničky"
-          }
-        }
-      }
-    },
-    "Play \"%@\" out loud and hold your phone near it. BOMBOCUT listens to the whole song and lines up the beats, bars and big moments.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pusť \"%@\" nahlas a podrž telefon u ní. BOMBOCUT poslouchá celou písničku a srovná doby, takty a velké momenty."
           }
         }
       }
@@ -172,16 +292,6 @@
         }
       }
     },
-    "Heard %@ of %@. Press Done when the song ends, or any time after 20 seconds.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slyšeno %@ z %@. Zmáčkni Hotovo, až písnička skončí, nebo kdykoli po 20 sekundách."
-          }
-        }
-      }
-    },
     "Reading the beats…": {
       "localizations": {
         "cs": {
@@ -212,16 +322,6 @@
         }
       }
     },
-    "%@ BPM, heard %@, big moments: %lld": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ BPM, slyšeno %@, velké momenty: %lld"
-          }
-        }
-      }
-    },
     "Use it": {
       "localizations": {
         "cs": {
@@ -238,16 +338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zkusit znovu"
-          }
-        }
-      }
-    },
-    "Too short. Listen to at least 20 seconds of the song.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moc krátké. Poslouchej aspoň 20 sekund písničky."
           }
         }
       }
