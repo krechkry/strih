@@ -2505,6 +2505,9 @@ struct LinkedSoundLane: View {
     var visible: ClosedRange<Double>? = nil
     /// The block under the pointer, for the right-click menu (a box: moving the pointer redraws nothing).
     @State private var hover = HoverBox()
+    /// Counts zooms that settled: while the zoom changes the blocks are drawn without their waveform (zooming
+    /// stayed smooth), a moment after it stops they get it (block 28).
+    @State private var settled = 0
 
     final class HoverBox { var item: LinkedSound? }
 
@@ -2514,6 +2517,7 @@ struct LinkedSoundLane: View {
         let selected: UUID?
         let peaks: [Int]
         let visible: [Double]?
+        let settled: Int
     }
 
     static var rowHeight: CGFloat { AudioLane.rowHeight }
@@ -2536,7 +2540,7 @@ struct LinkedSoundLane: View {
                     // a new drawing when the zoom, the blocks or the selection change (a Canvas can keep its old one)
                     .id(DrawKey(px: px, items: items.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)" },
                                 selected: model.selectedClipID ?? model.selectedOverlayID, peaks: items.map { waves.peaks($0.file)?.count ?? -1 },
-                                visible: visible.map { [$0.lowerBound, $0.upperBound] }))
+                                visible: visible.map { [$0.lowerBound, $0.upperBound] }, settled: settled))
                     .frame(width: max(1, CGFloat(model.duration) * px), height: Self.rowHeight)
                     .contentShape(Rectangle())
                     .onContinuousHover(coordinateSpace: .local) { phase in
@@ -2559,6 +2563,10 @@ struct LinkedSoundLane: View {
                     .allowsHitTesting(!model.trackLocked(row.video))
             }
         }
+        .task(id: px) {
+            try? await Task.sleep(for: .milliseconds(300))
+            if !Task.isCancelled { settled &+= 1 }
+        }
     }
 
     private func item(at x: CGFloat, in items: [LinkedSound], px: CGFloat) -> LinkedSound? {
@@ -2576,7 +2584,8 @@ struct LinkedSoundLane: View {
             let dim: Double = s.off ? 0.4 : 1
             ctx.fill(shape, with: .color(Self.fill.opacity((muted ? 0.3 : 0.85) * dim)))
             let inView = visible.map { s.start <= $0.upperBound && s.start + s.duration >= $0.lowerBound } ?? true
-            if inView, let peaks = waves.peaks(s.file), !peaks.isEmpty {
+            let zooming = CACurrentMediaTime() - TimelineZoom.shared.changedAt < 0.25
+            if inView, !zooming, let peaks = waves.peaks(s.file), !peaks.isEmpty {
                 let len = max(s.duration, 0.01)
                 let wave = WaveformShape(peaks: peaks, from: s.from, length: s.length, fadeIn: s.fadeIn / len,
                                          fadeOut: s.fadeOut / len, retime: s.retime).path(in: r)
