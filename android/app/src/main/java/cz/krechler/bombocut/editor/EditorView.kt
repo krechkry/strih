@@ -370,7 +370,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null
         "captions", "canvas", "guides", "bpm", "background", "automix", "capexport" -> true
-        "layeranim" -> model.selectedOverlay != null
+        "layeranim", "composite", "layervolume", "layerspeed" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null
         "stackfilters", "stacktransform", "stackvolume" -> model.selectedStack != null
@@ -381,7 +381,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 320.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stackfilters" -> 360.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -408,6 +408,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "layeranim" -> LayerAnimSheet(model)
                     "speech" -> SpeechSheet(model)
                     "stackvolume" -> StackVolumeSheet(model)
+                    "composite" -> CompositeSheet(model)
+                    "layervolume" -> LayerVolumeSheet(model)
+                    "layerspeed" -> LayerSpeedSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
             }
@@ -487,6 +490,12 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
                 if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (overlay.anim.isNone) Color.White else Theme.accent) { open("layeranim") }
+                ToolButton(Icons.Filled.Layers, "Composite",
+                           tint = if (overlay.blend != cz.krechler.bombocut.model.BlendMode.normal || overlay.opacity < 0.999) Theme.accent else Color.White) { open("composite") }
+                if (overlay.kind.isVideo) {
+                    ToolButton(if (overlay.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("layervolume") }
+                    ToolButton(Icons.Filled.Speed, "Speed", tint = if (overlay.isCurved || kotlin.math.abs(overlay.speed - 1) > 1e-3) Theme.accent else Color.White) { open("layerspeed") }
+                }
                 if (!overlay.isText) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }

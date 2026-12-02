@@ -505,6 +505,7 @@ object CompositionBuilder {
         val whole = listOfNotNull(
             // the 1.4 transition looks over the clips, under the texts
             CutStyles.effect(project),
+        ) + BlendLayer.effects(project, width, height, livePreview) + listOfNotNull(
             TextLayer.effect(project, width, height, livePreview),
             fps?.let { androidx.media3.effect.FrameDropEffect.createDefaultFrameDropEffect(it.toFloat()) },
         )

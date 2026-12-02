@@ -23,7 +23,15 @@ import kotlin.math.pow
 /** The project the preview's text layer reads, so editing a text or a caption doesn't rebuild the composition. */
 object LiveLayers { @Volatile var project: Project? = null }
 
-class TextLayer(private val fixed: Project, private val w: Int, private val h: Int, private val live: Boolean) : BitmapOverlay() {
+/**
+ * `only`: just this one text or picture (a layer with a blend mode, drawn by BlendLayer); otherwise everything
+ * except such layers.
+ */
+class TextLayer(private val fixed: Project, private val w: Int, private val h: Int, private val live: Boolean,
+                private val only: java.util.UUID? = null) : BitmapOverlay() {
+    /** Goes up each time the frame is drawn again (BlendLayer uploads it only then). */
+    var version = 0
+        private set
     private val project: Project get() = if (live) LiveLayers.project ?: fixed else fixed
     private val frame: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     private var drawn: String? = null
@@ -49,6 +57,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         val out = mutableListOf<Piece>()
         // captions under the text layers (iOS draws them first)
         project.captionTracks.forEachIndexed { k, caps ->
+            if (only != null) return@forEachIndexed
             val cue = caps.cue(t) ?: return@forEachIndexed
             val st = caps.style
             val local = t - cue.start
@@ -99,6 +108,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             // video layers play as their own compositor inputs (CompositionBuilder.layerSequence)
             val text = (o.kind as? OverlayKind.Text)?.text
             if (text == null && pic == null) continue
+            if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
             val (tr, opacity) = o.pose(t)
             val a = o.anim.pose(t - o.start, o.duration)
@@ -141,6 +151,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         val sig = ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}" }
         if (sig == drawn) return frame
         drawn = sig
+        version++
         val c = Canvas(frame)
         c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
@@ -162,7 +173,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     companion object {
         /** The layer as an effect, or null when the project has no text and no captions. */
         fun hasAny(project: Project): Boolean =
-            project.captionTracks.any { it.cues.isNotEmpty() } || project.overlays.any { it.kind !is OverlayKind.Adjustment && it.kind !is OverlayKind.Video }
+            project.captionTracks.any { it.cues.isNotEmpty() } ||
+                project.overlays.any { it.kind !is OverlayKind.Adjustment && it.kind !is OverlayKind.Video && it.blend == cz.krechler.bombocut.model.BlendMode.normal }
 
         /** `live`: the preview, reading LiveLayers; export takes the project as it is. */
         fun effect(project: Project, w: Int, h: Int, live: Boolean = false): OverlayEffect? {
