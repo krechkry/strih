@@ -53,3 +53,14 @@ class CaptionSoundTest {
         assertFalse("the panel says the clips are muted instead of listening to silence", Transcriber.audible(Transcriber.heard(p, setOf(c.id))))
     }
 }
+
+/** Clips whose file has no sound track count as muted for captions (iOS: nothing to listen to). */
+class CaptionNoSoundTrackTest {
+    @org.junit.Test fun aClipWithoutASoundTrackIsNotHeard() {
+        val clips = listOf(cz.krechler.bombocut.model.Clip(mediaFile = "silent.mp4", sourceDuration = 3.0),
+                           cz.krechler.bombocut.model.Clip(mediaFile = "pic.mp4", sourceDuration = 2.0, still = true))
+        val p = cz.krechler.bombocut.model.Project(name = "t", clips = clips)
+        org.junit.Assert.assertFalse(cz.krechler.bombocut.engine.Transcriber.audible(p) { it != "silent.mp4" })
+        org.junit.Assert.assertTrue(cz.krechler.bombocut.engine.Transcriber.audible(p) { true })
+    }
+}

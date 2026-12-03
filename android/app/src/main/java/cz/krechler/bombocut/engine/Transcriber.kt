@@ -124,13 +124,14 @@ object Transcriber {
     }
 
     /** Anything to hear at all: a clip with its sound up, or a sound on the lane (the cleaned speech checked apart). */
-    fun audible(p: Project): Boolean =
-        p.clips.any { !it.isOff && it.volume > 0.001 } || p.audio.any { !it.isOff && it.volume > 0.001 }
+    fun audible(p: Project, hasSound: (String) -> Boolean = { true }): Boolean =
+        p.clips.any { !it.isOff && it.volume > 0.001 && !it.still && hasSound(it.mediaFile) } || p.audio.any { !it.isOff && it.volume > 0.001 }
 
     /** The timeline's sound as a 16 kHz mono .m4a in the cache (Transformer, the same mix as the export). */
     private suspend fun exportAudio(context: Context, project: Project): File {
         // nothing to hear (a muted clip, its sound left out): say so instead of listening to silence
-        if (!audible(project) && project.clips.none { !it.isOff && SpeechCleanup.ready(it) != null })
+        // a clip whose file has no sound track (a picture, a silent or reversed video) counts as muted
+        if (!audible(project, CompositionBuilder::hasAudio) && project.clips.none { !it.isOff && SpeechCleanup.ready(it) != null })
             throw IOException(cz.krechler.bombocut.app.loc("There is no sound to listen to: the clips here are muted."))
         val mono = ChannelMixingAudioProcessor().apply {
             // every channel an equal share (Media3's own defaults only go up to stereo)
