@@ -568,62 +568,6 @@ fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bomboc
     }
 }
 
-@Composable
-fun CaptionLineSheet(model: EditorModel, generateClip: () -> Unit = {}) {
-    val (k, id) = model.selectedCue ?: return
-    val cue = model.selectedCueLine ?: return
-    // opened from a clip's Captions (iOS captionScope): listen to that clip again, the other captions stay
-    if (model.captionScope != null) TextButton(generateClip, modifier = Modifier.fillMaxWidth()
-            .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
-        Text(loc("Captions for this clip") + ": " + loc("Generate again"), color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    var text by remember(id) { mutableStateOf(cue.text) }
-    TypingStep(model, text)
-    OutlinedTextField(
-        text, { t ->
-            text = t
-            model.laneDragBegan()
-            model.laneDragChanged { p ->
-                val tracks = p.captionTracks.toMutableList()
-                tracks.getOrNull(k)?.let { caps -> tracks[k] = caps.copy(cues = caps.cues.map { if (it.id == id) it.withText(t) else it }) }
-                p.copy(captionTracks = tracks)
-            }
-        },
-        Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                                                  focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-    )
-    Text(Fmt.cFixed(cue.start, 1) + " s  -  " + Fmt.cFixed(cue.end, 1) + " s", color = Theme.muted, fontWeight = FontWeight.Bold)
-    model.cueNote?.takeIf { it.id == id }?.let { Text(it.text, color = Color(0xFFFF453A), fontWeight = FontWeight.SemiBold) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    // what was heard comes back into the field (it starts from the line as it is now)
-    androidx.compose.runtime.LaunchedEffect(cue.text) { if (model.regeneratingCue == null) text = cue.text }
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        // iOS: the arrow beside a line in Captions > Text; listens to just this line again
-        val running = model.regeneratingCue == id
-        TextButton({ model.regenerateCue(context, k, id) }, enabled = model.regeneratingCue == null) {
-            if (running) androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
-            else Text("↻", color = Color.White, fontWeight = FontWeight.Black)
-            Text("  " + loc("Regenerate"), color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        TextButton({ model.deleteCue(k, id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
-    }
-    // iOS: Import SRT in the caption track's tools, replace this track's lines with the file or add the file's lines
-    val srt = rememberSrtPicker(model)
-    Text(loc("Import SRT"), color = Color.White, fontWeight = FontWeight.Black)
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        TextButton({ srt(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
-                   modifier = Modifier.weight(1f).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
-            Text(loc("Replace the captions in this track"), color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        TextButton({ srt(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) },
-                   modifier = Modifier.weight(1f).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
-            Text(loc("Add to this track"), color = Color.White, fontWeight = FontWeight.Bold)
-        }
-    }
-    CaptionStyleControls(model, k)
-}
-
 /** The look of a whole captions track (iOS: Captions > Style). Lines and characters per line come later (they cut
  *  the lines again, which needs the cutter on Android). */
 fun EditorModel.setCaptionStyle(track: Int, change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) = mutate { p ->
@@ -632,14 +576,6 @@ fun EditorModel.setCaptionStyle(track: Int, change: (cz.krechler.bombocut.model.
     val n = change(caps.style)
     if (n == caps.style) return@mutate p
     tracks[track] = caps.copy(style = n)
-    p.copy(captionTracks = tracks)
-}
-
-/** A preset's whole look on a captions track; its lines and length cut the lines again (your edits kept). */
-fun EditorModel.applyCaptionPreset(track: Int, t: cz.krechler.bombocut.model.CaptionTemplate) = mutate { p ->
-    val tracks = p.captionTracks.toMutableList()
-    val caps = tracks.getOrNull(track) ?: return@mutate p
-    tracks[track] = caps.restyled { t.style }.copy(templateID = t.id)
     p.copy(captionTracks = tracks)
 }
 
@@ -667,24 +603,11 @@ enum class CaptionStyleSection(val title: String) {
 }
 
 @Composable
-private fun CaptionStyleControls(model: EditorModel, k: Int) {
+internal fun CaptionStyleControls(model: EditorModel, k: Int) {
     val st = model.project.captionTracks.getOrNull(k)?.style ?: return
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     // the open section is remembered while the app runs (iOS @State styleSection)
     var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CaptionStyleSection.layout) }
-    Text(loc("Style"), color = Color.White, fontWeight = FontWeight.Black)
-    // the eight looks of 1.4 (iOS preset cards; here as names drawn in the preset's font)
-    val templateID = model.project.captionTracks.getOrNull(k)?.templateID
-    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
-        for (t in cz.krechler.bombocut.model.CaptionTemplate.builtIns) {
-            val on = t.id == templateID
-            Text(loc(t.name), color = if (on) Color.Black else Color.White, fontWeight = if (t.style.fontName == null) FontWeight.Bold else null,
-                 fontFamily = androidx.compose.ui.text.font.FontFamily(cz.krechler.bombocut.engine.TextRenderer.typeface(t.style)),
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.applyCaptionPreset(k, t) }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
     // the sections as small chips, white when open (iOS)
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
@@ -989,7 +912,7 @@ private fun FontBrowser(style: cz.krechler.bombocut.model.CaptionStyle, sample: 
 
 /** Ends a typing undo step 0.8 s after the last key, or when the panel goes away. */
 @Composable
-private fun TypingStep(model: EditorModel, text: String) {
+internal fun TypingStep(model: EditorModel, text: String) {
     androidx.compose.runtime.LaunchedEffect(text) {
         kotlinx.coroutines.delay(800)
         model.laneDragEnded()

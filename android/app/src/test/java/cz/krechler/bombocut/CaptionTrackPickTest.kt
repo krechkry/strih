@@ -78,7 +78,10 @@ class CaptionTrackPickTest {
     @Test fun aClipWithLinesOpensItsTrack() {
         val m = model()
         assertEquals(1, m.captionTrack(of = clips[2].id))
-        assertEquals("caption", m.openClipCaptions(clips[2].id))
+        // the tabbed captions panel on the Text tab, not the generate page
+        assertEquals("captions", m.openClipCaptions(clips[2].id))
+        assertEquals(0, m.captionTab)
+        assertFalse(m.captionsGenerator)
         assertEquals(1, m.project.activeCaption)
         assertEquals(1 to cs2.cues[0].id, m.selectedCue)
         assertEquals(clips[2].id, m.captionScope)
@@ -103,12 +106,14 @@ class CaptionTrackPickTest {
         m.startCaptionTrackPick()
         assertEquals(0.0..9.0, m.captionTrackPickRange)
         m.captionTrackPick = m.captionTrackPick!!.copy(choice = 1)
-        assertEquals("caption", m.confirmCaptionTrackPick())
+        assertEquals("captions", m.confirmCaptionTrackPick())
+        assertFalse(m.captionsGenerator)
         assertEquals(1 to cs2.cues[0].id, m.selectedCue)
         m.startCaptionTrackPick()
         m.captionTrackPick = m.captionTrackPick!!.copy(choice = null)
         assertEquals("captions", m.confirmCaptionTrackPick())
         assertTrue(m.captionsNewTrack)
+        assertTrue(m.captionsGenerator)
         assertNull(m.captionScope)
     }
 

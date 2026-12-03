@@ -413,14 +413,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     // captions for one clip end when their panels close (iOS closeClipCaptions)
     LaunchedEffect(sheet, model.captionPick != null) {
-        if (sheet != "captions" && sheet != "caption" && model.captionPick == null) model.closeClipCaptions()
+        if (sheet != "captions" && model.captionPick == null) { model.closeClipCaptions(); model.captionsGenerator = false }
     }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
     val fits = when (open) {
         "text" -> model.selectedOverlay?.isText == true
         "sound" -> model.selectedAudio != null
-        "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
         // while picking clips for captions the panel steps aside (it comes back with ✓)
         "captions" -> model.captionPick == null
@@ -441,14 +440,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
-                    "caption" -> CaptionLineSheet(model) { sheet = "captions" }
                     "silence" -> SilenceSheet(model)
-                    "captions" -> CaptionsSheet(model)
+                    "captions" -> CaptionsSheet(model, ::scrub)
                     "picture" -> PictureSheet(model)
                     "adjust" -> AdjustSheet(model)
                     "speed" -> SpeedSheet(model, ::scrub)
@@ -668,11 +666,14 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             cue != null -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitCaption() }
                 ToolButton(Icons.Filled.CallMerge, "Merge") { model.mergeCaption() }
-                ToolButton(Icons.Filled.TextFields, "Edit text") { open("caption") }
-                ToolButton(Icons.Filled.Brush, "Style") { open("caption") }
-                ToolButton(Icons.Filled.Translate, "Translate") { open("translate") }
-                ToolButton(Icons.Filled.GridView, "Presets") { open("caption") }
-                ToolButton(Icons.Filled.Refresh, "Regenerate") { model.regenerateCue(context, cue.first, cue.second) }
+                // the captions panel on this line's track, at the tab the tool names (iOS captionTab)
+                fun tab(i: Int) { model.setActiveCaption(cue.first); model.captionsGenerator = false; model.captionTab = i; open("captions") }
+                ToolButton(Icons.Filled.TextFields, "Edit text") { model.captionFocus = cue.second; tab(0) }
+                ToolButton(Icons.Filled.Brush, "Style") { tab(1) }
+                ToolButton(Icons.Filled.Translate, "Translate") { tab(3) }
+                ToolButton(Icons.Filled.GridView, "Presets") { tab(4) }
+                // the generate page for the whole track (one line again: the arrow beside it in Text)
+                ToolButton(Icons.Filled.Refresh, "Regenerate") { model.setActiveCaption(cue.first); model.captionsGenerator = true; open("captions") }
                 ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
                 // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
                 if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }

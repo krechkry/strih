@@ -142,7 +142,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           selected = model.selectedCue == (k to cue.id), off = cue.disabled == true || caps.isOff) {
                     // tap a line: its words in the panel
                     // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
-                    if (model.selectedCue == (k to cue.id)) pick("caption") else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
+                    if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
                 }
             }
         }

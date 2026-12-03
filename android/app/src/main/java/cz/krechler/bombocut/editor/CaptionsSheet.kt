@@ -1,7 +1,7 @@
 // Ported from Bombocut/Editor/CaptionsSheet.swift (iOS a28b16c), the generate page: the language, the speech model
 // note (downloaded once), Generate captions / New captions track, what the run is doing, what went wrong.
 // The model download is the app's one SpeechDownload: Pause / Resume here, asked first on mobile data (iOS alert).
-// Regenerate one line is in the line's own panel (CaptionLineSheet). Typed names (SpellCheck.applyNames). Import SRT
+// With captions made the panel shows its tabs instead (CaptionEditor.kt); Regenerate there comes back here. Typed names (SpellCheck.applyNames). Import SRT
 // (CaptionImportActions.kt). All clips or picked clips (Listen to; Captions on a clip picks it). Not yet: translation.
 package cz.krechler.bombocut.editor
 
@@ -41,7 +41,7 @@ import cz.krechler.bombocut.model.CaptionImport
 import cz.krechler.bombocut.model.CaptionLanguage
 
 @androidx.compose.runtime.Composable
-fun CaptionsSheet(model: EditorModel) {
+fun CaptionGenerator(model: EditorModel) {
     val context = LocalContext.current
     val prefs = remember { PrefsSettings(context) }
     // iOS: @AppStorage("lastCaptionLanguage"); the phone's language first time, Czech when it isn't one of the 25
@@ -66,12 +66,20 @@ fun CaptionsSheet(model: EditorModel) {
     val newTrack = model.captionsNewTrack
     val scoped = model.captionScope != null
     val replaces = model.captionsGenerateReplaces
-    Text(loc(when {
-        newTrack -> "New captions track"
-        scoped -> "Captions for this clip"
-        replaces -> "Generate again"
-        else -> "Captions"
-    }), color = Color.White, fontWeight = FontWeight.Black)
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(loc(when {
+            newTrack -> "New captions track"
+            scoped -> "Captions for this clip"
+            replaces -> "Generate again"
+            else -> "Captions"
+        }), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        // Regenerate opened this page over captions already made: back to their tabs (iOS Cancel)
+        if (hasTracks && model.captionsGenerator && !running)
+            Text(loc("Cancel"), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                 modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50))
+                     .clickable { model.captionsGenerator = false; model.captionsNewTrack = false }
+                     .padding(horizontal = 14.dp, vertical = 7.dp))
+    }
     // your usual languages first, the rest behind "more"
     val mine = listOf("cs", "sk", "en", language).distinct()
     val shown = if (more) CaptionLanguage.all.map { it.code } else mine
@@ -181,6 +189,8 @@ fun CaptionsSheet(model: EditorModel) {
         }
         TextButton({
             if (!cellularOK()) return@TextButton
+            model.captionsGenerator = false
+            model.captionTab = 0
             model.startCaptions(context, language, newTrack = newTrack, names = names)
         },
                    modifier = Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(14.dp))) {
@@ -195,7 +205,7 @@ fun CaptionsSheet(model: EditorModel) {
                                             modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
             Text(loc("Cancel"), color = Color.White, fontWeight = FontWeight.Bold)
         }
-        if (hasTracks && !newTrack && !scoped && askCellular != true) TextButton({ if (!cellularOK()) return@TextButton; model.startCaptions(context, language, newTrack = true, names = names) },
+        if (hasTracks && !newTrack && !scoped && askCellular != true) TextButton({ if (!cellularOK()) return@TextButton; model.captionsGenerator = false; model.captionTab = 0; model.startCaptions(context, language, newTrack = true, names = names) },
                                   modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
             Text(loc("New captions track"), color = Color.White, fontWeight = FontWeight.Bold)
         }

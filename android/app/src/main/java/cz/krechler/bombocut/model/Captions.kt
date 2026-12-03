@@ -97,6 +97,15 @@ data class CaptionStyle(
     val boxRadius: Double? = null,
     /** The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color). */
     val wordBox: Boolean? = null,
+    /** A second font for one word of each caption, so two fonts mix (Mixed font): the spoken word (captions), the
+     *  longest word where nothing is spoken (text layers, cards). Null: one font. */
+    val mixFontName: String? = null,
+    val mixFontWeight: Double? = null,
+    /** The box hugs the letters of each line (no room above or below them). Null: the usual roomy box. */
+    val boxTight: Boolean? = null,
+    /** The spoken word takes one of these colors (Brainrot), the others keep the text color. The pick looks random
+     *  but is fixed by the word's place on the track, so preview and export match. Null: off. */
+    val activeColors: List<RGBA>? = null,
 ) {
     companion object {
         /** Brainrot's word colors: mostly white, every other word purple or yellow. */
