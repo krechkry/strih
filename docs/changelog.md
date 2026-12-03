@@ -12,6 +12,20 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 - Export like on the iPhone: presets, or resolution (up to 4K or your own width and height), frame rate, bitrate (automatic or your own) and codec (H.264 or HEVC), with the size it will be.
 - The text panel has tabs: Text, Font (with size, letter spacing and line spacing), Style and Presets.
 
+## Caption presets: Brainrot and Mixed font (větev `claude/ios-14-14-brainrot-mixed`, půjde do 1.4)
+
+EN
+- Brainrot: the words are white, the word being said jumps in a color of its own: yellow, green or purple, mixed up but always the same for the same word in the preview and the export.
+- Pick the colors yourself: Style > Color > Spoken word in color, one to six colors. Works with any preset.
+- Mixed font: the words write on one by one as they are said, and the word being said is in the second font (no more guessing which word gets it).
+- Pick both fonts: Style > Font shows Font 1 and Font 2. Two fonts can be turned on for any preset.
+
+CS
+- Brainrot: slova jsou bílá, právě vyslovené slovo poskočí ve své barvě: žlutá, zelená nebo fialová, namíchané, ale stejné slovo má vždy stejnou barvu v náhledu i v exportu.
+- Barvy si vybereš sám: Styl > Barva > Mluvené slovo barevně, jedna až šest barev. Jde to u každého presetu.
+- Mixed font: slova naskakují jedno po druhém, jak zazní, a právě vyslovené slovo je druhým písmem (žádné hádání, které slovo ho dostane).
+- Obě písma jdou vybrat: Styl > Písmo ukazuje Písmo 1 a Písmo 2. Dvě písma jdou zapnout u každého presetu.
+
 ## Android 1.4 (větev `claude/android-08-parita`, interní, bez vydání)
 
 - Fix: captions for one clip whose sound was taken out (Sound from video) heard nothing. The sound under the clip is heard now, and with nothing to hear the panel says the clips are muted.

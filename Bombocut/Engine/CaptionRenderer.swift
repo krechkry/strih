@@ -54,6 +54,8 @@ final class CaptionRenderer: @unchecked Sendable {
         case .popWords: visibleWords = max(1, spoken + 1)
         default: break
         }
+        // the spoken word counts for more than Highlight: its own color (Brainrot) and the second font (Mixed font)
+        if active == nil, style.activeColors?.isEmpty == false || style.mixFontName != nil { active = max(0, spoken) }
         let typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
 
         // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
@@ -78,7 +80,7 @@ final class CaptionRenderer: @unchecked Sendable {
         if img == nil {
             // word colors run on along the whole track, not from the first word of each caption
             var offset = 0
-            if style.wordColors != nil, let ci = caps.cues.firstIndex(where: { $0.id == cue.id }) {
+            if style.wordColors != nil || style.activeColors != nil, let ci = caps.cues.firstIndex(where: { $0.id == cue.id }) {
                 offset = caps.cues[..<ci].reduce(0) { $0 + $1.words.count }
             }
             img = render(cue, style: style, canvas: size, active: active, visibleWords: visibleWords,
@@ -169,7 +171,7 @@ final class CaptionRenderer: @unchecked Sendable {
         s.rotation = 0
         let side = fontPixels / CGFloat(max(style.size, 0.01))
         let cue = CaptionCue(start: 0, end: 1, text: text, words: [])
-        let active: Int? = style.anim == .highlight ? 1 : nil
+        let active: Int? = style.anim == .highlight || style.activeColors?.isEmpty == false || style.mixFontName != nil ? 1 : nil
         return image(cue, style: s, canvas: CGSize(width: side, height: side), active: active, visibleWords: nil,
                      visibleFraction: nil, fx: nil, wordOffset: 0)
     }
@@ -310,22 +312,23 @@ final class CaptionRenderer: @unchecked Sendable {
         func width(_ s: String) -> CGFloat {
             (s as NSString).size(withAttributes: [.font: font, .kern: CGFloat(style.tracking) * fontSize]).width
         }
-        // Mixed font: one word of the caption (counted over all its lines) in the second font
-        let mixAt = mixFont == nil ? nil : CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
+        // Mixed font: one word of the caption (counted over all its lines) in the second font: the spoken one, else
+        // (text layers) the longest
+        let mixAt = mixFont == nil ? nil : active ?? CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
+        /// How much wider a word gets in the second font (0 without one).
+        func mixGrowth(_ word: String) -> CGFloat {
+            guard let mf = mixFont else { return 0 }
+            return (word as NSString).size(withAttributes: [.font: mf, .kern: CGFloat(style.tracking) * fontSize]).width - width(word)
+        }
         // a word box or a word that grows needs more room between the words than the font's own space
         let spaceRoom: CGFloat = style.wordBox == true && style.anim == .highlight ? 0.3
             : (style.anim == .bounce || style.anim == .popWords) ? 0.12 : 0
-        /// A whole line's width, the word in the second font and the extra room between words measured in it.
+        /// A whole line's width with the extra room between words, and room for whichever word of it may be in
+        /// the second font (the spoken word moves on, the size must not jump with it).
         func lineWidth(_ li: Int) -> CGFloat {
-            var w = width(lines[li]) + CGFloat(max(0, lines[li].split(separator: " ").count - 1)) * spaceRoom * fontSize
-            guard let m = mixAt, let mf = mixFont else { return w }
-            let before = lines[..<li].reduce(0) { $0 + $1.split(separator: " ").count }
-            let ws = lines[li].split(separator: " ").map(String.init)
-            if m >= before, m < before + ws.count {
-                let word = ws[m - before]
-                w += (word as NSString).size(withAttributes: [.font: mf, .kern: CGFloat(style.tracking) * fontSize]).width - width(word)
-            }
-            return w
+            let w = width(lines[li]) + CGFloat(max(0, lines[li].split(separator: " ").count - 1)) * spaceRoom * fontSize
+            guard mixFont != nil else { return w }
+            return w + max(0, lines[li].split(separator: " ").map { mixGrowth(String($0)) }.max() ?? 0)
         }
         if wrap {
             // a word never breaks: only one wider than the box shrinks the text
@@ -371,13 +374,19 @@ final class CaptionRenderer: @unchecked Sendable {
         let wordBox = style.wordBox == true && style.anim == .highlight
         let spaceExtra = spaceRoom * fontSize
         let palette = style.wordColors ?? []
+        let spokenInk = active.flatMap { style.activeInk(wordOffset + $0) }
+        // which word of each line is in the second font, and how much wider it made the line
+        var mixGrowthOf = [CGFloat](repeating: 0, count: lines.count)
         for (li, line) in lines.enumerated() {
             let m = NSMutableAttributedString()
             let words = line.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
             for (k, w) in words.enumerated() {
                 var c = color(style.text)
                 if !palette.isEmpty { c = color(style.wordInk(wordOffset + wordIndex)) }
-                let wordFont = !w.isEmpty && mixAt == wordIndex ? (mixFont ?? font) : font
+                if let ink = spokenInk, active == wordIndex { c = color(ink) }
+                let inMix = !w.isEmpty && mixAt == wordIndex && mixFont != nil
+                let wordFont = inMix ? (mixFont ?? font) : font
+                if inMix { mixGrowthOf[li] = mixGrowth(w) }
                 if let a = active, a == wordIndex, style.anim == .highlight, !wordBox { c = color(style.highlight) }
                 if let vw = visibleWords, wordIndex >= vw { c = .clear }
                 if k > 0 {
@@ -441,7 +450,14 @@ final class CaptionRenderer: @unchecked Sendable {
         let corner = fontSize * CGFloat(style.boxRadius ?? 0.22)
         let shadowInk = style.shadowColor.map(color) ?? .black
 
-        let contentW = (widths.max() ?? 0) + padX * 2
+        // room for the second font's word on either side of the centered line, whichever word of it has it: the
+        // picture keeps its size while the spoken word moves on, so nothing shifts on the video
+        let contentW = (widths.indices.map { i -> CGFloat in
+            guard mixFont != nil else { return widths[i] }
+            let growths = lines[i].split(separator: " ").map { mixGrowth(String($0)) }
+            let reach = max(growths.map(abs).max() ?? 0, abs(mixGrowthOf[i]))
+            return widths[i] - mixGrowthOf[i] + reach * 2
+        }.max() ?? 0) + padX * 2
         let contentH = rowH + CGFloat(lines.count - 1) * max(step, 0)
         let blockW = contentW + margin * 2
         let blockH = contentH + margin * 2
@@ -486,7 +502,9 @@ final class CaptionRenderer: @unchecked Sendable {
             for (i, line) in ctLines.enumerated() {
                 let w = widths[i]
                 let y = margin + CGFloat(i) * max(step, 0)
-                let x = (blockW - w) / 2
+                // a line with a word in the second font is centered as if it had none: the words already there stay
+                // put while the spoken word (and its font) moves on
+                let x = (blockW - (w - mixGrowthOf[i])) / 2
                 let baseline = y + padY + font.ascender
                 if style.box {
                     let r = tight ? Self.tightBox(line, x: x, baseline: baseline, font: font, fontSize: fontSize)

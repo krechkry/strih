@@ -62,6 +62,8 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
+  - [x] Brainrot bílá slova a mluvené slovo v barvě ze sady (nastavitelná), Mixed font write on po slovech, mluvené slovo druhým písmem, volba Písmo 1 / Písmo 2 (2026-12-03, iOS 1.4 14, větev `claude/ios-14-14-brainrot-mixed`, čeká na sloučení do v1.4)
+  - [ ] Otestovat na iPhonu: Brainrot barvy a jejich nastavení, Mixed font naskakování a obě písma, náhled i export
   - [x] Pohyblivé náhledy místo ikonek v Animaci (In / Out), přechodech a efektech (2026-12-03, stejná větev)
   - [ ] Otestovat na starším iPhonu: plynulé posouvání řad s náhledy
   - [ ] Stejné presety na Macu (zatím nestavět)
