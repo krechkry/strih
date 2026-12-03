@@ -56,6 +56,7 @@ Cíl: odeslat ke kontrole do pátku 4. 12. 2026. Odeslání klikne Krystof. Při
 
 ### What's New (EN)
 
+- Captions for one clip work again when its sound was taken out with Sound from video
 - Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners blend between keyframes, in the preview and in the export
 - A tap on an empty spot in the timeline deselects everything, including a Stack
 - A tap on the preview plays or pauses even when a text is under your finger
@@ -64,6 +65,7 @@ Cíl: odeslat ke kontrole do pátku 4. 12. 2026. Odeslání klikne Krystof. Při
 
 ### Co je nového (CS)
 
+- Titulky pro jeden klip zase fungují, i když je jeho zvuk vytažený přes Zvuk z videa
 - Masky (tvary ořezu) se teď mění v čase s keyframy: poloha, velikost, měkký okraj a rohy se mezi keyframy plynule přelijí, v náhledu i v exportu
 - Klepnutí do prázdné timeline zruší výběr, i u Stacku
 - Klepnutí do náhledu pustí nebo zastaví video, i když je pod prstem text
@@ -77,6 +79,7 @@ Cíl: odeslat ke kontrole do pátku 4. 12. 2026. Odeslání klikne Krystof. Při
 
 ### NEW IN 1.3.3
 
+- Captions for a clip with its sound taken out work again
 - Masks move with keyframes
 - Taps on the timeline and preview do what you expect
 - iPhone SE and mini fit with larger text

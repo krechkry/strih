@@ -9,6 +9,7 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4. Texty pro App Store Connect a checklist: [app-store.md](app-store.md#release-133).
 
 NEW IN 1.3.3 (EN)
+- Captions for one clip work again when its sound was taken out with Sound from video (it stopped with "Operation stopped")
 - Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners blend between keyframes, in the preview and in the export
 - A tap on an empty spot in the timeline deselects everything, including a Stack
 - A tap on the preview plays or pauses even when a text is under your finger
@@ -16,6 +17,7 @@ NEW IN 1.3.3 (EN)
 - Older iPhones with 4 GB of memory: captions and big projects stop with a clear message instead of closing the app, and the captions model only loads when you make captions
 
 NOVINKY V 1.3.3 (CS)
+- Titulky pro jeden klip zase fungují, i když je jeho zvuk vytažený přes Zvuk z videa (končilo to hláškou "Operace zastavena")
 - Masky (tvary ořezu) se teď mění v čase s keyframy: poloha, velikost, měkký okraj a rohy se mezi keyframy plynule přelijí, v náhledu i v exportu
 - Klepnutí do prázdné timeline zruší výběr, i u Stacku
 - Klepnutí do náhledu pustí nebo zastaví video, i když je pod prstem text
