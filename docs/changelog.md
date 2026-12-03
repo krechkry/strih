@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android 1.4 (větev `claude/android-09-parita`, interní, bez vydání)
+
+- Apply to on layers and sounds: next to All overlays / All texts / All sounds there is Pick overlays / Pick texts / Pick sounds. Tap the ones that should take it, then the check mark.
+- Apply to in Composite: the whole look of a layer (blend, opacity, behind subject, way in and out) goes to other layers.
+- A Stack's crop cuts its video layers too.
+- Export like on the iPhone: presets, or resolution (up to 4K or your own width and height), frame rate, bitrate (automatic or your own) and codec (H.264 or HEVC), with the size it will be.
+- The text panel has tabs: Text, Font (with size, letter spacing and line spacing), Style and Presets.
+
 ## Android 1.4 (větev `claude/android-08-parita`, interní, bez vydání)
 
 - Fix: captions for one clip whose sound was taken out (Sound from video) heard nothing. The sound under the clip is heard now, and with nothing to hear the panel says the clips are muted.

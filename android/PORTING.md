@@ -160,3 +160,12 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | ApplyRow .soundSpeech | ApplyAll.kt applySoundSpeechAll | v1.4 | All only |
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
+
+## Android 09 (2026-12-03, branch claude/android-09-parita, from origin/v1.4 c6f00c5e)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| PickSession picksLayers / forSounds, ApplyRow Pick overlays / texts / sounds | editor/ApplyAll.kt ApplyPick (PickTarget, tapped), startLayerPick, startSoundPick, LayerApplyRow, SoundApplyRow | v1.4 | 1:1; only layers that take the setting can be picked |
+| ApplyKind .overlayStyle / .overlayAdjust / .overlayFilter / .textStyle, copyOverlay | ApplyAll.kt LayerApply style / adjust / filter / textStyle, ApplyCopy.overlay | v1.4 | 1:1 |
+| FrameCompositor.stackLayer crop on video layers | engine/StackCutEffect.kt, CompositionBuilder.layerCut | v1.4 | video layers cut; Stack stabilization not in the cut |
+| ExportSheet (presets, Resolution, Frame rate, Bitrate, Codec), Exporter.autoBitrate | editor/ExportSheet.kt ExportSetup, engine/Exporter.kt ExportSettings / ExportMath | v1.4 | no HDR, end card, robo song, first-clip match |
+| OverlaySheet tabs text / font / style / presets, textLook | editor/LayerSheets.kt TextTab, TextSheet | v1.4 | 1:1 |
