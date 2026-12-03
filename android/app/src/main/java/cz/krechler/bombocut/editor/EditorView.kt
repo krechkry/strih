@@ -411,6 +411,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
         AnalysisBar(model)
     }
+    // captions for one clip end when their panels close (iOS closeClipCaptions)
+    LaunchedEffect(sheet, model.captionPick != null) {
+        if (sheet != "captions" && sheet != "caption" && model.captionPick == null) model.closeClipCaptions()
+    }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
     val fits = when (open) {
@@ -442,7 +446,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
-                    "caption" -> CaptionLineSheet(model)
+                    "caption" -> CaptionLineSheet(model) { sheet = "captions" }
                     "silence" -> SilenceSheet(model)
                     "captions" -> CaptionsSheet(model)
                     "picture" -> PictureSheet(model)
@@ -484,6 +488,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 }
                 }
             }
+        }
+    }
+    // picking the captions track: a card over the picture, the timeline in view (iOS CaptionTrackPicker)
+    if (model.captionTrackPick != null) {
+        LaunchedEffect(Unit) { preview.player?.pause(); sheet = null }
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 64.dp), contentAlignment = Alignment.TopCenter) {
+            CaptionTrackPicker(model) { model.confirmCaptionTrackPick()?.let { preview.player?.pause(); sheet = it } }
         }
     }
     if (exporting) ExportSheet(model.project) { exporting = false }
@@ -599,7 +610,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = stack.clipIDs.toSet(); open("captions") }
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(stack.id)?.let(open) }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
@@ -679,8 +690,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                // Captions on a clip: the generate page for this clip only (iOS openClipCaptions)
-                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = setOf(clip.id); open("captions") }
+                // Captions on a clip: this clip only, onto a track you pick or a new one (iOS openClipCaptions)
+                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
@@ -718,7 +729,11 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
                 }
                 ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
-                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = null; open("captions") }
+                // captions made already: pick the track to edit or a new one first (iOS startCaptionTrackPick)
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") {
+                    model.closeClipCaptions()
+                    if (model.project.captionTracks.isEmpty()) { model.captionClips = null; open("captions") } else model.startCaptionTrackPick()
+                }
                 if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
                 ToolButton(Icons.Filled.FormatColorFill, "Background") { open("background") }

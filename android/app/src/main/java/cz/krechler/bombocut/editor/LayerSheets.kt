@@ -569,9 +569,14 @@ fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bomboc
 }
 
 @Composable
-fun CaptionLineSheet(model: EditorModel) {
+fun CaptionLineSheet(model: EditorModel, generateClip: () -> Unit = {}) {
     val (k, id) = model.selectedCue ?: return
     val cue = model.selectedCueLine ?: return
+    // opened from a clip's Captions (iOS captionScope): listen to that clip again, the other captions stay
+    if (model.captionScope != null) TextButton(generateClip, modifier = Modifier.fillMaxWidth()
+            .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
+        Text(loc("Captions for this clip") + ": " + loc("Generate again"), color = Color.White, fontWeight = FontWeight.Bold)
+    }
     var text by remember(id) { mutableStateOf(cue.text) }
     TypingStep(model, text)
     OutlinedTextField(
