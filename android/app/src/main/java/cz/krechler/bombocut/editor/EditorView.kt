@@ -422,8 +422,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "canvas", "guides", "bpm", "background", "automix", "capexport", "translate" -> true
         "layeranim", "composite", "layervolume", "layerspeed", "overlaytrack" -> model.selectedOverlay != null
         "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
-        "slip" -> model.selectedAudio != null || model.selectedIndex != null
-        "stacktransform", "stackvolume" -> model.selectedStack != null
+        "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
+        "stacktransform", "stackvolume", "stackspeed" -> model.selectedStack != null
         "motionblur" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.isMedia == true
@@ -436,7 +436,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 460.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -458,6 +458,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "slip" -> SlipSheet(model)
                     "capexport" -> CaptionExportSheet(model)
                     "stacktransform" -> StackTransformSheet(model)
+                    "stackspeed" -> StackSpeedSheet(model)
                     "automix" -> AutoMixSheet(model, mixing, ::runAutoMix) { mixJob?.cancel(); mixing = null }
                     "layeranim" -> LayerAnimSheet(model)
                     "speech" -> SpeechSheet(model)
@@ -585,8 +586,10 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Layers, "Layers", tint = if (stack.layerIDs.isEmpty()) Color.White else Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = stack.clipIDs.toSet(); open("captions") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
@@ -594,6 +597,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack() }
+                ToolButton(Icons.Filled.LibraryMusic, "Sound from video") {
+                    if (!model.stackSoundFromVideo()) android.widget.Toast.makeText(context, loc("This video has no sound."), android.widget.Toast.LENGTH_SHORT).show()
+                }
                 ToolButton(Icons.Filled.RecordVoiceOver, "Speech") { open("speech") }
                 ToolButton(Icons.AutoMirrored.Filled.VolumeUp, "Volume", tint = if (kotlin.math.abs(stack.volume - 1) > 1e-6) Theme.accent else Color.White) { open("stackvolume") }
                 ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
@@ -623,6 +629,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (overlay.kind.isVideo) {
                     ToolButton(if (overlay.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("layervolume") }
                     ToolButton(Icons.Filled.Speed, "Speed", tint = if (overlay.isCurved || kotlin.math.abs(overlay.speed - 1) > 1e-3) Theme.accent else Color.White) { open("layerspeed") }
+                    if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 }
                 if (!overlay.isText) {
                     ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }

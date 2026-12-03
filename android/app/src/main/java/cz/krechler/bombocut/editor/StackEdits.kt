@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import cz.krechler.bombocut.model.ClipStack
@@ -239,4 +240,74 @@ fun StackVolumeSheet(model: EditorModel) {
     }
     androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes to every clip in the stack."), color = cz.krechler.bombocut.app.Theme.muted,
         fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+}
+
+
+// MARK: Speed, captions and sound of a whole Stack (iOS setStackSpeed / StackSpeedView, openClipCaptions, extractStackAudio)
+
+/** One speed on top of each of the Stack's clips' own speeds; its keyframes stay on the same moments. One undo step. */
+fun EditorModel.setStackSpeed(v0: Double) {
+    val st = selectedStack ?: return
+    val v = v0.coerceIn(0.05, 15.0)
+    val old = st.speed
+    if (kotlin.math.abs(old - v) <= 1e-6) return
+    mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == st.id) it.copy(speed = v).scaleTime(old / v) else it }).syncStackSpeeds() }
+}
+
+/** Sound from video on a Stack: each of its clips' sound as its own sound under it, the clips muted (clips with a
+ *  speed curve keep theirs). False when no clip has sound to give. */
+fun EditorModel.stackSoundFromVideo(): Boolean {
+    val st = selectedStack ?: return false
+    val starts = project.clipStarts
+    val items = mutableListOf<cz.krechler.bombocut.model.AudioItem>()
+    val muted = mutableSetOf<java.util.UUID>()
+    for (id in st.clipIDs) {
+        val i = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: continue
+        val c = project.clips[i]
+        if (c.still || c.hasCurve || c.volume <= 0.001) continue
+        items += cz.krechler.bombocut.model.AudioItem(file = c.mediaFile, name = cz.krechler.bombocut.app.loc("Clip sound"),
+            sourceDuration = c.sourceDuration, inPoint = c.inPoint, start = starts[i], duration = c.duration,
+            speed = c.speed * st.speed, volume = c.volume * st.volume)
+        muted += id
+    }
+    if (items.isEmpty()) return false
+    mutate { p ->
+        p.copy(audio = p.audio + items, clips = p.clips.map { if (it.id in muted) it.copy(volume = 0.0) else it },
+               stacks = p.stacks.map { if (it.id == st.id) it.copy(volume = 1.0) else it })
+    }
+    return true
+}
+
+private val stackSpeedTicks = listOf(0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 4.0, 10.0)
+
+@androidx.compose.runtime.Composable
+fun StackSpeedSheet(model: EditorModel) {
+    val st = model.selectedStack ?: return
+    var live by androidx.compose.runtime.remember(st.id) { androidx.compose.runtime.mutableStateOf<Double?>(null) }
+    val v = live ?: st.speed
+    val length = model.project.stackTime(st)?.let { it.second - it.first } ?: 0.0
+    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+        androidx.compose.material3.Text(cz.krechler.bombocut.app.Fmt.speed(v), color = androidx.compose.ui.graphics.Color.White,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = 40.sp, modifier = androidx.compose.ui.Modifier.weight(1f))
+        androidx.compose.material3.Text(cz.krechler.bombocut.app.fmt("%.1fs", length) + " → " + cz.krechler.bombocut.app.fmt("%.1fs", length * st.speed / maxOf(v, 0.01)),
+            color = cz.krechler.bombocut.app.Theme.muted, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    }
+    BSlider(kotlin.math.log10(maxOf(v, 0.05)), kotlin.math.log10(0.05)..kotlin.math.log10(15.0), { x ->
+        var s = Math.pow(10.0, x)
+        for (t in stackSpeedTicks) if (kotlin.math.abs(kotlin.math.log10(t) - x) < 0.025) s = t
+        live = if (s >= 10) Math.round(s).toDouble() else Math.round(s * 100) / 100.0
+    }) { live?.let { model.setStackSpeed(it) }; live = null }
+    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (t in listOf(0.25, 0.5, 1.0, 2.0, 4.0)) {
+            val on = kotlin.math.abs(v - t) < 0.001
+            androidx.compose.material3.Text(cz.krechler.bombocut.app.Fmt.speed(t),
+                color = if (on) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = androidx.compose.ui.Modifier.weight(1f)
+                    .background(if (on) cz.krechler.bombocut.app.Theme.accent else cz.krechler.bombocut.app.Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                    .clickable { live = null; model.setStackSpeed(t) }.padding(vertical = 9.dp))
+        }
+    }
+    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes on top of each clip's own speed (their speed curves keep their shape). Keyframes stay on the same moments."),
+        color = cz.krechler.bombocut.app.Theme.muted, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
 }

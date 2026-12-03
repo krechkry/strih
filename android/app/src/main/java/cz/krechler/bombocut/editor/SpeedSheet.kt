@@ -1045,13 +1045,28 @@ fun FXSheet(model: EditorModel) {
 val EditorModel.canSlip: Boolean
     get() {
         selectedAudio?.let { return it.sourceDuration - it.duration * it.speed > 0.05 }
+        // a video layer (iOS: Slip on a video overlay)
+        selectedOverlay?.let { o -> return slipRoom(o) > 0.05 }
         val i = selectedIndex ?: return false
         val c = project.clips[i]
         return !c.still && c.sourceDuration - (c.outPoint - c.inPoint) > 0.05
     }
 
+/** How far a video layer's footage can slide (0 for other layers and curved speed). */
+fun slipRoom(o: cz.krechler.bombocut.model.Overlay): Double {
+    val v = o.kind as? cz.krechler.bombocut.model.OverlayKind.Video ?: return 0.0
+    if (o.isCurved) return 0.0
+    return maxOf(0.0, v.sourceDuration - o.duration * o.speed)
+}
+
 /** The picked clip's footage starts at source second `newIn` (keyframes stay on their footage); one undo step. */
 fun EditorModel.slipTo(newIn: Double) {
+    selectedOverlay?.let { o ->
+        val v = o.kind as? cz.krechler.bombocut.model.OverlayKind.Video ?: return
+        val n = newIn.coerceIn(0.0, slipRoom(o))
+        if (kotlin.math.abs(n - v.inPoint) > 1e-6) changeOverlay(o.id) { it.copy(kind = v.copy(inPoint = n)) }
+        return
+    }
     selectedAudio?.let { a ->
         val most = maxOf(0.0, a.sourceDuration - a.duration * a.speed)
         changeAudio(a.id) { it.copy(inPoint = newIn.coerceIn(0.0, most)) }
@@ -1076,6 +1091,7 @@ fun SlipSheet(model: EditorModel) {
     val i = model.selectedIndex
     val (inPoint, most) = when {
         a != null -> a.inPoint to maxOf(0.0, a.sourceDuration - a.duration * a.speed)
+        model.selectedOverlay != null -> model.selectedOverlay!!.let { o -> ((o.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.inPoint ?: return) to slipRoom(o) }
         i != null -> model.project.clips[i].let { c -> c.inPoint to maxOf(0.0, c.sourceDuration - (c.outPoint - c.inPoint)) }
         else -> return
     }
