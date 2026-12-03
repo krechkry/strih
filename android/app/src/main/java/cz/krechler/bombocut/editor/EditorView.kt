@@ -366,7 +366,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
             preview.player?.pause()
             clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-        })
+        }, soundItems = if (exportOnly) emptyList() else SoundBar.laneItems(
+            { preview.player?.pause(); soundPicker.launch("audio/*") },
+            { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+            { preview.player?.pause(); showLibrary = true }))
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
@@ -831,4 +834,8 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
 object SoundBar {
     fun addSoundItems(files: () -> Unit, video: () -> Unit): List<Pair<String, () -> Unit>> =
         listOf("From Files" to files, "From a video in Photos" to video)
+
+    /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library. */
+    fun laneItems(files: () -> Unit, video: () -> Unit, library: () -> Unit): List<Pair<String, () -> Unit>> =
+        addSoundItems(files, video) + ("Sound library" to library)
 }

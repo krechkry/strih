@@ -1,6 +1,7 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.app.Strings
+import cz.krechler.bombocut.editor.LaneLayout
 import cz.krechler.bombocut.editor.SoundBar
 import cz.krechler.bombocut.editor.ToolGroup
 import org.junit.Assert.assertEquals
@@ -15,6 +16,15 @@ class SoundBarTest {
         assertEquals(ToolGroup.SOUND, ToolGroup.of("Sound library"))
         assertEquals(ToolGroup.SOUND, ToolGroup.of("Audio"))
         assertEquals(listOf("From Files", "From a video in Photos"), SoundBar.addSoundItems({}, {}).map { it.first })
+    }
+
+    /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library; the lane is
+     *  always there, empty it is just tall enough for the +. */
+    @Test fun soundLanePlus() {
+        assertEquals(listOf("From Files", "From a video in Photos", "Sound library"),
+                     SoundBar.laneItems({}, {}, {}).map { it.first })
+        assertEquals(LaneLayout.empty, LaneLayout.soundLane(0))
+        assertEquals(LaneLayout.sound, LaneLayout.soundLane(1))
     }
 
     @Test fun czech() {

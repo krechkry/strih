@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -64,6 +67,7 @@ object LaneLayout {
     val caption = 18.dp  // one caption track
     val layer = 26.dp    // one row of layers
     val sound = 28.dp    // one row of sounds
+    val empty = 20.dp    // the sound lane with nothing in it yet: room for its + (iOS LaneLayout.empty)
     const val rowGap = 3f
 
     /** Sounds in rows: one that overlaps the row's last goes on the next row. */
@@ -77,6 +81,9 @@ object LaneLayout {
     }
 
     fun stack(n: Int, row: Dp): Dp = if (n == 0) 0.dp else row * n + (rowGap * (n - 1)).dp
+
+    /** The sound lane is always there (iOS lanes.music): its rows, or an empty lane for the + beside it. */
+    fun soundLane(rows: Int): Dp = if (rows == 0) empty else stack(rows, sound)
 }
 
 /** Timeline state that only the strip needs: zoom (points per second of timeline). */
@@ -84,7 +91,8 @@ class TimelineState { var pxPerSec by mutableStateOf(60f) }
 
 @Composable
 fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit, modifier: Modifier = Modifier,
-                 pick: (String) -> Unit = {}, addClips: () -> Unit = {}) {
+                 pick: (String) -> Unit = {}, addClips: () -> Unit = {},
+                 soundItems: List<Pair<String, () -> Unit>> = emptyList()) {
     val density = LocalDensity.current
     val p = model.project
     val layerRows = p.overlayRows()
@@ -92,7 +100,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     // picking a new captions track: a dashed lane for it under the others (iOS captionGhostLane)
     val capH = LaneLayout.stack(p.captionTracks.size + (if (model.captionGhostLane) 1 else 0), LaneLayout.caption)
     val layH = LaneLayout.stack(layerRows.size, LaneLayout.layer)
-    val sndH = LaneLayout.stack(soundRows.size, LaneLayout.sound)
+    val sndH = if (soundItems.isEmpty()) LaneLayout.stack(soundRows.size, LaneLayout.sound) else LaneLayout.soundLane(soundRows.size)
     fun withGap(h: Dp) = if (h > 0.dp) h + LaneLayout.gap else 0.dp
     val stripY = LaneLayout.top + withGap(capH) + withGap(layH)
     BoxWithConstraints(
@@ -200,6 +208,35 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         }
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
+        // the + beside the sound row (iOS addIsland): Add sound's items and Sound library; it stays put, sounds slide under it
+        if (soundItems.isNotEmpty()) SoundLaneTile(soundItems, stripY + LaneLayout.strip + LaneLayout.gap, sndH,
+                                                   dim = model.applyPick != null)
+    }
+}
+
+@Composable
+private fun SoundLaneTile(items: List<Pair<String, () -> Unit>>, y: Dp, laneH: Dp, dim: Boolean) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(Modifier.offset(y = y).width(68.dp).height(laneH)
+        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Theme.bg, 0.62f to Theme.bg, 1f to Theme.bg.copy(alpha = 0f)))
+        .graphicsLayer { alpha = if (dim) 0.3f else 1f }) {
+        Box(Modifier.padding(start = 8.dp).size(42.dp, maxOf(laneH, 18.dp))
+                .clip(RoundedCornerShape(7.dp)).background(Theme.panel2)
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(7.dp))
+                .semantics { contentDescription = loc("Add sound") }
+                .pointerInput(dim) { detectTapGestures { if (!dim) open = true } },
+            contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(10.dp))
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.MusicNote, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(12.dp))
+            }
+        }
+        androidx.compose.material3.DropdownMenu(open, { open = false }) {
+            items.forEachIndexed { k, (t, a) ->
+                if (k == items.size - 1) androidx.compose.material3.HorizontalDivider()
+                androidx.compose.material3.DropdownMenuItem({ androidx.compose.material3.Text(loc(t)) }, { open = false; a() })
+            }
+        }
     }
 }
 
