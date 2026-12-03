@@ -44,7 +44,7 @@ enum class SoundApply { speech, fade;
 object ApplyCopy {
     /** What `kind` copies from `s` onto `c` (iOS EditorModel.copy). */
     fun clip(kind: ApplyKind, s: Clip, c: Clip): Clip = when (kind) {
-        ApplyKind.speed -> if (c.still) c else c.copy(speed = s.speed, speedCurve = s.speedCurve, pitchCorrect = s.pitchCorrect)
+        ApplyKind.speed -> if (c.still) c else c.copy(speed = s.speed, speedCurve = s.speedCurve, pitchCorrect = s.pitchCorrect, smoothSlowMo = s.smoothSlowMo)
         ApplyKind.volume -> c.copy(volume = s.volume)
         ApplyKind.animation -> c.copy(anim = s.anim)
         ApplyKind.crop -> c.copy(crop = s.crop)

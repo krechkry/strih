@@ -1,6 +1,7 @@
 // Ported from Bombocut/Editor/SpeedSheet.swift (iOS ad3827a): Constant (0.1x to 100x on the bent scale, ticks
 // snap) and Curve (the same graph scale, drag points, tap the line to add, delete, reset, playhead snap).
-// Not yet: the panel's own undo / redo, Smooth slow motion, the speed label beside the finger, Apply to.
+// Smooth slow motion: frames mixed between the slowed source frames (engine/SmoothSlowMo.kt).
+// Not yet: the panel's own undo / redo, the speed label beside the finger, Apply to.
 package cz.krechler.bombocut.editor
 
 import cz.krechler.bombocut.model.drawnPose
@@ -216,6 +217,8 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
         if (tab == 1) OnOffRow("Stick to frames",
             subtitle = if (clip.sticksCurve) "Trimming keeps the points on their frames" else "The curve stretches with the clip",
             isOn = clip.sticksCurve) { model.setCurveSticks(it) }
+        OnOffRow("Smooth slow motion", subtitle = "Invents in-between frames",
+            isOn = clip.smoothSlowMo) { model.setSmoothSlowMo(it) }
     }
     ApplyAllRow(model, ApplyKind.speed)
 }

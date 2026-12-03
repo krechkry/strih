@@ -36,7 +36,7 @@ enum class ToolGroup {
             "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT
-            "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Voiceover",
+            "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
             "Auto Mix" -> SOUND
             else -> OTHER
         }

@@ -161,6 +161,16 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 12 (2026-12-04, branch claude/android-12-parita, from origin/v1.4 a07fdf17)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| SpeedSheet Smooth slow motion, EditorModel setSmoothSlowMo, FrameCompositor smoothSlowMo + SmoothFrames (frame engine; light: blend) | engine/SmoothSlowMo.kt (GlShaderProgram that emits mixed frames at 30 fps between neighbouring source frames), EditorModel setSmoothSlowMo, SpeedSheet row, ApplyKind.speed | v1.4 | Android always blends (iOS light preview); checked in the emulator 8.4 -> 31 fps |
+| CaptionsSheet glowTranslate, EditorModel hintTranslate | CaptionEditor.kt CaptionTabs.TRANSLATE / GLOW_DELAY_MS, EditorModel.hintTranslate | v1.4 | 1:1 timing (350 ms, 250 ms in, 450 ms, 2.4 s out) |
+| ExportSheet endCardGroup Buy for %@ to keep it off | editor/ExportSheet.kt EndCardBuy, Purchases.buy | v1.4 | 1:1; hidden while access is Checking |
+| EditorView addSoundItems, ToolLabel.addSound / soundLibrary, ToolGroups | EditorView SoundBar, ToolRow Add sound menu + Sound library | b33f26f7 | 1:1; no sound-row tile on Android |
+| SoundLibrary.swift (LibraryItem, LibraryManifest.read, SoundLibrary), SoundLibrarySheet.swift (LibraryInfo), BomboLibrary/ starter set | engine/SoundLibrary.kt (LibraryItem, LibraryLists, SoundLibrary), editor/SoundLibrarySheet.kt, build.gradle copyLibrary | 3e9075e8, e8f79a09 | 1:1 |
+| MusicFeature.robo off | (Android never had robo songs) | 1f2df654 | nothing to do |
+
 ## Android 11 (2026-12-03, branch claude/android-11-parita, from origin/v1.4 113fcc20)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
