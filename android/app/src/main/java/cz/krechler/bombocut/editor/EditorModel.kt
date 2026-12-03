@@ -85,6 +85,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionJob by mutableStateOf<CaptionJob?>(null)
     /** Set when a run finished (the panel shows "Captions ready"). */
     var captionsReady by mutableStateOf(false)
+    /** Captions were just made: the captions panel's Translate tab glows once (iOS hintTranslate). */
+    var hintTranslate by mutableStateOf(false)
     private var captionTask: kotlinx.coroutines.Job? = null
     private val scope = kotlinx.coroutines.MainScope()
 
@@ -131,6 +133,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
                 }
                 captionJob = null
                 captionsReady = true
+                hintTranslate = true
             } catch (e: kotlinx.coroutines.CancellationException) {
                 captionJob = null
             } catch (e: Exception) {

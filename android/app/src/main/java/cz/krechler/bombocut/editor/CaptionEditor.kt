@@ -84,6 +84,9 @@ fun CaptionsSheet(model: EditorModel, seek: (Double) -> Unit = { model.currentTi
 /** The tabs (iOS: 0 Text, 1 Style, 3 Translate, 4 Presets; 2 was Animation, now in Style). */
 object CaptionTabs {
     val shown = listOf(0 to "Text", 1 to "Style", 3 to "Translate", 4 to "Presets")
+    /** The tab that glows after captions are made, and the wait before it does (iOS glowTranslate). */
+    const val TRANSLATE = 3
+    const val GLOW_DELAY_MS = 350L
 }
 
 @Composable
@@ -96,12 +99,24 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
     LaunchedEffect(tab, caps.style.anim, k) {
         if (tab == 1 || tab == 4) CaptionStyling.frameFor(caps, model.currentTime)?.let { seek(it) }
     }
+    // captions were just made: the Translate tab's outline fades in quickly, then out slowly. Once (iOS glowTranslate)
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(model.hintTranslate) {
+        if (!model.hintTranslate) return@LaunchedEffect
+        model.hintTranslate = false
+        kotlinx.coroutines.delay(CaptionTabs.GLOW_DELAY_MS)
+        glow.animateTo(1f, androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+        kotlinx.coroutines.delay(450)
+        glow.animateTo(0f, androidx.compose.animation.core.tween(2400, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((i, title) in CaptionTabs.shown) {
                 val on = tab == i
+                val ring = if (i == CaptionTabs.TRANSLATE && glow.value > 0.001f)
+                    Modifier.border(2.dp, Theme.accent.copy(alpha = glow.value), RoundedCornerShape(50)) else Modifier
                 Text(loc(title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50))
+                     modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).then(ring)
                          .clickable { tab = i }.padding(horizontal = 14.dp, vertical = 8.dp))
             }
         }
