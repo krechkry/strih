@@ -254,8 +254,7 @@ object PresetSample {
     private val cache = HashMap<CaptionStyle, android.graphics.Bitmap?>()
 
     /** The second word is the spoken one where the look shows it (highlight, spoken word color, second font). */
-    fun active(style: CaptionStyle): Int? =
-        if (style.anim == CaptionAnim.highlight || style.activeColors?.isNotEmpty() == true || style.mixFontName != null) 1 else null
+    fun active(style: CaptionStyle): Int? = if (TextRenderer.tracksSpoken(style)) 1 else null
 
     fun image(style: CaptionStyle, fontPixels: Float = 66f): android.graphics.Bitmap? = synchronized(cache) {
         cache.getOrPut(style) {
@@ -346,4 +345,18 @@ fun EditorModel.setCaptionTrack(track: Int, change: (Captions) -> Captions) = mu
     if (n == caps) return@mutate p
     tracks[track] = n
     p.copy(captionTracks = tracks)
+}
+
+/** Two fonts and spoken word colors (iOS CaptionsSheet mixDefault and Add color). */
+object CaptionMix {
+    private val preset = CaptionTemplate.builtIns.first { it.name == "Mixed font" }.style
+    /** The second font "Two fonts" starts with: the Mixed font preset's. */
+    val name: String = preset.mixFontName ?: "InstrumentSerif-Italic"
+    val weight: Double? = preset.mixFontWeight
+    /** One more spoken word color: the first starting one not in the set yet, else pink. */
+    fun addColor(set: List<cz.krechler.bombocut.model.RGBA>): List<cz.krechler.bombocut.model.RGBA> {
+        if (set.size >= CaptionStyle.maxActiveColors) return set
+        val next = CaptionStyle.brainrotActive.firstOrNull { c -> set.none { it.near(c) } } ?: cz.krechler.bombocut.model.RGBA.pink
+        return set + next
+    }
 }

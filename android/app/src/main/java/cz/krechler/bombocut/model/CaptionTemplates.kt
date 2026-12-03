@@ -10,8 +10,9 @@ object TemplateStore {
     private const val seededKey = "presetsSeeded14"
     /** Which version of the starting looks the copies have (iOS presetsLooks14b / 14c, 3. 12. 2026). */
     private const val looksKey = "presetsLooks"
-    /** Bumped when a starting preset gets a new look: copies that still carry its name take it once. */
-    const val looksVersion = 1.0
+    /** Bumped when a starting preset gets a new look: copies that still carry its name take it once
+     *  (2: Brainrot, Box highlight, Mixed font, Cinematic 2 and Popping of 3. 12. 2026). */
+    const val looksVersion = 2.0
 
     fun load(store: SettingsStore = Defaults.store): List<CaptionTemplate> {
         var list = store.string(key)?.let { raw ->

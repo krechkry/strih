@@ -36,14 +36,20 @@ class CaptionPresetTest {
 
     @Test fun everyLookIsWhatItSays() {
         assertEquals(CaptionAnim.bounce, s["Brainrot"]?.anim)
-        assertNotNull(s["Brainrot"]?.wordColors)
+        assertEquals("LuckiestGuy-Regular", s["Brainrot"]?.fontName)
+        assertEquals(null, s["Brainrot"]?.wordColors)
+        assertEquals(CaptionStyle.brainrotActive, s["Brainrot"]?.activeColors)
         assertEquals(true, s["Box highlight"]?.wordBox)
         assertEquals(CaptionAnim.highlight, s["Box highlight"]?.anim)
-        assertEquals(0.0, s["Mixed font"]!!.shadowDistance, 0.0)
-        assertNotNull(s["Mixed font"]?.shadowColor)
+        assertEquals("InstrumentSerif-Italic", s["Mixed font"]?.mixFontName)
+        assertEquals(CaptionAnim.words, s["Mixed font"]?.anim)
         assertEquals(42, s["Cinematic"]?.maxChars)
         assertEquals(true, s["Cinematic 2"]?.box)
         assertEquals(0.0, s["Cinematic 2"]!!.boxRadius!!, 0.0)
+        assertEquals(true, s["Cinematic 2"]?.boxTight)
+        assertEquals("Barlow-Medium", s["Cinematic 2"]?.fontName)
+        assertEquals("Nunito-ExtraLight", s["Popping"]?.fontName)
+        assertEquals(900.0, s["Popping"]!!.fontWeight!!, 0.0)
         assertEquals(CaptionAnim.typewriter, s["Write on basic"]?.anim)
         assertEquals(CaptionAnim.popWords, s["Popping"]?.anim)
     }
@@ -55,20 +61,25 @@ class CaptionPresetTest {
     @Test fun styleFilesStayCompatible() {
         // a style without the new options writes none of them, and an older file reads as before
         val json = BomboJson.encodeToString(CaptionStyle.serializer(), CaptionStyle())
-        for (k in listOf("wordColors", "shadowColor", "boxRadius", "wordBox")) assertFalse(k, json.contains(k))
+        for (k in listOf("wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight", "activeColors"))
+            assertFalse(k, json.contains(k))
         // an animation from a newer version falls back to Fade instead of failing the project
         val s = BomboJson.decodeFromString(CaptionStyle.serializer(), """{"anim":"spinAround","size":0.05}""")
         assertEquals(CaptionAnim.fade, s.anim)
         assertEquals(0.05, s.size, 0.0)
         val brainrot = b[1].style
         assertEquals(brainrot, BomboJson.decodeFromString(CaptionStyle.serializer(), BomboJson.encodeToString(CaptionStyle.serializer(), brainrot)))
-        // what iOS writes for Brainrot's colors (null = the text color)
-        assertTrue(BomboJson.encodeToString(CaptionStyle.serializer(), brainrot).contains("\"wordColors\":[null,"))
+        // what iOS writes for Brainrot's spoken word colors
+        assertTrue(BomboJson.encodeToString(CaptionStyle.serializer(), brainrot).contains("\"activeColors\":[{"))
     }
 
     @Test fun movingWordsGoUpAndBack() {
         val (lift, scale) = TextRenderer.wordFx(CaptionAnim.bounce, 0.5)
-        assertEquals(0.18, lift, 1e-9); assertEquals(1.12, scale, 1e-9)
+        assertEquals(0.22, lift, 1e-9); assertEquals(1.16, scale, 1e-9)
+        // the word box pops: past full size, then settles at 1
+        assertEquals(0.78, TextRenderer.wordFx(CaptionAnim.highlight, 0.0).second, 1e-9)
+        assertEquals(1.14, TextRenderer.wordFx(CaptionAnim.highlight, 0.4).second, 1e-9)
+        assertEquals(1.0, TextRenderer.wordFx(CaptionAnim.highlight, 1.0).second, 1e-9)
         assertEquals(1.0, TextRenderer.wordFx(CaptionAnim.bounce, 0.0).second, 1e-9)
         assertEquals(0.5, TextRenderer.wordFx(CaptionAnim.popWords, 0.0).second, 1e-9)
         assertEquals(1.0, TextRenderer.wordFx(CaptionAnim.popWords, 1.0).second, 1e-9)

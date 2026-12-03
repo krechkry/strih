@@ -664,7 +664,16 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
         }
         // the font and how the letters sit: size, spacing, capitals
         CaptionStyleSection.font -> {
+            if (st.mixFontName != null) Text(loc("Font 1"), color = Theme.muted, fontWeight = FontWeight.Bold)
             FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
+            // the spoken word in a second font (Mixed font); only the app's fonts can be the second one
+            OnOffRow("Two fonts", "The spoken word in a second font", isOn = st.mixFontName != null) { on ->
+                model.setCaptionStyle(k) { it.copy(mixFontName = if (on) CaptionMix.name else null, mixFontWeight = if (on) CaptionMix.weight else null) } }
+            st.mixFontName?.let { mix ->
+                Text(loc("Font 2"), color = Theme.muted, fontWeight = FontWeight.Bold)
+                FontPicker(st.copy(fontName = mix, fontWeight = st.mixFontWeight)) { c ->
+                    if (c.name != null) model.setCaptionStyle(k) { it.copy(mixFontName = c.name, mixFontWeight = c.weight) } }
+            }
             number("Size", st.size, 0.03..0.28, scale = 1000.0) { v -> { it.copy(size = v) } }
             number("Letter spacing", st.tracking, -0.2..1.0) { v -> { it.copy(tracking = v) } }
             number("Line spacing", st.lineSpacing, 0.2..4.0) { v -> { it.copy(lineSpacing = v) } }
@@ -675,6 +684,27 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
             OnOffRow("Colorful words", "Every other word purple or yellow", isOn = st.wordColors != null) { on ->
                 model.setCaptionStyle(k) { it.copy(wordColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotColors else null) } }
+            // the spoken word takes one of 1 to 6 colors (Brainrot); fixed per word, never twice in a row
+            OnOffRow("Spoken word in color", "Each spoken word takes one of these colors", isOn = st.activeColors != null) { on ->
+                model.setCaptionStyle(k) { it.copy(activeColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotActive else null) } }
+            st.activeColors?.let { set ->
+                set.forEachIndexed { i, ink ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            colorRow(locf("Spoken word color %lld", i + 1), ink) { c -> { s0 -> s0.copy(activeColors = s0.activeColors?.toMutableList()?.also { l -> if (i in l.indices) l[i] = c }) } }
+                        }
+                        if (set.size > 1) Text("−", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                            modifier = Modifier.padding(start = 8.dp).background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
+                                .clickable { model.setCaptionStyle(k) { s0 -> s0.copy(activeColors = s0.activeColors?.filterIndexed { j, _ -> j != i }) } }
+                                .padding(horizontal = 14.dp, vertical = 6.dp))
+                    }
+                }
+                if (set.size < cz.krechler.bombocut.model.CaptionStyle.maxActiveColors)
+                    Text("+  " + loc("Add color"), color = Color.White, fontWeight = FontWeight.Bold,
+                         modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                             .clickable { model.setCaptionStyle(k) { s0 -> s0.copy(activeColors = CaptionMix.addColor(s0.activeColors ?: emptyList())) } }
+                             .padding(horizontal = 14.dp, vertical = 8.dp))
+            }
             Text(loc("Highlight colors the word being said (the Highlight animation)."), color = Theme.muted,
                  fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
