@@ -95,6 +95,24 @@ object SpeedScale {
     }
 }
 
+/** A typed clip length as speed (iOS SpeedSheet setLength): constant speed worked out from it, or the whole curve
+ *  sped up or slowed down until the clip is that long (within the curve's limits). */
+object SpeedLength {
+    fun constant(original: Double, outer: Double, length: Double): Double =
+        (original / (length * maxOf(outer, 0.01))).coerceIn(0.1, 100.0)
+
+    fun curve(c: cz.krechler.bombocut.model.Clip, pts0: List<SpeedPoint>, length: Double): List<SpeedPoint> {
+        var pts = pts0
+        repeat(6) {
+            val d = c.copy(speedCurve = pts).duration
+            if (d <= 0 || abs(d - length) <= 1e-4) return pts
+            val k = d / length
+            pts = pts.map { SpeedPoint(it.t, (it.v * k).coerceIn(SpeedCurve.minV, SpeedCurve.maxV)) }
+        }
+        return pts
+    }
+}
+
 @Composable
 fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
     val i = model.selectedIndex ?: return
@@ -121,13 +139,38 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
         }
     }
 
-    fun durationLine(newDuration: Double) = Fmt.duration(originalDuration) + " → " + Fmt.duration(newDuration)
+    fun durationLine(newDuration: Double) = Fmt.duration(originalDuration) + " → " + Fmt.duration(newDuration) + " ✎"
+    // tap the length to type it: the speed follows (iOS askLength / setLength)
+    var asking by remember(clip.id) { mutableStateOf<Double?>(null) }
+    asking?.let { now ->
+        var typed by remember(now) { mutableStateOf(cz.krechler.bombocut.app.Fmt.cFixed(now, 1)) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { asking = null },
+            title = { Text(loc("Clip length")) },
+            text = {
+                Column {
+                    Text(loc("The speed changes to fit it"), color = Theme.muted)
+                    androidx.compose.material3.OutlinedTextField(typed, { typed = it }, singleLine = true, suffix = { Text("s") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal))
+                }
+            },
+            confirmButton = { TextButton({
+                val len = typed.replace(',', '.').toDoubleOrNull()
+                asking = null
+                if (len != null && len > 0) {
+                    if (tab == 0) { speed = SpeedLength.constant(originalDuration, clip.outerSpeed, len); model.setSpeed(speed) }
+                    else { points = SpeedLength.curve(clip, points, len); selected = null; model.setCurve(points) }
+                }
+            }) { Text(loc("Done")) } },
+            dismissButton = { TextButton({ asking = null }) { Text(loc("Cancel")) } })
+    }
 
     if (tab == 0) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text(Fmt.speed(speed), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.weight(1f))
-            Text(durationLine(originalDuration / maxOf(speed, 0.01)), color = Theme.muted, fontWeight = FontWeight.SemiBold)
+            Text(durationLine(originalDuration / maxOf(speed, 0.01)), color = Theme.muted, fontWeight = FontWeight.SemiBold,
+                 modifier = Modifier.clickable { asking = originalDuration / maxOf(speed, 0.01) })
         }
         BSlider(SpeedScale.position(speed), 0.0..1.0, change = { v ->
             var s = SpeedScale.speed(v)
@@ -146,7 +189,7 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
         Row(Modifier.fillMaxWidth()) {
             Text(loc("Tap the line to add · slide to scrub"), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                  modifier = Modifier.weight(1f))
-            Text(durationLine(preview), color = Theme.muted, fontWeight = FontWeight.SemiBold)
+            Text(durationLine(preview), color = Theme.muted, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { asking = preview })
         }
         val head = model.playheadU(i)
         CurveGraph(points, selected, head,
