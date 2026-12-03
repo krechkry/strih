@@ -89,10 +89,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             cz.krechler.bombocut.engine.SpeechDownload.start()
         captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio)
         val snapshot = project
-        // listening to some clips only: the others (and the music) are silent for the speech model (iOS)
+        // listening to some clips only: the others (and the music) are silent for the speech model, but a picked
+        // clip's own voice taken out onto the sound lane (Sound from video) is still heard (iOS)
         val only = captionClipsLive
-        val heard = if (only == null) snapshot else snapshot.copy(
-            clips = snapshot.clips.map { if (it.id in only) it else it.copy(volume = 0.0) }, audio = emptyList())
+        val heard = cz.krechler.bombocut.engine.Transcriber.heard(snapshot, only)
         val ranges = only?.let { CaptionScope.ranges(it, snapshot) }
         val adding = newTrack || snapshot.captionTracks.isEmpty()
         val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()

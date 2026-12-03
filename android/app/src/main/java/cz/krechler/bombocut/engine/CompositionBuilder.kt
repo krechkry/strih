@@ -408,7 +408,7 @@ object CompositionBuilder {
 
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
                           volume: Double, length: Double, speed: SpeedProvider?, look: Overlay? = null,
-                          stack: cz.krechler.bombocut.model.ClipStack? = null): EditedMediaItem {
+                          stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
@@ -418,7 +418,8 @@ object CompositionBuilder {
         val video = listOfNotNull(look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
                                   // then, for one of a Stack's layers, the Stack's look and filter (iOS draws the layers on
                                   // the Stack's picture before its look)
-                                  look?.let { LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
+                                  // (keyframed Stack colors move on it like on the Stack's clips)
+                                  look?.let { AnimatedLook.layer(it, stack, stackStart) ?: LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
                                   // Cut-out: only the subject of the layer stays
                                   look?.let { SubjectMaskEffect.layer(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
@@ -440,7 +441,8 @@ object CompositionBuilder {
      * to start with video), the layer at its time with its speed (or speed curve) and volume, then the filler to the
      * end. A layer starting in the first 50 ms starts that much earlier in its footage instead.
      */
-    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, stack: cz.krechler.bombocut.model.ClipStack? = null): EditedMediaItemSequence {
+    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, stack: cz.krechler.bombocut.model.ClipStack? = null,
+                              stackStart: Double = 0.0): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
         // a video without sound is a picture-only row: Transformer asks every row with sound for an audio track
@@ -458,12 +460,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack, stackStart))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack, stackStart))
         }
         t += length + lead
         fill(b, total - t, lw, lh)
@@ -564,7 +566,10 @@ object CompositionBuilder {
             // video layers first (drawn on top), then the clip rolls (only those that hold clips)
             val layers = videoLayers(project)
             val rolls = rolls(project, placed, width, height)
-            video = layers.map { layerSequence(it, placed.last().end, width, height, project.stack(ofLayer = it.id)) } + rolls.map { it.second }
+            video = layers.map { o ->
+                val st = project.stack(ofLayer = o.id)
+                layerSequence(o, placed.last().end, width, height, st, st?.let { project.stackTime(it)?.first } ?: 0.0)
+            } + rolls.map { it.second }
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle

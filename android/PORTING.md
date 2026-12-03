@@ -150,3 +150,13 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | fitAll (Fill context menu), resetCaptionPlacement | SpeedSheet fitAll / captionsMoved | v1.4 | hold Fill |
 | TextPresets.swift | model/TextPresets.kt, LayerSheets TextPresetsRow | v1.4 | same text-presets.json |
 | SpeedSheet askLength / setLength | SpeedSheet SpeedLength | v1.4 | |
+
+## Android 08 (2026-12-03, branch claude/android-08-parita, from origin/v1.4 e0ffffa5)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| Transcriber.heard, empty-mix message | engine/Transcriber.kt heard / audible, EditorModel.startCaptions | 34dc097c | 1:1; no robo songs on Android yet |
+| ApplyRow .mask / .motionBlur / .autoZoom / .speech (Pick clips) | editor/ApplyAll.kt ApplyKind, MaskEdits / MotionBlurEdits / AutoZoomEdits / SpeechEdits | v1.4 | All + Pick clips |
+| ApplyRow .overlayMask / .overlaySpeed / .overlayTransform / .textFont, copyOverlay | ApplyAll.kt LayerApply, ApplyCopy.overlay, LayerApplyRow | v1.4 | All only (iOS can pick layers) |
+| ApplyRow .soundSpeech | ApplyAll.kt applySoundSpeechAll | v1.4 | All only |
+| FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
+| Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |

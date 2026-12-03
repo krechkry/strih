@@ -4,6 +4,13 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android 1.4 (větev `claude/android-08-parita`, interní, bez vydání)
+
+- Fix: captions for one clip whose sound was taken out (Sound from video) heard nothing. The sound under the clip is heard now, and with nothing to hear the panel says the clips are muted.
+- Pick clips in Mask, Motion blur, AutoZoom and Speech, like Speed.
+- Apply to on layers: a picture's or video's mask, a video's speed, a layer's placement (with its keyframed moves) and a text's font go to the other layers. A sound's Remove noise goes to every sound.
+- A Stack's crop cuts its texts and pictures too, and its keyframed colors move on its video layers.
+
 ## Android 1.4 (větev `claude/android-07-parita`, interní, bez vydání)
 
 - Adjust like on the iPhone: Basic, Advanced (curves for all colors or red, green, blue, and HSL per color) and Effects, Reset for one tab or everything, Apply to all clips or the clips you pick. Stacks have Adjust too.
