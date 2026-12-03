@@ -2,6 +2,7 @@
 // the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
 package cz.krechler.bombocut.editor
 
+import kotlinx.coroutines.flow.first
 import cz.krechler.bombocut.model.stack
 
 import kotlinx.coroutines.launch
@@ -236,6 +237,19 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.player?.pause()
         model.currentTime = t
         preview.seek(t)
+    }
+
+    // Captions > Style > Animation: the first caption plays once to show it, then the playhead goes back to its
+    // start (iOS previewCaption)
+    LaunchedEffect(model.captionPreviewAsk) {
+        if (model.captionPreviewAsk == 0) return@LaunchedEffect
+        val cue = model.project.captions?.cues?.firstOrNull() ?: return@LaunchedEffect
+        scrub(cue.start)
+        preview.player?.play()
+        kotlinx.coroutines.withTimeoutOrNull(((cue.end - cue.start) * 1000 + 1500).toLong()) {
+            androidx.compose.runtime.snapshotFlow { preview.time }.first { it >= cue.end + 0.05 || !preview.playing && it > cue.start + 0.1 }
+        }
+        scrub(cue.start)
     }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {

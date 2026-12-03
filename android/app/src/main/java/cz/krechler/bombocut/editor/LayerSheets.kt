@@ -735,16 +735,18 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             if (st.wordBox == true) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
         }
         CaptionStyleSection.animation -> {
-            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
-                for (a in cz.krechler.bombocut.model.CaptionAnim.entries) {
-                    val on = st.anim == a
-                    Text(loc(a.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                             .clickable { model.setCaptionStyle(k) { it.copy(anim = a) } }
-                             .padding(horizontal = 14.dp, vertical = 8.dp))
+            // live tiles, three a row (iOS CaptionAnimTile); a tap picks it and plays the first caption once
+            for (row in cz.krechler.bombocut.model.CaptionAnim.entries.chunked(3)) {
+                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                    for (a in row) CaptionAnimTile(a, st, st.anim == a, Modifier.weight(1f)) {
+                        model.setCaptionStyle(k) { it.copy(anim = a) }
+                        model.captionPreviewAsk++
+                    }
+                    repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
                 }
             }
             if (st.anim == highlightAnim) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+            Text(loc("Tap one to see it on your video."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
     }
 }
