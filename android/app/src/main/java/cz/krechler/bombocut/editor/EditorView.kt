@@ -602,13 +602,14 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.ContentCut, "Split") {
                     if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the stack."), android.widget.Toast.LENGTH_SHORT).show()
                 }
+                // captions right after Split, like iOS 1.4 (11)
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(stack.id)?.let(open) }
                 ToolButton(Icons.Filled.Layers, "Layers", tint = if (stack.layerIDs.isEmpty()) Color.White else Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(stack.id)?.let(open) }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
@@ -684,6 +685,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 // a clip of an open Stack: Close stack first (iOS)
                 model.project.stack(clip.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close stack", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
+                // Captions on a clip: this clip only, onto a track you pick or a new one (iOS openClipCaptions), right after Split
+                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fx != null) Theme.accent else Color.White) { open("fx") }
@@ -691,8 +694,6 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                // Captions on a clip: this clip only, onto a track you pick or a new one (iOS openClipCaptions)
-                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
