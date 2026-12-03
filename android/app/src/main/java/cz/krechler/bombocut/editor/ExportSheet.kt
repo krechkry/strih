@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,6 +98,7 @@ private class ExportPrefs(context: android.content.Context) {
     var bitrate: Double get() = p.getFloat("export.bitrate", 12f).toDouble(); set(v) = p.edit().putFloat("export.bitrate", v.toFloat()).apply()
     var customW: Int get() = p.getInt("export.customW", 1920); set(v) = p.edit().putInt("export.customW", v).apply()
     var customH: Int get() = p.getInt("export.customH", 1080); set(v) = p.edit().putInt("export.customH", v).apply()
+    var endCard: Boolean get() = p.getBoolean("export.endCard", true); set(v) = p.edit().putBoolean("export.endCard", v).apply()
 }
 
 /** The settings page (iOS setupForm): presets, Resolution, Frame rate, Bitrate, Codec and the Export button. */
@@ -113,6 +115,13 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
     var customW by remember { mutableStateOf(prefs.customW) }
     var customH by remember { mutableStateOf(prefs.customH) }
     var customFps by remember { mutableStateOf("") }
+    // the end card: everyone can switch it off; only the full version remembers it, in the trial and after it every
+    // export starts with the card on again (iOS cardForgotten / cardOffOnce)
+    val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
+    val cardForgotten = access !is cz.krechler.bombocut.app.Purchases.Access.Owned
+    var cardOffOnce by remember { mutableStateOf(false) }
+    var endCardPref by remember { mutableStateOf(prefs.endCard) }
+    val withEndCard = if (cardForgotten) !cardOffOnce else endCardPref
     val (w, h) = ExportMath.outSize(project.canvas, shortSide, customW, customH)
     val tooBig = ExportMath.tooBigForH264(w, h)
     val useHevc = (hevc && preset == null) || tooBig
@@ -202,12 +211,17 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                      modifier = Modifier.padding(start = 10.dp).width(86.dp))
             }
         }
-        Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, project.duration), cz.krechler.bombocut.app.Fmt.duration(project.duration)))
+        Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, project.duration + if (withEndCard) cz.krechler.bombocut.engine.EndCard.length else 0.0), cz.krechler.bombocut.app.Fmt.duration(project.duration)))
         Label("Codec")
         Chips(listOf("H.264" to false, "HEVC" to true), useHevc) { if (!tooBig) { hevc = it; handPicked() } }
         Note(loc(if (tooBig) "Above 4096 px only HEVC works." else "H.264 plays everywhere. HEVC is about 40% smaller at the same quality."))
+        Label("End card")
+        OnOffRow("BOMBOCUT end card", "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!", withEndCard) { on ->
+            if (cardForgotten) cardOffOnce = !on else { endCardPref = on; prefs.endCard = on }
+        }
+        if (cardForgotten) Note(loc("You can turn it off for this export. The full version remembers your choice."))
         Column(Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
-            start(ExportSettings(w, h, fps, mbps, useHevc))
+            start(ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard))
         }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("$w × $h · ${cz.krechler.bombocut.app.Fmt.g(fps)} fps · ${cz.krechler.bombocut.app.Fmt.cFixed(mbps, 1)} Mbps · ${if (useHevc) "HEVC" else "H.264"}",
