@@ -424,7 +424,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "easing" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay != null
         "slip" -> model.selectedAudio != null || model.selectedIndex != null || model.selectedOverlay?.kind?.isVideo == true
         "stacktransform", "stackvolume", "stackspeed" -> model.selectedStack != null
-        "motionblur" -> model.selectedStack != null || model.selectedIndex != null
+        "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "picture" -> model.selectedOverlay?.isMedia == true
         "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
@@ -594,6 +594,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
+                ToolButton(Icons.Filled.Animation, "Transition", tint = if (stack.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack() }
@@ -670,7 +671,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 if (!clip.still) ToolButton(Icons.Filled.Air, "Motion blur", tint = if (clip.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
-                if (model.project.clips.size > 1) ToolButton(Icons.Filled.Animation, "Transition") { open("transition") }
+                ToolButton(Icons.Filled.Animation, "Transition", tint = if (clip.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
                 if (!clip.still) {
                     ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }
                     // while the reversed copy is being made: how far along

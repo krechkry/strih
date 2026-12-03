@@ -7,6 +7,7 @@ import cz.krechler.bombocut.editor.setCutTransition
 import cz.krechler.bombocut.editor.setCutStyle
 import org.junit.Assert.assertTrue
 import cz.krechler.bombocut.editor.transitionCutForSelection
+import cz.krechler.bombocut.editor.openTransitionForSelection
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Project
@@ -25,6 +26,7 @@ class TransitionPickTest {
     @Test fun pickChangeAndTakeAway() {
         val m = model()
         m.tapClip(m.project.clips[1].id)
+        m.openTransitionForSelection()
         assertEquals(0, m.transitionCutForSelection)   // the last clip: the cut before it
         m.setCutTransition(0, MotionAnim.fade)
         assertEquals(MotionAnim.fade, m.project.clips[1].cut?.kind)

@@ -199,6 +199,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var stackLayersPick by mutableStateOf<Pair<UUID, Set<UUID>>?>(null)
     /** Track on a Stack: picking its subject (a tap on the preview). */
     var stackTrackPick by mutableStateOf<UUID?>(null)
+    /** Transition panel: the picked clip's (or Stack's) start is shown, else its end (iOS transitionAtStart). */
+    var transitionAtStart by mutableStateOf(false)
     /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
     var keyPick by mutableStateOf(false)
 

@@ -178,6 +178,8 @@ object CompositionBuilder {
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
                                   stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
+                                  // its opacity and way in / out (and its Stack's): see-through over the background
+                                  ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)

@@ -533,13 +533,34 @@ fun TransformSheet(model: EditorModel) {
 
 // MARK: Transitions between clips (iOS openTransitionForSelection, setCutTransition, MotionBlurSheet's cut page)
 
-/** The cut a picked clip's Transition opens: after it, or before it when it is the last clip. */
+/** The picked clip's or Stack's clips on the timeline (first, last index). */
+val EditorModel.transitionRange: IntRange?
+    get() {
+        selectedStack?.let { st -> return project.stackRange(st) }
+        return selectedIndex?.let { it..it }
+    }
+
+/** The cut the Transition panel shows: into the picked clip (or Stack) at its start, out of it at its end; null at
+ *  the start or end of the video (then its own way in from black or out to black). */
 val EditorModel.transitionCutForSelection: Int?
     get() {
-        val i = selectedIndex ?: return null
-        if (project.clips.size < 2) return null
-        return if (i + 1 < project.clips.size) i else i - 1
+        val r = transitionRange ?: return null
+        return if (transitionAtStart) (r.first - 1).takeIf { it >= 0 } else r.last.takeIf { it + 1 < project.clips.size }
     }
+
+/** Opens the Transition panel the way iOS does: a clip at its end (the last clip at its start), a Stack at its start. */
+fun EditorModel.openTransitionForSelection() {
+    val r = transitionRange ?: return
+    transitionAtStart = selectedStack != null || r.last + 1 >= project.clips.size && r.first > 0
+}
+
+/** The picked clip's or Stack's own way in / out (iOS setClipAnim), one undo step. */
+fun EditorModel.setClipAnim(a: cz.krechler.bombocut.model.AnimPair) {
+    if (selectedStack != null) { changeStack { it.copy(anim = a) }; return }
+    val i = selectedIndex ?: return
+    if (project.clips[i].anim == a) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(anim = a) }) }
+}
 
 /** Longest transition at cut k (iOS maxCutDuration): under half of each clip, plus the footage past their ends. */
 fun EditorModel.maxCutDuration(k: Int): Double {
@@ -587,11 +608,43 @@ fun EditorModel.setCutDuration(k: Int, d: Double) {
 
 @Composable
 fun TransitionSheet(model: EditorModel) {
-    val k = model.transitionCutForSelection ?: return
+    val r = model.transitionRange ?: return
+    val n = model.project.clips.size
+    val stack = model.selectedStack
+    Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
+    // the start or the end of the clip (iOS edge buttons): the cut to the clip next to it, or from / to black
+    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (start in listOf(true, false)) {
+            val on = model.transitionAtStart == start
+            val neighbour = if (start) r.first > 0 else r.last + 1 < n
+            Column(Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    .clickable { model.transitionAtStart = start }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                Text(loc(if (start) "Start" else "End"), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Black)
+                Text(loc(if (start) (if (neighbour) "From the clip before" else "From black") else (if (neighbour) "Into the next clip" else "To black")),
+                     color = (if (on) Color.Black else Color.White).copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+    val k = model.transitionCutForSelection
+    if (k != null) CutEditor(model, k)
+    // a Stack's own way in or out; a clip's at the start or end of the video
+    if (stack != null || k == null) {
+        val anim = stack?.anim ?: model.project.clips[r.first].anim
+        val length = stack?.let { model.project.stackTime(it)?.let { t -> t.second - t.first } } ?: model.project.clips[r.first].duration
+        if (stack != null) Text(loc(if (model.transitionAtStart) "The stack's own way in" else "The stack's own way out").uppercase(),
+                                color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        AnimEditor(anim, length, { model.setClipAnim(it) }, only = model.transitionAtStart)
+        if (stack == null) Text(loc(if (model.transitionAtStart) "The start of the video: the clip comes in from black." else "The end of the video: the clip goes out to black."),
+                                color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** The transition at cut k between two clips (iOS cutEditor). */
+@Composable
+private fun CutEditor(model: EditorModel, k: Int) {
     val cut = model.project.clips[k + 1].cut
     val style = cut?.style
     val current = if (style != null) null else cut?.kind ?: cz.krechler.bombocut.model.MotionAnim.none
-    Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         for (m in cz.krechler.bombocut.model.MotionAnim.transitions) {
@@ -805,7 +858,9 @@ fun FiltersSheet(model: EditorModel) {
 
 @Composable
 fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set: (cz.krechler.bombocut.model.AnimPair) -> Unit,
-               choices: List<cz.krechler.bombocut.model.MotionAnim> = cz.krechler.bombocut.model.MotionAnim.animations) {
+               choices: List<cz.krechler.bombocut.model.MotionAnim> = cz.krechler.bombocut.model.MotionAnim.animations,
+               /** true: only the way in, false: only the way out (iOS AnimEditor `only`), null: both. */
+               only: Boolean? = null) {
     @Composable
     fun row(title: String, current: cz.krechler.bombocut.model.MotionAnim, duration: Double,
             pick: (cz.krechler.bombocut.model.MotionAnim) -> Unit, dur: (Double) -> Unit) {
@@ -829,8 +884,8 @@ fun AnimEditor(anim: cz.krechler.bombocut.model.AnimPair, maxLength: Double, set
             BSlider(d, 0.1..maxOf(0.2, minOf(2.0, maxLength / 2)), { d = it }, { dur(d) })
         }
     }
-    row("In", anim.inAnim, anim.inDur, { set(anim.copy(inAnim = it)) }, { set(anim.copy(inDur = it)) })
-    row("Out", anim.outAnim, anim.outDur, { set(anim.copy(outAnim = it)) }, { set(anim.copy(outDur = it)) })
+    if (only != false) row("In", anim.inAnim, anim.inDur, { set(anim.copy(inAnim = it)) }, { set(anim.copy(inDur = it)) })
+    if (only != true) row("Out", anim.outAnim, anim.outDur, { set(anim.copy(outAnim = it)) }, { set(anim.copy(outDur = it)) })
 }
 
 @Composable

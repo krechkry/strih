@@ -48,13 +48,15 @@ object ClipPlacement {
         val stackStill = stack?.takeIf { !stackLive }?.look(0.0)?.transform?.takeIf { !it.isIdentity }
         // Track: the subject followed through the clip (iOS FrameCompositor.following)
         val track = c.tracking?.curve()
-        if (!moves && shake == null && !stackLive && stackStill == null && track == null) return effect(c.look(c.inPoint).transform, w, h)
+        // the clip's own way in / out (iOS: after its placement, around the canvas middle), then the Stack's
+        val anim = !c.anim.isNone || stack?.anim?.isNone == false
+        if (!moves && shake == null && !stackLive && stackStill == null && track == null && !anim) return effect(c.look(c.inPoint).transform, w, h)
         val m = android.graphics.Matrix()
         val aspect = w.toDouble() / maxOf(h, 1)
         val srcAspect = c.aspect ?: (16.0 / 9)
         val fit = cz.krechler.bombocut.model.ClipFollow.fit(srcAspect, aspect, c.fill)
         val stabCurve = c.stabilization?.curve(srcAspect)
-        val fixed = if (!moves && shake == null && !stackLive && track == null) {
+        val fixed = if (!moves && shake == null && !stackLive && track == null && !anim) {
             // nothing moves: one matrix
             times(values(stackStill!!, w, h), values(c.look(c.inPoint).transform, w, h))
         } else null
@@ -74,6 +76,7 @@ object ClipPlacement {
                 val corr = cz.krechler.bombocut.model.ClipFollow.correction(track.follow(src), fit, v.map { it.toDouble() }.toDoubleArray(), stab)
                 v = times(corr.map { it.toFloat() }.toFloatArray(), v)
             }
+            if (!c.anim.isNone) v = times(animValues(c.anim.pose(local, c.duration), w, h), v)
             if (stack != null) v = stackOn(v, stack, maxOf(0.0, now - stackStart), stackLength, stackMoves, stackStab, stackTrack, w, h)
             m.setValues(v)
             m
@@ -113,8 +116,13 @@ object ClipPlacement {
                                                                          stabM?.map { it.toDouble() }?.toDoubleArray())
             out = times(corr.map { it.toFloat() }.toFloatArray(), out)
         }
+        if (!stack.anim.isNone) out = times(animValues(stack.anim.pose(local.coerceIn(0.0, maxOf(length, 0.0)), maxOf(length, 0.01)), w, h), out)
         return out
     }
+
+    /** A way in / out's move and zoom on the canvas (iOS: scaled around the middle, then shifted; + = right / down). */
+    fun animValues(p: cz.krechler.bombocut.model.Pose, w: Int, h: Int): FloatArray =
+        values(ClipTransform(x = p.dx, y = p.dy, scale = p.scale), w, h)
 
     /** iOS FrameCompositor.placement's `stab` on the upright source frame, in Media3's normalized device coordinates
      *  (-1..1, y up, the frame's own shape `aspect` = width / height): zoom e^z and turn a around the middle, shift by
