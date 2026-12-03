@@ -103,8 +103,35 @@ object Transcriber {
         return words
     }
 
+    /**
+     * The project as the speech model should hear it (iOS Transcriber.heard). `only`: listening to these clips; the
+     * other clips are silent, and so is the sound lane, except sounds under a picked clip that has no sound of its
+     * own: that is the clip's voice taken out onto the lane (Sound from video) or a voiceover on top of it.
+     * (iOS also leaves out robo songs here; Android has none yet.)
+     */
+    fun heard(project: Project, only: Set<java.util.UUID>? = null): Project {
+        if (only == null) return project
+        val starts = project.clipStarts
+        val silent = ArrayList<ClosedFloatingPointRange<Double>>()
+        val clips = project.clips.mapIndexed { i, c ->
+            if (c.id !in only) c.copy(volume = 0.0)
+            else { if (c.isOff || c.volume <= 0.001) silent += starts[i]..(starts[i] + c.duration); c }
+        }
+        val audio = project.audio.filter { a ->
+            !a.isOff && silent.any { minOf(it.endInclusive, a.end) - maxOf(it.start, a.start) > 0.05 }
+        }
+        return project.copy(clips = clips, audio = audio)
+    }
+
+    /** Anything to hear at all: a clip with its sound up, or a sound on the lane (the cleaned speech checked apart). */
+    fun audible(p: Project): Boolean =
+        p.clips.any { !it.isOff && it.volume > 0.001 } || p.audio.any { !it.isOff && it.volume > 0.001 }
+
     /** The timeline's sound as a 16 kHz mono .m4a in the cache (Transformer, the same mix as the export). */
     private suspend fun exportAudio(context: Context, project: Project): File {
+        // nothing to hear (a muted clip, its sound left out): say so instead of listening to silence
+        if (!audible(project) && project.clips.none { !it.isOff && SpeechCleanup.ready(it) != null })
+            throw IOException(cz.krechler.bombocut.app.loc("There is no sound to listen to: the clips here are muted."))
         val mono = ChannelMixingAudioProcessor().apply {
             // every channel an equal share (Media3's own defaults only go up to stereo)
             for (ch in 1..8) putChannelMixingMatrix(ChannelMixingMatrix(ch, 1, FloatArray(ch) { 1f / ch }))
