@@ -10,6 +10,8 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -317,46 +319,29 @@ object SoundImport {
     }
 }
 
+/** The tabs of a text's panel (iOS OverlaySheet.Tab for a text): the words, the font with size and spacing, the
+ *  look, your saved looks. Blend, opacity, duplicate and delete are in Composite, like iOS. */
+enum class TextTab(val title: String) { text("Text"), font("Font"), style("Style"), presets("Presets") }
+
 @Composable
 fun TextSheet(model: EditorModel) {
     val o = model.selectedOverlay ?: return
     val k = o.kind as? OverlayKind.Text ?: return
     var text by remember(o.id) { mutableStateOf(k.text) }
+    var tab by remember { mutableStateOf(TextTab.text) }
     TypingStep(model, text)
-    OutlinedTextField(
-        text, { t ->
-            text = t
-            // typing is one undo step (it ends a moment after the last key, or when the panel closes)
-            model.laneDragBegan()
-            model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
-        },
-        Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                                                  focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
-    )
-    var size by remember(o.id, o.style.size) { mutableStateOf(o.style.size) }
-    Row {
-        Text(loc("Size"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(size * 1000).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (t in TextTab.entries) {
+            val on = t == tab
+            Text(loc(t.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable { tab = t }
+                     .padding(horizontal = 14.dp, vertical = 8.dp))
+        }
     }
-    BSlider(size, 0.03..0.28, { size = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(size = size)) } })
-    // your saved looks (iOS Presets tab of a text)
-    TextPresetsRow(model, o)
-    FontPicker(o.style, (o.kind as? cz.krechler.bombocut.model.OverlayKind.Text)?.text ?: "Aa") { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
-    LayerApplyRow(model, LayerApply.font)
-    Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Swatches(o.style.text) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(text = c)) } }
-    var outline by remember(o.id, o.style.strokeWidth) { mutableStateOf(o.style.strokeWidth) }
-    Row {
-        Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(outline * 100).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(outline, 0.0..1.0, { outline = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(strokeWidth = outline)) } })
-    // the rest of iOS's Style tab: outline color and outside only, shadow, box color and opacity, capitals, opacity
     fun style(change: (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) =
         model.changeOverlay(o.id) { ov -> ov.copy(style = change(ov.style)) }
     @Composable
-    fun percent(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "", set: (Double) -> Unit) {
+    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "", set: (Double) -> Unit) {
         var v by remember(o.id, label, value) { mutableStateOf(value) }
         Row {
             Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -364,30 +349,56 @@ fun TextSheet(model: EditorModel) {
         }
         BSlider(v, range, { v = it }, { set(v) })
     }
-    if (o.style.strokeWidth > 0.001) {
-        Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
-        OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
-    }
-    OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
-    if (o.style.shadow) {
-        percent("Shadow opacity", o.style.shadowOpacity, 0.0..1.0) { v -> style { it.copy(shadowOpacity = v) } }
-        percent("Shadow blur", o.style.shadowBlur, 0.0..1.0) { v -> style { it.copy(shadowBlur = v) } }
-        percent("Shadow distance", o.style.shadowDistance, 0.0..0.3) { v -> style { it.copy(shadowDistance = v) } }
-        percent("Shadow angle", o.style.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> style { it.copy(shadowAngle = v) } }
-    }
-    OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
-    if (o.style.box) {
-        Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
-        percent("Box opacity", o.style.boxOpacity, 0.0..1.0) { v -> style { it.copy(boxOpacity = v) } }
-    }
-    OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
-    percent("Opacity", o.opacity, 0.0..1.0) { v -> model.changeOverlay(o.id) { it.copy(opacity = v) } }
-    LayerApplyRow(model, LayerApply.textStyle)
-    Row {
-        TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
-        TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
+    when (tab) {
+        TextTab.text -> OutlinedTextField(
+            text, { t ->
+                text = t
+                // typing is one undo step (it ends a moment after the last key, or when the panel closes)
+                model.laneDragBegan()
+                model.laneDragChanged { p -> p.copy(overlays = p.overlays.map { if (it.id == o.id) it.copy(kind = OverlayKind.Text(t)) else it }) }
+            },
+            Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                                      focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
+        )
+        // the font, then size and spacing (iOS fontTab + textLook)
+        TextTab.font -> {
+            FontPicker(o.style, k.text.ifEmpty { "Aa" }) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
+            number("Size", o.style.size, 0.03..0.4, scale = 1000.0) { v -> style { it.copy(size = v) } }
+            number("Letter spacing", o.style.tracking, -0.2..1.0) { v -> style { it.copy(tracking = v) } }
+            number("Line spacing", o.style.lineSpacing, 0.2..4.0) { v -> style { it.copy(lineSpacing = v) } }
+            LayerApplyRow(model, LayerApply.font)
+        }
+        // colors, outline, shadow, box, capitals (iOS styleTab)
+        TextTab.style -> {
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(o.style.text) { c -> style { it.copy(text = c) } }
+            Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(o.style.stroke) { c -> style { it.copy(stroke = c) } }
+            number("Outline width", o.style.strokeWidth, 0.0..2.0) { v -> style { it.copy(strokeWidth = v) } }
+            if (o.style.strokeWidth > 0.001)
+                OnOffRow("Outline outside only", isOn = o.style.strokeOutside) { on -> style { it.copy(strokeOutside = on) } }
+            OnOffRow("Shadow", isOn = o.style.shadow) { on -> style { it.copy(shadow = on) } }
+            if (o.style.shadow) {
+                number("Shadow opacity", o.style.shadowOpacity, 0.05..1.0) { v -> style { it.copy(shadowOpacity = v) } }
+                number("Shadow blur", o.style.shadowBlur, 0.0..1.2) { v -> style { it.copy(shadowBlur = v) } }
+                number("Shadow distance", o.style.shadowDistance, 0.0..0.6) { v -> style { it.copy(shadowDistance = v) } }
+                number("Shadow angle", o.style.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> style { it.copy(shadowAngle = v) } }
+            }
+            OnOffRow("Box", isOn = o.style.box) { on -> style { it.copy(box = on) } }
+            if (o.style.box) {
+                Text(loc("Box color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+                Swatches(o.style.boxColor) { c -> style { it.copy(boxColor = c) } }
+                number("Box opacity", o.style.boxOpacity, 0.1..1.0) { v -> style { it.copy(boxOpacity = v) } }
+            }
+            OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
+            LayerApplyRow(model, LayerApply.textStyle)
+        }
+        // your saved looks (iOS Presets tab)
+        TextTab.presets -> {
+            TextPresetsRow(model, o)
+            LayerApplyRow(model, LayerApply.textStyle)
+        }
     }
 }
 
