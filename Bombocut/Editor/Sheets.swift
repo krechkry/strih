@@ -460,7 +460,7 @@ struct ExportSheet: View {
     /// A robo song on the timeline: the export goes out without it, then the real song is added on the platform,
     /// started where the cut needs it.
     @ViewBuilder private var roboNote: some View {
-        if let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
+        if MusicFeature.robo, let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
             group("Music", footer: withRobo ? loc("The robo song goes into the video, the real song can't be added on top.") : hint) {
                 card {
                     OnOffRow(title: "With the robo song",
@@ -615,7 +615,7 @@ struct ExportSheet: View {
     private func start(light: Bool = false) {
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
         let withCard = withEndCard
-        let keepRobo = withRobo
+        let keepRobo = MusicFeature.robo && withRobo
         let exp = Exporter()
         exporter = exp
         let w = WorkSteps(title: "Exporting", steps: ["Getting clips and sound ready", "Building the timeline",
@@ -750,7 +750,7 @@ struct ExportSheet: View {
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
             }
-            if !withRobo, let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
+            if MusicFeature.robo, !withRobo, let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
                 // exported without the robo song: which song, and where to start it
                 Text(verbatim: hint)
                     .font(.subheadline.weight(.bold))

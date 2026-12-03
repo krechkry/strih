@@ -229,7 +229,7 @@ final class EditorModel: ObservableObject {
     var selectedIndex: Int? { project.clips.firstIndex { $0.id == selectedClipID } }
 
     init(project: Project, store: ProjectStore) {
-        var project = project
+        var project = MusicFeature.opening(project)   // Music off: robo songs of older projects leave
         project.normalizeOverlays()   // older projects: every overlay gets its row
         project.migratePins()         // older pins named a clip: now its footage
         self.project = project

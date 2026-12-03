@@ -63,7 +63,7 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "BOMBOCUT records your voice for a voiceover, and listens to a song you play so its robo version matches the beat. The song is only heard on your iPhone and never saved. If you turn on song recognition, only a sound fingerprint (not the sound) goes to Apple's Shazam."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "BOMBOCUT records your voice when you record a voiceover over your video."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "BOMBOCUT saves exported videos to your library."
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "BOMBOCUT imports videos you pick to edit them."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

@@ -157,7 +157,11 @@ Where to share the link: your Instagram (PVP), BMX and filmmaker friends, Czech 
 
 A ready privacy policy (English and Czech) is published as a Claude artifact titled "Bombocut Privacy" (https://claude.ai/artifact/QACyEYJCM5LmJACkh4kxdD). Open it, Share → make the link public, and use that link as the Privacy Policy URL. It says what the app really does: nothing collected, nothing tracked, the only network use is the one-time speech model download and the App Store purchase check.
 
-## Music (1.4): privacy a App Privacy štítek (návrh, 2026-12-02)
+## Music (1.4): ODLOŽENO (2026-12-03)
+
+**Odloženo 2026-12-03 (Krystof: "Robo music zatím vzdáme"):** Hudba (robo písničky) je v 1.4 vypnutá přepínačem `MusicFeature.robo = false`, kód zůstává. Proto pro 1.4 platí: `docs/privacy.html` zpátky bez hledání písniček, ShazamKitu, Poslouchej a záznamu obrazovky (datum účinnosti 2. 12. 2026 zůstává), mikrofon jen na komentář, **App Privacy štítek beze změny: "Data Not Collected", žádné Search History.** Volitelně: ShazamKit App Service u App ID v Apple Developer jde vypnout (appka ho s vypnutou Hudbou nepoužije). Níže je stav pro den, kdy se Hudba vrátí.
+
+### Music: privacy a štítek, až se Hudba vrátí (návrh, 2026-12-02)
 
 **Hotovo 2026-12-02 (Krystof "2 ano"):** texty jsou v `docs/privacy.html` (větev `claude/ios-robo-poslouchej`, na web jde s vydáním Music), EN i CS, upravené podle rozhodnutí "b) jen údaje" a vypnutého LRCLIB: hledání (jen hledaný text, u vybrané písničky ID kvůli údajům, žádná ukázka), poznávání písničky (ShazamKit, otisk Applu), mikrofon (komentář se ukládá, Poslouchej jen v paměti), záznam obrazovky a soubor (jen se přečte, kopie z Fotek se hned smaže). Datum účinnosti 2. 12. 2026, při vydání posunout na den vydání. Kdyby se LRCLIB zapnul, doplnit do privacy bod o LRCLIB (název, interpret, album a délka vybrané písničky). Podmínky zdrojů jsou v `docs/music-zdroje.md`.
 
