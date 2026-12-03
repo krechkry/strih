@@ -10288,6 +10288,16 @@
         }
       }
     },
+    "There is no sound to listen to: the clips here are muted.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Není co poslouchat: klipy jsou tady ztlumené."
+          }
+        }
+      }
+    },
     "There isn't enough free space for this video (it needs about %@). Free up some space or pick a lower bitrate, then try again.": {
       "localizations": {
         "cs": {
