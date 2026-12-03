@@ -23,6 +23,14 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+## Android 1.4 (větev `claude/android-12-parita`, interní, bez vydání)
+
+- Speed: Smooth slow motion. A slowed clip gets new frames between its own, so it doesn't stutter (on Android each new frame mixes the two frames around it).
+- The Translate tab glows once right after captions are made.
+- Export: while the end card can't stay off, a "Buy for 9.99 to keep it off" button sits right under it. Buy there and the card goes off and stays off.
+- Add sound instead of Audio: from Files or the sound of a video.
+- Sound library (Bombo Library): free music and sound effects, CC0 or public domain. Music, Sound effects and Liked, categories, search, tap to hear, heart, + at the playhead, license and source for each sound. A starter set is inside the app, the rest downloads once and then works offline.
+
 ## Android 1.4 (větev `claude/android-11-parita`, interní, bez vydání)
 
 - The captions panel has tabs like on the iPhone: Text (every line of the track, Regenerate beside each line, delete), Style, Translate and Presets. Captions, a clip's Captions and the caption tools open it.
