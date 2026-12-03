@@ -104,7 +104,7 @@ private fun EditorModel.openCaptionTrack(k: Int, inside: ClosedFloatingPointRang
     val caps = project.captionTracks.getOrNull(k) ?: return "captions"
     val lines = inside?.let { r -> caps.cues.filter { (it.start + it.end) / 2 in r } } ?: caps.cues
     val cue = lines.firstOrNull { currentTime >= it.start && currentTime < it.end } ?: lines.firstOrNull() ?: return "captions"
-    if (project.activeCaption != k) mutate { it.copy(activeCaption = k) }
+    setActiveCaption(k)
     selectCue(k, cue.id)
     currentTime = cue.start + 0.01
     return "caption"
@@ -143,7 +143,7 @@ fun EditorModel.confirmCaptionTrackPick(): String? {
     }
     val k = p.choice
     if (k != null && k in project.captionTracks.indices) {
-        if (project.activeCaption != k) mutate { it.copy(activeCaption = k) }
+        setActiveCaption(k)
         captionsNewTrack = false
     } else {
         captionsNewTrack = true

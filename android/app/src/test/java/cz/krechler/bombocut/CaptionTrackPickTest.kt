@@ -55,6 +55,8 @@ class CaptionTrackPickTest {
         assertEquals("captions", m.confirmCaptionTrackPick())
         assertEquals(1, m.project.activeCaption)
         assertFalse(m.captionsNewTrack)
+        // picking the track is not an edit: nothing to undo
+        assertFalse(m.canUndo)
         assertEquals(clips[1].id, m.captionScope)
         assertEquals(setOf(clips[1].id), m.captionClips)
         assertFalse(m.captionsGenerateReplaces)

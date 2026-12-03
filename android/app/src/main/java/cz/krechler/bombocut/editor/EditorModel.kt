@@ -270,6 +270,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         commit()
     }
 
+    /** The captions track the panels work on, saved without an undo step (iOS: store.save after activeCaption). */
+    fun setActiveCaption(k: Int) {
+        if (locked || k == project.activeCaption || k !in project.captionTracks.indices) return
+        project = project.copy(activeCaption = k)
+        store?.save(project)
+    }
+
     private fun commit() {
         project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
