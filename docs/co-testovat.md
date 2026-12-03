@@ -1,29 +1,29 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu jsou první tři sekce, potom celá 1.4.
+1.4 (beta). Nové v tomhle buildu jsou první tři sekce, potom zbytek 1.4. Hudbu (robo písničky) netestuj, je odložená.
 
-NOVÉ: TITULKY
-- Klip ztlum, jeho zvuk vytáhni přes Zvuk z videa, na klipu Titulky, Vytvořit titulky: musí se vytvořit, žádné "Operace zastavena". Zkus i dlouhý klip (2:31) v češtině.
-- Klip s voiceoverem pod sebou: titulky ho slyší. Klip bez zvuku: srozumitelná hláška.
-- Robo písnička z Hudby pod klipem se do titulků nikdy nedostane.
-- Tlačítko Titulky je v liště klipu hned vedle Rozdělit, i u Stacku. V rychlém menu je druhé.
+NOVÉ: TLAČÍTKO PŘECHODU
+- Bez výběru je na každém střihu mezi klipy kulaté tlačítko (kolečko s šikmou čárou). Bez přechodu šedé, s přechodem bílé.
+- Ťukni na šedé: přidá se prolínačka (délka podle Nastavení), otevře se panel Přechod, tlačítko zbělá.
+- Ťukni na bílé: otevře přechod k úpravě.
+- Krok zpět nově přidaný přechod odebere.
+- Při výběru, tažení a zkracování klipu je tlačítko skryté. Při odzoomování zmizí u úzkých klipů. Uvnitř zavřeného Stacku není.
+- Trim a tažení klipů u střihu fungují jako dřív, tlačítko nepřekáží.
 
-NOVÉ: PRESETY TITULKŮ
-- Brainrot: písmo Luckiest Guy, každé slovo žluté, zelené nebo fialové, mluvené slovo poskočí.
-- Box highlight: fialový box s jemným stínem, box i slovo plynule naskočí, text je čitelný.
-- Mixed font: nejdelší slovo má jiné písmo (serif kurzíva).
-- Cinematic 2: pruh těsně obepíná písmena, jiné písmo než Cinematic 1.
-- Popping: kulaté písmo Nunito Black.
-- U každého: náhled i export vypadá stejně, čeština s háčky a čárkami je v pořádku. Uložit vlastní preset funguje.
+NOVÉ: BRAINROT
+- Presety, Brainrot: nevyslovená slova bílá, vyslovené slovo poskočí žlutě, zeleně nebo fialově. Dvě po sobě nikdy stejnou barvou.
+- Styl, Barva, Mluvené slovo barevně: změň barvu, odeber barvu, přidej barvu (1 až 6). Po zavření a znovuotevření zůstanou.
+- Export: barvy stejné jako v náhledu.
 
-NOVÉ: ŽIVÉ NÁHLEDY
-- Animace In a Out (Layout), přechody a efekty klipu: místo ikonek běží malé pohyblivé náhledy. Scrollování se nesmí sekat.
+NOVÉ: MIXED FONT
+- Presety, Mixed font: slova naskakují postupně (write on), vyslovené slovo má druhé písmo (kurzíva), napsaná slova už neposkakují.
+- Styl, Písmo: Písmo 1, přepínač Dvě písma a Písmo 2. Vyber jiná písma, zkontroluj náhled i export a že po znovuotevření zůstanou.
+- Dvě písma jdou zapnout i u jiného presetu.
 
-HUDBA (MUSIC)
-- Hledej písničku, ťukni pro poslech, Přidat: hraje robo verze ve stejném tempu a taktech.
-- Poslouchej: pusť pravou písničku nahlas, asi za 10 sekund sednou doby a takty.
-- Poslouchej ze záznamu obrazovky (třeba Spotify) nebo ze souboru: načte se za pár sekund.
-- Poznámka "hrubý odhad", dokud písnička nebyla slyšet. Export je bez hudby a řekne, kde začít pravou písničku.
+Z MINULÉHO BUILDU (pořád platí)
+- Ztlumený klip se zvukem přes Zvuk z videa: Titulky, Vytvořit titulky projdou bez "Operace zastavena". Tlačítko Titulky je hned vedle Rozdělit.
+- Presety Box highlight, Cinematic 2, Popping: čitelné, náhled i export stejné, čeština v pořádku.
+- Pohyblivé náhledy místo ikonek u animací In a Out, přechodů a efektů, scrollování se nesmí sekat.
 
 BPM A HLASITOST
 - BPM projektu: napsat, vyťukat, vzít z hudby, první doba na playhead, takt. Mřížka v timeline, střihy a texty se přichytí.
