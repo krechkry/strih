@@ -35,6 +35,7 @@ import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.stackCut
 import cz.krechler.bombocut.model.Retime
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -408,7 +409,8 @@ object CompositionBuilder {
 
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
                           volume: Double, length: Double, speed: SpeedProvider?, look: Overlay? = null,
-                          stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0): EditedMediaItem {
+                          stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0,
+                          cut: ((Double) -> StackCutEffect.Cut?)? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
@@ -430,7 +432,9 @@ object CompositionBuilder {
                                       if (stack != null) fx = cz.krechler.bombocut.model.FilterEffects.merged(fx,
                                           cz.krechler.bombocut.model.FilterEffects.effects(stack.look(0.0).effects, stack.filter), 1.0)
                                       CanvasFX.effect(fx)
-                                  })
+                                  },
+                                  // a Stack's crop, worked out where the layer lands on the canvas
+                                  cut?.let { StackCutEffect(it) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -442,7 +446,7 @@ object CompositionBuilder {
      * end. A layer starting in the first 50 ms starts that much earlier in its footage instead.
      */
     private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, stack: cz.krechler.bombocut.model.ClipStack? = null,
-                              stackStart: Double = 0.0): EditedMediaItemSequence {
+                              stackStart: Double = 0.0, cut: ((Double) -> StackCutEffect.Cut?)? = null): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
         // a video without sound is a picture-only row: Transformer asks every row with sound for an audio track
@@ -460,12 +464,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack, stackStart))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack, stackStart, cut))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack, stackStart))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack, stackStart, cut))
         }
         t += length + lead
         fill(b, total - t, lw, lh)
@@ -481,6 +485,13 @@ object CompositionBuilder {
             ex.setDataSource(Paths.mediaFile(file).path)
             (0 until ex.trackCount).any { ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
         } catch (e: Exception) { true } finally { ex.release() }
+    }
+
+    /** A Stack's crop on its video layer `o` at each moment (null: it isn't in a cropped Stack). */
+    fun layerCut(project: Project, o: Overlay, width: Int, height: Int): ((Double) -> StackCutEffect.Cut?)? {
+        val st = project.stack(ofLayer = o.id) ?: return null
+        if (st.crop?.keepsAll != false) return null
+        return { t -> project.stackCut(o, t)?.let { (c, s) -> StackCutEffect.Cut(c, s, layerPose(o, t, width.toDouble() / height, project)) } }
     }
 
     /** Where a video layer is at timeline time t (TextLayer's placement): offset from the center, scale, turn. */
@@ -568,7 +579,8 @@ object CompositionBuilder {
             val rolls = rolls(project, placed, width, height)
             video = layers.map { o ->
                 val st = project.stack(ofLayer = o.id)
-                layerSequence(o, placed.last().end, width, height, st, st?.let { project.stackTime(it)?.first } ?: 0.0)
+                layerSequence(o, placed.last().end, width, height, st, st?.let { project.stackTime(it)?.first } ?: 0.0,
+                              layerCut(project, o, width, height))
             } + rolls.map { it.second }
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {

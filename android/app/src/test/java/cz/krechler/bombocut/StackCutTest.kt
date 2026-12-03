@@ -1,5 +1,7 @@
 package cz.krechler.bombocut
 
+import cz.krechler.bombocut.engine.CompositionBuilder
+import cz.krechler.bombocut.engine.StackCutEffect
 import cz.krechler.bombocut.model.ClipStack
 import cz.krechler.bombocut.model.ClipTransform
 import cz.krechler.bombocut.model.Clip
@@ -47,5 +49,38 @@ class StackCutTest {
         assertNull(p.stackCut(outside, 0.5))
         assertNull("after the Stack, no cut", p.stackCut(inside, 2.5))
         assertNull("no crop, no cut", p.copy(stacks = listOf(st.copy(crop = null))).stackCut(inside, 0.5))
+    }
+
+    // Video layers (StackCutEffect): each point of the layer's frame is carried to its spot on the canvas
+    @Test fun layerPointsLandOnTheCanvas() {
+        val (x, y) = StackCutEffect.toCanvas(0.25, 0.75, CompositionBuilder.RollPose(1.0), 100, 200)
+        assertEquals(0.25, x, 1e-9); assertEquals(0.75, y, 1e-9)
+        // half the size, a tenth to the right: the top-left corner lands at a quarter plus a tenth
+        val (a, b) = StackCutEffect.toCanvas(0.0, 0.0, CompositionBuilder.RollPose(1.0, dx = 0.1, scale = 0.5), 100, 200)
+        assertEquals(0.35, a, 1e-9); assertEquals(0.25, b, 1e-9)
+    }
+
+    @Test fun videoLayerCutWhereItLands() {
+        val w = 16; val h = 8
+        val mask = StackLayers.cutMask(crop, ClipTransform(), w, h)
+        val still = StackCutEffect.Cut(crop, ClipTransform(), CompositionBuilder.RollPose(1.0))
+        assertEquals(0f, StackCutEffect.keep(0.25, 0.5, still, mask, w, h, 160, 80), 1e-3f)
+        assertEquals(1f, StackCutEffect.keep(0.75, 0.5, still, mask, w, h, 160, 80), 1e-3f)
+        // the layer moved half a canvas to the right: its left part now sits in the kept half
+        val moved = still.copy(layer = CompositionBuilder.RollPose(1.0, dx = 0.5))
+        assertEquals(1f, StackCutEffect.keep(0.25, 0.5, moved, mask, w, h, 160, 80), 1e-3f)
+        assertEquals("pushed off the canvas: gone", 0f, StackCutEffect.keep(0.75, 0.5, moved, mask, w, h, 160, 80), 1e-3f)
+    }
+
+    @Test fun onlyVideoLayersOfACroppedStackGetTheEffect() {
+        val clips = (1..2).map { Clip(mediaFile = "$it.mp4", sourceDuration = 2.0) }
+        val v = Overlay(kind = OverlayKind.Video("v.mp4", 4.0, 0.0), start = 0.0, duration = 1.0)
+        val st = ClipStack(clipIDs = listOf(clips[0].id), layerIDs = listOf(v.id), crop = crop)
+        val p = Project(name = "t", clips = clips, overlays = listOf(v), stacks = listOf(st))
+        val cut = CompositionBuilder.layerCut(p, v, 1080, 1920)
+        assertNotNull(cut)
+        assertEquals(crop, cut!!(0.5)!!.crop)
+        assertNull("after the Stack", cut(2.5))
+        assertNull(CompositionBuilder.layerCut(p.copy(stacks = listOf(st.copy(crop = null))), v, 1080, 1920))
     }
 }
