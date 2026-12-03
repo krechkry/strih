@@ -279,6 +279,8 @@ fun PictureSheet(model: EditorModel) {
         TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
     }
+    // its placement (and its keyframed moves) on the other layers (iOS ApplyRow .overlayTransform)
+    LayerApplyRow(model, LayerApply.transform)
     // its own crop (iOS CropSheet on a layer): shapes, soft edge, mirror
     if (o.isMedia) CropControls(model)
 }
@@ -336,6 +338,7 @@ fun TextSheet(model: EditorModel) {
     // your saved looks (iOS Presets tab of a text)
     TextPresetsRow(model, o)
     FontPicker(o.style, (o.kind as? cz.krechler.bombocut.model.OverlayKind.Text)?.text ?: "Aa") { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
+    LayerApplyRow(model, LayerApply.font)
     Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Swatches(o.style.text) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(text = c)) } }
     var outline by remember(o.id, o.style.strokeWidth) { mutableStateOf(o.style.strokeWidth) }

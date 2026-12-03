@@ -143,9 +143,5 @@ fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
     }
     EaseGrid(z.ease, z.easeDir ?: EaseDir.both) { e, d -> model.setAutoZoom(z.copy(ease = e, easeDir = if (d == EaseDir.both) null else d)) }
     Text(loc("It follows when you trim the clip or change its speed."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-    if (model.selectedStack == null) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-        Text(loc("Apply to all"), color = Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyAutoZoomAll() }
-                 .padding(horizontal = 14.dp, vertical = 8.dp))
-    }
+    ApplyAllRow(model, ApplyKind.autoZoom)
 }

@@ -1,6 +1,7 @@
 // "Apply to all" for more panels (iOS ApplyRow / EditorModel.copy): the picked clip's speed, volume, way in / out,
-// crop or filter on every clip, a layer's filter on every picture / video layer. iOS can also pick clips by hand;
-// Android has the All button only.
+// crop, filter, mask, motion blur, AutoZoom or speech on every clip or the clips you pick, a layer's filter, mask,
+// speed, placement or font on every layer, a sound's speech on every sound. iOS can also pick layers and sounds by
+// hand; Android has the All button for those.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
@@ -19,8 +20,12 @@ import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
 import cz.krechler.bombocut.model.Clip
+import cz.krechler.bombocut.model.Overlay
 
-enum class ApplyKind { speed, volume, animation, crop, filter }
+enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur, autoZoom, speech }
+
+/** Layer settings that go to other layers (iOS ApplyKind .overlayMask / .overlaySpeed / .overlayTransform / .textFont). */
+enum class LayerApply { mask, speed, transform, font }
 
 object ApplyCopy {
     /** What `kind` copies from `s` onto `c` (iOS EditorModel.copy). */
@@ -30,7 +35,71 @@ object ApplyCopy {
         ApplyKind.animation -> c.copy(anim = s.anim)
         ApplyKind.crop -> c.copy(crop = s.crop)
         ApplyKind.filter -> c.copy(filter = s.filter)
+        // a picture has no subject to follow and no sound to clean
+        ApplyKind.mask -> if (c.still) c else c.copy(mask = s.mask)
+        ApplyKind.motionBlur -> c.copy(motionBlurOn = s.motionBlurOn, motionBlur = s.motionBlur, blurDirection = s.blurDirection)
+        ApplyKind.autoZoom -> c.copy(autoZoom = s.autoZoom)
+        ApplyKind.speech -> if (c.still) c else c.copy(speech = s.speech)
     }
+
+    /**
+     * What `kind` copies from the layer `s` onto `o` (iOS EditorModel.copyOverlay). `now`: where the playhead is, to
+     * read a keyframed placement; `timeline`: the project's length (a slower video layer stops at its end).
+     */
+    fun overlay(kind: LayerApply, s: Overlay, o: Overlay, now: Double, timeline: Double): Overlay = when (kind) {
+        LayerApply.mask -> when {
+            !o.isMedia -> o
+            // custom picks belong to the picture they were painted on
+            s.mask?.kind == cz.krechler.bombocut.model.SubjectMask.Kind.custom && s.mask.picks != null && s.kind.mediaFile != o.kind.mediaFile -> o
+            else -> o.copy(mask = s.mask)
+        }
+        LayerApply.speed -> if (o.kind.isVideo) o.withSpeed(s.speed, timeline) else o
+        LayerApply.font -> if (!o.isText || !s.isText) o else o.copy(style = o.style.copy(
+            font = s.style.font, fontName = s.style.fontName, fontWeight = s.style.fontWeight,
+            // the Font tab also holds size and spacing
+            size = s.style.size, tracking = s.style.tracking, lineSpacing = s.style.lineSpacing))
+        LayerApply.transform -> if (o.isAdjustment) o else {
+            // the placement as it is at the playhead; keyframed moves come along (same times from the layer's start),
+            // each keeping the target's own opacity
+            val at = if (now >= s.start && now < s.end) now else s.start
+            val pose = s.pose(at).first
+            var n = if (s.keys.isEmpty()) o.copy(transform = pose, keys = o.keys.map { it.copy(transform = pose) })
+                    else o.copy(transform = pose, keys = s.keys.map { k -> k.copy(opacity = o.pose(o.start + k.t).second) })
+            if (s.isText && o.isText) n = n.copy(style = n.style.copy(x = s.style.x, y = s.style.y, rotation = s.style.rotation))
+            n
+        }
+    }
+}
+
+/** Who takes a layer setting: texts for the font, pictures and videos for the mask, videos for the speed. */
+fun LayerApply.takes(o: Overlay): Boolean = when (this) {
+    LayerApply.mask -> o.isMedia
+    LayerApply.speed -> o.kind.isVideo
+    LayerApply.font -> o.isText
+    LayerApply.transform -> !o.isAdjustment
+}
+
+/** The picked layer's setting on every layer that takes it; one undo step. */
+fun EditorModel.applyLayerAll(kind: LayerApply) {
+    val s = selectedOverlay ?: return
+    val now = currentTime
+    val n = project.copy(overlays = project.overlays.map { if (it.id == s.id) it else ApplyCopy.overlay(kind, s, it, now, duration) })
+    if (n != project) mutate { n }
+}
+
+/** The picked sound's Remove noise on every sound (iOS ApplyRow .soundSpeech). One undo step. */
+fun EditorModel.applySoundSpeechAll() {
+    val s = selectedAudio ?: return
+    val n = project.copy(audio = project.audio.map { if (it.id == s.id) it else it.copy(speech = s.speech) })
+    if (n != project) mutate { n }
+}
+
+/** The layer Apply to row: shown when another layer takes it. */
+@Composable
+fun LayerApplyRow(model: EditorModel, kind: LayerApply) {
+    val o = model.selectedOverlay ?: return
+    if (model.project.overlays.none { it.id != o.id && kind.takes(it) }) return
+    ApplyAllButton(if (kind == LayerApply.font) "All texts" else "All overlays") { model.applyLayerAll(kind) }
 }
 
 /** The picked clip's setting on every clip (a picked layer's filter on every picture and video layer); one undo step. */

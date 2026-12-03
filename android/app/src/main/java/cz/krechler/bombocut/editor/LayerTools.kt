@@ -141,4 +141,5 @@ fun LayerSpeedSheet(model: EditorModel) {
         for (t in layerSpeedTicks) Pill(Fmt.speed(t), !o.isCurved && kotlin.math.abs(v - t) < 0.001) { speed = null; model.setOverlaySpeed(t) }
     }
     Text(loc("The video overlay plays faster or slower; its sound keeps its pitch."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    LayerApplyRow(model, LayerApply.speed)
 }
