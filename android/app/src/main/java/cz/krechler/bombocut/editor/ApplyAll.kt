@@ -63,3 +63,28 @@ fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
                  .padding(vertical = 10.dp))
     }
 }
+
+/** The picked text's look on every text (iOS ApplyRow .textStyle): font, colors, size, outline, shadow, box...; each
+ *  keeps its own place and turn. One undo step. */
+fun EditorModel.applyTextStyleAll() {
+    val s = selectedOverlay?.takeIf { it.isText } ?: return
+    val n = project.copy(overlays = project.overlays.map { o ->
+        if (!o.isText || o.id == s.id) o else o.copy(style = s.style.copy(x = o.style.x, y = o.style.y, rotation = o.style.rotation))
+    })
+    if (n != project) mutate { n }
+}
+
+/** The picked sound's fades on every sound (iOS ApplyRow .soundFade). One undo step. */
+fun EditorModel.applySoundFadesAll() {
+    val s = selectedAudio ?: return
+    val n = project.copy(audio = project.audio.map { if (it.id == s.id) it else it.copy(fadeIn = s.fadeIn, fadeOut = s.fadeOut) })
+    if (n != project) mutate { n }
+}
+
+/** An "Apply to" row with one All button. */
+@Composable
+fun ApplyAllButton(title: String, action: () -> Unit) {
+    Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+    Text(loc(title), color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+         modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(50)).clickable(onClick = action).padding(vertical = 10.dp))
+}

@@ -3,6 +3,8 @@ package cz.krechler.bombocut
 import cz.krechler.bombocut.editor.ApplyKind
 import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.editor.applyToAll
+import cz.krechler.bombocut.editor.applyTextStyleAll
+import cz.krechler.bombocut.editor.applySoundFadesAll
 import cz.krechler.bombocut.editor.selectOverlay
 import cz.krechler.bombocut.model.AnimPair
 import cz.krechler.bombocut.model.Clip
@@ -47,5 +49,20 @@ class ApplyAllTest {
         assertEquals("bw", m.project.overlays.first { it.id == p2.id }.filter?.id)
         assertNull(m.project.overlays.first { it.id == t.id }.filter)
         assertTrue(m.canUndo)
+    }
+
+    @Test fun textsAndSounds() {
+        val a = Overlay(kind = OverlayKind.Text("a"), style = cz.krechler.bombocut.model.CaptionStyle(size = 0.2, x = 0.1, caps = true))
+        val b = Overlay(kind = OverlayKind.Text("b"), style = cz.krechler.bombocut.model.CaptionStyle(x = -0.3))
+        val s1 = cz.krechler.bombocut.model.AudioItem(file = "1.m4a", name = "1", sourceDuration = 5.0, start = 0.0, duration = 5.0, fadeIn = 1.0)
+        val s2 = cz.krechler.bombocut.model.AudioItem(file = "2.m4a", name = "2", sourceDuration = 5.0, start = 0.0, duration = 5.0)
+        val m = EditorModel(Project(name = "t", clips = listOf(Clip(mediaFile = "a.mp4", sourceDuration = 6.0)), overlays = listOf(a, b), audio = listOf(s1, s2)), null)
+        m.selectOverlay(a.id)
+        m.applyTextStyleAll()
+        val nb = m.project.overlays.first { it.id == b.id }.style
+        assertEquals(0.2, nb.size, 1e-9); assertTrue(nb.caps); assertEquals(-0.3, nb.x, 1e-9)
+        m.selectedAudioID = s1.id; m.selectedOverlayID = null
+        m.applySoundFadesAll()
+        assertEquals(1.0, m.project.audio.first { it.id == s2.id }.fadeIn!!, 1e-9)
     }
 }

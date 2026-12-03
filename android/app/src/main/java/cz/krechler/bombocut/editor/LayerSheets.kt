@@ -372,6 +372,7 @@ fun TextSheet(model: EditorModel) {
     }
     OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
     percent("Opacity", o.opacity, 0.0..1.0) { v -> model.changeOverlay(o.id) { it.copy(opacity = v) } }
+    if (model.project.overlays.count { it.isText } > 1) ApplyAllButton("All texts") { model.applyTextStyleAll() }
     Row {
         TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
@@ -402,6 +403,7 @@ fun SoundSheet(model: EditorModel) {
         Text(Fmt.cFixed(fout, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(fout, 0.0..3.0, { fout = it }, { model.changeAudio(a.id) { it.copy(fadeOut = fout.takeIf { v -> v > 0.01 }) } })
+    if (model.project.audio.size > 1) ApplyAllButton("All sounds") { model.applySoundFadesAll() }
     // faster or slower, pitch kept (iOS speedRow)
     Text(loc("Speed"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
