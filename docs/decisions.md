@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-03
+- **Každý TestFlight build má vyplněné "Co testovat"** (Krystof: "jde o to tam mít všechno co se má vyzkoušet"). Úplný seznam bez limitu bodů v `docs/co-testovat.md`, `upload.sh` ho přes App Store Connect API vyplní po zpracování buildu (`tf-what-to-test.py`, podpis tokenu systémovým openssl). Session, která nahrává, soubor předtím přepíše.
+- **1.3.3 build 2612030839** s opravou titulků (ztlumený klip se zvukem přes Zvuk z videa, "Operace zastavena"). Starý 2612021637 se ke kontrole neposílá. Port opravy na main potřeboval vyhodit filtr robo písniček (`isRobo`), robo písničky jsou až v 1.4.
+
 ## 2026-12-02
 - **1.3.3 jde ven samostatně, odeslání ke kontrole do pátku 4. 12.** (Krystof přes iOS mastera). Obsah: opravy z inboxu po 1.3.2, pády na 4 GB iPhonech a keyframy masek (bere se jako oprava, maska s keyframy dřív nic nedělala). Nic z 1.4. Texty a checklist v `app-store.md`, sekce "Release 1.3.3".
 

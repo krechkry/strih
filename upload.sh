@@ -44,3 +44,11 @@ echo "Uploading $V ($B)..."
 xcodebuild -exportArchive -archivePath "$OUT/Bombocut.xcarchive" -exportOptionsPlist Config/ExportOptions.plist \
   -exportPath "$OUT/export" -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} > "$OUT/upload.log" 2>&1 || { grep -E 'error' "$OUT/upload.log" | tail -5; grep -q "Failed to Use Accounts" "$OUT/upload.log" && echo "Xcode lost the App Store Connect sign-in: open Xcode, Settings, Apple Accounts, your account (or set up the API key, docs/app-store.md)."; echo "Upload failed, log: $OUT/upload.log"; exit 1; }
 echo "Uploaded $V ($B). App Store Connect processes it for 5 to 20 minutes, then it shows in TestFlight."
+
+# "What to Test" in TestFlight: the full list from docs/co-testovat.md (update it before every upload)
+if [ ${#AUTH[@]} -gt 0 ] && [ -f docs/co-testovat.md ]; then
+  echo "Waiting for Apple to process the build, then filling in What to Test..."
+  python3 -I ./tf-what-to-test.py "$B" docs/co-testovat.md || echo "What to Test not filled in, run later: ./tf-what-to-test.py $B"
+else
+  echo "What to Test skipped (needs the API key and docs/co-testovat.md)."
+fi

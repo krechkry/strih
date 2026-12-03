@@ -40,4 +40,5 @@ Mimo git, vedle repa v `BOMBOCUT/`: `assets/` (ikony, store art, promo, memes) a
 - Lokálně (Mac Studio): potřeba Xcode a XcodeGen. XcodeGen 2.49.0 je v `~/.local/bin/xcodegen` (bez Homebrew). Když `xcodegen` není v PATH, volej ho celou cestou. Ověřeno 2026-11-29: build bez podpisu prošel (Xcode s iOS SDK 27.2). `./update.sh` stáhne kód, nastaví číslo buildu a vygeneruje projekt, pak `open Bombocut.xcodeproj` a v Xcode Run. Kontrola bez podpisu:
   `xcodegen generate && xcodebuild -project Bombocut.xcodeproj -target Bombocut -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build`
 - Nahrání do TestFlightu: `./upload.sh` (archive + upload, nové číslo buildu). Nahrávej jen když o to Krystof požádá.
+- Před každým nahráním přepiš `docs/co-testovat.md`: úplný seznam všeho, co má Krystof v tom buildu vyzkoušet (bez limitu počtu bodů, česky, kroky jak). `upload.sh` ho po zpracování buildu vyplní do TestFlightu jako "Co testovat" (`tf-what-to-test.py`, ručně: `./tf-what-to-test.py ČÍSLO_BUILDU`).
 - Release postup: `docs/app-store.md`.
