@@ -109,6 +109,8 @@ fun CaptionsSheet(model: EditorModel) {
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                                   focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
     )
+    Text(loc("Words it should spell your way, split with commas. Example: Kryštof, BOMBOCUT, PVP"),
+         color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
 
     when {
         job?.error != null -> Text(job.error, color = Color(0xFFFF453A), fontWeight = FontWeight.SemiBold)

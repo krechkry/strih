@@ -727,14 +727,14 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
     OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
     OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
     // the 1.4 options (iOS CaptionsSheet Style): word colors, square corners, a box on the spoken word, line cutting
-    OnOffRow("Colorful words", isOn = st.wordColors != null) { on ->
+    OnOffRow("Colorful words", "Every other word purple or yellow", isOn = st.wordColors != null) { on ->
         model.setCaptionStyle(k) { it.copy(wordColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotColors else null) } }
     if (st.box) OnOffRow("Square corners", isOn = st.boxRadius == 0.0) { on -> model.setCaptionStyle(k) { it.copy(boxRadius = if (on) 0.0 else null) } }
     if (st.anim == cz.krechler.bombocut.model.CaptionAnim.highlight)
         OnOffRow("Box on the spoken word", isOn = st.wordBox == true) { on -> model.setCaptionStyle(k) { it.copy(wordBox = if (on) true else null) } }
     if (st.strokeWidth > 0.001) OnOffRow("Outline outside only", isOn = st.strokeOutside) { on -> model.setCaptionStyle(k) { it.copy(strokeOutside = on) } }
     OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
-    OnOffRow("Natural line breaks", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
+    OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
     Text(loc("Animation"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
