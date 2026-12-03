@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Mac only: the tool bar between the player and the timeline sorts its tools into groups by what they work on,
 /// with a faint line between groups and (optional) a soft color per group on the icons.
-/// iPhone and iPad keep their own order and white icons.
+/// iPhone and iPad keep their own order; every device gets the soft group color on the icons (v1.4).
 enum ToolGroup: Int, Comparable {
     // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame).
     // `other` is no category any more (block 29, Krystof 2026-12-02: "Ostatní zrušit"): only Disable / Enable is
@@ -78,7 +78,7 @@ enum ToolGroup: Int, Comparable {
 
     /// Soft icon color of the group, nil = white. Cutting stays white: it's the everyday group.
     var tint: Color? {
-        guard Device.mac, Self.colorsOn else { return nil }
+        guard Self.colorsOn else { return nil }
         switch self {
         case .look: return Color(red: 0.80, green: 0.74, blue: 1.0)    // lavender: how the picture looks
         case .frame: return Color(red: 0.62, green: 0.84, blue: 1.0)   // sky: where it sits in the frame

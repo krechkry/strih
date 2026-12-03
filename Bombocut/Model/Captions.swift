@@ -49,6 +49,11 @@ struct RGBA: Codable, Hashable {
     static let offBlack = RGBA(r: 0.1, g: 0.1, b: 0.1)
     static let subtitleYellow = RGBA(r: 1, g: 0.85, b: 0.16)
     static let vibrantRed = RGBA(r: 0.96, g: 0.14, b: 0.2)
+    static let brainrotPurple = RGBA(r: 0.62, g: 0.5, b: 1)
+    static let brainrotYellow = RGBA(r: 1, g: 0.84, b: 0.1)
+    static let warmWhite = RGBA(r: 0.97, g: 0.93, b: 0.85)
+    static let brainrotGreen = RGBA(r: 0.35, g: 0.95, b: 0.45)
+    static let boxPurple = RGBA(r: 0.5, g: 0.33, b: 1)
     /// The quick colors under every color control (any other one: eyedropper, or hold a swatch for the spectrum).
     static let palette: [RGBA] = [.white, .offWhite, .skin, .black, .offBlack, .subtitleYellow, .vibrantRed, .lime]
 
@@ -61,7 +66,7 @@ enum CaptionFont: String, Codable, CaseIterable {
 }
 
 enum CaptionAnim: String, Codable, CaseIterable {
-    case none, fade, pop, slide, highlight, words, typewriter
+    case none, fade, pop, slide, highlight, words, typewriter, bounce, popWords
 
     var title: String {
         switch self {
@@ -72,6 +77,8 @@ enum CaptionAnim: String, Codable, CaseIterable {
         case .highlight: return "Highlight"
         case .words: return "Word by word"
         case .typewriter: return "Typewriter"
+        case .bounce: return "Bounce"
+        case .popWords: return "Pop words"
         }
     }
 }
@@ -109,13 +116,27 @@ struct CaptionStyle: Codable, Hashable {
     var behindSubject = false    // captions only: drawn behind the masked subject (when the clip has a mask)
     /// Lines end where sentences and phrases do (weighed over the whole stretch of speech), not just when full.
     var naturalBreaks = true
+    /// Words take these colors in turn (nil in the list = the text color), counted along the whole track.
+    var wordColors: [RGBA?]?
+    /// The shadow's color (nil = black); a light one with no distance reads as a glow.
+    var shadowColor: RGBA?
+    /// Box corners, fraction of the font size (nil = the usual soft corners, 0 = square).
+    var boxRadius: Double?
+    /// The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color).
+    var wordBox: Bool?
+    /// A second font for one word of each caption (the longest one), so two fonts mix (Mixed font). Nil: one font.
+    var mixFontName: String?
+    var mixFontWeight: Double?
+    /// The box hugs the letters of each line (no room above or below them). Nil: the usual roomy box.
+    var boxTight: Bool?
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
-        case behindSubject, fontName, fontWeight, naturalBreaks
+        case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
+        case mixFontName, mixFontWeight, boxTight
     }
 
     init(from d: Decoder) throws {
@@ -146,10 +167,40 @@ struct CaptionStyle: Codable, Hashable {
         rotation = try c.decodeIfPresent(Double.self, forKey: .rotation) ?? def.rotation
         lines = try c.decodeIfPresent(Int.self, forKey: .lines) ?? def.lines
         maxChars = try c.decodeIfPresent(Int.self, forKey: .maxChars) ?? def.maxChars
-        anim = try c.decodeIfPresent(CaptionAnim.self, forKey: .anim) ?? def.anim
+        // an animation this version does not know yet falls back to the default instead of failing the project
+        anim = ((try? c.decodeIfPresent(CaptionAnim.self, forKey: .anim)) ?? nil) ?? def.anim
         punctuation = try c.decodeIfPresent(Bool.self, forKey: .punctuation) ?? def.punctuation
         behindSubject = try c.decodeIfPresent(Bool.self, forKey: .behindSubject) ?? def.behindSubject
         naturalBreaks = try c.decodeIfPresent(Bool.self, forKey: .naturalBreaks) ?? def.naturalBreaks
+        wordColors = try? c.decodeIfPresent([RGBA?].self, forKey: .wordColors)
+        shadowColor = try? c.decodeIfPresent(RGBA.self, forKey: .shadowColor)
+        boxRadius = try? c.decodeIfPresent(Double.self, forKey: .boxRadius)
+        wordBox = try? c.decodeIfPresent(Bool.self, forKey: .wordBox)
+        mixFontName = try? c.decodeIfPresent(String.self, forKey: .mixFontName)
+        mixFontWeight = try? c.decodeIfPresent(Double.self, forKey: .mixFontWeight)
+        boxTight = try? c.decodeIfPresent(Bool.self, forKey: .boxTight)
+    }
+
+    /// Colorful words (the Color section): mostly white, every other word purple or yellow.
+    static let brainrotColors: [RGBA?] = [nil, .brainrotPurple, nil, .brainrotYellow]
+    /// The Brainrot preset: every word in color, yellow, green and purple in turn.
+    static let brainrotLoud: [RGBA?] = [.brainrotYellow, .brainrotGreen, .brainrotPurple]
+
+    /// The color word number `index` (counted along the whole track) is drawn in, before any highlight.
+    func wordInk(_ index: Int) -> RGBA {
+        guard let p = wordColors, !p.isEmpty, let c = p[((index % p.count) + p.count) % p.count] else { return text }
+        return c
+    }
+
+    /// Which word of a caption gets the second font (Mixed font): the longest one, the last of equals. Nil without one.
+    static func mixWord(_ words: [String]) -> Int? {
+        var best: Int? = nil
+        var bestLen = 0
+        for (i, w) in words.enumerated() {
+            let n = w.filter { $0.isLetter || $0.isNumber }.count
+            if n > 0, n >= bestLen { best = i; bestLen = n }
+        }
+        return best
     }
 }
 
@@ -189,7 +240,139 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
     var style: CaptionStyle
     var builtIn = false
 
+    /// The presets every captions track can start from (1.4: eight looks). Clean keeps its id from the start, so
+    /// captions made with it stay linked; Punch and Box (C2, C3) left the set, projects that use them keep their look
+    /// (the style lives in the project).
     static let builtIns: [CaptionTemplate] = {
+        var clean = CaptionStyle()
+        clean.anim = .fade
+
+        // big round comic capitals (Luckiest Guy), thick black outline, a hard drop shadow, every word in color
+        // (yellow, green, purple in turn), the spoken word jumps
+        var brainrot = CaptionStyle()
+        brainrot.fontName = "LuckiestGuy-Regular"
+        brainrot.caps = true
+        brainrot.size = 0.078
+        brainrot.tracking = 0.02
+        brainrot.strokeWidth = 0.7
+        brainrot.shadow = true
+        brainrot.shadowOpacity = 0.95
+        brainrot.shadowBlur = 0
+        brainrot.shadowDistance = 0.08
+        brainrot.wordColors = CaptionStyle.brainrotLoud
+        brainrot.lines = 1
+        brainrot.maxChars = 18
+        brainrot.y = 0.62
+        brainrot.anim = .bounce
+
+        // white condensed capitals, a purple box with a soft shadow pops onto the spoken word (box and word pop)
+        var boxHighlight = CaptionStyle()
+        boxHighlight.fontName = "BarlowCondensed-ExtraBold"
+        boxHighlight.caps = true
+        boxHighlight.size = 0.08
+        boxHighlight.highlight = .boxPurple
+        boxHighlight.wordBox = true
+        boxHighlight.boxRadius = 0.16
+        boxHighlight.strokeWidth = 0.25
+        boxHighlight.shadowOpacity = 0.55
+        boxHighlight.shadowBlur = 0.14
+        boxHighlight.shadowDistance = 0.04
+        boxHighlight.lines = 1
+        boxHighlight.maxChars = 20
+        boxHighlight.y = 0.65
+        boxHighlight.anim = .highlight
+
+        // two fonts: a narrow sans in warm white, the longest word of each caption in a serif italic, a soft glow
+        var mixed = CaptionStyle()
+        mixed.fontName = "Oswald-Regular"
+        mixed.fontWeight = 500
+        mixed.mixFontName = "InstrumentSerif-Italic"
+        mixed.size = 0.068
+        mixed.text = .warmWhite
+        mixed.tracking = 0.01
+        mixed.shadowColor = .black
+        mixed.shadowOpacity = 0.55
+        mixed.shadowBlur = 0.3
+        mixed.shadowDistance = 0.02
+        mixed.lines = 1
+        mixed.maxChars = 24
+        mixed.anim = .pop
+
+        // classic yellow film subtitles: long lines, a soft shadow
+        var cinematic = CaptionStyle()
+        cinematic.fontName = "Inter-Regular"
+        cinematic.fontWeight = 600
+        cinematic.size = 0.045
+        cinematic.text = .subtitleYellow
+        cinematic.strokeWidth = 0.15
+        cinematic.shadowOpacity = 0.85
+        cinematic.shadowBlur = 0.12
+        cinematic.shadowDistance = 0.06
+        cinematic.lines = 2
+        cinematic.maxChars = 42
+        cinematic.y = 0.86
+        cinematic.anim = .none
+
+        // yellow on a solid black block that hugs the letters, square corners, another font (Barlow)
+        var cinematic2 = cinematic
+        cinematic2.fontName = "Barlow-Medium"
+        cinematic2.fontWeight = nil
+        cinematic2.size = 0.047
+        cinematic2.strokeWidth = 0
+        cinematic2.shadow = false
+        cinematic2.box = true
+        cinematic2.boxTight = true
+        cinematic2.boxColor = .black
+        cinematic2.boxOpacity = 1
+        cinematic2.boxRadius = 0
+
+        // the letters type on
+        var writeOn = CaptionStyle()
+        writeOn.fontName = "Inter-Regular"
+        writeOn.fontWeight = 700
+        writeOn.size = 0.06
+        writeOn.shadowOpacity = 0.7
+        writeOn.shadowBlur = 0.15
+        writeOn.anim = .typewriter
+
+        // the words pop in one by one, round and heavy (Nunito Black)
+        var popping = CaptionStyle()
+        popping.fontName = "Nunito-ExtraLight"
+        popping.fontWeight = 900
+        popping.caps = true
+        popping.size = 0.074
+        popping.strokeWidth = 0.35
+        popping.shadowOpacity = 0.6
+        popping.shadowBlur = 0.12
+        popping.shadowDistance = 0.05
+        popping.lines = 1
+        popping.maxChars = 18
+        popping.y = 0.65
+        popping.anim = .popWords
+
+        func t(_ n: Int, _ name: String, _ s: CaptionStyle) -> CaptionTemplate {
+            CaptionTemplate(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-0000000014%02X", n))!,
+                            name: name, style: s, builtIn: true)
+        }
+        return [
+            CaptionTemplate(id: cleanID, name: "Clean", style: clean, builtIn: true),
+            t(2, "Brainrot", brainrot),
+            t(3, "Box highlight", boxHighlight),
+            t(4, "Mixed font", mixed),
+            t(5, "Cinematic", cinematic),
+            t(6, "Cinematic 2", cinematic2),
+            t(7, "Write on basic", writeOn),
+            t(8, "Popping", popping),
+        ]
+    }()
+
+    static let cleanID = UUID(uuidString: "00000000-0000-0000-0000-0000000000C1")!
+    static let punchID = UUID(uuidString: "00000000-0000-0000-0000-0000000000C2")!
+    static let boxID = UUID(uuidString: "00000000-0000-0000-0000-0000000000C3")!
+
+    /// The presets before 1.4 (Clean, Punch, Box), exactly as they were: copies people never changed are tidied
+    /// away when the new set comes in, changed ones stay theirs.
+    static let legacyBuiltIns: [CaptionTemplate] = {
         var clean = CaptionStyle()
         clean.anim = .fade
 
@@ -214,9 +397,9 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         box.anim = .slide
 
         return [
-            CaptionTemplate(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000C1")!, name: "Clean", style: clean, builtIn: true),
-            CaptionTemplate(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000C2")!, name: "Punch", style: punch, builtIn: true),
-            CaptionTemplate(id: UUID(uuidString: "00000000-0000-0000-0000-0000000000C3")!, name: "Box", style: box, builtIn: true),
+            CaptionTemplate(id: cleanID, name: "Clean", style: clean, builtIn: true),
+            CaptionTemplate(id: punchID, name: "Punch", style: punch, builtIn: true),
+            CaptionTemplate(id: boxID, name: "Box", style: box, builtIn: true),
         ]
     }()
 }
@@ -608,9 +791,11 @@ enum TemplateStore {
     private static var url: URL { Paths.docs.appendingPathComponent("caption-templates.json") }
 
     private static let seededKey = "presetsSeeded"
+    private static let seeded14Key = "presetsSeeded14"
+    private static let looks2Key = "presetsLooks14b"
 
-    /// Your presets, the starting ones (Clean, Punch, Box) included: they are copied in once, so they can be
-    /// updated and deleted like your own (same ids, so captions that use them stay linked).
+    /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
+    /// your own (same ids, so captions that use them stay linked).
     static func load() -> [CaptionTemplate] {
         var list: [CaptionTemplate] = []
         if let data = try? Data(contentsOf: url) {
@@ -618,15 +803,56 @@ enum TemplateStore {
         }
         // A device without the file gets the starters too, even when the flag says they were copied in: the flag
         // syncs through iCloud before the file does (or without it), and a new Mac then had no presets at all
-        // (block 30). Deleting every preset leaves an empty file, so that choice stays.
+        // (Mac block 30). Deleting every preset leaves an empty file, so that choice stays.
         let noFile = !FileManager.default.fileExists(atPath: url.path)
-        if !UserDefaults.standard.bool(forKey: seededKey) || noFile {
-            let starters = CaptionTemplate.builtIns.map { t -> CaptionTemplate in var c = t; c.builtIn = false; return c }
-            list = starters.filter { s in !list.contains { $0.id == s.id } } + list
+        let d = UserDefaults.standard
+        if !d.bool(forKey: seeded14Key) || noFile {
+            list = seed(list, hadOldSet: !noFile && d.bool(forKey: seededKey))
             save(list)
-            UserDefaults.standard.set(true, forKey: seededKey)
+            d.set(true, forKey: seededKey)
+            d.set(true, forKey: seeded14Key)
+            d.set(true, forKey: looks2Key)
+        } else if !d.bool(forKey: looks2Key) {
+            list = refreshLooks(list)
+            save(list)
+            d.set(true, forKey: looks2Key)
         }
         return list
+    }
+
+    /// The 1.4 presets got new looks (fonts, colors, animations; 3. 12. 2026): copies that still carry a preset's
+    /// own name take its new look. A copy you renamed keeps yours. Captions already made keep their style.
+    static func refreshLooks(_ list: [CaptionTemplate]) -> [CaptionTemplate] {
+        list.map { t in
+            guard t.id != CaptionTemplate.cleanID,
+                  let fresh = CaptionTemplate.builtIns.first(where: { $0.id == t.id }), fresh.name == t.name else { return t }
+            var n = t
+            n.style = fresh.style
+            return n
+        }
+    }
+
+    /// The 1.4 presets merged into your list. Someone new gets all eight. Someone who had the old three keeps
+    /// their own presets and any Clean / Punch / Box they changed (or Clean wherever they left it, or not at all
+    /// if they deleted it); untouched Punch and Box copies go, the seven new looks come in after Clean.
+    static func seed(_ list: [CaptionTemplate], hadOldSet: Bool) -> [CaptionTemplate] {
+        let fresh = CaptionTemplate.builtIns.map { t -> CaptionTemplate in var c = t; c.builtIn = false; return c }
+        guard hadOldSet else {
+            return fresh.filter { s in !list.contains { $0.id == s.id } } + list
+        }
+        let legacy = CaptionTemplate.legacyBuiltIns
+        let kept = list.filter { t in
+            guard t.id == CaptionTemplate.punchID || t.id == CaptionTemplate.boxID,
+                  let old = legacy.first(where: { $0.id == t.id }) else { return true }
+            return t.style != old.style || t.name != old.name
+        }
+        let adds = fresh.filter { s in s.id != CaptionTemplate.cleanID && !kept.contains { $0.id == s.id } }
+        if let i = kept.firstIndex(where: { $0.id == CaptionTemplate.cleanID }) {
+            var out = kept
+            out.insert(contentsOf: adds, at: i + 1)
+            return out
+        }
+        return adds + kept
     }
 
     static func save(_ t: [CaptionTemplate]) {

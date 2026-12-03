@@ -29,6 +29,10 @@ struct AudioItem: Codable, Hashable, Identifiable {
     var beatNote: Int?
     /// Block 33: its own color on the Mac timeline (a `TrackColor` name), over its row's. nil: none.
     var color: String?
+    /// A robo song (RoboSynth): BOMBOCUT's own 8-bit stand-in for a famous song, to cut to. Never exported: the
+    /// user adds the real song on Instagram or TikTok.
+    var robo: SongMap?
+    var isRobo: Bool { robo != nil }
 
     var end: Double { start + duration }
     /// The sound as the speech tools see it: always the forward file (the result is turned round for a reversed one).

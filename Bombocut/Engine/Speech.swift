@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import Combine
 import SwiftUI
+import os
 @preconcurrency import FluidAudio
 
 /// The speech model: Parakeet Ultra (a more accurate re-training of NVIDIA Parakeet TDT v3; 25 European languages incl. Czech, Slovak, English) via FluidAudio.
@@ -172,13 +173,25 @@ enum Transcriber {
         defer { try? FileManager.default.removeItem(at: audio) }
 
         phase(.loadingModel)
+        // room for the model first (filmstrip frames come back from disk), or a clear message instead of a crash
+        try await SpeechMemory.makeRoom(loaded: await SpeechEngine.shared.isLoaded)
         if !(await SpeechEngine.shared.isLoaded) { SpeechEngine.warm(model.folder) }
         while SpeechStatus.shared.warming {
             try await Task.sleep(for: .milliseconds(200))
         }
+        if !(await SpeechEngine.shared.isLoaded), let e = SpeechStatus.shared.error { throw CompositionBuilder.err(e) }
         phase(.listening(0.1))
         let duration = (try? await AVURLAsset(url: audio).load(.duration).seconds) ?? 0
-        var words = try await SpeechEngine.shared.transcribe(audio, duration: duration, language: language)
+        SpeechMemory.listening(true)
+        defer {
+            SpeechMemory.listening(false)
+            // small phones: the model leaves memory again, the editor needs it more (it loads again in seconds)
+            if SpeechMemory.smallPhone { Task { await SpeechEngine.shared.unload() } }
+        }
+        var words = try await SpeechMemory.guarded {
+            try await SpeechEngine.shared.transcribe(audio, duration: duration, language: language)
+        }
+        SpeechMemory.closedLastTime = false
         if let range {
             words = words.map { w in var q = w; q.start += range.lowerBound; q.end += range.lowerBound; return q }
         }
@@ -193,9 +206,36 @@ enum Transcriber {
         return words
     }
 
+    /// The project as the speech model should hear it. Robo songs never (they are only for cutting to, and
+    /// 8-bit music is not speech). `only`: listening to these clips; the other clips are silent, and so is the
+    /// sound lane, except sounds under a picked clip that has no sound of its own: that is the clip's voice
+    /// taken out onto the lane (Sound from video) or a voiceover on top of it.
+    static func heard(_ project: Project, only: Set<UUID>? = nil) -> Project {
+        var p = project
+        p.audio.removeAll { $0.isRobo }
+        guard let only else { return p }
+        let starts = p.clipStarts
+        var silent: [ClosedRange<Double>] = []
+        for i in p.clips.indices {
+            if !only.contains(p.clips[i].id) {
+                p.clips[i].volume = 0
+            } else if p.clips[i].isOff || p.clips[i].volume <= 0.001 {
+                silent.append(starts[i]...(starts[i] + p.clips[i].duration))
+            }
+        }
+        p.audio.removeAll { a in
+            a.isOff || !silent.contains { min($0.upperBound, a.end) - max($0.lowerBound, a.start) > 0.05 }
+        }
+        return p
+    }
+
     /// Mixes the timeline's audio (trims, speed, volume included) into a temporary m4a.
     private static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil) async throws -> URL {
-        let built = try await CompositionBuilder.build(project: project, renderSize: CGSize(width: 16, height: 16), fps: 30, tracks: false)
+        let built = try await CompositionBuilder.build(project: heard(project), renderSize: CGSize(width: 16, height: 16), fps: 30, tracks: false)
+        // nothing to hear (a muted clip, its sound left out): the export would stop with Apple's bare
+        // "Operation Stopped", so say what is going on instead
+        let tracks = (try? await built.composition.loadTracks(withMediaType: .audio)) ?? []
+        guard !tracks.isEmpty else { throw CompositionBuilder.err("There is no sound to listen to: the clips here are muted.") }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("captions-\(UUID().uuidString).m4a")
         guard let session = AVAssetExportSession(asset: built.composition, presetName: AVAssetExportPresetAppleM4A) else {
             throw CompositionBuilder.err("Could not read the audio.")
@@ -262,7 +302,7 @@ actor SpeechEngine {
     /// (iPhone 13) ran out of memory and iOS closed the app on captions for videos over about 20 s. Below 6.5 GiB
     /// of memory it reads one window at a time: slower, the same captions.
     nonisolated static func chunkWorkers(memory: UInt64 = ProcessInfo.processInfo.physicalMemory) -> Int {
-        memory >= 6_979_321_856 ? 4 : 1
+        SpeechMemory.isSmall(memory) ? 1 : 4
     }
 
     nonisolated static var config: ASRConfig { ASRConfig(parallelChunkConcurrency: chunkWorkers()) }
@@ -323,13 +363,20 @@ actor SpeechEngine {
         }
     }
 
-    /// Called at launch: loads the model if it is on the phone.
+    /// Called at launch: loads the model if it is on the phone. Not on 4 to 6 GB phones: there the model would
+    /// sit in memory the whole time next to the editor (iPhone XS, big project: iOS closed the app); it loads when
+    /// captions are made instead.
     @MainActor
     static func warmUp() {
+        // the app was closed while captions were being made: say so in the captions panel, and don't load the
+        // model now either
+        if SpeechMemory.closedWhileListening() { return }
         if FileManager.default.fileExists(atPath: loadingMark.path) {
             markLoading(false)
+            SpeechMemory.closedLastTime = true
             return
         }
+        guard !SpeechMemory.smallPhone else { return }
         guard let url = preferredFolder else { return }
         warm(url)
     }
@@ -373,6 +420,113 @@ actor SpeechEngine {
     @MainActor
     static var preferredFolder: URL? {
         SpeechModels.shared.isReady(.parakeet) ? SpeechModel.parakeet.folder : nil
+    }
+}
+
+/// Captions and the phone's memory. The speech model needs a lot of it, and when an app runs out iOS closes it
+/// without a word (iPhone XS, 4 GB, a big project: captions closed the app on every try). Here: room is made
+/// before the model loads, captions stop with a message when memory runs low while they are made, and if the app
+/// was closed anyway the captions panel says so the next time.
+enum SpeechMemory {
+    nonisolated static let smallLimit: UInt64 = 6_979_321_856
+
+    /// 4 to 6 GB of memory (iPhone XS to 15): the model only stays loaded while captions are made.
+    nonisolated static func isSmall(_ memory: UInt64) -> Bool { memory < smallLimit }
+    nonisolated static var smallPhone: Bool { isSmall(ProcessInfo.processInfo.physicalMemory) }
+
+    /// Free memory the model needs before it loads (it reads in about 600 MB), and before it listens once loaded.
+    nonisolated static let needToLoad = 520 * 1024 * 1024
+    nonisolated static let needToListen = 200 * 1024 * 1024
+    /// Below this while listening, captions stop themselves (iOS would close the app soon after).
+    nonisolated static let floor = 120 * 1024 * 1024
+
+    /// Enough free memory to go on. 0 means iOS didn't say (Simulator, Mac): go on.
+    nonisolated static func enough(free: Int, loaded: Bool) -> Bool {
+        free <= 0 || free >= (loaded ? needToListen : needToLoad)
+    }
+
+    nonisolated static func tooLow(free: Int) -> Bool { free > 0 && free < floor }
+
+    nonisolated static var freeNow: Int { Int(os_proc_available_memory()) }
+
+    struct LowMemory: LocalizedError {
+        var errorDescription: String? {
+            loc("Your iPhone ran short of memory for captions, so they stopped before the app could crash. Restart the iPhone and try again, or caption a few clips at a time (Listen to: Selected clips).")
+        }
+    }
+
+    /// Frees what the app can let go of, then checks there is room for the model.
+    @MainActor
+    static func makeRoom(loaded: Bool) async throws {
+        if enough(free: freeNow, loaded: loaded) { return }
+        ThumbnailCache.shared.trim()
+        URLCache.shared.removeAllCachedResponses()
+        // a moment for the freed memory to count
+        try await Task.sleep(for: .milliseconds(300))
+        guard enough(free: freeNow, loaded: loaded) else { throw LowMemory() }
+    }
+
+    /// Runs the listening and stops it (with LowMemory) if free memory runs out meanwhile.
+    static func guarded<T: Sendable>(_ work: @escaping @Sendable () async throws -> T) async throws -> T {
+        let low = Flag()
+        let job = Task { try await work() }
+        let watch = Task.detached {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(200))
+                if tooLow(free: freeNow) {
+                    low.set()
+                    job.cancel()
+                    return
+                }
+            }
+        }
+        defer { watch.cancel() }
+        do {
+            let v = try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
+            return v
+        } catch {
+            if low.isSet {
+                await SpeechEngine.shared.unload()
+                throw LowMemory()
+            }
+            throw error
+        }
+    }
+
+    private final class Flag: @unchecked Sendable {
+        private let lock = OSAllocatedUnfairLock(initialState: false)
+        func set() { lock.withLock { $0 = true } }
+        var isSet: Bool { lock.withLock { $0 } }
+    }
+
+    // MARK: Closed by iOS anyway
+
+    /// A file, not a setting: settings reach the disk a little later, and the app being closed would lose it.
+    private static let listeningMark = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("captions-listening")
+
+    static func listening(_ on: Bool) {
+        if on {
+            try? FileManager.default.createDirectory(at: listeningMark.deletingLastPathComponent(), withIntermediateDirectories: true)
+            FileManager.default.createFile(atPath: listeningMark.path, contents: Data())
+        } else {
+            try? FileManager.default.removeItem(at: listeningMark)
+        }
+    }
+
+    /// At launch: the mark is still there, so the app was closed while captions were made.
+    static func closedWhileListening() -> Bool {
+        guard FileManager.default.fileExists(atPath: listeningMark.path) else { return false }
+        listening(false)
+        closedLastTime = true
+        return true
+    }
+
+    /// The app was closed while captions were made (or the model loaded): the captions panel says what to try.
+    /// Cleared by the next captions that work.
+    nonisolated static var closedLastTime: Bool {
+        get { UserDefaults.standard.bool(forKey: "captionsClosedApp") }
+        set { UserDefaults.standard.set(newValue, forKey: "captionsClosedApp") }
     }
 }
 

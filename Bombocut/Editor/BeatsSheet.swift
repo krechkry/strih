@@ -17,6 +17,10 @@ struct BeatsSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let a = sound {
+                    if a.isRobo {
+                        RoboPanel(model: model, item: a)
+                        Divider().overlay(Color.white.opacity(0.12))
+                    }
                     strip(a)
                     notes(a)
                     Text(verbatim: note(a))

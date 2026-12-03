@@ -19,7 +19,7 @@ import java.util.UUID
 
 object Paths {
     lateinit var docs: File
-        private set
+        internal set   // tests point it at a temporary folder
     val media: File get() = File(docs, "Media")
     val projects: File get() = File(docs, "Projects")
 
@@ -55,10 +55,17 @@ class ProjectStore {
         }.sortedByDescending { it.modified }
     }
 
-    fun save(p: Project) {
+    /** `original`: the project as another file had it (a .bbc), when there is no file of it here yet. */
+    fun save(p: Project, original: String? = null) {
         val file = File(Paths.projects, p.id.toString().uppercase() + ".json")
         val tmp = File(file.path + ".tmp")
-        tmp.writeText(BomboJson.encodeToString(Project.serializer(), p))
+        // what iOS stored that Android has no field for yet stays in the file (JsonKeep)
+        val fresh = BomboJson.encodeToJsonElement(Project.serializer(), p)
+        val old = runCatching {
+            (if (file.exists()) file.readText() else original)?.let { BomboJson.parseToJsonElement(it) }
+        }.getOrNull()
+        val out = if (old != null) JsonKeep.merge(fresh, old, Project.serializer().descriptor) else fresh
+        tmp.writeText(BomboJson.encodeToString(kotlinx.serialization.json.JsonElement.serializer(), out))
         tmp.renameTo(file)
         val list = _projects.value.toMutableList()
         val i = list.indexOfFirst { it.id == p.id }

@@ -1,10 +1,10 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-11-29 (plán 1.4 převzatý z claude.ai Projektu). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
-1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3 (zatím: malé iPhony SE a mini, pády na 4 GB iPhonech), novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`.
+1.3.2 je venku v App Store (2026-11-30, build 2611290909). Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
 
 ## 1.4 (větev `v1.4`)
 
@@ -14,6 +14,8 @@ Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (
 
 Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
+- [x] Import SRT do titulků: iOS, Android, Mac přetažení z Finderu (2026-11-30, inbox)
+- [x] Jemné barvy skupin u ikon v liště akcí na iPhonu a iPadu, stejné jako na Macu (2026-11-30, inbox). Android hotovo 2026-12-01
 - [x] AUD-02 Živý voiceover, nahrávání hlasu za běhu videa
 - [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
 - [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
@@ -27,6 +29,8 @@ Rozpracováno ve vlastní větvi:
 - [ ] Video v horních stopách = plnohodnotný klip (větev `v1.4-tracks`, plán [tracks.md](tracks.md)). Hotovo 2026-11-29: stejná lišta jako u klipu, AutoZoom, Fill/Fit/Reset, Effects, Reverse, Freeze, Stabilize, keyframy Adjust, Speech, fades, Keep pitch, Remove silence, Sound from video, "Do hlavní stopy" / "Do vrstvy". Zbývá: Captions z videa nahoře, sledování objektu, motion blur (odloženo kvůli výkonu). Mac stopy V1, V2 řeší Mac session.
 
 Čeká na Krystofa:
+- [ ] Barvy ikon v liště akcí (2026-11-30, v dalším TestFlight buildu): vybrat klip, text, zvuk a nic; ikony mají barvu skupiny, zapnuté věci (Efekty, Stack s vrstvami...) dál limetkové, vypnuté ikony šedé
+- [ ] Import SRT (2026-11-30, v dalším TestFlight buildu): Titulky > Importovat SRT (bez titulků i s nimi), v nástrojích stopy titulků Importovat SRT > Nahradit / Přidat, zkusit český soubor ze staré Windows appky (Windows-1250), Undo. Na Macu přetáhnout .srt do střižny.
 - [ ] TestFlight build 2611292005 (2026-11-29 21:09, větev `v1.4-tracks`: celá 1.4 + video v horních stopách): vyzkoušet podle `docs/tracks.md`, pak OK na sloučení a vydání podle [release-1.4.md](release-1.4.md)
 - [ ] TestFlight build 2611291826 (2026-11-29, LOG záběry): importovat Apple Log klip (iPhone i Blackmagic Camera), zkusit obě volby, "A už se mě neptej" a řádek LOG záběry v Nastavení, Výchozí hodnoty
 - [ ] TestFlight build 2611291917 (2026-11-29): VHS efekt a filtr VHS, nové přechody Záblesk / Třes / Light leak / Glitch, předělaný Zoom / Posun / Pop (posuvníky Ostrost pohybu a Motion blur), Camera Shake s motion blurem už neztmavuje obraz
@@ -59,7 +63,22 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] TRANS-05 Flash Mask
   - [ ] TRANS-06 Paper Cutout
   - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
-- [ ] Presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
+- [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
+  - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
+  - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
+  - [x] Pohyblivé náhledy místo ikonek v Animaci (In / Out), přechodech a efektech (2026-12-03, stejná větev)
+  - [ ] Otestovat na starším iPhonu: plynulé posouvání řad s náhledy
+  - [ ] Stejné presety na Macu (zatím nestavět)
+  - [x] Stejné presety na Androidu (2026-12-02, větev `claude/android-02-screens-v14`; karty jako jména v písmu presetu, ne obrázky)
+- [x] BPM projektu (2026-12-02, nápad diváka): ruční tempo jako v DAW, tap tempo, první doba podle playheadu, takt, mřížka dob a taktů na timeline, přichytávání k ní (má přednost před dobami hudby). Výchozí vypnuto. Nástroj BPM v liště bez výběru a v panelu Beats.
+  - [ ] Otestovat na iPhonu: zadat BPM ručně, vyťukat, První doba tady, mřížka při zoomu, přichytávání střihu, textu a zvuku, vypnout a zapnout
+  - [ ] BPM projektu na Mac: zatím ne. Android: model, nástroj BPM, mřížka a přichytávání hotové 2026-12-02 (větev `claude/android-02-screens-v14`, sloučeno do v1.4)
+- [x] Hlasitost v dB (2026-12-02, Krystof): -32 až +32 dB, výchozí 0 dB, přes 0 dB zesílení (fried audio), dvojklik vrátí 0 dB. Větev `ios-1.4-08-hlasitost-db`.
+- [x] Oprava titulků "Operace zastavena" u klipu se Zvukem z videa a Titulky vedle Rozdělit (2026-12-03, iOS 1.4 11, větev `claude/ios-14-11-titulky-oprava`, čeká na sloučení). Opravu převzít i do `main` (1.3.3) a v1.5. Android má stejnou logiku zkontrolovat.
+  - [ ] Otestovat na iPhonu: klip, Stack, video vrstva a zvuk na +12 a +32 dB v náhledu i exportu, fade a Auto mix, starý projekt
+  - [ ] Stejné na Macu (zatím nestavět)
+  - [x] Android: dB posuvník -32 až +32 a zesílení nad 0 dB v náhledu i exportu (2026-12-02, větev `claude/android-02-screens-v14`)
+- [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
   - [ ] SUBS-01 Yellow Box
   - [ ] SUBS-02 Stacked Emphasis
   - [ ] SUBS-03 Box Karaoke
@@ -72,13 +91,46 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
-- [ ] Android: novinky 1.4 zatím nejsou portované
+- [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. 2026-12-02 noc 2 (větev `claude/android-05-parita`, z android-04, čeká na sloučení): maska objektu (offline modely), Behind subject, video vrstvy a jejich výřez, překlad titulků offline, Track u klipu, písma a LUTy v .bbc. 2026-12-02 noc 3 (větev `claude/android-06-parita`, z v1.4, čeká na sloučení): Chroma key, Stack (maska, Stabilize, AutoZoom, Track, vrstvy, Open stack), tažení v náhledu, export výřezu a matte, filmové efekty a zrno / vinětace filtrů, Adjust Effects, vlastní filtry, ořez vrstev, keyframované barvy, plynulost pro Stacky a vrstvy, písmo na celou obrazovku, oprava času efektů u dalších klipů. 2026-12-03 (větev `claude/android-07-parita`, z v1.4, čeká na sloučení): Adjust Advanced (křivky, HSL), živý náhled posuvníků, Adjust pro Stack a s keyframy, menu filtru s posuvníky, ořez Stacku, pinStackLayers, look Stacku na jeho vrstvách, filmové efekty obrázkových vrstev, průhlednost a příchod / odchod klipu a Stacku, Stack Speed / Captions / Sound from video / Transition / Freeze, Slip vrstvy, Apply to (All + Pick clips) v dalších panelech, předvolby textu, délka klipu v Speed. Zbytek (malovaná maska, Smooth slow motion, prolnutí video vrstev a Enhance voice odložené) viz android.md
+
+## Robo Proxy Music (větev `claude/ios-robo-proxy`, verze zatím neurčená)
+
+Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 2026-12-02 (celá písnička, ne 30 s smyčka). Zatím jen iOS.
+
+- [x] Celá písnička (2026-12-02, iOS 1.4 09): hledání Deezer + iTunes, `SongMap` (vyměnitelná vrstva časování: délka, BPM, první takt, části, důrazy, tónina), BPM z Deezeru ověřené analýzou ukázky (ukázka jen v temp, hned smazaná), struktura z časů LRCLIB (texty se hned zahodí) nebo odhad, robo stopa přes celou délku (8-bit, každý refrén stejná robo melodie, BOMBO před dropem, deterministická), části a doby na timeline, BPM projektu, výběr začátku písničky, posun rytmu, tap to sync, export bez robo stopy s info "pusť písničku od 0:47". Testy v `Tests/RoboSongTests.swift`.
+- [x] Název a verze: "Music" / "Hudba", půjde do 1.4, výjimka z offline jen pro hledání (2026-12-02)
+- [x] Shrnutí podmínek Deezer, iTunes, LRCLIB v `docs/music-zdroje.md`, zdroj uvedený pod výsledky, User-Agent pro LRCLIB (2026-12-02)
+- [ ] Krystof: rozhodnout Deezer (písemný souhlas, nebo náhrada) a iTunes (jen metadata) podle `docs/music-zdroje.md`, ověřit licenci LRCLIB
+- [ ] Krystof: potvrdit text do privacy.html a App Privacy štítek (návrh v `docs/app-store.md`, sekce Music), pak ho vložit
+- [ ] Krystof: poslechnout a otestovat na iPhonu (Zvuk > Hudba)
+- [ ] Zpřesnění časování (research hotový, měření v decisions.md 2026-12-02). Zdroj se vymění v `SongMapSource`, generátor, timeline a export zůstanou.
+  - [x] ShazamKit u App ID `cz.krechler.bombocut` je zapnutý (ověřeno 2026-12-02 přes App Store Connect API: SHAZAM_KIT). Vypínač v kódu `RoboShazam.serviceOn`.
+  - [x] ShazamKit v appce (2026-12-02, iOS 1.4 10): poloha ukázky v písničce (mřížka z ukázky přes celou písničku, `RoboAnalysis.placed`) a začátek poslechu (Poslouchej od kteréhokoli místa, přepínač "Rozpoznat písničku (potřebuje internet)"). Bez internetu nebo bez služby vše jede dál bez něj.
+  - [x] Změřeno, odkud jsou ukázky (2026-12-02, simulátor): Deezer skoro vždy kolem 48 s písničky (9 z 10 poznáno), iTunes různě podle verze (10 z 10). Čísla v decisions.md.
+  - [ ] Na iPhonu (TestFlight, podepsaný build) ověřit, že chyby 401 zmizí a jak přesně sedí `matchOffset` proti slyšené mřížce (research: možné zpoždění 1 až 3 s; kdyby ujížděl, přidat kontrolu proti taktům z LRCLIB)
+  - [x] Lepší detektor dob a taktů (2026-12-02, iOS 1.4 10, větev `ios-robo-poslouchej`): Beat This! (malý model, MIT) v Core ML (`Models/BeatThis`, 10 MB), převod `bench/beatthis/convert.py`, měření `bench/beatthis/`. Fáze dob 10 z 10 písniček (starý detektor 9 z 10), takt 9 z 10; se simulovaným mikrofonem doby 10 z 10 (starý 7 z 10), takt 8 z 10. Tempo z ukázky do 0,2 BPM u všech 10. Napojené v `SongMapSource.withGrid` a `RoboAnalysis.placed` (mřížka z ukázky, až ShazamKit řekne, odkud ukázka je).
+  - [ ] All-In-One (sekce z modelu): zatím ne, potřebuje rozdělení na stopy (Demucs, stovky MB). Sekce dál z LRCLIB + hlasitosti taktů při poslechu.
+  - [x] Režim "Poslouchej" (2026-12-02, iOS 1.4 10): tlačítko "Poslouchej pravou písničku" v Music library (u připravené písničky) a v panelu robo písničky. Mikrofon jen do paměti (nikdy soubor), `.playAndRecord` + `.mixWithOthers` + `.measurement` (bez voice processing), Beat This! přes celou písničku, tempo z celé písničky, takty, velké momenty z hlasitosti taktů, nahrávka se zahodí hned po rozboru. Bez ShazamKitu se písnička pouští od začátku po Startu. Testy `Tests/ListenTests.swift`.
+  - [x] Rychlé Poslouchej (2026-12-02, iOS 1.4 10, Krystofův feedback): poslech asi 10 s a sám skončí (ShazamKit, dvě shodné odpovědi, Beat This! z pár sekund, zbytek z mapy, tempo ze dvou míst v písničce). Nově Záznam obrazovky a Soubor s písničkou, přečte celou písničku za pár sekund i s velkými momenty. Měření v `docs/decisions.md`.
+  - [x] Jen údaje z Deezeru a iTunes (2026-12-02, Krystof "b)"): ukázky se nestahují ani nerozebírají, tempo, doby, takty a tónina jen z Poslouchej, záznamu obrazovky nebo souboru. LRCLIB vypnutý přepínačem v kódu (`SongMapSource.lrclibOn`), části jsou obvyklé rozložení.
+  - [ ] Krystof: rozhodnout o LRCLIB (zapnout jen po jasné licenci dat), o Deezeru (komerční souhlas) a o obalech
+  - [ ] Krystof: vyzkoušet rychlé Poslouchej a záznam obrazovky na iPhonu (z jiného telefonu i ze Spotify v tomtéž iPhonu) na pár písničkách, jestli sedí doby a takty a jestli je to dost rychlé
+  - [ ] Změřit Poslouchej na 10 písničkách z reproduktoru (skutečný mikrofon, jen na iPhonu)
+- [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
+- [x] Slip (posun obsahu) u zvuků už existoval; u robo písničky s ním jede mřížka BPM (2026-12-02)
+- [ ] Bombo Library (AUD-04): záložka v Hudbě připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
+- [ ] Fáze 3: u exportu s robo stopou end card nebo vodoznak? plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
+- [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 
 ## Android
 
 Viz [android.md](android.md).
 
-## macOS (větev `mac`)
+## iPad
+
+- [ ] Nápad (Krystof, 2026-12-02, nestavět): iPad by měl mít layout spíš jako Mac verze než jako zvětšený iPhone: rozložení oken (panely, inspector, timeline), práce s myší a trackpadem, klávesové zkratky. iPhone zůstává jak je (magnetická hlavní stopa, vrstvy zvlášť, viz decisions 2026-12-02).
+
+## macOS (větev `mac`, Mac práce na `mac-tracks`)
 
 Plán a stav: [mac.md](mac.md). Mac Catalyst, ta samá appka postavená pro Mac (Apple Silicon, macOS 26+).
 

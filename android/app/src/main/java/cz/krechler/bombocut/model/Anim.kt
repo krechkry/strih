@@ -87,6 +87,8 @@ data class CutTransition(
     val duration: Double = 0.5,
     /** Uses the footage past the clips' ends. Nil in projects made before this. */
     val handles: Boolean? = true,
+    /** A transition look (iOS 1.4: Flash, Shake, Light Leak, Glitch) over the crossfade; null = the plain kind. */
+    val style: CutStyle? = null,
 ) {
     /** Both clips `t` seconds into an overlap of `length` seconds: going out, coming in (drawn on top). */
     fun poses(t: Double, length: Double): Pair<Pose, Pose> {

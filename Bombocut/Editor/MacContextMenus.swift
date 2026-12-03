@@ -140,7 +140,6 @@ struct ClipContextMenu: View {
                 } label: { Label(loc(ToolGroup.sound.title), systemImage: ToolGroup.sound.icon) }
             }
             Menu {
-                quick(.copyAsOverlay, clip)
                 quick(.slip, clip)
                 quick(.captions, clip)
             } label: { Label(loc("More"), systemImage: "ellipsis.circle") }

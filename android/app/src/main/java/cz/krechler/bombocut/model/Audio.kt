@@ -42,7 +42,10 @@ data class AudioItem(
     val reverse: AudioReverse? = null,
     /** Beats: markers on the song's beats; clip edges, texts and sounds snap to them. */
     val beatsOn: Boolean? = null,
+    /** Disable: silent, kept on its lane (iOS isOff). */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn ?: 0.0, fadeOut ?: 0.0, duration)
 }

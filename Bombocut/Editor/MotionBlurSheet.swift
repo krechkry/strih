@@ -135,7 +135,7 @@ struct ClipAnimSheet: View {
                                    set: { model.setClipAnim($0) },
                                    live: { a in model.editClip { $0.anim = a } },
                                    began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                                   preview: { model.previewClipAnim() }, only: start)
+                                   preview: { model.previewClipAnim() }, only: start, picture: true)
                         PanelBreak()
                         Text(start ? "The start of the video: the clip comes in from black." : "The end of the video: the clip goes out to black.")
                             .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -171,7 +171,7 @@ struct ClipAnimSheet: View {
                    set: { model.setClipAnim($0) },
                    live: { a in model.editStackAnim(a) },
                    began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                   preview: { model.previewClipAnim() }, only: start)
+                   preview: { model.previewClipAnim() }, only: start, picture: true)
     }
 
     /// Start or end of the clip, drawn: the clip with its edge marked, and the clip next to it (or black).
@@ -282,18 +282,28 @@ struct ClipAnimSheet: View {
         let length = min(cut?.duration ?? 0.5, maxLen)
         let tiles = Group {
             ForEach(MotionAnim.transitions, id: \.self) { m in
-                cutTile(m == .fade ? "square.on.square.intersection.dashed" : m.icon, m == .fade ? "Crossfade" : m.title,
-                        on: current == m && style == nil) {
+                Button {
                     model.setCutTransition(m)
                     if m != .none { model.previewCut() }
+                } label: {
+                    PreviewTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil,
+                                width: side ? nil : 84) {
+                        TransitionPreview(kind: m)
+                    }
                 }
+                .buttonStyle(.plain)
             }
             // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
             ForEach(CutStyleKind.allCases) { s in
-                cutTile(s.icon, s.title, on: style?.kind == s) {
+                Button {
                     model.setCutStyle(s)
                     model.previewCut()
+                } label: {
+                    PreviewTile(title: s.title, selected: style?.kind == s, width: side ? nil : 84) {
+                        TransitionPreview(kind: .fade, style: s)
+                    }
                 }
+                .buttonStyle(.plain)
             }
         }
         if side {

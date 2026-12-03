@@ -154,3 +154,15 @@ Where to share the link: your Instagram (PVP), BMX and filmmaker friends, Czech 
 ## Privacy policy page
 
 A ready privacy policy (English and Czech) is published as a Claude artifact titled "Bombocut Privacy" (https://claude.ai/artifact/QACyEYJCM5LmJACkh4kxdD). Open it, Share → make the link public, and use that link as the Privacy Policy URL. It says what the app really does: nothing collected, nothing tracked, the only network use is the one-time speech model download and the App Store purchase check.
+
+## Music (1.4): privacy a App Privacy štítek (návrh, 2026-12-02)
+
+**Hotovo 2026-12-02 (Krystof "2 ano"):** texty jsou v `docs/privacy.html` (větev `claude/ios-robo-poslouchej`, na web jde s vydáním Music), EN i CS, upravené podle rozhodnutí "b) jen údaje" a vypnutého LRCLIB: hledání (jen hledaný text, u vybrané písničky ID kvůli údajům, žádná ukázka), poznávání písničky (ShazamKit, otisk Applu), mikrofon (komentář se ukládá, Poslouchej jen v paměti), záznam obrazovky a soubor (jen se přečte, kopie z Fotek se hned smaže). Datum účinnosti 2. 12. 2026, při vydání posunout na den vydání. Kdyby se LRCLIB zapnul, doplnit do privacy bod o LRCLIB (název, interpret, album a délka vybrané písničky). Podmínky zdrojů jsou v `docs/music-zdroje.md`.
+
+**App Privacy štítek (App Store Connect), návrh EN:**
+- Recommended (careful) answer: **Search History**, collected by third parties (Deezer, iTunes Search), *Not linked to the user*, *Not used for tracking*, purpose *App Functionality*. We never receive it, but Apple counts data that third-party services in the app receive.
+- Audio Data: **not declared**. Listen keeps the sound in memory and never sends it. ShazamKit sends Apple a fingerprint; data handled by Apple's own frameworks is covered by Apple's policy (verify in Apple's App Privacy FAQ before submitting).
+- Everything else stays "Not collected". Tracking: No.
+- Simpler alternative if Krystof prefers: keep "Data Not Collected" (search text is not tied to the user and not kept by us). Riskier in review.
+
+**NSMicrophoneUsageDescription (hotovo 2026-12-02):** "BOMBOCUT records your voice for a voiceover, and listens to a song you play so its robo version matches the beat. The song is only heard on your iPhone and never saved. If you turn on song recognition, only a sound fingerprint (not the sound) goes to Apple's Shazam." (CS v `cs.lproj/InfoPlist.strings`).

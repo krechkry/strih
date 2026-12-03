@@ -40,9 +40,12 @@ object Exporter {
 
     /** Renders the project to an .mp4 in the cache. `progress` gets 0...1. Runs on the main thread (Transformer's). */
     suspend fun render(context: Context, project: Project, preset: ExportPreset, hevc: Boolean = false,
-                       progress: (Double) -> Unit): Result {
+                       mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
         val (w, h) = project.canvas.size(preset.shortSide)
-        val comp = CompositionBuilder.build(project, w, h, preset.fps) ?: return Result.Failed("Nothing to export")
+        // Speech: every cleaned sound the project needs, before the composition reads them
+        SpeechCleanup.prepare(project)
+        SubjectMasks.prepare(project)
+        val comp = CompositionBuilder.build(project, w, h, preset.fps, mask = mask) ?: return Result.Failed("Nothing to export")
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((preset.mbps * 1_000_000).toInt()).build())

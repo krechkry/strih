@@ -114,7 +114,10 @@ data class Overlay(
     val curveIn: Double? = null,
     val curveSpan: Double? = null,
     val pin: OverlayPin? = null,
+    /** Disable: hidden and silent, kept in its row (iOS isOff). */
+    val disabled: Boolean? = null,
 ) {
+    val isOff: Boolean get() = disabled == true
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment
@@ -176,6 +179,34 @@ data class Overlay(
         val (pt, po) = pose(now)
         val (t, o) = change(pt, po)
         return copy(keys = (keys + OverlayKey(t = (now - start).coerceIn(0.0, duration), transform = t, opacity = o)).sortedBy { it.t })
+    }
+
+    /** The layer with `head` seconds cut from its start and `tail` from its end (iOS Overlay.trimmed): a video starts
+     *  later in its file, keyframes stay where they were on the picture. Null when too little is left. */
+    fun trimmed(head: Double, tail: Double): Overlay? {
+        val h = maxOf(0.0, head); val t = maxOf(0.0, tail)
+        if (duration - h - t < 0.05) return null
+        var m = this
+        if (h > 0.0005) {
+            val cut = start + h
+            val (pt, po) = pose(cut)
+            (kind as? OverlayKind.Video)?.let { v ->
+                m = m.copy(kind = v.copy(inPoint = if (isCurved) sourceTime(cut) else v.inPoint + h * speed))
+            }
+            if (keys.isNotEmpty())
+                m = m.copy(keys = listOf(OverlayKey(t = 0.0, transform = pt, opacity = po)) +
+                    keys.filter { it.t > h + 0.001 }.map { it.copy(t = it.t - h) })
+            m = m.copy(start = cut, duration = m.duration - h)
+        }
+        if (t > 0.0005) {
+            val local = m.duration - t
+            if (m.keys.isNotEmpty()) {
+                val (pt, po) = pose(m.start + local)   // as the uncut layer shows it there
+                m = m.copy(keys = m.keys.filter { it.t < local - 0.001 } + OverlayKey(t = local, transform = pt, opacity = po))
+            }
+            m = m.copy(duration = local)
+        }
+        return m
     }
 
     /** Size on the canvas before its transform for pictures and videos: fitted inside 70 % of the canvas. */

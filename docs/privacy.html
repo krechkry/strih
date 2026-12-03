@@ -21,7 +21,7 @@
 <body>
 <main>
   <h1>BOMBOCUT Privacy Policy</h1>
-  <p class="muted">Effective 11 November 2026 · <a href="index.html">Support</a> · <a href="#cs">Česky</a></p>
+  <p class="muted">Effective 2 December 2026 · <a href="index.html">Support</a> · <a href="#cs">Česky</a></p>
 
   <div class="box">
     <strong>Short version:</strong> BOMBOCUT collects no data. Your videos, captions and projects stay on your device. There is no account, no cloud, no analytics, no ads and no tracking.
@@ -43,9 +43,17 @@
   <ul>
     <li><strong>Speech model:</strong> downloaded once from Hugging Face when you set up subtitles.</li>
     <li><strong>Translation models:</strong> downloaded from Mozilla's servers for the caption languages you pick.</li>
+    <li><strong>Song search (Music):</strong> when you search for a song, only the text you type goes to Deezer (or to Apple's iTunes Search if Deezer finds nothing). For the song you pick, its ID goes to Deezer to get its details (title, artist, length, tempo and cover). BOMBOCUT takes only these details: it never downloads, plays or analyses the song's preview. Nothing about you, your videos or your projects is sent.</li>
+    <li><strong>Song recognition (Listen):</strong> if you turn it on, Listen uses Apple's ShazamKit to recognise the song and where in it you are. A short audio fingerprint (not a recording) goes to Apple, under Apple's privacy policy. Nothing from it is sent to us.</li>
     <li><strong>Purchases:</strong> the free trial and the one-time purchase are handled by Apple through the App Store. We never see your payment details.</li>
   </ul>
-  <p>These downloads are ordinary file requests. Like any website, those servers receive your IP address to deliver the file, under their own privacy policies (<a href="https://huggingface.co/privacy">Hugging Face</a>, <a href="https://www.mozilla.org/privacy/">Mozilla</a>, <a href="https://www.apple.com/legal/privacy/">Apple</a>). No information about you or your videos is sent with them.</p>
+  <p>These downloads are ordinary file requests. Like any website, those servers receive your IP address to deliver the file, under their own privacy policies (<a href="https://huggingface.co/privacy">Hugging Face</a>, <a href="https://www.mozilla.org/privacy/">Mozilla</a>, <a href="https://www.deezer.com/legal/personal-datas">Deezer</a>, <a href="https://www.apple.com/legal/privacy/">Apple</a>). No information about you or your videos is sent with them.</p>
+
+  <h2>Microphone</h2>
+  <p>The microphone is used only when you ask for it: to record a voiceover, or in Listen (Music), where BOMBOCUT listens to the real song playing so its robo version lands on the beat. The voiceover is saved in your project. In Listen, the sound stays in memory only, is never saved to a file and is discarded as soon as the beat is found (song recognition, if on, sends only the fingerprint described above).</p>
+
+  <h2>Screen recordings and song files (Music)</h2>
+  <p>In Listen you can also pick a screen recording or a song file instead of using the microphone. BOMBOCUT only reads its sound on your device to find the beat, bars and key. A screen recording from Photos is copied to a temporary file and deleted right after it is read; a file from the Files app is read where it is. The sound is never kept, uploaded or added to your export.</p>
 
   <h2>Claude on the Mac (optional, off by default)</h2>
   <p>On the Mac you can switch on "Let Claude edit with you" in Settings. Claude Desktop or Claude Code on the same Mac can then read the open project (its timeline, file names, captions and texts), look at frames of the video and make edits. The connection only accepts apps on that Mac. What Claude reads is sent by the Claude app to Anthropic, under <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a>. BOMBOCUT itself still sends nothing anywhere. Switch it off and nothing can connect.</p>
@@ -73,6 +81,9 @@
 
   <h1 style="font-size: 30px;">Zásady ochrany soukromí</h1>
   <p>BOMBOCUT nesbírá žádná data. Videa, titulky a projekty zůstávají v tvém zařízení. Žádný účet, žádný cloud, žádná analytika, reklamy ani sledování. Veškeré úpravy, rozpoznávání řeči, překlad titulků i export běží přímo v telefonu.</p>
+  <p>Internet se používá jen ke stažení hlasového modelu (Hugging Face), modelů pro překlad titulků (Mozilla), k hledání písniček v Hudbě a k nákupu přes App Store (Apple). Tyto servery vidí jen tvou IP adresu, jako u každé webové stránky. Při hledání písničky jde ven jen text, který napíšeš (Deezer, případně iTunes od Applu), a u vybrané písničky její ID kvůli údajům (název, interpret, délka, tempo a obal). Ukázku písničky appka nikdy nestahuje, nepřehrává ani nerozebírá. Galerie v aplikaci čte tvou knihovnu fotek jen v zařízení, aby ti ukázala videa a fotky k výběru (přístup můžeš kdykoli omezit na vybrané fotky v Nastavení). Nic z ní se nikam nenahrává.</p>
+  <p>Mikrofon se zapne jen na tvůj pokyn: při nahrávání komentáře, nebo v režimu Poslouchej (Hudba), kde appka poslouchá hrající písničku, aby robo verze seděla na dobu. Komentář se uloží do projektu. Zvuk v Poslouchej zůstává jen v paměti, nikdy se neukládá do souboru a hned po nalezení doby se zahodí. Když zapneš poznávání písničky, použije se ShazamKit od Applu: Applu jde jen krátký zvukový otisk (ne nahrávka). K nám nejde nic.</p>
+  <p>V Poslouchej můžeš místo mikrofonu vybrat i záznam obrazovky nebo soubor s písničkou. Appka jen přečte jeho zvuk v telefonu kvůli dobám, taktům a tónině. Záznam z Fotek se zkopíruje do dočasného souboru a hned po přečtení se smaže, soubor ze Souborů se jen přečte na místě. Zvuk se nikdy neuchovává, nenahrává ani nedává do exportu.</p>
   <p>Internet se používá jen ke stažení hlasového modelu (Hugging Face), modelů pro překlad titulků (Mozilla) a k nákupu přes App Store (Apple). Tyto servery vidí jen tvou IP adresu, jako u každé webové stránky. Galerie v aplikaci čte tvou knihovnu fotek jen v zařízení, aby ti ukázala videa a fotky k výběru (přístup můžeš kdykoli omezit na vybrané fotky v Nastavení). Nic z ní se nikam nenahrává.</p>
   <p>Na Macu jde v Nastavení zapnout "Ať s tebou stříhá Claude" (v základu vypnuté). Claude Desktop nebo Claude Code na stejném Macu pak uvidí otevřený projekt (timeline, názvy souborů, titulky a texty), podívá se na snímky z videa a může stříhat. Připojit se můžou jen appky na tom Macu. Co Claude uvidí, posílá appka Claude do Anthropicu podle <a href="https://www.anthropic.com/legal/privacy">jejich zásad</a>. BOMBOCUT sám dál nic neposílá.</p>
   <p>Když nám napíšeš e-mail, použijeme tvou adresu a zprávu jen k odpovědi. Podle GDPR můžeš kdykoli požádat o jejich výmaz. Kontakt: <a href="mailto:bombocut.support@gmail.com">bombocut.support@gmail.com</a> (Kryštof Krechler).</p>

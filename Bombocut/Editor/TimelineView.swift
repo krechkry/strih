@@ -2836,6 +2836,7 @@ struct AudioLane: View {
                 BeatTicks(beats: b, note: a.beatNote ?? 4, from: a.inPoint, speed: a.speed, length: a.duration, px: px)
                     .fill(ink)
             }
+            if let map = a.robo { RoboSections(map: map, item: a, px: px) }
         }
         .overlay {
             if tint != nil && selected { RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.accent, lineWidth: 3) }
@@ -3329,6 +3330,40 @@ enum LaneText {
 
 /// Beat markers on a sound block: a notch hanging from the top at every mark of the picked note value, biggest
 /// on bars, smaller between beats.
+/// A robo song's parts on its block: a line and a name where each starts (Chorus 2, Drop...), thicker for the
+/// big moments, so cuts can go right on them.
+struct RoboSections: View {
+    let map: SongMap
+    let item: AudioItem
+    let px: CGFloat
+
+    var body: some View {
+        let sp = max(item.speed, 0.01)
+        let shown = map.labelledSections.compactMap { s -> (x: CGFloat, title: String, big: Bool)? in
+            let t = (s.start - item.inPoint) / sp
+            guard t >= -0.01, t <= item.duration else { return nil }
+            let name = s.kind == .intro || s.kind == .outro ? s.kind.title : "\(s.kind.title) \(s.number)"
+            return (CGFloat(t) * px, name, s.kind == .chorus || s.kind == .drop)
+        }
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, s in
+                Rectangle().fill(Color.black.opacity(0.85)).frame(width: s.big ? 3 : 1.5)
+                    .offset(x: s.x - (s.big ? 1.5 : 0.75))
+                Text(verbatim: s.title)
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(.black)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 3)
+                    .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 3))
+                    .offset(x: s.x + 3, y: 10)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
+
 struct BeatTicks: Shape {
     let beats: [Double]
     var note = 4

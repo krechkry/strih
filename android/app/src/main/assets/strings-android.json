@@ -191,6 +191,176 @@
           }
         }
       }
+    },
+    "Left / right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vlevo / vpravo"
+          }
+        }
+      }
+    },
+    "Up / down": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahoru / dolů"
+          }
+        }
+      }
+    },
+    "It follows when you trim the clip or change its speed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drží se klipu, i když ho zkrátíš nebo mu změníš rychlost."
+          }
+        }
+      }
+    },
+    "Apply to all": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít na vše"
+          }
+        }
+      }
+    },
+    "Changes everything under it while it plays.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mění všechno pod sebou, dokud hraje."
+          }
+        }
+      }
+    },
+    "Tap the clips to caption, then ✓": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na klipy pro titulky, pak ✓"
+          }
+        }
+      }
+    },
+    "Double-tap the font you use to like it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvojitým klepnutím na písmo, které používáš, ho dáš mezi oblíbená."
+          }
+        }
+      }
+    },
+    "No fonts were added. Pick .ttf or .otf files.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádné písmo se nepřidalo. Vyber soubory .ttf nebo .otf."
+          }
+        }
+      }
+    },
+    "Draw again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakreslit znovu"
+          }
+        }
+      }
+    },
+    "Draw the shape on the picture": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nakresli tvar prstem do obrazu"
+          }
+        }
+      }
+    },
+    "Finds people (fast) or the main subject in every frame, on your phone. Then blur, darken or drain the color from everything else.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najde lidi (rychle) nebo hlavní objekt v každém snímku, přímo v telefonu. Pak rozmaž, ztmav nebo odbarvi všechno ostatní."
+          }
+        }
+      }
+    },
+    "Could not find a subject.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objekt se nepodařilo najít."
+          }
+        }
+      }
+    },
+    "Painted objects are not on Android yet: the main subject is used.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Malované objekty na Androidu zatím nejsou, použije se hlavní objekt."
+          }
+        }
+      }
+    },
+    "The translation didn't work.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Překlad se nepovedl."
+          }
+        }
+      }
+    },
+    "Tap the subject to track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na objekt, který se má sledovat"
+          }
+        }
+      }
+    },
+    "Tap the clips, then ✓": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na klipy, pak ✓"
+          }
+        }
+      }
+    },
+    "Move the playhead inside the stack.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posuň přehrávací hlavu dovnitř stacku."
+          }
+        }
+      }
     }
   }
 }

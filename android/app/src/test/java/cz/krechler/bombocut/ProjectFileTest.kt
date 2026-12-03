@@ -66,4 +66,27 @@ class ProjectFileTest {
         val r = ProjectFile.unpack(ByteArrayInputStream(zip), Files.createTempDirectory("t").toFile()) { File(it) }
         assertEquals(ProjectFile.Unpacked.NotAProject, r)
     }
+
+    @Test fun carriesTheImportedFontsAndLutsItUses() {
+        val anton = File("../../Bombocut/Fonts/Anton-400.ttf")
+        assumeTrue("fonts here", anton.exists())
+        val dir = Files.createTempDirectory("extras").toFile()
+        val font = File(dir, "Anton-400.ttf").also { anton.copyTo(it) }
+        val other = File(dir, "Other.ttf").also { File("../../Bombocut/Fonts").listFiles()!!.first { f -> f.name.endsWith(".ttf") && f.name != "Anton-400.ttf" }.copyTo(it) }
+        val lut = File(dir, "Warm.cube").also { it.writeText("LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n") }
+        val unused = File(dir, "Cold.cube").also { it.writeText("x") }
+        val ps = cz.krechler.bombocut.model.FontFileInfo.read(font.readBytes()).first().ps
+        val json = "{\"fontName\":\"$ps\",\"filter\":{\"id\":\"lut:Warm.cube\"}}"
+        val (fonts, luts) = ProjectFile.extras(json, listOf(font, other), listOf(lut, unused))
+        assertEquals(listOf(font), fonts)
+        assertEquals(listOf(lut), luts)
+
+        val p = Project(name = "x")
+        val zip = ByteArrayOutputStream().also { ProjectFile.pack(p, it, fonts, luts) { n -> File(dir, n) } }.toByteArray()
+        val fontsDir = Files.createTempDirectory("fonts").toFile(); val lutsDir = Files.createTempDirectory("luts").toFile()
+        val r = ProjectFile.unpack(ByteArrayInputStream(zip), Files.createTempDirectory("t").toFile(), fontsDir, lutsDir) { File(dir, it) }
+        assertTrue(r is ProjectFile.Unpacked.Ok)
+        assertTrue(File(fontsDir, "Anton-400.ttf").readBytes().contentEquals(font.readBytes()))
+        assertEquals(lut.readText(), File(lutsDir, "Warm.cube").readText())
+    }
 }

@@ -432,6 +432,8 @@ struct AnimEditor: View {
     /// The ways in / out to pick from.
     var choices: [MotionAnim] = MotionAnim.animations
     @Environment(\.panelSide) private var side
+    /// Clips and Stacks: the previews move a little picture instead of a sample word.
+    var picture = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -446,17 +448,11 @@ struct AnimEditor: View {
         }
     }
 
-    private func tile(_ a: MotionAnim, _ current: MotionAnim, pick: @escaping (MotionAnim) -> Void) -> some View {
+    private func tile(_ a: MotionAnim, _ current: MotionAnim, exiting: Bool, pick: @escaping (MotionAnim) -> Void) -> some View {
         Button { pick(a) } label: {
-            VStack(spacing: 5) {
-                Image(systemName: a.icon).font(.ms(17, weight: .semibold))
-                Text(loc(a.title)).font(.pCaption2.weight(.bold)).lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
+            PreviewTile(title: a.title, selected: current == a, width: side ? nil : 84) {
+                InOutPreview(anim: a, exiting: exiting, picture: picture)
             }
-            .foregroundStyle(current == a ? .black : .white)
-            .frame(width: side ? nil : 72, height: 58)
-            .frame(maxWidth: side ? .infinity : nil)
-            .background(current == a ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
     }
@@ -474,12 +470,12 @@ struct AnimEditor: View {
             if side {
                 // Mac: every way in / out in view, a grid across the panel
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                    ForEach(choices, id: \.self) { a in tile(a, current, pick: pick) }
+                    ForEach(choices, id: \.self) { a in tile(a, current, exiting: title == "Out", pick: pick) }
                 }
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(choices, id: \.self) { a in tile(a, current, pick: pick) }
+                        ForEach(choices, id: \.self) { a in tile(a, current, exiting: title == "Out", pick: pick) }
                     }
                 }
             }

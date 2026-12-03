@@ -21,6 +21,18 @@ class MemorySettings : SettingsStore {
 object Defaults {
     var store: SettingsStore = MemorySettings()
 
+    /** The social layout on the preview (iOS keys safeZone + safeZoneAlways); off when it is not shown. */
+    var safeZoneShown: SafeZone
+        get() = if (store.bool("safeZoneAlways") == true) SafeZone.entries.firstOrNull { it.name == store.string("safeZone") } ?: SafeZone.reels else SafeZone.off
+        set(v) { if (v != SafeZone.off) store.set("safeZone", v.name); store.set("safeZoneAlways", v != SafeZone.off) }
+    /** The composition guides that are on (iOS keys guides, guidesOn, guideFrame). */
+    var guidesShown: Set<FrameGuide>
+        get() = if (store.bool("guidesOn") == true) (store.string("guides") ?: "thirds").split(",").mapNotNull { n -> FrameGuide.entries.firstOrNull { it.name == n } }.toSet() else emptySet()
+        set(v) { store.set("guides", FrameGuide.entries.filter { it in v }.joinToString(",") { it.name }); store.set("guidesOn", v.isNotEmpty() || guideFrameShown != GuideFrame.off) }
+    var guideFrameShown: GuideFrame
+        get() = GuideFrame.entries.firstOrNull { it.name == store.string("guideFrame") } ?: GuideFrame.off
+        set(v) { store.set("guideFrame", v.name) }
+
     var transitionLength: Double
         get() = store.double("defTransition") ?: 0.5
         set(v) = store.set("defTransition", v)

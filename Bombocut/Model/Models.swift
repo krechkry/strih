@@ -409,6 +409,25 @@ struct Clip: Identifiable, Codable, Hashable {
         LookState(fill: fill, look: staticLook, keyframes: keyframes).look(atSource: s)
     }
 
+    /// Crop at a source time (the fixed one, or the keyframes' crops).
+    func crop(atSource s: Double) -> CropRect? {
+        LookState(fill: fill, look: staticLook, keyframes: keyframes, crop: crop).crop(atSource: s)
+    }
+
+    /// A crop change at source time s: the fixed crop, or with keyframes the keyframe there (a new one if none).
+    mutating func editCrop(atSource s: Double, _ change: (inout CropRect) -> Void) {
+        guard !keyframes.isEmpty else {
+            var r = crop ?? CropRect()
+            change(&r)
+            crop = r
+            return
+        }
+        let rt = retime
+        let here = rt.local(atSource: s)
+        CropRect.edit(&keyframes, now: crop(atSource: s), at: s, look: look(atSource: s),
+                      isHere: { abs(rt.local(atSource: $0.t) - here) < 0.025 }, change)
+    }
+
     var lookState: LookState {
         LookState(fill: fill, look: staticLook, keyframes: keyframes,
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,

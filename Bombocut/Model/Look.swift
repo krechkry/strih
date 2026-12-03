@@ -244,6 +244,8 @@ struct Keyframe: Codable, Hashable, Identifiable {
     var look: Look
     var ease: Ease = .smooth // easing towards the next keyframe
     var easeDir: EaseDir?    // nil = both
+    /// The crop (mask shape) at this keyframe. nil: the clip's fixed crop (keyframes from before crops had keys).
+    var crop: CropRect?
 }
 
 /// What the compositor needs to know about a clip's appearance.
@@ -279,6 +281,28 @@ struct LookState: Hashable {
         f = min(max(f, 0), 1)
         f = a.ease.apply(f, a.easeDir ?? .both)
         return Look.lerp(a.look, b.look, f)
+    }
+
+    /// The crop at a source time: the fixed one, or, once a keyframe has its own crop, the keyframes' crops
+    /// (a keyframe without one uses the fixed crop) blended with the same easing as the look.
+    func crop(atSource s: Double) -> CropRect? {
+        guard keyframes.contains(where: { $0.crop != nil }) else { return crop }
+        func value(_ k: Keyframe) -> CropRect { k.crop ?? crop ?? CropRect() }
+        let first = keyframes[0], last = keyframes[keyframes.count - 1]
+        let out: CropRect
+        if keyframes.count == 1 || s <= first.t {
+            out = value(first)
+        } else if s >= last.t {
+            out = value(last)
+        } else {
+            var i = 0
+            while i < keyframes.count - 2 && s > keyframes[i + 1].t { i += 1 }
+            let a = keyframes[i], b = keyframes[i + 1]
+            var f = (s - a.t) / max(b.t - a.t, 1e-9)
+            f = a.ease.apply(min(max(f, 0), 1), a.easeDir ?? .both)
+            out = CropRect.lerp(value(a), value(b), f)
+        }
+        return out.isEmpty ? nil : out
     }
 }
 
@@ -669,6 +693,50 @@ struct CropRect: Codable, Hashable {
         invert = (try? c.decodeIfPresent(Bool.self, forKey: .invert)) ?? false
         flipX = (try? c.decodeIfPresent(Bool.self, forKey: .flipX)) ?? false
         flipY = (try? c.decodeIfPresent(Bool.self, forKey: .flipY)) ?? false
+    }
+}
+
+extension CropRect {
+    /// Between two crops: edges, softness, corners, the ellipse and the soft edge move smoothly. The shape kind,
+    /// Invert and the mirror switch at the second keyframe, and a curve only moves when both have the same points.
+    static func lerp(_ a: CropRect, _ b: CropRect, _ f: Double) -> CropRect {
+        if f <= 0 { return a }
+        if f >= 1 { return b }
+        guard a.kind == b.kind else { return a }
+        func mix(_ x: Double, _ y: Double) -> Double { x + (y - x) * f }
+        var c = a
+        c.left = mix(a.left, b.left)
+        c.top = mix(a.top, b.top)
+        c.right = mix(a.right, b.right)
+        c.bottom = mix(a.bottom, b.bottom)
+        c.softness = mix(a.softness, b.softness)
+        c.radius = mix(a.radius, b.radius)
+        c.feather = mix(a.feather, b.feather)
+        if let ea = a.ellipse ?? b.ellipse, let eb = b.ellipse ?? a.ellipse {
+            c.ellipse = CropEllipse(cx: mix(ea.cx, eb.cx), cy: mix(ea.cy, eb.cy), rx: mix(ea.rx, eb.rx), ry: mix(ea.ry, eb.ry))
+        }
+        if a.points.count == b.points.count {
+            c.points = zip(a.points, b.points).map { CropPoint(x: mix($0.x, $1.x), y: mix($0.y, $1.y)) }
+        }
+        return c
+    }
+
+    /// A crop change on keyframes: on the keyframe that `isHere` finds, or on a new one at source time `s`
+    /// (with the look `look` there). `now` is the crop showing there before the change.
+    static func edit(_ keys: inout [Keyframe], now: CropRect?, at s: Double, look: Look,
+                     isHere: (Keyframe) -> Bool, _ change: (inout CropRect) -> Void) {
+        if let k = keys.firstIndex(where: isHere) {
+            var r = keys[k].crop ?? now ?? CropRect()
+            change(&r)
+            keys[k].crop = r
+        } else {
+            var r = now ?? CropRect()
+            change(&r)
+            var kf = Keyframe(t: s, look: look)
+            kf.crop = r
+            keys.append(kf)
+            keys.sort { $0.t < $1.t }
+        }
     }
 }
 
