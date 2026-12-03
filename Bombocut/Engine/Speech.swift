@@ -193,13 +193,11 @@ enum Transcriber {
         return words
     }
 
-    /// The project as the speech model should hear it. Robo songs never (they are only for cutting to, and
-    /// 8-bit music is not speech). `only`: listening to these clips; the other clips are silent, and so is the
+    /// The project as the speech model should hear it. `only`: listening to these clips; the other clips are silent, and so is the
     /// sound lane, except sounds under a picked clip that has no sound of its own: that is the clip's voice
     /// taken out onto the lane (Sound from video) or a voiceover on top of it.
     static func heard(_ project: Project, only: Set<UUID>? = nil) -> Project {
         var p = project
-        p.audio.removeAll { $0.isRobo }
         guard let only else { return p }
         let starts = p.clipStarts
         var silent: [ClosedRange<Double>] = []
