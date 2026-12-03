@@ -85,7 +85,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     val p = model.project
     val layerRows = p.overlayRows()
     val soundRows = LaneLayout.soundRows(p.audio)
-    val capH = LaneLayout.stack(p.captionTracks.size, LaneLayout.caption)
+    // picking a new captions track: a dashed lane for it under the others (iOS captionGhostLane)
+    val capH = LaneLayout.stack(p.captionTracks.size + (if (model.captionGhostLane) 1 else 0), LaneLayout.caption)
     val layH = LaneLayout.stack(layerRows.size, LaneLayout.layer)
     val sndH = LaneLayout.stack(soundRows.size, LaneLayout.sound)
     fun withGap(h: Dp) = if (h > 0.dp) h + LaneLayout.gap else 0.dp
@@ -144,6 +145,13 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                     if (model.selectedCue == (k to cue.id)) pick("caption") else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
                 }
             }
+        }
+        // picking where captions go (CaptionTrackPicker): the part they will cover, dashed, on the picked track or a new lane
+        model.captionTrackPickRange?.let { r ->
+            val k = model.captionTrackPick?.choice ?: p.captionTracks.size
+            val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
+            CaptionPickMark(x0 + (r.start * px).dp, ((r.endInclusive - r.start) * px).dp, y, LaneLayout.caption,
+                            label = if (model.captionGhostLane) loc("New track") else null)
         }
         // layers: the higher row is drawn on top, the lowest sits right above the clips
         layerRows.forEachIndexed { r, row ->

@@ -4,6 +4,15 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android 1.4 (větev `claude/android-10-parita`, interní, bez vydání)
+
+- Captions for one clip: Captions on a clip listens to that clip only. With captions already in the project, you pick the track they go onto or a new one first; the timeline shows where they will land (a dashed lane for a new track).
+- The Captions button with captions already made asks which track to edit, or makes a new track.
+- Caption style in sections like on the iPhone: Layout, Font, Color, Outline, Shadow, Box, Animation. New: letter and line spacing, outline width, shadow opacity, blur, distance and angle, box opacity.
+- Fix: curves and HSL in Adjust > Advanced now change the picture (before, only the panel changed).
+- A stabilized Stack keeps its texts, pictures and videos with its picture, and its crop follows too.
+- Export starts from your first clip (Same as your first clip: its size, frame rate and codec).
+
 ## Android 1.4 (větev `claude/android-09-parita`, interní, bez vydání)
 
 - Apply to on layers and sounds: next to All overlays / All texts / All sounds there is Pick overlays / Pick texts / Pick sounds. Tap the ones that should take it, then the check mark.

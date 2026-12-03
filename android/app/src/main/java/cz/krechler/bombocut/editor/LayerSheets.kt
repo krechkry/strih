@@ -569,9 +569,14 @@ fun Swatches(current: cz.krechler.bombocut.model.RGBA, pick: (cz.krechler.bomboc
 }
 
 @Composable
-fun CaptionLineSheet(model: EditorModel) {
+fun CaptionLineSheet(model: EditorModel, generateClip: () -> Unit = {}) {
     val (k, id) = model.selectedCue ?: return
     val cue = model.selectedCueLine ?: return
+    // opened from a clip's Captions (iOS captionScope): listen to that clip again, the other captions stay
+    if (model.captionScope != null) TextButton(generateClip, modifier = Modifier.fillMaxWidth()
+            .background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))) {
+        Text(loc("Captions for this clip") + ": " + loc("Generate again"), color = Color.White, fontWeight = FontWeight.Bold)
+    }
     var text by remember(id) { mutableStateOf(cue.text) }
     TypingStep(model, text)
     OutlinedTextField(
@@ -656,14 +661,21 @@ fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { 
     p.copy(captionTracks = tracks)
 }
 
+/** The style of a captions track in sections, like iOS CaptionsSheet styleSections. */
+enum class CaptionStyleSection(val title: String) {
+    layout("Layout"), font("Font"), color("Color"), outline("Outline"), shadow("Shadow"), box("Box"), animation("Animation")
+}
+
 @Composable
 private fun CaptionStyleControls(model: EditorModel, k: Int) {
     val st = model.project.captionTracks.getOrNull(k)?.style ?: return
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    // the open section is remembered while the app runs (iOS @State styleSection)
+    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CaptionStyleSection.layout) }
     Text(loc("Style"), color = Color.White, fontWeight = FontWeight.Black)
     // the eight looks of 1.4 (iOS preset cards; here as names drawn in the preset's font)
     val templateID = model.project.captionTracks.getOrNull(k)?.templateID
-    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
         for (t in cz.krechler.bombocut.model.CaptionTemplate.builtIns) {
             val on = t.id == templateID
             Text(loc(t.name), color = if (on) Color.Black else Color.White, fontWeight = if (t.style.fontName == null) FontWeight.Bold else null,
@@ -673,78 +685,113 @@ private fun CaptionStyleControls(model: EditorModel, k: Int) {
                      .padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }
-    // 1 or 2 lines and the characters per line in one row (like iOS Layout)
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for (n in 1..2) {
-            val on = st.lines == n
-            Text(loc(if (n == 1) "1 line" else "2 lines"), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.recutCaptions(k, n, st.maxChars) }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-        Text("-", color = Color.White, fontWeight = FontWeight.Black,
-             modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
-                 .clickable { model.recutCaptions(k, st.lines, maxOf(8, st.maxChars - 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
-        Text("${st.maxChars}", color = Color.White, fontWeight = FontWeight.Black)
-        Text("+", color = Color.White, fontWeight = FontWeight.Black,
-             modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
-                 .clickable { model.recutCaptions(k, st.lines, minOf(48, st.maxChars + 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
-    }
-    var size by remember(k, st.size) { mutableStateOf(st.size) }
-    Row {
-        Text(loc("Size"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(size * 1000).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(size, 0.03..0.16, { size = it }, { model.setCaptionStyle(k) { it.copy(size = size) } })
-    var y by remember(k, st.y) { mutableStateOf(st.y) }
-    Row {
-        Text(loc("Position"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(y * 100).toInt()} %", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(y, 0.05..0.95, { y = it }, { model.setCaptionStyle(k) { it.copy(y = y) } })
-    FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
-    Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Swatches(st.text) { c -> model.setCaptionStyle(k) { it.copy(text = c) } }
-    var outline by remember(k, st.strokeWidth) { mutableStateOf(st.strokeWidth) }
-    Row {
-        Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text("${(outline * 100).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
-    }
-    BSlider(outline, 0.0..1.0, { outline = it }, { model.setCaptionStyle(k) { it.copy(strokeWidth = outline) } })
-    OnOffRow("Shadow", isOn = st.shadow) { on -> model.setCaptionStyle(k) { it.copy(shadow = on) } }
-    OnOffRow("Box", isOn = st.box) { on -> model.setCaptionStyle(k) { it.copy(box = on) } }
-    if (st.box) Swatches(st.boxColor) { c -> model.setCaptionStyle(k) { it.copy(boxColor = c) } }
-    if (st.strokeWidth > 0.001) {
-        Text(loc("Outline"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(st.stroke) { c -> model.setCaptionStyle(k) { it.copy(stroke = c) } }
-    }
-    if (st.anim == cz.krechler.bombocut.model.CaptionAnim.highlight) {
-        Text(loc("Highlight"), color = Theme.muted, fontWeight = FontWeight.Bold)
-        Swatches(st.highlight) { c -> model.setCaptionStyle(k) { it.copy(highlight = c) } }
-    }
-    OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
-    OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
-    // the 1.4 options (iOS CaptionsSheet Style): word colors, square corners, a box on the spoken word, line cutting
-    OnOffRow("Colorful words", "Every other word purple or yellow", isOn = st.wordColors != null) { on ->
-        model.setCaptionStyle(k) { it.copy(wordColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotColors else null) } }
-    if (st.box) OnOffRow("Square corners", isOn = st.boxRadius == 0.0) { on -> model.setCaptionStyle(k) { it.copy(boxRadius = if (on) 0.0 else null) } }
-    if (st.anim == cz.krechler.bombocut.model.CaptionAnim.highlight)
-        OnOffRow("Box on the spoken word", isOn = st.wordBox == true) { on -> model.setCaptionStyle(k) { it.copy(wordBox = if (on) true else null) } }
-    if (st.strokeWidth > 0.001) OnOffRow("Outline outside only", isOn = st.strokeOutside) { on -> model.setCaptionStyle(k) { it.copy(strokeOutside = on) } }
-    OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
-    OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
-    Text(loc("Animation"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    // the sections as small chips, white when open (iOS)
     Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for (a in cz.krechler.bombocut.model.CaptionAnim.entries) {
-            val name = a.title
-            val on = st.anim == a
-            Text(loc(name), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.setCaptionStyle(k) { it.copy(anim = a) } }
-                     .padding(horizontal = 14.dp, vertical = 8.dp))
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        for (sec in CaptionStyleSection.entries) {
+            val on = sec == section
+            Text(loc(sec.title), color = if (on) Color.Black else Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold,
+                 fontSize = 13.sp, maxLines = 1,
+                 modifier = Modifier.background(if (on) Color.White else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { section = sec }.padding(horizontal = 11.dp, vertical = 5.dp))
+        }
+    }
+    @Composable
+    fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "",
+               set: (Double) -> (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) {
+        var v by remember(k, label, value) { mutableStateOf(value) }
+        Row {
+            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        BSlider(v, range, { v = it }, { model.setCaptionStyle(k, set(v)) })
+    }
+    @Composable
+    fun colorRow(label: String, value: cz.krechler.bombocut.model.RGBA,
+                 set: (cz.krechler.bombocut.model.RGBA) -> (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Swatches(value) { c -> model.setCaptionStyle(k, set(c)) }
+    }
+    val highlightAnim = cz.krechler.bombocut.model.CaptionAnim.highlight
+    when (section) {
+        // how the words are cut into lines, punctuation, natural breaks, behind the subject, where they sit
+        CaptionStyleSection.layout -> {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = gap) {
+                for (n in 1..2) {
+                    val on = st.lines == n
+                    Text(loc(if (n == 1) "1 line" else "2 lines"), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                             .clickable { model.recutCaptions(k, n, st.maxChars) }
+                             .padding(horizontal = 14.dp, vertical = 8.dp))
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                Text("-", color = Color.White, fontWeight = FontWeight.Black,
+                     modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
+                         .clickable { model.recutCaptions(k, st.lines, maxOf(8, st.maxChars - 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
+                Text("${st.maxChars}", color = Color.White, fontWeight = FontWeight.Black)
+                Text("+", color = Color.White, fontWeight = FontWeight.Black,
+                     modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
+                         .clickable { model.recutCaptions(k, st.lines, minOf(48, st.maxChars + 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
+            }
+            OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
+            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
+            OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
+            // iOS drags them in the preview; here also a slider for the height
+            number("Position", st.y, 0.05..0.95, unit = " %") { v -> { it.copy(y = v) } }
+        }
+        // the font and how the letters sit: size, spacing, capitals
+        CaptionStyleSection.font -> {
+            FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
+            number("Size", st.size, 0.03..0.28, scale = 1000.0) { v -> { it.copy(size = v) } }
+            number("Letter spacing", st.tracking, -0.2..1.0) { v -> { it.copy(tracking = v) } }
+            number("Line spacing", st.lineSpacing, 0.2..4.0) { v -> { it.copy(lineSpacing = v) } }
+            OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
+        }
+        CaptionStyleSection.color -> {
+            colorRow("Text", st.text) { c -> { it.copy(text = c) } }
+            colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+            OnOffRow("Colorful words", "Every other word purple or yellow", isOn = st.wordColors != null) { on ->
+                model.setCaptionStyle(k) { it.copy(wordColors = if (on) cz.krechler.bombocut.model.CaptionStyle.brainrotColors else null) } }
+            Text(loc("Highlight colors the word being said (the Highlight animation)."), color = Theme.muted,
+                 fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        }
+        CaptionStyleSection.outline -> {
+            colorRow("Outline", st.stroke) { c -> { it.copy(stroke = c) } }
+            number("Outline width", st.strokeWidth, 0.0..2.0, set = { v -> { it.copy(strokeWidth = v) } })
+            if (st.strokeWidth > 0) OnOffRow("Outline outside only", isOn = st.strokeOutside) { on -> model.setCaptionStyle(k) { it.copy(strokeOutside = on) } }
+        }
+        CaptionStyleSection.shadow -> {
+            OnOffRow("Shadow", isOn = st.shadow) { on -> model.setCaptionStyle(k) { it.copy(shadow = on) } }
+            if (st.shadow) {
+                number("Shadow opacity", st.shadowOpacity, 0.05..1.0, unit = " %") { v -> { it.copy(shadowOpacity = v) } }
+                number("Shadow blur", st.shadowBlur, 0.0..1.2) { v -> { it.copy(shadowBlur = v) } }
+                number("Shadow distance", st.shadowDistance, 0.0..0.6) { v -> { it.copy(shadowDistance = v) } }
+                number("Shadow angle", st.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> { it.copy(shadowAngle = v) } }
+            }
+        }
+        CaptionStyleSection.box -> {
+            OnOffRow("Box", isOn = st.box) { on -> model.setCaptionStyle(k) { it.copy(box = on) } }
+            if (st.box) {
+                colorRow("Box color", st.boxColor) { c -> { it.copy(boxColor = c) } }
+                number("Box opacity", st.boxOpacity, 0.1..1.0, unit = " %") { v -> { it.copy(boxOpacity = v) } }
+                OnOffRow("Square corners", isOn = st.boxRadius == 0.0) { on -> model.setCaptionStyle(k) { it.copy(boxRadius = if (on) 0.0 else null) } }
+            }
+            // a box on the word being said turns the Highlight animation on (iOS)
+            OnOffRow("Box on the spoken word", "In the highlight color, with the Highlight animation", isOn = st.wordBox == true) { on ->
+                model.setCaptionStyle(k) { it.copy(wordBox = if (on) true else null, anim = if (on) highlightAnim else it.anim) } }
+            if (st.wordBox == true) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+        }
+        CaptionStyleSection.animation -> {
+            Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
+                for (a in cz.krechler.bombocut.model.CaptionAnim.entries) {
+                    val on = st.anim == a
+                    Text(loc(a.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+                         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                             .clickable { model.setCaptionStyle(k) { it.copy(anim = a) } }
+                             .padding(horizontal = 14.dp, vertical = 8.dp))
+                }
+            }
+            if (st.anim == highlightAnim) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
         }
     }
 }

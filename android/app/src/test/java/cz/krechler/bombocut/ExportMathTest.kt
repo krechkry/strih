@@ -35,3 +35,27 @@ class ExportMathTest {
         assertEquals(20.24, ExportMath.estimatedMB(16.0, 10.0), 1e-9)
     }
 }
+
+/** Export starts from the first clip (iOS matchFirstClip): nearest size and frame rate, its codec. */
+class ExportFirstClipTest {
+    @Test fun nearestSizeAndRate() {
+        val m = cz.krechler.bombocut.engine.ExportMath.match(1080, 29.97, hevc = true)!!
+        org.junit.Assert.assertEquals(1080, m.shortSide)
+        org.junit.Assert.assertEquals(29.97, m.fps, 1e-9)
+        org.junit.Assert.assertTrue(m.hevc)
+        // a phone's 2160 x 3840 video at 59.8 fps: 4K at 59.94
+        val k = cz.krechler.bombocut.engine.ExportMath.match(2160, 59.8, hevc = false)!!
+        org.junit.Assert.assertEquals(2160, k.shortSide)
+        org.junit.Assert.assertEquals(59.94, k.fps, 1e-9)
+        // an odd 1000 px goes to 1080, no frame rate known keeps the one there
+        org.junit.Assert.assertEquals(1080, cz.krechler.bombocut.engine.ExportMath.match(1000, 0.0, false, fallbackFps = 25.0)!!.shortSide)
+        org.junit.Assert.assertEquals(25.0, cz.krechler.bombocut.engine.ExportMath.match(1000, 0.0, false, fallbackFps = 25.0)!!.fps, 1e-9)
+        org.junit.Assert.assertNull(cz.krechler.bombocut.engine.ExportMath.match(0, 30.0, false))
+        org.junit.Assert.assertEquals("1080p · 30 fps", cz.krechler.bombocut.engine.ExportMath.detail(m.copy(fps = 30.0)))
+    }
+
+    @Test fun onlyPhotosMatchNothing() {
+        val p = cz.krechler.bombocut.model.Project(name = "t", clips = listOf(cz.krechler.bombocut.model.Clip(mediaFile = "x.mp4", sourceDuration = 3.0, still = true)))
+        org.junit.Assert.assertNull(cz.krechler.bombocut.engine.ExportMath.firstClip(p))
+    }
+}

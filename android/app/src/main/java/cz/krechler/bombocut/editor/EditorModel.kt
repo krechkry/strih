@@ -45,6 +45,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionClips by mutableStateOf<Set<UUID>?>(null)
     /** Picking the clips captions listen to (taps add or take away, ✓ ends; iOS PickSession .captions). */
     var captionPick by mutableStateOf<Set<UUID>?>(null)
+    /** Captions opened from a clip's (or Stack's) tools: the panel listens to that clip only (iOS captionScope). */
+    var captionScope by mutableStateOf<UUID?>(null)
+    /** The generate page makes a new captions track instead of working on the active one (iOS captionsNewTrack). */
+    var captionsNewTrack by mutableStateOf(false)
+    /** Picking where captions go when there are captions already (iOS CaptionTrackPick, CaptionTrackPicker.kt). */
+    var captionTrackPick by mutableStateOf<CaptionTrackPick?>(null)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -262,6 +268,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         undoStack.addLast(project)
         project = p
         commit()
+    }
+
+    /** The captions track the panels work on, saved without an undo step (iOS: store.save after activeCaption). */
+    fun setActiveCaption(k: Int) {
+        if (locked || k == project.activeCaption || k !in project.captionTracks.indices) return
+        project = project.copy(activeCaption = k)
+        store?.save(project)
     }
 
     private fun commit() {
