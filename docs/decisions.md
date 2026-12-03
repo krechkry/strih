@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-03 (Mac 34 Hudba)
+- **Mac: Hudba jako záložka workspace, ne okno.** Na Macu jsou hudební prohlížeče v Mac střižnách stálý panel vedle médií, takže Hudba je šestá záložka (`MacMusicPanel`) a Poslouchej běží přímo v ní. Panel Hudba z iPhonu zůstává jen pro okno užší než 1300 bodů (workspace schovaný). iOS kód Hudby se nemění, Mac panel volá stejné funkce (`SongSearch`, `RoboAnalysis`, `addRoboSong`, `SongListener`, `replaceRoboMap`).
+- **Mac: soubor z Finderu jen přečíst.** Přetažený soubor nebo záznam obrazovky se přečte na místě (`SongListener.read`), kopie, kterou macOS při přetažení někdy dá do dočasné složky, se hned smaže. Nic se neukládá do projektu ani neposílá.
+- **Mac: vlastní popis mikrofonu** (`INFOPLIST_KEY_NSMicrophoneUsageDescription[sdk=macosx*]`, "na tomhle Macu"). ShazamKit bez nového entitlementu: služba je na App ID a Mac Catalyst má stejný bundle ID. Sandbox mikrofon (`device.audio-input`) už měl kvůli komentáři.
+- **Co Mac neumí, bez náhrady přes cloud:** Poslouchej neslyší písničku ve sluchátkách (hrát musí reproduktor), ShazamKit nejde v nepodepsaném testovacím buildu. Bombo Library zatím nikde.
+- **Sloučení `v1.4` do `mac-tracks`:** ve sdílených souborech platí `v1.4` (BPM a dB už převzaté v blocích 31 a 32), Mac úpravy nad ní: lišta nástrojů s kategoriemi a Clip menu (Titulky hned za Rozdělit, bez Kopírovat jako vrstvu, Hudba v menu Audio), Mac písmo a mřížky v panelech (nové náhledové dlaždice v mřížce), presety titulků 1.4 + nasazení na novém Macu bez souboru (blok 30). Parity fixtures z `v1.4`, nové vyrobí CI. Nové iPhone obrazovky Hudby dostaly Mac škálu písma (`.pFootnote` atd., na iPhonu stejné jako dřív).
+- **Testy v Mac Catalyst z kopie mimo Plochu.** Testovací appka čte soubory z repa (`#filePath`) a na Ploše čekala na dotaz macOS o přístup ke složce Plocha. Kopie do dočasné složky a `MACOSX_DEPLOYMENT_TARGET=26.0 IPHONEOS_DEPLOYMENT_TARGET=26.0` (Xcode 27.2 SDK na macOS 27.0.1) projde.
 ## 2026-12-03
 - **Android: živý náhled posuvníků přes koncept projektu.** Během tažení se mění jen `EditorModel.draft` (náhled ho ukazuje, nic se neukládá a nevzniká krok zpět), po puštění je z toho jeden krok zpět jako na iOS (lookEditBegan / lookEditEnded). Náhled se při tažení skládá znovu nejdřív po 60 ms klidu (každá další změna předchozí zruší), takže se překresluje tak rychle, jak to telefon stihne.
 - **Android: průhlednost klipu a Stacku efektem ClipAlpha.** Dřív se na Androidu neprojevila vůbec (Adjust > Opacity, keyframy průhlednosti, vlastní příchod a odchod klipu a Stacku). Obraz se vynásobí průhledností v daném čase a pod něj jde pozadí projektu, stejně jako na iPhonu.

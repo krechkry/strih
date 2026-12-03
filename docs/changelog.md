@@ -6,6 +6,9 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
+- Music on the Mac: a Music tab next to Media, Effects and Assets. Search any song, click it to hear its robo version, add it to the sound track: its beats are marked and the project BPM grid lines up with it on the timeline
+- Listen on the Mac: play the real song out loud near your Mac (about 10 seconds, it can recognize the song), or drag a song file or a screen recording in from the Finder. Works for a song you just picked and for the robo song selected on the timeline. Nothing is kept
+- Everything new from the iPhone 1.4 is on the Mac too: caption presets with live previews, moving previews of transitions, effects and ways in / out, Captions right after Split
 - Track and clip colors like in DaVinci Resolve: 16 colors. Right click a track's header > Track color and everything in it takes the color (a strip on the header, tinted clips, colored texts and sounds). Right click a clip, text, sound or caption line > Clip color, on one or on all selected clips at once. A clip's own color wins over its track's
 - Tracks like DaVinci: double click a track's name to rename it, set the track volume in dB up to +32 dB (right click > Track volume), Option-click M or S to mute or solo only that track, Shift-click a lock to lock every track. Right click a header for all of it
 - Volume in dB on the Mac, like the iPhone: from silence through 0 dB (the middle) up to +32 dB, louder than the original sound, distorted on purpose when pushed hard. Type a value like -3.5 into the field, drag it sideways, double click the slider for 0 dB. In Properties, the Volume panel and the Sound panel
