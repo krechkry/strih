@@ -1,5 +1,5 @@
 // Part port of Bombocut/Editor/Sheets.swift (ExportSheet): a preset, or resolution, frame rate, bitrate and codec by
-// hand, the size it will be, render, save to the gallery. Not yet: HDR, the end card, matching the first clip.
+// hand, the size it will be, render, save to the gallery. Not yet: HDR.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
@@ -23,6 +23,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -122,6 +125,15 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
     var cardOffOnce by remember { mutableStateOf(false) }
     var endCardPref by remember { mutableStateOf(prefs.endCard) }
     val withEndCard = if (cardForgotten) !cardOffOnce else endCardPref
+    var boughtHere by remember { mutableStateOf(false) }
+    LaunchedEffect(access) {
+        if (EndCardBuy.keepOff(boughtHere, access)) { endCardPref = false; prefs.endCard = false; boughtHere = false }
+    }
+    val buyError by cz.krechler.bombocut.app.Purchases.error.collectAsState()
+    if (boughtHere && buyError != null) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { cz.krechler.bombocut.app.Purchases.error.value = null; boughtHere = false },
+        confirmButton = { androidx.compose.material3.TextButton({ cz.krechler.bombocut.app.Purchases.error.value = null; boughtHere = false }) { Text(loc("OK")) } },
+        title = { Text("BOMBOCUT") }, text = { Text(buyError ?: "") })
     val (w, h) = ExportMath.outSize(project.canvas, shortSide, customW, customH)
     val tooBig = ExportMath.tooBigForH264(w, h)
     val useHevc = (hevc && preset == null) || tooBig
@@ -220,6 +232,24 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
             if (cardForgotten) cardOffOnce = !on else { endCardPref = on; prefs.endCard = on }
         }
         if (cardForgotten) Note(loc("You can turn it off for this export. The full version remembers your choice."))
+        // bought from here to lose the card: it goes off right away, and stays off (iOS endCardGroup)
+        if (EndCardBuy.showBuy(access)) {
+            val activity = LocalContext.current as? android.app.Activity
+            val busy by cz.krechler.bombocut.app.Purchases.busy.collectAsState()
+            val price by cz.krechler.bombocut.app.Purchases.price.collectAsState()
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(40.dp)
+                    .background(Theme.accent.copy(alpha = if (busy) 0.5f else 1f), RoundedCornerShape(50))
+                    .clickable(enabled = !busy && activity != null) {
+                        boughtHere = true
+                        activity?.let { cz.krechler.bombocut.app.Purchases.buy(it) }
+                    },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                if (busy) androidx.compose.material3.CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp,
+                    modifier = Modifier.size(16.dp).padding(end = 2.dp))
+                Text(cz.krechler.bombocut.app.locf("Buy for %@ to keep it off", price ?: cz.krechler.bombocut.app.Purchases.priceText()),
+                     color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
         Column(Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
             start(ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard))
         }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -261,4 +291,13 @@ private fun NumberField(hint: String, value: Int, modifier: Modifier, set: (Int)
        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
        modifier = modifier.background(Theme.panel2, RoundedCornerShape(12.dp)).padding(vertical = 12.dp),
        decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (text.isEmpty()) Text(loc(hint), color = Theme.muted); inner() } })
+}
+
+/** The end card's Buy button on the export page (iOS endCardGroup): shown while the card can't stay off (trial,
+ *  expired); after buying from there the card goes off and stays off. */
+object EndCardBuy {
+    fun showBuy(access: cz.krechler.bombocut.app.Purchases.Access): Boolean =
+        access !is cz.krechler.bombocut.app.Purchases.Access.Owned && access != cz.krechler.bombocut.app.Purchases.Access.Checking
+    fun keepOff(boughtHere: Boolean, access: cz.krechler.bombocut.app.Purchases.Access): Boolean =
+        boughtHere && access is cz.krechler.bombocut.app.Purchases.Access.Owned
 }
