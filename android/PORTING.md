@@ -161,6 +161,15 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 10 (2026-12-03, branch claude/android-10-parita, from origin/v1.4 b3b0433a)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorModel captionScope, CaptionTrackPick, openClipCaptions, confirmCaptionTrackPick, captionsGenerateReplaces; CaptionTrackPicker.swift, CaptionPickMark | editor/CaptionTrackPicker.kt (CaptionTrackPick, openClipCaptions, confirmCaptionTrackPick, CaptionTrackPicker, CaptionPickMark), EditorModel captionScope / captionsNewTrack / captionTrackPick / setActiveCaption, CaptionsSheet scope texts | v1.4 | 1:1, "open track" = the track's line panel (no tabbed captions panel on Android) |
+| CaptionsSheet styleSections (Layout, Font, Color, Outline, Shadow, Box, Animation) | editor/LayerSheets.kt CaptionStyleSection, CaptionStyleControls | v1.4 | 1:1 sliders and ranges; animation as chips, not tiles |
+| EffectsRenderer.color curves / hsl (CIColorCurves, makeCube in sRGB) | engine/LookMath.kt color (curves, hsl) | v1.4 | fix: they were not drawn |
+| FrameCompositor.stackLayer (layers drawn on the Stack picture, then stab) | model/Stack.kt stackPlacement + StackLayers.stab | v1.4 | layers and crop follow Stack stabilization |
+| ExportSheet matchFirstClip, "Same as your first clip" | engine/Exporter.kt ExportMath.match / firstClip / detail, ExportSheet tile | v1.4 | 1:1 |
+
 ## Android 09 (2026-12-03, branch claude/android-09-parita, from origin/v1.4 c6f00c5e)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
