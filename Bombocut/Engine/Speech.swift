@@ -206,9 +206,36 @@ enum Transcriber {
         return words
     }
 
+    /// The project as the speech model should hear it. Robo songs never (they are only for cutting to, and
+    /// 8-bit music is not speech). `only`: listening to these clips; the other clips are silent, and so is the
+    /// sound lane, except sounds under a picked clip that has no sound of its own: that is the clip's voice
+    /// taken out onto the lane (Sound from video) or a voiceover on top of it.
+    static func heard(_ project: Project, only: Set<UUID>? = nil) -> Project {
+        var p = project
+        p.audio.removeAll { $0.isRobo }
+        guard let only else { return p }
+        let starts = p.clipStarts
+        var silent: [ClosedRange<Double>] = []
+        for i in p.clips.indices {
+            if !only.contains(p.clips[i].id) {
+                p.clips[i].volume = 0
+            } else if p.clips[i].isOff || p.clips[i].volume <= 0.001 {
+                silent.append(starts[i]...(starts[i] + p.clips[i].duration))
+            }
+        }
+        p.audio.removeAll { a in
+            a.isOff || !silent.contains { min($0.upperBound, a.end) - max($0.lowerBound, a.start) > 0.05 }
+        }
+        return p
+    }
+
     /// Mixes the timeline's audio (trims, speed, volume included) into a temporary m4a.
     private static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil) async throws -> URL {
-        let built = try await CompositionBuilder.build(project: project, renderSize: CGSize(width: 16, height: 16), fps: 30)
+        let built = try await CompositionBuilder.build(project: heard(project), renderSize: CGSize(width: 16, height: 16), fps: 30)
+        // nothing to hear (a muted clip, its sound left out): the export would stop with Apple's bare
+        // "Operation Stopped", so say what is going on instead
+        let tracks = (try? await built.composition.loadTracks(withMediaType: .audio)) ?? []
+        guard !tracks.isEmpty else { throw CompositionBuilder.err("There is no sound to listen to: the clips here are muted.") }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("captions-\(UUID().uuidString).m4a")
         guard let session = AVAssetExportSession(asset: built.composition, presetName: AVAssetExportPresetAppleM4A) else {
             throw CompositionBuilder.err("Could not read the audio.")
