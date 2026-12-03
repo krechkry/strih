@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-03
+- **Každý TestFlight build má vyplněné "Co testovat"** (Krystof: "jde o to tam mít všechno co se má vyzkoušet"). Úplný seznam bez limitu bodů v `docs/co-testovat.md`, `upload.sh` ho přes App Store Connect API vyplní po zpracování buildu (`tf-what-to-test.py`, podpis tokenu systémovým openssl). Session, která nahrává, soubor předtím přepíše.
+- **1.3.3 build 2612030839** s opravou titulků (ztlumený klip se zvukem přes Zvuk z videa, "Operace zastavena"). Starý 2612021637 se ke kontrole neposílá. Port opravy na main potřeboval vyhodit filtr robo písniček (`isRobo`), robo písničky jsou až v 1.4.
+
 ## 2026-12-02
 - **Helper 08, dva druhy kroků** (feedback Krystofa z TestFlightu 2612012302): krok s akcí (ťuknutí, gesto, otevřít nebo zavřít obrazovku, zavřít panel) nemá "Další" a posune se jen akcí. Krok s informací má "Další". Gesta posun, pinch a podržení jsou od teď akce (v 07 byly jen na koukání), aby každý krok měl jasně napsané, co udělat pro posun dál. Ruší rozhodnutí z 07 "posun a pinch nekončí krok".
 - **Tvrdé zamčení:** během průvodce dostane appka jen dotyk na ukázanou věc kroku s akcí. Krok s informací chytí všechno, i ukázanou věc (ťuknutí na projekt v úvodu otevřelo editor a rozbilo průvodce). Ruší výjimku z 05 "když kulička nemá na co ukázat, ťuká se všude", to byl hlavní důvod, proč kliky propadaly. Volně jen krok bez ukazování (výběr klipů v pickeru) a pauza, ze které Helper neumí vést zpátky (aby se uživatel nikdy nezasekl). Podržení projektu (menu) je během průvodce vypnuté. Konec průvodce (křížek) je vždy.
