@@ -91,6 +91,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -596,7 +597,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (stack.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
                 ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }
-                ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitStack(fill = true) }
+                ToolButton(Icons.Filled.OpenInFull, "Fill", menu = listOf("Fill all clips" to { model.fitStack(fill = true) },
+                                                                    "Fit all clips" to { model.fitStack(fill = false) })) { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack() }
                 ToolButton(Icons.Filled.LibraryMusic, "Sound from video") {
@@ -652,6 +654,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.GridView, "Presets") { open("caption") }
                 ToolButton(Icons.Filled.Refresh, "Regenerate") { model.regenerateCue(context, cue.first, cue.second) }
                 ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
+                // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
+                if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }
             }
             // a clip (iOS clip tools, in the same order)
             i != null -> {
@@ -679,7 +683,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.FastRewind, if (reversing != null) "${Math.round(reversing * 100)} %" else if (clip.reversed == null) "Reverse" else "Forward",
                                tint = if (clip.reversed != null) Theme.accent else Color.White) { reverse() }
                 }
-                ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitClip(fill = true) }
+                ToolButton(Icons.Filled.OpenInFull, "Fill", menu = listOf("Fill all clips" to { model.fitAll(fill = true) },
+                                                                    "Fit all clips" to { model.fitAll(fill = false) })) { model.fitClip(fill = true) }
                 if (clip.fill || !clip.transform.isIdentity) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateSelected() }
                 if (!clip.still && !clip.hasCurve) ToolButton(Icons.Filled.LibraryMusic, "Sound from video") { model.soundFromVideo() }
@@ -730,12 +735,21 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
 
 /** Bombocut's ToolButton: icon over a small label, 66 x 60. */
 @Composable
-fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White, action: () -> Unit) {
+fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
+               /** Hold: a small menu (iOS contextMenu), e.g. Fill all clips / Fit all clips. */
+               menu: List<Pair<String, () -> Unit>>? = null, action: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
     // the whole 66 wide box for the label (a TextButton's own side padding cut "Duplicate" to "Duplicat");
     // like iOS ToolLabel: icon in a fixed box at the top, the label hangs below it on up to two lines
+    if (menu != null) androidx.compose.foundation.layout.Box {
+        androidx.compose.material3.DropdownMenu(open, { open = false }) {
+            for ((t, a) in menu) androidx.compose.material3.DropdownMenuItem({ Text(loc(t)) }, { open = false; a() })
+        }
+    }
     Column(
         Modifier.width(66.dp).height(72.dp)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+            .then(if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
+                  else Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onLongClick = { open = true }, onClick = action))
             .padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

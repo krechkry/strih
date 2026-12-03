@@ -380,6 +380,30 @@ fun EditorModel.fitClip(fill: Boolean) {
     }
 }
 
+/** Fill (or fit) every clip, keyframes too (iOS fitAll, the Fill button's hold menu). One undo step. */
+fun EditorModel.fitAll(fill: Boolean) {
+    val a0 = project.canvas.aspect
+    mutate { p ->
+        p.copy(clips = p.clips.map { c ->
+            val a = c.aspect ?: a0
+            val fitB = cz.krechler.bombocut.model.Clip.baseFraction(a, false, a0)
+            val fillB = cz.krechler.bombocut.model.Clip.baseFraction(a, true, a0)
+            val t = cz.krechler.bombocut.model.ClipTransform(scale = if (fill) fillB.first / maxOf(fitB.first, 1e-6) else 1.0)
+            c.copy(fill = false, transform = t, keyframes = c.keyframes.map { k -> k.copy(look = k.look.copy(transform = t)) })
+        })
+    }
+}
+
+/** A captions track moved off the middle or turned (iOS captionsMoved). */
+fun EditorModel.captionsMoved(k: Int): Boolean =
+    project.captionTracks.getOrNull(k)?.style?.let { it.x != 0.0 || it.rotation != 0.0 } ?: false
+
+/** Captions back to the middle, straight (iOS resetCaptionPlacement). */
+fun EditorModel.resetCaptionPlacement(k: Int) {
+    if (!captionsMoved(k)) return
+    mutate { p -> p.copy(captionTracks = p.captionTracks.toMutableList().also { it[k] = it[k].copy(style = it[k].style.copy(x = 0.0, rotation = 0.0)) }) }
+}
+
 /** Back to fitted, in the middle, upright. */
 fun EditorModel.resetTransform() {
     val i = selectedIndex ?: return
