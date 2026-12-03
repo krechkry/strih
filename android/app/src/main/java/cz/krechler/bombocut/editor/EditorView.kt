@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.VolumeOff
 
@@ -207,6 +208,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (SoundImport.add(context, uri, model)) sheet = "sound"
         }
     }
+    // Sound library (Bombo Library): free music and sound effects (iOS showLibrary)
+    var showLibrary by remember { mutableStateOf(false) }
+    if (showLibrary) androidx.compose.ui.window.Dialog({ showLibrary = false },
+        androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        SoundLibrarySheet(model) { showLibrary = false }
+    }
     // Add sound > From a video: the video's sound as a sound of its own (iOS showAudioVideo)
     val soundVideoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -365,6 +372,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
+                     soundLibrary = { preview.player?.pause(); showLibrary = true },
                      addSoundVideo = { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                      addPicture = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                      reversing = reversing,
@@ -522,7 +530,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
+private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, soundLibrary: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -748,7 +756,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
                 // Krystof 2026-12-03 (iOS b33f26f7): "Add sound" instead of one Audio menu; a tap opens its menu
-                // (Music, the robo songs, is off in 1.4 and Android never had it; Sound library comes with the library)
+                // (Music, the robo songs, is off in 1.4 and Android never had it)
                 androidx.compose.foundation.layout.Box {
                     var soundMenu by remember { mutableStateOf(false) }
                     ToolButton(Icons.Filled.MusicNote, "Add sound") { soundMenu = true }
@@ -757,6 +765,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                             androidx.compose.material3.DropdownMenuItem({ Text(loc(t)) }, { soundMenu = false; a() })
                     }
                 }
+                ToolButton(Icons.Filled.LibraryMusic, "Sound library") { soundLibrary() }
                 if (model.project.clips.isNotEmpty()) {
                     ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
                     ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
