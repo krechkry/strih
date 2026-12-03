@@ -595,6 +595,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (stack.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
+                ToolButton(Icons.Filled.AcUnit, "Freeze") { freeze() }
                 ToolButton(Icons.Filled.OpenInFull, "Fill") { model.fitStack(fill = true) }
                 if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateStack() }

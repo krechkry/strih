@@ -313,7 +313,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     fun insertFreeze(id: UUID, src: Double, still: Clip) {
         val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         val cur = project.clips[k]
-        val held = still.copy(fill = cur.fill, volume = 0.0).withStaticLook(cur.look(src))
+        val held = still.copy(fill = cur.fill, volume = 0.0, mask = cur.mask).withStaticLook(cur.look(src))
         val cutHere = src - cur.inPoint > 0.05 && cur.outPoint - src > 0.05
         var a = cur; var b = cur
         if (cutHere) {
@@ -325,15 +325,21 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             }
         }
         val atEnd = !cutHere && src - cur.inPoint > 0.05
+        // in a Stack: its keyframes after the frozen frame stay with their footage (iOS insertTime)
+        val stackOf = project.stacks.firstOrNull { cur.id in it.clipIDs }
+        val stackAt = stackOf?.let { project.stackTime(it) }?.let { currentTime - it.first }
         mutate { p ->
             val list = p.clips.toMutableList()
             if (cutHere) { list[k] = a; list.add(k + 1, held); list.add(k + 2, b) }
             else list.add(if (atEnd) k + 1 else k, held)
             var q = p.copy(clips = list)
             if (cutHere) q = q.joinStack(b.id, cur.id)
-            q.joinStack(held.id, cur.id)
+            q = q.joinStack(held.id, cur.id)
+            if (stackOf != null && stackAt != null) q = q.copy(stacks = q.stacks.map { if (it.id == stackOf.id) it.insertTime(stackAt, held.duration) else it })
+            q
         }
-        selectedClipID = held.id
+        // (a picked Stack stays picked: the frozen frame is part of it)
+        if (selectedStackID == null) selectedClipID = held.id
         project.clips.indexOfFirst { it.id == held.id }.takeIf { it >= 0 }?.let { currentTime = project.clipStarts[it] }
     }
 

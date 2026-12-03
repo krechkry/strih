@@ -61,3 +61,21 @@ class StackToolsMoreTest {
         assertEquals(0.0, m.project.overlays[0].start, 1e-9)
     }
 }
+
+class StackFreezeTest {
+    @Test fun freezeInAStack() {
+        val clips = (1..2).map { Clip(mediaFile = "$it.mp4", sourceDuration = 4.0, inPoint = 0.0, outPoint = 2.0) }
+        val m = EditorModel(Project(name = "t", clips = clips), null)
+        m.stackClips(clips.map { it.id }.toSet())
+        val sid = m.selectedStackID!!
+        m.mutate { p -> p.copy(stacks = p.stacks.map { it.copy(keyframes = listOf(Keyframe(t = 3.0, look = Look()))) }) }
+        m.currentTime = 1.0
+        val still = Clip(mediaFile = "still.mp4", sourceDuration = 2.0, inPoint = 0.0, outPoint = 2.0, still = true)
+        m.insertFreeze(clips[0].id, 1.0, still)
+        // the still and the second half are in the Stack, which stays picked
+        assertEquals(4, m.project.stacks[0].clipIDs.size)
+        assertEquals(sid, m.selectedStackID)
+        // the keyframe after the frozen frame moved on by the held frame's length
+        assertEquals(5.0, m.project.stacks[0].keyframes[0].t, 1e-6)
+    }
+}
