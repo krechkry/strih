@@ -4,6 +4,19 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android 1.4 (větev `claude/android-11-parita`, interní, bez vydání)
+
+- The captions panel has tabs like on the iPhone: Text (every line of the track, Regenerate beside each line, delete), Style, Translate and Presets. Captions, a clip's Captions and the caption tools open it.
+- Presets as cards that show the look, and your own presets: Save makes one from how your captions look now, hold a preset to update it or delete it.
+- Caption presets the second time: Brainrot (Luckiest Guy, white words, the word being said jumps in yellow, green or purple), Box highlight (the box pops onto the spoken word with a soft shadow), Mixed font (words write on, the word being said in a second font), Cinematic 2 (Barlow on a black bar that hugs the letters), Popping (Nunito Black).
+- Style > Color > Spoken word in color (one to six colors) and Style > Font > Two fonts (Font 1 and Font 2), for any captions.
+- Caption animations as small live previews. Tap one to see it on your video.
+- With nothing selected, every cut has a round button: grey adds a crossfade and opens Transition, white opens the transition that is there.
+- Captions right after Split in the clip and Stack tools.
+- The BOMBOCUT end card after your last clip when exporting (switch on the export page).
+- Fix: captions no longer stop with "Could not read the audio" when a clip has no sound track; with no sound at all it says there is nothing to listen to.
+- Fix: the app no longer closes when a transition is added while the preview is busy.
+
 ## Android 1.4 (větev `claude/android-10-parita`, interní, bez vydání)
 
 - Captions for one clip: Captions on a clip listens to that clip only. With captions already in the project, you pick the track they go onto or a new one first; the timeline shows where they will land (a dashed lane for a new track).
