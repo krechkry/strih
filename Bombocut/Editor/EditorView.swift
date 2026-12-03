@@ -27,6 +27,7 @@ struct EditorView: View {
     @State private var systemOverlay = false
     @State private var showAudioVideo = false
     @State private var showRobo = false
+    @State private var showLibrary = false   // Bombo Library: free music and sound effects
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
@@ -329,6 +330,7 @@ struct EditorView: View {
             showAudioFiles = true
         }
         .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
+        .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -1035,14 +1037,12 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
-                    Menu {
-                        Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
-                        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
-                        Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
-                    } label: {
-                        ToolLabel(icon: "music.note", label: "Audio")
+                    // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder)
+                    Menu { addSoundItems } label: {
+                        ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
                     }
-                    .toolGroup("Audio")
+                    .toolGroup("Add sound")
+                    ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { model.pause(); showLibrary = true }
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
@@ -1206,14 +1206,14 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
-                Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
-                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
-                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+                addSoundItems
+                Divider()
+                Button("Sound library", systemImage: "music.note.list") { model.pause(); showLibrary = true }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(loc("Audio"))
+            .accessibilityLabel(loc("Add sound"))
         }
         .padding(.leading, 8)
         .padding(.trailing, 18)
@@ -1228,6 +1228,13 @@ struct EditorView: View {
         .padding(.top, LaneLayout.top)
         .opacity(model.pick == nil ? 1 : 0.3)
         .allowsHitTesting(model.pick == nil && !model.edgeEditing)
+    }
+
+    /// Add sound: a song or sound from Files, the sound of a video. (Music, the robo songs, only with MusicFeature.robo.)
+    @ViewBuilder private var addSoundItems: some View {
+        if MusicFeature.robo { Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true } }
+        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+        Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
     }
 
     /// Add clips: our gallery or the Files app.
@@ -1757,6 +1764,10 @@ struct ToolLabel: View {
     static let adjustmentLayer = "bombo.adjustmentLayer"
     /// Not an SF Symbol: a note with sparkles (Auto Mix, it mixes by itself).
     static let autoMix = "bombo.autoMix"
+    /// Not an SF Symbol: a note with a plus (Add sound).
+    static let addSound = "bombo.addSound"
+    /// Not an SF Symbol: a note in a folder (Sound library, the Bombo Library).
+    static let soundLibrary = "bombo.soundLibrary"
 
     var body: some View {
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
@@ -1768,6 +1779,16 @@ struct ToolLabel: View {
                     Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
                         .overlay(alignment: .topTrailing) {
                             Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).offset(x: 9, y: -4)
+                        }
+                } else if icon == Self.addSound {
+                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "plus").font(.system(size: 10, weight: .heavy)).offset(x: 9, y: -3)
+                        }
+                } else if icon == Self.soundLibrary {
+                    Image(systemName: "folder").font(.system(size: 21, weight: .medium))
+                        .overlay {
+                            Image(systemName: "music.note").font(.system(size: 9, weight: .bold)).offset(y: 1.5)
                         }
                 } else {
                     Image(systemName: icon).font(.system(size: 20, weight: .medium))

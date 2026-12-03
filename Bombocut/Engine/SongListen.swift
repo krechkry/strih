@@ -217,6 +217,8 @@ final class MicRecorder: @unchecked Sendable {
     }
 
     func start() throws {
+        // Music off (MusicFeature): the microphone is only for the voiceover
+        guard MusicFeature.robo else { throw ListenError.noMic }
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0,

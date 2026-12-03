@@ -2,6 +2,376 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Add at the playhead": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat na playhead"
+          }
+        }
+      }
+    },
+    "Author": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor"
+          }
+        }
+      }
+    },
+    "CC0 and public domain: free to use in your videos, also commercially, no credits needed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CC0 a volné dílo: smíš to použít ve videích, i komerčně, bez uvádění autora."
+          }
+        }
+      }
+    },
+    "Checked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ověřeno"
+          }
+        }
+      }
+    },
+    "Chiptune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiptune"
+          }
+        }
+      }
+    },
+    "Classical": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasika"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temné"
+          }
+        }
+      }
+    },
+    "Every sound here is CC0 or public domain: it can stay in your video, no credits needed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny zvuky tady jsou CC0 nebo volné dílo: můžou zůstat ve videu, bez uvádění autora."
+          }
+        }
+      }
+    },
+    "Foley": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruchy"
+          }
+        }
+      }
+    },
+    "Funny": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vtipné"
+          }
+        }
+      }
+    },
+    "Happy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veselé"
+          }
+        }
+      }
+    },
+    "Hits": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Údery"
+          }
+        }
+      }
+    },
+    "Jingles": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znělky"
+          }
+        }
+      }
+    },
+    "License": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence"
+          }
+        }
+      }
+    },
+    "Like": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do oblíbených"
+          }
+        }
+      }
+    },
+    "Unlike": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat z oblíbených"
+          }
+        }
+      }
+    },
+    "Lo-fi": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo-fi"
+          }
+        }
+      }
+    },
+    "Not downloaded": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nestažené"
+          }
+        }
+      }
+    },
+    "Only the sounds inside the app for now. Connect to the internet for the whole library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím jen zvuky přímo v appce. Pro celou knihovnu se připoj k internetu."
+          }
+        }
+      }
+    },
+    "Pack": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balík"
+          }
+        }
+      }
+    },
+    "Platforms may flag it by mistake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sítě to můžou omylem nahlásit"
+          }
+        }
+      }
+    },
+    "Public domain": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volné dílo"
+          }
+        }
+      }
+    },
+    "Ragtime": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ragtime"
+          }
+        }
+      }
+    },
+    "Sci-fi": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sci-fi"
+          }
+        }
+      }
+    },
+    "Search sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledat zvuky"
+          }
+        }
+      }
+    },
+    "Sound effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvukové efekty"
+          }
+        }
+      }
+    },
+    "Source page": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stránka zdroje"
+          }
+        }
+      }
+    },
+    "This piece is public domain, so you may use it. Famous classical music is still sometimes flagged by platform bots (Content ID and similar) by mistake; you can dispute such a claim.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahle skladba je volné dílo, takže ji smíš použít. Známou klasiku ale roboti sítí (Content ID a podobní) občas omylem nahlásí, takový nárok jde rozporovat."
+          }
+        }
+      }
+    },
+    "This sound isn't downloaded yet. Connect to the internet and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle zvuk ještě není stažený. Připoj se k internetu a zkus to znovu."
+          }
+        }
+      }
+    },
+    "UI": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozhraní"
+          }
+        }
+      }
+    },
+    "Whoosh": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Švihy"
+          }
+        }
+      }
+    },
+    "Nothing found.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nenašlo."
+          }
+        }
+      }
+    },
+    "Tap the heart on a sound to keep it here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na srdíčko u zvuku a uloží se sem."
+          }
+        }
+      }
+    },
+    "Stops the preview": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastaví ukázku"
+          }
+        }
+      }
+    },
+    "Plays a preview": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pustí ukázku"
+          }
+        }
+      }
+    },
+    "Add sound": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat zvuk"
+          }
+        }
+      }
+    },
+    "Sound library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knihovna zvuků"
+          }
+        }
+      }
+    },
     "Font 1": {
       "localizations": {
         "cs": {

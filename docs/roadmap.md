@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-03. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -39,7 +39,12 @@ Hotovo na větvi (CI zelené):
 Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] LOG záběry: rozpoznání Apple Log při importu, otázka s "A už se mě neptej", volba v Nastavení, Výchozí hodnoty (2026-11-29)
   - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva
-- [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
+- [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk".
+  - [ ] Krystof: projít `https://krechkry.github.io/bombo-library/` (seznam a report), co vyhodit nebo přidat, říct v `sources.json`
+  - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
+  - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
+  - [ ] Android: Bombo Library zatím ne
+- [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
   - [ ] Efekty na adjustment vrstvách a na Stacku
@@ -94,7 +99,9 @@ Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
 - [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. 2026-12-02 noc 2 (větev `claude/android-05-parita`, z android-04, čeká na sloučení): maska objektu (offline modely), Behind subject, video vrstvy a jejich výřez, překlad titulků offline, Track u klipu, písma a LUTy v .bbc. 2026-12-02 noc 3 (větev `claude/android-06-parita`, z v1.4, čeká na sloučení): Chroma key, Stack (maska, Stabilize, AutoZoom, Track, vrstvy, Open stack), tažení v náhledu, export výřezu a matte, filmové efekty a zrno / vinětace filtrů, Adjust Effects, vlastní filtry, ořez vrstev, keyframované barvy, plynulost pro Stacky a vrstvy, písmo na celou obrazovku, oprava času efektů u dalších klipů. 2026-12-03 (větev `claude/android-07-parita`, z v1.4, čeká na sloučení): Adjust Advanced (křivky, HSL), živý náhled posuvníků, Adjust pro Stack a s keyframy, menu filtru s posuvníky, ořez Stacku, pinStackLayers, look Stacku na jeho vrstvách, filmové efekty obrázkových vrstev, průhlednost a příchod / odchod klipu a Stacku, Stack Speed / Captions / Sound from video / Transition / Freeze, Slip vrstvy, Apply to (All + Pick clips) v dalších panelech, předvolby textu, délka klipu v Speed. Zbytek (malovaná maska, Smooth slow motion, prolnutí video vrstev a Enhance voice odložené) viz android.md. 2026-12-03 (větev `claude/android-08-parita`, z v1.4, čeká na sloučení): oprava titulků se Zvukem z videa, Pick clips u Mask / Motion blur / AutoZoom / Speech, Apply to u vrstev a zvuků, ořez Stacku na textech a obrázcích, barvy Stacku s keyframy na video vrstvách. 2026-12-03 (větev `claude/android-09-parita`, z v1.4, čeká na sloučení): Apply to výběrem vrstev a zvuků, Apply to u vzhledu vrstvy, ořez Stacku na video vrstvách, Export s vlastním nastavením, záložky v panelu textu. 2026-12-03 (větev `claude/android-10-parita`, z v1.4, čeká na sloučení): titulky jednoho klipu s výběrem stopy, styl titulků v sekcích, oprava křivek a HSL (nekreslily se), stabilizace Stacku u vrstev, export podle prvního klipu
 
-## Robo Proxy Music (větev `claude/ios-robo-proxy`, verze zatím neurčená)
+## Robo Proxy Music (ODLOŽENO 2026-12-03, kód je ve `v1.4` vypnutý přepínačem `MusicFeature.robo`)
+
+Krystof 2026-12-03: "Robo music zatím vzdáme. Je to hodně práce a nikam to nevede." Zapnutí později: `MusicFeature.robo = true`, vrátit text mikrofonu a privacy (návrh v `docs/app-store.md`).
 
 Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 2026-12-02 (celá písnička, ne 30 s smyčka). Zatím jen iOS.
 
@@ -119,7 +126,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Změřit Poslouchej na 10 písničkách z reproduktoru (skutečný mikrofon, jen na iPhonu)
 - [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
 - [x] Slip (posun obsahu) u zvuků už existoval; u robo písničky s ním jede mřížka BPM (2026-12-02)
-- [ ] Bombo Library (AUD-04): záložka v Hudbě připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
+- [x] Bombo Library (AUD-04): hotová samostatně jako Knihovna zvuků (2026-12-03), už není záložka v Hudbě
 - [ ] Fáze 3: u exportu s robo stopou end card nebo vodoznak? plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
 - [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 

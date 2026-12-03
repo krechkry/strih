@@ -4,6 +4,26 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Sound library (Bombo Library) and the sound tools (větev `claude/ios-14-17-bombo-library`, půjde do 1.4)
+
+EN
+- Sound library: free music and sound effects right in the editor. Music, Sound effects and Liked, categories (Hits, Whoosh, UI, Cinematic, Funny, Classical, Ragtime, Lo-fi and more) and search. Tap a sound to hear it, + puts it at the playhead.
+- Everything in the library is CC0 or public domain: it stays in your export, no credits needed. Each sound shows its license, author and source.
+- A sound from the library is a normal sound: Volume, Fades, Split, Speed and Effects all work.
+- Heart a sound to find it in Liked. Sounds you used once work offline, and a starter set is inside the app, so the library works with no internet too.
+- Famous classical pieces are marked: platforms may flag them by mistake.
+- The Audio button is now two: Add sound (from Files or the sound of a video) and Sound library. The + on the sound row has both.
+
+CS
+- Knihovna zvuků: hudba a zvukové efekty zdarma přímo v editoru. Hudba, Zvukové efekty a Oblíbené, kategorie (Údery, Švihy, Rozhraní, Filmový, Vtipné, Klasika, Ragtime, Lo-fi a další) a hledání. Ťukni na zvuk a uslyšíš ho, + ho dá na playhead.
+- Všechno v knihovně je CC0 nebo volné dílo: zůstane v exportu, bez uvádění autora. U každého zvuku je licence, autor a zdroj.
+- Zvuk z knihovny je obyčejný zvuk: Hlasitost, Fade, Rozdělit, Rychlost i Efekty fungují.
+- Srdíčkem si zvuk uložíš do Oblíbených. Jednou použité zvuky jdou offline a startovní sada je přímo v appce, takže knihovna jde i bez internetu.
+- Známá klasika má štítek: sítě ji můžou omylem nahlásit.
+- Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
+
+Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+
 ## Android 1.4 (větev `claude/android-10-parita`, interní, bez vydání)
 
 - Captions for one clip: Captions on a clip listens to that clip only. With captions already in the project, you pick the track they go onto or a new one first; the timeline shows where they will land (a dashed lane for a new track).
