@@ -6,6 +6,8 @@ package cz.krechler.bombocut.editor
 import cz.krechler.bombocut.model.drawnPose
 
 import cz.krechler.bombocut.model.Gain
+import cz.krechler.bombocut.model.withDefaultTransition
+import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.layout.width
 
 import androidx.compose.foundation.Canvas
@@ -623,6 +625,26 @@ fun EditorModel.openTransitionForSelection() {
     val r = transitionRange ?: return
     transitionAtStart = selectedStack != null || r.last + 1 >= project.clips.size && r.first > 0
 }
+
+/**
+ * The round button on a cut (nothing selected, iOS quickTransition): a plain cut gets the default crossfade (one undo
+ * step), then the Transition panel is on that cut either way: clip k + 1 picked at its start, the playhead in the
+ * middle of the transition.
+ */
+fun EditorModel.quickTransition(cut: Int) {
+    if (cut < 0 || cut + 1 >= project.clips.size) return
+    project.withDefaultTransition(cut, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
+    selectedClipID = project.clips[cut + 1].id
+    transitionAtStart = true
+    currentTime = project.cutButtonTime(cut)
+}
+
+/** Nothing picked, dragged or being picked: the cuts get their round transition buttons (iOS showCutButtons). */
+val EditorModel.showCutButtons: Boolean get() =
+    selectedClipID == null && selectedStackID == null && selectedOverlayID == null && selectedAudioID == null &&
+        selectedCue == null && stackPick == null && captionPick == null && applyPick == null && captionTrackPick == null &&
+        trackPick == null && pinPick == null && stackTrackPick == null
 
 /** The picked clip's or Stack's own way in / out (iOS setClipAnim), one undo step. */
 fun EditorModel.setClipAnim(a: cz.krechler.bombocut.model.AnimPair) {

@@ -547,11 +547,18 @@ object CompositionBuilder {
     fun buildAudio(project: Project, processors: List<AudioProcessor>): Composition? {
         if (project.clips.isEmpty()) return null
         val n = project.clips.size
-        val items = project.clips.mapIndexed { k, c ->
-            item(c, 16, 16, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0, removeVideo = true,
-                 stack = project.stack(c.id))
+        // a clip without a sound track (a picture, a frozen frame, a silent video) is a silent gap: with its picture
+        // taken away it would have no track at all and the whole read failed ("Could not read the audio.")
+        val seq = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        project.clips.forEachIndexed { k, c ->
+            val head = project.overlap(k) / 2
+            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            if (c.still || !hasAudio(c.mediaFile)) {
+                val d = c.duration - head - tail
+                if (d > 0.001) seq.addGap(us(d))
+            } else seq.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true, stack = project.stack(c.id)))
         }
-        val clips = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItems(items).build()
+        val clips = seq.build()
         return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project)) + soundSequences(project))
             .setEffects(Effects(processors, emptyList()))
             .build()

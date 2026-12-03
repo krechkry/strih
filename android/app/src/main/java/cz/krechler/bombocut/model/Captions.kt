@@ -97,10 +97,64 @@ data class CaptionStyle(
     val boxRadius: Double? = null,
     /** The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color). */
     val wordBox: Boolean? = null,
+    /** A second font for one word of each caption, so two fonts mix (Mixed font): the spoken word (captions), the
+     *  longest word where nothing is spoken (text layers, cards). Null: one font. */
+    val mixFontName: String? = null,
+    val mixFontWeight: Double? = null,
+    /** The box hugs the letters of each line (no room above or below them). Null: the usual roomy box. */
+    val boxTight: Boolean? = null,
+    /** The spoken word takes one of these colors (Brainrot), the others keep the text color. The pick looks random
+     *  but is fixed by the word's place on the track, so preview and export match. Null: off. */
+    val activeColors: List<RGBA>? = null,
 ) {
+    /** The color the spoken word number `index` (counted along the whole track) takes, null when off. */
+    fun activeInk(index: Int): RGBA? {
+        val p = activeColors?.takeIf { it.isNotEmpty() } ?: return null
+        return p[activePick(index, p.size)]
+    }
+
+    /** The color word number `index` (counted along the whole track) is drawn in, before any highlight. */
+    fun wordInk(index: Int): RGBA {
+        val p = wordColors?.takeIf { it.isNotEmpty() } ?: return text
+        return p[index.mod(p.size)] ?: text
+    }
+
     companion object {
-        /** Brainrot's word colors: mostly white, every other word purple or yellow. */
+        /** Colorful words (the Color section): mostly white, every other word purple or yellow. */
         val brainrotColors: List<RGBA?> = listOf(null, RGBA.brainrotPurple, null, RGBA.brainrotYellow)
+        /** Brainrot before 3. 12. 2026: every word in color, yellow, green and purple in turn (old projects only). */
+        val brainrotLoud: List<RGBA?> = listOf(RGBA.brainrotYellow, RGBA.brainrotGreen, RGBA.brainrotPurple)
+        /** The Brainrot preset's spoken word colors (and what "Spoken word in color" starts with). */
+        val brainrotActive: List<RGBA> = listOf(RGBA.brainrotYellow, RGBA.brainrotGreen, RGBA.brainrotPurple)
+        /** At most this many spoken word colors. */
+        const val maxActiveColors = 6
+
+        /** Which of `count` colors word number `index` takes: looks random, never the same as the word before, and
+         *  always the same for the same word (a fixed splitmix hash of the place, iOS activePick bit for bit). */
+        fun activePick(index: Int, count: Int): Int {
+            if (count <= 1) return 0
+            fun hash(i: Int): Int {
+                var z = i.toLong().toULong() + 0x9E3779B97F4A7C15uL
+                z = (z xor (z shr 30)) * 0xBF58476D1CE4E5B9uL
+                z = (z xor (z shr 27)) * 0x94D049BB133111EBuL
+                return ((z xor (z shr 31)) % (count - 1).toULong()).toInt()
+            }
+            // each word moves 1 ... count-1 colors on from the one before, so two in a row never match
+            var pick = 0
+            for (i in 1..index) pick = (pick + 1 + hash(i)) % count
+            return pick
+        }
+
+        /** Which word of a caption gets the second font where none is spoken (text layers, cards): the longest one,
+         *  the last of equals. Null without one. */
+        fun mixWord(words: List<String>): Int? {
+            var best: Int? = null; var bestLen = 0
+            words.forEachIndexed { i, w ->
+                val n = w.count { it.isLetterOrDigit() }
+                if (n > 0 && n >= bestLen) { best = i; bestLen = n }
+            }
+            return best
+        }
     }
 }
 
@@ -120,32 +174,34 @@ data class CaptionTemplate(
          *  the start; Punch and Box left the set, projects that use them keep their look (the style is in the project). */
         val builtIns: List<CaptionTemplate> by lazy {
             val clean = CaptionStyle(anim = CaptionAnim.fade)
-            // big bold capitals, thin black outline, every other word purple or yellow, the spoken word jumps
-            val brainrot = CaptionStyle(fontName = "Montserrat-Thin", fontWeight = 900.0, caps = true, size = 0.075,
-                strokeWidth = 0.55, shadow = true, shadowOpacity = 0.9, shadowBlur = 0.0, shadowDistance = 0.06,
-                wordColors = CaptionStyle.brainrotColors, lines = 1, maxChars = 18, y = 0.62, anim = CaptionAnim.bounce)
-            // white condensed capitals, a box behind the spoken word
+            // big round comic capitals (Luckiest Guy), thick black outline, a hard drop shadow, white words, the spoken
+            // word jumps in a color of its own (yellow, green or purple, picked per word, settable in Color)
+            val brainrot = CaptionStyle(fontName = "LuckiestGuy-Regular", caps = true, size = 0.078, tracking = 0.02,
+                strokeWidth = 0.7, shadow = true, shadowOpacity = 0.95, shadowBlur = 0.0, shadowDistance = 0.08,
+                activeColors = CaptionStyle.brainrotActive, lines = 1, maxChars = 18, y = 0.62, anim = CaptionAnim.bounce)
+            // white condensed capitals, a purple box with a soft shadow pops onto the spoken word (box and word pop)
             val boxHighlight = CaptionStyle(fontName = "BarlowCondensed-ExtraBold", caps = true, size = 0.08,
-                highlight = RGBA.brainrotPurple, wordBox = true, boxRadius = 0.12, shadowOpacity = 0.6, shadowBlur = 0.12,
-                lines = 1, maxChars = 20, y = 0.65, anim = CaptionAnim.highlight)
-            // narrow sans, warm white, a soft glow
-            val mixed = CaptionStyle(fontName = "Oswald-Regular", fontWeight = 400.0, size = 0.07, text = RGBA.warmWhite,
-                tracking = 0.02, shadowColor = RGBA.warmWhite, shadowOpacity = 0.55, shadowBlur = 0.45, shadowDistance = 0.0,
-                anim = CaptionAnim.fade)
+                highlight = RGBA.boxPurple, wordBox = true, boxRadius = 0.16, strokeWidth = 0.25, shadowOpacity = 0.55,
+                shadowBlur = 0.14, shadowDistance = 0.04, lines = 1, maxChars = 20, y = 0.65, anim = CaptionAnim.highlight)
+            // two fonts: a narrow sans in warm white, the spoken word in a serif italic, a soft shadow; the words write
+            // on one by one as they are said (both fonts settable in Font)
+            val mixed = CaptionStyle(fontName = "Oswald-Regular", fontWeight = 500.0, mixFontName = "InstrumentSerif-Italic",
+                size = 0.068, text = RGBA.warmWhite, tracking = 0.01, shadowColor = RGBA.black, shadowOpacity = 0.55,
+                shadowBlur = 0.3, shadowDistance = 0.02, lines = 1, maxChars = 24, anim = CaptionAnim.words)
             // classic yellow film subtitles: long lines, a soft shadow
             val cinematic = CaptionStyle(fontName = "Inter-Regular", fontWeight = 600.0, size = 0.045, text = RGBA.subtitleYellow,
                 strokeWidth = 0.15, shadowOpacity = 0.85, shadowBlur = 0.12, shadowDistance = 0.06, lines = 2, maxChars = 42,
                 y = 0.86, anim = CaptionAnim.none)
-            // yellow on a solid black block, square corners
-            val cinematic2 = cinematic.copy(strokeWidth = 0.0, shadow = false, box = true, boxColor = RGBA.black,
-                boxOpacity = 1.0, boxRadius = 0.0)
+            // yellow on a solid black block that hugs the letters, square corners, another font (Barlow)
+            val cinematic2 = cinematic.copy(fontName = "Barlow-Medium", fontWeight = null, size = 0.047, strokeWidth = 0.0,
+                shadow = false, box = true, boxTight = true, boxColor = RGBA.black, boxOpacity = 1.0, boxRadius = 0.0)
             // the letters type on
             val writeOn = CaptionStyle(fontName = "Inter-Regular", fontWeight = 700.0, size = 0.06, shadowOpacity = 0.7,
                 shadowBlur = 0.15, anim = CaptionAnim.typewriter)
-            // the words pop in one by one
-            val popping = CaptionStyle(fontName = "Montserrat-Thin", fontWeight = 800.0, caps = true, size = 0.072,
-                strokeWidth = 0.4, shadowOpacity = 0.6, shadowBlur = 0.1, lines = 1, maxChars = 18, y = 0.65,
-                anim = CaptionAnim.popWords)
+            // the words pop in one by one, round and heavy (Nunito Black)
+            val popping = CaptionStyle(fontName = "Nunito-ExtraLight", fontWeight = 900.0, caps = true, size = 0.074,
+                strokeWidth = 0.35, shadowOpacity = 0.6, shadowBlur = 0.12, shadowDistance = 0.05, lines = 1, maxChars = 18,
+                y = 0.65, anim = CaptionAnim.popWords)
             fun t(n: Int, name: String, s: CaptionStyle) =
                 CaptionTemplate(UUID.fromString("00000000-0000-0000-0000-0000000014%02X".format(n)), name, s, true)
             listOf(

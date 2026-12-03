@@ -51,6 +51,14 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionsNewTrack by mutableStateOf(false)
     /** Picking where captions go when there are captions already (iOS CaptionTrackPick, CaptionTrackPicker.kt). */
     var captionTrackPick by mutableStateOf<CaptionTrackPick?>(null)
+    /** The captions panel shows its generate page although there are captions ("Regenerate", iOS captionsGenerator). */
+    var captionsGenerator by mutableStateOf(false)
+    /** The tab the captions panel opens on (0 Text, 1 Style, 3 Translate, 4 Presets; iOS captionTab), taken once. */
+    var captionTab by mutableStateOf<Int?>(null)
+    /** The line the Text tab scrolls to and types in (iOS captionFocus), taken once. */
+    var captionFocus by mutableStateOf<UUID?>(null)
+    /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
+    var captionPreviewAsk by mutableStateOf(0)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }

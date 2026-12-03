@@ -34,7 +34,9 @@ data class ExportPreset(val id: String, val title: String, val shortSide: Int, v
 }
 
 /** What an export makes: pixel size, frame rate, bitrate and codec (iOS ExportSettings). */
-data class ExportSettings(val width: Int, val height: Int, val fps: Double, val mbps: Double, val hevc: Boolean)
+data class ExportSettings(val width: Int, val height: Int, val fps: Double, val mbps: Double, val hevc: Boolean,
+                          /** The BOMBOCUT end card after the last clip (iOS endCard). */
+                          val endCard: Boolean = false)
 
 /** The sums behind the export page (iOS ExportSheet / Exporter.autoBitrate). */
 object ExportMath {
@@ -109,8 +111,13 @@ object Exporter {
     }
 
     /** The same with every setting picked by hand (iOS export with ExportSettings). */
-    suspend fun render(context: Context, project: Project, settings: ExportSettings,
+    suspend fun render(context: Context, project0: Project, settings: ExportSettings,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        // the end card: one more clip after the last one (iOS EndCard), when its file is there
+        val project = if (settings.endCard && mask == MaskOut.none &&
+                          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
+            EndCard.appended(project0, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.fileLength() })
+        else project0
         val w = settings.width; val h = settings.height
         val hevc = settings.hevc
         // Speech: every cleaned sound the project needs, before the composition reads them

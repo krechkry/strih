@@ -70,6 +70,11 @@ val copyLuts by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Resources")) { include("*.cube") }
     into(layout.buildDirectory.dir("generated/bombo-assets/luts"))
 }
+/** Copies the iOS app's end card (Resources/EndCard.mp4, 1 s, the green guy, "Made with BOMBOCUT") into assets/endcard. */
+val copyEndCard by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Resources")) { include("EndCard.mp4") }
+    into(layout.buildDirectory.dir("generated/bombo-assets/endcard"))
+}
 /**
  * Speech cleanup (Speech > Remove noise): GTCRN, a 0.5 MB offline noise removal model (MIT), from sherpa-onnx's own
  * release. Fetched once into app/libs (not in git), checked by SHA-256, copied into assets/speech. Nothing is
@@ -96,7 +101,7 @@ val copyMatting by tasks.registering(Copy::class) {
     from(mattingModels.map { file("libs/${it.first}") })
     into(layout.buildDirectory.dir("generated/bombo-assets/matting"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyDenoiser, copyMatting, ortJni, copyBergamot) }
+tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyEndCard, copyDenoiser, copyMatting, ortJni, copyBergamot) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not

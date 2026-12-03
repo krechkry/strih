@@ -97,23 +97,28 @@ fun EditorModel.closeClipCaptions() {
     captionScope = null
     captionsNewTrack = false
     captionClips = null
+    captionsGenerator = false
 }
 
-/** The track's first line (the one under the playhead if there is one) picked: its panel shows the track. */
+/** The captions panel on track k, its Text tab at the first line (the one under the playhead if there is one;
+ *  iOS openCaptionTrack / showTrack). `inside`: only lines in this part of the timeline (a clip's). */
 private fun EditorModel.openCaptionTrack(k: Int, inside: ClosedFloatingPointRange<Double>? = null): String {
     val caps = project.captionTracks.getOrNull(k) ?: return "captions"
+    setActiveCaption(k)
+    captionsNewTrack = false
+    captionsGenerator = false
+    captionTab = 0
     val lines = inside?.let { r -> caps.cues.filter { (it.start + it.end) / 2 in r } } ?: caps.cues
     val cue = lines.firstOrNull { currentTime >= it.start && currentTime < it.end } ?: lines.firstOrNull() ?: return "captions"
-    setActiveCaption(k)
     selectCue(k, cue.id)
-    currentTime = cue.start + 0.01
-    return "caption"
+    if (currentTime < cue.start || currentTime >= cue.end) currentTime = cue.start + 0.01
+    return "captions"
 }
 
 /**
- * Captions from a clip's (or Stack's) tools. Lines on it already: the panel of its first line, on the track they are on
- * (Generate again there listens to this clip only). None yet but captions elsewhere: pick the track first. No captions
- * at all: the generate page for this clip only. Returns the panel to open (null while picking the track).
+ * Captions from a clip's (or Stack's) tools. Lines on it already: the captions panel on the track they are on, at
+ * the clip's first line (Regenerate there listens to this clip only). None yet but captions elsewhere: pick the track
+ * first. No captions at all: the generate page for this clip only. Returns the panel to open (null while picking).
  */
 fun EditorModel.openClipCaptions(id: UUID): String? {
     captionsNewTrack = false
@@ -125,6 +130,7 @@ fun EditorModel.openClipCaptions(id: UUID): String? {
     captionScope = id
     captionClips = clipsOf(id)
     if (has != null) return openCaptionTrack(has, clipRange(id))
+    captionsGenerator = true
     return "captions"
 }
 
@@ -139,6 +145,7 @@ fun EditorModel.confirmCaptionTrackPick(): String? {
         captionScope = null
         captionClips = null
         captionsNewTrack = true
+        captionsGenerator = true
         return "captions"
     }
     val k = p.choice
@@ -150,6 +157,7 @@ fun EditorModel.confirmCaptionTrackPick(): String? {
     }
     captionScope = id
     captionClips = clipsOf(id)
+    captionsGenerator = true
     return "captions"
 }
 

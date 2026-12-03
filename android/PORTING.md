@@ -161,6 +161,20 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 11 (2026-12-03, branch claude/android-11-parita, from origin/v1.4 113fcc20)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CaptionsSheet editor (tabs Text / Style / Translate / Presets, textList, cueRow, regenButton, regenerateButton, showCaptionForStyling, templateCard, saveTemplate, updateTemplate), EditorModel captionsGenerator / captionTab / captionFocus | editor/CaptionEditor.kt (CaptionsSheet, CaptionEditor, CaptionStyling, CueRow, CaptionPresets, PresetSample, setCaptionTrack), CaptionsSheet.kt CaptionGenerator, CaptionTrackPicker openCaptionTrack | v1.4 | 1:1; Import SRT at the bottom of Text, no Translate tab glow |
+| TemplateStore (seed, refreshLooks, presetsLooks14b / 14c) | model/CaptionTemplates.kt (TemplateStore, Captions.withTemplate) | v1.4 | JSON in settings, looks version 2 |
+| CaptionTemplate.builtIns, CaptionStyle mixFontName / mixFontWeight / boxTight / activeColors, activePick, activeInk, wordInk, mixWord | model/Captions.kt, model/Color.kt | 6d21e1b0, 1a06f2f7 | 1:1, activePick checked against iOS output |
+| CaptionRenderer (spoken ink, second font with fixed width, tightBox, word box shadow and pop, wordFx, fxSteps 12) | engine/TextRenderer.kt, engine/TextLayer.kt | 6d21e1b0, 1a06f2f7 | 1:1; boxes drawn apart from the letters' shadow |
+| CaptionsSheet fontSection (Font 1, Two fonts, Font 2), colorSection (Spoken word in color) | editor/LayerSheets.kt CaptionStyleControls, CaptionEditor.kt CaptionMix | 1a06f2f7 | 1:1 |
+| CaptionAnimTile, previewCaption | editor/CaptionAnimTile.kt (CaptionAnimPose), EditorView captionPreviewAsk | v1.4 | 1:1 |
+| CutButtons.swift, TimelineView cutButtons, CutTransitionButton, quickTransition | model/CutButtons.kt, TimelineView CutTransitionButton, SpeedSheet quickTransition / showCutButtons | b661718d | 1:1, always (no Basic mode) |
+| Clip and Stack tools: Captions after Split | EditorView | v1.4 (11) | 1:1, no quick menu on Android |
+| EndCard (Resources/EndCard.mp4), ExportSheet endCardGroup | engine/EndCard.kt, Exporter, ExportSheet | v1.4 | 1:1, no Buy button on the export page |
+| (fix) audio read for captions with a clip without a sound track | CompositionBuilder.buildAudio gap, Transcriber.audible | - | Android only |
+
 ## Android 10 (2026-12-03, branch claude/android-10-parita, from origin/v1.4 b3b0433a)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|

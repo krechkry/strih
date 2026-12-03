@@ -103,24 +103,27 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val dur = maxOf(cue.end - cue.start, 0.01)
             val typed = if (st.anim == CaptionAnim.typewriter)
                 Math.round(minOf(1.0, local / maxOf(minOf(dur * 0.7, 1.6), 0.2)) * 40) / 40.0 else null
-            // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in)
+            // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
+            // Highlight with a word box (box and word pop onto the spoken word)
             var fx: Pair<Int, Double>? = null
-            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords) {
+            val boxPop = st.anim == CaptionAnim.highlight && st.wordBox == true
+            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords || boxPop) {
                 val since = t - (if (spoken >= 0 && spoken < cue.words.size) cue.words[spoken].start else cue.start)
-                val length = if (st.anim == CaptionAnim.bounce) 0.3 else 0.24
+                val length = if (st.anim == CaptionAnim.bounce) TextRenderer.bounceTime else if (boxPop) TextRenderer.boxPopTime else TextRenderer.popTime
                 if (since >= 0 && since < length) {
-                    val step = minOf(9, (since / length * 10).toInt())
-                    fx = maxOf(0, spoken) to (step + 0.5) / 10
+                    val step = minOf(TextRenderer.fxSteps - 1, (since / length * TextRenderer.fxSteps).toInt())
+                    fx = maxOf(0, spoken) to (step + 0.5) / TextRenderer.fxSteps
                 }
             }
+            // word colors and spoken word colors run on along the whole track
             var offset = 0
-            if (st.wordColors != null) {
+            if (st.wordColors != null || st.activeColors != null) {
                 val ci = caps.cues.indexOfFirst { it.id == cue.id }
                 for (j in 0 until maxOf(ci, 0)) offset += caps.cues[j].words.size
             }
             out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w).toFloat(), (h * st.y + dy).toFloat(),
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
-                          active = if (st.anim == CaptionAnim.highlight) maxOf(0, spoken) else null,
+                          active = if (TextRenderer.tracksSpoken(st)) maxOf(0, spoken) else null,
                           visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1) else null,
                           typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject))
         }
