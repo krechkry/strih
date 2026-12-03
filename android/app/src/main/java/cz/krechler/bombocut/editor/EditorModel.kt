@@ -540,6 +540,13 @@ fun EditorModel.setPitch(on: Boolean) {
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(pitchCorrect = on) }) }
 }
 
+/** iOS setSmoothSlowMo: new frames between the source frames when the clip is slowed down. */
+fun EditorModel.setSmoothSlowMo(on: Boolean) {
+    val i = selectedIndex ?: return
+    if (project.clips[i].smoothSlowMo == on) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(smoothSlowMo = on) }) }
+}
+
 fun EditorModel.setCurveSticks(on: Boolean) {
     cz.krechler.bombocut.model.Defaults.stickSpeedCurve = on
     val i = selectedIndex ?: return

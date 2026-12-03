@@ -155,6 +155,8 @@ object CompositionBuilder {
                                   // Chroma key on the untouched footage, before Adjust and filters (iOS KeyRenderer); then the Stack's
                                   KeyView.key(c.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(c.id, live)) },
                                   stack?.let { st -> KeyView.key(st.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(st.id, live)) } },
+                                  // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
+                                  if (SmoothSlowMo.wanted(c)) SmoothSlowMo() else null,
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
