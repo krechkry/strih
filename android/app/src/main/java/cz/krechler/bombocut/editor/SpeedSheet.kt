@@ -172,6 +172,7 @@ fun SpeedSheet(model: EditorModel, scrub: (Double) -> Unit) {
             subtitle = if (clip.sticksCurve) "Trimming keeps the points on their frames" else "The curve stretches with the clip",
             isOn = clip.sticksCurve) { model.setCurveSticks(it) }
     }
+    ApplyAllRow(model, ApplyKind.speed)
 }
 
 @Composable
@@ -320,6 +321,7 @@ fun VolumeSheet(model: EditorModel) {
               Text(if (value < 0.05) loc("Off") else cz.krechler.bombocut.app.fmt("%.1f s", minOf(value, most)), color = Color.White) }
         BSlider(minOf(value, most), 0.0..most, set, { model.setClipFade(fin, fout) })
     }
+    ApplyAllRow(model, ApplyKind.volume)
 }
 
 // MARK: Aspect (iOS CanvasSheet)
@@ -525,6 +527,7 @@ fun TransformSheet(model: EditorModel) {
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
         { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
     CropControls(model)
+    ApplyAllRow(model, ApplyKind.crop)
     // a value tapped goes back to its start; Reset sets everything back
     Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
          modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
@@ -636,6 +639,7 @@ fun TransitionSheet(model: EditorModel) {
         AnimEditor(anim, length, { model.setClipAnim(it) }, only = model.transitionAtStart)
         if (stack == null) Text(loc(if (model.transitionAtStart) "The start of the video: the clip comes in from black." else "The end of the video: the clip goes out to black."),
                                 color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (stack == null) ApplyAllRow(model, ApplyKind.animation)
     }
 }
 
@@ -852,6 +856,7 @@ fun FiltersSheet(model: EditorModel) {
     }
     // the filter's own menu (iOS FilterAdjustMenu): strength, your saved filter's sliders or the film effects it comes with
     if (cur != null) FilterAdjust(model, cur)
+    ApplyAllRow(model, ApplyKind.filter)
 }
 
 // MARK: In / out animation of a text or layer (iOS AnimEditor in OverlaySheet's Transition tab)

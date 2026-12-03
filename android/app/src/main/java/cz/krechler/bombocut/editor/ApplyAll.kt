@@ -1,0 +1,65 @@
+// "Apply to all" for more panels (iOS ApplyRow / EditorModel.copy): the picked clip's speed, volume, way in / out,
+// crop or filter on every clip, a layer's filter on every picture / video layer. iOS can also pick clips by hand;
+// Android has the All button only.
+package cz.krechler.bombocut.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import cz.krechler.bombocut.app.Theme
+import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.model.Clip
+
+enum class ApplyKind { speed, volume, animation, crop, filter }
+
+object ApplyCopy {
+    /** What `kind` copies from `s` onto `c` (iOS EditorModel.copy). */
+    fun clip(kind: ApplyKind, s: Clip, c: Clip): Clip = when (kind) {
+        ApplyKind.speed -> if (c.still) c else c.copy(speed = s.speed, speedCurve = s.speedCurve, pitchCorrect = s.pitchCorrect)
+        ApplyKind.volume -> c.copy(volume = s.volume)
+        ApplyKind.animation -> c.copy(anim = s.anim)
+        ApplyKind.crop -> c.copy(crop = s.crop)
+        ApplyKind.filter -> c.copy(filter = s.filter)
+    }
+}
+
+/** The picked clip's setting on every clip (a picked layer's filter on every picture and video layer); one undo step. */
+fun EditorModel.applyToAll(kind: ApplyKind) {
+    if (kind == ApplyKind.filter) selectedOverlay?.let { s ->
+        if (!s.takesFilter) return
+        val n = project.copy(overlays = project.overlays.map { if (it.isMedia && it.id != s.id) it.copy(filter = s.filter) else it })
+        if (n != project) mutate { n }
+        return
+    }
+    val i = selectedIndex ?: return
+    val s = project.clips[i]
+    val n = project.copy(clips = project.clips.map { if (it.id == s.id) it else ApplyCopy.clip(kind, s, it) })
+    if (n != project) mutate { n }
+}
+
+/** The Apply to row: shown with something else to take it (never on a Stack). */
+@Composable
+fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
+    if (model.selectedStack != null) return
+    val layer = kind == ApplyKind.filter && model.selectedOverlay != null
+    if (!layer && model.selectedIndex == null) return
+    val count = if (layer) model.project.overlays.count { it.isMedia } else model.project.clips.size
+    if (count < 2) return
+    Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(loc(if (layer) "All overlays" else "All clips"), color = Color.White, fontWeight = FontWeight.Bold,
+             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+             modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyToAll(kind) }
+                 .padding(vertical = 10.dp))
+    }
+}
