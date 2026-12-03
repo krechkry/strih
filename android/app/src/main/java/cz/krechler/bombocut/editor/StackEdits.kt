@@ -135,26 +135,6 @@ fun StackTransformSheet(model: EditorModel) {
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0) { tr, v -> tr.copy(rotation = Math.toRadians(v)) }
 }
 
-@androidx.compose.runtime.Composable
-fun StackFiltersSheet(model: EditorModel) {
-    val st = model.selectedStack ?: return
-    androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Filters"), color = androidx.compose.ui.graphics.Color.White,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        val choices = listOf<Pair<String, String?>>("None" to null) + cz.krechler.bombocut.model.FilterLibrary.builtIn.map { it.name to it.id }
-        for ((name, id) in choices) {
-            val on = st.filter?.id == id
-            androidx.compose.material3.Text(cz.krechler.bombocut.app.loc(name), color = if (on) androidx.compose.ui.graphics.Color.Black else androidx.compose.ui.graphics.Color.White,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                modifier = androidx.compose.ui.Modifier.background(if (on) cz.krechler.bombocut.app.Theme.accent else cz.krechler.bombocut.app.Theme.panel2,
-                        androidx.compose.foundation.shape.RoundedCornerShape(50))
-                    .clickable { model.changeStack { it.copy(filter = id?.let { f -> cz.krechler.bombocut.model.LookFilter(f) }) } }
-                    .padding(horizontal = 14.dp, vertical = 8.dp))
-        }
-    }
-}
-
 // MARK: Clip tools on a whole Stack (iOS StackEdits.swift splitStack / duplicateStack / fitStack, resetStackTransform)
 
 /** Cuts the picked Stack at the playhead into two Stacks (the clip there is split). The second one is picked. */

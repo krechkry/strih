@@ -711,20 +711,10 @@ fun BackgroundSheet(model: EditorModel) {
 
 // MARK: Filters (iOS FiltersSheet, compact): the built-in looks, after Adjust, with their strength
 
-fun EditorModel.setFilter(f: cz.krechler.bombocut.model.LookFilter?) {
-    // pictures, video and adjustment layers take a look too (iOS Overlay.takesFilter)
-    selectedOverlay?.takeIf { it.takesFilter }?.let { o -> changeOverlay(o.id) { it.copy(filter = f) }; return }
-    val i = selectedIndex ?: return
-    if (project.clips[i].filter == f) return
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(filter = f) }) }
-}
-
 @Composable
 fun FiltersSheet(model: EditorModel) {
-    val layer = model.selectedOverlay?.takeIf { it.takesFilter }
-    val i = model.selectedIndex
-    if (layer == null && i == null) return
-    val cur = layer?.filter ?: i?.let { model.project.clips[it].filter }
+    if (!model.hasFilterTarget) return
+    val cur = model.editedFilter
     Text(loc("Filters"), color = Color.White, fontWeight = FontWeight.Black)
     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
@@ -807,14 +797,8 @@ fun FiltersSheet(model: EditorModel) {
              modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
                  .clickable { pickLut.launch(arrayOf("*/*")) }.padding(horizontal = 12.dp, vertical = 7.dp))
     }
-    if (cur != null) {
-        var k by remember(cur.id, cur.strength) { mutableStateOf(cur.strength) }
-        Row {
-            Text(loc("Strength"), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(k * 100)} %", color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        BSlider(k, 0.0..1.0, { k = it }, { model.setFilter(cur.copy(strength = k)) })
-    }
+    // the filter's own menu (iOS FilterAdjustMenu): strength, your saved filter's sliders or the film effects it comes with
+    if (cur != null) FilterAdjust(model, cur)
 }
 
 // MARK: In / out animation of a text or layer (iOS AnimEditor in OverlaySheet's Transition tab)

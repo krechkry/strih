@@ -29,6 +29,9 @@ data class LookFilter(
             return l.effects
         }
 
+    /** The film effects shown in the filter's Adjust menu: yours, or the filter's own. */
+    val shownFX: FilterFX? get() = fx ?: FilterLibrary.def(id)?.fx
+
     fun ownValue(p: LookParam): Double? {
         val o = own ?: return null
         tweaks?.get(p.name)?.let { return it }
@@ -52,6 +55,10 @@ data class MyFilter(val id: String, val name: String, val effects: Effects, val 
 @Serializable
 data class FilterFX(val grain: Double = 0.0, val grainSize: Double = 0.4, val vignette: Double = 0.0, val halation: Double = 0.0) {
     val isEmpty: Boolean get() = grain < 0.001 && vignette < 0.001 && halation < 0.001
+    /** Which effects the filter comes with, so its Adjust menu shows a slider for each (and only those). */
+    val usesGrain: Boolean get() = grain > 0.001
+    val usesVignette: Boolean get() = vignette > 0.001
+    val usesHalation: Boolean get() = halation > 0.001
 }
 
 /** Ported from Bombocut/Engine/FilterRenderer.swift effects / merged (iOS 1.4): the lens and film effects a clip
