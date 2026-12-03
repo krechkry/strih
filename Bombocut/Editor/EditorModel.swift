@@ -2155,6 +2155,17 @@ final class EditorModel: ObservableObject {
         openTransitionPanel = true
     }
 
+    /// The round button on a cut (nothing selected): a plain cut gets the default crossfade, then the Transition
+    /// panel opens on it either way (to change the kind or the length).
+    func quickTransition(cut k: Int) {
+        guard k >= 0, k + 1 < project.clips.count else { return }
+        if project.clips[k + 1].cut == nil {
+            let len = Defaults.transitionLength
+            mutate { p in _ = p.addDefaultTransition(cut: k, length: len) }
+        }
+        openTransition(cut: k)
+    }
+
     /// The middle of the transition into clip k.
     func cutMiddle(_ k: Int) -> Double {
         let s = project.cutShape(k)

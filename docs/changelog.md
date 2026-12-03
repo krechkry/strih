@@ -71,6 +71,14 @@ NOVÉ (CS, návrh)
 - Se zapnutým rozpoznáním písničky (potřebuje internet) jde Poslouchej pustit od kteréhokoli místa písničky a BOMBOCUT ví, kde v ní zrovna jsi.
 - Pod výsledky hledání je drobně napsané, odkud jsou data o písničkách (Deezer, iTunes).
 
+## Tlačítko přechodu (větev `claude/ios-14-13-tlacitko-prechodu`, půjde do 1.4)
+
+EN
+- Quick transitions: with nothing selected, a round button sits on every cut between two clips. Tap a grey one to add a crossfade and fine-tune it, tap a white one to change the transition that's there.
+
+CS
+- Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
+
 ## 1.4 (rozpracováno, větev `v1.4`)
 
 Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29) a opravy 1.3.3 (sloučeno 2026-12-01).

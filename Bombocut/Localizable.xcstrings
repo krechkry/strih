@@ -11898,6 +11898,26 @@
         }
       }
     },
+    "Add transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat přechod"
+          }
+        }
+      }
+    },
+    "Edit transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit přechod"
+          }
+        }
+      }
+    },
     "Transition": {
       "localizations": {
         "cs": {
