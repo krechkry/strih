@@ -42,4 +42,5 @@ Mimo git, vedle repa v `BOMBOCUT/`: `assets/` (ikony, store art, promo, memes) a
   `xcodegen generate && xcodebuild -project Bombocut.xcodeproj -target Bombocut -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build`
 - GitHub CLI: `~/.local/bin/gh` (přihlášený jako krechkry). Výsledek CI: `gh run list --branch main --limit 5`.
 - Nahrání do TestFlightu: `./upload.sh` (archive + upload, nové číslo buildu). Nahrávej jen když o to Krystof požádá.
+- Před každým nahráním přepiš `docs/co-testovat.md`: úplný seznam všeho, co má Krystof v tom buildu vyzkoušet (bez limitu počtu bodů, česky, kroky jak). `upload.sh` ho po zpracování buildu vyplní do TestFlightu jako "Co testovat" (`tf-what-to-test.py`, ručně: `./tf-what-to-test.py ČÍSLO_BUILDU`).
 - Release postup: `docs/app-store.md`.

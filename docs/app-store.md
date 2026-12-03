@@ -28,6 +28,8 @@ Krystof jednou (asi 5 minut):
 
 Bez klíče `upload.sh` dál používá přihlášení z Xcode (Settings, Apple Accounts).
 
+**Co testovat (What to Test):** od 2026-12-03 `upload.sh` po nahrání počká, až Apple build zpracuje, a vyplní do TestFlightu text z `docs/co-testovat.md` (skript `tf-what-to-test.py`, přes API klíč, bez Python balíčků). Soubor před každým nahráním přepiš na úplný seznam toho, co v buildu vyzkoušet. Dodatečně: `./tf-what-to-test.py ČÍSLO_BUILDU`.
+
 Stav: klíč je na Mac Studiu nastavený a ověřený (2026-11-29, podpis exportu přes klíč prošel). Když se klíč v App Store Connect zruší nebo vymění, zopakovat kroky 1 až 4.
 
 ## Release checklist
