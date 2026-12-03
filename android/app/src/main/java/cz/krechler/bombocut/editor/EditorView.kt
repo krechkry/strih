@@ -207,6 +207,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (SoundImport.add(context, uri, model)) sheet = "sound"
         }
     }
+    // Add sound > From a video: the video's sound as a sound of its own (iOS showAudioVideo)
+    val soundVideoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            if (SoundImport.add(context, uri, model)) sheet = "sound"
+        }
+    }
     // more clips into the project (iOS: the timeline's big +), in the order they are picked
     val clipPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
@@ -358,6 +365,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
+                     addSoundVideo = { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                      addPicture = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                      reversing = reversing,
                      reversingAudio = reversingAudio,
@@ -514,7 +522,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {},
+private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -739,7 +747,16 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
-                ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
+                // Krystof 2026-12-03 (iOS b33f26f7): "Add sound" instead of one Audio menu; a tap opens its menu
+                // (Music, the robo songs, is off in 1.4 and Android never had it; Sound library comes with the library)
+                androidx.compose.foundation.layout.Box {
+                    var soundMenu by remember { mutableStateOf(false) }
+                    ToolButton(Icons.Filled.MusicNote, "Add sound") { soundMenu = true }
+                    androidx.compose.material3.DropdownMenu(soundMenu, { soundMenu = false }) {
+                        for ((t, a) in SoundBar.addSoundItems(addSound, addSoundVideo))
+                            androidx.compose.material3.DropdownMenuItem({ Text(loc(t)) }, { soundMenu = false; a() })
+                    }
+                }
                 if (model.project.clips.isNotEmpty()) {
                     ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
                     ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
@@ -798,4 +815,11 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
         Text(loc(label), color = tint, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, maxLines = 2)
     }
+}
+
+/** The sound tools (iOS b33f26f7 addSoundItems): what Add sound offers, in iOS order. Music (robo songs) only with
+ *  MusicFeature.robo, which is off in 1.4. */
+object SoundBar {
+    fun addSoundItems(files: () -> Unit, video: () -> Unit): List<Pair<String, () -> Unit>> =
+        listOf("From Files" to files, "From a video in Photos" to video)
 }
