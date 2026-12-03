@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -118,10 +119,31 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
     val mbps = ExportPreset.all.firstOrNull { it.id == preset }?.mbps
         ?: if (autoBitrate) ExportMath.autoBitrate(w, h, fps, useHevc) else bitrate
     fun handPicked() { preset = null }
+    // the first clip's size, frame rate and codec to start from (iOS matchFirstClip, "Same as your first clip")
+    var matched by remember { mutableStateOf<ExportMath.Match?>(null) }
+    androidx.compose.runtime.LaunchedEffect(project.id) {
+        val m = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ExportMath.firstClip(project) } ?: return@LaunchedEffect
+        matched = m
+        shortSide = m.shortSide; fps = m.fps; hevc = m.hevc; customFps = ""; preset = null
+    }
+    val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && it.hevc == useHevc } == true
 
     Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
            verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Label("Presets")
+        // always there (the page doesn't jump): lime while in use, dim when there is no video to match
+        Column(Modifier.fillMaxWidth().background(if (isMatched) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
+                   .clickable(enabled = matched != null) {
+                       val m = matched ?: return@clickable
+                       preset = null; shortSide = m.shortSide; fps = m.fps; customFps = ""; hevc = m.hevc
+                       autoBitrate = true; prefs.autoBitrate = true
+                   }
+                   .padding(10.dp).then(if (matched == null) Modifier.alpha(0.45f) else Modifier),
+               horizontalAlignment = Alignment.CenterHorizontally) {
+            val ink = if (isMatched) Color.Black else Color.White
+            Text(loc("Same as your first clip"), color = ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+            Text(matched?.let { ExportMath.detail(it) } ?: " ", color = ink.copy(alpha = 0.65f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
         for (row in ExportPreset.all.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (p in row) {
                 val (pw, ph) = project.canvas.size(p.shortSide)

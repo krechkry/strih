@@ -54,6 +54,36 @@ object ExportMath {
         return maxOf(0.2, Math.round(mbps * 10) / 10.0)
     }
 
+    /** The first clip's settings (iOS matchFirstClip): the nearest size to its short side and the nearest frame rate. */
+    data class Match(val shortSide: Int, val fps: Double, val hevc: Boolean)
+
+    fun match(short: Int, rate: Double, hevc: Boolean, fallbackFps: Double = 30.0): Match? {
+        if (short <= 0) return null
+        val side = sizes.minByOrNull { kotlin.math.abs(it.second - short) }?.second ?: 1080
+        val fr = if (rate > 0) rates.minByOrNull { kotlin.math.abs(it - rate) } ?: 30.0 else fallbackFps
+        return Match(side, fr, hevc)
+    }
+
+    /** Reads the first real video of the project (photos and freezes say nothing about frame rate). */
+    fun firstClip(project: cz.krechler.bombocut.model.Project): Match? {
+        val c = project.clips.firstOrNull { !it.still } ?: return null
+        val ex = android.media.MediaExtractor()
+        return try {
+            ex.setDataSource(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile).path)
+            val f = (0 until ex.trackCount).map { ex.getTrackFormat(it) }
+                .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true } ?: return null
+            val w = f.getInteger(android.media.MediaFormat.KEY_WIDTH); val h = f.getInteger(android.media.MediaFormat.KEY_HEIGHT)
+            val rate = if (f.containsKey(android.media.MediaFormat.KEY_FRAME_RATE))
+                runCatching { f.getInteger(android.media.MediaFormat.KEY_FRAME_RATE).toDouble() }.getOrElse { f.getFloat(android.media.MediaFormat.KEY_FRAME_RATE).toDouble() }
+                else 0.0
+            match(minOf(w, h), rate, f.getString(android.media.MediaFormat.KEY_MIME) == android.media.MediaFormat.MIMETYPE_VIDEO_HEVC)
+        } catch (e: Exception) { null } finally { ex.release() }
+    }
+
+    /** "1080p · 30 fps" for the first clip tile. */
+    fun detail(m: Match): String = (sizes.firstOrNull { it.second == m.shortSide }?.first ?: "${m.shortSide}p") +
+        " · " + cz.krechler.bombocut.app.Fmt.g(m.fps) + " fps"
+
     /** H.264 stops at 4096 px. */
     fun tooBigForH264(w: Int, h: Int): Boolean = maxOf(w, h) > 4096
 
