@@ -80,6 +80,8 @@ NEW IN 1.4 (zatím, EN)
 - Eight caption presets: Clean, Brainrot (bold capitals, purple and yellow words, the spoken word jumps), Box highlight (a box behind the spoken word), Mixed font (narrow, warm white, soft glow), Cinematic (classic yellow subtitles), Cinematic 2 (yellow on a black block), Write on basic (the letters type on) and Popping (words pop in one by one). Each card shows the real look. Projects with the old Punch or Box keep their look.
 - Project BPM, like in a music app: type in the tempo (decimals too), tap it, or take it from your music. Put the first beat on the playhead, pick 4/4, 3/4 and more. The timeline shows a grid of beats and bars, and cuts, texts and sounds snap to it. Off by default, one switch in the new BPM tool.
 - Volume in dB: from silence to +32 dB, 0 dB in the middle. Turn it past 0 dB to make quiet sound louder, or all the way up for fried audio. A double tap puts it back to 0 dB. Your old projects sound the same.
+- Captions sit right next to Split in the clip tools, and second in the quick menu list.
+- Fixed: captions for one clip stopped with "Operation stopped" when the clip's sound had been taken out with Sound from video. Now that sound is heard; robo songs never are.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -101,6 +103,8 @@ NOVINKY V 1.4 (zatím, CS)
 - Osm presetů titulků: Clean, Brainrot (tučné verzálky, fialová a žlutá slova, mluvené slovo poskočí), Box highlight (pozadí za mluveným slovem), Mixed font (úzké písmo, teplá bílá, jemná záře), Cinematic (klasické žluté titulky), Cinematic 2 (žlutá na černém pruhu), Write on basic (písmena se dopíšou) a Popping (slova vyskakují jedno po druhém). Každá karta ukazuje skutečný vzhled. Projekty se starým Punch nebo Box si vzhled nechají.
 - BPM projektu jako v hudebních aplikacích: napiš tempo (i s desetinami), vyťukej ho, nebo ho vezmi z hudby. První dobu dáš na playhead, takt 4/4, 3/4 a další. Timeline ukáže mřížku dob a taktů a střihy, texty a zvuky se k ní přichytí. Výchozí je vypnuto, jeden přepínač v novém nástroji BPM.
 - Hlasitost v dB: od ticha po +32 dB, uprostřed 0 dB. Přes 0 dB zesílíš tichý zvuk, úplně nahoře uděláš přebuzený "fried" zvuk. Dvojklik vrátí 0 dB. Staré projekty zní stejně.
+- Titulky jsou v nástrojích klipu hned vedle Rozdělit a v seznamu rychlého menu na druhém místě.
+- Opraveno: titulky pro jeden klip skončily hláškou "Operace zastavena", když byl zvuk klipu vytažený přes Zvuk z videa. Teď se ten zvuk poslouchá; robo písničky nikdy.
 
 Android (větev `claude/android-03-parita`, 2026-12-02, zatím ne v `v1.4`)
 - Speech: Remove noise cleans wind, traffic and hum out of a clip or a sound, all on the phone.

@@ -1823,12 +1823,9 @@ final class EditorModel: ObservableObject {
         captionsReady = false
         captionJob = CaptionJob(phase: .preparingAudio)
         let only = captionClipsLive
-        // listening to some clips only: the others (and the music) are silent for the speech model
-        var heard = project
-        if let only {
-            for i in heard.clips.indices where !only.contains(heard.clips[i].id) { heard.clips[i].volume = 0 }
-            heard.audio = []
-        }
+        // listening to some clips only: the others (and the music) are silent for the speech model, but a picked
+        // clip's own voice taken out onto the sound lane (Sound from video) is still heard
+        let heard = Transcriber.heard(project, only: only)
         let snapshot = project
         // a new track: nothing of the other tracks is replaced, and it starts with another look than the active one
         let newTrack = captionsNewTrack && project.captions != nil
