@@ -52,7 +52,8 @@ enum Defaults {
 
 /// One tool of the clip toolbar, for the quick menu.
 enum QuickAction: String, CaseIterable, Identifiable {
-    case split, adjust, filters, speed, slip, crop, autoZoom, captions, track, mask, stabilize, motionBlur
+    // the order of the list in Settings (saved choices go by name, so moving one is safe)
+    case split, captions, adjust, filters, speed, slip, crop, autoZoom, track, mask, stabilize, motionBlur
     case transition, freeze, reverse, fill, duplicate, soundFromVideo, speech, volume, delete, silence, disable
 
     var id: String { rawValue }

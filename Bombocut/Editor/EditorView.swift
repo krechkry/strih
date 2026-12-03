@@ -964,6 +964,10 @@ struct EditorView: View {
                         ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
                     }
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
+                    // Captions right after Split (Krystof 2026-12-03): the tool he reaches for most after cutting
+                    if !clip.still {
+                        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
+                    }
                     if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
@@ -978,9 +982,6 @@ struct EditorView: View {
                     }
                     ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
                     if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
-                    if !clip.still {
-                        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
-                    }
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { openTrack() }
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
@@ -1126,6 +1127,7 @@ struct EditorView: View {
     private func stackTools(_ st: ClipStack) -> some View {
         ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
+        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
         ToolButton(icon: "square.3.layers.3d", label: "Layers",
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
@@ -1133,7 +1135,6 @@ struct EditorView: View {
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
         if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
-        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); model.playheadIntoSelected(); sheet = .mask }
