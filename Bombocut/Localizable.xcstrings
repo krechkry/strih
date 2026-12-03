@@ -2,6 +2,96 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Font 1": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písmo 1"
+          }
+        }
+      }
+    },
+    "Font 2": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písmo 2"
+          }
+        }
+      }
+    },
+    "Two fonts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvě písma"
+          }
+        }
+      }
+    },
+    "The spoken word in a second font": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mluvené slovo druhým písmem"
+          }
+        }
+      }
+    },
+    "Spoken word in color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mluvené slovo barevně"
+          }
+        }
+      }
+    },
+    "Each spoken word takes one of these colors": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každé mluvené slovo dostane jednu z těchto barev"
+          }
+        }
+      }
+    },
+    "Spoken word color %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva mluveného slova %lld"
+          }
+        }
+      }
+    },
+    "Remove color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat barvu"
+          }
+        }
+      }
+    },
+    "Add color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat barvu"
+          }
+        }
+      }
+    },
     "Rough guess for now. Play Listen or pick a screen recording so the beats land.": {
       "localizations": {
         "cs": {
