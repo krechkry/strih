@@ -379,6 +379,8 @@ struct AnimEditor: View {
     var only: Bool? = nil
     /// The ways in / out to pick from.
     var choices: [MotionAnim] = MotionAnim.animations
+    /// Clips and Stacks: the previews move a little picture instead of a sample word.
+    var picture = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -404,16 +406,12 @@ struct AnimEditor: View {
                 }
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                LazyHStack(spacing: 8) {
                     ForEach(choices, id: \.self) { a in
                         Button { pick(a) } label: {
-                            VStack(spacing: 5) {
-                                Image(systemName: a.icon).font(.system(size: 17, weight: .semibold))
-                                Text(loc(a.title)).font(.caption2.weight(.bold)).lineLimit(1)
+                            PreviewTile(title: a.title, selected: current == a) {
+                                InOutPreview(anim: a, exiting: title == "Out", picture: picture)
                             }
-                            .foregroundStyle(current == a ? .black : .white)
-                            .frame(width: 72, height: 58)
-                            .background(current == a ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                         }
                         .buttonStyle(.plain)
                     }

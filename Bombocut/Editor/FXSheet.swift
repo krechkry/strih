@@ -62,9 +62,9 @@ struct FXSheet: View {
                     let fx = model.selectedFX
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8),
                                         GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                        tile(icon: "circle.slash", title: "None", on: fx == nil) { model.setFX(nil) }
+                        tile(nil, title: "None", on: fx == nil) { model.setFX(nil) }
                         ForEach(FXKind.allCases) { k in
-                            tile(icon: k.icon, title: k.title, on: fx?.kind == k) { model.setFX(k) }
+                            tile(k, title: k.title, on: fx?.kind == k) { model.setFX(k) }
                         }
                     }
                     if let fx {
@@ -89,16 +89,10 @@ struct FXSheet: View {
         }
     }
 
-    private func tile(icon: String, title: String, on: Bool, action: @escaping () -> Void) -> some View {
+    /// An effect as a little picture playing it on a loop, its name under it.
+    private func tile(_ kind: FXKind?, title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 18, weight: .semibold))
-                Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(on ? .black : .white)
-            .frame(maxWidth: .infinity, minHeight: 64)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            PreviewTile(title: title, selected: on, width: nil) { FXPreview(kind: kind) }
         }
         .buttonStyle(.plain)
     }
