@@ -341,6 +341,26 @@
           }
         }
       }
+    },
+    "Tap the clips, then ✓": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepni na klipy, pak ✓"
+          }
+        }
+      }
+    },
+    "Move the playhead inside the stack.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posuň přehrávací hlavu dovnitř stacku."
+          }
+        }
+      }
     }
   }
 }

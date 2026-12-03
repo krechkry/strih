@@ -199,6 +199,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var stackLayersPick by mutableStateOf<Pair<UUID, Set<UUID>>?>(null)
     /** Track on a Stack: picking its subject (a tap on the preview). */
     var stackTrackPick by mutableStateOf<UUID?>(null)
+    /** Apply to > Pick clips: the clips tapped so far get the picked clip's setting on ✓ (iOS PickSession). */
+    var applyPick by mutableStateOf<ApplyPick?>(null)
     /** Transition panel: the picked clip's (or Stack's) start is shown, else its end (iOS transitionAtStart). */
     var transitionAtStart by mutableStateOf(false)
     /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
@@ -362,6 +364,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
+        applyPick?.let { a -> if (id != a.source) applyPick = a.copy(picked = if (id in a.picked) a.picked - id else a.picked + id); return }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null

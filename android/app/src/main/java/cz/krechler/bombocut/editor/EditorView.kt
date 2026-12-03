@@ -438,6 +438,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
             Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
@@ -481,6 +482,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "layerspeed" -> LayerSpeedSheet(model)
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
+                }
             }
         }
     }
@@ -495,7 +497,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
     val context = androidx.compose.ui.platform.LocalContext.current
     // what the pinned button on the right deletes (iOS pinnedDelete): a clip, a text or picture, a sound, a caption line
     val delete: (() -> Unit)? = when {
-        model.stackPick != null || model.captionPick != null -> null
+        model.stackPick != null || model.captionPick != null || model.applyPick != null -> null
         model.selectedStackID != null -> { { model.deleteSelectedStack() } }
         model.selectedAudioID != null -> { { model.deleteAudio(model.selectedAudioID!!) } }
         model.selectedOverlayID != null -> { { model.deleteOverlay(model.selectedOverlayID!!) } }
@@ -514,6 +516,13 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         val i = model.selectedIndex
         val stack = model.selectedStack
         when {
+            // Apply to > Pick clips: taps choose the clips, ✓ gives them the setting (iOS PickSession)
+            model.applyPick != null -> {
+                Text(loc("Tap the clips, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
+                ToolButton(Icons.Filled.Check, "Done", tint = Theme.accent) { model.finishApplyPick() }
+                ToolButton(Icons.Filled.Close, "Cancel") { model.applyPick = null }
+            }
             // Captions: picking the clips they listen to; ✓ goes back to the Captions panel
             model.captionPick != null -> {
                 Text(loc("Tap the clips to caption, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
@@ -716,7 +725,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             }
         }
         // Disable / Enable at the end of every picked thing's tools (iOS disableButton)
-        if (model.stackPick == null && model.captionPick == null) model.selectionOff?.let { off ->
+        if (model.stackPick == null && model.captionPick == null && model.applyPick == null) model.selectionOff?.let { off ->
             ToolButton(if (off) Icons.Filled.Visibility else Icons.Filled.VisibilityOff, if (off) "Enable" else "Disable",
                        tint = if (off) Theme.accent else Color.White) { model.toggleDisabled() }
         }

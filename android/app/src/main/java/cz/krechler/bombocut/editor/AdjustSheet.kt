@@ -142,10 +142,16 @@ fun AdjustSheet(model: EditorModel) {
     // Apply to (iOS ApplyRow .adjust / .overlayAdjust; not on a Stack)
     if (model.selectedStack == null && model.adjustApplyCount > 1) {
         Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-        Text(loc(if (model.selectedOverlay != null) "All overlays" else "All clips"), color = Color.White, fontWeight = FontWeight.Bold,
-             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-             modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyAdjustAll() }
-                 .padding(vertical = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(loc(if (model.selectedOverlay != null) "All overlays" else "All clips"), color = Color.White, fontWeight = FontWeight.Bold,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyAdjustAll() }
+                     .padding(vertical = 10.dp))
+            if (model.selectedOverlay == null) PickClipsButton(model) {
+                val i = model.selectedIndex
+                if (i == null) null else { val src = model.project.clips[i]; val l = model.adjustLook(model.project); { c -> AdjustMath.copyAdjust(src, l, c) } }
+            }
+        }
     }
 }
 

@@ -47,6 +47,29 @@ fun EditorModel.applyToAll(kind: ApplyKind) {
     if (n != project) mutate { n }
 }
 
+/** Picking clips by hand for Apply to (iOS PickSession): `copy` puts the setting on one clip. */
+data class ApplyPick(val source: java.util.UUID, val picked: Set<java.util.UUID>, val copy: (Clip) -> Clip)
+
+fun EditorModel.startApplyPick(copy: (Clip) -> Clip) {
+    val id = selectedClipID ?: return
+    applyPick = ApplyPick(id, emptySet(), copy)
+}
+
+/** ✓: the tapped clips take the setting, one undo step. */
+fun EditorModel.finishApplyPick() {
+    val a = applyPick ?: return
+    applyPick = null
+    val n = project.copy(clips = project.clips.map { if (it.id in a.picked) a.copy(it) else it })
+    if (n != project) mutate { n }
+    selectedClipID = a.source
+}
+
+/** The setting `kind` of the picked clip, ready to put on others. */
+fun EditorModel.copier(kind: ApplyKind): ((Clip) -> Clip)? {
+    val s = selectedIndex?.let { project.clips[it] } ?: return null
+    return { c -> ApplyCopy.clip(kind, s, c) }
+}
+
 /** The Apply to row: shown with something else to take it (never on a Stack). */
 @Composable
 fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
@@ -61,8 +84,23 @@ fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
              modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyToAll(kind) }
                  .padding(vertical = 10.dp))
+        if (!layer) PickClipsButton(model) { model.copier(kind) }
     }
 }
+
+/** "Pick clips": the panel steps aside, taps on clips choose them, ✓ in the tool row applies. */
+@Composable
+fun androidx.compose.foundation.layout.RowScope.PickClipsButton(model: EditorModel, copy: () -> ((Clip) -> Clip)?) {
+    val close = LocalClosePanel.current
+    Text(loc("Pick clips"), color = Color.White, fontWeight = FontWeight.Bold,
+         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+         modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable {
+             copy()?.let { model.startApplyPick(it); close() }
+         }.padding(vertical = 10.dp))
+}
+
+/** Closes the open panel (the editor provides it). */
+val LocalClosePanel = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
 
 /** The picked text's look on every text (iOS ApplyRow .textStyle): font, colors, size, outline, shadow, box...; each
  *  keeps its own place and turn. One undo step. */
