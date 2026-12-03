@@ -1,6 +1,7 @@
 // Ported in part from Bombocut/Engine/Exporter.swift (iOS ad3827a): the same Composition as the preview, encoded
 // by Media3's Transformer, saved to the gallery (Movies/BOMBOCUT). Presets match iOS (Sheets.swift ExportPreset).
-// Not yet: the end card, HDR, custom size, the green guy, export steps beyond the progress.
+// Custom size, frame rate, bitrate and codec like iOS (ExportSettings). Not yet: the end card, HDR, the green guy,
+// export steps beyond the progress.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -32,6 +33,38 @@ data class ExportPreset(val id: String, val title: String, val shortSide: Int, v
     }
 }
 
+/** What an export makes: pixel size, frame rate, bitrate and codec (iOS ExportSettings). */
+data class ExportSettings(val width: Int, val height: Int, val fps: Double, val mbps: Double, val hevc: Boolean)
+
+/** The sums behind the export page (iOS ExportSheet / Exporter.autoBitrate). */
+object ExportMath {
+    val sizes = listOf("144p" to 144, "240p" to 240, "360p" to 360, "480p" to 480, "720p" to 720, "1080p" to 1080,
+                       "1440p" to 1440, "4K" to 2160)
+    val rates = listOf(12.0, 15.0, 23.976, 24.0, 25.0, 29.97, 30.0, 48.0, 50.0, 59.94, 60.0, 120.0)
+
+    /** The size for a short side, or (`shortSide` 0) the typed width and height, kept between 16 and 8192, even. */
+    fun outSize(canvas: cz.krechler.bombocut.model.Canvas, shortSide: Int, customW: Int, customH: Int): Pair<Int, Int> =
+        if (shortSide == 0) cz.krechler.bombocut.model.Canvas.even(customW.coerceIn(16, 8192).toDouble()) to
+                            cz.krechler.bombocut.model.Canvas.even(customH.coerceIn(16, 8192).toDouble())
+        else canvas.size(shortSide)
+
+    /** Bits per pixel and frame: 0.15 for H.264, 0.09 for HEVC; at least 0.2 Mbps, one decimal. */
+    fun autoBitrate(w: Int, h: Int, fps: Double, hevc: Boolean): Double {
+        val mbps = w.toDouble() * h * fps * (if (hevc) 0.09 else 0.15) / 1_000_000
+        return maxOf(0.2, Math.round(mbps * 10) / 10.0)
+    }
+
+    /** H.264 stops at 4096 px. */
+    fun tooBigForH264(w: Int, h: Int): Boolean = maxOf(w, h) > 4096
+
+    /** About how many MB: the picture's bitrate and 192 kbps of sound. */
+    fun estimatedMB(mbps: Double, seconds: Double): Double = (mbps * 1_000_000 + 192_000) * seconds / 8 / 1_000_000
+
+    /** The bitrate slider: 0.1 to 200 Mbps on a log scale, one decimal. */
+    fun sliderToMbps(x: Double): Double = Math.round(0.1 * Math.pow(2000.0, x.coerceIn(0.0, 1.0)) * 10) / 10.0
+    fun mbpsToSlider(m: Double): Double = (Math.log(maxOf(m, 0.1) / 0.1) / Math.log(2000.0)).coerceIn(0.0, 1.0)
+}
+
 object Exporter {
     sealed class Result {
         data class Saved(val file: File, val durationMs: Long) : Result()
@@ -42,13 +75,21 @@ object Exporter {
     suspend fun render(context: Context, project: Project, preset: ExportPreset, hevc: Boolean = false,
                        mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
         val (w, h) = project.canvas.size(preset.shortSide)
+        return render(context, project, ExportSettings(w, h, preset.fps, preset.mbps, hevc), mask, progress)
+    }
+
+    /** The same with every setting picked by hand (iOS export with ExportSettings). */
+    suspend fun render(context: Context, project: Project, settings: ExportSettings,
+                       mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        val w = settings.width; val h = settings.height
+        val hevc = settings.hevc
         // Speech: every cleaned sound the project needs, before the composition reads them
         SpeechCleanup.prepare(project)
         SubjectMasks.prepare(project)
-        val comp = CompositionBuilder.build(project, w, h, preset.fps, mask = mask) ?: return Result.Failed("Nothing to export")
+        val comp = CompositionBuilder.build(project, w, h, settings.fps, mask = mask) ?: return Result.Failed("Nothing to export")
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)
-            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((preset.mbps * 1_000_000).toInt()).build())
+            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
         val holder = ProgressHolder()
         return suspendCancellableCoroutine { cont ->
