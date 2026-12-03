@@ -17461,6 +17461,96 @@
           }
         }
       }
+    },
+    "Add to the sound track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat na zvukovou stopu"
+          }
+        }
+      }
+    },
+    "Hear the robo version": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pustit robo verzi"
+          }
+        }
+      }
+    },
+    "Or drag a song file or a screen recording here from the Finder. It is only read on this Mac, the sound isn't kept.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebo sem přetáhni z Finderu soubor s písničkou nebo záznam obrazovky. Jen se přečte na tomhle Macu, zvuk se neuchovává."
+          }
+        }
+      }
+    },
+    "Pick a song first, then drop its file here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber písničku, pak sem pusť její soubor"
+          }
+        }
+      }
+    },
+    "Pick a song first, then drop its file here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív vyber písničku, pak sem pusť její soubor."
+          }
+        }
+      }
+    },
+    "Play \"%@\" out loud near this Mac. About 10 seconds are enough to line up the beats and bars of the whole song.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť nahlas „%@“ poblíž Macu. Stačí asi 10 sekund a doby a takty sednou na celou písničku."
+          }
+        }
+      }
+    },
+    "Read the beat from this file": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přečíst dobu z tohoto souboru"
+          }
+        }
+      }
+    },
+    "Song file…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor s písničkou…"
+          }
+        }
+      }
+    },
+    "Song search is online. Your videos never leave this Mac.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček jde přes internet. Tvoje videa z Macu nikam nejdou."
+          }
+        }
+      }
     }
   }
 }

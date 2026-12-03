@@ -147,6 +147,7 @@ sada() {
   # blok 30: titulky stylem Punch v náhledu (srovnání s iPhonem), volba velikosti při prvním otevření projektu
   snap "$p-32-titulky-nahled"   $w $h $s "Titulky Punch v náhledu, bez panelu" -- -demo captionsframe -macWorkspaceTab media
   snap "$p-33-velikost"         $w $h $s "První otevření projektu: volba velikosti ovládání" -- -demo sizechoose -macWorkspaceTab media
+  snap "$p-34-hudba"            $w $h $s "Workspace Hudba (blok 34), nic nevybrané" -- -demo editor -macWorkspaceTab music
 }
 
 # blok 30: úvodní obrazovky jedním stylem (domov, volba velikosti, celý úvod); 4K s Normální = nová výchozí velikost

@@ -675,6 +675,16 @@ struct EditorView: View {
     /// Mac, wide window: the workspace (media, effects, transitions, assets) left of the video.
     private var showWorkspace: Bool { sideLayout && windowWidth >= 1300 }
 
+    /// Music: on the Mac its own tab in the workspace (block 34), when the workspace is in view; else the panel.
+    private func openMusic() {
+        model.pause()
+        if Device.mac && workspaceShown {
+            UserDefaults.standard.set(Workspace.Tab.music.rawValue, forKey: "macWorkspaceTab")
+        } else {
+            showRobo = true
+        }
+    }
+
     /// The workspace's width: dragged or the default, within its range, the same for every tab. Never so wide that
     /// the video gets less than about 440 points.
     private var workspaceNow: CGFloat {
@@ -1719,7 +1729,7 @@ struct EditorView: View {
                 ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
             }
             Menu {
-                Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
+                Button("Music", systemImage: "music.quarternote.3") { openMusic() }
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: {
@@ -1727,7 +1737,7 @@ struct EditorView: View {
             }
             .toolGroup(addSoundLabel)
             .toolItem(ToolItem(label: addSoundLabel, icon: "music.note", children: [
-                ToolItem(label: "Music", icon: "music.quarternote.3") { model.pause(); showRobo = true },
+                ToolItem(label: "Music", icon: "music.quarternote.3") { openMusic() },
                 ToolItem(label: "From Files", icon: "folder") {
                     model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
                 },
@@ -1968,7 +1978,7 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
-                Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
+                Button("Music", systemImage: "music.quarternote.3") { openMusic() }
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: {
@@ -2034,7 +2044,7 @@ struct EditorView: View {
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add")))
         case .sound:
             return AnyView(Menu {
-                Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true }
+                Button("Music", systemImage: "music.quarternote.3") { openMusic() }
                 Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
                 Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
             } label: { headerPlus("music.note") }

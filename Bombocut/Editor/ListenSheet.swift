@@ -266,12 +266,12 @@ struct ListenSheet: View {
                 Image(systemName: "ear.badge.waveform").font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.accent)
                     .frame(maxWidth: .infinity)
                 Text(String(format: loc("Play \"%@\" out loud and hold your phone near it. About 10 seconds are enough to line up the beats and bars of the whole song."), map.title))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    .font(.pSubheadline.weight(.semibold)).foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
                 line("speaker.wave.2.fill", loc("On another phone or a speaker, or in Spotify or Apple Music on this iPhone (it keeps playing)."))
                 if RoboShazam.available {
                     Toggle(isOn: $recognize) {
-                        Text(loc("Recognize the song (needs the internet)")).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                        Text(loc("Recognize the song (needs the internet)")).font(.pFootnote.weight(.semibold)).foregroundStyle(.white)
                     }
                     .tint(Theme.accent)
                 }
@@ -282,7 +282,7 @@ struct ListenSheet: View {
                 big(loc("Start")) { Task { await listen.start(map, recognize: recognize) } }
                     .padding(.top, 4)
                 Text(loc("Or read the song from a screen recording or a song file. It takes a few seconds, the sound isn't kept."))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
                 HStack(spacing: 10) {
@@ -314,7 +314,7 @@ struct ListenSheet: View {
             }
             .frame(height: 210)
             Text(String(format: loc("Listening… %@"), RoboText.clock(listen.seconds)))
-                .font(.headline.weight(.bold).monospacedDigit()).foregroundStyle(.white)
+                .font(.pHeadline.weight(.bold).monospacedDigit()).foregroundStyle(.white)
             Group {
                 if let r = listen.recognized, let at = listen.songTimeAtStart {
                     Text(String(format: loc("Recognized: %@ at %@"), r, RoboText.clock(at + listen.seconds)))
@@ -333,7 +333,7 @@ struct ListenSheet: View {
                     Text(loc("Got the start. A few more seconds…")).foregroundStyle(Theme.muted)
                 }
             }
-            .font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
+            .font(.pFootnote.weight(.semibold)).multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
@@ -343,7 +343,7 @@ struct ListenSheet: View {
         VStack(spacing: 14) {
             Spacer()
             ProgressView().tint(Theme.accent)
-            Text(loc("Reading the beats…")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            Text(loc("Reading the beats…")).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             Spacer()
         }
     }
@@ -354,18 +354,18 @@ struct ListenSheet: View {
                 Spacer()
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 56, weight: .bold)).foregroundStyle(Theme.accent)
                 Text(r.report.barSure ? loc("Beats and bars lined up with the real song.") : loc("Beats lined up. Check where the bar starts."))
-                    .font(.headline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                    .font(.pHeadline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
                 Text(String(format: loc("%@ BPM, heard %@"),
                             r.map.bpm == r.map.bpm.rounded() ? String(Int(r.map.bpm)) : String(format: "%.2f", r.map.bpm),
                             RoboText.clock(r.report.heard)))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 if r.report.tempoPinned {
                     Text(loc("Tempo checked between two places in the song, the beat holds to the end."))
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 }
                 if r.report.bigMoments > 0 {
                     Text(String(format: loc("Big moments: %lld"), r.report.bigMoments))
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
                 big(loc("Use it")) { onDone(r.map); dismiss() }
@@ -377,7 +377,7 @@ struct ListenSheet: View {
         VStack(spacing: 14) {
             Spacer()
             Image(systemName: "ear.trianglebadge.exclamationmark").font(.system(size: 44, weight: .bold)).foregroundStyle(.orange)
-            Text(verbatim: e).font(.subheadline.weight(.semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            Text(verbatim: e).font(.pSubheadline.weight(.semibold)).foregroundStyle(.white).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
             big(loc("Try again")) { listen.phase = .ready }
@@ -386,7 +386,7 @@ struct ListenSheet: View {
 
     private func line(_ icon: String, _ text: String) -> some View {
         Label {
-            Text(verbatim: text).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            Text(verbatim: text).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: icon).foregroundStyle(Theme.accent)
@@ -395,7 +395,7 @@ struct ListenSheet: View {
 
     private func big(_ title: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(verbatim: title).font(.headline.weight(.heavy)).foregroundStyle(.black)
+            Text(verbatim: title).font(.pHeadline.weight(.heavy)).foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
         }
@@ -404,7 +404,7 @@ struct ListenSheet: View {
 
     private func small(_ icon: String, _ title: String) -> some View {
         Label(title, systemImage: icon)
-            .font(.footnote.weight(.bold)).foregroundStyle(.white)
+            .font(.pFootnote.weight(.bold)).foregroundStyle(.white)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
     }
@@ -418,10 +418,10 @@ struct RoboRoughHint: View {
         if map.gridFrom != "listen" {
             Label {
                 Text(loc("Rough guess for now. Play Listen or pick a screen recording so the beats land."))
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                Image(systemName: "sparkles").font(.caption.weight(.bold)).foregroundStyle(Theme.accent)
+                Image(systemName: "sparkles").font(.pCaption.weight(.bold)).foregroundStyle(Theme.accent)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -436,12 +436,12 @@ struct ListenButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: "ear.badge.waveform").font(.title3.weight(.bold)).foregroundStyle(Theme.accent)
+                Image(systemName: "ear.badge.waveform").font(.pTitle3.weight(.bold)).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(loc("Listen to the real song")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    Text(loc("Listen to the real song")).font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                     Text(map.gridFrom == "listen" ? loc("Beat heard in the real song. Listen again any time.")
                          : loc("About 10 seconds, or a screen recording. Makes the beat and bars exact."))
-                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                        .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)

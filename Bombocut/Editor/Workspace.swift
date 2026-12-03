@@ -5,7 +5,7 @@ import ImageIO
 
 /// Mac: the workspace left of the video (docs/mac.md block 12). Named buttons in the editor's top bar
 /// (`WorkspaceTabs`) switch what it shows: the project's media (with your own folders and colors), effects,
-/// transitions, and assets (the asset browser, `AssetBrowser`).
+/// transitions, assets (the asset browser, `AssetBrowser`) and Music (`MacMusicPanel`, block 34).
 /// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
 struct Workspace: View {
     @ObservedObject var model: EditorModel
@@ -15,7 +15,7 @@ struct Workspace: View {
     var openTool: String? = nil
 
     enum Tab: String, CaseIterable, Identifiable {
-        case media, clip, effects, transitions, assets
+        case media, clip, effects, transitions, assets, music
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -24,6 +24,7 @@ struct Workspace: View {
             case .effects: return "Effects"
             case .transitions: return "Transitions"
             case .assets: return "Assets"
+            case .music: return "Music"
             }
         }
         var icon: String {
@@ -33,6 +34,7 @@ struct Workspace: View {
             case .effects: return "sparkles"
             case .transitions: return "square.split.diagonal.2x2"
             case .assets: return "shippingbox"
+            case .music: return "music.quarternote.3"
             }
         }
     }
@@ -49,6 +51,8 @@ struct Workspace: View {
                 case .effects: effects
                 case .transitions: transitions
                 case .assets: AssetBrowser(model: model)
+                // block 34: search a song, its robo version, Listen and files from the Finder
+                case .music: MacMusicPanel(model: model)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

@@ -78,9 +78,9 @@ struct RoboSongSheet: View {
     private var libraryPlaceholder: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(loc("Free music and sound effects"))
-                .font(.headline.weight(.bold)).foregroundStyle(.white)
+                .font(.pHeadline.weight(.bold)).foregroundStyle(.white)
             Text(loc("Hand-picked tracks and sounds you can keep in your export, no credits needed. Coming soon."))
-                .font(.subheadline).foregroundStyle(Theme.muted)
+                .font(.pSubheadline).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
         }
@@ -90,7 +90,7 @@ struct RoboSongSheet: View {
     @ViewBuilder private var songsShelf: some View {
         searchField
         Label(loc("Song search is online. Your videos never leave your phone."), systemImage: "lock.shield")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
         if let ready {
             readyView(ready.hit, ready.map, ready.file)
@@ -98,7 +98,7 @@ struct RoboSongSheet: View {
             makingView(making)
         } else if let error {
             Text(verbatim: error)
-                .font(.footnote.weight(.semibold)).foregroundStyle(.orange)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer()
         } else if hits.isEmpty {
@@ -130,12 +130,12 @@ struct RoboSongSheet: View {
     private var intro: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(loc("Cut to any famous song"))
-                .font(.headline.weight(.bold)).foregroundStyle(.white)
+                .font(.pHeadline.weight(.bold)).foregroundStyle(.white)
             Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post."))
-                .font(.subheadline).foregroundStyle(Theme.muted)
+                .font(.pSubheadline).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Text(loc("Your export goes out without the robo song. Then pick the real song in Instagram or TikTok, the cuts land on its beat."))
-                .font(.subheadline).foregroundStyle(Theme.muted)
+                .font(.pSubheadline).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 8)
@@ -152,7 +152,7 @@ struct RoboSongSheet: View {
                 Text(loc("Song parts from the times of lyrics at LRCLIB (lrclib.net)."))
             }
         }
-        .font(.caption2).foregroundStyle(Theme.muted)
+        .font(.pCaption2).foregroundStyle(Theme.muted)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
     }
@@ -175,13 +175,13 @@ struct RoboSongSheet: View {
         HStack(spacing: 12) {
             cover(h).frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: h.title).font(.subheadline.weight(.bold)).foregroundStyle(.white).lineLimit(1)
-                Text(verbatim: h.artist).font(.footnote).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(verbatim: h.title).font(.pSubheadline.weight(.bold)).foregroundStyle(.white).lineLimit(1)
+                Text(verbatim: h.artist).font(.pFootnote).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 4)
             if h.duration > 0 {
                 Text(verbatim: String(format: "%d:%02d", Int(h.duration) / 60, Int(h.duration) % 60))
-                    .font(.footnote.monospacedDigit()).foregroundStyle(Theme.muted)
+                    .font(.pFootnote.monospacedDigit()).foregroundStyle(Theme.muted)
             }
         }
         .padding(8)
@@ -202,10 +202,10 @@ struct RoboSongSheet: View {
         VStack(spacing: 14) {
             Spacer()
             cover(h).frame(width: 120, height: 120)
-            Text(verbatim: h.title).font(.headline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+            Text(verbatim: h.title).font(.pHeadline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
             ProgressView().tint(Theme.accent)
             Text(loc(["Getting the song details…", "Finding the verses, choruses and drops…", "The robots are playing the whole song…"][min(makingStep, 2)]))
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -292,7 +292,7 @@ struct RoboSongSheet: View {
         VStack(spacing: 14) {
             HStack {
                 Button { stop(); ready = nil } label: {
-                    Label(loc("Results"), systemImage: "chevron.left").font(.subheadline.weight(.bold))
+                    Label(loc("Results"), systemImage: "chevron.left").font(.pSubheadline.weight(.bold))
                 }
                 .buttonStyle(.plain).foregroundStyle(.white)
                 Spacer()
@@ -300,20 +300,20 @@ struct RoboSongSheet: View {
             Spacer(minLength: 0)
             cover(h).frame(width: 150, height: 150)
             VStack(spacing: 2) {
-                Text(verbatim: h.title).font(.headline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
-                Text(verbatim: h.artist).font(.subheadline).foregroundStyle(Theme.muted)
+                Text(verbatim: h.title).font(.pHeadline.weight(.bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                Text(verbatim: h.artist).font(.pSubheadline).foregroundStyle(Theme.muted)
             }
             Text(verbatim: String(format: loc("Robo version: %@ BPM, %@, %@"),
                                   map.bpm == map.bpm.rounded() ? String(Int(map.bpm)) : String(format: "%.1f", map.bpm),
                                   map.keyName, RoboText.clock(map.duration)))
-                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+                .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             Button {
                 if playing { player?.pause(); playing = false } else if let p = player { p.play(); playing = true } else {
                     play(file, from: 0)
                 }
             } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .font(.title2.weight(.bold)).foregroundStyle(.black)
+                    .font(.pTitle2.weight(.bold)).foregroundStyle(.black)
                     .frame(width: 64, height: 64)
                     .background(Theme.accent, in: Circle())
             }
@@ -322,10 +322,10 @@ struct RoboSongSheet: View {
             ListenButton(map: map) { stop(); listening = true }
             Spacer(minLength: 0)
             Text(loc("Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post."))
-                .font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                .font(.pFootnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             Button { add(map) } label: {
-                Text(loc("Add")).font(.headline.weight(.heavy)).foregroundStyle(.black)
+                Text(loc("Add")).font(.pHeadline.weight(.heavy)).foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
             }
