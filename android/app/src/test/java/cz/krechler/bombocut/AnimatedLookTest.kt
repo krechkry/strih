@@ -20,6 +20,15 @@ class AnimatedLookTest {
         assertFalse(AnimatedLook.colorsMove(colors.take(1)))
     }
 
+    @Test fun stackVideoLayersFollowTheStacksColors() {
+        val colors = listOf(Keyframe(t = 0.0, look = Look(effects = Effects(exposure = -1.0))), Keyframe(t = 1.0, look = Look(effects = Effects(exposure = 1.0))))
+        val v = cz.krechler.bombocut.model.Overlay(kind = cz.krechler.bombocut.model.OverlayKind.Video("v.mp4", 5.0, 0.0))
+        val st = cz.krechler.bombocut.model.ClipStack()
+        assertEquals("a Stack with steady colors keeps the static look", null, AnimatedLook.layer(v, st, 0.0))
+        assertEquals(null, AnimatedLook.layer(v, null, 0.0))
+        assertTrue(AnimatedLook.layer(v, st.copy(keyframes = colors), 2.0) != null)
+    }
+
     @Test fun cubeIsPackedRedFastestInBlueSlices() {
         val n = 3
         val cube = Array(n) { r -> Array(n) { g -> IntArray(n) { b -> (0xFF shl 24) or (r * 100 shl 16) or (g * 100 shl 8) or (b * 100) } } }
