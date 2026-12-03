@@ -200,7 +200,8 @@ fun Project.drawnPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
     return StackLayers.place(st, tr, canvas.aspect) to op * sop
 }
 
-/** The Stack's placement (keyframes and AutoZoom) and opacity at timeline time t; null while it doesn't play. */
+/** The Stack's placement (Stabilize, then keyframes and AutoZoom) and opacity at timeline time t; null while it
+ *  doesn't play. iOS draws a Stack's layers on its clips' picture and places that, so they shake out with it too. */
 fun Project.stackPlacement(s: ClipStack, t: Double): Pair<ClipTransform, Double>? {
     val (a, b) = stackTime(s) ?: return null
     if (t < a - 1e-6 || t >= b) return null
@@ -208,6 +209,7 @@ fun Project.stackPlacement(s: ClipStack, t: Double): Pair<ClipTransform, Double>
     val look = s.look(local)
     var st = look.transform
     s.autoZoom?.let { z -> st = z.apply(st, local / maxOf(b - a, 0.01)) }
+    s.stabilization?.curve(canvas.aspect)?.let { c -> st = StackLayers.place(st, StackLayers.stab(c.pose(local)), canvas.aspect) }
     return st to look.opacity
 }
 
@@ -220,6 +222,11 @@ fun Project.stackCut(o: Overlay, t: Double): Pair<CropRect, ClipTransform>? {
 }
 
 object StackLayers {
+    /** Stabilize's pose on the canvas as a placement (ClipPlacement.stabValues in this transform's terms: zoom, a turn
+     *  the other way round, the shift in frame fractions with y down). */
+    fun stab(p: StabPose): ClipTransform =
+        ClipTransform(x = p.crop * p.x, y = -p.crop * p.y, scale = p.crop * kotlin.math.exp(p.z), rotation = -p.a)
+
     /** Layer transform `l` seen through the Stack's transform `s` on a canvas of aspect w / h (stretch left aside). */
     fun place(s: ClipTransform, l: ClipTransform, aspect: Double): ClipTransform {
         if (s.isIdentity) return l
