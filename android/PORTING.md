@@ -130,3 +130,23 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FontMenu + FontBrowser | editor/LayerSheets.kt FontPicker / FontBrowser | v1.4 | full-screen dialog, 3 columns |
 | fix | CompositionBuilder.item | | the clip's footage start hid its timeline start: effects of every clip not at 0 read the wrong moment |
 
+
+## Android 07 (2026-12-03, branch claude/android-07-parita, from origin/v1.4 3b139edd)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| AdjustSheet tabs, AdvancedAdjust, CurveGraph, resetLookTabs, hint, ApplyRow .adjust / .overlayAdjust | editor/AdjustSheet.kt, editor/AdjustEdits.kt (AdjustMath) | v1.4 | 1:1; a long list of sliders instead of iOS chips; Reset all on a long press |
+| EditorModel editLook / lookEditBegan / lookEditEnded (live, one undo step) | EditorModel.draft / editLive / liveEnded, PreviewView live | v1.4 | the preview rebuilds after 60 ms of quiet |
+| applyLook with keyframes (clip, Stack, layer opacity) | AdjustMath.applyLook / applyOverlay, ClipStack.applyLook | v1.4 | keyframes have no crop on Android |
+| FilterAdjustMenu, editFilterStrength / FX / Tweak, resetFilterSettings | editor/FilterEdits.kt | v1.4 | the Stack uses the same Filters panel now |
+| Stack.pinStackLayers, Overlay.trimmed | model/Stack.kt, model/Overlay.kt, EditorModel.trimEnded | v1.4 | applied when the trim ends (iOS also while dragging) |
+| FrameCompositor.stackLayer crop | CompositionBuilder: clip placement, CropMask(stack.crop), ClipPlacement.stackEffect | v1.4 | the Stack's layers are not cropped |
+| stackLayer look on its layers | TextLayer Piece.outer, LookLut.picture outer, layerItem stack | v1.4 | per layer; video layers take the Stack's colors at its start |
+| EffectsRenderer.canvas on picture layers | engine/PictureFX.kt | v1.4 | CPU, still grain |
+| clip / Stack opacity and anim (FrameCompositor) | engine/ClipAlpha.kt, ClipPlacement.animValues | v1.4 | was not drawn at all before |
+| ClipAnimSheet edges, stackEdges, setClipAnim | SpeedSheet TransitionSheet, transitionAtStart, openTransitionForSelection | v1.4 | |
+| StackSpeedView / setStackSpeed, extractStackAudio, openClipCaptions on a Stack, freezeFrame in a Stack | editor/StackEdits.kt, EditorModel.insertFreeze | v1.4 | Sound from video uses the clips' files (no extraction) |
+| Slip on a video overlay | SpeedSheet slipRoom / slipTo | v1.4 | slider |
+| ApplyRow / PickSession, copy, copyOverlay .textStyle, .soundFade | editor/ApplyAll.kt | v1.4 | Pick clips in 6 panels |
+| fitAll (Fill context menu), resetCaptionPlacement | SpeedSheet fitAll / captionsMoved | v1.4 | hold Fill |
+| TextPresets.swift | model/TextPresets.kt, LayerSheets TextPresetsRow | v1.4 | same text-presets.json |
+| SpeedSheet askLength / setLength | SpeedSheet SpeedLength | v1.4 | |

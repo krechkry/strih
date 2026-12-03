@@ -4,6 +4,17 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android 1.4 (větev `claude/android-07-parita`, interní, bez vydání)
+
+- Adjust like on the iPhone: Basic, Advanced (curves for all colors or red, green, blue, and HSL per color) and Effects, Reset for one tab or everything, Apply to all clips or the clips you pick. Stacks have Adjust too.
+- The preview follows your finger while you drag an Adjust or filter slider.
+- With keyframes, Adjust changes the keyframe under the playhead or adds one there.
+- The filter's own sliders: strength, your saved filter's sliders, a filter's grain, vignette and halation, Delete filter.
+- Clip and Stack opacity now shows, and a clip's way in from black at the start of the video and out to black at the end. Transition has Start and End.
+- Stacks: crop, Speed, Captions, Sound from video, Transition (its own way in and out), Freeze. Its look, filter and film effects go on its texts, pictures and videos too. Trimming a Stack keeps its layers on their frames.
+- Film effects on picture layers, Slip on video layers, text presets, type the clip's length in Speed, hold Fill for Fill all or Fit all clips, Reset for moved captions.
+- Apply to in Speed, Volume, Transition, Crop, Filters, texts (the look) and sounds (fades).
+
 ## Android 1.4 (větev `claude/android-06-parita`, interní, bez vydání)
 
 - Chroma key in the Mask panel: green or blue screen, or any color picked from the video with the eyedropper, with strength, softness, spill removal, shrink / grow, feather, fill holes and Show matte. Clips, Stacks and picture and video layers.

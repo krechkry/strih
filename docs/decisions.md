@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-03
+- **Android: živý náhled posuvníků přes koncept projektu.** Během tažení se mění jen `EditorModel.draft` (náhled ho ukazuje, nic se neukládá a nevzniká krok zpět), po puštění je z toho jeden krok zpět jako na iOS (lookEditBegan / lookEditEnded). Náhled se při tažení skládá znovu nejdřív po 60 ms klidu (každá další změna předchozí zruší), takže se překresluje tak rychle, jak to telefon stihne.
+- **Android: průhlednost klipu a Stacku efektem ClipAlpha.** Dřív se na Androidu neprojevila vůbec (Adjust > Opacity, keyframy průhlednosti, vlastní příchod a odchod klipu a Stacku). Obraz se vynásobí průhledností v daném čase a pod něj jde pozadí projektu, stejně jako na iPhonu.
+- **Android: ořez Stacku mezi umístěním klipu a Stacku.** Ořízne se obraz klipu už na plátně (to je obraz Stacku) a pak se použije umístění Stacku. Vrstvy Stacku se zatím neořežou (na iOS ano, kreslí se do obrazu Stacku před ořezem).
+- **Android: look Stacku na jeho vrstvách zvlášť na každé vrstvě.** iOS kreslí vrstvy do obrazu Stacku a pak na něj dá barvy, filtr a filmové efekty. Android dá barvy a filtr Stacku každé vrstvě zvlášť (texty a obrázky na CPU, video vrstvy na GPU), filmové efekty obrázkovým a video vrstvám. Na pohled stejné, kromě efektů, které berou okolí (bloom, halace na okraji vrstvy).
+- **Android: filmové efekty obrázkových vrstev na CPU (PictureFX).** Stejné kroky jako shader CanvasFX, rozmazání třemi průchody průměru, spočítané jednou na vzhled (max 1200 px). Zrno je stálé (GPU zrno se mění každý snímek).
+- **Android: Apply to > Pick clips.** Panel se zavře, klepnutí na klipy je vybere (zdrojový klip zůstane označený), ✓ v liště je jeden krok zpět. Zatím u Adjust, Speed, Volume, Transition, Crop a Filters.
+
 ## 2026-12-02
 - **Android: průhledné video z masky jako zelené plátno.** iOS ukládá výřez jako HEVC s průhledností (.mov). Kodéry v Android telefonech video s průhledností neumí (Media3 Transformer ani MediaCodec nemá HEVC / VP9 s alfou), proto Android uloží výřez na čistě zeleném pozadí (H.264), které každý střihový program i Chroma key v BOMBOCUTu zprůhlední. Use as overlay ho přidá jako video vrstvu s nastaveným klíčem na zelenou, takže v projektu vypadá jako na iPhonu. Matte je stejné jako iOS.
 - **Android: Stabilize, Track a maska Stacku se měří po záběrech.** iOS čte složený obraz celého Stacku. Android nemá jak obraz Stacku dekódovat bez exportu, proto měří každý záběr z jeho videa a převede výsledek na plátno přes umístění klipu. Uloží se ve stejném tvaru jako iOS (čas Stacku, zlomky plátna), takže Stack z iPhonu se na Androidu pohybuje stejně. Track po střihu nehledá objekt znovu (Android nemá detektor objektů jako Vision), naváže sledování v místě, kde objekt naposledy byl.
