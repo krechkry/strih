@@ -150,6 +150,46 @@ fun Project.followStacks(old: Project): Project {
 }
 
 /**
+ * A trim (or roll) that made a Stack longer or shorter: its layers stay on the frames they sit over, like the parts
+ * of a compound clip (iOS pinStackLayers). A layer over footage that was trimmed away is cut with it, one that sat
+ * only over cut footage goes. `old` is the project before the trim.
+ */
+fun Project.pinStackLayers(old: Project): Project {
+    if (stacks.none { it.layerIDs.isNotEmpty() }) return this
+    val was = old.overlays.associateBy { it.id }
+    val out = overlays.toMutableList()
+    val gone = mutableSetOf<java.util.UUID>()
+    for (s in stacks) {
+        if (s.layerIDs.isEmpty()) continue
+        val before = old.stacks.firstOrNull { it.id == s.id } ?: continue
+        val a = old.stackTime(before) ?: continue
+        val b = stackTime(s) ?: continue
+        if (abs((a.second - a.first) - (b.second - b.first)) < 1e-3) continue
+        for (id in s.layerIDs) {
+            val o = was[id] ?: continue
+            val k = out.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: continue
+            // the part of the layer whose footage is still there (a trim cuts one stretch off an edge)
+            val n = minOf(2400, maxOf(2, Math.ceil(o.duration * 60).toInt()))
+            var first: Pair<Double, Double>? = null
+            var last: Double? = null
+            for (j in 0..n) {
+                val off = o.duration * j / n
+                val t = (o.start + off).coerceIn(o.start + 0.001, o.end - 0.001)
+                val loc = old.locate(t) ?: continue
+                val m = timeline(loc.id, loc.media, loc.src, loc.index) ?: continue
+                if (first == null) first = off to (m.first - (t - o.start - off))
+                last = off
+            }
+            val f = first; val l = last
+            val m = if (f != null && l != null) o.trimmed(f.first, o.duration - l) else null
+            if (m == null) { gone += id; continue }
+            out[k] = m.copy(start = maxOf(0.0, f!!.second))
+        }
+    }
+    return copy(overlays = out.filter { it.id !in gone })
+}
+
+/**
  * Where a layer is drawn at timeline time t: its own pose (`shownPose`), then, while its Stack plays, the Stack's
  * placement (keyframes and AutoZoom) and opacity on top, like a compound clip (iOS draws it under the Stack's layer).
  */

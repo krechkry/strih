@@ -22,6 +22,7 @@ import cz.krechler.bombocut.model.ProjectStore
 import cz.krechler.bombocut.model.followFootage
 import cz.krechler.bombocut.model.followStacks
 import cz.krechler.bombocut.model.pruneStackLayers
+import cz.krechler.bombocut.model.pinStackLayers
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
@@ -437,7 +438,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val s = trimSnapshot
         if (s != null && s != project) {
             pushUndo(s)
-            project = project.followFootage(s)
+            // a Stack's layers stay on their frames, cut with its footage (iOS followFootage trimmed)
+            project = project.followFootage(s).pinStackLayers(s)
             commit()
         }
         trimSnapshot = null
