@@ -4,7 +4,8 @@
 // (SmoothFrames.blend). Android has no frame engine, so it always does what the iOS light preview does: each new
 // frame is the two neighbouring frames mixed by how far it sits between them. One GL stage that gives out more frames
 // than it gets: when a slowed frame comes in, the frames between it and the one before (at the output frame rate)
-// go out first, then the frame itself. A jump in time (a seek, the next clip) starts over.
+// go out first, then the frame itself. A jump in time (a seek, the next clip) starts over. Frames come in with
+// their times after the speed change (checked in the emulator: 12 fps footage at 0.38x, 219 ms apart).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -20,16 +21,18 @@ import androidx.media3.effect.GlShaderProgram
 import java.util.concurrent.Executor
 import kotlin.math.roundToLong
 
-class SmoothSlowMo(private val outFps: Double = 30.0) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, outFps)
+class SmoothSlowMo(private val step: ClosedRange<Long>, private val outFps: Double = 30.0) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, step, outFps)
 
     companion object {
         /** The new frames between a frame at `prevUs` and the next one at `curUs` (output time): their times and how
          *  far each is towards the next frame (0 = the frame before, 1 = the next). None when the gap is about one
          *  output frame or less (the clip isn't slowed there), goes backwards or is a jump (over half a second). */
-        fun fill(prevUs: Long, curUs: Long, outFps: Double): List<Pair<Long, Float>> {
+        fun fill(prevUs: Long, curUs: Long, outFps: Double, step: ClosedRange<Long> = 0L..500_000L): List<Pair<Long, Float>> {
             val gap = curUs - prevUs
             if (gap <= 0 || gap > 500_000 || outFps <= 0) return emptyList()
+            // only between neighbouring source frames: some decoders hand frames over out of order (the emulator does)
+            if (gap !in step) return emptyList()
             val step = 1_000_000.0 / outFps
             val parts = (gap / step).roundToLong().toInt()
             if (parts < 2) return emptyList()
@@ -37,6 +40,28 @@ class SmoothSlowMo(private val outFps: Double = 30.0) : GlEffect {
                 val f = k.toDouble() / parts
                 (prevUs + (gap * f).roundToLong()) to f.toFloat()
             }
+        }
+
+        /** How far apart (output time, µs) two neighbouring source frames of the clip can be: one source frame at
+         *  the slowest and the fastest speed of the clip, with some room (a frame rate is never exact). */
+        fun step(c: cz.krechler.bombocut.model.Clip, srcFps: Double): ClosedRange<Long> {
+            val src = 1_000_000.0 / (if (srcFps > 1) srcFps else 30.0)
+            val ratios = c.retime.segs.map { it.outLen / maxOf(it.srcLen, 1e-9) }
+            return (src * (ratios.minOrNull() ?: 1.0) * 0.6).toLong()..(src * (ratios.maxOrNull() ?: 1.0) * 1.4).toLong()
+        }
+
+        private val fpsCache = java.util.concurrent.ConcurrentHashMap<String, Double>()
+        /** The clip's source frame rate (from its file, once), 30 when it doesn't say. */
+        fun sourceFps(c: cz.krechler.bombocut.model.Clip): Double = fpsCache.getOrPut(c.mediaFile) {
+            val ex = android.media.MediaExtractor()
+            try {
+                ex.setDataSource(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile).path)
+                val f = (0 until ex.trackCount).map { ex.getTrackFormat(it) }
+                    .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                val key = android.media.MediaFormat.KEY_FRAME_RATE
+                if (f == null || !f.containsKey(key)) 30.0
+                else runCatching { f.getInteger(key).toDouble() }.getOrElse { f.getFloat(key).toDouble() }
+            } catch (e: Exception) { 30.0 } finally { ex.release() }
         }
 
         /** Does the clip need it: Smooth slow motion on and a part of it slowed down (iOS ClipInfo needsFrames). */
@@ -56,7 +81,7 @@ class SmoothSlowMo(private val outFps: Double = 30.0) : GlEffect {
             void main() { gl_FragColor = mix(texture2D(uA, vUv), texture2D(uB, vUv), uMix); }"""
     }
 
-    private class Program(private val useHdr: Boolean, private val outFps: Double) : GlShaderProgram {
+    private class Program(private val useHdr: Boolean, private val step: ClosedRange<Long>, private val outFps: Double) : GlShaderProgram {
         private var inputListener: GlShaderProgram.InputListener = object : GlShaderProgram.InputListener {}
         private var outputListener: GlShaderProgram.OutputListener = object : GlShaderProgram.OutputListener {}
         private var errorListener: GlShaderProgram.ErrorListener? = null
@@ -94,7 +119,7 @@ class SmoothSlowMo(private val outFps: Double = 30.0) : GlEffect {
                 setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
             }
             prev = texture(); cur = texture()
-            repeat(2) { free.addLast(texture()) }
+            repeat(3) { free.addLast(texture()) }
             prevUs = Long.MIN_VALUE
         }
 
@@ -116,7 +141,7 @@ class SmoothSlowMo(private val outFps: Double = 30.0) : GlEffect {
                 val c = cur!!
                 draw(c, input.texId, input.texId, 0f)
                 inputListener.onInputFrameProcessed(input)
-                if (prevUs != Long.MIN_VALUE) jobs.addAll(fill(prevUs, presentationTimeUs, outFps))
+                if (prevUs != Long.MIN_VALUE) jobs.addAll(fill(prevUs, presentationTimeUs, outFps, step))
                 jobs.addLast(presentationTimeUs to 1f)
                 prevUs = presentationTimeUs
                 waiting = true

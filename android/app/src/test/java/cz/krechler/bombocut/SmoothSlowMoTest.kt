@@ -29,6 +29,16 @@ class SmoothSlowMoTest {
         assertTrue(SmoothSlowMo.fill(0, 2_000_000, 30.0).isEmpty())
     }
 
+    @Test fun neighboursOnly() {
+        // 12 fps footage at 0.38x (what the emulator gave): source frames 219 ms apart, handed over out of order
+        val c = Clip(mediaFile = "a.mp4", sourceDuration = 4.0, speed = 0.38, smoothSlowMo = true)
+        val step = SmoothSlowMo.step(c, 12.0)
+        assertTrue(219_297L in step)
+        assertTrue(438_595L !in step)
+        assertTrue(SmoothSlowMo.fill(219_297, 657_895, 30.0, step).isEmpty())     // two frames apart: no mix
+        assertEquals(6, SmoothSlowMo.fill(219_297, 438_595, 30.0, step).size)     // neighbours: 7 parts
+    }
+
     @Test fun onlyWhenSlowed() {
         val c = Clip(mediaFile = "a.mp4", sourceDuration = 4.0, speed = 0.5)
         assertFalse(SmoothSlowMo.wanted(c))
