@@ -99,6 +99,8 @@ fun CompositeSheet(model: EditorModel) {
     if (!o.kind.isVideo && !o.isAdjustment)
         OnOffRow("Behind subject", "Needs a subject mask on the clip below (Mask tool)", o.behindSubject) { on ->
             model.changeOverlay(o.id) { it.copy(behindSubject = on) } }
+    // the whole look (blend, opacity, behind subject, way in / out) on other layers (iOS ApplyRow .overlayStyle)
+    LayerApplyRow(model, LayerApply.style)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Pill(loc("Duplicate"), false) { model.duplicateOverlay(o.id) }
         Pill(loc("Delete"), false) { model.deleteOverlay(o.id) }

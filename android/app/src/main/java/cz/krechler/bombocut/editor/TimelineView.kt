@@ -152,7 +152,9 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
                           selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
-                              model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true, px = px, off = o.isOff,
+                              model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
+                              model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
+                          px = px, off = o.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -164,7 +166,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             val y = stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * r
             row.forEach { a -> androidx.compose.runtime.key(a.id) {
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
-                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px, off = a.isOff,
+                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id ||
+                              model.applyPick?.let { it.target == PickTarget.sounds && (it.source == a.id || a.id in it.picked) } == true, px = px, off = a.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }

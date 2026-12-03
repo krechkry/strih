@@ -364,7 +364,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a -> if (id != a.source) applyPick = a.copy(picked = if (id in a.picked) a.picked - id else a.picked + id); return }
+        applyPick?.let { a -> if (a.target == PickTarget.clips) applyPick = a.tapped(id); return }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null

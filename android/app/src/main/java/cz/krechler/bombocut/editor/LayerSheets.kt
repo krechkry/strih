@@ -60,6 +60,8 @@ import java.util.UUID
 fun EditorModel.selectOverlay(id: UUID?) {
     // choosing a Stack's layers: a tap adds or takes away
     stackLayersPick?.let { (sid, set) -> if (id != null) stackLayersPick = sid to (if (id in set) set - id else set + id); return }
+    // Apply to > Pick overlays / texts: a tap adds or takes away
+    applyPick?.let { a -> if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return }
     // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)
     id?.let { project.stack(ofLayer = it) }?.takeIf { !it.open }?.let { st ->
         selectedOverlayID = null; selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = st.id
@@ -68,7 +70,10 @@ fun EditorModel.selectOverlay(id: UUID?) {
     selectedOverlayID = id
     if (id != null) { selectedClipID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
 }
-fun EditorModel.selectAudio(id: UUID?) { selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
+fun EditorModel.selectAudio(id: UUID?) {
+    // Apply to > Pick sounds: a tap adds or takes away
+    applyPick?.let { a -> if (id != null && a.target == PickTarget.sounds) applyPick = a.tapped(id); return }
+    selectedAudioID = id; if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedCue = null } }
 fun EditorModel.selectCue(track: Int, id: UUID?) {
     selectedCue = id?.let { track to it }
     if (id != null) { selectedClipID = null; selectedOverlayID = null; selectedAudioID = null }
@@ -379,7 +384,7 @@ fun TextSheet(model: EditorModel) {
     }
     OnOffRow("Capital letters", isOn = o.style.caps) { on -> style { it.copy(caps = on) } }
     percent("Opacity", o.opacity, 0.0..1.0) { v -> model.changeOverlay(o.id) { it.copy(opacity = v) } }
-    if (model.project.overlays.count { it.isText } > 1) ApplyAllButton("All texts") { model.applyTextStyleAll() }
+    LayerApplyRow(model, LayerApply.textStyle)
     Row {
         TextButton({ model.duplicateOverlay(o.id) }) { Text(loc("Duplicate"), color = Color.White, fontWeight = FontWeight.Bold) }
         TextButton({ model.deleteOverlay(o.id) }) { Text(loc("Delete"), color = Color(0xFFFF453A), fontWeight = FontWeight.Bold) }
@@ -410,7 +415,7 @@ fun SoundSheet(model: EditorModel) {
         Text(Fmt.cFixed(fout, 1) + " s", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(fout, 0.0..3.0, { fout = it }, { model.changeAudio(a.id) { it.copy(fadeOut = fout.takeIf { v -> v > 0.01 }) } })
-    if (model.project.audio.size > 1) ApplyAllButton("All sounds") { model.applySoundFadesAll() }
+    SoundApplyRow(model, SoundApply.fade)
     // faster or slower, pitch kept (iOS speedRow)
     Text(loc("Speed"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {

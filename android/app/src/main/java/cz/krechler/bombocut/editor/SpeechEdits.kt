@@ -103,7 +103,7 @@ fun SpeechSheet(model: EditorModel) {
     Text(loc("Everything runs on your phone. The cleaned sound is made once and kept, so playback and export use it right away."),
          color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     when {
-        audio != null -> if (model.project.audio.size > 1) ApplyAllButton("All sounds") { model.applySoundSpeechAll() }
+        audio != null -> SoundApplyRow(model, SoundApply.speech)
         model.selectedStack != null -> Text(loc("Goes to every clip in the stack."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         else -> ApplyAllRow(model, ApplyKind.speech)
     }
