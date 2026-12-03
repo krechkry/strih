@@ -223,6 +223,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     // while playing the playhead follows the player
     LaunchedEffect(preview.time, preview.playing) { if (preview.playing) model.currentTime = preview.time }
 
+    // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
+    LaunchedEffect(model.draft != null) { if (model.draft != null) preview.player?.pause() }
+
     // the model moved the playhead itself (a new clip, a freeze, Transform's playhead into the clip): the picture follows
     LaunchedEffect(model.currentTime) {
         if (!preview.playing && kotlin.math.abs(preview.time - model.currentTime) > 0.02) preview.seek(model.currentTime)
@@ -273,7 +276,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
-        else PreviewView(model.project, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
+        else PreviewView(model.shown, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
                          dragPicks = model.keyPick,
                          // Track: a box dragged over the subject instead of a tap
@@ -289,6 +292,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  else if (model.stackTrackPick != null) { fx, fy -> model.runStackTracking(fx, fy); sheet = "cliptrack" } else null,
                          // Crop: Curve, the shape drawn with a finger
                          onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) } else null,
+                         live = model.draft != null,
                          // what the open panel draws over the picture (iOS Preview tools), paused only
                          overlay = if (preview.playing || model.analysis != null) null else when (sheet) {
                              "autozoom" -> { { AutoZoomFrames(model) } }
@@ -425,7 +429,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "picture" -> model.selectedOverlay?.isMedia == true
         "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
         "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
-        "adjust", "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
+        "adjust" -> model.hasAdjustTarget
+        "filters" -> model.selectedIndex != null || model.selectedOverlay?.takesFilter == true
         null -> false
         else -> model.selectedIndex != null
     }
@@ -579,6 +584,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the stack."), android.widget.Toast.LENGTH_SHORT).show()
                 }
                 ToolButton(Icons.Filled.Layers, "Layers", tint = if (stack.layerIDs.isEmpty()) Color.White else Theme.accent) { model.startStackLayersPick() }
+                ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("stackfilters") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }

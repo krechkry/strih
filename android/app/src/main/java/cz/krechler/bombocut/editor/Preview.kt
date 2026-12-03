@@ -90,7 +90,9 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 onBox: ((Double, Double, Double, Double) -> Unit)? = null,
                 /** Tools drawn over the picture (AutoZoom frames, the mask outline, the tracked box), canvas-sized. */
                 overlay: (@Composable () -> Unit)? = null,
-                onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null) {
+                onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null,
+                /** A change still under the finger (a slider): rebuilds wait a moment for the next one. */
+                live: Boolean = false) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -120,6 +122,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
                     cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
                     cz.krechler.bombocut.engine.KeyView.framing) {
+        // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
+        if (live) delay(60)
         // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)
         cz.krechler.bombocut.engine.SpeechCleanup.process(project)
         // Mask: subject masks still missing are worked out the same way
@@ -143,7 +147,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
         if (p.isPlaying) return@LaunchedEffect
-        delay(250)
+        delay(if (live) 80 else 250)
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()

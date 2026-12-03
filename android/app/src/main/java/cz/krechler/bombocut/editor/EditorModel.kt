@@ -220,6 +220,25 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         commit()
     }
 
+    /** A change while a finger is still on a slider (iOS editLook): the preview shows it, nothing is saved and no
+     *  undo step is made until [liveEnded]. */
+    var draft by mutableStateOf<Project?>(null)
+        private set
+    /** What the panels and the preview show: the change under the finger, or the project. */
+    val shown: Project get() = draft ?: project
+
+    fun editLive(change: (Project) -> Project) {
+        if (locked) return
+        draft = change(draft ?: project)
+    }
+
+    /** The finger is up: the live change becomes one undo step. */
+    fun liveEnded() {
+        val d = draft ?: return
+        draft = null
+        if (d != project) mutate { d }
+    }
+
     private fun pushUndo(p: Project) {
         undoStack.addLast(p)
         if (undoStack.size > 200) undoStack.removeFirst()
