@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
@@ -331,6 +333,8 @@ fun TextSheet(model: EditorModel) {
         Text("${(size * 1000).toInt()}", color = Color.White, fontWeight = FontWeight.Bold)
     }
     BSlider(size, 0.03..0.28, { size = it }, { model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(size = size)) } })
+    // your saved looks (iOS Presets tab of a text)
+    TextPresetsRow(model, o)
     FontPicker(o.style, (o.kind as? cz.krechler.bombocut.model.OverlayKind.Text)?.text ?: "Aa") { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = c.apply(ov.style)) } }
     Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
     Swatches(o.style.text) { c -> model.changeOverlay(o.id) { ov -> ov.copy(style = ov.style.copy(text = c)) } }
@@ -1081,5 +1085,72 @@ fun CaptionExportSheet(model: EditorModel) {
                  cm.setPrimaryClip(android.content.ClipData.newPlainText("captions", cz.krechler.bombocut.model.CaptionExport.plainText(caps)))
                  android.widget.Toast.makeText(context, loc("Copied"), android.widget.Toast.LENGTH_SHORT).show()
              }.padding(horizontal = 14.dp, vertical = 8.dp))
+    }
+}
+
+
+// MARK: Text presets (iOS TextPresetsTab): tap one to give the text its look, + saves this text's look, hold one to
+// update, rename or delete it
+
+@Composable
+fun TextPresetsRow(model: EditorModel, o: cz.krechler.bombocut.model.Overlay) {
+    cz.krechler.bombocut.model.TextPresetStore.version
+    val presets = cz.krechler.bombocut.model.TextPresetStore.load()
+    var naming by remember { mutableStateOf<Pair<cz.krechler.bombocut.model.TextPreset?, String>?>(null) }
+    var menu by remember { mutableStateOf<java.util.UUID?>(null) }
+    val style = o.style
+    Text(loc("Presets"), color = Theme.muted, fontWeight = FontWeight.Bold)
+    Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+        for (p in presets) {
+            val on = cz.krechler.bombocut.model.TextPreset.look(p.style) == cz.krechler.bombocut.model.TextPreset.look(style)
+            val st = p.style
+            Box {
+                Column(Modifier.size(78.dp, 72.dp).background(Color.Black, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .border(if (on) 2.5.dp else 1.dp, if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .combinedClickable(onLongClick = { menu = p.id }) {
+                            model.changeOverlay(o.id) { ov -> ov.copy(style = cz.krechler.bombocut.model.TextPreset.applied(p, ov.style)) }
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                    Text(if (st.caps) "AA" else "Aa", fontSize = 20.sp, maxLines = 1,
+                         color = Color(st.text.r.toFloat(), st.text.g.toFloat(), st.text.b.toFloat()),
+                         fontFamily = androidx.compose.ui.text.font.FontFamily(cz.krechler.bombocut.engine.TextRenderer.typeface(st)),
+                         modifier = Modifier.background(if (st.box) Color(st.boxColor.r.toFloat(), st.boxColor.g.toFloat(), st.boxColor.b.toFloat(), st.boxOpacity.toFloat()) else Color.Transparent,
+                                                        androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 6.dp))
+                    Text(p.name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                androidx.compose.material3.DropdownMenu(menu == p.id, { menu = null }) {
+                    androidx.compose.material3.DropdownMenuItem({ Text(loc("Update with current look")) }, {
+                        menu = null
+                        cz.krechler.bombocut.model.TextPresetStore.save(presets.map { if (it.id == p.id) it.copy(style = style) else it })
+                    })
+                    androidx.compose.material3.DropdownMenuItem({ Text(loc("Rename")) }, { menu = null; naming = p to p.name })
+                    androidx.compose.material3.DropdownMenuItem({ Text(loc("Delete"), color = Color(0xFFFF453A)) }, {
+                        menu = null
+                        cz.krechler.bombocut.model.TextPresetStore.save(presets.filter { it.id != p.id })
+                    })
+                }
+            }
+        }
+        Column(Modifier.size(78.dp, 72.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).clickable { naming = null to "" },
+               horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+            Text("+", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(loc("Save"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    naming?.let { (p, start) ->
+        var name by remember(p) { mutableStateOf(start) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { naming = null },
+            title = { Text(loc(if (p == null) "Save preset" else "Rename")) },
+            text = { OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text(loc("Name")) }) },
+            confirmButton = { TextButton({
+                val n = name.trim()
+                if (p == null) cz.krechler.bombocut.model.TextPresetStore.save(presets + cz.krechler.bombocut.model.TextPreset(
+                    name = n.ifEmpty { loc("Preset") + " ${presets.size + 1}" }, style = style))
+                else if (n.isNotEmpty()) cz.krechler.bombocut.model.TextPresetStore.save(presets.map { if (it.id == p.id) it.copy(name = n) else it })
+                naming = null
+            }) { Text(loc("Save")) } },
+            dismissButton = { TextButton({ naming = null }) { Text(loc("Cancel")) } })
     }
 }
