@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-03
+- **Presety titulků podruhé (Krystof: "celkem napicu").** Brainrot, Box highlight, Mixed font, Cinematic 2 a Popping mají nový vzhled, id zůstávají. Kdo má presety uložené z první verze (zatím jen TestFlight), dostane nový vzhled u kopií, které pořád nesou jméno presetu; přejmenovanou kopii a Clean nechá být (klíč `presetsLooks14b`). Titulky už udělané v projektu si svůj styl nechávají.
+  - Brainrot: písmo Luckiest Guy (Apache 2.0), každé slovo barevné (žlutá, zelená, fialová dokola, `brainrotLoud`), silnější obrys a tvrdý stín, výraznější poskočení. Přepínač Barevná slova ve Stylu dál dává bílou / fialovou / žlutou.
+  - Box highlight: box za mluveným slovem má měkký stín a s textem naskočí (rychle přeroste a plynule dosedne, 0,26 s). Sytější fialová (`boxPurple`), tenký obrys písmen.
+  - Mixed font: nové pole `mixFontName`. Nejdelší slovo titulku (u stejných to poslední) je druhým písmem, o 18 % větším. Oswald 500 + Instrument Serif Italic (oba OFL), animace Pop.
+  - Cinematic 2: písmo Barlow Medium (OFL), jiné než Cinematic 1 (Inter). Nové pole `boxTight`: černý pruh obepíná písmena každého řádku (od vršku verzálek nebo nejvyššího znaku po účaří nebo nejnižší dotažnici, plus 0,1 / 0,18 velikosti písma).
+  - Popping: Nunito Black (OFL), kulaté a tučné.
+  - Všechna písma už byla přibalená v `Bombocut/Fonts/` (licence `OFL.txt` a `LICENSE-Apache.txt`), nic nového se nestahuje. Všechna mají česká písmena (ověřeno).
+- **Pohyblivé náhledy místo ikonek** (Krystof: "ikonky jsou k hovnu"). Animace In / Out (texty, obrázky, klipy, Stacky), přechody mezi klipy (i Flash, Shake, Light Leak, Glitch) a efekty klipu ukazují malou smyčku. Pohyb počítá stejný kód jako video (`AnimPair.pose`, `CutTransition.poses`), takže náhled jede jako výsledek. Flash, Shake, Light Leak, Glitch a efekty jsou zjednodušené kresby. Výkon: jedno malé Canvas na dlaždici, 30 snímků za sekundu, jen dokud je dlaždice na obrazovce (líné řady, onAppear / onDisappear), stojí při Omezení pohybu a v pozadí. Kód `Editor/MotionPreview.swift`.
+
 ## 2026-12-02
 - **Android: průhledné video z masky jako zelené plátno.** iOS ukládá výřez jako HEVC s průhledností (.mov). Kodéry v Android telefonech video s průhledností neumí (Media3 Transformer ani MediaCodec nemá HEVC / VP9 s alfou), proto Android uloží výřez na čistě zeleném pozadí (H.264), které každý střihový program i Chroma key v BOMBOCUTu zprůhlední. Use as overlay ho přidá jako video vrstvu s nastaveným klíčem na zelenou, takže v projektu vypadá jako na iPhonu. Matte je stejné jako iOS.
 - **Android: Stabilize, Track a maska Stacku se měří po záběrech.** iOS čte složený obraz celého Stacku. Android nemá jak obraz Stacku dekódovat bez exportu, proto měří každý záběr z jeho videa a převede výsledek na plátno přes umístění klipu. Uloží se ve stejném tvaru jako iOS (čas Stacku, zlomky plátna), takže Stack z iPhonu se na Androidu pohybuje stejně. Track po střihu nehledá objekt znovu (Android nemá detektor objektů jako Vision), naváže sledování v místě, kde objekt naposledy byl.

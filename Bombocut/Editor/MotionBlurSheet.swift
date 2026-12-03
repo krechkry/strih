@@ -125,7 +125,7 @@ struct ClipAnimSheet: View {
                                    set: { model.setClipAnim($0) },
                                    live: { a in model.editClip { $0.anim = a } },
                                    began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                                   preview: { model.previewClipAnim() }, only: start)
+                                   preview: { model.previewClipAnim() }, only: start, picture: true)
                         PanelBreak()
                         Text(start ? "The start of the video: the clip comes in from black." : "The end of the video: the clip goes out to black.")
                             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -161,7 +161,7 @@ struct ClipAnimSheet: View {
                    set: { model.setClipAnim($0) },
                    live: { a in model.editStackAnim(a) },
                    began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                   preview: { model.previewClipAnim() }, only: start)
+                   preview: { model.previewClipAnim() }, only: start, picture: true)
     }
 
     /// Start or end of the clip, drawn: the clip with its edge marked, and the clip next to it (or black).
@@ -240,37 +240,27 @@ struct ClipAnimSheet: View {
         let maxLen = model.maxCutDuration(k)
         let length = min(cut?.duration ?? 0.5, maxLen)
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            LazyHStack(spacing: 8) {
                 ForEach(MotionAnim.transitions, id: \.self) { m in
                     Button {
                         model.setCutTransition(m)
                         if m != .none { model.previewCut() }
                     } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: m == .fade ? "square.on.square.intersection.dashed" : m.icon)
-                                .font(.system(size: 17, weight: .semibold))
-                            Text(loc(m == .fade ? "Crossfade" : m.title)).font(.caption2.weight(.bold)).lineLimit(1)
+                        PreviewTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil) {
+                            TransitionPreview(kind: m)
                         }
-                        .foregroundStyle(current == m && style == nil ? .black : .white)
-                        .frame(width: 76, height: 58)
-                        .background(current == m && style == nil ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 }
                 // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
                 ForEach(CutStyleKind.allCases) { s in
-                    let on = style?.kind == s
                     Button {
                         model.setCutStyle(s)
                         model.previewCut()
                     } label: {
-                        VStack(spacing: 5) {
-                            Image(systemName: s.icon).font(.system(size: 17, weight: .semibold))
-                            Text(loc(s.title)).font(.caption2.weight(.bold)).lineLimit(1)
+                        PreviewTile(title: s.title, selected: style?.kind == s) {
+                            TransitionPreview(kind: .fade, style: s)
                         }
-                        .foregroundStyle(on ? .black : .white)
-                        .frame(width: 76, height: 58)
-                        .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                 }

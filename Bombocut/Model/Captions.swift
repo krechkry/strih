@@ -50,6 +50,8 @@ struct RGBA: Codable, Hashable {
     static let brainrotPurple = RGBA(r: 0.62, g: 0.5, b: 1)
     static let brainrotYellow = RGBA(r: 1, g: 0.84, b: 0.1)
     static let warmWhite = RGBA(r: 0.97, g: 0.93, b: 0.85)
+    static let brainrotGreen = RGBA(r: 0.35, g: 0.95, b: 0.45)
+    static let boxPurple = RGBA(r: 0.5, g: 0.33, b: 1)
     /// The quick colors under every color control (any other one: eyedropper, or hold a swatch for the spectrum).
     static let palette: [RGBA] = [.white, .offWhite, .skin, .black, .offBlack, .subtitleYellow, .vibrantRed, .lime]
 
@@ -120,6 +122,11 @@ struct CaptionStyle: Codable, Hashable {
     var boxRadius: Double?
     /// The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color).
     var wordBox: Bool?
+    /// A second font for one word of each caption (the longest one), so two fonts mix (Mixed font). Nil: one font.
+    var mixFontName: String?
+    var mixFontWeight: Double?
+    /// The box hugs the letters of each line (no room above or below them). Nil: the usual roomy box.
+    var boxTight: Bool?
 
     init() {}
 
@@ -127,6 +134,7 @@ struct CaptionStyle: Codable, Hashable {
         case font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
         case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
+        case mixFontName, mixFontWeight, boxTight
     }
 
     init(from d: Decoder) throws {
@@ -166,10 +174,32 @@ struct CaptionStyle: Codable, Hashable {
         shadowColor = try? c.decodeIfPresent(RGBA.self, forKey: .shadowColor)
         boxRadius = try? c.decodeIfPresent(Double.self, forKey: .boxRadius)
         wordBox = try? c.decodeIfPresent(Bool.self, forKey: .wordBox)
+        mixFontName = try? c.decodeIfPresent(String.self, forKey: .mixFontName)
+        mixFontWeight = try? c.decodeIfPresent(Double.self, forKey: .mixFontWeight)
+        boxTight = try? c.decodeIfPresent(Bool.self, forKey: .boxTight)
     }
 
-    /// Brainrot's word colors: mostly white, every other word purple or yellow.
+    /// Colorful words (the Color section): mostly white, every other word purple or yellow.
     static let brainrotColors: [RGBA?] = [nil, .brainrotPurple, nil, .brainrotYellow]
+    /// The Brainrot preset: every word in color, yellow, green and purple in turn.
+    static let brainrotLoud: [RGBA?] = [.brainrotYellow, .brainrotGreen, .brainrotPurple]
+
+    /// The color word number `index` (counted along the whole track) is drawn in, before any highlight.
+    func wordInk(_ index: Int) -> RGBA {
+        guard let p = wordColors, !p.isEmpty, let c = p[((index % p.count) + p.count) % p.count] else { return text }
+        return c
+    }
+
+    /// Which word of a caption gets the second font (Mixed font): the longest one, the last of equals. Nil without one.
+    static func mixWord(_ words: [String]) -> Int? {
+        var best: Int? = nil
+        var bestLen = 0
+        for (i, w) in words.enumerated() {
+            let n = w.filter { $0.isLetter || $0.isNumber }.count
+            if n > 0, n >= bestLen { best = i; bestLen = n }
+        }
+        return best
+    }
 }
 
 /// Caption text settings remembered for the next captions you make (they follow the Apple ID with the
@@ -215,50 +245,56 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         var clean = CaptionStyle()
         clean.anim = .fade
 
-        // big bold capitals, thin black outline, every other word purple or yellow, the spoken word jumps
+        // big round comic capitals (Luckiest Guy), thick black outline, a hard drop shadow, every word in color
+        // (yellow, green, purple in turn), the spoken word jumps
         var brainrot = CaptionStyle()
-        brainrot.fontName = "Montserrat-Thin"
-        brainrot.fontWeight = 900
+        brainrot.fontName = "LuckiestGuy-Regular"
         brainrot.caps = true
-        brainrot.size = 0.075
-        brainrot.strokeWidth = 0.55
+        brainrot.size = 0.078
+        brainrot.tracking = 0.02
+        brainrot.strokeWidth = 0.7
         brainrot.shadow = true
-        brainrot.shadowOpacity = 0.9
+        brainrot.shadowOpacity = 0.95
         brainrot.shadowBlur = 0
-        brainrot.shadowDistance = 0.06
-        brainrot.wordColors = CaptionStyle.brainrotColors
+        brainrot.shadowDistance = 0.08
+        brainrot.wordColors = CaptionStyle.brainrotLoud
         brainrot.lines = 1
         brainrot.maxChars = 18
         brainrot.y = 0.62
         brainrot.anim = .bounce
 
-        // white condensed capitals, a box behind the spoken word
+        // white condensed capitals, a purple box with a soft shadow pops onto the spoken word (box and word pop)
         var boxHighlight = CaptionStyle()
         boxHighlight.fontName = "BarlowCondensed-ExtraBold"
         boxHighlight.caps = true
         boxHighlight.size = 0.08
-        boxHighlight.highlight = .brainrotPurple
+        boxHighlight.highlight = .boxPurple
         boxHighlight.wordBox = true
-        boxHighlight.boxRadius = 0.12
-        boxHighlight.shadowOpacity = 0.6
-        boxHighlight.shadowBlur = 0.12
+        boxHighlight.boxRadius = 0.16
+        boxHighlight.strokeWidth = 0.25
+        boxHighlight.shadowOpacity = 0.55
+        boxHighlight.shadowBlur = 0.14
+        boxHighlight.shadowDistance = 0.04
         boxHighlight.lines = 1
         boxHighlight.maxChars = 20
         boxHighlight.y = 0.65
         boxHighlight.anim = .highlight
 
-        // narrow sans, warm white, a soft glow
+        // two fonts: a narrow sans in warm white, the longest word of each caption in a serif italic, a soft glow
         var mixed = CaptionStyle()
         mixed.fontName = "Oswald-Regular"
-        mixed.fontWeight = 400
-        mixed.size = 0.07
+        mixed.fontWeight = 500
+        mixed.mixFontName = "InstrumentSerif-Italic"
+        mixed.size = 0.068
         mixed.text = .warmWhite
-        mixed.tracking = 0.02
-        mixed.shadowColor = .warmWhite
+        mixed.tracking = 0.01
+        mixed.shadowColor = .black
         mixed.shadowOpacity = 0.55
-        mixed.shadowBlur = 0.45
-        mixed.shadowDistance = 0
-        mixed.anim = .fade
+        mixed.shadowBlur = 0.3
+        mixed.shadowDistance = 0.02
+        mixed.lines = 1
+        mixed.maxChars = 24
+        mixed.anim = .pop
 
         // classic yellow film subtitles: long lines, a soft shadow
         var cinematic = CaptionStyle()
@@ -275,11 +311,15 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         cinematic.y = 0.86
         cinematic.anim = .none
 
-        // yellow on a solid black block, square corners
+        // yellow on a solid black block that hugs the letters, square corners, another font (Barlow)
         var cinematic2 = cinematic
+        cinematic2.fontName = "Barlow-Medium"
+        cinematic2.fontWeight = nil
+        cinematic2.size = 0.047
         cinematic2.strokeWidth = 0
         cinematic2.shadow = false
         cinematic2.box = true
+        cinematic2.boxTight = true
         cinematic2.boxColor = .black
         cinematic2.boxOpacity = 1
         cinematic2.boxRadius = 0
@@ -293,15 +333,16 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         writeOn.shadowBlur = 0.15
         writeOn.anim = .typewriter
 
-        // the words pop in one by one
+        // the words pop in one by one, round and heavy (Nunito Black)
         var popping = CaptionStyle()
-        popping.fontName = "Montserrat-Thin"
-        popping.fontWeight = 800
+        popping.fontName = "Nunito-ExtraLight"
+        popping.fontWeight = 900
         popping.caps = true
-        popping.size = 0.072
-        popping.strokeWidth = 0.4
+        popping.size = 0.074
+        popping.strokeWidth = 0.35
         popping.shadowOpacity = 0.6
-        popping.shadowBlur = 0.1
+        popping.shadowBlur = 0.12
+        popping.shadowDistance = 0.05
         popping.lines = 1
         popping.maxChars = 18
         popping.y = 0.65
@@ -749,6 +790,7 @@ enum TemplateStore {
 
     private static let seededKey = "presetsSeeded"
     private static let seeded14Key = "presetsSeeded14"
+    private static let looks2Key = "presetsLooks14b"
 
     /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
     /// your own (same ids, so captions that use them stay linked).
@@ -763,8 +805,25 @@ enum TemplateStore {
             save(list)
             d.set(true, forKey: seededKey)
             d.set(true, forKey: seeded14Key)
+            d.set(true, forKey: looks2Key)
+        } else if !d.bool(forKey: looks2Key) {
+            list = refreshLooks(list)
+            save(list)
+            d.set(true, forKey: looks2Key)
         }
         return list
+    }
+
+    /// The 1.4 presets got new looks (fonts, colors, animations; 3. 12. 2026): copies that still carry a preset's
+    /// own name take its new look. A copy you renamed keeps yours. Captions already made keep their style.
+    static func refreshLooks(_ list: [CaptionTemplate]) -> [CaptionTemplate] {
+        list.map { t in
+            guard t.id != CaptionTemplate.cleanID,
+                  let fresh = CaptionTemplate.builtIns.first(where: { $0.id == t.id }), fresh.name == t.name else { return t }
+            var n = t
+            n.style = fresh.style
+            return n
+        }
     }
 
     /// The 1.4 presets merged into your list. Someone new gets all eight. Someone who had the old three keeps

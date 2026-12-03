@@ -1,4 +1,6 @@
 import XCTest
+import UIKit
+import CoreText
 @testable import Bombocut
 
 /// The caption presets of 1.4 (eight looks) and what happens to the old Clean / Punch / Box.
@@ -26,8 +28,9 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertNotNil(s["Brainrot"]?.wordColors)
         XCTAssertEqual(s["Box highlight"]?.wordBox, true)
         XCTAssertEqual(s["Box highlight"]?.anim, .highlight)
-        XCTAssertEqual(s["Mixed font"]?.shadowDistance, 0)
-        XCTAssertNotNil(s["Mixed font"]?.shadowColor)
+        XCTAssertNotNil(s["Mixed font"]?.mixFontName)
+        XCTAssertEqual(s["Cinematic 2"]?.boxTight, true)
+        XCTAssertNotEqual(s["Cinematic 2"]?.fontName, s["Cinematic"]?.fontName)
         XCTAssertEqual(s["Cinematic"]?.maxChars, 42)
         XCTAssertEqual(s["Cinematic 2"]?.box, true)
         XCTAssertEqual(s["Cinematic 2"]?.boxRadius, 0)
@@ -57,7 +60,7 @@ final class CaptionPresetTests: XCTestCase {
     /// The new style settings stay out of old files, and an animation from a newer version does not break a project.
     func testStyleFilesStayCompatible() throws {
         let json = String(data: try JSONEncoder().encode(CaptionStyle()), encoding: .utf8)!
-        for k in ["wordColors", "shadowColor", "boxRadius", "wordBox"] { XCTAssertFalse(json.contains(k)) }
+        for k in ["wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight"] { XCTAssertFalse(json.contains(k)) }
         let future = #"{"anim":"somethingNew","size":0.05}"#.data(using: .utf8)!
         let s = try JSONDecoder().decode(CaptionStyle.self, from: future)
         XCTAssertEqual(s.anim, .fade)
@@ -89,6 +92,74 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertEqual(out.last?.style.size, 0.1)
         XCTAssertFalse(out.contains { $0.id == CaptionTemplate.cleanID })
         XCTAssertEqual(out.count, 8)
+    }
+
+    /// Brainrot colors every word (not one colored word among white ones), in more than one color.
+    func testBrainrotColorsMoreThanOneWord() {
+        let st = CaptionTemplate.builtIns.first { $0.name == "Brainrot" }!.style
+        let inks = (0..<4).map { st.wordInk($0) }
+        XCTAssertFalse(inks.contains { $0.near(.white) || $0.near(st.text) })
+        XCTAssertEqual(Set(inks.prefix(3).map { "\($0.r),\($0.g),\($0.b)" }).count, 3)
+        // the counting runs on along the track: the word after the last color starts over
+        XCTAssertEqual(st.wordInk(3), st.wordInk(0))
+    }
+
+    /// Mixed font really mixes: the longest word is in another font, and the picture changes with it.
+    func testMixedFontChangesTheFont() throws {
+        let st = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }!.style
+        let base = try XCTUnwrap(CaptionRenderer.uiFont(st, size: 40))
+        let mix = try XCTUnwrap(FontCatalog.font(try XCTUnwrap(st.mixFontName), weight: st.mixFontWeight, size: 40))
+        XCTAssertNotEqual(base.familyName, mix.familyName)
+        XCTAssertEqual(CaptionStyle.mixWord(["to", "je", "hrozně", "dobrý"]), 2)
+        XCTAssertEqual(CaptionStyle.mixWord(["Aa", "Bb"]), 1)
+        XCTAssertNil(CaptionStyle.mixWord([]))
+        var one = st
+        one.mixFontName = nil
+        let a = try XCTUnwrap(CaptionRenderer.shared.sample(st, text: "jedno slovíčko"))
+        let b = try XCTUnwrap(CaptionRenderer.shared.sample(one, text: "jedno slovíčko"))
+        XCTAssertNotEqual(a.pngData(), b.pngData())
+    }
+
+    /// Cinematic 2: the black block hugs the letters (measured on the drawn picture: the block is as tall as the
+    /// letters plus the small fixed room, not the font's whole line height).
+    func testCinematic2BoxHugsTheLetters() throws {
+        let st = CaptionTemplate.builtIns.first { $0.name == "Cinematic 2" }!.style
+        let px: CGFloat = 100
+        let img = try XCTUnwrap(CaptionRenderer.shared.sample(st, text: "Aa Bb", fontPixels: px)?.cgImage)
+        let ink = try XCTUnwrap(Self.inkBounds(img))
+        let font = CaptionRenderer.uiFont(st, size: px)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Aa Bb", attributes: [.font: font]))
+        let glyphs = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        let pad = CaptionRenderer.tightPad
+        XCTAssertEqual(ink.height, glyphs.height + pad.y * px * 2, accuracy: 4)
+        XCTAssertEqual(ink.width, glyphs.width + pad.x * px * 2, accuracy: 4)
+        XCTAssertLessThan(ink.height, font.lineHeight + 4, "the block is no taller than a line of text")
+    }
+
+    /// Where a picture has anything drawn (alpha above a trace), in pixels.
+    static func inkBounds(_ img: CGImage) -> CGRect? {
+        let w = img.width, h = img.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var x0 = w, y0 = h, x1 = -1, y1 = -1
+        for y in 0..<h { for x in 0..<w where px[(y * w + x) * 4 + 3] > 8 {
+            x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
+        } }
+        return x1 < 0 ? nil : CGRect(x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1)
+    }
+
+    /// Presets saved with their first look take the new one; a renamed copy and Clean stay as they are.
+    func testOldLooksAreRefreshed() {
+        var old = CaptionTemplate.builtIns.map { t -> CaptionTemplate in var c = t; c.builtIn = false; c.style.size = 0.01; return c }
+        old[2].name = "Moje box"
+        let out = TemplateStore.refreshLooks(old)
+        XCTAssertEqual(out[1].style, CaptionTemplate.builtIns[1].style)
+        XCTAssertEqual(out[2].style.size, 0.01)
+        XCTAssertEqual(out[0].style.size, 0.01)
+        XCTAssertEqual(out.map(\.id), old.map(\.id))
     }
 
     /// Each preset draws (card picture and a frame mid-word), the moving word and the word box included.

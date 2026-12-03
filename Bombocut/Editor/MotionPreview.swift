@@ -1,0 +1,297 @@
+import SwiftUI
+
+// Live previews (1.4, Krystof 3. 12.: "ikonky jsou k hovnu"): the ways in / out (Layout > Animation of texts,
+// pictures, clips and Stacks), the transitions between clips and the clip effects show a tiny looping picture of
+// what they do instead of an icon. The moves come from the same math as the video (AnimPair.pose,
+// CutTransition.poses), so a tile moves like the real thing.
+// Cost: one small Canvas per tile at 30 frames a second, only while the tile is on screen (lazy rows, onAppear /
+// onDisappear), never with Reduce Motion on or the app in the background.
+
+// MARK: Loop
+
+/// A loop position 0...1 that runs only while the view is on screen and the app is in front.
+struct LoopClock<Content: View>: View {
+    var period: Double = 1.8
+    @ViewBuilder let content: (Double) -> Content
+
+    @State private var onScreen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        let still = reduceMotion || scenePhase != .active
+        SwiftUI.TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !onScreen || still)) { ctx in
+            // Reduce Motion: one telling moment instead of a loop
+            let t = still ? 0.5 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+            content(t)
+        }
+        .onAppear { onScreen = true }
+        .onDisappear { onScreen = false }
+    }
+}
+
+// MARK: Tile
+
+/// A preview on top, the name under it; the picked one gets a lime frame and a lime name.
+struct PreviewTile<Picture: View>: View {
+    let title: String
+    let selected: Bool
+    var width: CGFloat? = 84
+    @ViewBuilder let picture: () -> Picture
+
+    var body: some View {
+        VStack(spacing: 4) {
+            picture()
+                .frame(height: 44)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text(loc(title)).font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? Theme.accent : .white)
+        }
+        .padding(5)
+        .frame(width: width)
+        .frame(maxWidth: width == nil ? .infinity : nil)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+// MARK: The little pictures
+
+/// Two tiny landscapes (clip A and clip B) drawn from shapes, plus their color at any point (for Mosaic).
+enum MiniScene {
+    struct Look {
+        let top: (Double, Double, Double), bottom: (Double, Double, Double)
+        let sun: (Double, Double, Double), hill: (Double, Double, Double)
+    }
+    static let a = Look(top: (0.13, 0.36, 0.82), bottom: (0.55, 0.8, 0.98), sun: (1, 0.84, 0.3), hill: (0.09, 0.33, 0.24))
+    static let b = Look(top: (0.5, 0.13, 0.45), bottom: (1, 0.55, 0.36), sun: (1, 0.95, 0.8), hill: (0.2, 0.07, 0.2))
+
+    static func color(_ c: (Double, Double, Double), _ o: Double = 1) -> Color { Color(red: c.0, green: c.1, blue: c.2).opacity(o) }
+
+    private static func hillY(_ u: Double) -> Double { 0.7 + 0.08 * sin(u * .pi * 2.4 + 0.6) }
+    private static let sunAt = (u: 0.68, v: 0.38), sunR = 0.15   // sun radius: fraction of the height
+
+    static func draw(_ ctx: GraphicsContext, _ r: CGRect, _ l: Look) {
+        ctx.fill(Path(r), with: .linearGradient(Gradient(colors: [color(l.top), color(l.bottom)]),
+                                                startPoint: CGPoint(x: r.midX, y: r.minY), endPoint: CGPoint(x: r.midX, y: r.maxY)))
+        let s = r.height * sunR
+        let c = CGPoint(x: r.minX + r.width * sunAt.u, y: r.minY + r.height * sunAt.v)
+        ctx.fill(Path(ellipseIn: CGRect(x: c.x - s, y: c.y - s, width: s * 2, height: s * 2)), with: .color(color(l.sun)))
+        var hill = Path()
+        hill.move(to: CGPoint(x: r.minX, y: r.maxY))
+        for k in 0...24 {
+            let u = Double(k) / 24
+            hill.addLine(to: CGPoint(x: r.minX + r.width * u, y: r.minY + r.height * hillY(u)))
+        }
+        hill.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        hill.closeSubpath()
+        ctx.fill(hill, with: .color(color(l.hill)))
+    }
+
+    /// The scene's color at u, v (0...1 across and down), the same picture `draw` makes.
+    static func sample(_ l: Look, u: Double, v: Double, aspect: Double) -> (Double, Double, Double) {
+        if v > hillY(u) { return l.hill }
+        let du = (u - sunAt.u) * aspect, dv = v - sunAt.v
+        if du * du + dv * dv < sunR * sunR { return l.sun }
+        let k = min(max(v, 0), 1)
+        return (l.top.0 + (l.bottom.0 - l.top.0) * k, l.top.1 + (l.bottom.1 - l.top.1) * k, l.top.2 + (l.bottom.2 - l.top.2) * k)
+    }
+
+    /// The scene moved (fractions of the size), scaled around the middle and faded.
+    static func draw(_ ctx: GraphicsContext, _ r: CGRect, _ l: Look, dx: Double = 0, dy: Double = 0,
+                     scale: Double = 1, rotation: Double = 0, opacity: Double = 1) {
+        guard opacity > 0.001 else { return }
+        var c = ctx
+        c.opacity = opacity
+        c.translateBy(x: r.midX + dx * r.width, y: r.midY + dy * r.height)
+        c.rotate(by: .radians(rotation))
+        c.scaleBy(x: scale, y: scale)
+        c.translateBy(x: -r.midX, y: -r.midY)
+        draw(c, r, l)
+    }
+}
+
+private func smoothstep(_ x: Double) -> Double { let p = min(max(x, 0), 1); return p * p * (3 - 2 * p) }
+
+/// A way in or out (texts, pictures, clips, Stacks): a sample "Aa" (or a little picture) comes in, holds and goes,
+/// moving exactly like AnimPair moves the real thing.
+struct InOutPreview: View {
+    let anim: MotionAnim
+    /// true: the way out (holds first, then leaves); false: the way in.
+    let exiting: Bool
+    /// Clips and Stacks move a picture; texts and layers a sample word.
+    var picture = false
+
+    var body: some View {
+        LoopClock(period: 1.8) { t in
+            SwiftUI.Canvas { ctx, size in
+                let r = CGRect(origin: .zero, size: size)
+                ctx.fill(Path(r), with: .color(Color(white: 0.06)))
+                let p = pose(t)
+                guard p.opacity > 0.001 else { return }
+                var c = ctx
+                c.opacity = p.opacity
+                c.translateBy(x: r.midX + p.dx * r.width, y: r.midY + p.dy * r.height)
+                c.scaleBy(x: p.scale, y: p.scale)
+                if picture {
+                    let card = CGRect(x: -r.width * 0.34, y: -r.height * 0.36, width: r.width * 0.68, height: r.height * 0.72)
+                    var cc = c
+                    cc.clip(to: Path(roundedRect: card, cornerRadius: 3))
+                    MiniScene.draw(cc, card, MiniScene.a)
+                } else {
+                    let text = Text("Aa").font(.system(size: 22, weight: .black)).foregroundStyle(.white)
+                    c.draw(text, at: .zero, anchor: .center)
+                }
+            }
+        }
+    }
+
+    private func pose(_ t: Double) -> (dx: Double, dy: Double, scale: Double, opacity: Double) {
+        let period = 1.8, move = 0.5
+        var a = AnimPair()
+        if exiting {
+            // shown, then out, then a short empty beat
+            a.outAnim = anim
+            a.outDur = move
+            let local = t * period
+            let length = 1.4
+            if local >= length { return (0, 0, 1, 0) }
+            return a.pose(local: local, length: length)
+        }
+        a.inAnim = anim
+        a.inDur = move
+        let local = t * period - 0.2
+        if local < 0 { return (0, 0, 1, 0) }
+        // a quick fade at the end of the loop, so it can come in again
+        let p = a.pose(local: local, length: 10)
+        let tail = t > 0.9 ? max(0, 1 - (t - 0.9) / 0.08) : 1
+        return (p.dx, p.dy, p.scale, p.opacity * tail)
+    }
+}
+
+/// A transition between two clips: clip A, the transition, clip B (the same poses as the video).
+struct TransitionPreview: View {
+    let kind: MotionAnim
+    var style: CutStyleKind? = nil
+
+    var body: some View {
+        LoopClock(period: 2.0) { t in
+            SwiftUI.Canvas { ctx, size in
+                let r = CGRect(origin: .zero, size: size)
+                ctx.fill(Path(r), with: .color(.black))
+                // A for a beat, the transition in the middle half, B for a beat
+                let p = min(max((t - 0.22) / 0.56, 0), 1)
+                if let style { drawStyle(style, ctx, r, p) } else { drawKind(ctx, r, p) }
+            }
+        }
+    }
+
+    private func drawKind(_ ctx: GraphicsContext, _ r: CGRect, _ p: Double) {
+        let cut = CutTransition(kind: kind, duration: 1)
+        let ps = cut.poses(p, length: 1)
+        MiniScene.draw(ctx, r, MiniScene.a, dx: ps.out.dx, dy: ps.out.dy, scale: ps.out.scale, opacity: ps.out.opacity)
+        MiniScene.draw(ctx, r, MiniScene.b, dx: ps.into.dx, dy: ps.into.dy, scale: ps.into.scale, opacity: ps.into.opacity)
+    }
+
+    private func drawStyle(_ s: CutStyleKind, _ ctx: GraphicsContext, _ r: CGRect, _ p: Double) {
+        let scene = p < 0.5 ? MiniScene.a : MiniScene.b
+        let peak = exp(-pow((p - 0.5) / 0.13, 2))     // 1 right at the cut
+        switch s {
+        case .flash:
+            MiniScene.draw(ctx, r, scene)
+            ctx.fill(Path(r), with: .color(.white.opacity(0.95 * peak)))
+        case .shake:
+            let k = p * 40
+            let amp = peak * 0.12
+            MiniScene.draw(ctx, r, scene, dx: amp * (sin(k * 1.7) + 0.5 * sin(k * 4.3)) / 1.5,
+                           dy: amp * (cos(k * 2.3) + 0.5 * sin(k * 5.1)) / 1.5, scale: 1 + 0.25 * peak,
+                           rotation: 0.12 * peak * sin(k * 2.9))
+        case .lightLeak:
+            // the clips blend under a warm glow that sweeps across
+            MiniScene.draw(ctx, r, MiniScene.a, opacity: 1)
+            MiniScene.draw(ctx, r, MiniScene.b, opacity: smoothstep((p - 0.3) / 0.4))
+            let x = r.minX + r.width * (-0.3 + 1.6 * p)
+            var glow = ctx
+            glow.blendMode = .screen
+            glow.fill(Path(r), with: .radialGradient(
+                Gradient(colors: [Color(red: 1, green: 0.62, blue: 0.2).opacity(0.95 * peak + 0.15 * (1 - peak) * (p > 0 && p < 1 ? 1 : 0)),
+                                  Color(red: 1, green: 0.25, blue: 0.1).opacity(0.5 * peak), .clear]),
+                center: CGPoint(x: x, y: r.midY * 0.8), startRadius: 0, endRadius: r.width * 0.7))
+        case .glitch:
+            // slices jump sideways, the picture flickers between the clips, magenta / cyan bars
+            let step = Int(p * 22)
+            let on = peak > 0.2
+            let flicker = on && step % 3 == 0 ? (p < 0.5 ? MiniScene.b : MiniScene.a) : scene
+            let bands = 6
+            for b in 0..<bands {
+                let band = CGRect(x: r.minX, y: r.minY + r.height * Double(b) / Double(bands),
+                                  width: r.width, height: r.height / Double(bands) + 0.5)
+                var c = ctx
+                c.clip(to: Path(band))
+                let shift = on ? sin(Double(step * 7 + b * 13)) * 0.18 * peak : 0
+                MiniScene.draw(c, r, flicker, dx: shift)
+            }
+            if on {
+                for b in 0..<3 {
+                    let y = r.minY + r.height * (0.5 + 0.45 * sin(Double(step * 5 + b * 11)))
+                    let bar = CGRect(x: r.minX, y: y, width: r.width, height: 2.5)
+                    ctx.fill(Path(bar), with: .color((b % 2 == 0 ? Color(red: 1, green: 0.1, blue: 0.9) : Color(red: 0.1, green: 1, blue: 1)).opacity(0.8 * peak)))
+                }
+            }
+        }
+    }
+}
+
+/// A clip effect on a little picture, playing on a loop (None: the picture as it is).
+struct FXPreview: View {
+    let kind: FXKind?
+
+    var body: some View {
+        LoopClock(period: kind == .mosaic ? 2.4 : 1.6) { t in
+            SwiftUI.Canvas { ctx, size in
+                let r = CGRect(origin: .zero, size: size)
+                switch kind {
+                case nil:
+                    MiniScene.draw(ctx, r, MiniScene.a)
+                case .cameraShake:
+                    let k = t * .pi * 2
+                    MiniScene.draw(ctx, r, MiniScene.a,
+                                   dx: 0.035 * (sin(k * 3) + 0.6 * sin(k * 7 + 1)), dy: 0.04 * (cos(k * 4) + 0.5 * sin(k * 9)),
+                                   scale: 1.2, rotation: 0.035 * sin(k * 5))
+                case .mosaic:
+                    // blocks grow and shrink
+                    let block = 3 + 7 * (0.5 - 0.5 * cos(t * .pi * 2))
+                    let cols = Int(ceil(r.width / block)), rows = Int(ceil(r.height / block))
+                    let aspect = r.width / max(r.height, 1)
+                    for j in 0..<rows {
+                        for i in 0..<cols {
+                            let u = (Double(i) + 0.5) * block / r.width, v = (Double(j) + 0.5) * block / r.height
+                            let c = MiniScene.sample(MiniScene.a, u: u, v: v, aspect: aspect)
+                            ctx.fill(Path(CGRect(x: Double(i) * block, y: Double(j) * block, width: block + 0.5, height: block + 0.5)),
+                                     with: .color(MiniScene.color(c)))
+                        }
+                    }
+                case .vhs:
+                    // color fringes, scan lines, a tracking band rolling down, a little jitter
+                    let jitter = sin(t * 97) > 0.85 ? 0.02 : 0
+                    var red = ctx
+                    red.blendMode = .screen
+                    MiniScene.draw(ctx, r, MiniScene.a, dx: jitter)
+                    MiniScene.draw(red, r, MiniScene.a, dx: 0.025 + jitter, opacity: 0.35)
+                    ctx.fill(Path(r), with: .color(Color(red: 0.2, green: 0, blue: 0.3).opacity(0.18)))
+                    var y = r.minY
+                    while y < r.maxY {
+                        ctx.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 1)), with: .color(.black.opacity(0.3)))
+                        y += 3
+                    }
+                    let bandY = r.minY + r.height * (t * 1.3 - 0.15)
+                    ctx.fill(Path(CGRect(x: r.minX, y: bandY, width: r.width, height: r.height * 0.1)), with: .color(.white.opacity(0.22)))
+                    ctx.draw(Text("PLAY").font(.system(size: 7, weight: .heavy, design: .monospaced)).foregroundStyle(.white.opacity(0.85)),
+                             at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+                }
+            }
+        }
+    }
+}

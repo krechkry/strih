@@ -56,13 +56,15 @@ final class CaptionRenderer: @unchecked Sendable {
         }
         let typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
 
-        // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in)
+        // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
+        // Highlight with a word box (box and word pop onto the spoken word)
         var fxWord: Int? = nil
         var fxStep = -1
-        if style.anim == .bounce || style.anim == .popWords {
+        let boxPop = style.anim == .highlight && style.wordBox == true
+        if style.anim == .bounce || style.anim == .popWords || boxPop {
             let k = max(0, spoken)
             let since = t - (spoken >= 0 && spoken < cue.words.count ? cue.words[spoken].start : cue.start)
-            let length = style.anim == .bounce ? Self.bounceTime : Self.popTime
+            let length = style.anim == .bounce ? Self.bounceTime : boxPop ? Self.boxPopTime : Self.popTime
             if since >= 0, since < length {
                 fxWord = k
                 fxStep = min(Self.fxSteps - 1, Int(since / length * Double(Self.fxSteps)))
@@ -132,14 +134,26 @@ final class CaptionRenderer: @unchecked Sendable {
 
     private static let bounceTime = 0.3
     private static let popTime = 0.24
-    private static let fxSteps = 10
+    private static let boxPopTime = 0.26
+    private static let fxSteps = 12
+    /// The second font (Mixed font) is drawn a little bigger: serif italics look small next to a sans.
+    static let mixScale: CGFloat = 1.18
 
     /// How far a moving word is lifted (fraction of the font size) and how big it is, at phase 0...1.
     private static func wordFx(_ anim: CaptionAnim, _ p: Double) -> (lift: Double, scale: Double) {
         switch anim {
         case .bounce:
             let s = sin(.pi * min(max(p, 0), 1))
-            return (0.18 * s, 1 + 0.12 * s)
+            return (0.22 * s, 1 + 0.16 * s)
+        case .highlight:
+            // the word box and its word pop: quick growth past full size, then a smooth settle
+            let q = min(max(p, 0), 1)
+            if q < 0.4 {
+                let a = q / 0.4
+                return (0, 0.78 + 0.36 * (1 - (1 - a) * (1 - a)))
+            }
+            let b = (q - 0.4) / 0.6
+            return (0, 1.14 - 0.14 * b * b * (3 - 2 * b))
         case .popWords:
             let scale = p < 0.6 ? 0.5 + (p / 0.6) * 0.65 : 1.15 - ((p - 0.6) / 0.4) * 0.15
             return (0, scale)
@@ -237,6 +251,34 @@ final class CaptionRenderer: @unchecked Sendable {
 
     private func color(_ c: RGBA) -> UIColor { UIColor(red: c.r, green: c.g, blue: c.b, alpha: c.a) }
 
+    /// Where the letter at a string index starts in a line (its glyph's own position: the caret offset CoreText
+    /// gives leaves out the extra room set on the space before it). Past the last letter: the line's end.
+    static func glyphX(_ line: CTLine, _ index: Int) -> CGFloat {
+        for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+            let n = CTRunGetGlyphCount(run)
+            guard n > 0 else { continue }
+            var idx = [CFIndex](repeating: 0, count: n)
+            var pos = [CGPoint](repeating: .zero, count: n)
+            CTRunGetStringIndices(run, CFRange(location: 0, length: n), &idx)
+            CTRunGetPositions(run, CFRange(location: 0, length: n), &pos)
+            if let k = idx.firstIndex(of: index) { return pos[k].x }
+        }
+        return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+    }
+
+    /// Room a tight box (Cinematic 2) leaves around the letters, fractions of the font size.
+    static let tightPad = (x: CGFloat(0.18), y: CGFloat(0.1))
+
+    /// A tight box around one line: from the top of its capitals (or its tallest letter, accents included) to the
+    /// baseline (or its lowest descender), plus a little room. UIKit coordinates, line starting at x on the baseline.
+    static func tightBox(_ line: CTLine, x: CGFloat, baseline: CGFloat, font: UIFont, fontSize: CGFloat) -> CGRect {
+        let b = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        let up = max(b.maxY, font.capHeight), down = max(-b.minY, 0)
+        let px = tightPad.x * fontSize, py = tightPad.y * fontSize
+        let left = b.isEmpty ? 0 : b.minX, right = b.isEmpty ? 0 : b.maxX
+        return CGRect(x: x + left - px, y: baseline - up - py, width: right - left + px * 2, height: up + down + py * 2)
+    }
+
     /// Renders the text block (all lines, optional box per line) to a CIImage, origin at 0,0.
     /// `wrap` (text layers): the text is a box as wide as the frame (less a margin): long lines wrap onto the next
     /// line and Size makes the letters bigger, only a single word wider than the box shrinks. Without it
@@ -261,8 +303,29 @@ final class CaptionRenderer: @unchecked Sendable {
         guard !lines.isEmpty else { return nil }
 
         var font = Self.uiFont(style, size: fontSize)
+        func mixFontAt(_ size: CGFloat) -> UIFont? {
+            style.mixFontName.flatMap { FontCatalog.font($0, weight: style.mixFontWeight, size: size * Self.mixScale) }
+        }
+        var mixFont = mixFontAt(fontSize)
         func width(_ s: String) -> CGFloat {
             (s as NSString).size(withAttributes: [.font: font, .kern: CGFloat(style.tracking) * fontSize]).width
+        }
+        // Mixed font: one word of the caption (counted over all its lines) in the second font
+        let mixAt = mixFont == nil ? nil : CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
+        // a word box or a word that grows needs more room between the words than the font's own space
+        let spaceRoom: CGFloat = style.wordBox == true && style.anim == .highlight ? 0.3
+            : (style.anim == .bounce || style.anim == .popWords) ? 0.12 : 0
+        /// A whole line's width, the word in the second font and the extra room between words measured in it.
+        func lineWidth(_ li: Int) -> CGFloat {
+            var w = width(lines[li]) + CGFloat(max(0, lines[li].split(separator: " ").count - 1)) * spaceRoom * fontSize
+            guard let m = mixAt, let mf = mixFont else { return w }
+            let before = lines[..<li].reduce(0) { $0 + $1.split(separator: " ").count }
+            let ws = lines[li].split(separator: " ").map(String.init)
+            if m >= before, m < before + ws.count {
+                let word = ws[m - before]
+                w += (word as NSString).size(withAttributes: [.font: mf, .kern: CGFloat(style.tracking) * fontSize]).width - width(word)
+            }
+            return w
         }
         if wrap {
             // a word never breaks: only one wider than the box shrinks the text
@@ -274,18 +337,22 @@ final class CaptionRenderer: @unchecked Sendable {
             lines = lines.flatMap { Self.wrapped($0, maxWidth: maxWidth, width: width) }
         } else {
             // shrink to fit the widest line
-            let widest = lines.map(width).max() ?? 0
+            let widest = lines.indices.map(lineWidth).max() ?? 0
             if widest > maxWidth {
                 fontSize *= maxWidth / widest
                 font = Self.uiFont(style, size: fontSize)
+                mixFont = mixFontAt(fontSize)
             }
         }
         let raw = lines.joined(separator: "\n")
 
-        let padX = style.box ? fontSize * 0.35 : fontSize * 0.15
-        let padY = style.box ? fontSize * 0.12 : fontSize * 0.05
+        // a tight box (Cinematic 2) hugs each line's letters; the usual one is roomier
+        let tight = style.box && style.boxTight == true
+        let roomy = style.box && !tight
+        let padX = roomy ? fontSize * 0.35 : tight ? Self.tightPad.x * fontSize : fontSize * 0.15
+        let padY = roomy ? fontSize * 0.12 : fontSize * 0.05
         let rowH = font.lineHeight + padY * 2                    // one line (and its box)
-        let gap = style.box ? fontSize * 0.08 : 0
+        let gap = roomy ? fontSize * 0.08 : 0
         let step = rowH + gap + CGFloat(style.lineSpacing - 1) * font.lineHeight
         let kern = CGFloat(style.tracking) * fontSize
         // outline line width; outside-only draws it twice as wide behind the letters, so the same amount shows
@@ -302,13 +369,15 @@ final class CaptionRenderer: @unchecked Sendable {
         var activeSpot: (line: Int, range: NSRange)? = nil
         var fxSpot: (line: Int, range: NSRange)? = nil
         let wordBox = style.wordBox == true && style.anim == .highlight
+        let spaceExtra = spaceRoom * fontSize
         let palette = style.wordColors ?? []
         for (li, line) in lines.enumerated() {
             let m = NSMutableAttributedString()
             let words = line.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
             for (k, w) in words.enumerated() {
                 var c = color(style.text)
-                if !palette.isEmpty, let pc = palette[(wordOffset + wordIndex) % palette.count] { c = color(pc) }
+                if !palette.isEmpty { c = color(style.wordInk(wordOffset + wordIndex)) }
+                let wordFont = !w.isEmpty && mixAt == wordIndex ? (mixFont ?? font) : font
                 if let a = active, a == wordIndex, style.anim == .highlight, !wordBox { c = color(style.highlight) }
                 if let vw = visibleWords, wordIndex >= vw { c = .clear }
                 if k > 0 {
@@ -316,7 +385,7 @@ final class CaptionRenderer: @unchecked Sendable {
                         .font: font, .foregroundColor: c,
                         NSAttributedString.Key(kCTForegroundColorAttributeName as String): c.cgColor,
                     ]
-                    if kern != 0 { attrs[.kern] = kern }
+                    if kern + spaceExtra != 0 { attrs[.kern] = kern + spaceExtra }
                     m.append(NSAttributedString(string: " ", attributes: attrs))
                     charIndex += 1
                 }
@@ -325,7 +394,7 @@ final class CaptionRenderer: @unchecked Sendable {
                     var cc = c
                     if let vc = visibleChars, charIndex >= vc { cc = .clear }
                     var attrs: [NSAttributedString.Key: Any] = [
-                        .font: font, .foregroundColor: cc,
+                        .font: wordFont, .foregroundColor: cc,
                         NSAttributedString.Key(kCTForegroundColorAttributeName as String): cc.cgColor,
                     ]
                     if kern != 0 { attrs[.kern] = kern }
@@ -368,7 +437,7 @@ final class CaptionRenderer: @unchecked Sendable {
         let shadowBlur = CGFloat(style.shadowBlur) * fontSize
         let shadowReach = shadowOn ? max(abs(shadowOffset.width), abs(shadowOffset.height)) + shadowBlur * 1.5 : 0
         let moves = style.anim == .bounce || style.anim == .popWords
-        let margin = fontSize * (moves ? 0.35 : wordBox ? 0.2 : 0.1) + outlineReach + shadowReach
+        let margin = fontSize * (moves ? 0.35 : wordBox ? 0.45 : 0.1) + outlineReach + shadowReach
         let corner = fontSize * CGFloat(style.boxRadius ?? 0.22)
         let shadowInk = style.shadowColor.map(color) ?? .black
 
@@ -418,26 +487,38 @@ final class CaptionRenderer: @unchecked Sendable {
                 let w = widths[i]
                 let y = margin + CGFloat(i) * max(step, 0)
                 let x = (blockW - w) / 2
+                let baseline = y + padY + font.ascender
                 if style.box {
-                    let r = CGRect(x: x - padX, y: y, width: w + padX * 2, height: rowH)
+                    let r = tight ? Self.tightBox(line, x: x, baseline: baseline, font: font, fontSize: fontSize)
+                        : CGRect(x: x - padX, y: y, width: w + padX * 2, height: rowH)
                     color(RGBA(r: style.boxColor.r, g: style.boxColor.g, b: style.boxColor.b, a: style.boxOpacity)).setFill()
                     UIBezierPath(roundedRect: r, cornerRadius: corner).fill()
                 }
-                let baseline = y + padY + font.ascender
                 if let spot = activeSpot, spot.line == i {
-                    // the spoken word's own box, around the letters (capitals sit on the baseline)
-                    let x0 = x + CTLineGetOffsetForStringIndex(line, spot.range.location, nil)
-                    let x1 = x + CTLineGetOffsetForStringIndex(line, spot.range.location + spot.range.length, nil) - max(kern, 0)
+                    // the spoken word's own box, around the letters (capitals sit on the baseline), with a soft
+                    // shadow so it reads on any picture; it pops with its word
+                    let x0 = x + Self.glyphX(line, spot.range.location)
+                    let x1 = x + Self.glyphX(line, spot.range.location + spot.range.length) - max(kern, 0)
                     let pad = fontSize * 0.14
                     let top = baseline - (style.caps ? font.capHeight : font.ascender) - fontSize * 0.1
                     let bottom = baseline + (style.caps ? fontSize * 0.1 : -font.descender + fontSize * 0.02)
+                    let popping = fxSpot?.line == i && fxSpot?.range == spot.range
+                    let s = CGFloat(popping ? motion.scale : 1)
+                    let cx = (x0 + x1) / 2, cy = baseline - font.capHeight / 2
+                    cg.saveGState()
+                    cg.translateBy(x: cx, y: cy)
+                    cg.scaleBy(x: s, y: s)
+                    cg.translateBy(x: -cx, y: -cy)
+                    cg.setShadow(offset: CGSize(width: 0, height: fontSize * 0.05), blur: fontSize * 0.25,
+                                 color: UIColor.black.withAlphaComponent(0.45).cgColor)
                     color(style.highlight).setFill()
                     UIBezierPath(roundedRect: CGRect(x: x0 - pad, y: top, width: x1 - x0 + pad * 2, height: bottom - top),
                                  cornerRadius: corner).fill()
+                    cg.restoreGState()
                 }
                 drawLetters(line, x: x, baseline: baseline)
                 if let spot = fxSpot, spot.line == i, let word = fxLine {
-                    let x0 = x + CTLineGetOffsetForStringIndex(line, spot.range.location, nil)
+                    let x0 = x + Self.glyphX(line, spot.range.location)
                     let ww = CGFloat(CTLineGetTypographicBounds(word, nil, nil, nil)) - max(kern, 0)
                     let cx = x0 + ww / 2, cy = baseline - font.capHeight / 2
                     cg.saveGState()
