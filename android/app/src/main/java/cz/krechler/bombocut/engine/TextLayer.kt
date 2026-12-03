@@ -8,6 +8,7 @@ package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
+import cz.krechler.bombocut.model.stack
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -60,7 +61,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              /** Bounce / Pop words: the word moving on its own and its phase (0..1, in steps). */
                              val fx: Pair<Int, Double>? = null,
                              /** Word colors run on along the whole track: words in the lines before this one. */
-                             val wordOffset: Int = 0) {
+                             val wordOffset: Int = 0,
+                             /** One of a Stack's layers: the Stack's look and filter on top of its own (iOS draws a
+                             *  Stack's layers on its picture, then the Stack's look). */
+                             val outer: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null) {
         val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset"
     }
 
@@ -127,6 +131,9 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val a = o.anim.pose(t - o.start, o.duration)
             val alpha = opacity * a.opacity
             if (alpha <= 0.004) continue
+            // a Stack's layer: the Stack's colors, filter and (pictures) film effects too
+            val st = project.stack(ofLayer = o.id)?.let { s -> project.stackTime(s)?.let { (a, _) -> s.look(maxOf(0.0, t - a)).effects to s.filter } }
+                ?.takeIf { (e, f) -> e.hasColor || e.hasCanvasFX || f != null }
             out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx) * w).toFloat(), (h / 2 + (tr.y + a.dy) * h).toFloat(),
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
@@ -134,7 +141,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           crop = if (pic != null) o.crop?.takeIf { !it.isEmpty } else null,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
-                          base = if (pic != null) o.baseFraction(w.toDouble() / h) else null))
+                          base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st))
         }
         return out
     }
@@ -154,6 +161,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
         }.getOrNull()
     }
+
+    private val stackTexts = HashMap<Triple<String, cz.krechler.bombocut.model.CaptionStyle, String>, Bitmap>()
 
     private val crops = HashMap<Triple<String, Any?, cz.krechler.bombocut.model.CropRect>, Bitmap>()
     private val keys = HashMap<Triple<String, cz.krechler.bombocut.model.ChromaKey, Boolean>, Bitmap>()
@@ -190,7 +199,14 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val src = picture(f) ?: return null
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
             val l = p.look
-            val looked = if (l == null) raw else looks.getOrPut(Triple(f + "|" + p.chroma.hashCode() + p.matte, l.first, l.second)) { LookLut.picture(raw, l.first, l.second) ?: raw }
+            val ou = p.outer
+            val looked = if (l == null) raw else looks.getOrPut(Triple(f + "|" + p.chroma.hashCode() + p.matte + "|" + ou.hashCode(), l.first, l.second)) {
+                val colored = LookLut.picture(raw, l.first, l.second, ou?.first, ou?.second) ?: raw
+                // its lens and film effects (its filter's, then its Stack's on top), worked out on the CPU
+                var fx = cz.krechler.bombocut.model.FilterEffects.effects(l.first, l.second)
+                if (ou != null) fx = cz.krechler.bombocut.model.FilterEffects.merged(fx, cz.krechler.bombocut.model.FilterEffects.effects(ou.first, ou.second), 1.0)
+                if (fx.hasCanvasFX) PictureFX.picture(colored, fx) else colored
+            }
             val m = p.mask
             if (cutouts.size > 12) cutouts.clear()
             val cut = if (m == null) looked else cutouts.getOrPut(Triple(f, l, m)) { cutout(looked, f, m) ?: looked }
@@ -204,8 +220,14 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         }
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
-        return blocks.getOrPut(Triple(p.text, p.style, p.state)) {
+        val text = blocks.getOrPut(Triple(p.text, p.style, p.state)) {
             TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset)
+        } ?: return null
+        // a Stack's text: the Stack's colors and filter on it too
+        val ou = p.outer ?: return text
+        if (stackTexts.size > 24) stackTexts.clear()
+        return stackTexts.getOrPut(Triple(p.text, p.style, p.state + "|" + ou.hashCode())) {
+            LookLut.picture(text, cz.krechler.bombocut.model.Effects(), null, ou.first, ou.second) ?: text
         }
     }
 
@@ -215,7 +237,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}" }
         if (sig == drawn) return frame
         drawn = sig
         version++

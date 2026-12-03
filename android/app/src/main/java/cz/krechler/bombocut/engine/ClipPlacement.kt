@@ -80,6 +80,22 @@ object ClipPlacement {
         }
     }
 
+    /** Only the Stack's placement (keyframes, AutoZoom, Stabilize, Track) on its picture that is already on the
+     *  canvas: used when the Stack is cropped, so the crop sits between the clip's placement and the Stack's. */
+    fun stackEffect(stack0: cz.krechler.bombocut.model.ClipStack, stackStart: Double, stackLength: Double, w: Int, h: Int,
+                    framing: java.util.UUID? = null): MatrixTransformation {
+        val stack = if (framing != null && stack0.id == framing) stack0.copy(autoZoom = null) else stack0
+        val moves = stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
+        val stab = stack.stabilization?.curve(w.toDouble() / maxOf(h, 1))
+        val track = stack.tracking?.curve()
+        val id = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+        val m = android.graphics.Matrix()
+        return MatrixTransformation { us ->
+            m.setValues(stackOn(id, stack, maxOf(0.0, us / 1_000_000.0 - stackStart), stackLength, moves, stab, track, w, h))
+            m
+        }
+    }
+
     /** The Stack's own placement on the composed clip `v` at Stack time `local`: its stabilization (on the canvas),
      *  its keyframed transform with AutoZoom, then Track's correction (iOS StackStore / FrameCompositor.following). */
     fun stackOn(v: FloatArray, stack: cz.krechler.bombocut.model.ClipStack, local: Double, length: Double, moves: Boolean,

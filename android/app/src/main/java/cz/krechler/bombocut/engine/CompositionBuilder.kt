@@ -10,6 +10,7 @@ package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
+import cz.krechler.bombocut.model.stack
 
 import android.net.Uri
 import androidx.media3.common.C
@@ -145,6 +146,7 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
+        val stackCrop = stack?.crop?.takeIf { !it.isEmpty }
         // Disable: the clip keeps its time, the background shows instead (iOS FrameCompositor info.off)
         val video = if (c.isOff) listOf(Presentation.createForWidthAndHeight(width, height, layout),
                                         BackgroundFill(background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0), whole = true))
@@ -165,8 +167,13 @@ object CompositionBuilder {
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
                                   CropMask.effect(c.crop),
                                   Presentation.createForWidthAndHeight(width, height, layout),
-                                  ClipPlacement.effect(c, start, width, height, stack, stackStart, stackLength,
+                                  // a cropped Stack: the clip placed on the canvas, the Stack's crop on that picture, then
+                                  // the Stack's own placement (iOS crops the Stack's picture before placing it)
+                                  ClipPlacement.effect(c, start, width, height, stack.takeIf { stackCrop == null }, stackStart, stackLength,
                                                        framing = if (live) KeyView.framing else null),
+                                  stackCrop?.let { CropMask(it) },
+                                  stackCrop?.let { ClipPlacement.stackEffect(stack!!, stackStart, stackLength, width, height,
+                                                                             framing = if (live) KeyView.framing else null) },
                                   // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
@@ -398,7 +405,8 @@ object CompositionBuilder {
     }
 
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
-                          volume: Double, length: Double, speed: SpeedProvider?, look: Overlay? = null): EditedMediaItem {
+                          volume: Double, length: Double, speed: SpeedProvider?, look: Overlay? = null,
+                          stack: cz.krechler.bombocut.model.ClipStack? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
@@ -406,13 +414,20 @@ object CompositionBuilder {
         val audio = gain(volume, 0.0 to 0.0, length)
         // the layer's own Adjust and filter on its footage, before it is fitted (like a clip's)
         val video = listOfNotNull(look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
-                                  look?.let { LookLut.effect(it.effects, it.filter) },
+                                  // then, for one of a Stack's layers, the Stack's look and filter (iOS draws the layers on
+                                  // the Stack's picture before its look)
+                                  look?.let { LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
                                   // Cut-out: only the subject of the layer stays
                                   look?.let { SubjectMaskEffect.layer(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
                                   look?.let { CropMask.effect(it.crop) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
-                                  look?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.effects, it.filter)) })
+                                  look?.let { o ->
+                                      var fx = cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter)
+                                      if (stack != null) fx = cz.krechler.bombocut.model.FilterEffects.merged(fx,
+                                          cz.krechler.bombocut.model.FilterEffects.effects(stack.look(0.0).effects, stack.filter), 1.0)
+                                      CanvasFX.effect(fx)
+                                  })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -423,7 +438,7 @@ object CompositionBuilder {
      * to start with video), the layer at its time with its speed (or speed curve) and volume, then the filler to the
      * end. A layer starting in the first 50 ms starts that much earlier in its footage instead.
      */
-    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int): EditedMediaItemSequence {
+    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, stack: cz.krechler.bombocut.model.ClipStack? = null): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
         // a video without sound is a picture-only row: Transformer asks every row with sound for an audio track
@@ -441,12 +456,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack))
         }
         t += length + lead
         fill(b, total - t, lw, lh)
@@ -547,7 +562,7 @@ object CompositionBuilder {
             // video layers first (drawn on top), then the clip rolls (only those that hold clips)
             val layers = videoLayers(project)
             val rolls = rolls(project, placed, width, height)
-            video = layers.map { layerSequence(it, placed.last().end, width, height) } + rolls.map { it.second }
+            video = layers.map { layerSequence(it, placed.last().end, width, height, project.stack(ofLayer = it.id)) } + rolls.map { it.second }
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle

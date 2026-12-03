@@ -76,11 +76,14 @@ object LookLut {
         return out
     }
 
-    /** A picture layer with its Adjust and filter (a copy; the alpha stays). Null when the look changes nothing. */
-    fun picture(src: android.graphics.Bitmap, e: Effects, filter: LookFilter?): android.graphics.Bitmap? {
+    /** A picture layer with its Adjust and filter (a copy; the alpha stays), then its Stack's look and filter
+     *  (`outer`) when it is one of a Stack's layers. Null when the look changes nothing. */
+    fun picture(src: android.graphics.Bitmap, e: Effects, filter: LookFilter?, outer: Effects? = null, outerFilter: LookFilter? = null): android.graphics.Bitmap? {
         val f = filter?.takeIf { it.strength > 0.001 && usable(it) }
-        if (!e.hasColor && f == null) return null
-        val cube = cube(e, filter = f)
+        val of = outerFilter?.takeIf { it.strength > 0.001 && usable(it) }
+        val o = outer?.takeIf { it.hasColor || of != null }
+        if (!e.hasColor && f == null && o == null && of == null) return null
+        val cube = cube(e, filter = f, outer = o ?: of?.let { Effects() }, outerFilter = of)
         val w = src.width; val h = src.height
         val px = IntArray(w * h)
         src.getPixels(px, 0, w, 0, 0, w, h)

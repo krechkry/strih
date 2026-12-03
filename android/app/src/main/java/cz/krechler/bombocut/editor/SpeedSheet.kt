@@ -847,6 +847,12 @@ fun LayerAnimSheet(model: EditorModel) {
  *  the clip's own picture under the playhead, thinned out. One undo step. */
 fun EditorModel.drawCropCurve(path: List<Pair<Double, Double>>) {
     cropDraw = false
+    // a Stack: its picture is the canvas, the path goes back through the Stack's placement under the playhead
+    selectedStack?.let { st ->
+        val pts = cz.krechler.bombocut.model.CropCurve.thinned(path.map { (x, y) -> stackPoint(st, x, y) })
+        if (pts.size >= 3) setCrop { it.copy(kind = cz.krechler.bombocut.model.CropKind.curve, points = pts) }
+        return
+    }
     // a picture or video layer: the path on its own picture, through where it shows now
     cropLayer?.let { o ->
         val pts = cz.krechler.bombocut.model.CropCurve.thinned(path.map { (x, y) -> layerPoint(o, x, y) })
@@ -868,7 +874,7 @@ val EditorModel.cropLayer: cz.krechler.bombocut.model.Overlay? get() = selectedO
 
 /** The crop the controls show: the picked layer's or clip's. */
 val EditorModel.editedCrop: cz.krechler.bombocut.model.CropRect?
-    get() = cropLayer?.let { return it.crop } ?: selectedIndex?.let { project.clips[it].crop }
+    get() = selectedStack?.let { return it.crop } ?: cropLayer?.let { return it.crop } ?: selectedIndex?.let { project.clips[it].crop }
 
 /** A canvas spot (0..1 from the top left) on layer `o`'s own picture (0..1), through where it shows at the playhead. */
 fun EditorModel.layerPoint(o: cz.krechler.bombocut.model.Overlay, x: Double, y: Double): Pair<Double, Double> {
@@ -882,7 +888,19 @@ fun EditorModel.layerPoint(o: cz.krechler.bombocut.model.Overlay, x: Double, y: 
     return lx / (bw * A) + 0.5 to ly / bh + 0.5
 }
 
+/** A canvas spot (0..1 from the top left) on Stack `st`'s own picture (the canvas before its placement). */
+fun EditorModel.stackPoint(st: cz.krechler.bombocut.model.ClipStack, x: Double, y: Double): Pair<Double, Double> {
+    val A = project.canvas.aspect
+    val tr = st.look(stackLocal ?: 0.0).transform
+    val dx = (x - 0.5 - tr.x) * A; val dy = y - 0.5 - tr.y
+    val c = kotlin.math.cos(-tr.rotation); val s = kotlin.math.sin(-tr.rotation)
+    val k = maxOf(tr.scale, 1e-6)
+    return (c * dx - s * dy) / k / A + 0.5 to (s * dx + c * dy) / k + 0.5
+}
+
 fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krechler.bombocut.model.CropRect) {
+    // a Stack: the crop of its whole picture (iOS stack.crop)
+    if (selectedStack != null) { changeStack { it.copy(crop = change(it.crop ?: cz.krechler.bombocut.model.CropRect()).takeIf { c -> !c.isEmpty }) }; return }
     cropLayer?.let { o -> changeOverlay(o.id) { it.copy(crop = change(it.crop ?: cz.krechler.bombocut.model.CropRect()).takeIf { c -> !c.isEmpty }) }; return }
     val i = selectedIndex ?: return
     val c = project.clips[i]
@@ -893,7 +911,7 @@ fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krec
 
 @Composable
 fun CropControls(model: EditorModel) {
-    if (model.selectedIndex == null && model.cropLayer == null) return
+    if (model.selectedIndex == null && model.cropLayer == null && model.selectedStack == null) return
     val c = model.editedCrop ?: cz.krechler.bombocut.model.CropRect()
     @Composable
     fun pill(label: String, on: Boolean, tap: () -> Unit) {
