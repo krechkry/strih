@@ -13,6 +13,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import cz.krechler.bombocut.model.cutButtons
+import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -123,6 +127,14 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             val (a, b) = model.project.stackTime(st) ?: continue
             Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
                 .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id) 1f else 0.55f), RoundedCornerShape(2.dp)))
+        }
+        // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
+        // cut, tap adds a crossfade; white = a transition, tap opens it (iOS cutButtons, CutTransitionButton)
+        if (model.showCutButtons) for (b in model.project.cutButtons(px.toDouble())) {
+            val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
+            CutTransitionButton(b.hasTransition,
+                Modifier.offset(x = x0 + (model.project.cutButtonTime(b.cut) * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2)
+                    .zIndex(3f)) { model.quickTransition(b.cut); pick("transition") }
         }
         // the big + after the last clip adds clips (iOS: adding clips lives on the timeline's + only)
         Box(
@@ -403,4 +415,30 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
             },
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(3.dp, 22.dp).background(Color.Black, RoundedCornerShape(2.dp))) }
+}
+
+/** The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut, white
+ *  when the cut has a transition (iOS CutTransitionButton). */
+@Composable
+private fun CutTransitionButton(filled: Boolean, modifier: Modifier, tap: () -> Unit) {
+    val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
+    val size = cz.krechler.bombocut.model.CutButtons.size.dp
+    Box(modifier.size(hit).clip(androidx.compose.foundation.shape.CircleShape)
+            .pointerInput(filled) { detectTapGestures { tap() } }
+            .semantics { contentDescription = loc(if (filled) "Edit transition" else "Add transition") },
+        contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(size)) {
+            val r = this.size.minDimension / 2
+            val c = center
+            val ink = if (filled) Color.Black else Color.White.copy(alpha = 0.85f)
+            drawCircle(Color.Black.copy(alpha = 0.35f), r + 1.5f, c)
+            drawCircle(if (filled) Color.White else Color(0.32f, 0.32f, 0.32f), r, c)
+            val sw = 1.6.dp.toPx()
+            val inner = r - 6.dp.toPx()
+            drawCircle(ink, inner, c, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+            val d = inner * 0.7071f
+            drawLine(ink, androidx.compose.ui.geometry.Offset(c.x - d, c.y + d), androidx.compose.ui.geometry.Offset(c.x + d, c.y - d), sw,
+                     cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
 }
