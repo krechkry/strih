@@ -1,0 +1,35 @@
+12-04 23:43:46.324  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-04 23:43:46.334  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:44:04.814  4809  5179 I Bombocut: blend input 0 at 1033333 us: alpha 0.2976654046606314
+12-04 23:44:04.814  4809  5179 I Bombocut: layer input 0 at 1033333 us: RollPose(alpha=0.2976654046606314, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:04.901  4809  5179 I Bombocut: blend input 0 at 1066666 us: alpha 0.5294884224850473
+12-04 23:44:04.901  4809  5179 I Bombocut: layer input 0 at 1066666 us: RollPose(alpha=0.5294884224850473, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.207  4809  5179 I Bombocut: blend input 0 at 1100000 us: alpha 0.7037037037037042
+12-04 23:44:05.207  4809  5179 I Bombocut: layer input 0 at 1100000 us: RollPose(alpha=0.7037037037037042, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.217  4809  5179 I Bombocut: blend input 0 at 1133333 us: alpha 0.8285312071310011
+12-04 23:44:05.218  4809  5179 I Bombocut: layer input 0 at 1133333 us: RollPose(alpha=0.8285312071310011, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.252  4809  5179 I Bombocut: blend input 0 at 1166666 us: alpha 0.912207187922085
+12-04 23:44:05.252  4809  5179 I Bombocut: layer input 0 at 1166666 us: RollPose(alpha=0.912207187922085, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.731  4809  5179 I Bombocut: blend input 0 at 1200000 us: alpha 0.9629629629629629
+12-04 23:44:05.733  4809  5179 I Bombocut: layer input 0 at 1200000 us: RollPose(alpha=0.9629629629629629, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.815  4809  5179 I Bombocut: layer input 0 at 1233333 us: RollPose(alpha=0.9890258984902607, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.881  4809  5179 I Bombocut: layer input 0 at 1333333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:05.950  4809  5179 I Bombocut: layer input 0 at 1433333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:06.041  4809  5179 I Bombocut: layer input 0 at 1533333 us: RollPose(alpha=1.0, dx=0.2, dy=0.15, scale=0.5599999999999999, rotation=0.25, flipX=false, flipY=false)
+12-04 23:44:17.221  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..2.4928571358323097, plays 2.4928571358323097 s (head 0.0, tail 0.0)
+12-04 23:44:17.223  4809  4809 I Bombocut: clip d01dcedb-7e3b-4d58-bf34-6fc8c61bfe56: source 2.4928571358323097..3.0, plays 0.5071428641676903 s (head 0.0, tail 0.0)
+12-04 23:44:17.224  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:44:18.051  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..2.4928571358323097, plays 2.4928571358323097 s (head 0.0, tail 0.0)
+12-04 23:44:18.052  4809  4809 I Bombocut: clip d01dcedb-7e3b-4d58-bf34-6fc8c61bfe56: source 2.4928571358323097..3.0, plays 0.5071428641676903 s (head 0.0, tail 0.0)
+12-04 23:44:18.055  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:44:25.520  4809  5179 I Bombocut: blend input 1 at 2966666 us: alpha 0.05777196987653355
+12-04 23:45:47.551  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-04 23:45:47.552  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:45:48.052  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-04 23:45:48.053  4809  4809 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:45:52.989  4809  5179 I Bombocut: blend input 1 at 2533333 us: alpha 0.9872595081469927
+12-04 23:49:27.041  7951  7951 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-04 23:49:27.047  7951  7951 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:49:35.395  7951  7951 I Bombocut: clip 00000000-0000-0000-0000-00000000b001: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
+12-04 23:49:35.396  7951  7951 I Bombocut: clip 00000000-0000-0000-0000-00000000b002: source 0.5..3.0, plays 1.25 s (head 0.0, tail 0.0)
+12-04 23:50:18.502  8440  8440 I Bombocut: clip 00000000-0000-0000-0000-00000000b101: source 0.0..3.0, plays 3.0 s (head 0.0, tail 0.0)
