@@ -8,15 +8,17 @@
 # - an App Store Connect API key (doesn't expire): ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 and
 #   ~/.appstoreconnect/bombocut.env with ASC_KEY_ID=... and ASC_ISSUER_ID=... (never in git)
 # - or Xcode signed in to the team KRYSTOF KRECHLER (Settings, Apple Accounts; this sign-in expires now and then)
-# The Mac also needs a "Mac Installer Distribution" certificate (the upload is a signed installer package).
+# The Mac also needs the "3rd Party Mac Developer Installer" certificate (the upload is a signed installer package) and
+# the "Bombocut Mac App Store" provisioning profile on this Mac (Config/ExportOptions-mac.plist names them).
 set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:$PATH"
 
 PLATFORM="${1:-ios}"
 case "$PLATFORM" in
-  ios) DEST='generic/platform=iOS'; INFO=Info.plist ;;
-  mac) DEST='generic/platform=macOS,variant=Mac Catalyst'; INFO=Contents/Info.plist ;;
+  ios) DEST='generic/platform=iOS'; INFO=Info.plist; EXPORT=Config/ExportOptions.plist ;;
+  # Mac: manual signing on export (the API key has no cloud signing), see docs/app-store.md
+  mac) DEST='generic/platform=macOS,variant=Mac Catalyst'; INFO=Contents/Info.plist; EXPORT=Config/ExportOptions-mac.plist ;;
   *) echo "Usage: ./upload.sh [mac]"; exit 1 ;;
 esac
 
@@ -50,7 +52,7 @@ APP="$OUT/Bombocut.xcarchive/Products/Applications/Bombocut.app"
 V=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/$INFO")
 B=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/$INFO")
 echo "Uploading $V ($B)..."
-xcodebuild -exportArchive -archivePath "$OUT/Bombocut.xcarchive" -exportOptionsPlist Config/ExportOptions.plist \
+xcodebuild -exportArchive -archivePath "$OUT/Bombocut.xcarchive" -exportOptionsPlist "$EXPORT" \
   -exportPath "$OUT/export" -allowProvisioningUpdates ${AUTH[@]+"${AUTH[@]}"} > "$OUT/upload.log" 2>&1 || { grep -E 'error' "$OUT/upload.log" | tail -5; grep -q "Failed to Use Accounts" "$OUT/upload.log" && echo "Xcode lost the App Store Connect sign-in: open Xcode, Settings, Apple Accounts, your account (or set up the API key, docs/app-store.md)."; echo "Upload failed, log: $OUT/upload.log"; exit 1; }
 echo "Uploaded $PLATFORM $V ($B). App Store Connect processes it for 5 to 20 minutes, then it shows in TestFlight."
 

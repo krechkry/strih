@@ -77,7 +77,7 @@ Jak se Claude dívá na Mac rozložení bez přístupu k obrazovce: Debug build,
 - [x] **05 Příprava vydání** (hotovo 2026-11-29, nic se nenahrávalo)
   - App Sandbox pro Mac (`Config/Bombocut-mac.entitlements`): síť (stažení modelů, ověření nákupu), soubory, které uživatel vybere nebo přetáhne, Fotky, mikrofon (komentář), stejný iCloud jako iPhone. Ověřeno: appka v sandboxu naběhne a otevře projekt.
   - Stejné bundle ID jako iPhone (`cz.krechler.bombocut`), kategorie Video, macOS 26+, ikona se pro Mac vyrobí sama z iPhone ikony.
-  - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect (stejně jako `./upload.sh` pro iPhone). Zatím nespuštěné.
+  - `./upload.sh mac` udělá archive pro Mac a nahraje ho do App Store Connect. Poprvé nahráno 2026-12-04 (1.4, build 2612041055 z `mac-tracks` 5bb3f997), export s ručním podepisováním `Config/ExportOptions-mac.plist`, postup v `docs/app-store.md`.
 - [x] **06 Stopy V1, V2... na Macu**: hotovo 2026-11-30 na větvi `mac-tracks`, podrobně v 2d níže.
 - [x] **07 Nákup pro Mac** (rozhodnuto 2026-11-30, Krystof: "Mac zvlášť"; kód hotový 2026-11-30, v App Store Connect zatím nic): iPhone a iPad zůstávají za 9.99, Mac má vlastní jednorázový nákup, kdo má iPhone verzi, dostane Mac levněji. Pořád žádné předplatné a žádné zamčené funkce: na Macu se po zkoušce odemkne celá appka jedním nákupem.
   - Ceny (Krystof potvrdil 2026-11-30): Mac 24.99, Mac pro majitele iPhone verze 14.99.
@@ -783,7 +783,7 @@ Kroky pro Krystofa, v tomhle pořadí:
 1. [ ] V App Store Connect založit nákupy z bloku 07: Mac 24.99, pro majitele iPhone verze 14.99, zkouška na Macu 0 (ceny potvrzené 2026-11-30).
 2. [ ] Xcode > Settings > Accounts > tvůj tým > Manage Certificates > + > **Mac Installer Distribution**. Nahrání na Mac je instalační balíček a ten potřebuje tenhle certifikát (pro iPhone stačí Apple Distribution, ten už máš).
 3. [ ] App Store Connect > BOMBOCUT > vlevo nahoře "+" u platforem > **macOS**. Stejný záznam appky, žádná nová appka.
-4. [ ] Napsat Claudovi "nahraj Mac do TestFlightu". Claude spustí `./upload.sh mac`. Při prvním nahrání si Xcode sám zaregistruje Mac Studio a vytvoří profil pro Mac, proto to Claude bez tebe nespouští.
+4. [x] (2026-12-04, build 2612041055) Napsat Claudovi "nahraj Mac do TestFlightu". Claude spustí `./upload.sh mac`. Při prvním nahrání si Xcode sám zaregistruje Mac Studio a vytvoří profil pro Mac, proto to Claude bez tebe nespouští.
 5. [ ] TestFlight na Macu: stáhnout appku TestFlight z Mac App Store, nainstalovat BOMBOCUT, projít seznam z fáze 1 (teď i s iCloudem a nákupem).
 6. [ ] Mac screenshoty a texty, pak odeslat k review. Hrubá sada je hotová (2026-11-29): `BOMBOCUT/assets/BOMBOCUT-store-art-mac/`, 6 obrazovek EN + CS, 2560 x 1600 (titulky, rychlostní křivka, úpravy, maska, přechod, vybraný klip). Jsou to holé snímky okna, bez nadpisů a rámečku jako u iPhone screenshotů. Vybrat, případně doplnit nadpisy. U "úpravy" zkontrolovat, jestli obraz sedí s rámečkem klipu.
    Jak se dělají: Debug build, `-demo <režim> -AppleLanguages "(cs)"`, `BOMBO_SNAP_SIZE=1280x800`, `BOMBO_SNAP_PX=2560`, záběry z `art/store/footage/` (viz "Jak se Claude dívá na Mac rozložení" výš).

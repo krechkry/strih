@@ -14,6 +14,17 @@ Ověřeno 2026-11-29 (1.3.2, build 2611291402): `./upload.sh` udělá archive, p
 - Logy každého nahrání jsou v `build/upload-*/` (mimo git).
 - Chyba "Failed to Use Accounts / App Store Connect access is required" (2026-11-29): Xcode ztratil přihlášení. Krystof otevře Xcode, Settings, Apple Accounts a klikne na svůj účet (stačilo otevřít detail s týmem KRYSTOF KRECHLER). Pak znovu jen odeslat hotový archiv: `xcodebuild -exportArchive -archivePath build/upload-.../Bombocut.xcarchive -exportOptionsPlist Config/ExportOptions.plist -exportPath build/upload-.../export -allowProvisioningUpdates`.
 
+### Mac (`./upload.sh mac`), ověřeno 2026-12-04 (1.4, build 2612041055 z `mac-tracks` 5bb3f997)
+- Export pro Mac jde s ručním podepisováním (`Config/ExportOptions-mac.plist`). Automatické padá s "Cloud signing permission error", protože API klíč nemá cloud signing.
+- Na Mac Studiu musí být (jednou nastavené 2026-12-04 přes API):
+  - Mac Studio zaregistrované jako zařízení;
+  - certifikát "Apple Distribution";
+  - certifikát "3rd Party Mac Developer Installer" (v login klíčence, záloha klíče mimo git v `~/.appstoreconnect/mac-installer/`);
+  - profil "Bombocut Mac App Store" (Mac Catalyst App Store, platí do 2027-11-29).
+- Při prvním nahrání se `productbuild` ptá na přístup ke klíčence, Krystof dal "Vždy povolit".
+- Když profil vyprší nebo se změní entitlements: vytvořit nový profil stejného jména a stáhnout ho do `~/Library/MobileDevice/Provisioning Profiles/`.
+- Ruční odeslání hotového archivu: `xcodebuild -exportArchive -archivePath build/upload-mac-.../Bombocut.xcarchive -exportOptionsPlist Config/ExportOptions-mac.plist -exportPath build/upload-mac-.../export`.
+
 ## API klíč místo přihlášení v Xcode (aby nahrávání nepadalo)
 
 Přihlášení Xcode k App Store Connect čas od času samo vyprší (2026-11-29: "Failed to Use Accounts"). API klíč nevyprší, `upload.sh` ho použije, když ho na Macu najde. Klíč a jeho čísla nikdy nepatří do gitu.
