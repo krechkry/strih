@@ -230,6 +230,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             model.addClips(clips)
         }
     }
+    // + clips > Files: videos and pictures from the Files app (iOS filesForClips), in the order they are picked
+    val clipFilesPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val clips = mutableListOf<cz.krechler.bombocut.model.Clip>()
+            for (u in uris) clips += (cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue).first
+            model.addClips(clips)
+        }
+    }
     // Overlay: a picture or a video as a layer (iOS addMediaOverlay)
     val picturePicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
@@ -363,13 +372,18 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
             Spacer(Modifier.width(if (keyed) 124.dp else 44.dp))
         }
-        TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
-            preview.player?.pause()
-            clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-        }, soundItems = if (exportOnly) emptyList() else SoundBar.laneItems(
-            { preview.player?.pause(); soundPicker.launch("audio/*") },
-            { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
-            { preview.player?.pause(); showLibrary = true }))
+        // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
+        TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
+            text = { preview.player?.pause(); model.addText(); sheet = "text" },
+            overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+            clipItems = AddIsland.clipItems(
+                { preview.player?.pause(); clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                { preview.player?.pause(); clipFilesPicker.launch(arrayOf("video/*", "image/*")) }),
+            soundItems = SoundBar.laneItems(
+                { preview.player?.pause(); soundPicker.launch("audio/*") },
+                { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+                { preview.player?.pause(); showLibrary = true }),
+            captionsOpen = sheet == "captions"))
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
