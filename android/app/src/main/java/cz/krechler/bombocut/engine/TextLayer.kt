@@ -11,6 +11,7 @@ import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stack
 import cz.krechler.bombocut.model.stackCut
 import cz.krechler.bombocut.model.stackFlip
+import cz.krechler.bombocut.model.layerAnim
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -141,7 +142,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
             val (tr, opacity) = project.drawnPose(o, t)
-            val a = o.anim.pose(t - o.start, o.duration)
+            val a = project.layerAnim(o, t)
             val alpha = opacity * a.opacity
             if (alpha <= 0.004) continue
             // a Stack's layer: the Stack's colors, filter and (pictures) film effects too
