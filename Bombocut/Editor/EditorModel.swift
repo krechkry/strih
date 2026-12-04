@@ -293,9 +293,10 @@ final class EditorModel: ObservableObject {
                 guard let self else { return }
                 PlaybackLog.add("status \(status.rawValue)")
                 // the selected clip is the last one: the item stopped at its end, so go round again
-                if status == .paused, self.loopSelected, let i = self.selectedIndex,
-                   self.player.currentTime().seconds >= self.project.clipStarts[i] + self.project.clips[i].duration - 0.1 {
-                    self.scrub(to: self.project.clipStarts[i])
+                // (or the transition being looped ends the video)
+                if status == .paused, self.loopSelected, let (a, b) = self.loopSpan,
+                   self.player.currentTime().seconds >= b - 0.1 {
+                    self.scrub(to: a)
                     self.player.play()
                     return
                 }
@@ -384,8 +385,9 @@ final class EditorModel: ObservableObject {
     func togglePlay() {
         if isPlaying { pause(); return }
         if playerBroken { recoverPlayer(play: true); return }
-        // a panel is open on a clip (or Stack): play just that, round and round, like scrubbing stays inside it
-        if previewScrubs, selectedSpan != nil { previewSelected(); return }
+        // a panel is open on a clip (or Stack): play just that, round and round, like scrubbing stays inside it;
+        // the Transition panel on a cut: just the transition
+        if previewScrubs, loopSpan != nil { previewSelected(); return }
         quickMenuClipID = nil
         loopSelected = false
         if currentTime >= lastFrameTime - 0.001 { scrub(to: 0) }
@@ -475,7 +477,7 @@ final class EditorModel: ObservableObject {
     @Published private(set) var loopSelected = false
 
     func previewSelected() {
-        guard let (start, end) = selectedSpan else { return }
+        guard let (start, end) = loopSpan else { return }
         if isPlaying { pause(); return }
         if playerBroken { recoverPlayer(play: true); return }
         if currentTime < start || currentTime >= end - 0.05 { scrub(to: start) }
@@ -513,7 +515,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func loopIfNeeded() {
-        guard loopSelected, let (start, end) = selectedSpan else { return }
+        guard loopSelected, let (start, end) = loopSpan else { return }
         if currentTime >= end - 0.04 || currentTime < start - 0.1 {
             scrub(to: start)
             player.play()
@@ -2318,8 +2320,10 @@ final class EditorModel: ObservableObject {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
+    /// Plays the transition once after a change. Not while it is already playing round and round (a slider was
+    /// touched, or Play in the Transition panel): the loop shows the change by itself.
     func previewCut() {
-        guard let k = transitionCut, k + 1 < project.clips.count else { return }
+        guard let k = transitionCut, k + 1 < project.clips.count, !(isPlaying && loopSelected) else { return }
         let build = buildTask
         Task {
             // the change just rebuilt the video: play the new one, not the old
@@ -6030,6 +6034,21 @@ extension EditorModel {
     var selectedStack: ClipStack? { selectedStackIndex.map { project.stacks[$0] } }
 
     /// Where the selection plays on the timeline: the selected Stack, or the selected clip.
+    /// What Play loops while a panel is open: the transition (with a little before and after) while the
+    /// Transition panel is on a cut, otherwise the selected clip or Stack.
+    var loopSpan: (Double, Double)? {
+        // (set only while the Transition panel is open on a cut; closing the panel ends the loop, `previewScrubs`)
+        if let k = transitionCut, k + 1 < project.clips.count { return cutSpan(k) }
+        return selectedSpan
+    }
+
+    /// The transition at cut k on the timeline, 0.4 s before and after it.
+    func cutSpan(_ k: Int) -> (Double, Double) {
+        let sh = project.cutShape(k + 1)
+        let from = project.clipStarts[k + 1] - sh.head, len = sh.head + sh.shrink + sh.tail
+        return (max(0, from - 0.4), min(duration, from + len + 0.4))
+    }
+
     var selectedSpan: (Double, Double)? {
         if let st = selectedStack, let t = project.stackTime(st) { return (t.start, t.end) }
         guard let i = selectedIndex else { return nil }
