@@ -16707,6 +16707,36 @@
           }
         }
       }
+    },
+    "Add sound puts in a song from Files, or the sound of a video from Photos.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat zvuk vloží písničku ze Souborů nebo zvuk videa z Fotek."
+          }
+        }
+      }
+    },
+    "Sound library: free music and sound effects, ready to use in your videos.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knihovna zvuků: hudba a zvukové efekty zdarma, hned do tvých videí."
+          }
+        }
+      }
+    },
+    "Pick an effect in the library, Adjust opens its settings. One per clip. Tap the check when you're happy.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber efekt v knihovně, Upravit otevře jeho nastavení. Jeden na klip. Až budeš spokojený, ťukni na fajfku."
+          }
+        }
+      }
     }
   }
 }

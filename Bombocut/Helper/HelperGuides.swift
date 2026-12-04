@@ -372,7 +372,8 @@ enum HelperGuides {
                     steps: [
                         .openProject,
                         .selectNothing,
-                        HelperStep(anchor: HelperAnchor.tool("Audio"), text: "Audio adds a song from Files, or the sound of a video from Photos.", icon: "music.note", taps: []),
+                        look("Add sound", "Add sound puts in a song from Files, or the sound of a video from Photos.", icon: "music.note"),
+                        look("Sound library", "Sound library: free music and sound effects, ready to use in your videos.", icon: "music.note.list"),
                         look("Voiceover", "Voiceover records your voice while the video plays.", icon: "mic.fill"),
                         look("Auto Mix", "Auto Mix sets the volumes for you: the music goes down while someone speaks.", icon: "music.note"),
                         look("Remove silence", "Remove silence cuts out the quiet parts of your clips.", icon: "waveform.path.badge.minus"),
@@ -391,7 +392,7 @@ enum HelperGuides {
                         panel("Pick a look. Your own .cube LUTs go in here too. Tap the check when you're done.", icon: "camera.filters"),
                         look("Adjust", "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time.", icon: "slider.horizontal.3"),
                         HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
-                        panel("Pick an effect. One per clip, and it remembers your last settings. Tap the check when you're happy.", icon: "wand.and.rays"),
+                        panel("Pick an effect in the library, Adjust opens its settings. One per clip. Tap the check when you're happy.", icon: "wand.and.rays"),
                     ]),
         HelperGuide(id: "export", title: "Export and sharing", icon: "square.and.arrow.up",
                     keywords: "export save share render quality 4k ulozit export sdilet vyrenderovat kvalita",
