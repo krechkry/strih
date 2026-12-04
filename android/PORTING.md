@@ -141,7 +141,7 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | Stack.pinStackLayers, Overlay.trimmed | model/Stack.kt, model/Overlay.kt, EditorModel.trimEnded | v1.4 | applied when the trim ends (iOS also while dragging) |
 | FrameCompositor.stackLayer crop | CompositionBuilder: clip placement, CropMask(stack.crop), ClipPlacement.stackEffect | v1.4 | the Stack's layers are not cropped |
 | stackLayer look on its layers | TextLayer Piece.outer, LookLut.picture outer, layerItem stack | v1.4 | per layer; video layers take the Stack's colors at its start |
-| EffectsRenderer.canvas on picture layers | engine/PictureFX.kt | v1.4 | CPU, still grain |
+| EffectsRenderer.canvas on picture layers | engine/PictureFX.kt | v1.4 | CPU, grain moves (6 patterns) since Android 14 |
 | clip / Stack opacity and anim (FrameCompositor) | engine/ClipAlpha.kt, ClipPlacement.animValues | v1.4 | was not drawn at all before |
 | ClipAnimSheet edges, stackEdges, setClipAnim | SpeedSheet TransitionSheet, transitionAtStart, openTransitionForSelection | v1.4 | |
 | StackSpeedView / setStackSpeed, extractStackAudio, openClipCaptions on a Stack, freezeFrame in a Stack | editor/StackEdits.kt, EditorModel.insertFreeze | v1.4 | Sound from video uses the clips' files (no extraction) |
@@ -158,13 +158,22 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | ApplyRow .mask / .motionBlur / .autoZoom / .speech (Pick clips) | editor/ApplyAll.kt ApplyKind, MaskEdits / MotionBlurEdits / AutoZoomEdits / SpeechEdits | v1.4 | All + Pick clips |
 | ApplyRow .overlayMask / .overlaySpeed / .overlayTransform / .textFont, copyOverlay | ApplyAll.kt LayerApply, ApplyCopy.overlay, LayerApplyRow | v1.4 | All only (iOS can pick layers) |
 | ApplyRow .soundSpeech | ApplyAll.kt applySoundSpeechAll | v1.4 | All only |
-| FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
+| FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
+
+## Android 14 (2026-12-04, branch claude/android-14-parita, from origin/v1.4 07ecb49d)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorView addIsland (captionTile, islandTile, addMenuItems, addSoundItems), LaneLayout.layers / showOverlay, EditorModel openCaptionTrack / newCaptionTrack | TimelineView AddIsland / IslandColumn / CaptionMark / IslandMenuTile, LaneLayout.layersLane, CaptionTrackPicker openCaptionTrackFromLane / newCaptionTrackFromLane, EditorView clipFilesPicker | b33f26f7, v1.4 | 1:1 (always Pro: + Overlay always there); the + after the last clip removed; hold on a captions mark shows the menu (iOS Menu primaryAction) |
+| FrameCompositor.stackLayer place(flip: crop.flipScale) on the Stack's picture with its layers | model/Stack.kt stackFlip, StackLayers.mirror, cutMask mirrored; TextLayer Piece flipX / flipY; CompositionBuilder RollPose flip (negative Media3 scale); StackCutEffect uFlip | v1.4 | each layer mirrored on its own; a layer's own in / out slide not mirrored |
+| EffectsRenderer.canvas grain (new every frame) on picture layers | engine/PictureFX grainPattern / split, TextLayer grains cache | v1.4 | 6 patterns taking turns per frame, the rest of the look once |
+| SmoothSlowMo reordering for B-frame decoders | (not done) | | only the emulator's goldfish decoder outputs in decode order; holding frames would show a stale frame after pause / seek |
+| SubjectMasker custom (VNGenerateForegroundInstanceMask, MaskPicks) | (not yet) | | plan: EfficientSAM-Ti ONNX (Apache 2.0, ~41 MB), keep / drop points as prompts, MaskPicks.samples or PatchFollower for following; see docs/decisions.md 2026-12-04 |
 
 ## Android 13 (2026-12-04, branch claude/android-13-parita, from origin/v1.4 e519cb6c)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
-| EditorView addIsland sound tile (addSoundItems + Sound library), TimelineView LaneLayout.music / empty | TimelineView SoundLaneTile, LaneLayout.empty / soundLane, SoundBar.laneItems | b33f26f7 | sound tile only (no Text / Overlay / clips column); sound lane always there |
+| EditorView addIsland sound tile (addSoundItems + Sound library), TimelineView LaneLayout.music / empty | TimelineView SoundLaneTile, LaneLayout.empty / soundLane, SoundBar.laneItems | b33f26f7 | sound tile only; the whole column came in Android 14 (SoundLaneTile replaced by IslandColumn) |
 | ExportSheet hdrGroup (export.hdr), Exporter hdr (HEVC Main 10 HLG), HDRFrameCompositor | ExportSheet HDR row (export.hdr), ExportSettings.hdr, HdrExport (Media3 HDR_MODE_KEEP_HDR / TONE_MAP_HDR_TO_SDR_USING_OPEN_GL), CompositionBuilder.build hdrMode | v1.4 | HDR footage stays HLG / HDR10 when the phone encodes HDR, else SDR with a note; SDR footage stays SDR (iOS wraps it in HLG); not testable in the emulator (no 10-bit HEVC) |
 | SmoothSlowMo preview | engine/SmoothSlowMo.kt | v1.4 | preview checked: ~30 fps, pause and seek fine with 3 textures; the emulator's goldfish decoder outputs in decode order (B-frames), phones don't |
 

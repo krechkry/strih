@@ -23,6 +23,13 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+## Android 1.4 (větev `claude/android-14-parita`, interní, bez vydání)
+
+- A column of + left of the timeline, like the iPhone: a captions mark beside each captions track (tap opens that track, hold for Edit captions or New captions track), + Text and + Overlay beside the layers, a big + beside the clips (Photos or Files) and + sound beside the sound row. The + after the last clip is gone.
+- Clips can now come from the Files app too.
+- A mirrored Stack turns its texts, pictures and video layers round with it, and its crop stays on them mirrored.
+- Grain on picture layers moves like on clips.
+
 ## Android 1.4 (větev `claude/android-13-parita`, interní, bez vydání)
 
 - The sound row on the timeline is always there, with a + beside it: From Files, From a video in Photos, Sound library.
