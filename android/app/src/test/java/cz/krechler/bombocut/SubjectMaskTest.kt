@@ -64,9 +64,10 @@ class SubjectMaskTest {
     @Test fun clipSource() {
         val c = Clip(mediaFile = "a.mov", sourceDuration = 10.0, inPoint = 2.0, outPoint = 5.0)
         assertNull(c.maskSource)
-        val s = c.copy(mask = SubjectMask(kind = SubjectMask.Kind.custom)).maskSource
+        // custom with nothing painted: no mask yet (painted objects: CustomMaskTest)
+        assertNull(c.copy(mask = SubjectMask(kind = SubjectMask.Kind.custom)).maskSource)
+        val s = c.copy(mask = SubjectMask(kind = SubjectMask.Kind.subject)).maskSource
         assertNotNull(s)
-        // painted objects use the main subject model on Android
         assertEquals(SubjectMask.Kind.subject, s!!.kind)
         assertEquals(2.0, s.t0, 1e-9); assertEquals(5.0, s.t1, 1e-9)
         assertNull(c.copy(mask = SubjectMask(), still = true).maskSource)

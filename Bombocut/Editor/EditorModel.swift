@@ -2089,6 +2089,14 @@ final class EditorModel: ObservableObject {
         playOnce(from: start, to: start + project.clips[i].duration, back: currentTime)
     }
 
+    /// Plays the start (way in from black) or the end (way out to black) of the selection.
+    func previewEdge(start: Bool) {
+        guard let (a, b) = selectedSpan else { return }
+        let anim = selectedStack?.anim ?? selectedIndex.map { project.clips[$0].anim } ?? AnimPair()
+        let len = (start ? anim.inDur : anim.outDur) + 0.8
+        if start { playOnce(from: a, to: min(b, a + len), back: a) } else { playOnce(from: max(a, b - len), to: b, back: max(a, b - 1.0 / 30)) }
+    }
+
     private func playOnce(from a: Double, to b: Double, back: Double) {
         pause()
         // An In / Out animation was usually just picked: the frames the player already drew around here still show
@@ -2109,6 +2117,9 @@ final class EditorModel: ObservableObject {
     @Published var transitionCut: Int?
     /// The Transition panel works on the selected clip's start (true) or its end.
     @Published var transitionAtStart = true
+    /// Opened from a half button on the video's start (true) or end (false): the panel shows only that edge's
+    /// way in from black / out to black. Nil: the panel works as usual.
+    @Published var transitionEdge: Bool?
     @Published var openTransitionPanel = false
     /// The eye on the preview is held: effects off in the editor (see LookStore.bypassEffects).
     @Published private(set) var effectsBypassed = false
@@ -2125,6 +2136,7 @@ final class EditorModel: ObservableObject {
     /// the panel switches between its two cuts. One clip: its own in / out animation.
     func openTransitionForSelection() {
         pause()
+        transitionEdge = nil
         if let st = selectedStack, let r = project.stackRange(st) {
             // a Stack: the cut into it (or its own way in when it opens the video)
             transitionAtStart = true
@@ -2149,6 +2161,7 @@ final class EditorModel: ObservableObject {
     func openTransition(cut k: Int) {
         guard k >= 0, k + 1 < project.clips.count else { return }
         pause()
+        transitionEdge = nil
         // keep the selection when it is one of the two clips (switching between a clip's two cuts)
         if selectedClipID != project.clips[k].id && selectedClipID != project.clips[k + 1].id {
             selectedClipID = project.clips[k + 1].id
@@ -2171,6 +2184,27 @@ final class EditorModel: ObservableObject {
         openTransition(cut: k)
     }
 
+    /// The half button on the video's start or end (nothing selected): an edge without a way in / out gets a fade
+    /// from / to black, then the Transition panel opens on that edge (its clip, or its closed Stack, selected).
+    func quickEdgeTransition(start: Bool) {
+        guard let owner = project.edgeOwner(start: start) else { return }
+        pause()
+        if project.edgeAnim(start: start) == .none {
+            let len = Defaults.transitionLength
+            mutateLook { p in _ = p.addDefaultEdgeTransition(start: start, length: len) }
+        }
+        switch owner {
+        case .clip(let i): selectedClipID = project.clips[i].id
+        case .stack(let k): selectedStackID = project.stacks[k].id
+        }
+        cutDurationEnded()
+        transitionCut = nil
+        transitionAtStart = start
+        transitionEdge = start
+        if let (a, b) = selectedSpan { scrub(to: start ? a : max(a, b - 1.0 / 30)) }
+        openTransitionPanel = true
+    }
+
     /// The middle of the transition into clip k.
     func cutMiddle(_ k: Int) -> Double {
         let s = project.cutShape(k)
@@ -2180,6 +2214,7 @@ final class EditorModel: ObservableObject {
     /// Transition panel: the selected clip's start or end. With a clip next to it there, the transition between
     /// the two; at the start or end of the video, the clip's own way in from (or out to) black.
     func openTransitionEdge(start: Bool) {
+        transitionEdge = nil
         if let st = selectedStack, let r = project.stackRange(st), let (a, b) = selectedSpan {
             cutDurationEnded()
             transitionAtStart = start
@@ -6047,7 +6082,8 @@ extension EditorModel {
             m.blur = 0; m.dim = 0; m.desaturate = 0     // an overlay's mask is a cut-out: no background to treat
             o.mask = m
         }
-        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip
+        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip,
+        // except the subject tracking (kept, but only used on the main track: up here the overlay is pinned instead)
         o.stabilization = c.stabilization
         o.tracking = c.tracking
         o.crop = c.crop

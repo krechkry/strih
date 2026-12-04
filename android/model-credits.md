@@ -29,6 +29,9 @@ time into app/libs from their authors' releases (checked by SHA-256), not kept i
   https://github.com/PeterL1n/RobustVideoMatting (GPL-3.0)
 - Main subject: U2-Net-p (4.6 MB) by Xuebin Qin et al.: https://github.com/xuebinqin/U-2-Net (Apache-2.0),
   ONNX file from rembg's release: https://github.com/danielgatis/rembg/releases/tag/v0.0.0
+- Custom (painted objects): EfficientSAM-Ti by Yunyang Xiong et al. (Meta AI), image encoder (24.8 MB) and point
+  decoder (16.6 MB), the authors' ONNX export: https://github.com/yformer/EfficientSAM (Apache-2.0),
+  files from https://huggingface.co/yunyangx/EfficientSAM (Apache-2.0, revision 1cf49585)
 - ONNX Runtime Java API and JNI bridge 1.28.0 by Microsoft (MIT), from Maven Central
   (com.microsoft.onnxruntime:onnxruntime-android). The runtime library itself is the one sherpa-onnx ships (1.28.2).
 

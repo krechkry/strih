@@ -44,6 +44,12 @@ val EditorModel.editedMask: SubjectMask?
 
 /** Mask kind from the panel; null switches it off (iOS setClipMask / setOverlayMask). A new mask starts with a sharp edge. */
 fun EditorModel.setClipMask(kind: SubjectMask.Kind?) {
+    if (kind == null) maskPaint = false
+    setClipMaskKind(kind)
+    if (kind == SubjectMask.Kind.custom && selectedStack == null) startPaint()
+}
+
+private fun EditorModel.setClipMaskKind(kind: SubjectMask.Kind?) {
     maskLayer?.let { o -> changeOverlay(o.id) { it.copy(mask = kind?.let { k -> (it.mask ?: SubjectMask(feather = 0.0)).copy(kind = k) }) }; return }
     if (selectedStack != null) { changeStack { it.copy(mask = kind?.let { k -> (it.mask ?: SubjectMask(feather = 0.0)).copy(kind = k) }) }; return }
     val i = selectedIndex ?: return
@@ -120,8 +126,7 @@ private fun ClipMask(model: EditorModel, m: SubjectMask?, sources: List<cz.krech
              color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
         return
     }
-    if (m.kind == SubjectMask.Kind.custom)
-        Text(loc("Painted objects are not on Android yet: the main subject is used."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    if (m.kind == SubjectMask.Kind.custom && !stack) CustomRow(model, m)
     MaskGroup("Edge") {
         MaskSlider("Softness", m.feather, 0.0..1.0) { v -> model.setMask { it.copy(feather = v) } }
         MaskSlider("Shrink / grow", m.grow, -1.0..1.0, center = true) { v -> model.setMask { it.copy(grow = v) } }
@@ -159,7 +164,8 @@ private fun LayerCutout(model: EditorModel, o: cz.krechler.bombocut.model.Overla
     }
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MaskPill("Off", m == null) { model.setClipMask(null) }
-        for (k in SubjectMask.Kind.offered) MaskPill(k.title, m?.kind == k) { model.setClipMask(k) }
+        for (k in SubjectMask.Kind.offered + (if (m?.kind == SubjectMask.Kind.custom) listOf(SubjectMask.Kind.custom) else emptyList()))
+            MaskPill(k.title, m?.kind == k) { model.setClipMask(k) }
     }
     if (m == null) {
         Text(loc("Keeps only the people or the main subject, and makes the rest of the overlay see-through. Nothing is removed for good: switch it off any time."),
@@ -167,6 +173,7 @@ private fun LayerCutout(model: EditorModel, o: cz.krechler.bombocut.model.Overla
         LayerApplyRow(model, LayerApply.mask)
         return
     }
+    if (m.kind == SubjectMask.Kind.custom) CustomRow(model, m)
     MaskGroup("Edge") {
         MaskSlider("Softness", m.feather, 0.0..1.0) { v -> model.setMask { it.copy(feather = v) } }
         MaskSlider("Shrink / grow", m.grow, -1.0..1.0, center = true) { v -> model.setMask { it.copy(grow = v) } }
