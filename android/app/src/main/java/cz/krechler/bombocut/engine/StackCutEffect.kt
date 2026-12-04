@@ -31,7 +31,7 @@ class StackCutEffect(private val at: (Double) -> Cut?) : GlEffect {
          * The shader does the same sum.
          */
         fun toCanvas(u: Double, v: Double, p: CompositionBuilder.RollPose, w: Int, h: Int): Pair<Double, Double> {
-            val x = (u - 0.5) * w * p.scale; val y = (v - 0.5) * h * p.scale
+            val x = (u - 0.5) * w * p.scale * (if (p.flipX) -1 else 1); val y = (v - 0.5) * h * p.scale * (if (p.flipY) -1 else 1)
             val c = kotlin.math.cos(p.rotation); val s = kotlin.math.sin(p.rotation)
             return (0.5 + p.dx + (c * x - s * y) / w) to (0.5 + p.dy + (s * x + c * y) / h)
         }
@@ -58,12 +58,13 @@ class StackCutEffect(private val at: (Double) -> Cut?) : GlEffect {
             uniform vec4 uPose;
             uniform vec2 uSize;
             uniform float uOn;
+            uniform vec2 uFlip;
             varying vec2 vUv;
             void main() {
               vec4 col = texture2D(uTexSampler, vUv);
               if (uOn < 0.5) { gl_FragColor = col; return; }
               vec2 p = vec2(vUv.x, 1.0 - vUv.y);   // from the top-left
-              vec2 q = (p - 0.5) * uSize * uPose.z;
+              vec2 q = (p - 0.5) * uSize * uPose.z * uFlip;
               float c = cos(uPose.w); float s = sin(uPose.w);
               vec2 at = vec2(0.5, 0.5) + uPose.xy + vec2(c * q.x - s * q.y, s * q.x + c * q.y) / uSize;
               float keep = (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) ? 0.0 : texture2D(uMask, at).r;
@@ -106,11 +107,13 @@ class StackCutEffect(private val at: (Double) -> Cut?) : GlEffect {
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             val cut = at(presentationTimeUs / 1_000_000.0)
+            val p0 = cut?.layer
             if (cut != null) upload(cut.crop, cut.stack)
             gl.use()
             gl.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
             gl.setSamplerTexIdUniform("uMask", if (maskTex >= 0) maskTex else inputTexId, 1)
             gl.setFloatUniform("uOn", if (cut != null) 1f else 0f)
+            gl.setFloatsUniform("uFlip", floatArrayOf(if (p0?.flipX == true) -1f else 1f, if (p0?.flipY == true) -1f else 1f))
             val p = cut?.layer
             gl.setFloatsUniform("uPose", if (p == null) floatArrayOf(0f, 0f, 1f, 0f) else floatArrayOf(p.dx.toFloat(), p.dy.toFloat(), p.scale.toFloat(), p.rotation.toFloat()))
             gl.bindAttributesAndUniforms()

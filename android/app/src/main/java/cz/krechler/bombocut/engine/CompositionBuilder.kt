@@ -10,6 +10,7 @@ package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
+import cz.krechler.bombocut.model.stackFlip
 import cz.krechler.bombocut.model.stack
 
 import android.net.Uri
@@ -364,7 +365,9 @@ object CompositionBuilder {
     }
 
     /** How one roll shows at one moment: opacity, offset (canvas fractions, + = right / down) and scale. */
-    data class RollPose(val alpha: Double, val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val rotation: Double = 0.0)
+    data class RollPose(val alpha: Double, val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val rotation: Double = 0.0,
+                        /** A video layer in a Stack whose crop mirrors: the frame flipped across / up and down. */
+                        val flipX: Boolean = false, val flipY: Boolean = false)
 
     /**
      * Roll `roll` at timeline time t. In a transition: the iOS poses (CutTransition.poses) of the clip going out
@@ -502,7 +505,8 @@ object CompositionBuilder {
         // a pinned (Track) layer moves with its point
         val (tr, opacity) = project?.drawnPose(o, t) ?: o.pose(t)
         val a = o.anim.pose(t - o.start, o.duration)
-        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation)
+        val (fx, fy) = project?.stackFlip(o, t) ?: (false to false)
+        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation, fx, fy)
     }
 
     /**
@@ -526,9 +530,12 @@ object CompositionBuilder {
                 override fun getAlphaScale(): Float = p.alpha.toFloat().coerceAtLeast(0f)
                 override fun getBackgroundFrameAnchor(): android.util.Pair<Float, Float> =
                     android.util.Pair((2 * p.dx).toFloat(), (-2 * p.dy).toFloat())
-                override fun getScale(): android.util.Pair<Float, Float> = android.util.Pair(p.scale.toFloat(), p.scale.toFloat())
+                // a mirrored Stack's layer: a negative scale; Media3 scales after it turns, so the turn goes back to
+                // the layer's own (StackLayers.mirror turned it the other way for a picture flipped first)
+                override fun getScale(): android.util.Pair<Float, Float> =
+                    android.util.Pair((p.scale * (if (p.flipX) -1 else 1)).toFloat(), (p.scale * (if (p.flipY) -1 else 1)).toFloat())
                 // ours turns clockwise in radians, Media3's counter-clockwise in degrees
-                override fun getRotationDegrees(): Float = (-Math.toDegrees(p.rotation)).toFloat()
+                override fun getRotationDegrees(): Float = ((if (p.flipX != p.flipY) 1 else -1) * Math.toDegrees(p.rotation)).toFloat()
             }
         }
     }

@@ -10,6 +10,7 @@ import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stack
 import cz.krechler.bombocut.model.stackCut
+import cz.krechler.bombocut.model.stackFlip
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -68,7 +69,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val outer: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** One of a Stack's layers: the Stack's crop and where the Stack sits (iOS crops the
                               *  Stack's picture with its layers on it). */
-                             val cut: Pair<cz.krechler.bombocut.model.CropRect, cz.krechler.bombocut.model.ClipTransform>? = null) {
+                             val cut: Pair<cz.krechler.bombocut.model.CropRect, cz.krechler.bombocut.model.ClipTransform>? = null,
+                             /** In a Stack whose crop mirrors: drawn flipped across / up and down (iOS mirrors the
+                              *  Stack's picture with its layers on it). */
+                             val flipX: Boolean = false, val flipY: Boolean = false) {
         val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset"
     }
 
@@ -149,7 +153,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
-                          cut = project.stackCut(o, t)))
+                          cut = project.stackCut(o, t)).let { pc ->
+                val (fx, fy) = project.stackFlip(o, t)
+                if (fx || fy) pc.copy(flipX = fx, flipY = fy) else pc
+            })
         }
         return out
     }
@@ -245,7 +252,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}|${cutKey(it.cut)}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
@@ -315,7 +322,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             c.save()
             c.translate(p.cx, p.cy)
             c.rotate(p.rotation)
-            c.scale(p.scale * fit, p.scale * fit)
+            c.scale(p.scale * fit * (if (p.flipX) -1 else 1), p.scale * fit * (if (p.flipY) -1 else 1))
             c.drawBitmap(b, -b.width / 2f, -b.height / 2f, paint)
             c.restore()
         }

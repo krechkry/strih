@@ -197,7 +197,17 @@ fun Project.drawnPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
     val (tr, op) = shownPose(o, t)
     val s = stack(ofLayer = o.id) ?: return tr to op
     val (st, sop) = stackPlacement(s, t) ?: return tr to op
-    return StackLayers.place(st, tr, canvas.aspect) to op * sop
+    val (fx, fy) = stackFlip(o, t)
+    return StackLayers.place(st, StackLayers.mirror(tr, fx, fy), canvas.aspect) to op * sop
+}
+
+/** The Stack's crop mirror (flip across, flip up and down) on its layer `o` while the Stack plays at time t. iOS
+ *  draws a Stack's layers on its picture and mirrors that, so they turn round with it (text reads backwards). */
+fun Project.stackFlip(o: Overlay, t: Double): Pair<Boolean, Boolean> {
+    val s = stack(ofLayer = o.id) ?: return false to false
+    val c = s.crop?.takeIf { it.mirrored } ?: return false to false
+    if (stackPlacement(s, t) == null) return false to false
+    return c.flipX to c.flipY
 }
 
 /** The Stack's placement (Stabilize, then keyframes and AutoZoom) and opacity at timeline time t; null while it
@@ -227,6 +237,13 @@ object StackLayers {
     fun stab(p: StabPose): ClipTransform =
         ClipTransform(x = p.crop * p.x, y = -p.crop * p.y, scale = p.crop * kotlin.math.exp(p.z), rotation = -p.a)
 
+    /** Layer transform `l` in a Stack mirrored across (`fx`) and / or up and down (`fy`) about the canvas middle:
+     *  its spot flips and, flipped once, it turns the other way (the renderers flip the picture itself). */
+    fun mirror(l: ClipTransform, fx: Boolean, fy: Boolean): ClipTransform {
+        if (!fx && !fy) return l
+        return l.copy(x = if (fx) -l.x else l.x, y = if (fy) -l.y else l.y, rotation = if (fx != fy) -l.rotation else l.rotation)
+    }
+
     /** Layer transform `l` seen through the Stack's transform `s` on a canvas of aspect w / h (stretch left aside). */
     fun place(s: ClipTransform, l: ClipTransform, aspect: Double): ClipTransform {
         if (s.isIdentity) return l
@@ -240,11 +257,12 @@ object StackLayers {
     /**
      * The Stack's crop on the canvas, w x h (row by row from the top-left): how much of each pixel of its layers
      * stays. iOS crops the Stack's picture with its layers drawn on it, then places it; here the crop, worked out on
-     * the Stack's own frame, is carried through its placement `s` (mirroring is left to its clips).
+     * the Stack's own frame, is carried through its placement `s`; a mirrored crop (iOS flips after cropping) keeps
+     * the mirrored part.
      */
     fun cutMask(c: CropRect, s: ClipTransform, w: Int, h: Int): FloatArray {
         val keep = CropMath.keep(c, w, h)
-        if (s.isIdentity) return keep
+        if (s.isIdentity && !c.mirrored) return keep
         val cs = kotlin.math.cos(-s.rotation); val sn = kotlin.math.sin(-s.rotation)
         val sc = maxOf(s.scale, 1e-4)
         val cx = w / 2.0; val cy = h / 2.0
@@ -253,7 +271,8 @@ object StackLayers {
         for (y in 0 until h) for (x in 0 until w) {
             val dx = (x + 0.5 - cx - tx) / sc; val dy = (y + 0.5 - cy - ty) / sc
             val lx = (cx + cs * dx - sn * dy).toInt(); val ly = (cy + sn * dx + cs * dy).toInt()
-            if (lx in 0 until w && ly in 0 until h) out[y * w + x] = keep[ly * w + lx]
+            val mx = if (c.flipX) w - 1 - lx else lx; val my = if (c.flipY) h - 1 - ly else ly
+            if (lx in 0 until w && ly in 0 until h) out[y * w + x] = keep[my * w + mx]
         }
         return out
     }
