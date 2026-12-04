@@ -1,6 +1,21 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu jsou první tři sekce (motion blur, postupné rozsvícení Masky osoby, Maska osoby bez člověka), potom předchozí buildy a zbytek 1.4.
+1.4 (beta). Nové v tomhle buildu jsou prvních pět sekcí (živé posuvníky přechodů, Play v panelu přechodu, motion blur, postupné rozsvícení Masky osoby, Maska osoby bez člověka), potom předchozí buildy a zbytek 1.4.
+
+NOVÉ: ŽIVÉ POSUVNÍKY PŘECHODŮ
+- Dva klipy, otevři přechod na střihu (třeba Doleva), náhled stojí.
+- Sáhni na posuvník Délka nebo v Upravit na Motion blur / Ostrost pohybu: přechod se hned začne v náhledu přehrávat dokola (jen přechod, kousek před a za ním).
+- Táhni Motion blur nebo Ostrost pohybu pomalu tam a zpět: změnu vidíš už během tažení, ne až po puštění.
+- Totéž u vzhledů: Záblesk, Shake, Light Leak, Glitch, Maska osoby (Záře, Barva přes posuvníky, Rozsvícení masky, Záblesk...).
+- Délka: během tažení se smyčka chvilku zastaví a přestaví, když prst na moment zastavíš (Délka posouvá klipy, proto se video musí sestavit znovu). Řekni, jestli je to dost plynulé.
+- Po puštění posuvníku smyčka hraje dál. Krok zpět vrátí celé tažení najednou.
+- Export: přechod s hodnotami, které jsi nastavil.
+
+NOVÉ: PLAY V PANELU PŘECHODU
+- Otevři přechod na střihu a ťukni Play pod náhledem: hraje jen přechod (od kousku před ním po kousek za ním) pořád dokola, video nepokračuje dál.
+- Během smyčky ťukni na jinou dlaždici přechodu: smyčka hraje dál s novým přechodem.
+- Play znovu: zastaví. Zavři panel a ťukni Play: video hraje normálně dál.
+- Přechod na začátku nebo na konci videa: smyčka se nezasekne.
 
 NOVÉ: PLYNULEJŠÍ MOTION BLUR
 - Dva klipy, přechod Doleva (nebo Doprava, Nahoru, Dolů), Délka kolem 0,5 s, Upravit: Motion blur naplno.
@@ -30,7 +45,7 @@ PŘECHOD MASKA OSOBY
 - Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
 - V knihovně přechodů je nová dlaždice "Maska osoby" (náhled: zářící postava, pak záblesk). Ťukni na ni.
 - Co čekat: přes první klip (ztmavený) naskočí bílá zářící silueta člověka z druhého klipu. Silueta stojí, nehýbe se (zamrzlá z prvního snímku druhého klipu). Pak tvrdý střih na druhý klip a záblesk, silueta dozní.
-- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Rozsvícení masky, Naskočit, Záblesk (síla), Délka záblesku. Každý posuvník po puštění přehraje přechod znovu.
+- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Rozsvícení masky, Naskočit, Záblesk (síla), Délka záblesku. Posuvníky jsou živé (viz první sekce).
 - Klip bez člověka: viz sekce výš (jen záblesk).
 - Export: přechod musí vypadat stejně jako v náhledu (silueta, barva, záblesk).
 - Délka přechodu: delší přechod (1 až 2 s) = silueta svítí déle.

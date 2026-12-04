@@ -10,11 +10,15 @@ EN
 - Motion blur on slides, zooms and Shake is much smoother: fast moves become one clean smear instead of a row of copies with a visible step in the middle. The export uses even more sub-frames than the preview.
 - Flash Mask on a clip with nobody in it: just the flash and the hard cut, no glowing oval.
 - Flash Mask: the silhouette now lights up gradually instead of popping in. New Mask fade in slider sets how long it takes.
+- Transition sliders are live: touch one and the transition starts looping in the preview, every change shows while you drag.
+- Play in the Transition panel plays just the transition, round and round, until you stop it or close the panel.
 
 CS
 - Motion blur u posunů, zoomů a Shake je mnohem plynulejší: rychlý pohyb je jedna čistá šmouha místo řady kopií s viditelným schodem uprostřed. Export počítá ještě víc mezisnímků než náhled.
 - Maska osoby u klipu bez člověka: jen záblesk a tvrdý střih, žádný zářící ovál.
 - Maska osoby: silueta se rozsvítí postupně, nenaskočí natvrdo. Nový posuvník Rozsvícení masky nastaví, jak dlouho to trvá.
+- Posuvníky přechodů jsou živé: jakmile na jeden sáhneš, přechod se v náhledu přehrává dokola a každou změnu vidíš už během tažení.
+- Play v panelu přechodu přehraje jen přechod, dokola, dokud ho nezastavíš nebo nezavřeš panel.
 
 ## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
 
