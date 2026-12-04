@@ -107,4 +107,12 @@ final class CutStyleTests: XCTestCase {
         let pop = back.poses(0.5, length: 0.5)
         XCTAssertEqual(pop.into.scale, 1, accuracy: 1e-6, "lands at full size")
     }
+
+    /// Flash Mask with nobody in the clip: an all black person mask counts as nobody (only the flash, no shape).
+    func testFlashMaskNobodyIsEmpty() {
+        let rect = CGRect(x: 0, y: 0, width: 64, height: 36)
+        XCTAssertFalse(CutStyleRenderer.covers(CIImage(color: .black).cropped(to: rect), rect))
+        XCTAssertTrue(CutStyleRenderer.covers(CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 16, height: 36))
+            .composited(over: CIImage(color: .black).cropped(to: rect)), rect))
+    }
 }
