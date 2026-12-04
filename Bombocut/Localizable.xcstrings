@@ -14907,6 +14907,46 @@
           }
         }
       }
+    },
+    "Flash Mask": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maska osoby"
+          }
+        }
+      }
+    },
+    "Mask hold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho svítí maska"
+          }
+        }
+      }
+    },
+    "Pop in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naskočit"
+          }
+        }
+      }
+    },
+    "Flash length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka záblesku"
+          }
+        }
+      }
     }
   }
 }

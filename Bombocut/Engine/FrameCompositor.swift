@@ -206,7 +206,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 if let style = cut.cut.style {
                     // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
-                                                  size: size, preview: preview, background: bg)
+                                                  size: size, preview: preview, background: bg,
+                                                  key: "\(clips[1].layer.info.clipID)@\(Int((cut.start * 1000).rounded()))")
                 } else {
                     // both clips move together; the one coming in is drawn over the one going out
                     let out = image

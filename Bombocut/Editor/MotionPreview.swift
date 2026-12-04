@@ -219,6 +219,27 @@ struct TransitionPreview: View {
                 Gradient(colors: [Color(red: 1, green: 0.62, blue: 0.2).opacity(0.95 * peak + 0.15 * (1 - peak) * (p > 0 && p < 1 ? 1 : 0)),
                                   Color(red: 1, green: 0.25, blue: 0.1).opacity(0.5 * peak), .clear]),
                 center: CGPoint(x: x, y: r.midY * 0.8), startRadius: 0, endRadius: r.width * 0.7))
+        case .flashMask:
+            // a glowing figure of the next clip over the darkened first one, then a flash into it
+            let cut = 0.6
+            if p < cut {
+                let a = min(1, p / 0.18)
+                MiniScene.draw(ctx, r, MiniScene.a)
+                ctx.fill(Path(r), with: .color(.black.opacity(0.55 * a)))
+                let s = r.height * (0.86 + 0.14 * a)
+                let head = CGRect(x: r.midX - s * 0.1, y: r.maxY - s * 0.92, width: s * 0.2, height: s * 0.2)
+                let body = CGRect(x: r.midX - s * 0.2, y: r.maxY - s * 0.68, width: s * 0.4, height: s * 0.7)
+                var figure = Path(ellipseIn: head)
+                figure.addRoundedRect(in: body, cornerSize: CGSize(width: s * 0.16, height: s * 0.16))
+                var glow = ctx
+                glow.addFilter(.blur(radius: r.width * 0.05))
+                glow.fill(figure, with: .color(.white.opacity(0.9 * a)))
+                ctx.fill(figure, with: .color(.white.opacity(a)))
+            } else {
+                MiniScene.draw(ctx, r, MiniScene.b)
+                let q = min(1, (p - cut) / 0.25)
+                ctx.fill(Path(r), with: .color(.white.opacity(0.95 * (1 - q) * (1 - q))))
+            }
         case .glitch:
             // slices jump sideways, the picture flickers between the clips, magenta / cyan bars
             let step = Int(p * 22)
