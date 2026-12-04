@@ -161,13 +161,20 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 13 (2026-12-04, branch claude/android-13-parita, from origin/v1.4 e519cb6c)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorView addIsland sound tile (addSoundItems + Sound library), TimelineView LaneLayout.music / empty | TimelineView SoundLaneTile, LaneLayout.empty / soundLane, SoundBar.laneItems | b33f26f7 | sound tile only (no Text / Overlay / clips column); sound lane always there |
+| ExportSheet hdrGroup (export.hdr), Exporter hdr (HEVC Main 10 HLG), HDRFrameCompositor | ExportSheet HDR row (export.hdr), ExportSettings.hdr, HdrExport (Media3 HDR_MODE_KEEP_HDR / TONE_MAP_HDR_TO_SDR_USING_OPEN_GL), CompositionBuilder.build hdrMode | v1.4 | HDR footage stays HLG / HDR10 when the phone encodes HDR, else SDR with a note; SDR footage stays SDR (iOS wraps it in HLG); not testable in the emulator (no 10-bit HEVC) |
+| SmoothSlowMo preview | engine/SmoothSlowMo.kt | v1.4 | preview checked: ~30 fps, pause and seek fine with 3 textures; the emulator's goldfish decoder outputs in decode order (B-frames), phones don't |
+
 ## Android 12 (2026-12-04, branch claude/android-12-parita, from origin/v1.4 a07fdf17)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
 | SpeedSheet Smooth slow motion, EditorModel setSmoothSlowMo, FrameCompositor smoothSlowMo + SmoothFrames (frame engine; light: blend) | engine/SmoothSlowMo.kt (GlShaderProgram that emits mixed frames at 30 fps between neighbouring source frames), EditorModel setSmoothSlowMo, SpeedSheet row, ApplyKind.speed | v1.4 | Android always blends (iOS light preview); checked in the emulator 8.4 -> 31 fps |
 | CaptionsSheet glowTranslate, EditorModel hintTranslate | CaptionEditor.kt CaptionTabs.TRANSLATE / GLOW_DELAY_MS, EditorModel.hintTranslate | v1.4 | 1:1 timing (350 ms, 250 ms in, 450 ms, 2.4 s out) |
 | ExportSheet endCardGroup Buy for %@ to keep it off | editor/ExportSheet.kt EndCardBuy, Purchases.buy | v1.4 | 1:1; hidden while access is Checking |
-| EditorView addSoundItems, ToolLabel.addSound / soundLibrary, ToolGroups | EditorView SoundBar, ToolRow Add sound menu + Sound library | b33f26f7 | 1:1; no sound-row tile on Android |
+| EditorView addSoundItems, ToolLabel.addSound / soundLibrary, ToolGroups | EditorView SoundBar, ToolRow Add sound menu + Sound library | b33f26f7 | 1:1; sound-row tile added in Android 13 |
 | SoundLibrary.swift (LibraryItem, LibraryManifest.read, SoundLibrary), SoundLibrarySheet.swift (LibraryInfo), BomboLibrary/ starter set | engine/SoundLibrary.kt (LibraryItem, LibraryLists, SoundLibrary), editor/SoundLibrarySheet.kt, build.gradle copyLibrary | 3e9075e8, e8f79a09 | 1:1 |
 | MusicFeature.robo off | (Android never had robo songs) | 1f2df654 | nothing to do |
 

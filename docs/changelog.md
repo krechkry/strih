@@ -23,6 +23,12 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+## Android 1.4 (větev `claude/android-13-parita`, interní, bez vydání)
+
+- The sound row on the timeline is always there, with a + beside it: From Files, From a video in Photos, Sound library.
+- Export: HDR export. 10-bit HEVC, HDR footage keeps its bright highlights on HDR screens. Remembered for the next export. If the phone can't record HDR, the video is saved in standard color and the export says so.
+- Export without HDR turns HDR footage into standard color, like the iPhone.
+
 ## Android 1.4 (větev `claude/android-12-parita`, interní, bez vydání)
 
 - Speed: Smooth slow motion. A slowed clip gets new frames between its own, so it doesn't stutter (on Android each new frame mixes the two frames around it).
