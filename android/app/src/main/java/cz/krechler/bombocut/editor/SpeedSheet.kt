@@ -1266,13 +1266,13 @@ fun EditorModel.setCutStyleSettings(k: Int, st: cz.krechler.bombocut.model.CutSt
 @Composable
 fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.bombocut.model.CutStyle) -> Unit) {
     @Composable
-    fun slider(label: String, value: Double, done: (Double) -> Unit) {
+    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, done: (Double) -> Unit) {
         var v by remember(label, value) { mutableStateOf(value) }
         Row {
             Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(v, 0.0..1.0, { v = it }, { done(v) })
+        BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
     }
     @Composable
     fun pill(label: String, on: Boolean, tap: () -> Unit) {
@@ -1312,6 +1312,20 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
                 pill("Flash", g.flash) { set(st.copy(glitch = g.copy(flash = !g.flash))) }
                 pill("Shuffle", false) { set(st.copy(glitch = g.copy(seed = g.seed + 1))) }
             }
+        }
+        cz.krechler.bombocut.model.CutStyleKind.flashMask -> {
+            // iOS CutStyleControls.flashMask: whose silhouette, its color and glow, how long it holds, the flash
+            val f = st.flashMaskSettings
+            Row(horizontalArrangement = gap) {
+                for (k in cz.krechler.bombocut.model.SubjectMask.Kind.offered) pill(k.title, f.subject == k) { set(st.copy(flashMask = f.copy(subject = k))) }
+            }
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(f.color) { c -> set(st.copy(flashMask = f.copy(color = c))) }
+            slider("Glow", f.glow) { set(st.copy(flashMask = f.copy(glow = it))) }
+            slider("Mask hold", f.hold, 0.2..0.85) { set(st.copy(flashMask = f.copy(hold = it))) }
+            Row(horizontalArrangement = gap) { pill("Pop in", f.pop) { set(st.copy(flashMask = f.copy(pop = !f.pop))) } }
+            slider("Flash", f.flash) { set(st.copy(flashMask = f.copy(flash = it))) }
+            slider("Flash length", f.flashLength, 0.1..1.0) { set(st.copy(flashMask = f.copy(flashLength = it))) }
         }
     }
 }
