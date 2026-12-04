@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-04 (Mac 35 Knihovna zvuků)
+- **Mac: Knihovna zvuků jako záložka workspace "Zvuky", ne okno.** Stejně jako Hudba v bloku 34 a zvukové prohlížeče v Mac střižnách: stálý panel vlevo, ze kterého se táhne na timeline. Záložka má krátký název "Zvuky", aby se horní lišta vešla; tlačítko v liště a menu se jmenují "Knihovna zvuků" jako na iPhonu.
+- **Mac: Hudba vypnutá stejným přepínačem jako iPhone** (`MusicFeature.robo`), kód `MacMusic.swift` zůstává. Záložka Hudba zmizí z `Workspace.Tab.shown`, zapamatovaná záložka Hudba otevře Média. Popis mikrofonu na Macu je zase jen komentář (jako `v1.4`), Mac vlastní popis "na tomhle Macu" byl jen kvůli Poslouchej.
+- **Mac: Přidat zvuk a Knihovna zvuků nahoře v menu Clip, vždy.** Mac nemá menu Audio, nástroje lišty jsou v menu Clip a mění se podle výběru. Přidat zvuk je ale potřeba vždy, proto pevně nahoře se zkratkami Shift+Cmd+A (Ze Souborů), Option+Cmd+A (Z videa) a Shift+Cmd+L (Knihovna zvuků), v seznamu nástrojů pod tím se neopakují. Zkratky nekolidují (appka má Cmd+B, D, K, I, E, N, Z, F, Shift+Cmd+Z, Ctrl+V, Shift+mezerník, J, K, L, N, F).
+- **Mac: náhled zvuku zastaví mezerník.** Play / Pause nejdřív zastaví hrající náhled knihovny, timeline se pak nerozjede (`LibraryPreview`). Hlasitost náhledu je vlastní (zapamatovaná), na zvuk v projektu nemá vliv.
+- **Sloučení `v1.4` do `mac-tracks` (blok 35):** Mac `LibraryItem` (vlastní knihovna v Assets) se přejmenoval na `OwnLibraryItem`, jméno `LibraryItem` patří Knihovně zvuků z `v1.4`. Překlady sloučené po klíčích, parity fixtures z `v1.4`.
+
 ## 2026-12-04
 - Android HDR export (Android 13): přepínač jako iOS, vždy HEVC. Media3 nechá HDR záběry v HDR (HLG zůstane HLG, HDR10 zůstane HDR10), když telefon umí HDR kódovat; jinak uloží SDR a export to napíše. Běžné (SDR) záběry zůstanou SDR, iOS je zabalí do HLG. Bez HDR se HDR záběry převedou do běžných barev (dřív Media3 HDR nechávalo samo i bez volby). Texty z iOS beze změny. V emulátoru HDR ověřit nejde (neumí 10-bit HEVC), export se zapnutým HDR u běžného projektu projde.
 - Android plus u řádku zvuku (Android 13): Android nemá iOS sloupec plusů vlevo od časové osy, takže jen dlaždice + nota u řádku zvuku, pevně vlevo, zvuky pod ní projíždějí. Řádek zvuku je teď vždy (prázdný 20 dp jako iOS). Nabídka: Z Files, Z videa ve Fotkách, oddělovač, Knihovna zvuků (iOS pořadí).

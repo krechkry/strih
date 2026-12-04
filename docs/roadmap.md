@@ -46,7 +46,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk".
   - [ ] Krystof: projít `https://krechkry.github.io/bombo-library/` (seznam a report), co vyhodit nebo přidat, říct v `sources.json`
   - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
-  - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
+  - [x] Mac: "Přidat zvuk" a "Knihovna zvuků" v kategorii Zvuk, Knihovna zvuků jako záložka Zvuky ve workspace (2026-12-04, blok 35, `mac-tracks`)
   - [x] Android: Knihovna zvuků a Přidat zvuk hotové 2026-12-04 (Android 12, větev `claude/android-12-parita`)
 - [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
@@ -168,6 +168,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [x] Blok 32 hlasitost v dB na Macu (2026-12-02, `mac-tracks`): převzato z iOS 1.4 08, Vlastnosti, panel Hlasitost a Zvuk v dB, GainTap ověřený v Mac Catalyst. Vyzkoušet: seznam v [mac.md](mac.md)
 - [x] Blok 33 stopy jako DaVinci + barvy (2026-12-02, `mac-tracks`): barva stopy a klipu (16 barev), přejmenování stopy dvojklikem, hlasitost stopy do +32 dB, Option klik na M / S, Shift klik na zámek, pravé tlačítko na hlavičce. Vyzkoušet myší: seznam v [mac.md](mac.md) blok 33
 - [x] Blok 34 Hudba na Macu (2026-12-03, `mac-tracks`): sloučená `v1.4` (Hudba, Robo písnička, Beat This!, presety titulků), záložka Hudba ve workspace, Poslouchej mikrofonem Macu (ShazamKit) a přetažením souboru z Finderu, mřížka BPM z robo písničky. Vyzkoušet myší a mikrofonem: seznam v [mac.md](mac.md) blok 34
+- [x] Blok 35 Knihovna zvuků na Macu (2026-12-04, `mac-tracks`): sloučená `v1.4` (Bombo Library, Android 12 a 13), Hudba vypnutá jako na iPhonu (blok 34 odložený, kód zůstává), Přidat zvuk a Knihovna zvuků v liště a v menu Clip, záložka Zvuky (náhled, mezerník, dvojklik, přetažení, oblíbené, offline). Vyzkoušet: seznam v [mac.md](mac.md) blok 35.
 - [x] Blok 30 písmo a úvodní obrazovky (2026-12-02, `mac-tracks`): jedna typografická škála a váha jako na iPhonu, volba velikosti ovládání při prvním otevření projektu (výchozí Normální), presety titulků i na novém Macu (render titulků ověřený proti iPhonu), desktopový domov s mřížkou projektů, úvod jedním stylem, kritik 3 kola. Viz [mac.md](mac.md) blok 30
 - [ ] **MCP pro Clauda v Mac verzi** (původní zadání) (Krystof 2026-11-29, velmi důležité, zatím nestavět): Claude se připojí k běžící appce a ovládá střižnu. Jen Mac (rozhodnuto 2026-11-30). Plán a otázky v [mac.md](mac.md) (2c).
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)

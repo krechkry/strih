@@ -6,6 +6,9 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
+- Sound library on the Mac: a Sounds tab next to Media, Effects and Assets. Music, Sound effects and Liked, categories, search (Cmd+F). Click a sound to hear it, click again or press Space to stop, double-click adds it at the playhead, or drag it onto the timeline. Heart the ones you like. Tiles, rows or a list, like Media. Sounds inside the app work offline, the rest download once.
+- Add sound and Sound library in the Sound category of the tool bar, in the + of the sound track and in the Clip menu (Shift+Cmd+A from Files, Shift+Cmd+L the library)
+- Music (robo songs) is off on the Mac too, like on the iPhone
 - Music on the Mac: a Music tab next to Media, Effects and Assets. Search any song, click it to hear its robo version, add it to the sound track: its beats are marked and the project BPM grid lines up with it on the timeline
 - Listen on the Mac: play the real song out loud near your Mac (about 10 seconds, it can recognize the song), or drag a song file or a screen recording in from the Finder. Works for a song you just picked and for the robo song selected on the timeline. Nothing is kept
 - Everything new from the iPhone 1.4 is on the Mac too: caption presets with live previews, moving previews of transitions, effects and ways in / out, Captions right after Split
