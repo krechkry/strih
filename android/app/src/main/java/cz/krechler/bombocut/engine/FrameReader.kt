@@ -21,6 +21,20 @@ object FrameReader {
     suspend fun readRgb(file: File, t0: Double, t1: Double, maxSide: Int, rate: Double, frame: suspend (Double, RgbImage) -> Unit) =
         decode(file, t0, t1, rate, { img, rot -> rgb(img, maxSide, rot) }, frame)
 
+    private class Enough : Exception()
+
+    /** The frame at (or right after) source time `t`, or the last one before it at the very end (custom mask). */
+    suspend fun firstRgb(file: File, t: Double, maxSide: Int): RgbImage? {
+        var got: RgbImage? = null
+        for ((a, b) in listOf(maxOf(0.0, t - 0.001) to t + 0.2, maxOf(0.0, t - 0.3) to t + 0.2)) {
+            try {
+                readRgb(file, a, b, maxSide, 1000.0) { _, img -> got = img; throw Enough() }
+            } catch (e: Enough) { }
+            got?.let { return it }
+        }
+        return null
+    }
+
     private suspend fun <T> decode(file: File, t0: Double, t1: Double, rate: Double, convert: (android.media.Image, Int) -> T?,
                                    frame: suspend (Double, T) -> Unit) {
         val rotation = MediaMetadataRetriever().run {

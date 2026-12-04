@@ -210,6 +210,15 @@ fun Project.stackFlip(o: Overlay, t: Double): Pair<Boolean, Boolean> {
     return c.flipX to c.flipY
 }
 
+/** A layer's way in / out (slide, pop, fade) at timeline time t; in a mirrored Stack the slide is mirrored with it
+ *  (iOS animates the layer on the Stack's picture, then mirrors the picture). */
+fun Project.layerAnim(o: Overlay, t: Double): Pose {
+    val a = o.anim.pose(t - o.start, o.duration)
+    val (fx, fy) = stackFlip(o, t)
+    if (!fx && !fy) return a
+    return a.copy(dx = if (fx) -a.dx else a.dx, dy = if (fy) -a.dy else a.dy)
+}
+
 /** The Stack's placement (Stabilize, then keyframes and AutoZoom) and opacity at timeline time t; null while it
  *  doesn't play. iOS draws a Stack's layers on its clips' picture and places that, so they shake out with it too. */
 fun Project.stackPlacement(s: ClipStack, t: Double): Pair<ClipTransform, Double>? {
