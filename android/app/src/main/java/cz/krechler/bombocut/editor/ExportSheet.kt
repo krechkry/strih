@@ -1,5 +1,5 @@
 // Part port of Bombocut/Editor/Sheets.swift (ExportSheet): a preset, or resolution, frame rate, bitrate and codec by
-// hand, the size it will be, render, save to the gallery. Not yet: HDR.
+// hand, the size it will be, HDR export, render, save to the gallery.
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
@@ -45,6 +45,7 @@ import cz.krechler.bombocut.engine.ExportMath
 import cz.krechler.bombocut.engine.ExportPreset
 import cz.krechler.bombocut.engine.ExportSettings
 import cz.krechler.bombocut.engine.Exporter
+import cz.krechler.bombocut.engine.HdrExport
 import cz.krechler.bombocut.model.Project
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -82,7 +83,9 @@ fun ExportSheet(project: Project, close: () -> Unit) {
                         when (val r = Exporter.render(context, project, settings) { progress = it }) {
                             is Exporter.Result.Saved -> {
                                 val ok = Exporter.saveToGallery(context, r.file, project.name.replace("/", "-"))
-                                done = if (ok) loc("Saved to the gallery (Movies / BOMBOCUT)") else loc("Couldn't save the video.")
+                                done = if (!ok) loc("Couldn't save the video.")
+                                       else loc("Saved to the gallery (Movies / BOMBOCUT)") +
+                                            (if (r.sdrFallback) "\n" + loc("This phone can't record HDR video, so it was saved in standard color (SDR).") else "")
                             }
                             is Exporter.Result.Failed -> done = r.message
                         }
@@ -102,6 +105,8 @@ private class ExportPrefs(context: android.content.Context) {
     var customW: Int get() = p.getInt("export.customW", 1920); set(v) = p.edit().putInt("export.customW", v).apply()
     var customH: Int get() = p.getInt("export.customH", 1080); set(v) = p.edit().putInt("export.customH", v).apply()
     var endCard: Boolean get() = p.getBoolean("export.endCard", true); set(v) = p.edit().putBoolean("export.endCard", v).apply()
+    /** HDR export, remembered for the next export (iOS @AppStorage export.hdr). */
+    var hdr: Boolean get() = p.getBoolean("export.hdr", false); set(v) = p.edit().putBoolean("export.hdr", v).apply()
 }
 
 /** The settings page (iOS setupForm): presets, Resolution, Frame rate, Bitrate, Codec and the Export button. */
@@ -118,6 +123,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
     var customW by remember { mutableStateOf(prefs.customW) }
     var customH by remember { mutableStateOf(prefs.customH) }
     var customFps by remember { mutableStateOf("") }
+    var hdr by remember { mutableStateOf(prefs.hdr) }
     // the end card: everyone can switch it off; only the full version remembers it, in the trial and after it every
     // export starts with the card on again (iOS cardForgotten / cardOffOnce)
     val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
@@ -136,7 +142,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
         title = { Text("BOMBOCUT") }, text = { Text(buyError ?: "") })
     val (w, h) = ExportMath.outSize(project.canvas, shortSide, customW, customH)
     val tooBig = ExportMath.tooBigForH264(w, h)
-    val useHevc = (hevc && preset == null) || tooBig
+    val useHevc = HdrExport.hevc((hevc && preset == null) || tooBig, hdr)
     val mbps = ExportPreset.all.firstOrNull { it.id == preset }?.mbps
         ?: if (autoBitrate) ExportMath.autoBitrate(w, h, fps, useHevc) else bitrate
     fun handPicked() { preset = null }
@@ -225,8 +231,14 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
         }
         Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, project.duration + if (withEndCard) cz.krechler.bombocut.engine.EndCard.length else 0.0), cz.krechler.bombocut.app.Fmt.duration(project.duration)))
         Label("Codec")
-        Chips(listOf("H.264" to false, "HEVC" to true), useHevc) { if (!tooBig) { hevc = it; handPicked() } }
-        Note(loc(if (tooBig) "Above 4096 px only HEVC works." else "H.264 plays everywhere. HEVC is about 40% smaller at the same quality."))
+        Chips(listOf("H.264" to false, "HEVC" to true), useHevc) { if (!tooBig && !hdr) { hevc = it; handPicked() } }
+        Note(loc(if (hdr) "HDR is always 10-bit HEVC." else if (tooBig) "Above 4096 px only HEVC works." else "H.264 plays everywhere. HEVC is about 40% smaller at the same quality."))
+        // HDR export: 10-bit HEVC, HDR footage keeps its highlights; remembered for the next export (iOS hdrGroup)
+        Label("HDR")
+        OnOffRow("HDR export", "10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright highlights on HDR screens.", hdr) {
+            hdr = it; prefs.hdr = it
+        }
+        if (hdr) Note(loc("Filters and LUTs are SDR looks: on HDR footage they can flatten the brightest highlights."))
         Label("End card")
         OnOffRow("BOMBOCUT end card", "A short Made with BOMBOCUT card after your last clip. Thanks for spreading the word!", withEndCard) { on ->
             if (cardForgotten) cardOffOnce = !on else { endCardPref = on; prefs.endCard = on }
@@ -251,7 +263,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
             }
         }
         Column(Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
-            start(ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard))
+            start(ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard, hdr = hdr))
         }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("$w × $h · ${cz.krechler.bombocut.app.Fmt.g(fps)} fps · ${cz.krechler.bombocut.app.Fmt.cFixed(mbps, 1)} Mbps · ${if (useHevc) "HEVC" else "H.264"}",

@@ -573,7 +573,7 @@ object CompositionBuilder {
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
     fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
-              mask: MaskOut = MaskOut.none): Composition? {
+              mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
         if (project.clips.isEmpty()) return null
         live = livePreview
         maskOut = mask
@@ -617,6 +617,8 @@ object CompositionBuilder {
         // export with Auto Mix: the master stage brings the mix to the platform's loudness (not in the preview, like iOS)
         val master = if (livePreview) null else MasterStage.of(project)
         if (whole.isNotEmpty() || master != null) b.setEffects(Effects(listOfNotNull(master), whole))
+        // HDR footage: kept HDR (HDR export) or turned into standard color (HdrExport.mode)
+        b.setHdrMode(hdrMode)
         return b.build()
     }
 }
