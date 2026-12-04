@@ -925,8 +925,11 @@ struct EditorView: View {
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
+                    if o.isMedia {
+                        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+                    }
                     if !o.isAdjustment {
-                        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+                        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
                     }
                     if pro && o.isMedia {
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
@@ -982,7 +985,8 @@ struct EditorView: View {
                     if model.canSlip {
                         ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
                     }
-                    ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+                    ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+                    ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
                     if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { openTrack() }
@@ -1122,6 +1126,14 @@ struct EditorView: View {
         return ([sel] + flags).joined(separator: "|")
     }
 
+    /// Transform (2D and 3D) or Crop: the same panel, Crop on its own.
+    private func openTransform(crop: Bool) {
+        model.pause()
+        model.playheadIntoSelected()
+        if crop { model.transformTab = .crop } else if model.transformTab == .crop { model.transformTab = .transform }
+        sheet = .crop
+    }
+
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
@@ -1133,7 +1145,8 @@ struct EditorView: View {
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
-        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
         if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }

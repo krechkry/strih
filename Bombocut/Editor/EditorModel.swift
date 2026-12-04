@@ -6189,7 +6189,10 @@ extension EditorModel {
             }
             requestedPanel = nil
             startSlip()
-        case .crop: pause(); playheadIntoSelected(); requestedPanel = .crop
+        case .crop:
+            pause(); playheadIntoSelected()
+            if transformTab == .crop { transformTab = .transform }
+            requestedPanel = .crop
         case .autoZoom: panel(.autoZoom)
         case .captions: openClipCaptions()
         case .track: panel(.track)

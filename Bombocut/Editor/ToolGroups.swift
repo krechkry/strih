@@ -25,7 +25,7 @@ enum ToolGroup: Int, Comparable {
         case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
              "Opacity", "Adjustment", "Overlay", "Background":
             return .look
-        case "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
+        case "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame
         case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
              "Import SRT":
