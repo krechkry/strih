@@ -222,6 +222,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var transitionAtStart by mutableStateOf(false)
     /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
     var keyPick by mutableStateOf(false)
+    /** Mask > Custom: fingers paint over the objects on the preview instead of scrubbing (iOS maskPaint). */
+    var maskPaint by mutableStateOf(false)
+    /** Painting keeps (true) or removes what it touches (iOS paintAdds). */
+    var paintAdds by mutableStateOf(true)
 
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null

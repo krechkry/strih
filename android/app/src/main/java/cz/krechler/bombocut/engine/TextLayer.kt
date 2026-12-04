@@ -204,7 +204,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
 
     /** The picture with only its subject left: the stored mask refined and stretched over it as its alpha. */
     private fun cutout(src: Bitmap, file: String, m: cz.krechler.bombocut.model.SubjectMask): Bitmap? {
-        val t = SubjectMasks.track(SubjectMasks.pictureSource(file, m.kind)) ?: return null
+        val t = SubjectMasks.track(SubjectMasks.pictureSource(file, m)) ?: return null
         val mask = cz.krechler.bombocut.model.MaskMath.refine(t.frame(0), t.w, t.h, m)
         val w = src.width; val h = src.height
         val full = cz.krechler.bombocut.model.MaskMath.resize(mask, t.w, t.h, w, h)

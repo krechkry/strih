@@ -93,6 +93,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 /** Tools drawn over the picture (AutoZoom frames, the mask outline, the tracked box), canvas-sized. */
                 overlay: (@Composable () -> Unit)? = null,
                 onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null,
+                /** Mask > Custom: the drawing is a brush stroke in this color (no closed shape, no frame). */
+                brush: Color? = null,
                 /** A change still under the finger (a slider): rebuilds wait a moment for the next one. */
                 live: Boolean = false) {
     val context = LocalContext.current
@@ -199,7 +201,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         if (onDraw != null) {
             val line = remember { androidx.compose.runtime.mutableStateListOf<androidx.compose.ui.geometry.Offset>() }
             androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
-                .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
+                .border(if (brush == null) 2.dp else 0.dp, cz.krechler.bombocut.app.Theme.accent)
                 .pointerInput(onDraw) {
                     detectDragGestures(
                         onDragStart = { o -> line.clear(); line.add(o) },
@@ -209,8 +211,22 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                             line.clear()
                             onDraw(pts)
                         })
+                }
+                // a brush also paints a dot where the finger only taps (iOS: a drag from 0 points)
+                .pointerInput(onDraw, brush) {
+                    if (brush == null) return@pointerInput
+                    detectTapGestures { o -> onDraw(listOf((o.x / size.width).toDouble() to (o.y / size.height).toDouble())) }
                 }) {
-                for (k in 1 until line.size) drawLine(cz.krechler.bombocut.app.Theme.accent, line[k - 1], line[k], strokeWidth = 3 * density)
+                if (brush != null) {
+                    // a brush as wide as on iOS (3.5 % of the picture's short side), drawn see-through
+                    val wd = maxOf(10 * density, minOf(size.width, size.height) * 0.035f)
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        line.firstOrNull()?.let { moveTo(it.x, it.y); lineTo(it.x + 0.5f, it.y) }
+                        for (p in line.drop(1)) lineTo(p.x, p.y)
+                    }
+                    drawPath(path, brush.copy(alpha = 0.55f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = wd,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                } else for (k in 1 until line.size) drawLine(cz.krechler.bombocut.app.Theme.accent, line[k - 1], line[k], strokeWidth = 3 * density)
             }
         }
         overlay?.let { tools -> Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) { tools() } }
