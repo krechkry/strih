@@ -5,7 +5,8 @@ import ImageIO
 
 /// Mac: the workspace left of the video (docs/mac.md block 12). Named buttons in the editor's top bar
 /// (`WorkspaceTabs`) switch what it shows: the project's media (with your own folders and colors), effects,
-/// transitions, assets (the asset browser, `AssetBrowser`) and Music (`MacMusicPanel`, block 34).
+/// transitions, assets (the asset browser, `AssetBrowser`), the Sound library (`MacSoundLibrary`, block 35) and
+/// Music (`MacMusicPanel`, block 34, only with `MusicFeature.robo`: off in 1.4, the code stays).
 /// Kept simple and playful, the BOMBOCUT way, not a wall of panels.
 struct Workspace: View {
     @ObservedObject var model: EditorModel
@@ -15,8 +16,17 @@ struct Workspace: View {
     var openTool: String? = nil
 
     enum Tab: String, CaseIterable, Identifiable {
-        case media, clip, effects, transitions, assets, music
+        case media, clip, effects, transitions, assets, sounds, music
         var id: String { rawValue }
+
+        /// The tabs in the top bar: Music only while robo songs are on (`MusicFeature.robo`).
+        static var shown: [Tab] { allCases.filter { $0 != .music || MusicFeature.robo } }
+
+        /// The remembered tab, or Media when it's gone (Music switched off, an old name).
+        static func current(_ raw: String) -> Tab {
+            guard let t = Tab(rawValue: raw), shown.contains(t) else { return .media }
+            return t
+        }
         var title: String {
             switch self {
             case .media: return "Media"
@@ -24,6 +34,7 @@ struct Workspace: View {
             case .effects: return "Effects"
             case .transitions: return "Transitions"
             case .assets: return "Assets"
+            case .sounds: return "Sounds"
             case .music: return "Music"
             }
         }
@@ -34,13 +45,14 @@ struct Workspace: View {
             case .effects: return "sparkles"
             case .transitions: return "square.split.diagonal.2x2"
             case .assets: return "shippingbox"
+            case .sounds: return "music.note.list"
             case .music: return "music.quarternote.3"
             }
         }
     }
 
     @AppStorage("macWorkspaceTab") private var tabRaw = Tab.media.rawValue
-    private var tab: Tab { Tab(rawValue: tabRaw) ?? .media }
+    private var tab: Tab { Tab.current(tabRaw) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -51,6 +63,8 @@ struct Workspace: View {
                 case .effects: effects
                 case .transitions: transitions
                 case .assets: AssetBrowser(model: model)
+                // block 35: the Bombo Library, free music and sound effects
+                case .sounds: MacSoundLibrary(model: model)
                 // block 34: search a song, its robo version, Listen and files from the Finder
                 case .music: MacMusicPanel(model: model)
                 }
@@ -258,8 +272,8 @@ struct WorkspaceTabs: View {
 
     var body: some View {
         HStack(spacing: mac.pt(4)) {
-            ForEach(Workspace.Tab.allCases) { t in
-                let on = t.rawValue == tabRaw || (Workspace.Tab(rawValue: tabRaw) == nil && t == .media)
+            ForEach(Workspace.Tab.shown) { t in
+                let on = t == Workspace.Tab.current(tabRaw)
                 Button { tabRaw = t.rawValue } label: {
                     HStack(spacing: mac.pt(6)) {
                         Image(systemName: t.icon).font(.system(size: mac.tabIcon, weight: .bold))

@@ -242,7 +242,7 @@ struct SoundLibrarySheet: View {
 }
 
 /// Where a library sound comes from: license, author, source page.
-private struct LibraryInfo: View {
+struct LibraryInfo: View {
     let item: LibraryItem
 
     var body: some View {

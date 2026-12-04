@@ -5,7 +5,8 @@ import XCTest
 final class MacDragTests: XCTestCase {
     func testTaggedItemsRoundTrip() {
         let items: [DragItem] = [.effect("vhs"), .transition("fade"), .cutStyle("flash"), .filter("film:portra"),
-                                 .libraryPicture("/Users/x/Library/logo.png"), .librarySound("/a b/c.mp3")]
+                                 .libraryPicture("/Users/x/Library/logo.png"), .librarySound("/a b/c.mp3"),
+                                 .bomboSound("oga-100-cc0-sfx-explosion")]
         for i in items {
             XCTAssertEqual(DragItem(i.text)?.text, i.text)
         }
@@ -21,6 +22,24 @@ final class MacDragTests: XCTestCase {
         XCTAssertNil(DragItem("file:///Users/k/Movies/a.mov"))
         XCTAssertNil(DragItem(""))
         XCTAssertEqual(MacDropBridge.fileURLs(["/a/b.mov", "file:///c/d.mp3", "e.mov"]).map(\.path), ["/a/b.mov", "/c/d.mp3"])
+    }
+
+    /// Block 35: a Sound library sound is dropped by its id, and the drop knows it.
+    func testSoundLibraryDrag() {
+        guard case .bomboSound(let id)? = DragItem(DragItem.bomboSound("abc").text) else { return XCTFail() }
+        XCTAssertEqual(id, "abc")
+        XCTAssertFalse(DragItem.bomboSound("abc").forClip)
+    }
+
+    /// Block 35: Music off (MusicFeature.robo) = no Music tab, a remembered Music tab opens Media.
+    func testWorkspaceTabsWithoutMusic() {
+        XCTAssertTrue(Workspace.Tab.shown.contains(.sounds))
+        XCTAssertEqual(Workspace.Tab.current("sounds"), .sounds)
+        XCTAssertEqual(Workspace.Tab.current("nonsense"), .media)
+        if !MusicFeature.robo {
+            XCTAssertFalse(Workspace.Tab.shown.contains(.music))
+            XCTAssertEqual(Workspace.Tab.current("music"), .media)
+        }
     }
 
     func testEffectsAndFiltersNeedAClip() {

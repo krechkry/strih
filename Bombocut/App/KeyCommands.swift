@@ -19,6 +19,10 @@ enum EditorKey {
     case importClips         // the same as the timeline's add button
     case animation           // Mac: the Animation band under the clips (block 22)
     case findFeature         // Mac: Shift+Space, the Find a feature window (block 27)
+    case addSound            // Mac: Clip > Add sound > From Files (block 35)
+    case addSoundVideo       // Mac: Clip > Add sound > From a video in Photos
+    case music               // Mac: Clip > Add sound > Music (only with MusicFeature.robo)
+    case soundLibrary        // Mac: Clip > Sound library, the workspace's Sounds tab
 }
 
 /// Mac: the modifier keys held right now. Catalyst has no AppKit to import, so AppKit's NSEvent is asked by name
@@ -168,7 +172,19 @@ struct EditorCommands: Commands {
                 // block 22: like Final Cut's Clip > Show Video Animation
                 item("Show or hide animation", "v", .control, .animation, keys?.canAnimation)
                 Divider()
-                if let tools = keys?.tools, keys?.enabled == true, !tools.isEmpty {
+                // block 35: adding sound works whatever is selected, so it sits here with its keys (not in the
+                // list of the bar's tools below, which only has it with nothing selected)
+                Menu {
+                    if MusicFeature.robo { item("Music", "m", [.command, .shift], .music, true) }
+                    item("From Files", "a", [.command, .shift], .addSound, true)
+                    item("From a video in Photos", "a", [.command, .option], .addSoundVideo, true)
+                } label: {
+                    Label(loc("Add sound"), systemImage: "music.note")
+                }
+                .disabled(!(keys?.enabled ?? false))
+                item("Sound library", "l", [.command, .shift], .soundLibrary, true)
+                Divider()
+                if let tools = keys?.tools.filter({ !Self.fixed.contains($0.label) }), keys?.enabled == true, !tools.isEmpty {
                     ToolMenuSections(items: tools)
                 } else {
                     Button(loc("Select something on the timeline")) {}.disabled(true)
@@ -198,6 +214,9 @@ struct EditorCommands: Commands {
             item("Close", .escape, [], .close, true)
         }
     }
+
+    /// Tools of the bar that the Clip menu already has at its top.
+    private static let fixed: Set<String> = ["Add sound", "Sound library"]
 
     private func item(_ title: String, _ key: KeyEquivalent, _ mods: EventModifiers, _ k: EditorKey,
                       _ can: Bool?) -> some View {

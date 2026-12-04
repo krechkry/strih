@@ -117,6 +117,8 @@ struct ToolItem: Equatable {
         switch icon {
         case ToolLabel.adjustmentLayer: return "slider.horizontal.3"
         case ToolLabel.autoMix: return "music.note"
+        case ToolLabel.addSound: return "music.note"
+        case ToolLabel.soundLibrary: return "music.note.list"
         default: return icon
         }
     }

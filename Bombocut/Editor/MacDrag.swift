@@ -13,6 +13,8 @@ enum DragItem {
     /// A picture or a sound outside the project (My library), by its full path.
     case libraryPicture(String)
     case librarySound(String)
+    /// A sound of the Sound library (Bombo Library, block 35), by its id.
+    case bomboSound(String)
     /// A file of the project (Media tab, Assets "In this project").
     case media(String)
 
@@ -27,6 +29,7 @@ enum DragItem {
         case .filter(let s): return Self.tag + "filter:" + s
         case .libraryPicture(let s): return Self.tag + "libraryPicture:" + s
         case .librarySound(let s): return Self.tag + "librarySound:" + s
+        case .bomboSound(let s): return Self.tag + "bomboSound:" + s
         case .media(let s): return s
         }
     }
@@ -49,6 +52,7 @@ enum DragItem {
         case "filter": self = .filter(value)
         case "libraryPicture": self = .libraryPicture(value)
         case "librarySound": self = .librarySound(value)
+        case "bomboSound": self = .bomboSound(value)
         default: return nil
         }
     }
@@ -141,6 +145,14 @@ extension EditorModel {
                 pause()
                 scrub(to: t)
                 Task { await addAudioFile(URL(fileURLWithPath: path)) }
+                done = true
+            case .bomboSound(let id):
+                // a Sound library sound: where it was dropped (downloaded first if it isn't on this Mac)
+                guard let item = SoundLibrary.shared.items.first(where: { $0.id == id }) else { continue }
+                LibraryPreview.shared.stop()
+                pause()
+                scrub(to: t)
+                Task { await addLibrarySound(item) }
                 done = true
             case .libraryPicture(let path):
                 pause()

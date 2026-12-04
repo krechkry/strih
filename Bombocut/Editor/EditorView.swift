@@ -687,6 +687,16 @@ struct EditorView: View {
         }
     }
 
+    /// Sound library: on the Mac its own tab in the workspace (block 35), when the workspace is in view; else the panel.
+    private func openLibrary() {
+        model.pause()
+        if Device.mac && workspaceShown {
+            UserDefaults.standard.set(Workspace.Tab.sounds.rawValue, forKey: "macWorkspaceTab")
+        } else {
+            showLibrary = true
+        }
+    }
+
     /// The workspace's width: dragged or the default, within its range, the same for every tab. Never so wide that
     /// the video gets less than about 440 points.
     private var workspaceNow: CGFloat {
@@ -1730,21 +1740,14 @@ struct EditorView: View {
             if pro {
                 ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
             }
-            Menu {
-                Button("Music", systemImage: "music.quarternote.3") { openMusic() }
-                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
-                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
-            } label: {
-                ToolLabel(icon: "music.note", label: addSoundLabel)
+            // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder). Mac (block
+            // 35): both in the Sound category, the library opens as a tab of the workspace
+            Menu { addSoundItems } label: {
+                ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
             }
-            .toolGroup(addSoundLabel)
-            .toolItem(ToolItem(label: addSoundLabel, icon: "music.note", children: [
-                ToolItem(label: "Music", icon: "music.quarternote.3") { openMusic() },
-                ToolItem(label: "From Files", icon: "folder") {
-                    model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
-                },
-                ToolItem(label: "From a video in Photos", icon: "photo.on.rectangle") { model.pause(); showAudioVideo = true },
-            ]))
+            .toolGroup("Add sound")
+            .toolItem(ToolItem(label: "Add sound", icon: ToolLabel.addSound, children: addSoundTools))
+            ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { openLibrary() }
             if !model.project.clips.isEmpty {
                 ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                 ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
@@ -1880,10 +1883,6 @@ struct EditorView: View {
         }
     }
 
-    /// The music / sound button with nothing selected. Mac: "Add sound", so it isn't "Sound" inside the Sound
-    /// category (Krystof 2026-12-01, block 26); it's named so in the Clip menu and Find a feature too. iPhone: "Audio".
-    private var addSoundLabel: String { Device.mac ? "Add sound" : "Audio" }
-
     /// What the bottom bar is showing tools for.
     private var toolbarKey: String {
         let ids: [UUID?] = [model.selectedClipID, model.selectedStackID, model.selectedOverlayID, model.selectedAudioID]
@@ -1982,7 +1981,7 @@ struct EditorView: View {
             Menu {
                 addSoundItems
                 Divider()
-                Button("Sound library", systemImage: "music.note.list") { model.pause(); showLibrary = true }
+                Button("Sound library", systemImage: "music.note.list") { openLibrary() }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }
@@ -2046,11 +2045,11 @@ struct EditorView: View {
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add")))
         case .sound:
             return AnyView(Menu {
-                Button("Music", systemImage: "music.quarternote.3") { openMusic() }
-                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
-                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+                addSoundItems
+                Divider()
+                Button("Sound library", systemImage: "music.note.list") { openLibrary() }
             } label: { headerPlus("music.note") }
-                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Audio")))
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add sound")))
         }
     }
 
@@ -2070,9 +2069,23 @@ struct EditorView: View {
 
     /// Add sound: a song or sound from Files, the sound of a video. (Music, the robo songs, only with MusicFeature.robo.)
     @ViewBuilder private var addSoundItems: some View {
-        if MusicFeature.robo { Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true } }
-        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+        if MusicFeature.robo { Button("Music", systemImage: "music.quarternote.3") { openMusic() } }
+        Button("From Files", systemImage: "folder") { addSoundFromFiles() }
         Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+    }
+
+    /// The same entries for the Mac's Clip menu and Find a feature.
+    private var addSoundTools: [ToolItem] {
+        var l: [ToolItem] = []
+        if MusicFeature.robo { l.append(ToolItem(label: "Music", icon: "music.quarternote.3") { openMusic() }) }
+        l.append(ToolItem(label: "From Files", icon: "folder") { addSoundFromFiles() })
+        l.append(ToolItem(label: "From a video in Photos", icon: "photo.on.rectangle") { model.pause(); showAudioVideo = true })
+        return l
+    }
+
+    /// A song or sound from Files, at the playhead.
+    private func addSoundFromFiles() {
+        model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true
     }
 
     /// Add clips: our gallery or the Files app.
@@ -2735,14 +2748,14 @@ struct ToolLabel: View {
                             Image(systemName: "sparkles").font(.system(size: 10 * k, weight: .bold)).offset(x: 9 * k, y: -4 * k)
                         }
                 } else if icon == Self.addSound {
-                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                    Image(systemName: "music.note").font(.system(size: 20 * k, weight: .medium))
                         .overlay(alignment: .topTrailing) {
-                            Image(systemName: "plus").font(.system(size: 10, weight: .heavy)).offset(x: 9, y: -3)
+                            Image(systemName: "plus").font(.system(size: 10 * k, weight: .heavy)).offset(x: 9 * k, y: -3 * k)
                         }
                 } else if icon == Self.soundLibrary {
-                    Image(systemName: "folder").font(.system(size: 21, weight: .medium))
+                    Image(systemName: "folder").font(.system(size: 21 * k, weight: .medium))
                         .overlay {
-                            Image(systemName: "music.note").font(.system(size: 9, weight: .bold)).offset(y: 1.5)
+                            Image(systemName: "music.note").font(.system(size: 9 * k, weight: .bold)).offset(y: 1.5 * k)
                         }
                 } else {
                     Image(systemName: icon).font(.system(size: 20 * k, weight: .medium))
@@ -3254,7 +3267,8 @@ extension EditorView {
 
     private func runKey(_ k: EditorKey) {
         switch k {
-        case .play: model.togglePlay()
+        // Mac: Space stops a preview in the Sound library first (block 35)
+        case .play: if !LibraryPreview.shared.stop() { model.togglePlay() }
         case .shuttle(let d): model.shuttle(d)
         case .frame(let d): if !model.animNudge(d) { stepTime(Double(d) / EditorModel.fps) }
         case .second(let d): stepTime(Double(d))
@@ -3276,6 +3290,10 @@ extension EditorView {
         case .importClips: model.requestAddClips()
         case .fullscreen: withAnimation(.easeOut(duration: 0.2)) { model.fullscreen.toggle() }
         case .findFeature: if Device.mac && model.pick == nil && model.slip == nil { finding = "" }
+        case .addSound: addSoundFromFiles()
+        case .addSoundVideo: model.pause(); showAudioVideo = true
+        case .music: openMusic()
+        case .soundLibrary: openLibrary()
         }
     }
 

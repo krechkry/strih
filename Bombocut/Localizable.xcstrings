@@ -18011,6 +18011,46 @@
           }
         }
       }
+    },
+    "Click to hear, double-click to add, or drag onto the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klik přehraje, dvojklik přidá, nebo přetáhni na timeline."
+          }
+        }
+      }
+    },
+    "Loading the library…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítám knihovnu…"
+          }
+        }
+      }
+    },
+    "Offline: the sounds inside the app and the ones you used before still work.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline: zvuky přímo v appce a ty, které jsi už použil, fungují dál."
+          }
+        }
+      }
+    },
+    "Preview volume": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitost náhledu"
+          }
+        }
+      }
     }
   }
 }
