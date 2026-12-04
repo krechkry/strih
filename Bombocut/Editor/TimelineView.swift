@@ -412,7 +412,8 @@ struct TimelineView: View {
     }
 
     /// A round button on each cut of the main track, centered on it (on the transition when there is one):
-    /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it.
+    /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it. Half a button on the video's
+    /// start and end (from / to black).
     @ViewBuilder
     private func cutButtons(_ shown: [Clip]) -> some View {
         if showCutButtons, shown.map(\.id) == model.project.clips.map(\.id) {
@@ -427,6 +428,14 @@ struct TimelineView: View {
                         : slotX(shown, k) - gap / 2
                     CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
                         .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
+                }
+                // the video's two ends: half a button, the way in from black / out to black
+                ForEach(model.project.edgeButtons(pxPerSec: Double(px)), id: \.start) { b in
+                    let x = b.start ? slotX(shown, 0) : slotX(shown, shown.count) - gap
+                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end) {
+                        model.quickEdgeTransition(start: b.start)
+                    }
+                    .offset(x: b.start ? x : x - CGFloat(CutButtons.hitSize) / 2)
                 }
             }
             .frame(height: stripHeight)
@@ -2196,15 +2205,45 @@ struct TransitionMark: View {
 }
 
 /// The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut,
-/// white when the cut has a transition.
+/// white when the cut has a transition. On the video's start or end only half of it shows, its flat side on the
+/// edge of the video (the other half would be the black before / after it).
 struct CutTransitionButton: View {
+    enum Half { case start, end }
     var filled: Bool
+    var half: Half? = nil
     var action: () -> Void
 
     var body: some View {
         let s = CGFloat(CutButtons.size)
-        let ink: Color = filled ? .black : .white.opacity(0.85)
+        let hit = CGFloat(CutButtons.hitSize)
         Button(action: action) {
+            CutBallFace(filled: filled)
+                .frame(width: s, height: s)
+                .mask(alignment: half == .end ? .leading : .trailing) {
+                    Rectangle().frame(width: half == nil ? s : s / 2, height: s)
+                }
+                .shadow(color: .black.opacity(0.5), radius: 2)
+                // a half: its flat side on the left (start) or right (end) edge of the tap area
+                .offset(x: half == .start ? -s / 2 : half == .end ? s / 2 : 0)
+                .frame(width: half == nil ? hit : hit / 2, height: hit, alignment: half == .start ? .leading : half == .end ? .trailing : .center)
+                .clipped()
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(half == .start ? (filled ? "Edit the way in" : "Add a fade from black")
+                            : half == .end ? (filled ? "Edit the way out" : "Add a fade to black")
+                            : filled ? "Edit transition" : "Add transition")
+    }
+}
+
+/// The face of the transition button: the disc and its picture.
+struct CutBallFace: View {
+    var filled: Bool
+
+    var body: some View {
+        GeometryReader { g in
+            let s = g.size.width
+            let ink: Color = filled ? .black : .white.opacity(0.85)
             ZStack {
                 Circle().fill(filled ? Color.white : Color(white: 0.32))
                 Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1)
@@ -2216,13 +2255,7 @@ struct CutTransitionButton: View {
                 }
                 .stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
             }
-            .frame(width: s, height: s)
-            .shadow(color: .black.opacity(0.5), radius: 2)
-            .frame(width: CGFloat(CutButtons.hitSize), height: CGFloat(CutButtons.hitSize))
-            .contentShape(Circle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(filled ? "Edit transition" : "Add transition")
     }
 }
 
