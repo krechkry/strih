@@ -161,14 +161,23 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 15 (2026-12-04, branch claude/android-15-parita, from origin/v1.4 c3f1381c)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| SubjectMasker mask(for:frame:subject:at:), InstanceMap.pick (VNGenerateForegroundInstanceMask) | engine/PickMatter (EfficientSAM-Ti encoder + point decoder, ONNX), model/PickMath objects / choose / dropped | v1.4 | each keep point not inside a found object asks for one (remove points as "not this"); the model's whole-object guess is taken (Vision's objects are whole); masks worked out once per clip at 10 fps into the cache (SubjectMasks, key per painting) |
+| Analyzer.followPicks + PickFollower (points of each object, middle and quarters, on a 64 grid) | PickMatter.follow + model/PickTrail, PickMath.points | v1.4 | same: forward from the painted frame, backward a second at a time, last places kept when lost; samples stored in MaskPicks like iOS, the masks of that run go straight into the cache. Picks followed on the iPhone are read (no new following) |
+| EditorModel maskPaint / paintAdds / startPaint / addStroke / clearStrokes / finishPaint / followPicks / maskMoves, MaskSheet customRow, Preview paintOverlay | editor/MaskPaint.kt (+ Preview brush drawing, EditorView), MaskEdits CustomRow | v1.4 | 1:1; Custom offered only for a mask that is Custom already (SubjectMask.Kind.offered); brush and Done under the hint at the top (the open panel covers the bottom of the picture); following shows its progress in the panel; a Stack has no custom mask (iOS skips it) |
+| (unfollowed custom on moving footage: Vision finds the strokes' objects every frame) | the painted frame's mask stands for the clip | | finishPaint follows right away, so only after Cancel |
+| FrameCompositor stackLayer: a layer's anim drawn on the Stack's picture, then mirrored | model/Stack.kt Project.layerAnim (TextLayer, CompositionBuilder.layerPose) | v1.4 | the slide in / out mirrored with the Stack |
+
 ## Android 14 (2026-12-04, branch claude/android-14-parita, from origin/v1.4 07ecb49d)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
 | EditorView addIsland (captionTile, islandTile, addMenuItems, addSoundItems), LaneLayout.layers / showOverlay, EditorModel openCaptionTrack / newCaptionTrack | TimelineView AddIsland / IslandColumn / CaptionMark / IslandMenuTile, LaneLayout.layersLane, CaptionTrackPicker openCaptionTrackFromLane / newCaptionTrackFromLane, EditorView clipFilesPicker | b33f26f7, v1.4 | 1:1 (always Pro: + Overlay always there); the + after the last clip removed; hold on a captions mark shows the menu (iOS Menu primaryAction) |
-| FrameCompositor.stackLayer place(flip: crop.flipScale) on the Stack's picture with its layers | model/Stack.kt stackFlip, StackLayers.mirror, cutMask mirrored; TextLayer Piece flipX / flipY; CompositionBuilder RollPose flip (negative Media3 scale); StackCutEffect uFlip | v1.4 | each layer mirrored on its own; a layer's own in / out slide not mirrored |
+| FrameCompositor.stackLayer place(flip: crop.flipScale) on the Stack's picture with its layers | model/Stack.kt stackFlip, StackLayers.mirror, cutMask mirrored; TextLayer Piece flipX / flipY; CompositionBuilder RollPose flip (negative Media3 scale); StackCutEffect uFlip | v1.4 | each layer mirrored on its own; its in / out slide mirrored since Android 15 |
 | EffectsRenderer.canvas grain (new every frame) on picture layers | engine/PictureFX grainPattern / split, TextLayer grains cache | v1.4 | 6 patterns taking turns per frame, the rest of the look once |
 | SmoothSlowMo reordering for B-frame decoders | (not done) | | only the emulator's goldfish decoder outputs in decode order; holding frames would show a stale frame after pause / seek |
-| SubjectMasker custom (VNGenerateForegroundInstanceMask, MaskPicks) | (not yet) | | plan: EfficientSAM-Ti ONNX (Apache 2.0, ~41 MB), keep / drop points as prompts, MaskPicks.samples or PatchFollower for following; see docs/decisions.md 2026-12-04 |
+| SubjectMasker custom (VNGenerateForegroundInstanceMask, MaskPicks) | done in Android 15 | | EfficientSAM-Ti |
 
 ## Android 13 (2026-12-04, branch claude/android-13-parita, from origin/v1.4 e519cb6c)
 | iOS | Android | iOS commit | State |

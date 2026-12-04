@@ -107,4 +107,24 @@ final class CutStyleTests: XCTestCase {
         let pop = back.poses(0.5, length: 0.5)
         XCTAssertEqual(pop.into.scale, 1, accuracy: 1e-6, "lands at full size")
     }
+
+    /// Flash Mask with nobody in the clip: an all black person mask counts as nobody (only the flash, no shape).
+    func testFlashMaskNobodyIsEmpty() {
+        let rect = CGRect(x: 0, y: 0, width: 64, height: 36)
+        XCTAssertFalse(CutStyleRenderer.covers(CIImage(color: .black).cropped(to: rect), rect))
+        XCTAssertTrue(CutStyleRenderer.covers(CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 16, height: 36))
+            .composited(over: CIImage(color: .black).cropped(to: rect)), rect))
+    }
+
+    /// Flash Mask fades the silhouette in (Krystof: it popped in too hard); projects from before keep working.
+    func testFlashMaskFadeInDefault() throws {
+        let old = try JSONDecoder().decode(FlashMaskCut.self, from: Data(#"{"hold":0.5,"pop":false}"#.utf8))
+        XCTAssertEqual(old.fadeIn, 0.6)
+        XCTAssertEqual(old.hold, 0.5)
+        XCTAssertFalse(old.pop)
+        var f = FlashMaskCut()
+        f.fadeIn = 0.3
+        let back = try JSONDecoder().decode(FlashMaskCut.self, from: JSONEncoder().encode(f))
+        XCTAssertEqual(back.fadeIn, 0.3)
+    }
 }

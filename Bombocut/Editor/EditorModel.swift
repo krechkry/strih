@@ -263,6 +263,7 @@ final class EditorModel: ObservableObject {
             .store(in: &cancellables)
 
         LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
@@ -293,9 +294,10 @@ final class EditorModel: ObservableObject {
                 guard let self else { return }
                 PlaybackLog.add("status \(status.rawValue)")
                 // the selected clip is the last one: the item stopped at its end, so go round again
-                if status == .paused, self.loopSelected, let i = self.selectedIndex,
-                   self.player.currentTime().seconds >= self.project.clipStarts[i] + self.project.clips[i].duration - 0.1 {
-                    self.scrub(to: self.project.clipStarts[i])
+                // (or the transition being looped ends the video)
+                if status == .paused, self.loopSelected, let (a, b) = self.loopSpan,
+                   self.player.currentTime().seconds >= b - 0.1 {
+                    self.scrub(to: a)
                     self.player.play()
                     return
                 }
@@ -384,8 +386,9 @@ final class EditorModel: ObservableObject {
     func togglePlay() {
         if isPlaying { pause(); return }
         if playerBroken { recoverPlayer(play: true); return }
-        // a panel is open on a clip (or Stack): play just that, round and round, like scrubbing stays inside it
-        if previewScrubs, selectedSpan != nil { previewSelected(); return }
+        // a panel is open on a clip (or Stack): play just that, round and round, like scrubbing stays inside it;
+        // the Transition panel on a cut: just the transition
+        if previewScrubs, loopSpan != nil { previewSelected(); return }
         quickMenuClipID = nil
         loopSelected = false
         if currentTime >= lastFrameTime - 0.001 { scrub(to: 0) }
@@ -475,7 +478,7 @@ final class EditorModel: ObservableObject {
     @Published private(set) var loopSelected = false
 
     func previewSelected() {
-        guard let (start, end) = selectedSpan else { return }
+        guard let (start, end) = loopSpan else { return }
         if isPlaying { pause(); return }
         if playerBroken { recoverPlayer(play: true); return }
         if currentTime < start || currentTime >= end - 0.05 { scrub(to: start) }
@@ -513,7 +516,7 @@ final class EditorModel: ObservableObject {
     }
 
     private func loopIfNeeded() {
-        guard loopSelected, let (start, end) = selectedSpan else { return }
+        guard loopSelected, let (start, end) = loopSpan else { return }
         if currentTime >= end - 0.04 || currentTime < start - 0.1 {
             scrub(to: start)
             player.play()
@@ -756,6 +759,7 @@ final class EditorModel: ObservableObject {
         if let id = selectedAudioID, !project.audio.contains(where: { $0.id == id }) { selectedAudioID = nil }
         currentTime = min(currentTime, duration)
         LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
@@ -788,6 +792,7 @@ final class EditorModel: ObservableObject {
     /// Pushes the current looks to the compositor and redraws the paused frame.
     func publishLook() {
         LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
@@ -2084,6 +2089,14 @@ final class EditorModel: ObservableObject {
         playOnce(from: start, to: start + project.clips[i].duration, back: currentTime)
     }
 
+    /// Plays the start (way in from black) or the end (way out to black) of the selection.
+    func previewEdge(start: Bool) {
+        guard let (a, b) = selectedSpan else { return }
+        let anim = selectedStack?.anim ?? selectedIndex.map { project.clips[$0].anim } ?? AnimPair()
+        let len = (start ? anim.inDur : anim.outDur) + 0.8
+        if start { playOnce(from: a, to: min(b, a + len), back: a) } else { playOnce(from: max(a, b - len), to: b, back: max(a, b - 1.0 / 30)) }
+    }
+
     private func playOnce(from a: Double, to b: Double, back: Double) {
         pause()
         // An In / Out animation was usually just picked: the frames the player already drew around here still show
@@ -2104,6 +2117,9 @@ final class EditorModel: ObservableObject {
     @Published var transitionCut: Int?
     /// The Transition panel works on the selected clip's start (true) or its end.
     @Published var transitionAtStart = true
+    /// Opened from a half button on the video's start (true) or end (false): the panel shows only that edge's
+    /// way in from black / out to black. Nil: the panel works as usual.
+    @Published var transitionEdge: Bool?
     @Published var openTransitionPanel = false
     /// The eye on the preview is held: effects off in the editor (see LookStore.bypassEffects).
     @Published private(set) var effectsBypassed = false
@@ -2120,6 +2136,7 @@ final class EditorModel: ObservableObject {
     /// the panel switches between its two cuts. One clip: its own in / out animation.
     func openTransitionForSelection() {
         pause()
+        transitionEdge = nil
         if let st = selectedStack, let r = project.stackRange(st) {
             // a Stack: the cut into it (or its own way in when it opens the video)
             transitionAtStart = true
@@ -2144,6 +2161,7 @@ final class EditorModel: ObservableObject {
     func openTransition(cut k: Int) {
         guard k >= 0, k + 1 < project.clips.count else { return }
         pause()
+        transitionEdge = nil
         // keep the selection when it is one of the two clips (switching between a clip's two cuts)
         if selectedClipID != project.clips[k].id && selectedClipID != project.clips[k + 1].id {
             selectedClipID = project.clips[k + 1].id
@@ -2166,6 +2184,27 @@ final class EditorModel: ObservableObject {
         openTransition(cut: k)
     }
 
+    /// The half button on the video's start or end (nothing selected): an edge without a way in / out gets a fade
+    /// from / to black, then the Transition panel opens on that edge (its clip, or its closed Stack, selected).
+    func quickEdgeTransition(start: Bool) {
+        guard let owner = project.edgeOwner(start: start) else { return }
+        pause()
+        if project.edgeAnim(start: start) == .none {
+            let len = Defaults.transitionLength
+            mutateLook { p in _ = p.addDefaultEdgeTransition(start: start, length: len) }
+        }
+        switch owner {
+        case .clip(let i): selectedClipID = project.clips[i].id
+        case .stack(let k): selectedStackID = project.stacks[k].id
+        }
+        cutDurationEnded()
+        transitionCut = nil
+        transitionAtStart = start
+        transitionEdge = start
+        if let (a, b) = selectedSpan { scrub(to: start ? a : max(a, b - 1.0 / 30)) }
+        openTransitionPanel = true
+    }
+
     /// The middle of the transition into clip k.
     func cutMiddle(_ k: Int) -> Double {
         let s = project.cutShape(k)
@@ -2175,6 +2214,7 @@ final class EditorModel: ObservableObject {
     /// Transition panel: the selected clip's start or end. With a clip next to it there, the transition between
     /// the two; at the start or end of the video, the clip's own way in from (or out to) black.
     func openTransitionEdge(start: Bool) {
+        transitionEdge = nil
         if let st = selectedStack, let r = project.stackRange(st), let (a, b) = selectedSpan {
             cutDurationEnded()
             transitionAtStart = start
@@ -2240,6 +2280,7 @@ final class EditorModel: ObservableObject {
             project.clips[k + 1].cut?.shutter = shutter
             CutMotionMemory.shutter = shutter
         }
+        showCutLive()
     }
 
     /// Puts a transition look (Flash, Shake, Light Leak, Glitch) on the cut being edited, with the settings it was
@@ -2259,14 +2300,21 @@ final class EditorModel: ObservableObject {
         if let k2 = transitionCut { scrub(to: project.clipStarts[k2 + 1]) }
     }
 
-    /// The look's settings changing (a slider moving: seen when it's let go, `cutDurationEnded`), remembered for
-    /// next time.
+    /// The look's settings changing (a slider moving: the preview shows it right away through `CutLive`, the
+    /// video is built again when it's let go, `cutDurationEnded`), remembered for next time.
     func cutStyleChanged(_ change: (inout CutStyle) -> Void) {
         guard let k = transitionCut, k + 1 < project.clips.count, var st = project.clips[k + 1].cut?.style else { return }
         if cutEditBefore == nil { cutEditBefore = project }
         change(&st)
         project.clips[k + 1].cut?.style = st
         st.remember()
+        showCutLive()
+    }
+
+    /// A transition slider moved: the preview draws the new look now (the playing loop, or the paused frame).
+    private func showCutLive() {
+        CutLive.shared.update(project.clips)
+        refreshFrame()
     }
 
     /// The look's factory settings (also what it starts with next time).
@@ -2285,10 +2333,29 @@ final class EditorModel: ObservableObject {
         if cutEditBefore == nil { cutEditBefore = project }
         project.clips[k + 1].cut?.duration = d
         project.clips[k + 1].cut?.handles = true
+        // the length moves the clips, so the video has to be built again: when the finger slows down (every
+        // quarter second at most), so the looping preview shows the new length while the slider is still held
+        lengthBuild?.cancel()
+        lengthBuild = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, cutEditBefore != nil else { return }
+            rebuild()
+        }
+    }
+
+    private var lengthBuild: Task<Void, Never>?
+
+    /// A transition slider was touched: the transition starts playing round and round (if it isn't already), so
+    /// every change is seen while the slider moves.
+    func cutSliderBegan() {
+        guard transitionCut != nil, !(isPlaying && loopSelected) else { return }
+        previewSelected()
     }
 
     /// Finishes a length change (slider released, panel closed or another cut picked). Safe to call twice.
     func cutDurationEnded() {
+        lengthBuild?.cancel()
+        lengthBuild = nil
         guard let before = cutEditBefore else { return }
         cutEditBefore = nil
         guard before != project else { return }
@@ -2318,8 +2385,10 @@ final class EditorModel: ObservableObject {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
+    /// Plays the transition once after a change. Not while it is already playing round and round (a slider was
+    /// touched, or Play in the Transition panel): the loop shows the change by itself.
     func previewCut() {
-        guard let k = transitionCut, k + 1 < project.clips.count else { return }
+        guard let k = transitionCut, k + 1 < project.clips.count, !(isPlaying && loopSelected) else { return }
         let build = buildTask
         Task {
             // the change just rebuilt the video: play the new one, not the old
@@ -6013,7 +6082,8 @@ extension EditorModel {
             m.blur = 0; m.dim = 0; m.desaturate = 0     // an overlay's mask is a cut-out: no background to treat
             o.mask = m
         }
-        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip
+        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip,
+        // except the subject tracking (kept, but only used on the main track: up here the overlay is pinned instead)
         o.stabilization = c.stabilization
         o.tracking = c.tracking
         o.crop = c.crop
@@ -6030,6 +6100,21 @@ extension EditorModel {
     var selectedStack: ClipStack? { selectedStackIndex.map { project.stacks[$0] } }
 
     /// Where the selection plays on the timeline: the selected Stack, or the selected clip.
+    /// What Play loops while a panel is open: the transition (with a little before and after) while the
+    /// Transition panel is on a cut, otherwise the selected clip or Stack.
+    var loopSpan: (Double, Double)? {
+        // (set only while the Transition panel is open on a cut; closing the panel ends the loop, `previewScrubs`)
+        if let k = transitionCut, k + 1 < project.clips.count { return cutSpan(k) }
+        return selectedSpan
+    }
+
+    /// The transition at cut k on the timeline, 0.4 s before and after it.
+    func cutSpan(_ k: Int) -> (Double, Double) {
+        let sh = project.cutShape(k + 1)
+        let from = project.clipStarts[k + 1] - sh.head, len = sh.head + sh.shrink + sh.tail
+        return (max(0, from - 0.4), min(duration, from + len + 0.4))
+    }
+
     var selectedSpan: (Double, Double)? {
         if let st = selectedStack, let t = project.stackTime(st) { return (t.start, t.end) }
         guard let i = selectedIndex else { return nil }

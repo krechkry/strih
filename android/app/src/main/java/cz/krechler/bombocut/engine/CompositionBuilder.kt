@@ -11,6 +11,7 @@ package cz.krechler.bombocut.engine
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stackFlip
+import cz.krechler.bombocut.model.layerAnim
 import cz.krechler.bombocut.model.stack
 
 import android.net.Uri
@@ -504,7 +505,7 @@ object CompositionBuilder {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
         // a pinned (Track) layer moves with its point
         val (tr, opacity) = project?.drawnPose(o, t) ?: o.pose(t)
-        val a = o.anim.pose(t - o.start, o.duration)
+        val a = project?.layerAnim(o, t) ?: o.anim.pose(t - o.start, o.duration)
         val (fx, fy) = project?.stackFlip(o, t) ?: (false to false)
         return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation, fx, fy)
     }

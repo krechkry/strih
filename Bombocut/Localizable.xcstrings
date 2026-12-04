@@ -14968,6 +14968,56 @@
         }
       }
     },
+    "Edit the way in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit příchod"
+          }
+        }
+      }
+    },
+    "Edit the way out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit odchod"
+          }
+        }
+      }
+    },
+    "Add a fade from black": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat příchod z černé"
+          }
+        }
+      }
+    },
+    "Add a fade to black": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat odchod do černé"
+          }
+        }
+      }
+    },
+    "Mask fade in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozsvícení masky"
+          }
+        }
+      }
+    },
     "Quick tour of the editor": {
       "localizations": {
         "cs": {

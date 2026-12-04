@@ -16,13 +16,34 @@ enum FXRenderer {
         return t
     }
 
-    /// Moments across the shutter around `local` (a 180° shutter at 30 fps stays open 1/60 s): 3 while editing,
-    /// 7 in the export.
-    static func shutterTimes(_ local: Double, shutter: Double, preview: Bool) -> [Double] {
+    /// Moments across the shutter around `local` (a 180° shutter at 30 fps stays open 1/60 s). How many depends
+    /// on how far the picture travels while the shutter is open (`travel(a, b)`: pixels between moments a and b):
+    /// a copy every few pixels, so a fast move blurs into a smooth smear instead of a row of visible copies.
+    /// Fewer while editing (keeps the preview fluid), more in the export.
+    static func shutterTimes(_ local: Double, shutter: Double, preview: Bool,
+                             travel: ((Double, Double) -> Double)? = nil) -> [Double] {
         let open = (1.0 / 30) * min(max(shutter, 0), 360) / 360
-        let n = preview ? 3 : 7
         guard open > 0.0001 else { return [local] }
-        return (0..<n).map { k in local - open / 2 + open * Double(k) / Double(n - 1) }
+        let a = local - open / 2, b = local + open / 2
+        // through the middle too: a move that speeds up or turns around still counts its whole path
+        let n = shutterSamples(travel.map { $0(a, local) + $0(local, b) } ?? 0, preview: preview)
+        return (0..<n).map { k in a + open * Double(k) / Double(n - 1) }
+    }
+
+    /// Sub-frames for a move of `pixels` across the open shutter: one copy per 4 px while editing (3 to 16),
+    /// per 1.5 px in the export (7 to 64).
+    static func shutterSamples(_ pixels: Double, preview: Bool) -> Int {
+        let step = preview ? 4.0 : 1.5
+        let lo = preview ? 3 : 7, hi = preview ? 16 : 64
+        guard pixels.isFinite, pixels > 0 else { return lo }
+        return min(max(Int((pixels / step).rounded(.up)) + 1, lo), hi)
+    }
+
+    /// Pixels the frame's edge moves between two placements: the shift plus what turning and zooming move a corner.
+    static func pixels(dx: Double, dy: Double, turn: Double = 0, zoom: Double = 0, size: CGSize) -> Double {
+        let w = Double(size.width), h = Double(size.height)
+        let corner = hypot(w, h) / 2
+        return hypot(dx * w, dy * h) + abs(turn) * corner + abs(zoom) * corner
     }
 
     /// The pictures averaged (motion blur from sub-frames).
@@ -37,11 +58,21 @@ enum FXRenderer {
                 "inputAVector": CIVector(x: 0, y: 0, z: 0, w: w),
             ])
         }
-        var sum = part(first)
-        for i in images.dropFirst() {
-            sum = part(i).applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: sum])
+        // added in pairs (a balanced tree), so 64 sub-frames stay a shallow filter graph instead of a 64 deep chain
+        var level = images.map(part)
+        while level.count > 1 {
+            var next: [CIImage] = []
+            next.reserveCapacity((level.count + 1) / 2)
+            var k = 0
+            while k + 1 < level.count {
+                next.append(level[k + 1].applyingFilter("CIAdditionCompositing",
+                                                        parameters: [kCIInputBackgroundImageKey: level[k]]))
+                k += 2
+            }
+            if k < level.count { next.append(level[k]) }
+            level = next
         }
-        return sum
+        return level[0]
     }
 
     /// EFF-04 Mosaic Blur: the clip's picture in squares (a tenth of a percent to 8 % of its width each).

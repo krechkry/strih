@@ -10,7 +10,8 @@ final class OverlayStore: @unchecked Sendable {
     private var list: [Overlay] = []
     private var canvasAspect = 9.0 / 16
     private var outline: UUID?
-    /// Stabilization and tracking curves of video overlays copied from clips (worked out once per change).
+    /// Stabilization curves of video overlays copied from clips (worked out once per change). The tracking slot
+    /// stays empty: subject tracking is not used in the layers (see `update(_:canvasAspect:)`).
     private var motion: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
 
     /// The overlay whose cut-out gets a lime outline in the preview (its Mask panel is open). Never in exports.
@@ -116,12 +117,15 @@ final class OverlayStore: @unchecked Sendable {
         let old = list, oldMotion = motion
         lock.unlock()
         var m: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
-        for o in overlays where o.stabilization != nil || o.tracking != nil {
-            if let prev = old.first(where: { $0.id == o.id }), prev.stabilization == o.stabilization, prev.tracking == o.tracking,
+        // Only stabilization: a clip's subject tracking (keep the subject centered / in place) is for the main
+        // track. Lifted into the layers, the clip keeps it (`Overlay.tracking`, back on the main track it works
+        // again), but up here it would drag the whole layer to the subject's spot, against its pin and placement.
+        for o in overlays where o.stabilization != nil {
+            if let prev = old.first(where: { $0.id == o.id }), prev.stabilization == o.stabilization,
                let kept = oldMotion[o.id] {
                 m[o.id] = kept
             } else {
-                m[o.id] = (o.stabilization?.curve(aspect: o.aspect ?? 16.0 / 9), o.tracking?.curve())
+                m[o.id] = (o.stabilization?.curve(aspect: o.aspect ?? 16.0 / 9), nil)
             }
         }
         lock.lock()
@@ -268,7 +272,7 @@ final class OverlayRenderer: @unchecked Sendable {
                 : kept
         }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag)
-        // a video copied from a clip: its stabilization and tracking, as on the clip
+        // a video copied from a clip: its stabilization, as on the clip (its subject tracking only on the main track)
         let srcT = o.sourceTime(at: t)
         let mo = o.kind.isVideo ? OverlayStore.shared.motion(o.id) : nil
         let stab = mo?.stab?.pose(at: srcT)

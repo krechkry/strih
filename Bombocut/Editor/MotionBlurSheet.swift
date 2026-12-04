@@ -101,7 +101,7 @@ struct ApplyRow: View {
 
 /// Transitions of the selected clip. With clips on both sides of a cut: the transition between the two (the cut
 /// the panel was opened on; the round button on a cut opens that cut). A single clip: its own way in from black
-/// and out to black. Length on top, the library under it, each one with its details behind Adjust.
+/// and out to black. Opened from a half button on the video's start or end: only that edge. Length on top, the library under it, each one with its details behind Adjust.
 struct ClipAnimSheet: View {
     @ObservedObject var model: EditorModel
     /// The details of the picked transition (Adjust) instead of the library.
@@ -111,11 +111,20 @@ struct ClipAnimSheet: View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
                 if let st = model.selectedStack, let r = model.project.stackRange(st) {
-                    Text("Transition").font(.title3.weight(.heavy))
-                    stackEdges(st, r)
+                    let n = model.project.clips.count
+                    if let e = model.transitionEdge, e ? r.lowerBound == 0 : r.upperBound == n - 1 {
+                        let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
+                        edgeEditor(st.anim, start: e, maxLength: length, live: { model.editStackAnim($0) })
+                    } else {
+                        Text("Transition").font(.title3.weight(.heavy))
+                        stackEdges(st, r)
+                    }
                 } else if let i = model.selectedIndex {
                     let n = model.project.clips.count
-                    if let k = model.transitionCut, k + 1 < n, k == i - 1 || k == i {
+                    if let e = model.transitionEdge, e ? i == 0 : i == n - 1 {
+                        let c = model.project.clips[i]
+                        edgeEditor(c.anim, start: e, maxLength: c.duration, live: { a in model.editClip { $0.anim = a } })
+                    } else if let k = model.transitionCut, k + 1 < n, k == i - 1 || k == i {
                         cutEditor(k)
                     } else {
                         Text("Transition").font(.title3.weight(.heavy))
@@ -158,7 +167,60 @@ struct ClipAnimSheet: View {
         }
     }
 
-    /// A zoom / slide / pop setting: shows when it's let go (the transition plays again), double tap resets it.
+    /// The video's start (the way in from black) or end (the way out to black), opened from the half button on
+    /// that edge: Length on top, then only the ways in / out that work against black (no Smooth cut, no looks
+    /// that need a clip on the other side).
+    @ViewBuilder
+    private func edgeEditor(_ anim: AnimPair, start: Bool, maxLength: Double,
+                            live: @escaping (AnimPair) -> Void) -> some View {
+        let current = start ? anim.inAnim : anim.outAnim
+        let length = start ? anim.inDur : anim.outDur
+        VStack(alignment: .leading, spacing: 2) {
+            Text(loc(start ? "In" : "Out")).font(.title3.weight(.heavy))
+            Text(loc(start ? "From black" : "To black")).font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        }
+        if current != .none {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Length").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    Spacer()
+                    Text(String(format: "%.1fs", length)).font(.subheadline.weight(.bold).monospacedDigit())
+                }
+                BSlider(value: Binding(get: { length }, set: { d in
+                            var n = anim
+                            if start { n.inDur = d } else { n.outDur = d }
+                            live(n)
+                        }), in: 0.1...max(0.2, min(3, maxLength / 2)),
+                        onEditingChanged: { e in
+                            if e { model.liveEditBegan() } else { model.liveEditEnded(); model.previewEdge(start: start) }
+                        })
+                    .tint(Theme.accent)
+                    .doubleTapReset {
+                        model.liveEditBegan()
+                        var n = anim
+                        if start { n.inDur = Defaults.transitionLength } else { n.outDur = Defaults.transitionLength }
+                        live(n)
+                        model.liveEditEnded()
+                        model.previewEdge(start: start)
+                    }
+            }
+        }
+        LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+            ForEach(MotionAnim.animations, id: \.self) { m in
+                LibraryTile(title: m.title, selected: current == m,
+                            pick: {
+                                var n = anim
+                                if start { n.inAnim = m } else { n.outAnim = m }
+                                model.setClipAnim(n)
+                                if m != .none { model.previewEdge(start: start) }
+                            }) {
+                    InOutPreview(anim: m, exiting: !start, picture: true)
+                }
+            }
+        }
+    }
+
+    /// A zoom / slide / pop setting: the transition loops while it moves and shows every change, double tap resets it.
     private func motionSlider(_ title: String, value: Double, range: ClosedRange<Double>, text: String, reset: Double,
                               set: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -169,6 +231,7 @@ struct ClipAnimSheet: View {
             }
             BSlider(value: Binding(get: { value }, set: set), in: range,
                     onEditingChanged: { e in
+                        if e { model.cutSliderBegan() }
                         if !e {
                             model.cutDurationEnded()
                             model.previewCut()
@@ -260,6 +323,7 @@ struct ClipAnimSheet: View {
             BSlider(value: Binding(get: { length }, set: { model.cutDurationChanged($0) }),
                    in: current == .smooth ? 0.04...max(0.08, min(0.6, maxLen)) : 0.1...max(0.2, min(3, maxLen)),
                    onEditingChanged: { e in
+                       if e { model.cutSliderBegan() }
                        if !e {
                            model.cutDurationEnded()
                            model.previewCut()

@@ -88,7 +88,12 @@ enum CutStyleRenderer {
         }
         guard s.shutter > 1, s.intensity > 0.001 else { return moved(local) }
         // real motion blur: the picture at moments across the shutter, averaged
-        let times = FXRenderer.shutterTimes(local, shutter: s.shutter, preview: preview)
+        let times = FXRenderer.shutterTimes(local, shutter: s.shutter, preview: preview) { a, b in
+            let p = shakePose(s, at: min(max(a, 0), length), length: length, aspect: aspect)
+            let q = shakePose(s, at: min(max(b, 0), length), length: length, aspect: aspect)
+            return FXRenderer.pixels(dx: q.dx - p.dx, dy: q.dy - p.dy, turn: q.turn - p.turn, zoom: q.zoom - p.zoom,
+                                     size: size)
+        }
         return FXRenderer.average(times.map { moved(min(max($0, 0), length)) }).cropped(to: rect)
     }
 
@@ -224,33 +229,57 @@ enum CutStyleRenderer {
 
     private static let frozen = Frozen()
 
-    /// The silhouette mask (white = the person) of `into` for this transition, frozen. With nobody found: a soft
-    /// oval in the middle, so the transition still shows something.
-    static func flashMaskShape(_ f: FlashMaskCut, into: CIImage, size: CGSize, key: String) -> CIImage {
+    /// The silhouette mask (white = the person) of `into` for this transition, frozen. Nil when nobody is in the
+    /// picture (that answer is kept too, so the search runs once): the transition is then only the flash.
+    static func flashMaskShape(_ f: FlashMaskCut, into: CIImage, size: CGSize, key: String) -> CIImage? {
         let rect = CGRect(origin: .zero, size: size)
         let id = "\(key)|\(f.subject.rawValue)|\(Int(size.width))x\(Int(size.height))"
-        let short = Double(min(size.width, size.height))
         let found = frozen.mask(id) {
-            // rendered once, so every later frame reuses the same still picture (nobody found: the oval, also kept)
-            if let m = SubjectMasker.shared.mask(for: into, frame: rect, kind: f.subject == .custom ? .subject : f.subject) {
-                return m.cropped(to: rect)
-            }
-            return CIFilter(name: "CIRadialGradient", parameters: [
-                "inputCenter": CIVector(x: size.width / 2, y: size.height / 2),
-                "inputRadius0": short * 0.18, "inputRadius1": short * 0.3,
-                "inputColor0": CIColor.white, "inputColor1": CIColor.black,
-            ])?.outputImage?.cropped(to: rect)
+            // rendered once, so every later frame reuses the same still picture (nobody found: an empty one, kept)
+            guard let m = SubjectMasker.shared.mask(for: into, frame: rect, kind: f.subject == .custom ? .subject : f.subject)?
+                .cropped(to: rect), covers(m, rect) else { return CIImage.empty() }
+            return m
         }
-        return found ?? CIImage(color: .black).cropped(to: rect)
+        guard let found, !found.extent.isEmpty else { return nil }
+        return found
+    }
+
+    private static let probe = CIContext(options: [.workingColorSpace: NSNull(), .cacheIntermediates: false])
+
+    /// Whether a mask has anybody in it: person segmentation answers even for an empty room, all black. Under
+    /// half a percent of the picture white counts as nobody.
+    static func covers(_ mask: CIImage, _ rect: CGRect) -> Bool {
+        guard rect.width > 0, rect.height > 0 else { return false }
+        let mean = mask.applyingFilter("CIAreaAverage", parameters: [kCIInputExtentKey: CIVector(cgRect: rect)])
+        var px = [UInt8](repeating: 0, count: 4)
+        probe.render(mean, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                     format: .RGBA8, colorSpace: nil)
+        return Double(px[0]) / 255 > 0.005
     }
 
     private static func flashMask(_ f: FlashMaskCut, out: CIImage, into: CIImage, p: Double, size: CGSize, key: String) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let short = Double(min(size.width, size.height))
         let cut = min(max(f.hold, 0.2), 0.85)
-        let mask = flashMaskShape(f, into: into, size: size, key: key)
-        let clear = CIImage(color: .clear).cropped(to: rect)
         let color = CIImage(color: CIColor(red: f.color.r, green: f.color.g, blue: f.color.b)).cropped(to: rect)
+        guard let mask = flashMaskShape(f, into: into, size: size, key: key) else {
+            // nobody in the clip coming in: no silhouette, only the flash. It builds up over the clip going out,
+            // then the hard cut under its brightest moment and it fades off the clip coming in.
+            let k: Double
+            if p < cut {
+                k = 0.6 * pow(min(1, p / cut), 3)
+            } else {
+                k = pow(1 - min(1, (p - cut) / max((1 - cut) * min(max(f.flashLength, 0.1), 1), 1e-3)), 2)
+            }
+            let base = p < cut ? out : into
+            let amount = max(unit(f.flash), 0.35) * k
+            guard amount > 0.001 else { return base }
+            let bright = base.applyingFilter("CIExposureAdjust", parameters: ["inputEV": amount * 2]).cropped(to: rect)
+            return bright.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: color,
+                                                                             kCIInputTimeKey: min(1, amount * 0.9)])
+                .cropped(to: rect)
+        }
+        let clear = CIImage(color: .clear).cropped(to: rect)
         /// The glowing silhouette over `base`, `a` of the way in, at `scale` (from the middle).
         func lit(_ base: CIImage, _ a: Double, scale: Double) -> CIImage {
             guard a > 0.001 else { return base }
@@ -276,8 +305,10 @@ enum CutStyleRenderer {
                                                                            kCIInputTimeKey: min(1, a)]).cropped(to: rect)
         }
         if p < cut {
-            // the silhouette comes in over the clip going out, which goes darker so only the silhouette shines
-            let a = f.pop ? CutStyleCurve.snappy(min(1, p / max(cut * 0.3, 0.01))) : 1
+            // the silhouette lights up gradually over the clip going out (ease-in: slow at first, then faster),
+            // which goes darker so only the silhouette shines
+            let fade = cut * min(max(f.fadeIn, 0), 1)
+            let a = fade < 0.005 ? 1 : pow(min(1, p / fade), 2)
             let scale = f.pop ? 0.86 + 0.14 * a + 0.04 * sin(.pi * a) : 1
             let dark = out.applyingFilter("CIExposureAdjust", parameters: ["inputEV": -1.6 * a]).cropped(to: rect)
             return lit(dark, a, scale: scale)

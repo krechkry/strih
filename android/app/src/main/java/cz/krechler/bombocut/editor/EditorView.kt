@@ -250,6 +250,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
 
     // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
     LaunchedEffect(model.draft != null) { if (model.draft != null) preview.player?.pause() }
+    // Mask > Custom: painting stops the player; leaving the Mask panel or picking something else ends it (iOS)
+    LaunchedEffect(model.maskPaint) { if (model.maskPaint) preview.player?.pause() }
+    LaunchedEffect(sheet) { if (sheet != "mask" && model.maskPaint) model.finishPaint() }
+    LaunchedEffect(model.selectedClipID, model.selectedOverlayID, model.selectedStackID) { model.maskPaint = false }
 
     // the model moved the playhead itself (a new clip, a freeze, Transform's playhead into the clip): the picture follows
     LaunchedEffect(model.currentTime) {
@@ -329,12 +333,16 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                                  // Track on a Stack: the next tap picks its subject
                                  else if (model.stackTrackPick != null) { fx, fy -> model.runStackTracking(fx, fy); sheet = "cliptrack" } else null,
                          // Crop: Curve, the shape drawn with a finger
-                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) } else null,
+                         onDraw = if (model.cropDraw) { path -> model.drawCropCurve(path) }
+                                  // Mask > Custom: painting over the objects (iOS paintOverlay)
+                                  else if (model.maskPaint && model.analysis == null && !preview.playing) { path -> model.addStroke(path) } else null,
+                         brush = if (model.maskPaint) (if (model.paintAdds) Theme.accent else RemoveTint) else null,
                          live = model.draft != null,
                          // what the open panel draws over the picture (iOS Preview tools), paused only
                          overlay = if (preview.playing || model.analysis != null) null else when (sheet) {
                              "autozoom" -> { { AutoZoomFrames(model) } }
-                             "mask" -> if (model.editedMask != null) { { MaskOutline(model) } } else null
+                             "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
+                                       else if (model.editedMask != null) { { MaskOutline(model) } } else null
                              "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
                              else -> null
                          })

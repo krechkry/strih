@@ -1,19 +1,86 @@
 # Co testovat
 
-1.4 (beta) s Helperem (větev 1.5). Nové v tomhle buildu je prvních pět sekcí (přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
+1.4 (beta). Nové v tomhle buildu jsou všechny sekce označené NOVÉ (živé posuvníky přechodů, Play v panelu přechodu, motion blur, postupné rozsvícení Masky osoby, Maska osoby bez člověka, půlka tlačítka přechodu na krajích, ikona tlačítka, tracking s připnutou vrstvou), potom předchozí buildy a zbytek 1.4.
 
-NOVÉ: PŘECHOD MASKA OSOBY
+NOVÉ: PŮLKA TLAČÍTKA PŘECHODU NA ZAČÁTKU A KONCI VIDEA
+- Projekt se třemi klipy, nic nevybrané. Na začátku prvního klipu (úplně vlevo) je půlka kulatého tlačítka, plochou stranou na kraji videa. Na konci posledního klipu (úplně vpravo) taky.
+- Půlky jsou šedé, když video nemá příchod z černé / odchod do černé.
+- Ťukni na šedou půlku na začátku: první klip dostane prolnutí z černé ve výchozí délce, klip se vybere, playhead skočí na začátek a otevře se panel. Nahoře "Příchod" a pod ním "Z černé", pod tím Délka, pod ní mřížka: Žádný, Prolnutí, posuny nahoru / dolů / doleva / doprava, Pop, Přiblížení, Oddálení. Plynulý střih, Záblesk, Maska osoby a další vzhledy tam nejsou.
+- Zavři panel a zruš výběr: půlka na začátku je teď bílá. Ťuk na ni otevře panel znovu (nic nového nepřidá).
+- To samé na konci: šedá půlka přidá odchod do černé, panel ukáže "Odchod" a "Do černé", playhead na konci posledního klipu.
+- Ťuk na dlaždici v panelu: přehraje začátek (nebo konec) videa s tím příchodem / odchodem. Posuvník Délka: po puštění se přehraje znovu, dvojklik vrátí výchozí délku.
+- Žádný v mřížce: příchod / odchod zmizí, půlka bude zase šedá.
+- Krok zpět vrátí přidání příchodu / odchodu.
+- Export: video začíná z černé a končí do černé, stejně jako v náhledu.
+- Projekt s jedním klipem: na něm jsou obě půlky, každá otevře svůj kraj.
+- Zavřený Stack jako první nebo poslední: půlka mění příchod / odchod celého Stacku (vybere se Stack). Otevřený Stack: mění se klip.
+- Hodně oddal timeline: když je první nebo poslední klip moc úzký, půlka zmizí (stejně jako tlačítka na střihu).
+- Když je něco vybrané, nebo při tažení a trimu, půlky nejsou vidět.
+- Nástroj Přechod u vybraného klipu se chová jako dřív (otevře střih vedle klipu).
+
+NOVÉ: IKONA TLAČÍTKA PŘECHODU
+- Kulatá tlačítka na střizích mají novou ikonu: kolečko, levá půlka vyplněná, pravá prázdná (jako prolnutí). Šedé tlačítko: bílá kresba. Bílé tlačítko: černá kresba.
+- Půlka na začátku videa ukazuje pravou (prázdnou) půlku ikony, na konci levou (plnou).
+
+NOVÉ: TRACKING MAIN KLIPU A PŘIPNUTÁ VRSTVA
+- Na main klipu udělej Track subjektu (drží ho uprostřed). Přehraj: subjekt zůstává uprostřed.
+- Dej nad ten klip video vrstvu (třeba jiný klip přetažený nahoru, nebo Duplikovat a táhnout nahoru) a na vrstvě dej Track (připnout na něco v klipu pod ní). Přehraj: vrstva jede s tím objektem v už přerámovaném obraze main klipu, main klip pořád drží subjekt uprostřed. Nic neskáče, nic se nepere.
+- Klip, který měl Track subjektu, přetáhni nahoru do vrstev: nahoře se už neposouvá ke středu plátna (subjektový tracking se ve vrstvách nepoužívá). Připni ho na něco: jede s tím.
+- Ještě v tomtéž tažení ho vrať dolů (nebo dej krok zpět): na main stopě zase drží subjekt uprostřed, tracking se neztratil.
+- Export: to samé jako v náhledu (main klip přerámovaný, vrstva jede s objektem).
+- Rámeček výběru vrstvy v náhledu sedí na vrstvě (dřív mohl být jinde než obraz).
+
+NOVÉ: ŽIVÉ POSUVNÍKY PŘECHODŮ
+- Dva klipy, otevři přechod na střihu (třeba Doleva), náhled stojí.
+- Sáhni na posuvník Délka nebo v Upravit na Motion blur / Ostrost pohybu: přechod se hned začne v náhledu přehrávat dokola (jen přechod, kousek před a za ním).
+- Táhni Motion blur nebo Ostrost pohybu pomalu tam a zpět: změnu vidíš už během tažení, ne až po puštění.
+- Totéž u vzhledů: Záblesk, Shake, Light Leak, Glitch, Maska osoby (Záře, Barva přes posuvníky, Rozsvícení masky, Záblesk...).
+- Délka: během tažení se smyčka chvilku zastaví a přestaví, když prst na moment zastavíš (Délka posouvá klipy, proto se video musí sestavit znovu). Řekni, jestli je to dost plynulé.
+- Po puštění posuvníku smyčka hraje dál. Krok zpět vrátí celé tažení najednou.
+- Export: přechod s hodnotami, které jsi nastavil.
+
+NOVÉ: PLAY V PANELU PŘECHODU
+- Otevři přechod na střihu a ťukni Play pod náhledem: hraje jen přechod (od kousku před ním po kousek za ním) pořád dokola, video nepokračuje dál.
+- Během smyčky ťukni na jinou dlaždici přechodu: smyčka hraje dál s novým přechodem.
+- Play znovu: zastaví. Zavři panel a ťukni Play: video hraje normálně dál.
+- Přechod na začátku nebo na konci videa: smyčka se nezasekne.
+
+NOVÉ: PLYNULEJŠÍ MOTION BLUR
+- Dva klipy, přechod Doleva (nebo Doprava, Nahoru, Dolů), Délka kolem 0,5 s, Upravit: Motion blur naplno.
+- Co čekat: v nejrychlejším momentu je obraz jedna plynulá šmouha. Uprostřed už nesmí být vidět šev, schody ani několik kopií vedle sebe (to bylo na tvém screenshotu).
+- Zkus i Přiblížení / Oddálení a Shake (přechod) a efekt Camera Shake s Motion blur: rozmazání plynulé, bez kopií.
+- Náhled: přehrávání přes přechod musí zůstat plynulé (nesmí se sekat). Když se seká, řekni na kterém telefonu a přechodu.
+- Export: rozmazání ještě jemnější než v náhledu, export může být u přechodů o chlup pomalejší.
+- Pomalý pohyb (dlouhý přechod 2 s, Motion blur nízko) vypadá stejně jako dřív.
+
+NOVÉ: MASKA OSOBY SE ROZSVÍTÍ POSTUPNĚ
+- Dva klipy, ve druhém člověk, přechod Maska osoby, Délka kolem 1 s.
+- Co čekat: silueta nenaskočí natvrdo. Nejdřív slabě, pak čím dál rychleji se rozsvítí do plné záře, první klip přitom pomalu tmavne. Pak tvrdý střih a záblesk jako dřív.
+- Upravit: nový posuvník Rozsvícení masky. Doprava = pomalejší rozsvícení (celou dobu svícení), úplně doleva = silueta je tam hned (natvrdo jako dřív).
+- Naskočit: zapnuté = silueta se při rozsvícení trochu zvětší, vypnuté = stejná velikost. Rozsvícení je plynulé v obou případech.
+- Dlaždice Maska osoby v knihovně ukazuje taky postupné rozsvícení.
+- Export stejný jako náhled.
+- Starší projekt s Maskou osoby: rozsvítí se taky postupně.
+
+NOVÉ: MASKA OSOBY BEZ ČLOVĚKA
+- Dva klipy, ve druhém nikdo není (krajina, předmět). Přechod Maska osoby.
+- Co čekat: žádný ovál ani silueta. Obraz prvního klipu zesvětluje do záblesku, tvrdý střih a záblesk dozní na druhém klipu.
+- Záblesk (síla) a Délka záblesku pořád fungují, Jak dlouho svítí maska posune střih.
+- Klip s člověkem: silueta jako dřív.
+- Export stejný jako náhled.
+
+PŘECHOD MASKA OSOBY
 - Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
 - V knihovně přechodů je nová dlaždice "Maska osoby" (náhled: zářící postava, pak záblesk). Ťukni na ni.
 - Co čekat: přes první klip (ztmavený) naskočí bílá zářící silueta člověka z druhého klipu. Silueta stojí, nehýbe se (zamrzlá z prvního snímku druhého klipu). Pak tvrdý střih na druhý klip a záblesk, silueta dozní.
-- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Naskočit (vypnuté: silueta je tam hned), Záblesk (síla), Délka záblesku. Každý posuvník po puštění přehraje přechod znovu.
-- Klip bez člověka (krajina): místo siluety svítí měkký ovál uprostřed. Řekni, jestli to tak stačí.
+- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Rozsvícení masky, Naskočit, Záblesk (síla), Délka záblesku. Posuvníky jsou živé (viz první sekce).
+- Klip bez člověka: viz sekce výš (jen záblesk).
 - Export: přechod musí vypadat stejně jako v náhledu (silueta, barva, záblesk).
 - Délka přechodu: delší přechod (1 až 2 s) = silueta svítí déle.
 - Krok zpět, Stejně na každém střihu, Resetovat v Upravit: fungují jako u ostatních přechodů.
 - Stávající přechody (Záblesk, Shake, Light Leak, Glitch, posuny, zoomy) se nezměnily.
 
-NOVÉ: MENU PŘECHODŮ
+MENU PŘECHODŮ
 - Nahoře není přepínač Začátek / Konec. Panel ukáže střih, na kterém jsi ho otevřel (kulaté tlačítko na střihu, nebo nástroj Přechod u vybraného klipu: střih za klipem, u posledního klipu před ním).
 - Délka je nahoře jako posuvník, nad knihovnou (u Žádné není).
 - Pod ní knihovna: mřížka dlaždic po třech jako u Písem, s pohyblivým náhledem.
@@ -23,20 +90,20 @@ NOVÉ: MENU PŘECHODŮ
 - Prolínačka, Plynulý střih a Žádná Upravit nemají (nemají nastavení).
 - Jeden klip v projektu: Přechod ukáže jeho Příchod a Odchod (z černé, do černé) najednou.
 - Stack: střih do Stacku a pod ním Příchod a odchod celé skupiny.
-- Poznámka: příchod z černé u prvního klipu a odchod do černé u posledního (když je klipů víc) teď z panelu nejde nastavit. Řekni, jestli ti to chybí.
+- Příchod z černé u prvního klipu a odchod do černé u posledního (když je klipů víc): přes půlky tlačítka na krajích videa (viz nahoře).
 
-NOVÉ: MENU EFEKTŮ
+MENU EFEKTŮ
 - Vyber klip, Efekty: mřížka dlaždic (Žádný, Camera Shake, Mozaika, VHS), bez textu dole.
 - Ťuk na dlaždici efekt dá na klip. Upravit otevře jeho nastavení (posuvníky, Zamíchat, Resetovat) se šipkou zpět.
 
-NOVÉ: OŘÍZNOUT ZASE SAMOSTATNĚ
+OŘÍZNOUT ZASE SAMOSTATNĚ
 - Vyber klip: v liště je tlačítko Oříznout (ikona ořezu) hned vedle Transformace. Taky u Stacku a u vybraného obrázku nebo videa nad klipy (u textu ne).
 - Oříznout: panel jen s ořezem (Obdélník, Elipsa, Křivka), nahoře nadpis Oříznout, bez záložek. Na náhledu limetkové okraje k tažení.
 - Transformace: jen záložky Transformace a 3D, ořez tam není.
 - Z Oříznout na Transformaci a zpět (bez zavírání panelu) se přepne správně.
 - Rychlá akce Transformace (podržení klipu, pokud ji máš v rychlých akcích) otevře Transformaci.
 
-NOVÉ: HELPER, TRIMOVÁNÍ
+HELPER, TRIMOVÁNÍ (minulý build)
 - Otazník vpravo nahoře, prohlídka Střih a trimování. Projdi ji celou až do konce.
 - Na kroku "Duplikovat" (lišta odrolovaná doprava, Filtry nejsou vidět) se prohlídka nesmí vrátit na "Ťukni na klip v timeline". Dřív cyklila mezi krokem 8 a 4.
 - Nový krok po trimování: Slide. Podrž limetkový okraj vybraného klipu chvilku na místě (asi půl vteřiny), pak táhni: posune se střih, klip se prodlouží a další zkrátí, video zůstane stejně dlouhé. Kulička to předvádí podržením. Po podržení jde prohlídka dál.

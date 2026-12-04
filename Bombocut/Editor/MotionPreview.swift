@@ -223,7 +223,7 @@ struct TransitionPreview: View {
             // a glowing figure of the next clip over the darkened first one, then a flash into it
             let cut = 0.6
             if p < cut {
-                let a = min(1, p / 0.18)
+                let a = pow(min(1, p / 0.4), 2)
                 MiniScene.draw(ctx, r, MiniScene.a)
                 ctx.fill(Path(r), with: .color(.black.opacity(0.55 * a)))
                 let s = r.height * (0.86 + 0.14 * a)

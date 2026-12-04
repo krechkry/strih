@@ -186,6 +186,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if clips.count > 1, let cut {
                 let top = clipImage(clips[1], t: t, size: size, hasOverlays: hasOverlays, video: videoFrame, masked: &masked,
                                     withStack: shared == nil && !bare)
+                // the look as the Transition panel's sliders have it right now (preview only)
+                let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
+                                  start: cut.start, length: cut.length)
                 let p = min(max((t - cut.start) / max(cut.length, 1e-6), 0), 1)
                 if cut.cut.kind == .smooth {
                     // smooth cut: the frame engine morphs the shot going out into the one coming in
@@ -222,7 +225,14 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                     if cut.cut.moves, cut.cut.shutterAngle > 1 {
                         // real motion blur of the move (TRANS-00): the two clips at moments across the shutter,
                         // averaged (no zoom blur)
-                        let times = FXRenderer.shutterTimes(local, shutter: cut.cut.shutterAngle, preview: preview)
+                        let times = FXRenderer.shutterTimes(local, shutter: cut.cut.shutterAngle, preview: preview) { a, b in
+                            let p = cut.cut.poses(min(max(a, 0), cut.length), length: cut.length)
+                            let q = cut.cut.poses(min(max(b, 0), cut.length), length: cut.length)
+                            func px(_ x: CutTransition.Pose, _ y: CutTransition.Pose) -> Double {
+                                FXRenderer.pixels(dx: y.dx - x.dx, dy: y.dy - x.dy, zoom: y.scale - x.scale, size: size)
+                            }
+                            return max(px(p.out, q.out), px(p.into, q.into))
+                        }
                         image = FXRenderer.average(times.map(both)).cropped(to: frame)
                     } else {
                         image = both(local)
@@ -408,7 +418,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         var image: CIImage
         if let sh = shake, sh.shutter > 1, sh.intensity > 0.001 {
             // the shake's own motion blur: the picture drawn at moments across the shutter and averaged
-            let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: info.preview)
+            let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: info.preview) { a, b in
+                let p = FXRenderer.shaken(unshaken, sh, at: a, size: size)
+                let q = FXRenderer.shaken(unshaken, sh, at: b, size: size)
+                return FXRenderer.pixels(dx: q.x - p.x, dy: q.y - p.y, turn: q.rotation - p.rotation,
+                                         zoom: q.scale - p.scale, size: size)
+            }
             image = FXRenderer.average(times.map { u in
                 placed(colored, upright: false, FXRenderer.shaken(unshaken, sh, at: u, size: size))
             })

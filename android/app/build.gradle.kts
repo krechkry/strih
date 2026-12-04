@@ -94,13 +94,20 @@ val copyDenoiser by tasks.registering(Copy::class) {
 /**
  * Subject mask (Mask > People / Main subject): two small offline models, fetched once into app/libs (not in git),
  * checked by SHA-256 and copied into assets/matting. People: Robust Video Matting, MobileNetV3 (GPL-3.0, 15 MB,
- * from its authors' release). Main subject: U2-Net-p (Apache-2.0, 4.6 MB, from rembg's release).
+ * from its authors' release). Main subject: U2-Net-p (Apache-2.0, 4.6 MB, from rembg's release). Custom (painted
+ * objects): EfficientSAM-Ti (Apache-2.0, 41 MB, encoder + point decoder from the authors' Hugging Face repo).
  */
 val mattingModels = listOf(
     Triple("rvm_mobilenetv3_fp32.onnx", "https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx",
            "88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828"),
     Triple("u2netp.onnx", "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
            "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"),
+    // Custom (painted objects): EfficientSAM-Ti (Apache-2.0, Meta), the authors' ONNX export, image encoder (24.8 MB)
+    // and the point decoder (16.6 MB), pinned to one revision of the model repo
+    Triple("efficientsam_ti_encoder.onnx", "https://huggingface.co/yunyangx/EfficientSAM/resolve/1cf49585c39567bfc49e991ab8eb31f491ad4877/efficientsam_ti_encoder.onnx",
+           "84ed466ffcc5c1f8d08409bc34a23bb364ab2c15e402cb12d4335a42be0e0951"),
+    Triple("efficientsam_ti_decoder.onnx", "https://huggingface.co/yunyangx/EfficientSAM/resolve/1cf49585c39567bfc49e991ab8eb31f491ad4877/efficientsam_ti_decoder.onnx",
+           "a62f8fa5ea080447c0689418d69e58f1e83e0b7adf9c142e2bd9bcc8045c0b11"),
 )
 val copyMatting by tasks.registering(Copy::class) {
     from(mattingModels.map { file("libs/${it.first}") })

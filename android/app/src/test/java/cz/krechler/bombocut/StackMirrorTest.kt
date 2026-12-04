@@ -12,7 +12,9 @@ import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.StackLayers
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stackFlip
+import cz.krechler.bombocut.model.layerAnim
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A Stack's crop mirror turns its layers round too (iOS mirrors the Stack's picture with its layers drawn on it). */
@@ -53,5 +55,21 @@ class StackMirrorTest {
         val layer = CompositionBuilder.layerPose(text.copy(kind = OverlayKind.Text("v")), 0.5, 9.0 / 16, project(CropRect(flipX = true)))
         assertEquals(true, layer.flipX)
         assertEquals(-0.3, layer.rotation, 1e-9)
+    }
+
+    /** A layer sliding in from the left in a Stack mirrored across comes in from the right (iOS mirrors the picture
+     *  with the layer's slide on it); up and down stays. */
+    @Test fun wayInIsMirrored() {
+        val slide = text.copy(anim = cz.krechler.bombocut.model.AnimPair(inAnim = cz.krechler.bombocut.model.MotionAnim.slideRight, inDur = 0.4))
+        fun proj(c: CropRect?) = Project(name = "t", clips = clips, overlays = listOf(slide),
+            stacks = listOf(ClipStack(clipIDs = listOf(clips[0].id), layerIDs = listOf(slide.id), crop = c)))
+        val plain = slide.anim.pose(0.1, 1.0)
+        assertTrue(kotlin.math.abs(plain.dx) > 0.01)
+        assertEquals(-plain.dx, proj(CropRect(flipX = true)).layerAnim(slide, 0.1).dx, 1e-9)
+        assertEquals(plain.dx, proj(CropRect(flipY = true)).layerAnim(slide, 0.1).dx, 1e-9)
+        assertEquals(plain.dx, proj(null).layerAnim(slide, 0.1).dx, 1e-9)
+        // the video layer's place takes it too
+        val v = CompositionBuilder.layerPose(slide, 0.1, 9.0 / 16, proj(CropRect(flipX = true)))
+        assertEquals(-0.2 - plain.dx, v.dx, 1e-9)
     }
 }

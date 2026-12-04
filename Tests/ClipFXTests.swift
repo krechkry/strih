@@ -64,6 +64,32 @@ final class ClipFXTests: XCTestCase {
         XCTAssertEqual(t.last!, 1 + 1.0 / 120, accuracy: 1e-9)
     }
 
+    /// A fast move gets more sub-frames (a smooth smear, no visible copies), capped; a still picture keeps the minimum.
+    func testShutterSamplesFollowTheMove() {
+        XCTAssertEqual(FXRenderer.shutterSamples(0, preview: true), 3)
+        XCTAssertEqual(FXRenderer.shutterSamples(0, preview: false), 7)
+        XCTAssertEqual(FXRenderer.shutterSamples(30, preview: true), 9)
+        XCTAssertEqual(FXRenderer.shutterSamples(30, preview: false), 21)
+        XCTAssertEqual(FXRenderer.shutterSamples(5000, preview: true), 16)
+        XCTAssertEqual(FXRenderer.shutterSamples(5000, preview: false), 64)
+        // a slide across a 1920 px frame at 2000 px a second: 180 degree shutter = about 33 px of travel
+        let t = FXRenderer.shutterTimes(1, shutter: 180, preview: false) { a, b in abs(b - a) * 2000 }
+        XCTAssertEqual(t.count, 24)
+        XCTAssertEqual(t.first!, 1 - 1.0 / 120, accuracy: 1e-9)
+        XCTAssertEqual(t.last!, 1 + 1.0 / 120, accuracy: 1e-9)
+    }
+
+    func testAverageOfManyKeepsBrightness() {
+        let rect = CGRect(x: 0, y: 0, width: 8, height: 8)
+        let red = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: rect)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        var px = [UInt8](repeating: 0, count: 4)
+        ctx.render(FXRenderer.average(Array(repeating: red, count: 37)), toBitmap: &px, rowBytes: 4,
+                   bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        XCTAssertEqual(Double(px[0]), 255, accuracy: 3)
+        XCTAssertEqual(Double(px[3]), 255, accuracy: 3)
+    }
+
     // MARK: VHS (EFF-03)
 
     func testVHSSettingsFallBack() throws {
