@@ -150,3 +150,62 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | fitAll (Fill context menu), resetCaptionPlacement | SpeedSheet fitAll / captionsMoved | v1.4 | hold Fill |
 | TextPresets.swift | model/TextPresets.kt, LayerSheets TextPresetsRow | v1.4 | same text-presets.json |
 | SpeedSheet askLength / setLength | SpeedSheet SpeedLength | v1.4 | |
+
+## Android 08 (2026-12-03, branch claude/android-08-parita, from origin/v1.4 e0ffffa5)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| Transcriber.heard, empty-mix message | engine/Transcriber.kt heard / audible, EditorModel.startCaptions | 34dc097c | 1:1; no robo songs on Android yet |
+| ApplyRow .mask / .motionBlur / .autoZoom / .speech (Pick clips) | editor/ApplyAll.kt ApplyKind, MaskEdits / MotionBlurEdits / AutoZoomEdits / SpeechEdits | v1.4 | All + Pick clips |
+| ApplyRow .overlayMask / .overlaySpeed / .overlayTransform / .textFont, copyOverlay | ApplyAll.kt LayerApply, ApplyCopy.overlay, LayerApplyRow | v1.4 | All only (iOS can pick layers) |
+| ApplyRow .soundSpeech | ApplyAll.kt applySoundSpeechAll | v1.4 | All only |
+| FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
+| Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
+
+## Android 13 (2026-12-04, branch claude/android-13-parita, from origin/v1.4 e519cb6c)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorView addIsland sound tile (addSoundItems + Sound library), TimelineView LaneLayout.music / empty | TimelineView SoundLaneTile, LaneLayout.empty / soundLane, SoundBar.laneItems | b33f26f7 | sound tile only (no Text / Overlay / clips column); sound lane always there |
+| ExportSheet hdrGroup (export.hdr), Exporter hdr (HEVC Main 10 HLG), HDRFrameCompositor | ExportSheet HDR row (export.hdr), ExportSettings.hdr, HdrExport (Media3 HDR_MODE_KEEP_HDR / TONE_MAP_HDR_TO_SDR_USING_OPEN_GL), CompositionBuilder.build hdrMode | v1.4 | HDR footage stays HLG / HDR10 when the phone encodes HDR, else SDR with a note; SDR footage stays SDR (iOS wraps it in HLG); not testable in the emulator (no 10-bit HEVC) |
+| SmoothSlowMo preview | engine/SmoothSlowMo.kt | v1.4 | preview checked: ~30 fps, pause and seek fine with 3 textures; the emulator's goldfish decoder outputs in decode order (B-frames), phones don't |
+
+## Android 12 (2026-12-04, branch claude/android-12-parita, from origin/v1.4 a07fdf17)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| SpeedSheet Smooth slow motion, EditorModel setSmoothSlowMo, FrameCompositor smoothSlowMo + SmoothFrames (frame engine; light: blend) | engine/SmoothSlowMo.kt (GlShaderProgram that emits mixed frames at 30 fps between neighbouring source frames), EditorModel setSmoothSlowMo, SpeedSheet row, ApplyKind.speed | v1.4 | Android always blends (iOS light preview); checked in the emulator 8.4 -> 31 fps |
+| CaptionsSheet glowTranslate, EditorModel hintTranslate | CaptionEditor.kt CaptionTabs.TRANSLATE / GLOW_DELAY_MS, EditorModel.hintTranslate | v1.4 | 1:1 timing (350 ms, 250 ms in, 450 ms, 2.4 s out) |
+| ExportSheet endCardGroup Buy for %@ to keep it off | editor/ExportSheet.kt EndCardBuy, Purchases.buy | v1.4 | 1:1; hidden while access is Checking |
+| EditorView addSoundItems, ToolLabel.addSound / soundLibrary, ToolGroups | EditorView SoundBar, ToolRow Add sound menu + Sound library | b33f26f7 | 1:1; sound-row tile added in Android 13 |
+| SoundLibrary.swift (LibraryItem, LibraryManifest.read, SoundLibrary), SoundLibrarySheet.swift (LibraryInfo), BomboLibrary/ starter set | engine/SoundLibrary.kt (LibraryItem, LibraryLists, SoundLibrary), editor/SoundLibrarySheet.kt, build.gradle copyLibrary | 3e9075e8, e8f79a09 | 1:1 |
+| MusicFeature.robo off | (Android never had robo songs) | 1f2df654 | nothing to do |
+
+## Android 11 (2026-12-03, branch claude/android-11-parita, from origin/v1.4 113fcc20)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CaptionsSheet editor (tabs Text / Style / Translate / Presets, textList, cueRow, regenButton, regenerateButton, showCaptionForStyling, templateCard, saveTemplate, updateTemplate), EditorModel captionsGenerator / captionTab / captionFocus | editor/CaptionEditor.kt (CaptionsSheet, CaptionEditor, CaptionStyling, CueRow, CaptionPresets, PresetSample, setCaptionTrack), CaptionsSheet.kt CaptionGenerator, CaptionTrackPicker openCaptionTrack | v1.4 | 1:1; Import SRT at the bottom of Text, no Translate tab glow |
+| TemplateStore (seed, refreshLooks, presetsLooks14b / 14c) | model/CaptionTemplates.kt (TemplateStore, Captions.withTemplate) | v1.4 | JSON in settings, looks version 2 |
+| CaptionTemplate.builtIns, CaptionStyle mixFontName / mixFontWeight / boxTight / activeColors, activePick, activeInk, wordInk, mixWord | model/Captions.kt, model/Color.kt | 6d21e1b0, 1a06f2f7 | 1:1, activePick checked against iOS output |
+| CaptionRenderer (spoken ink, second font with fixed width, tightBox, word box shadow and pop, wordFx, fxSteps 12) | engine/TextRenderer.kt, engine/TextLayer.kt | 6d21e1b0, 1a06f2f7 | 1:1; boxes drawn apart from the letters' shadow |
+| CaptionsSheet fontSection (Font 1, Two fonts, Font 2), colorSection (Spoken word in color) | editor/LayerSheets.kt CaptionStyleControls, CaptionEditor.kt CaptionMix | 1a06f2f7 | 1:1 |
+| CaptionAnimTile, previewCaption | editor/CaptionAnimTile.kt (CaptionAnimPose), EditorView captionPreviewAsk | v1.4 | 1:1 |
+| CutButtons.swift, TimelineView cutButtons, CutTransitionButton, quickTransition | model/CutButtons.kt, TimelineView CutTransitionButton, SpeedSheet quickTransition / showCutButtons | b661718d | 1:1, always (no Basic mode) |
+| Clip and Stack tools: Captions after Split | EditorView | v1.4 (11) | 1:1, no quick menu on Android |
+| EndCard (Resources/EndCard.mp4), ExportSheet endCardGroup | engine/EndCard.kt, Exporter, ExportSheet | v1.4 | 1:1, no Buy button on the export page |
+| (fix) audio read for captions with a clip without a sound track | CompositionBuilder.buildAudio gap, Transcriber.audible | - | Android only |
+
+## Android 10 (2026-12-03, branch claude/android-10-parita, from origin/v1.4 b3b0433a)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorModel captionScope, CaptionTrackPick, openClipCaptions, confirmCaptionTrackPick, captionsGenerateReplaces; CaptionTrackPicker.swift, CaptionPickMark | editor/CaptionTrackPicker.kt (CaptionTrackPick, openClipCaptions, confirmCaptionTrackPick, CaptionTrackPicker, CaptionPickMark), EditorModel captionScope / captionsNewTrack / captionTrackPick / setActiveCaption, CaptionsSheet scope texts | v1.4 | 1:1, "open track" = the track's line panel (no tabbed captions panel on Android) |
+| CaptionsSheet styleSections (Layout, Font, Color, Outline, Shadow, Box, Animation) | editor/LayerSheets.kt CaptionStyleSection, CaptionStyleControls | v1.4 | 1:1 sliders and ranges; animation as chips, not tiles |
+| EffectsRenderer.color curves / hsl (CIColorCurves, makeCube in sRGB) | engine/LookMath.kt color (curves, hsl) | v1.4 | fix: they were not drawn |
+| FrameCompositor.stackLayer (layers drawn on the Stack picture, then stab) | model/Stack.kt stackPlacement + StackLayers.stab | v1.4 | layers and crop follow Stack stabilization |
+| ExportSheet matchFirstClip, "Same as your first clip" | engine/Exporter.kt ExportMath.match / firstClip / detail, ExportSheet tile | v1.4 | 1:1 |
+
+## Android 09 (2026-12-03, branch claude/android-09-parita, from origin/v1.4 c6f00c5e)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| PickSession picksLayers / forSounds, ApplyRow Pick overlays / texts / sounds | editor/ApplyAll.kt ApplyPick (PickTarget, tapped), startLayerPick, startSoundPick, LayerApplyRow, SoundApplyRow | v1.4 | 1:1; only layers that take the setting can be picked |
+| ApplyKind .overlayStyle / .overlayAdjust / .overlayFilter / .textStyle, copyOverlay | ApplyAll.kt LayerApply style / adjust / filter / textStyle, ApplyCopy.overlay | v1.4 | 1:1 |
+| FrameCompositor.stackLayer crop on video layers | engine/StackCutEffect.kt, CompositionBuilder.layerCut | v1.4 | video layers cut; Stack stabilization not in the cut |
+| ExportSheet (presets, Resolution, Frame rate, Bitrate, Codec), Exporter.autoBitrate | editor/ExportSheet.kt ExportSetup, engine/Exporter.kt ExportSettings / ExportMath | v1.4 | no HDR, end card, robo song, first-clip match |
+| OverlaySheet tabs text / font / style / presets, textLook | editor/LayerSheets.kt TextTab, TextSheet | v1.4 | 1:1 |

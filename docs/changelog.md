@@ -91,6 +91,91 @@ NOVĚ (návrh, CS)
 - Keyframy pro Adjust u vrstev jako u klipů: barvy a efekty se mění v čase.
 - Úklid hlasu, náběh a doznění zvuku, Zachovat výšku tónu, Odstranit ticho a Zvuk z videa pro videa v horních stopách.
 - Video jedním klepnutím dolů do hlavní stopy, klip nahoru do vrstvy.
+
+## Sound library (Bombo Library) and the sound tools (větev `claude/ios-14-17-bombo-library`, půjde do 1.4)
+
+EN
+- Sound library: free music and sound effects right in the editor. Music, Sound effects and Liked, categories (Hits, Whoosh, UI, Cinematic, Funny, Classical, Ragtime, Lo-fi and more) and search. Tap a sound to hear it, + puts it at the playhead.
+- Everything in the library is CC0 or public domain: it stays in your export, no credits needed. Each sound shows its license, author and source.
+- A sound from the library is a normal sound: Volume, Fades, Split, Speed and Effects all work.
+- Heart a sound to find it in Liked. Sounds you used once work offline, and a starter set is inside the app, so the library works with no internet too.
+- Famous classical pieces are marked: platforms may flag them by mistake.
+- The Audio button is now two: Add sound (from Files or the sound of a video) and Sound library. The + on the sound row has both.
+
+CS
+- Knihovna zvuků: hudba a zvukové efekty zdarma přímo v editoru. Hudba, Zvukové efekty a Oblíbené, kategorie (Údery, Švihy, Rozhraní, Filmový, Vtipné, Klasika, Ragtime, Lo-fi a další) a hledání. Ťukni na zvuk a uslyšíš ho, + ho dá na playhead.
+- Všechno v knihovně je CC0 nebo volné dílo: zůstane v exportu, bez uvádění autora. U každého zvuku je licence, autor a zdroj.
+- Zvuk z knihovny je obyčejný zvuk: Hlasitost, Fade, Rozdělit, Rychlost i Efekty fungují.
+- Srdíčkem si zvuk uložíš do Oblíbených. Jednou použité zvuky jdou offline a startovní sada je přímo v appce, takže knihovna jde i bez internetu.
+- Známá klasika má štítek: sítě ji můžou omylem nahlásit.
+- Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
+
+Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+## Android 1.4 (větev `claude/android-13-parita`, interní, bez vydání)
+
+- The sound row on the timeline is always there, with a + beside it: From Files, From a video in Photos, Sound library.
+- Export: HDR export. 10-bit HEVC, HDR footage keeps its bright highlights on HDR screens. Remembered for the next export. If the phone can't record HDR, the video is saved in standard color and the export says so.
+- Export without HDR turns HDR footage into standard color, like the iPhone.
+
+## Android 1.4 (větev `claude/android-12-parita`, interní, bez vydání)
+
+- Speed: Smooth slow motion. A slowed clip gets new frames between its own, so it doesn't stutter (on Android each new frame mixes the two frames around it).
+- The Translate tab glows once right after captions are made.
+- Export: while the end card can't stay off, a "Buy for 9.99 to keep it off" button sits right under it. Buy there and the card goes off and stays off.
+- Add sound instead of Audio: from Files or the sound of a video.
+- Sound library (Bombo Library): free music and sound effects, CC0 or public domain. Music, Sound effects and Liked, categories, search, tap to hear, heart, + at the playhead, license and source for each sound. A starter set is inside the app, the rest downloads once and then works offline.
+
+## Android 1.4 (větev `claude/android-11-parita`, interní, bez vydání)
+
+- The captions panel has tabs like on the iPhone: Text (every line of the track, Regenerate beside each line, delete), Style, Translate and Presets. Captions, a clip's Captions and the caption tools open it.
+- Presets as cards that show the look, and your own presets: Save makes one from how your captions look now, hold a preset to update it or delete it.
+- Caption presets the second time: Brainrot (Luckiest Guy, white words, the word being said jumps in yellow, green or purple), Box highlight (the box pops onto the spoken word with a soft shadow), Mixed font (words write on, the word being said in a second font), Cinematic 2 (Barlow on a black bar that hugs the letters), Popping (Nunito Black).
+- Style > Color > Spoken word in color (one to six colors) and Style > Font > Two fonts (Font 1 and Font 2), for any captions.
+- Caption animations as small live previews. Tap one to see it on your video.
+- With nothing selected, every cut has a round button: grey adds a crossfade and opens Transition, white opens the transition that is there.
+- Captions right after Split in the clip and Stack tools.
+- The BOMBOCUT end card after your last clip when exporting (switch on the export page).
+- Fix: captions no longer stop with "Could not read the audio" when a clip has no sound track; with no sound at all it says there is nothing to listen to.
+- Fix: the app no longer closes when a transition is added while the preview is busy.
+
+## Android 1.4 (větev `claude/android-10-parita`, interní, bez vydání)
+
+- Captions for one clip: Captions on a clip listens to that clip only. With captions already in the project, you pick the track they go onto or a new one first; the timeline shows where they will land (a dashed lane for a new track).
+- The Captions button with captions already made asks which track to edit, or makes a new track.
+- Caption style in sections like on the iPhone: Layout, Font, Color, Outline, Shadow, Box, Animation. New: letter and line spacing, outline width, shadow opacity, blur, distance and angle, box opacity.
+- Fix: curves and HSL in Adjust > Advanced now change the picture (before, only the panel changed).
+- A stabilized Stack keeps its texts, pictures and videos with its picture, and its crop follows too.
+- Export starts from your first clip (Same as your first clip: its size, frame rate and codec).
+
+## Android 1.4 (větev `claude/android-09-parita`, interní, bez vydání)
+
+- Apply to on layers and sounds: next to All overlays / All texts / All sounds there is Pick overlays / Pick texts / Pick sounds. Tap the ones that should take it, then the check mark.
+- Apply to in Composite: the whole look of a layer (blend, opacity, behind subject, way in and out) goes to other layers.
+- A Stack's crop cuts its video layers too.
+- Export like on the iPhone: presets, or resolution (up to 4K or your own width and height), frame rate, bitrate (automatic or your own) and codec (H.264 or HEVC), with the size it will be.
+- The text panel has tabs: Text, Font (with size, letter spacing and line spacing), Style and Presets.
+
+## Caption presets: Brainrot and Mixed font (větev `claude/ios-14-14-brainrot-mixed`, půjde do 1.4)
+
+EN
+- Brainrot: the words are white, the word being said jumps in a color of its own: yellow, green or purple, mixed up but always the same for the same word in the preview and the export.
+- Pick the colors yourself: Style > Color > Spoken word in color, one to six colors. Works with any preset.
+- Mixed font: the words write on one by one as they are said, and the word being said is in the second font (no more guessing which word gets it).
+- Pick both fonts: Style > Font shows Font 1 and Font 2. Two fonts can be turned on for any preset.
+
+CS
+- Brainrot: slova jsou bílá, právě vyslovené slovo poskočí ve své barvě: žlutá, zelená nebo fialová, namíchané, ale stejné slovo má vždy stejnou barvu v náhledu i v exportu.
+- Barvy si vybereš sám: Styl > Barva > Mluvené slovo barevně, jedna až šest barev. Jde to u každého presetu.
+- Mixed font: slova naskakují jedno po druhém, jak zazní, a právě vyslovené slovo je druhým písmem (žádné hádání, které slovo ho dostane).
+- Obě písma jdou vybrat: Styl > Písmo ukazuje Písmo 1 a Písmo 2. Dvě písma jdou zapnout u každého presetu.
+
+## Android 1.4 (větev `claude/android-08-parita`, interní, bez vydání)
+
+- Fix: captions for one clip whose sound was taken out (Sound from video) heard nothing. The sound under the clip is heard now, and with nothing to hear the panel says the clips are muted.
+- Pick clips in Mask, Motion blur, AutoZoom and Speech, like Speed.
+- Apply to on layers: a picture's or video's mask, a video's speed, a layer's placement (with its keyframed moves) and a text's font go to the other layers. A sound's Remove noise goes to every sound.
+- A Stack's crop cuts its texts and pictures too, and its keyframed colors move on its video layers.
+
 ## Android 1.4 (větev `claude/android-07-parita`, interní, bez vydání)
 
 - Adjust like on the iPhone: Basic, Advanced (curves for all colors or red, green, blue, and HSL per color) and Effects, Reset for one tab or everything, Apply to all clips or the clips you pick. Stacks have Adjust too.
@@ -142,6 +227,14 @@ NOVÉ (CS, návrh)
 - Dokud BOMBOCUT písničku neslyšel, u robo písničky je drobná poznámka, že jde o hrubý odhad, a odkaz na Poslouchej nebo záznam obrazovky.
 - Se zapnutým rozpoznáním písničky (potřebuje internet) jde Poslouchej pustit od kteréhokoli místa písničky a BOMBOCUT ví, kde v ní zrovna jsi.
 - Pod výsledky hledání je drobně napsané, odkud jsou data o písničkách (Deezer, iTunes).
+
+## Tlačítko přechodu (větev `claude/ios-14-13-tlacitko-prechodu`, půjde do 1.4)
+
+EN
+- Quick transitions: with nothing selected, a round button sits on every cut between two clips. Tap a grey one to add a crossfade and fine-tune it, tap a white one to change the transition that's there.
+
+CS
+- Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

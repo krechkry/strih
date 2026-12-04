@@ -45,6 +45,15 @@ class AnimatedLook(private val look: (Long) -> Pair<Effects, Effects?>, private 
             }, c.filter, stack?.filter)
         }
 
+        /**
+         * A video layer of a Stack whose keyframes change its colors: the layer's own look, the Stack's look at the
+         * frame's time on top (`stackStart`: where the Stack starts on the timeline). Null when the Stack's colors stay.
+         */
+        fun layer(o: cz.krechler.bombocut.model.Overlay, stack: ClipStack?, stackStart: Double): AnimatedLook? {
+            if (stack == null || !colorsMove(stack.keyframes)) return null
+            return AnimatedLook({ us -> o.effects to stack.look(maxOf(0.0, us / 1_000_000.0 - stackStart)).effects }, o.filter, stack.filter)
+        }
+
         /** A cube as RGBA bytes, red changing fastest within a blue slice: (r + N b, g). */
         fun pack(cube: Array<Array<IntArray>>): ByteArray {
             val n = cube.size

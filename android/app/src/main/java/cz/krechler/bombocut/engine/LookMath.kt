@@ -32,7 +32,80 @@ object LookMath {
             val s = srgbEncode(toLinear(c))
             c = fromLinear(srgbDecode(DoubleArray(3) { ToneLift.value(s[it], e.shadows, e.highlights) }))
         }
+        // Advanced: the tone curves (all channels, then each channel's own), then hue / saturation / lightness per
+        // color band, both in sRGB like iOS (CIColorCurves and CIColorCubeWithColorSpace with the sRGB space)
+        if (e.hasCurves) {
+            val s = srgbEncode(toLinear(c)).map { it.coerceIn(0.0, 1.0) }
+            val m = DoubleArray(3) { cz.krechler.bombocut.model.ToneCurve.value(e.curve, s[it]) }
+            val out = doubleArrayOf(cz.krechler.bombocut.model.ToneCurve.value(e.curveR, m[0]),
+                                    cz.krechler.bombocut.model.ToneCurve.value(e.curveG, m[1]),
+                                    cz.krechler.bombocut.model.ToneCurve.value(e.curveB, m[2]))
+            c = fromLinear(srgbDecode(out))
+        }
+        if (e.hasHSL) {
+            val s = srgbEncode(toLinear(c)).map { it.coerceIn(0.0, 1.0) }.toDoubleArray()
+            c = fromLinear(srgbDecode(hsl(s, e.hslHue, e.hslSat, e.hslLum)))
+        }
         return DoubleArray(3) { c[it].coerceIn(0.0, 1.0) }
+    }
+
+    // MARK: HSL (EffectsRenderer.swift makeCube, per color instead of a 25-step cube; the LUT samples it anyway)
+
+    /** How much each band applies to a hue: full at its center, fading out towards the neighbouring bands. */
+    private fun weights(h: Double): DoubleArray {
+        val centers = cz.krechler.bombocut.model.HSLBand.entries.map { it.hue }
+        val w = DoubleArray(centers.size)
+        for (i in centers.indices) {
+            val a = centers[i]
+            val b = centers[(i + 1) % centers.size] + if (i + 1 == centers.size) 360.0 else 0.0
+            var hh = h
+            if (hh < a) hh += 360
+            if (hh >= a && hh < b) {
+                val f = (hh - a) / (b - a)
+                val sm = f * f * (3 - 2 * f)
+                w[i] = 1 - sm
+                w[(i + 1) % centers.size] = sm
+                break
+            }
+        }
+        return w
+    }
+
+    /** Hue (bands of 30 degrees), saturation and lightness per color band on an sRGB color. */
+    fun hsl(rgb: DoubleArray, hue: List<Double>, sat: List<Double>, lum: List<Double>): DoubleArray {
+        val r = rgb[0]; val g = rgb[1]; val b = rgb[2]
+        val mx = maxOf(r, g, b); val mn = minOf(r, g, b)
+        var l = (mx + mn) / 2
+        val d = mx - mn
+        if (d <= 1e-5) return rgb.copyOf()
+        var s = d / (1 - kotlin.math.abs(2 * l - 1))
+        var h = when (mx) {
+            r -> 60 * (((g - b) / d) % 6)
+            g -> 60 * ((b - r) / d + 2)
+            else -> 60 * ((r - g) / d + 4)
+        }
+        if (h < 0) h += 360
+        val w = weights(h)
+        var dh = 0.0; var ds = 0.0; var dl = 0.0
+        for (k in 0 until 8) if (w[k] > 0) { dh += w[k] * hue[k]; ds += w[k] * sat[k]; dl += w[k] * lum[k] }
+        // grays have no hue: the less color, the less it changes
+        val chroma = minOf(1.0, s)
+        h = (h + dh * 30) % 360
+        if (h < 0) h += 360
+        s = (s * (1 + ds)).coerceIn(0.0, 1.0)
+        l = (l + dl * 0.25 * chroma).coerceIn(0.0, 1.0)
+        val c = (1 - kotlin.math.abs(2 * l - 1)) * s
+        val x = c * (1 - kotlin.math.abs((h / 60) % 2 - 1))
+        val m = l - c / 2
+        val (r1, g1, b1) = when ((h / 60).toInt() % 6) {
+            0 -> Triple(c, x, 0.0)
+            1 -> Triple(x, c, 0.0)
+            2 -> Triple(0.0, c, x)
+            3 -> Triple(0.0, x, c)
+            4 -> Triple(x, 0.0, c)
+            else -> Triple(c, 0.0, x)
+        }
+        return doubleArrayOf(r1 + m, g1 + m, b1 + m)
     }
 
     // MARK: Temperature and tint (CITemperatureAndTint: the scene was lit by `neutral`, show it as 6500 K)

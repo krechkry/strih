@@ -13,6 +13,10 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import cz.krechler.bombocut.model.cutButtons
+import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.composed
 import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -60,6 +67,7 @@ object LaneLayout {
     val caption = 18.dp  // one caption track
     val layer = 26.dp    // one row of layers
     val sound = 28.dp    // one row of sounds
+    val empty = 20.dp    // the sound lane with nothing in it yet: room for its + (iOS LaneLayout.empty)
     const val rowGap = 3f
 
     /** Sounds in rows: one that overlaps the row's last goes on the next row. */
@@ -73,6 +81,9 @@ object LaneLayout {
     }
 
     fun stack(n: Int, row: Dp): Dp = if (n == 0) 0.dp else row * n + (rowGap * (n - 1)).dp
+
+    /** The sound lane is always there (iOS lanes.music): its rows, or an empty lane for the + beside it. */
+    fun soundLane(rows: Int): Dp = if (rows == 0) empty else stack(rows, sound)
 }
 
 /** Timeline state that only the strip needs: zoom (points per second of timeline). */
@@ -80,14 +91,16 @@ class TimelineState { var pxPerSec by mutableStateOf(60f) }
 
 @Composable
 fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit, modifier: Modifier = Modifier,
-                 pick: (String) -> Unit = {}, addClips: () -> Unit = {}) {
+                 pick: (String) -> Unit = {}, addClips: () -> Unit = {},
+                 soundItems: List<Pair<String, () -> Unit>> = emptyList()) {
     val density = LocalDensity.current
     val p = model.project
     val layerRows = p.overlayRows()
     val soundRows = LaneLayout.soundRows(p.audio)
-    val capH = LaneLayout.stack(p.captionTracks.size, LaneLayout.caption)
+    // picking a new captions track: a dashed lane for it under the others (iOS captionGhostLane)
+    val capH = LaneLayout.stack(p.captionTracks.size + (if (model.captionGhostLane) 1 else 0), LaneLayout.caption)
     val layH = LaneLayout.stack(layerRows.size, LaneLayout.layer)
-    val sndH = LaneLayout.stack(soundRows.size, LaneLayout.sound)
+    val sndH = if (soundItems.isEmpty()) LaneLayout.stack(soundRows.size, LaneLayout.sound) else LaneLayout.soundLane(soundRows.size)
     fun withGap(h: Dp) = if (h > 0.dp) h + LaneLayout.gap else 0.dp
     val stripY = LaneLayout.top + withGap(capH) + withGap(layH)
     BoxWithConstraints(
@@ -123,6 +136,14 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
                 .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id) 1f else 0.55f), RoundedCornerShape(2.dp)))
         }
+        // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
+        // cut, tap adds a crossfade; white = a transition, tap opens it (iOS cutButtons, CutTransitionButton)
+        if (model.showCutButtons) for (b in model.project.cutButtons(px.toDouble())) {
+            val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
+            CutTransitionButton(b.hasTransition,
+                Modifier.offset(x = x0 + (model.project.cutButtonTime(b.cut) * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2)
+                    .zIndex(3f)) { model.quickTransition(b.cut); pick("transition") }
+        }
         // the big + after the last clip adds clips (iOS: adding clips lives on the timeline's + only)
         Box(
             Modifier.offset(x = x0 + (model.duration * px).dp + 6.dp, y = stripY)
@@ -141,9 +162,16 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           selected = model.selectedCue == (k to cue.id), off = cue.disabled == true || caps.isOff) {
                     // tap a line: its words in the panel
                     // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
-                    if (model.selectedCue == (k to cue.id)) pick("caption") else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
+                    if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
                 }
             }
+        }
+        // picking where captions go (CaptionTrackPicker): the part they will cover, dashed, on the picked track or a new lane
+        model.captionTrackPickRange?.let { r ->
+            val k = model.captionTrackPick?.choice ?: p.captionTracks.size
+            val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
+            CaptionPickMark(x0 + (r.start * px).dp, ((r.endInclusive - r.start) * px).dp, y, LaneLayout.caption,
+                            label = if (model.captionGhostLane) loc("New track") else null)
         }
         // layers: the higher row is drawn on top, the lowest sits right above the clips
         layerRows.forEachIndexed { r, row ->
@@ -152,7 +180,9 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
                           selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
-                              model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true, px = px, off = o.isOff,
+                              model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
+                              model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
+                          px = px, off = o.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -164,7 +194,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             val y = stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * r
             row.forEach { a -> androidx.compose.runtime.key(a.id) {
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
-                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id, px = px, off = a.isOff,
+                          Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id ||
+                              model.applyPick?.let { it.target == PickTarget.sounds && (it.source == a.id || a.id in it.picked) } == true, px = px, off = a.isOff,
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragAudio(a.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
@@ -177,6 +208,35 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         }
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
+        // the + beside the sound row (iOS addIsland): Add sound's items and Sound library; it stays put, sounds slide under it
+        if (soundItems.isNotEmpty()) SoundLaneTile(soundItems, stripY + LaneLayout.strip + LaneLayout.gap, sndH,
+                                                   dim = model.applyPick != null)
+    }
+}
+
+@Composable
+private fun SoundLaneTile(items: List<Pair<String, () -> Unit>>, y: Dp, laneH: Dp, dim: Boolean) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(Modifier.offset(y = y).width(68.dp).height(laneH)
+        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Theme.bg, 0.62f to Theme.bg, 1f to Theme.bg.copy(alpha = 0f)))
+        .graphicsLayer { alpha = if (dim) 0.3f else 1f }) {
+        Box(Modifier.padding(start = 8.dp).size(42.dp, maxOf(laneH, 18.dp))
+                .clip(RoundedCornerShape(7.dp)).background(Theme.panel2)
+                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(7.dp))
+                .semantics { contentDescription = loc("Add sound") }
+                .pointerInput(dim) { detectTapGestures { if (!dim) open = true } },
+            contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Add, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(10.dp))
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.MusicNote, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(12.dp))
+            }
+        }
+        androidx.compose.material3.DropdownMenu(open, { open = false }) {
+            items.forEachIndexed { k, (t, a) ->
+                if (k == items.size - 1) androidx.compose.material3.HorizontalDivider()
+                androidx.compose.material3.DropdownMenuItem({ androidx.compose.material3.Text(loc(t)) }, { open = false; a() })
+            }
+        }
     }
 }
 
@@ -392,4 +452,30 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
             },
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(3.dp, 22.dp).background(Color.Black, RoundedCornerShape(2.dp))) }
+}
+
+/** The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut, white
+ *  when the cut has a transition (iOS CutTransitionButton). */
+@Composable
+private fun CutTransitionButton(filled: Boolean, modifier: Modifier, tap: () -> Unit) {
+    val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
+    val size = cz.krechler.bombocut.model.CutButtons.size.dp
+    Box(modifier.size(hit).clip(androidx.compose.foundation.shape.CircleShape)
+            .pointerInput(filled) { detectTapGestures { tap() } }
+            .semantics { contentDescription = loc(if (filled) "Edit transition" else "Add transition") },
+        contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(size)) {
+            val r = this.size.minDimension / 2
+            val c = center
+            val ink = if (filled) Color.Black else Color.White.copy(alpha = 0.85f)
+            drawCircle(Color.Black.copy(alpha = 0.35f), r + 1.5f, c)
+            drawCircle(if (filled) Color.White else Color(0.32f, 0.32f, 0.32f), r, c)
+            val sw = 1.6.dp.toPx()
+            val inner = r - 6.dp.toPx()
+            drawCircle(ink, inner, c, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+            val d = inner * 0.7071f
+            drawLine(ink, androidx.compose.ui.geometry.Offset(c.x - d, c.y + d), androidx.compose.ui.geometry.Offset(c.x + d, c.y - d), sw,
+                     cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
 }

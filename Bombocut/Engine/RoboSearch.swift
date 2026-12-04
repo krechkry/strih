@@ -118,6 +118,8 @@ enum SongSearch {
     }()
 
     private static func get(_ url: URL) async throws -> Data {
+        // Music off (MusicFeature): no song search ever leaves the phone
+        guard MusicFeature.robo else { throw SongSearchError.offline }
         do {
             let (data, response) = try await session.data(from: url)
             guard (response as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { throw SongSearchError.offline }

@@ -2,6 +2,7 @@
 // the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
 package cz.krechler.bombocut.editor
 
+import kotlinx.coroutines.flow.first
 import cz.krechler.bombocut.model.stack
 
 import kotlinx.coroutines.launch
@@ -12,6 +13,7 @@ import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.VolumeOff
 
@@ -206,6 +208,19 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (SoundImport.add(context, uri, model)) sheet = "sound"
         }
     }
+    // Sound library (Bombo Library): free music and sound effects (iOS showLibrary)
+    var showLibrary by remember { mutableStateOf(false) }
+    if (showLibrary) androidx.compose.ui.window.Dialog({ showLibrary = false },
+        androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        SoundLibrarySheet(model) { showLibrary = false }
+    }
+    // Add sound > From a video: the video's sound as a sound of its own (iOS showAudioVideo)
+    val soundVideoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            if (SoundImport.add(context, uri, model)) sheet = "sound"
+        }
+    }
     // more clips into the project (iOS: the timeline's big +), in the order they are picked
     val clipPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
@@ -236,6 +251,19 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.player?.pause()
         model.currentTime = t
         preview.seek(t)
+    }
+
+    // Captions > Style > Animation: the first caption plays once to show it, then the playhead goes back to its
+    // start (iOS previewCaption)
+    LaunchedEffect(model.captionPreviewAsk) {
+        if (model.captionPreviewAsk == 0) return@LaunchedEffect
+        val cue = model.project.captions?.cues?.firstOrNull() ?: return@LaunchedEffect
+        scrub(cue.start)
+        preview.player?.play()
+        kotlinx.coroutines.withTimeoutOrNull(((cue.end - cue.start) * 1000 + 1500).toLong()) {
+            androidx.compose.runtime.snapshotFlow { preview.time }.first { it >= cue.end + 0.05 || !preview.playing && it > cue.start + 0.1 }
+        }
+        scrub(cue.start)
     }
 
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
@@ -338,12 +366,17 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, addClips = {
             preview.player?.pause()
             clipPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-        })
+        }, soundItems = if (exportOnly) emptyList() else SoundBar.laneItems(
+            { preview.player?.pause(); soundPicker.launch("audio/*") },
+            { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+            { preview.player?.pause(); showLibrary = true }))
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
         else if (voiceover != null) VoiceoverBar(voiceover!!, close = { voiceover = null }, record = ::toggleRecord, set = { voiceover = it })
         else ToolRow(model, voiceover = { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }, addSound = { preview.player?.pause(); soundPicker.launch("audio/*") },
+                     soundLibrary = { preview.player?.pause(); showLibrary = true },
+                     addSoundVideo = { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                      addPicture = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
                      reversing = reversing,
                      reversingAudio = reversingAudio,
@@ -411,12 +444,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         preview.error?.let { Text(it, color = Color(0xFFFF453A), modifier = Modifier.padding(12.dp)) }
         AnalysisBar(model)
     }
+    // captions for one clip end when their panels close (iOS closeClipCaptions)
+    LaunchedEffect(sheet, model.captionPick != null) {
+        if (sheet != "captions" && model.captionPick == null) { model.closeClipCaptions(); model.captionsGenerator = false }
+    }
     // a panel covers the bottom, the preview stays in view (iOS Panel)
     val open = sheet
     val fits = when (open) {
         "text" -> model.selectedOverlay?.isText == true
         "sound" -> model.selectedAudio != null
-        "caption" -> model.selectedCueLine != null
         "silence" -> model.selectedIndex != null || model.project.clips.isNotEmpty()
         // while picking clips for captions the panel steps aside (it comes back with ✓)
         "captions" -> model.captionPick == null
@@ -437,14 +473,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "caption" -> 620.dp; "silence" -> 360.dp; "captions" -> 400.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
                     "sound" -> SoundSheet(model)
-                    "caption" -> CaptionLineSheet(model)
                     "silence" -> SilenceSheet(model)
-                    "captions" -> CaptionsSheet(model)
+                    "captions" -> CaptionsSheet(model, ::scrub)
                     "picture" -> PictureSheet(model)
                     "adjust" -> AdjustSheet(model)
                     "speed" -> SpeedSheet(model, ::scrub)
@@ -486,12 +521,19 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
         }
     }
+    // picking the captions track: a card over the picture, the timeline in view (iOS CaptionTrackPicker)
+    if (model.captionTrackPick != null) {
+        LaunchedEffect(Unit) { preview.player?.pause(); sheet = null }
+        Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 64.dp), contentAlignment = Alignment.TopCenter) {
+            CaptionTrackPicker(model) { model.confirmCaptionTrackPick()?.let { preview.player?.pause(); sheet = it } }
+        }
+    }
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
 }
 
 @Composable
-private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addPicture: () -> Unit, freeze: () -> Unit = {},
+private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: () -> Unit, addSoundVideo: () -> Unit = {}, soundLibrary: () -> Unit = {}, addPicture: () -> Unit, freeze: () -> Unit = {},
                     reverse: () -> Unit = {}, reversing: Double? = null,
                     reverseAudio: () -> Unit = {}, reversingAudio: Double? = null, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -518,7 +560,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         when {
             // Apply to > Pick clips: taps choose the clips, ✓ gives them the setting (iOS PickSession)
             model.applyPick != null -> {
-                Text(loc("Tap the clips, then ✓"), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                Text(loc(model.applyPick!!.target.hint), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Check, "Done", tint = Theme.accent) { model.finishApplyPick() }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.applyPick = null }
@@ -593,13 +635,14 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.ContentCut, "Split") {
                     if (!model.splitStack()) android.widget.Toast.makeText(context, loc("Move the playhead inside the stack."), android.widget.Toast.LENGTH_SHORT).show()
                 }
+                // captions right after Split, like iOS 1.4 (11)
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(stack.id)?.let(open) }
                 ToolButton(Icons.Filled.Layers, "Layers", tint = if (stack.layerIDs.isEmpty()) Color.White else Theme.accent) { model.startStackLayersPick() }
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = stack.clipIDs.toSet(); open("captions") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
@@ -657,11 +700,14 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
             cue != null -> {
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitCaption() }
                 ToolButton(Icons.Filled.CallMerge, "Merge") { model.mergeCaption() }
-                ToolButton(Icons.Filled.TextFields, "Edit text") { open("caption") }
-                ToolButton(Icons.Filled.Brush, "Style") { open("caption") }
-                ToolButton(Icons.Filled.Translate, "Translate") { open("translate") }
-                ToolButton(Icons.Filled.GridView, "Presets") { open("caption") }
-                ToolButton(Icons.Filled.Refresh, "Regenerate") { model.regenerateCue(context, cue.first, cue.second) }
+                // the captions panel on this line's track, at the tab the tool names (iOS captionTab)
+                fun tab(i: Int) { model.setActiveCaption(cue.first); model.captionsGenerator = false; model.captionTab = i; open("captions") }
+                ToolButton(Icons.Filled.TextFields, "Edit text") { model.captionFocus = cue.second; tab(0) }
+                ToolButton(Icons.Filled.Brush, "Style") { tab(1) }
+                ToolButton(Icons.Filled.Translate, "Translate") { tab(3) }
+                ToolButton(Icons.Filled.GridView, "Presets") { tab(4) }
+                // the generate page for the whole track (one line again: the arrow beside it in Text)
+                ToolButton(Icons.Filled.Refresh, "Regenerate") { model.setActiveCaption(cue.first); model.captionsGenerator = true; open("captions") }
                 ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
                 // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
                 if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }
@@ -672,6 +718,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 // a clip of an open Stack: Close stack first (iOS)
                 model.project.stack(clip.id)?.takeIf { it.open }?.let { st -> ToolButton(Icons.Filled.UnfoldLess, "Close stack", tint = Theme.accent) { model.toggleStackOpen(st.id) } }
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.split() }
+                // Captions on a clip: this clip only, onto a track you pick or a new one (iOS openClipCaptions), right after Split
+                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.openClipCaptions(clip.id)?.let(open) }
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fx != null) Theme.accent else Color.White) { open("fx") }
@@ -679,8 +727,6 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
-                // Captions on a clip: the generate page for this clip only (iOS openClipCaptions)
-                if (!clip.still) ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = setOf(clip.id); open("captions") }
                 if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
@@ -712,13 +758,27 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
-                ToolButton(Icons.Filled.MusicNote, "Audio") { addSound() }
+                // Krystof 2026-12-03 (iOS b33f26f7): "Add sound" instead of one Audio menu; a tap opens its menu
+                // (Music, the robo songs, is off in 1.4 and Android never had it)
+                androidx.compose.foundation.layout.Box {
+                    var soundMenu by remember { mutableStateOf(false) }
+                    ToolButton(Icons.Filled.MusicNote, "Add sound") { soundMenu = true }
+                    androidx.compose.material3.DropdownMenu(soundMenu, { soundMenu = false }) {
+                        for ((t, a) in SoundBar.addSoundItems(addSound, addSoundVideo))
+                            androidx.compose.material3.DropdownMenuItem({ Text(loc(t)) }, { soundMenu = false; a() })
+                    }
+                }
+                ToolButton(Icons.Filled.LibraryMusic, "Sound library") { soundLibrary() }
                 if (model.project.clips.isNotEmpty()) {
                     ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
                     ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
                 }
                 ToolButton(Icons.Filled.Timer, "BPM", tint = if (model.project.tempo?.on == true) Theme.accent else Color.White) { open("bpm") }
-                ToolButton(Icons.Filled.ClosedCaption, "Captions") { model.captionClips = null; open("captions") }
+                // captions made already: pick the track to edit or a new one first (iOS startCaptionTrackPick)
+                ToolButton(Icons.Filled.ClosedCaption, "Captions") {
+                    model.closeClipCaptions()
+                    if (model.project.captionTracks.isEmpty()) { model.captionClips = null; open("captions") } else model.startCaptionTrackPick()
+                }
                 if (model.project.clips.isNotEmpty()) ToolButton(Icons.Filled.VolumeOff, "Remove silence") { open("silence") }
                 ToolButton(Icons.Filled.AspectRatio, "Aspect") { open("canvas") }
                 ToolButton(Icons.Filled.FormatColorFill, "Background") { open("background") }
@@ -767,4 +827,15 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
         Text(loc(label), color = tint, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center, maxLines = 2)
     }
+}
+
+/** The sound tools (iOS b33f26f7 addSoundItems): what Add sound offers, in iOS order. Music (robo songs) only with
+ *  MusicFeature.robo, which is off in 1.4. */
+object SoundBar {
+    fun addSoundItems(files: () -> Unit, video: () -> Unit): List<Pair<String, () -> Unit>> =
+        listOf("From Files" to files, "From a video in Photos" to video)
+
+    /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library. */
+    fun laneItems(files: () -> Unit, video: () -> Unit, library: () -> Unit): List<Pair<String, () -> Unit>> =
+        addSoundItems(files, video) + ("Sound library" to library)
 }

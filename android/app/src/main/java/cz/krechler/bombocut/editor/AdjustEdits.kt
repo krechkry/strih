@@ -138,11 +138,7 @@ val EditorModel.adjustApplyCount: Int
  *  every clip, or the picked layer's effects (and filter) on every picture, video and adjustment layer. */
 fun EditorModel.applyAdjustAll() {
     selectedOverlay?.let { s ->
-        if (s.isText) return
-        val n = project.copy(overlays = project.overlays.map { o ->
-            if (o.isText || o.id == s.id) o else o.copy(effects = s.effects, filter = if (o.isMedia) s.filter else o.filter)
-        })
-        if (n != project) mutate { n }
+        if (!s.isText) applyLayerAll(LayerApply.adjust)
         return
     }
     val i = selectedIndex ?: return

@@ -118,7 +118,7 @@ extension Captions {
 }
 
 /// One file in your own library.
-struct LibraryItem: Identifiable, Hashable {
+struct OwnLibraryItem: Identifiable, Hashable {
     enum Kind { case picture, sound }
 
     let url: URL
@@ -145,7 +145,7 @@ struct AssetLibrary {
     static let changed = Notification.Name("AssetLibrary.changed")
 
     /// What a file is to the library (nil: it doesn't take it, e.g. a video).
-    static func kind(of url: URL) -> LibraryItem.Kind? {
+    static func kind(of url: URL) -> OwnLibraryItem.Kind? {
         guard let t = UTType(filenameExtension: url.pathExtension.lowercased()) else { return nil }
         if t.conforms(to: .movie) { return nil }
         if t.conforms(to: .image) { return .picture }
@@ -154,16 +154,16 @@ struct AssetLibrary {
     }
 
     /// Everything of one kind, by name.
-    func items(_ kind: LibraryItem.Kind) -> [LibraryItem] {
+    func items(_ kind: OwnLibraryItem.Kind) -> [OwnLibraryItem] {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
                                                                    options: [.skipsHiddenFiles])) ?? []
-        return files.compactMap { u in Self.kind(of: u) == kind ? LibraryItem(url: u, kind: kind) : nil }
+        return files.compactMap { u in Self.kind(of: u) == kind ? OwnLibraryItem(url: u, kind: kind) : nil }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     /// Keeps a copy of a file. `name` (without extension) is what it is called; the same name twice gets a number.
     @discardableResult
-    func add(_ src: URL, name: String? = nil) throws -> LibraryItem {
+    func add(_ src: URL, name: String? = nil) throws -> OwnLibraryItem {
         guard let kind = Self.kind(of: src) else {
             throw NSError(domain: "Bombocut", code: 2, userInfo: [NSLocalizedDescriptionKey: loc("Only pictures and sounds go into the library.")])
         }
@@ -179,11 +179,11 @@ struct AssetLibrary {
         let scoped = src.startAccessingSecurityScopedResource()
         defer { if scoped { src.stopAccessingSecurityScopedResource() } }
         try FileManager.default.copyItem(at: src, to: dest)
-        return LibraryItem(url: dest, kind: kind)
+        return OwnLibraryItem(url: dest, kind: kind)
     }
 
     /// Takes a file out of the library (projects that used it keep their own copy).
-    func remove(_ item: LibraryItem) {
+    func remove(_ item: OwnLibraryItem) {
         guard item.url.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL else { return }
         try? FileManager.default.removeItem(at: item.url)
     }

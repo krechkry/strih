@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-03. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -43,7 +43,12 @@ Rozpracováno ve vlastní větvi:
 Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] LOG záběry: rozpoznání Apple Log při importu, otázka s "A už se mě neptej", volba v Nastavení, Výchozí hodnoty (2026-11-29)
   - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva
-- [ ] AUD-04 Bombo Library: hudba a zvukové efekty CC0 zdarma (otázka: hosting, návrh je veřejné repo `bombo-library` přes GitHub Pages; soubory musí stáhnout Krystof nebo GitHub Action)
+- [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk".
+  - [ ] Krystof: projít `https://krechkry.github.io/bombo-library/` (seznam a report), co vyhodit nebo přidat, říct v `sources.json`
+  - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
+  - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
+  - [x] Android: Knihovna zvuků a Přidat zvuk hotové 2026-12-04 (Android 12, větev `claude/android-12-parita`)
+- [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
   - [ ] Efekty na adjustment vrstvách a na Stacku
@@ -66,15 +71,20 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
+  - [x] Brainrot bílá slova a mluvené slovo v barvě ze sady (nastavitelná), Mixed font write on po slovech, mluvené slovo druhým písmem, volba Písmo 1 / Písmo 2 (2026-12-03, iOS 1.4 14, větev `claude/ios-14-14-brainrot-mixed`, čeká na sloučení do v1.4)
+  - [ ] Otestovat na iPhonu: Brainrot barvy a jejich nastavení, Mixed font naskakování a obě písma, náhled i export
   - [x] Pohyblivé náhledy místo ikonek v Animaci (In / Out), přechodech a efektech (2026-12-03, stejná větev)
   - [ ] Otestovat na starším iPhonu: plynulé posouvání řad s náhledy
   - [ ] Stejné presety na Macu (zatím nestavět)
-  - [x] Stejné presety na Androidu (2026-12-02, větev `claude/android-02-screens-v14`; karty jako jména v písmu presetu, ne obrázky)
+  - [x] Stejné presety na Androidu (2026-12-02, větev `claude/android-02-screens-v14`). Druhá verze presetů, Mluvené slovo barevně, Dvě písma a karty kreslené rendererem 2026-12-03 (Android 11, větev `claude/android-11-parita`)
 - [x] BPM projektu (2026-12-02, nápad diváka): ruční tempo jako v DAW, tap tempo, první doba podle playheadu, takt, mřížka dob a taktů na timeline, přichytávání k ní (má přednost před dobami hudby). Výchozí vypnuto. Nástroj BPM v liště bez výběru a v panelu Beats.
   - [ ] Otestovat na iPhonu: zadat BPM ručně, vyťukat, První doba tady, mřížka při zoomu, přichytávání střihu, textu a zvuku, vypnout a zapnout
   - [ ] BPM projektu na Mac: zatím ne. Android: model, nástroj BPM, mřížka a přichytávání hotové 2026-12-02 (větev `claude/android-02-screens-v14`, sloučeno do v1.4)
 - [x] Hlasitost v dB (2026-12-02, Krystof): -32 až +32 dB, výchozí 0 dB, přes 0 dB zesílení (fried audio), dvojklik vrátí 0 dB. Větev `ios-1.4-08-hlasitost-db`.
-- [x] Oprava titulků "Operace zastavena" u klipu se Zvukem z videa a Titulky vedle Rozdělit (2026-12-03, iOS 1.4 11, větev `claude/ios-14-11-titulky-oprava`, čeká na sloučení). Opravu převzít i do `main` (1.3.3) a v1.5. Android má stejnou logiku zkontrolovat.
+- [x] Tlačítko přechodu na střihu (2026-12-03, iOS 1.4 13, Krystof, větev `claude/ios-14-13-tlacitko-prechodu`, čeká na sloučení): bez výběru kulaté tlačítko na každém střihu hlavní stopy, šedé = přidá prolínačku a otevře panel, bílé = otevře přechod.
+  - [ ] Otestovat na iPhonu: přidání, úprava, zoom ven (tlačítka mizí u úzkých klipů), Stack, trim a tažení klipů kolem tlačítka
+  - [ ] Mac: zatím ne. Android hotovo 2026-12-03 (Android 11, větev `claude/android-11-parita`)
+- [x] Oprava titulků "Operace zastavena" u klipu se Zvukem z videa a Titulky vedle Rozdělit (2026-12-03, iOS 1.4 11, větev `claude/ios-14-11-titulky-oprava`, čeká na sloučení). Opravu převzít i do `main` (1.3.3) a v1.5. Android opraveno stejně 2026-12-03 (Android 08, větev `claude/android-08-parita`).
   - [ ] Otestovat na iPhonu: klip, Stack, video vrstva a zvuk na +12 a +32 dB v náhledu i exportu, fade a Auto mix, starý projekt
   - [ ] Stejné na Macu (zatím nestavět)
   - [x] Android: dB posuvník -32 až +32 a zesílení nad 0 dB v náhledu i exportu (2026-12-02, větev `claude/android-02-screens-v14`)
@@ -91,9 +101,11 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
-- [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. 2026-12-02 noc 2 (větev `claude/android-05-parita`, z android-04, čeká na sloučení): maska objektu (offline modely), Behind subject, video vrstvy a jejich výřez, překlad titulků offline, Track u klipu, písma a LUTy v .bbc. 2026-12-02 noc 3 (větev `claude/android-06-parita`, z v1.4, čeká na sloučení): Chroma key, Stack (maska, Stabilize, AutoZoom, Track, vrstvy, Open stack), tažení v náhledu, export výřezu a matte, filmové efekty a zrno / vinětace filtrů, Adjust Effects, vlastní filtry, ořez vrstev, keyframované barvy, plynulost pro Stacky a vrstvy, písmo na celou obrazovku, oprava času efektů u dalších klipů. 2026-12-03 (větev `claude/android-07-parita`, z v1.4, čeká na sloučení): Adjust Advanced (křivky, HSL), živý náhled posuvníků, Adjust pro Stack a s keyframy, menu filtru s posuvníky, ořez Stacku, pinStackLayers, look Stacku na jeho vrstvách, filmové efekty obrázkových vrstev, průhlednost a příchod / odchod klipu a Stacku, Stack Speed / Captions / Sound from video / Transition / Freeze, Slip vrstvy, Apply to (All + Pick clips) v dalších panelech, předvolby textu, délka klipu v Speed. Zbytek (malovaná maska, Smooth slow motion, prolnutí video vrstev a Enhance voice odložené) viz android.md
+- [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. 2026-12-02 noc 2 (větev `claude/android-05-parita`, z android-04, čeká na sloučení): maska objektu (offline modely), Behind subject, video vrstvy a jejich výřez, překlad titulků offline, Track u klipu, písma a LUTy v .bbc. 2026-12-02 noc 3 (větev `claude/android-06-parita`, z v1.4, čeká na sloučení): Chroma key, Stack (maska, Stabilize, AutoZoom, Track, vrstvy, Open stack), tažení v náhledu, export výřezu a matte, filmové efekty a zrno / vinětace filtrů, Adjust Effects, vlastní filtry, ořez vrstev, keyframované barvy, plynulost pro Stacky a vrstvy, písmo na celou obrazovku, oprava času efektů u dalších klipů. 2026-12-03 (větev `claude/android-07-parita`, z v1.4, čeká na sloučení): Adjust Advanced (křivky, HSL), živý náhled posuvníků, Adjust pro Stack a s keyframy, menu filtru s posuvníky, ořez Stacku, pinStackLayers, look Stacku na jeho vrstvách, filmové efekty obrázkových vrstev, průhlednost a příchod / odchod klipu a Stacku, Stack Speed / Captions / Sound from video / Transition / Freeze, Slip vrstvy, Apply to (All + Pick clips) v dalších panelech, předvolby textu, délka klipu v Speed. Zbytek (malovaná maska, Smooth slow motion, prolnutí video vrstev a Enhance voice odložené) viz android.md. 2026-12-03 (větev `claude/android-08-parita`, z v1.4, čeká na sloučení): oprava titulků se Zvukem z videa, Pick clips u Mask / Motion blur / AutoZoom / Speech, Apply to u vrstev a zvuků, ořez Stacku na textech a obrázcích, barvy Stacku s keyframy na video vrstvách. 2026-12-03 (větev `claude/android-09-parita`, z v1.4, čeká na sloučení): Apply to výběrem vrstev a zvuků, Apply to u vzhledu vrstvy, ořez Stacku na video vrstvách, Export s vlastním nastavením, záložky v panelu textu. 2026-12-03 (větev `claude/android-10-parita`, z v1.4, čeká na sloučení): titulky jednoho klipu s výběrem stopy, styl titulků v sekcích, oprava křivek a HSL (nekreslily se), stabilizace Stacku u vrstev, export podle prvního klipu. 2026-12-03 (větev `claude/android-11-parita`, z v1.4, čeká na sloučení): panel titulků se záložkami a vlastními presety, presety titulků podruhé (Brainrot, Box highlight, Mixed font, Cinematic 2, Popping), Mluvené slovo barevně, Dvě písma, dlaždice animací, tlačítko přechodu na střihu, Titulky za Rozdělit, závěrečná karta, opravy pádu náhledu a titulků u klipu bez zvuku. 2026-12-04 (větev `claude/android-12-parita`, z v1.4, čeká na sloučení): Smooth slow motion, záře záložky Translate, Koupit a mít kartu vypnutou, Přidat zvuk, Knihovna zvuků (Bombo Library), v emulátoru ověřené titulky jednoho klipu s řečí a presety v náhledu. 2026-12-04 (větev `claude/android-13-parita`, z v1.4, čeká na sloučení): plus u řádku zvuku, HDR export, Smooth slow motion v náhledu ověřen
 
-## Robo Proxy Music (větev `claude/ios-robo-proxy`, verze zatím neurčená)
+## Robo Proxy Music (ODLOŽENO 2026-12-03, kód je ve `v1.4` vypnutý přepínačem `MusicFeature.robo`)
+
+Krystof 2026-12-03: "Robo music zatím vzdáme. Je to hodně práce a nikam to nevede." Zapnutí později: `MusicFeature.robo = true`, vrátit text mikrofonu a privacy (návrh v `docs/app-store.md`).
 
 Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 2026-12-02 (celá písnička, ne 30 s smyčka). Zatím jen iOS.
 
@@ -118,7 +130,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
   - [ ] Změřit Poslouchej na 10 písničkách z reproduktoru (skutečný mikrofon, jen na iPhonu)
 - [ ] Před vydáním: podmínky Deezer API a LRCLIB pro komerční appku, právní kontrola
 - [x] Slip (posun obsahu) u zvuků už existoval; u robo písničky s ním jede mřížka BPM (2026-12-02)
-- [ ] Bombo Library (AUD-04): záložka v Hudbě připravená (prázdný stav), chybí soubory, hosting a manifest (co je potřeba: decisions.md 2026-12-02)
+- [x] Bombo Library (AUD-04): hotová samostatně jako Knihovna zvuků (2026-12-03), už není záložka v Hudbě
 - [ ] Fáze 3: u exportu s robo stopou end card nebo vodoznak? plnější robo paleta, robot hlas "verse / chorus / drop" na začátcích částí
 - [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 

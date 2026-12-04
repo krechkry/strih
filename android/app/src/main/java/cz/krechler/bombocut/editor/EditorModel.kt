@@ -45,6 +45,20 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionClips by mutableStateOf<Set<UUID>?>(null)
     /** Picking the clips captions listen to (taps add or take away, ✓ ends; iOS PickSession .captions). */
     var captionPick by mutableStateOf<Set<UUID>?>(null)
+    /** Captions opened from a clip's (or Stack's) tools: the panel listens to that clip only (iOS captionScope). */
+    var captionScope by mutableStateOf<UUID?>(null)
+    /** The generate page makes a new captions track instead of working on the active one (iOS captionsNewTrack). */
+    var captionsNewTrack by mutableStateOf(false)
+    /** Picking where captions go when there are captions already (iOS CaptionTrackPick, CaptionTrackPicker.kt). */
+    var captionTrackPick by mutableStateOf<CaptionTrackPick?>(null)
+    /** The captions panel shows its generate page although there are captions ("Regenerate", iOS captionsGenerator). */
+    var captionsGenerator by mutableStateOf(false)
+    /** The tab the captions panel opens on (0 Text, 1 Style, 3 Translate, 4 Presets; iOS captionTab), taken once. */
+    var captionTab by mutableStateOf<Int?>(null)
+    /** The line the Text tab scrolls to and types in (iOS captionFocus), taken once. */
+    var captionFocus by mutableStateOf<UUID?>(null)
+    /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
+    var captionPreviewAsk by mutableStateOf(0)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -71,6 +85,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionJob by mutableStateOf<CaptionJob?>(null)
     /** Set when a run finished (the panel shows "Captions ready"). */
     var captionsReady by mutableStateOf(false)
+    /** Captions were just made: the captions panel's Translate tab glows once (iOS hintTranslate). */
+    var hintTranslate by mutableStateOf(false)
     private var captionTask: kotlinx.coroutines.Job? = null
     private val scope = kotlinx.coroutines.MainScope()
 
@@ -89,10 +105,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             cz.krechler.bombocut.engine.SpeechDownload.start()
         captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio)
         val snapshot = project
-        // listening to some clips only: the others (and the music) are silent for the speech model (iOS)
+        // listening to some clips only: the others (and the music) are silent for the speech model, but a picked
+        // clip's own voice taken out onto the sound lane (Sound from video) is still heard (iOS)
         val only = captionClipsLive
-        val heard = if (only == null) snapshot else snapshot.copy(
-            clips = snapshot.clips.map { if (it.id in only) it else it.copy(volume = 0.0) }, audio = emptyList())
+        val heard = cz.krechler.bombocut.engine.Transcriber.heard(snapshot, only)
         val ranges = only?.let { CaptionScope.ranges(it, snapshot) }
         val adding = newTrack || snapshot.captionTracks.isEmpty()
         val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()
@@ -117,6 +133,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
                 }
                 captionJob = null
                 captionsReady = true
+                hintTranslate = true
             } catch (e: kotlinx.coroutines.CancellationException) {
                 captionJob = null
             } catch (e: Exception) {
@@ -264,6 +281,13 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         commit()
     }
 
+    /** The captions track the panels work on, saved without an undo step (iOS: store.save after activeCaption). */
+    fun setActiveCaption(k: Int) {
+        if (locked || k == project.activeCaption || k !in project.captionTracks.indices) return
+        project = project.copy(activeCaption = k)
+        store?.save(project)
+    }
+
     private fun commit() {
         project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
@@ -364,7 +388,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a -> if (id != a.source) applyPick = a.copy(picked = if (id in a.picked) a.picked - id else a.picked + id); return }
+        applyPick?.let { a -> if (a.target == PickTarget.clips) applyPick = a.tapped(id); return }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null
@@ -517,6 +541,13 @@ fun EditorModel.setPitch(on: Boolean) {
     val i = selectedIndex ?: return
     if (project.clips[i].pitchCorrect == on) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(pitchCorrect = on) }) }
+}
+
+/** iOS setSmoothSlowMo: new frames between the source frames when the clip is slowed down. */
+fun EditorModel.setSmoothSlowMo(on: Boolean) {
+    val i = selectedIndex ?: return
+    if (project.clips[i].smoothSlowMo == on) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(smoothSlowMo = on) }) }
 }
 
 fun EditorModel.setCurveSticks(on: Boolean) {

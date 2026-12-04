@@ -140,7 +140,8 @@ fun AdjustSheet(model: EditorModel) {
         }
     }
     // Apply to (iOS ApplyRow .adjust / .overlayAdjust; not on a Stack)
-    if (model.selectedStack == null && model.adjustApplyCount > 1) {
+    if (model.selectedStack == null && model.selectedOverlay != null) LayerApplyRow(model, LayerApply.adjust)
+    else if (model.selectedStack == null && model.adjustApplyCount > 1) {
         Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(loc(if (model.selectedOverlay != null) "All overlays" else "All clips"), color = Color.White, fontWeight = FontWeight.Bold,

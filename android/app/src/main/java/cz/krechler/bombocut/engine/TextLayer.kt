@@ -9,6 +9,7 @@ package cz.krechler.bombocut.engine
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stack
+import cz.krechler.bombocut.model.stackCut
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -64,7 +65,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val wordOffset: Int = 0,
                              /** One of a Stack's layers: the Stack's look and filter on top of its own (iOS draws a
                              *  Stack's layers on its picture, then the Stack's look). */
-                             val outer: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null) {
+                             val outer: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
+                             /** One of a Stack's layers: the Stack's crop and where the Stack sits (iOS crops the
+                              *  Stack's picture with its layers on it). */
+                             val cut: Pair<cz.krechler.bombocut.model.CropRect, cz.krechler.bombocut.model.ClipTransform>? = null) {
         val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset"
     }
 
@@ -99,24 +103,27 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val dur = maxOf(cue.end - cue.start, 0.01)
             val typed = if (st.anim == CaptionAnim.typewriter)
                 Math.round(minOf(1.0, local / maxOf(minOf(dur * 0.7, 1.6), 0.2)) * 40) / 40.0 else null
-            // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in)
+            // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
+            // Highlight with a word box (box and word pop onto the spoken word)
             var fx: Pair<Int, Double>? = null
-            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords) {
+            val boxPop = st.anim == CaptionAnim.highlight && st.wordBox == true
+            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords || boxPop) {
                 val since = t - (if (spoken >= 0 && spoken < cue.words.size) cue.words[spoken].start else cue.start)
-                val length = if (st.anim == CaptionAnim.bounce) 0.3 else 0.24
+                val length = if (st.anim == CaptionAnim.bounce) TextRenderer.bounceTime else if (boxPop) TextRenderer.boxPopTime else TextRenderer.popTime
                 if (since >= 0 && since < length) {
-                    val step = minOf(9, (since / length * 10).toInt())
-                    fx = maxOf(0, spoken) to (step + 0.5) / 10
+                    val step = minOf(TextRenderer.fxSteps - 1, (since / length * TextRenderer.fxSteps).toInt())
+                    fx = maxOf(0, spoken) to (step + 0.5) / TextRenderer.fxSteps
                 }
             }
+            // word colors and spoken word colors run on along the whole track
             var offset = 0
-            if (st.wordColors != null) {
+            if (st.wordColors != null || st.activeColors != null) {
                 val ci = caps.cues.indexOfFirst { it.id == cue.id }
                 for (j in 0 until maxOf(ci, 0)) offset += caps.cues[j].words.size
             }
             out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w).toFloat(), (h * st.y + dy).toFloat(),
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
-                          active = if (st.anim == CaptionAnim.highlight) maxOf(0, spoken) else null,
+                          active = if (TextRenderer.tracksSpoken(st)) maxOf(0, spoken) else null,
                           visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1) else null,
                           typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject))
         }
@@ -141,7 +148,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           crop = if (pic != null) o.crop?.takeIf { !it.isEmpty } else null,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
-                          base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st))
+                          base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
+                          cut = project.stackCut(o, t)))
         }
         return out
     }
@@ -237,7 +245,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}|${cutKey(it.cut)}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
@@ -249,7 +257,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val sheet = under ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { under = it }
             val uc = Canvas(sheet)
             uc.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-            for (p in ps) if (p.behind) draw(uc, p, paint)
+            for (p in ps) if (p.behind) drawCut(uc, p, paint)
             val mw = maxOf(1, w / 4); val mh = maxOf(1, h / 4)
             val px = IntArray(mw * mh) { ((subject.first[it].coerceIn(0f, 1f) * 255).toInt() shl 24) }
             val cut = Bitmap.createBitmap(px, mw, mh, Bitmap.Config.ARGB_8888)
@@ -260,12 +268,43 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         }
         for (p in ps) {
             if (subject != null && p.behind) continue
-            draw(c, p, paint)
+            drawCut(c, p, paint)
         }
         return frame
     }
 
     private var under: Bitmap? = null
+    private var cutSheet: Bitmap? = null
+    private val cutMasks = HashMap<String, Bitmap>()
+
+    /** The Stack crop's key, rounded like the rest of the signature (a still Stack doesn't redraw). */
+    private fun cutKey(cut: Pair<cz.krechler.bombocut.model.CropRect, cz.krechler.bombocut.model.ClipTransform>?): String {
+        val (c, s) = cut ?: return ""
+        return "${c.hashCode()}|${(s.x * 500).toInt()}|${(s.y * 500).toInt()}|${(s.scale * 500).toInt()}|${(s.rotation * 500).toInt()}"
+    }
+
+    /** A piece, and a Stack layer cut by the Stack's crop: drawn on its own sheet, the crop's mask (a quarter of the
+     *  canvas, smoothed when stretched) keeps what stays, then onto the canvas. */
+    private fun drawCut(c: Canvas, p: Piece, paint: Paint) {
+        val cut = p.cut ?: return draw(c, p, paint)
+        val sheet = cutSheet ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { cutSheet = it }
+        val sc = Canvas(sheet)
+        sc.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+        draw(sc, p, paint)
+        val key = cutKey(cut)
+        if (cutMasks.size > 6 && key !in cutMasks) cutMasks.clear()
+        val mask = cutMasks.getOrPut(key) {
+            val mw = maxOf(1, w / 4); val mh = maxOf(1, h / 4)
+            val k = cz.krechler.bombocut.model.StackLayers.cutMask(cut.first, cut.second, mw, mh)
+            Bitmap.createBitmap(IntArray(mw * mh) { (k[it].coerceIn(0f, 1f) * 255).toInt() shl 24 }, mw, mh, Bitmap.Config.ARGB_8888)
+        }
+        sc.drawBitmap(mask, null, android.graphics.Rect(0, 0, w, h),
+                      Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.DST_IN) })
+        val a = paint.alpha
+        paint.alpha = 255
+        c.drawBitmap(sheet, 0f, 0f, paint)
+        paint.alpha = a
+    }
 
     private fun draw(c: Canvas, p: Piece, paint: Paint) {
         run {

@@ -121,7 +121,7 @@ final class AssetCatalogTests: XCTestCase {
         XCTAssertEqual(lib.items(.picture).map(\.name), ["logo 2"])
 
         // something outside the library is never touched
-        let outside = LibraryItem(url: logo, kind: .picture)
+        let outside = OwnLibraryItem(url: logo, kind: .picture)
         lib.remove(outside)
         XCTAssertTrue(FileManager.default.fileExists(atPath: logo.path))
     }

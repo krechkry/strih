@@ -361,6 +361,16 @@
           }
         }
       }
+    },
+    "This phone can't record HDR video, so it was saved in standard color (SDR).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon neumí uložit HDR video, uložilo se v běžných barvách (SDR)."
+          }
+        }
+      }
     }
   }
 }

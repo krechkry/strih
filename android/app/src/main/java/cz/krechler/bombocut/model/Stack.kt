@@ -196,16 +196,37 @@ fun Project.pinStackLayers(old: Project): Project {
 fun Project.drawnPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
     val (tr, op) = shownPose(o, t)
     val s = stack(ofLayer = o.id) ?: return tr to op
-    val (a, b) = stackTime(s) ?: return tr to op
-    if (t < a - 1e-6 || t >= b) return tr to op
+    val (st, sop) = stackPlacement(s, t) ?: return tr to op
+    return StackLayers.place(st, tr, canvas.aspect) to op * sop
+}
+
+/** The Stack's placement (Stabilize, then keyframes and AutoZoom) and opacity at timeline time t; null while it
+ *  doesn't play. iOS draws a Stack's layers on its clips' picture and places that, so they shake out with it too. */
+fun Project.stackPlacement(s: ClipStack, t: Double): Pair<ClipTransform, Double>? {
+    val (a, b) = stackTime(s) ?: return null
+    if (t < a - 1e-6 || t >= b) return null
     val local = t - a
     val look = s.look(local)
     var st = look.transform
     s.autoZoom?.let { z -> st = z.apply(st, local / maxOf(b - a, 0.01)) }
-    return StackLayers.place(st, tr, canvas.aspect) to op * look.opacity
+    s.stabilization?.curve(canvas.aspect)?.let { c -> st = StackLayers.place(st, StackLayers.stab(c.pose(local)), canvas.aspect) }
+    return st to look.opacity
+}
+
+/** A Stack layer's share of the Stack's crop at timeline time t (the crop and where the Stack sits); null: none. */
+fun Project.stackCut(o: Overlay, t: Double): Pair<CropRect, ClipTransform>? {
+    val s = stack(ofLayer = o.id) ?: return null
+    val c = s.crop?.takeIf { !it.keepsAll } ?: return null
+    val (st, _) = stackPlacement(s, t) ?: return null
+    return c to st
 }
 
 object StackLayers {
+    /** Stabilize's pose on the canvas as a placement (ClipPlacement.stabValues in this transform's terms: zoom, a turn
+     *  the other way round, the shift in frame fractions with y down). */
+    fun stab(p: StabPose): ClipTransform =
+        ClipTransform(x = p.crop * p.x, y = -p.crop * p.y, scale = p.crop * kotlin.math.exp(p.z), rotation = -p.a)
+
     /** Layer transform `l` seen through the Stack's transform `s` on a canvas of aspect w / h (stretch left aside). */
     fun place(s: ClipTransform, l: ClipTransform, aspect: Double): ClipTransform {
         if (s.isIdentity) return l
@@ -214,5 +235,26 @@ object StackLayers {
         val px = l.x * aspect; val py = l.y
         val qx = s.scale * (c * px - n * py); val qy = s.scale * (n * px + c * py)
         return l.copy(x = s.x + qx / aspect, y = s.y + qy, scale = l.scale * s.scale, rotation = l.rotation + s.rotation)
+    }
+
+    /**
+     * The Stack's crop on the canvas, w x h (row by row from the top-left): how much of each pixel of its layers
+     * stays. iOS crops the Stack's picture with its layers drawn on it, then places it; here the crop, worked out on
+     * the Stack's own frame, is carried through its placement `s` (mirroring is left to its clips).
+     */
+    fun cutMask(c: CropRect, s: ClipTransform, w: Int, h: Int): FloatArray {
+        val keep = CropMath.keep(c, w, h)
+        if (s.isIdentity) return keep
+        val cs = kotlin.math.cos(-s.rotation); val sn = kotlin.math.sin(-s.rotation)
+        val sc = maxOf(s.scale, 1e-4)
+        val cx = w / 2.0; val cy = h / 2.0
+        val tx = s.x * w; val ty = s.y * h
+        val out = FloatArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) {
+            val dx = (x + 0.5 - cx - tx) / sc; val dy = (y + 0.5 - cy - ty) / sc
+            val lx = (cx + cs * dx - sn * dy).toInt(); val ly = (cy + sn * dx + cs * dy).toInt()
+            if (lx in 0 until w && ly in 0 until h) out[y * w + x] = keep[ly * w + lx]
+        }
+        return out
     }
 }

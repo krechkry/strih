@@ -326,6 +326,7 @@ struct TimelineView: View {
                                 .allowsHitTesting(false)
                         }
                     }
+                    .overlay(alignment: .leading) { cutButtons(shown) }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
@@ -650,6 +651,37 @@ struct TimelineView: View {
             .modifier(RowOffset(scroll: model.rowScroll, limit: rowLimit(height)))
             .frame(maxHeight: .infinity, alignment: .top)
             .allowsHitTesting(false)
+        }
+    }
+
+    /// Nothing selected and nothing being dragged, trimmed or picked: the cuts get their round transition buttons.
+    private var showCutButtons: Bool {
+        UIMode.isPro && reorder == nil && model.pick == nil && model.slip == nil && !model.edgeEditing
+            && !model.trackPick && model.mergePick == nil
+            && model.selectedClipID == nil && model.selectedStackID == nil && model.selectedOverlayID == nil
+            && model.selectedAudioID == nil && !model.captionsSelected
+    }
+
+    /// A round button on each cut of the main track, centered on it (on the transition when there is one):
+    /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it.
+    @ViewBuilder
+    private func cutButtons(_ shown: [Clip]) -> some View {
+        if showCutButtons, shown.map(\.id) == model.project.clips.map(\.id) {
+            let px = model.pxPerSec
+            ZStack(alignment: .leading) {
+                ForEach(model.project.cutButtons(pxPerSec: Double(px)), id: \.cut) { b in
+                    let k = b.cut + 1
+                    let sh = model.project.cutShape(k)
+                    let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
+                    let x = b.hasTransition && span > 0.5
+                        ? slotX(shown, k) - CGFloat(sh.head) * px + span / 2
+                        : slotX(shown, k) - gap / 2
+                    CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
+                        .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
+                }
+            }
+            .frame(height: stripHeight)
+            .transition(.opacity)
         }
     }
 
@@ -2926,6 +2958,37 @@ struct TransitionMark: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut,
+/// white when the cut has a transition.
+struct CutTransitionButton: View {
+    var filled: Bool
+    var action: () -> Void
+
+    var body: some View {
+        let s = CGFloat(CutButtons.size)
+        let ink: Color = filled ? .black : .white.opacity(0.85)
+        Button(action: action) {
+            ZStack {
+                Circle().fill(filled ? Color.white : Color(white: 0.32))
+                Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1)
+                Circle().stroke(ink, lineWidth: 1.6).padding(6)
+                Path { p in
+                    let r = (s - 12) / 2, c = s / 2, d = r * 0.7071
+                    p.move(to: CGPoint(x: c - d, y: c + d))
+                    p.addLine(to: CGPoint(x: c + d, y: c - d))
+                }
+                .stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            }
+            .frame(width: s, height: s)
+            .shadow(color: .black.opacity(0.5), radius: 2)
+            .frame(width: CGFloat(CutButtons.hitSize), height: CGFloat(CutButtons.hitSize))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(filled ? "Edit transition" : "Add transition")
     }
 }
 

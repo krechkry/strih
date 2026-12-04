@@ -43,7 +43,9 @@ class PreviewState {
     var error by mutableStateOf<String?>(null)
 
     fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
-    fun seek(t: Double) { player?.seekTo((t * 1000).toLong()); time = t }
+    /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
+     *  cut) has no composition yet and Media3 throws on a seek; it then starts from `time` (setComposition). */
+    fun seek(t: Double) { time = t; runCatching { player?.seekTo((t * 1000).toLong()) } }
 
     internal var surface: SurfaceView? = null
 

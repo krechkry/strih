@@ -46,10 +46,12 @@ struct CaptionAnimTile: View {
     }
 
     private var font: Font { Font(CaptionRenderer.uiFont(style, size: 16) as CTFont) }
-    /// Mixed font: the longest word in the second font, like on the video.
-    private var mixIndex: Int? { style.mixFontName == nil ? nil : CaptionStyle.mixWord(words) }
-    private func font(_ i: Int) -> Font {
-        guard i == mixIndex, let n = style.mixFontName,
+    /// Mixed font: the spoken word in the second font, like on the video (the longest one while nothing is said).
+    private func mixIndex(_ spoken: Int?) -> Int? {
+        style.mixFontName == nil ? nil : spoken ?? CaptionStyle.mixWord(words)
+    }
+    private func font(_ i: Int, spoken: Int?) -> Font {
+        guard i == mixIndex(spoken), let n = style.mixFontName,
               let f = FontCatalog.font(n, weight: style.mixFontWeight, size: 16 * CaptionRenderer.mixScale) else { return font }
         return Font(f as CTFont)
     }
@@ -61,6 +63,11 @@ struct CaptionAnimTile: View {
     private func preview(_ t: Double) -> some View {
         let out = t > 0.88 ? max(0, 1 - (t - 0.88) / 0.1) : 1
         let inP = min(1, t / 0.28)
+        // the word being said: one after another (Highlight, Bounce), the newest one (Word by word, Pop words)
+        let said = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
+        let newest = min(words.count - 1, Int(t / 0.2))
+        let spoken: Int? = anim == .words || anim == .popWords ? newest
+            : anim == .highlight || anim == .bounce ? said : nil
         switch anim {
         case .none:
             line { _ in ink }
@@ -81,23 +88,23 @@ struct CaptionAnimTile: View {
                 // a box pops onto the spoken word, the word pops with it
                 let local = t / 0.82 * Double(words.count) - Double(k)
                 let pop = t < 0.82 ? boxPop(min(1, local / 0.45)) : 1
-                line(color: { _ in ink }, scale: { i in i == k && t < 0.82 ? pop : 1 },
+                line(spoken: spoken, color: { _ in ink }, scale: { i in i == k && t < 0.82 ? pop : 1 },
                      box: { i in i == k && t < 0.82 ? pop : nil }).opacity(out)
             } else {
-                line { i in i == k && t < 0.82 ? accent : ink }.opacity(out)
+                line(spoken: spoken, color: { i in i == k && t < 0.82 ? accent : wordColor(i, spoken: spoken) }).opacity(out)
             }
         case .words:
-            line { _ in ink } visible: { i in t >= Double(i) * 0.2 }.opacity(out)
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) }, visible: { i in t >= Double(i) * 0.2 }).opacity(out)
         case .bounce:
             // the spoken word jumps, one after another
             let k = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
             let local = t / 0.82 * Double(words.count) - Double(k)
             let jump = t < 0.82 ? sin(.pi * min(1, local / 0.45)) : 0
-            line(color: { i in wordColor(i) }, lift: { i in i == k ? jump * 7 : 0 },
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) }, lift: { i in i == k ? jump * 7 : 0 },
                  scale: { i in i == k ? 1 + 0.12 * jump : 1 }).opacity(out)
         case .popWords:
             // each word pops in when it is said
-            line(color: { i in wordColor(i) }, visible: { i in t >= Double(i) * 0.2 },
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) }, visible: { i in t >= Double(i) * 0.2 },
                  scale: { i in
                      let p = (t - Double(i) * 0.2) / 0.16
                      return p >= 1 ? 1 : 0.5 + 0.5 * backOut(max(0, p))
@@ -116,21 +123,23 @@ struct CaptionAnimTile: View {
         }
     }
 
-    /// A word in the style's own word colors (Colorful words), else the text color.
-    private func wordColor(_ i: Int) -> Color {
+    /// A word in the style's own word colors (Colorful words), else the text color; the spoken word in its own
+    /// color when the style has spoken word colors (Brainrot).
+    private func wordColor(_ i: Int, spoken: Int?) -> Color {
+        if i == spoken, let c = style.activeInk(i) { return Color(red: c.r, green: c.g, blue: c.b) }
         guard let p = style.wordColors, !p.isEmpty, let c = p[i % p.count] else { return ink }
         return Color(red: c.r, green: c.g, blue: c.b)
     }
 
     /// The words side by side, each in its own color (and only once it is visible), optionally lifted or scaled.
-    private func line(color: @escaping (Int) -> Color, visible: @escaping (Int) -> Bool = { _ in true },
+    private func line(spoken: Int? = nil, color: @escaping (Int) -> Color, visible: @escaping (Int) -> Bool = { _ in true },
                       lift: @escaping (Int) -> Double = { _ in 0 },
                       scale: @escaping (Int) -> Double = { _ in 1 },
                       box: @escaping (Int) -> Double? = { _ in nil }) -> some View {
         HStack(spacing: 5) {
             ForEach(Array(words.enumerated()), id: \.offset) { i, w in
                 Text(verbatim: w)
-                    .font(font(i))
+                    .font(font(i, spoken: spoken))
                     .foregroundStyle(color(i))
                     .background {
                         if let b = box(i) {

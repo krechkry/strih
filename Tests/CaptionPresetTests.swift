@@ -25,7 +25,10 @@ final class CaptionPresetTests: XCTestCase {
     func testEveryLookIsWhatItSays() {
         let s = Dictionary(uniqueKeysWithValues: CaptionTemplate.builtIns.map { ($0.name, $0.style) })
         XCTAssertEqual(s["Brainrot"]?.anim, .bounce)
-        XCTAssertNotNil(s["Brainrot"]?.wordColors)
+        XCTAssertNil(s["Brainrot"]?.wordColors)
+        XCTAssertEqual(s["Brainrot"]?.activeColors, CaptionStyle.brainrotActive)
+        XCTAssertEqual(s["Brainrot"]?.text, .white)
+        XCTAssertEqual(s["Mixed font"]?.anim, .words)
         XCTAssertEqual(s["Box highlight"]?.wordBox, true)
         XCTAssertEqual(s["Box highlight"]?.anim, .highlight)
         XCTAssertNotNil(s["Mixed font"]?.mixFontName)
@@ -60,7 +63,7 @@ final class CaptionPresetTests: XCTestCase {
     /// The new style settings stay out of old files, and an animation from a newer version does not break a project.
     func testStyleFilesStayCompatible() throws {
         let json = String(data: try JSONEncoder().encode(CaptionStyle()), encoding: .utf8)!
-        for k in ["wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight"] { XCTAssertFalse(json.contains(k)) }
+        for k in ["wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight", "activeColors"] { XCTAssertFalse(json.contains(k)) }
         let future = #"{"anim":"somethingNew","size":0.05}"#.data(using: .utf8)!
         let s = try JSONDecoder().decode(CaptionStyle.self, from: future)
         XCTAssertEqual(s.anim, .fade)
@@ -94,14 +97,116 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertEqual(out.count, 8)
     }
 
-    /// Brainrot colors every word (not one colored word among white ones), in more than one color.
-    func testBrainrotColorsMoreThanOneWord() {
+    /// Brainrot's spoken word color: from the set, never the same twice in a row, fixed per word, more than one.
+    func testBrainrotSpokenWordColorIsFixedPerWord() {
         let st = CaptionTemplate.builtIns.first { $0.name == "Brainrot" }!.style
-        let inks = (0..<4).map { st.wordInk($0) }
-        XCTAssertFalse(inks.contains { $0.near(.white) || $0.near(st.text) })
-        XCTAssertEqual(Set(inks.prefix(3).map { "\($0.r),\($0.g),\($0.b)" }).count, 3)
-        // the counting runs on along the track: the word after the last color starts over
-        XCTAssertEqual(st.wordInk(3), st.wordInk(0))
+        let set = CaptionStyle.brainrotActive
+        let inks = (0..<60).map { st.activeInk($0)! }
+        XCTAssertTrue(inks.allSatisfy { c in set.contains { $0.near(c) } })
+        for i in 1..<inks.count { XCTAssertFalse(inks[i].near(inks[i - 1]), "word \(i)") }
+        XCTAssertEqual(Set(inks.map { "\($0.r),\($0.g),\($0.b)" }).count, 3)
+        XCTAssertEqual((0..<60).map { st.activeInk($0)! }, inks)
+        var one = st
+        one.activeColors = [.red]
+        XCTAssertEqual(one.activeInk(7), .red)
+        one.activeColors = nil
+        XCTAssertNil(one.activeInk(0))
+    }
+
+    /// On the video: the words not being said are white, the spoken one in its color from the set, the same on
+    /// every render.
+    func testBrainrotWhiteWordsAndColoredSpokenWord() throws {
+        var st = CaptionTemplate.builtIns.first { $0.name == "Brainrot" }!.style
+        st.strokeWidth = 0
+        st.shadow = false
+        st.anim = .none
+        st.activeColors = [.brainrotGreen]
+        let words = [CaptionWord(text: "AAA", start: 0, end: 0.5), CaptionWord(text: "BBB", start: 0.5, end: 1)]
+        var caps = Captions(language: "en", words: words, cues: [], style: st, templateID: nil)
+        caps.cues = [CaptionCue(start: 0, end: 1, text: "AAA BBB", words: words)]
+        let canvas = CGSize(width: 1080, height: 1920)
+        func shot() throws -> CGImage {
+            let img = try XCTUnwrap(CaptionRenderer.shared.overlay(caps, at: 0.7, canvas: canvas))
+            return try XCTUnwrap(CIContext().createCGImage(img, from: img.extent))
+        }
+        let a = try shot()
+        CaptionRenderer.shared.clearCache()
+        let b = try shot()
+        XCTAssertEqual(UIImage(cgImage: a).pngData(), UIImage(cgImage: b).pngData())
+        // left half (AAA, not said) white, right half (BBB, being said) green
+        let left = try XCTUnwrap(Self.inkColor(a, half: 0)), right = try XCTUnwrap(Self.inkColor(a, half: 1))
+        XCTAssertTrue(left.near(.white), "\(left)")
+        XCTAssertTrue(right.near(.brainrotGreen) || (abs(right.g - 0.95) < 0.03 && right.r < 0.4), "\(right)")
+    }
+
+    /// The most common fully opaque color in the left (0) or right (1) half of a picture.
+    static func inkColor(_ img: CGImage, half: Int) -> RGBA? {
+        let w = img.width, h = img.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var counts: [Int: Int] = [:]
+        for y in 0..<h { for x in (half == 0 ? 0 : w / 2)..<(half == 0 ? w / 2 : w) {
+            let i = (y * w + x) * 4
+            guard px[i + 3] == 255 else { continue }
+            counts[Int(px[i]) << 16 | Int(px[i + 1]) << 8 | Int(px[i + 2]), default: 0] += 1
+        } }
+        guard let top = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        return RGBA(r: Double(top >> 16 & 255) / 255, g: Double(top >> 8 & 255) / 255, b: Double(top & 255) / 255)
+    }
+
+    /// Mixed font writes on word by word: a word is not there before it is said, and the spoken word takes the
+    /// second font (the words already there do not move).
+    func testMixedFontWritesOn() throws {
+        var st = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }!.style
+        st.shadow = false
+        let words = [("jedna", 0.0), ("dva", 0.5), ("tři", 1.0)].map { CaptionWord(text: $0.0, start: $0.1, end: $0.1 + 0.45) }
+        var caps = Captions(language: "cs", words: words, cues: [], style: st, templateID: nil)
+        caps.cues = [CaptionCue(start: 0, end: 1.5, text: "jedna dva tři", words: words)]
+        let canvas = CGSize(width: 1080, height: 1920)
+        var extents: [CGRect] = []
+        func ink(_ t: Double) throws -> CGRect {
+            let img = try XCTUnwrap(CaptionRenderer.shared.overlay(caps, at: t, canvas: canvas))
+            extents.append(img.extent)
+            let cg = try XCTUnwrap(CIContext().createCGImage(img, from: img.extent))
+            return try XCTUnwrap(Self.inkBounds(cg))
+        }
+        let first = try ink(0.2), second = try ink(0.7), all = try ink(1.2)
+        XCTAssertLessThan(first.width, second.width - 20)
+        XCTAssertLessThan(second.width, all.width - 20)
+        // the first word stays where it was when the next one comes (left edge of the ink)
+        XCTAssertEqual(first.minX, second.minX, accuracy: 15)
+        // the caption picture keeps its size and place while the words come
+        XCTAssertEqual(Set(extents.map { "\($0)" }).count, 1, "\(extents)")
+    }
+
+    /// Both fonts are kept with the captions (project file) and come back the same.
+    func testMixedFontChoiceIsSaved() throws {
+        var st = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }!.style
+        st.fontName = "Inter-Regular"
+        st.fontWeight = 700
+        st.mixFontName = "LuckiestGuy-Regular"
+        st.mixFontWeight = nil
+        let caps = Captions(language: "cs", words: [], cues: [], style: st, templateID: nil)
+        let back = try JSONDecoder().decode(Captions.self, from: JSONEncoder().encode(caps))
+        XCTAssertEqual(back.style.mixFontName, "LuckiestGuy-Regular")
+        XCTAssertEqual(back.style.fontName, "Inter-Regular")
+        XCTAssertEqual(back.style, st)
+        // an old project without spoken word colors opens without them
+        let old = try JSONDecoder().decode(CaptionStyle.self, from: #"{"size":0.05}"#.data(using: .utf8)!)
+        XCTAssertNil(old.activeColors)
+    }
+
+    /// The second refresh only gives Brainrot and Mixed font their new look; other copies stay as they are.
+    func testSecondRefreshOnlyBrainrotAndMixed() {
+        let old = CaptionTemplate.builtIns.map { t -> CaptionTemplate in var c = t; c.builtIn = false; c.style.size = 0.01; return c }
+        let out = TemplateStore.refreshLooks(old, only: TemplateStore.looks3IDs)
+        for (o, b) in zip(out, CaptionTemplate.builtIns) {
+            if b.name == "Brainrot" || b.name == "Mixed font" { XCTAssertEqual(o.style, b.style, b.name) }
+            else { XCTAssertEqual(o.style.size, 0.01, b.name) }
+        }
     }
 
     /// Mixed font really mixes: the longest word is in another font, and the picture changes with it.

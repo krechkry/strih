@@ -35,6 +35,7 @@ import cz.krechler.bombocut.model.Overlay
 import cz.krechler.bombocut.model.OverlayKind
 import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.Project
+import cz.krechler.bombocut.model.stackCut
 import cz.krechler.bombocut.model.Retime
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -154,6 +155,8 @@ object CompositionBuilder {
                                   // Chroma key on the untouched footage, before Adjust and filters (iOS KeyRenderer); then the Stack's
                                   KeyView.key(c.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(c.id, live)) },
                                   stack?.let { st -> KeyView.key(st.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(st.id, live)) } },
+                                  // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
+                                  if (SmoothSlowMo.wanted(c)) SmoothSlowMo(SmoothSlowMo.step(c, SmoothSlowMo.sourceFps(c))) else null,
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
@@ -408,7 +411,8 @@ object CompositionBuilder {
 
     private fun layerItem(file: String, sourceDuration: Double, from: Double, to: Double, lw: Int, lh: Int,
                           volume: Double, length: Double, speed: SpeedProvider?, look: Overlay? = null,
-                          stack: cz.krechler.bombocut.model.ClipStack? = null): EditedMediaItem {
+                          stack: cz.krechler.bombocut.model.ClipStack? = null, stackStart: Double = 0.0,
+                          cut: ((Double) -> StackCutEffect.Cut?)? = null): EditedMediaItem {
         val media = MediaItem.Builder()
             .setUri(Uri.fromFile(Paths.mediaFile(file)))
             .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setStartPositionUs(us(from)).setEndPositionUs(us(to)).build())
@@ -418,7 +422,8 @@ object CompositionBuilder {
         val video = listOfNotNull(look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
                                   // then, for one of a Stack's layers, the Stack's look and filter (iOS draws the layers on
                                   // the Stack's picture before its look)
-                                  look?.let { LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
+                                  // (keyframed Stack colors move on it like on the Stack's clips)
+                                  look?.let { AnimatedLook.layer(it, stack, stackStart) ?: LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
                                   // Cut-out: only the subject of the layer stays
                                   look?.let { SubjectMaskEffect.layer(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
@@ -429,7 +434,9 @@ object CompositionBuilder {
                                       if (stack != null) fx = cz.krechler.bombocut.model.FilterEffects.merged(fx,
                                           cz.krechler.bombocut.model.FilterEffects.effects(stack.look(0.0).effects, stack.filter), 1.0)
                                       CanvasFX.effect(fx)
-                                  })
+                                  },
+                                  // a Stack's crop, worked out where the layer lands on the canvas
+                                  cut?.let { StackCutEffect(it) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
@@ -440,7 +447,8 @@ object CompositionBuilder {
      * to start with video), the layer at its time with its speed (or speed curve) and volume, then the filler to the
      * end. A layer starting in the first 50 ms starts that much earlier in its footage instead.
      */
-    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, stack: cz.krechler.bombocut.model.ClipStack? = null): EditedMediaItemSequence {
+    private fun layerSequence(o: Overlay, total: Double, width: Int, height: Int, stack: cz.krechler.bombocut.model.ClipStack? = null,
+                              stackStart: Double = 0.0, cut: ((Double) -> StackCutEffect.Cut?)? = null): EditedMediaItemSequence {
         val v = o.kind as OverlayKind.Video
         val (lw, lh) = layerSize(o, width, height)
         // a video without sound is a picture-only row: Transformer asks every row with sound for an audio track
@@ -458,12 +466,12 @@ object CompositionBuilder {
         if (rt != null) {
             val from = v.inPoint
             val to = rt.source(rt.local(v.inPoint) + length)
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length, speedProvider(rt, from), o, stack, stackStart, cut))
         } else {
             val from = maxOf(0.0, v.inPoint - lead * o.speed)
             val to = minOf(v.sourceDuration, v.inPoint + length * o.speed)
             val sp = if (abs(o.speed - 1) > 1e-4) constantSpeed(o.speed.toFloat()) else null
-            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack))
+            b.addItem(layerItem(v.file, v.sourceDuration, from, to, lw, lh, o.volume, length + lead, sp, o, stack, stackStart, cut))
         }
         t += length + lead
         fill(b, total - t, lw, lh)
@@ -479,6 +487,13 @@ object CompositionBuilder {
             ex.setDataSource(Paths.mediaFile(file).path)
             (0 until ex.trackCount).any { ex.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
         } catch (e: Exception) { true } finally { ex.release() }
+    }
+
+    /** A Stack's crop on its video layer `o` at each moment (null: it isn't in a cropped Stack). */
+    fun layerCut(project: Project, o: Overlay, width: Int, height: Int): ((Double) -> StackCutEffect.Cut?)? {
+        val st = project.stack(ofLayer = o.id) ?: return null
+        if (st.crop?.keepsAll != false) return null
+        return { t -> project.stackCut(o, t)?.let { (c, s) -> StackCutEffect.Cut(c, s, layerPose(o, t, width.toDouble() / height, project)) } }
     }
 
     /** Where a video layer is at timeline time t (TextLayer's placement): offset from the center, scale, turn. */
@@ -534,11 +549,18 @@ object CompositionBuilder {
     fun buildAudio(project: Project, processors: List<AudioProcessor>): Composition? {
         if (project.clips.isEmpty()) return null
         val n = project.clips.size
-        val items = project.clips.mapIndexed { k, c ->
-            item(c, 16, 16, head = project.overlap(k) / 2, tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0, removeVideo = true,
-                 stack = project.stack(c.id))
+        // a clip without a sound track (a picture, a frozen frame, a silent video) is a silent gap: with its picture
+        // taken away it would have no track at all and the whole read failed ("Could not read the audio.")
+        val seq = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
+        project.clips.forEachIndexed { k, c ->
+            val head = project.overlap(k) / 2
+            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            if (c.still || !hasAudio(c.mediaFile)) {
+                val d = c.duration - head - tail
+                if (d > 0.001) seq.addGap(us(d))
+            } else seq.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true, stack = project.stack(c.id)))
         }
-        val clips = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO)).addItems(items).build()
+        val clips = seq.build()
         return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project)) + soundSequences(project))
             .setEffects(Effects(processors, emptyList()))
             .build()
@@ -551,7 +573,7 @@ object CompositionBuilder {
 
     /** The project as one Media3 Composition, `width` x `height` (preview and export use the same one). */
     fun build(project: Project, width: Int, height: Int, fps: Double? = null, livePreview: Boolean = false,
-              mask: MaskOut = MaskOut.none): Composition? {
+              mask: MaskOut = MaskOut.none, hdrMode: Int = Composition.HDR_MODE_KEEP_HDR): Composition? {
         if (project.clips.isEmpty()) return null
         live = livePreview
         maskOut = mask
@@ -564,7 +586,11 @@ object CompositionBuilder {
             // video layers first (drawn on top), then the clip rolls (only those that hold clips)
             val layers = videoLayers(project)
             val rolls = rolls(project, placed, width, height)
-            video = layers.map { layerSequence(it, placed.last().end, width, height, project.stack(ofLayer = it.id)) } + rolls.map { it.second }
+            video = layers.map { o ->
+                val st = project.stack(ofLayer = o.id)
+                layerSequence(o, placed.last().end, width, height, st, st?.let { project.stackTime(it)?.first } ?: 0.0,
+                              layerCut(project, o, width, height))
+            } + rolls.map { it.second }
             settings = Layout(project, placed, layers, rolls.map { it.first }, width, height)
         } else {
             // no transitions, or blending off: one roll, a transition plays as a cut in its middle
@@ -591,6 +617,8 @@ object CompositionBuilder {
         // export with Auto Mix: the master stage brings the mix to the platform's loudness (not in the preview, like iOS)
         val master = if (livePreview) null else MasterStage.of(project)
         if (whole.isNotEmpty() || master != null) b.setEffects(Effects(listOfNotNull(master), whole))
+        // HDR footage: kept HDR (HDR export) or turned into standard color (HdrExport.mode)
+        b.setHdrMode(hdrMode)
         return b.build()
     }
 }

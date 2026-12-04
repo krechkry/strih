@@ -99,6 +99,8 @@ fun CompositeSheet(model: EditorModel) {
     if (!o.kind.isVideo && !o.isAdjustment)
         OnOffRow("Behind subject", "Needs a subject mask on the clip below (Mask tool)", o.behindSubject) { on ->
             model.changeOverlay(o.id) { it.copy(behindSubject = on) } }
+    // the whole look (blend, opacity, behind subject, way in / out) on other layers (iOS ApplyRow .overlayStyle)
+    LayerApplyRow(model, LayerApply.style)
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Pill(loc("Duplicate"), false) { model.duplicateOverlay(o.id) }
         Pill(loc("Delete"), false) { model.deleteOverlay(o.id) }
@@ -141,4 +143,5 @@ fun LayerSpeedSheet(model: EditorModel) {
         for (t in layerSpeedTicks) Pill(Fmt.speed(t), !o.isCurved && kotlin.math.abs(v - t) < 0.001) { speed = null; model.setOverlaySpeed(t) }
     }
     Text(loc("The video overlay plays faster or slower; its sound keeps its pitch."), color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    LayerApplyRow(model, LayerApply.speed)
 }

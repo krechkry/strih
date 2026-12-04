@@ -32,7 +32,7 @@ enum ToolGroup: Int, Comparable {
         case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
              "Captions":
             return .text
-        case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Voiceover",
+        case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
              "Auto Mix":
             return .sound
         default:

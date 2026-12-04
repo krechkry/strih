@@ -124,11 +124,15 @@ struct CaptionStyle: Codable, Hashable {
     var boxRadius: Double?
     /// The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color).
     var wordBox: Bool?
-    /// A second font for one word of each caption (the longest one), so two fonts mix (Mixed font). Nil: one font.
+    /// A second font for one word of each caption, so two fonts mix (Mixed font): the spoken word (captions), the
+    /// longest word where nothing is spoken (text layers, cards). Nil: one font.
     var mixFontName: String?
     var mixFontWeight: Double?
     /// The box hugs the letters of each line (no room above or below them). Nil: the usual roomy box.
     var boxTight: Bool?
+    /// The spoken word takes one of these colors (Brainrot), the others keep the text color. The pick looks random
+    /// but is fixed by the word's place on the track, so preview and export match. Nil: off.
+    var activeColors: [RGBA]?
 
     init() {}
 
@@ -136,7 +140,7 @@ struct CaptionStyle: Codable, Hashable {
         case font, size, text, highlight, stroke, strokeWidth, strokeOutside, tracking, lineSpacing, box, boxColor, boxOpacity
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
         case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
-        case mixFontName, mixFontWeight, boxTight
+        case mixFontName, mixFontWeight, boxTight, activeColors
     }
 
     init(from d: Decoder) throws {
@@ -179,12 +183,39 @@ struct CaptionStyle: Codable, Hashable {
         mixFontName = try? c.decodeIfPresent(String.self, forKey: .mixFontName)
         mixFontWeight = try? c.decodeIfPresent(Double.self, forKey: .mixFontWeight)
         boxTight = try? c.decodeIfPresent(Bool.self, forKey: .boxTight)
+        activeColors = try? c.decodeIfPresent([RGBA].self, forKey: .activeColors)
     }
 
     /// Colorful words (the Color section): mostly white, every other word purple or yellow.
     static let brainrotColors: [RGBA?] = [nil, .brainrotPurple, nil, .brainrotYellow]
-    /// The Brainrot preset: every word in color, yellow, green and purple in turn.
+    /// Brainrot before 3. 12. 2026: every word in color, yellow, green and purple in turn.
     static let brainrotLoud: [RGBA?] = [.brainrotYellow, .brainrotGreen, .brainrotPurple]
+    /// The Brainrot preset's spoken word colors (and what "Spoken word in color" starts with).
+    static let brainrotActive: [RGBA] = [.brainrotYellow, .brainrotGreen, .brainrotPurple]
+    /// At most this many spoken word colors.
+    static let maxActiveColors = 6
+
+    /// The color the spoken word number `index` (counted along the whole track) takes, nil when off.
+    func activeInk(_ index: Int) -> RGBA? {
+        guard let p = activeColors, !p.isEmpty else { return nil }
+        return p[Self.activePick(index, count: p.count)]
+    }
+
+    /// Which of `count` colors word number `index` takes: looks random, never the same as the word before, and
+    /// always the same for the same word (a fixed hash of the place, no dice at drawing time).
+    static func activePick(_ index: Int, count: Int) -> Int {
+        guard count > 1 else { return 0 }
+        func hash(_ i: Int) -> Int {
+            var z = UInt64(bitPattern: Int64(i)) &+ 0x9E37_79B9_7F4A_7C15
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return Int((z ^ (z >> 31)) % UInt64(count - 1))
+        }
+        // each word moves 1 ... count-1 colors on from the one before, so two in a row never match
+        var pick = 0
+        if index > 0 { for i in 1...index { pick = (pick + 1 + hash(i)) % count } }
+        return pick
+    }
 
     /// The color word number `index` (counted along the whole track) is drawn in, before any highlight.
     func wordInk(_ index: Int) -> RGBA {
@@ -247,8 +278,8 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         var clean = CaptionStyle()
         clean.anim = .fade
 
-        // big round comic capitals (Luckiest Guy), thick black outline, a hard drop shadow, every word in color
-        // (yellow, green, purple in turn), the spoken word jumps
+        // big round comic capitals (Luckiest Guy), thick black outline, a hard drop shadow, white words, the spoken
+        // word jumps in a color of its own (yellow, green or purple, picked per word, settable in Color)
         var brainrot = CaptionStyle()
         brainrot.fontName = "LuckiestGuy-Regular"
         brainrot.caps = true
@@ -259,7 +290,7 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         brainrot.shadowOpacity = 0.95
         brainrot.shadowBlur = 0
         brainrot.shadowDistance = 0.08
-        brainrot.wordColors = CaptionStyle.brainrotLoud
+        brainrot.activeColors = CaptionStyle.brainrotActive
         brainrot.lines = 1
         brainrot.maxChars = 18
         brainrot.y = 0.62
@@ -282,7 +313,8 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         boxHighlight.y = 0.65
         boxHighlight.anim = .highlight
 
-        // two fonts: a narrow sans in warm white, the longest word of each caption in a serif italic, a soft glow
+        // two fonts: a narrow sans in warm white, the spoken word in a serif italic, a soft glow; the words write on
+        // one by one as they are said (both fonts settable in Font)
         var mixed = CaptionStyle()
         mixed.fontName = "Oswald-Regular"
         mixed.fontWeight = 500
@@ -296,7 +328,7 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         mixed.shadowDistance = 0.02
         mixed.lines = 1
         mixed.maxChars = 24
-        mixed.anim = .pop
+        mixed.anim = .words
 
         // classic yellow film subtitles: long lines, a soft shadow
         var cinematic = CaptionStyle()
@@ -793,6 +825,9 @@ enum TemplateStore {
     private static let seededKey = "presetsSeeded"
     private static let seeded14Key = "presetsSeeded14"
     private static let looks2Key = "presetsLooks14b"
+    /// Brainrot (white words, colored spoken word) and Mixed font (write on, spoken word in the second font), 3. 12.
+    private static let looks3Key = "presetsLooks14c"
+    static let looks3IDs: Set<UUID> = Set(CaptionTemplate.builtIns.filter { $0.name == "Brainrot" || $0.name == "Mixed font" }.map(\.id))
 
     /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
     /// your own (same ids, so captions that use them stay linked).
@@ -812,19 +847,25 @@ enum TemplateStore {
             d.set(true, forKey: seededKey)
             d.set(true, forKey: seeded14Key)
             d.set(true, forKey: looks2Key)
+            d.set(true, forKey: looks3Key)
         } else if !d.bool(forKey: looks2Key) {
             list = refreshLooks(list)
             save(list)
             d.set(true, forKey: looks2Key)
+            d.set(true, forKey: looks3Key)
+        } else if !d.bool(forKey: looks3Key) {
+            list = refreshLooks(list, only: looks3IDs)
+            save(list)
+            d.set(true, forKey: looks3Key)
         }
         return list
     }
 
     /// The 1.4 presets got new looks (fonts, colors, animations; 3. 12. 2026): copies that still carry a preset's
     /// own name take its new look. A copy you renamed keeps yours. Captions already made keep their style.
-    static func refreshLooks(_ list: [CaptionTemplate]) -> [CaptionTemplate] {
+    static func refreshLooks(_ list: [CaptionTemplate], only: Set<UUID>? = nil) -> [CaptionTemplate] {
         list.map { t in
-            guard t.id != CaptionTemplate.cleanID,
+            guard t.id != CaptionTemplate.cleanID, only?.contains(t.id) ?? true,
                   let fresh = CaptionTemplate.builtIns.first(where: { $0.id == t.id }), fresh.name == t.name else { return t }
             var n = t
             n.style = fresh.style

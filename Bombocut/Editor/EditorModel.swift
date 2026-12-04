@@ -308,7 +308,7 @@ final class EditorModel: ObservableObject {
     var selectedIndex: Int? { project.clips.firstIndex { $0.id == selectedClipID } }
 
     init(project: Project, store: ProjectStore) {
-        var project = project
+        var project = MusicFeature.opening(project)   // Music off: robo songs of older projects leave
         project.normalizeOverlays()   // older projects: every overlay gets its row
         project.migratePins()         // older pins named a clip: now its footage
         self.project = project
@@ -2483,6 +2483,17 @@ final class EditorModel: ObservableObject {
         openTransitionPanel = true
     }
 
+    /// The round button on a cut (nothing selected): a plain cut gets the default crossfade, then the Transition
+    /// panel opens on it either way (to change the kind or the length).
+    func quickTransition(cut k: Int) {
+        guard k >= 0, k + 1 < project.clips.count else { return }
+        if project.clips[k + 1].cut == nil {
+            let len = Defaults.transitionLength
+            mutate { p in _ = p.addDefaultTransition(cut: k, length: len) }
+        }
+        openTransition(cut: k)
+    }
+
     /// The middle of the transition into clip k.
     func cutMiddle(_ k: Int) -> Double {
         let s = project.cutShape(k)
@@ -3912,14 +3923,16 @@ final class EditorModel: ObservableObject {
     }
 
     /// Music or sound from Files (audio files, or the sound of a video file), at the playhead.
-    func addAudioFile(_ url: URL) async {
+    /// `name`: the sound's name on the timeline (default: the file's name). Also a Bombo Library sound: copied
+    /// into the project like any file, so it's a normal sound (Volume, Fades, Split, Speed, Effects) and exports.
+    func addAudioFile(_ url: URL, name: String? = nil) async {
         audioBusy = true
         defer { audioBusy = false }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let (file, d) = try await AudioExtract.importFile(url)
-            placeAudio(file: file, name: url.deletingPathExtension().lastPathComponent, sourceDuration: d, at: currentTime)
+            placeAudio(file: file, name: name ?? url.deletingPathExtension().lastPathComponent, sourceDuration: d, at: currentTime)
         } catch {
             audioError = error.localizedDescription
         }

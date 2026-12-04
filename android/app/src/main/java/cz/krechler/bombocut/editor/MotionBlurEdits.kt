@@ -76,9 +76,5 @@ fun MotionBlurSheet(model: EditorModel) {
     Text(loc(if (stack) "Smears whatever moves in all the stack's clips, and the stack's own moves (keyframes, AutoZoom, way in and out), like a slow camera shutter."
              else "Smears whatever moves, like a slow camera shutter."),
          color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    if (!stack) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-        Text(loc("Apply to all"), color = Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyMotionBlurAll() }
-                 .padding(horizontal = 14.dp, vertical = 8.dp))
-    }
+    if (!stack) ApplyAllRow(model, ApplyKind.motionBlur)
 }

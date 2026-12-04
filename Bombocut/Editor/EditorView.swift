@@ -27,6 +27,7 @@ struct EditorView: View {
     @State private var systemOverlay = false
     @State private var showAudioVideo = false
     @State private var showRobo = false
+    @State private var showLibrary = false   // Bombo Library: free music and sound effects
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     /// Mac: width of the tool bar's scroll area, so a short row of tools sits in the middle.
@@ -517,6 +518,7 @@ struct EditorView: View {
             showAudioFiles = true
         }
         .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
+        .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -1978,14 +1980,14 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
-                Button("Music", systemImage: "music.quarternote.3") { openMusic() }
-                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
-                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+                addSoundItems
+                Divider()
+                Button("Sound library", systemImage: "music.note.list") { model.pause(); showLibrary = true }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(loc("Audio"))
+            .accessibilityLabel(loc("Add sound"))
         }
         .padding(.leading, 8)
         .padding(.trailing, 18)
@@ -2064,6 +2066,13 @@ struct EditorView: View {
         .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(0.07)))
         .contentShape(Rectangle())
         .macPointer(.pointingHand)
+    }
+
+    /// Add sound: a song or sound from Files, the sound of a video. (Music, the robo songs, only with MusicFeature.robo.)
+    @ViewBuilder private var addSoundItems: some View {
+        if MusicFeature.robo { Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true } }
+        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+        Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
     }
 
     /// Add clips: our gallery or the Files app.
@@ -2707,6 +2716,10 @@ struct ToolLabel: View {
     static let adjustmentLayer = "bombo.adjustmentLayer"
     /// Not an SF Symbol: a note with sparkles (Auto Mix, it mixes by itself).
     static let autoMix = "bombo.autoMix"
+    /// Not an SF Symbol: a note with a plus (Add sound).
+    static let addSound = "bombo.addSound"
+    /// Not an SF Symbol: a note in a folder (Sound library, the Bombo Library).
+    static let soundLibrary = "bombo.soundLibrary"
 
     var body: some View {
         // Mac: sizes from `MacMetrics` (table A of block 18); iPhone and iPad as they were
@@ -2720,6 +2733,16 @@ struct ToolLabel: View {
                     Image(systemName: "music.note").font(.system(size: 20 * k, weight: .medium))
                         .overlay(alignment: .topTrailing) {
                             Image(systemName: "sparkles").font(.system(size: 10 * k, weight: .bold)).offset(x: 9 * k, y: -4 * k)
+                        }
+                } else if icon == Self.addSound {
+                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "plus").font(.system(size: 10, weight: .heavy)).offset(x: 9, y: -3)
+                        }
+                } else if icon == Self.soundLibrary {
+                    Image(systemName: "folder").font(.system(size: 21, weight: .medium))
+                        .overlay {
+                            Image(systemName: "music.note").font(.system(size: 9, weight: .bold)).offset(y: 1.5)
                         }
                 } else {
                     Image(systemName: icon).font(.system(size: 20 * k, weight: .medium))

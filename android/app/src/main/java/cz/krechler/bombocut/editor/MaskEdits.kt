@@ -136,11 +136,7 @@ private fun ClipMask(model: EditorModel, m: SubjectMask?, sources: List<cz.krech
         MaskSlider("Darken", m.dim, 0.0..1.0) { v -> model.setMask { it.copy(dim = v) } }
         MaskSlider("Black & white", m.desaturate, 0.0..1.0) { v -> model.setMask { it.copy(desaturate = v) } }
     }
-    if (!stack) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-        Text(loc("Apply to all"), color = Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyMaskAll() }
-                 .padding(horizontal = 14.dp, vertical = 8.dp))
-    }
+    if (!stack) ApplyAllRow(model, ApplyKind.mask)
 }
 
 /** Pictures and videos above the clips: a cut-out, only the subject stays and the rest is see-through (iOS overlayMask). */
@@ -168,6 +164,7 @@ private fun LayerCutout(model: EditorModel, o: cz.krechler.bombocut.model.Overla
     if (m == null) {
         Text(loc("Keeps only the people or the main subject, and makes the rest of the overlay see-through. Nothing is removed for good: switch it off any time."),
              color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        LayerApplyRow(model, LayerApply.mask)
         return
     }
     MaskGroup("Edge") {
@@ -179,6 +176,7 @@ private fun LayerCutout(model: EditorModel, o: cz.krechler.bombocut.model.Overla
                    colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
         }
     }
+    LayerApplyRow(model, LayerApply.mask)
 }
 
 @Composable

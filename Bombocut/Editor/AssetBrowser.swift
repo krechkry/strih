@@ -24,8 +24,8 @@ struct AssetBrowser: View {
     @State private var myFilters: [MyFilter] = []
     @State private var luts: [String] = []
     @State private var filterThumbs: [String: UIImage] = [:]
-    @State private var libraryPictures: [LibraryItem] = []
-    @State private var librarySounds: [LibraryItem] = []
+    @State private var libraryPictures: [OwnLibraryItem] = []
+    @State private var librarySounds: [OwnLibraryItem] = []
     @State private var pictures: [URL: UIImage] = [:]
 
     /// Narrow: the categories are icons with a small name under them (at the workspace's usual width too, so the
@@ -426,7 +426,7 @@ struct AssetBrowser: View {
     // MARK: Your library
 
     @ViewBuilder
-    private func libraryMenu(_ item: LibraryItem) -> some View {
+    private func libraryMenu(_ item: OwnLibraryItem) -> some View {
         Button(loc("Remove from my library"), role: .destructive) {
             AssetLibrary.shared.remove(item)
             NotificationCenter.default.post(name: AssetLibrary.changed, object: nil)
@@ -434,7 +434,7 @@ struct AssetBrowser: View {
     }
 
     /// From the library into the project (the project gets its own copy).
-    private func useLibrary(_ item: LibraryItem) {
+    private func useLibrary(_ item: OwnLibraryItem) {
         model.pause()
         Task {
             switch item.kind {

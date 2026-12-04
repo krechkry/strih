@@ -15,7 +15,7 @@ import ShazamKit
 enum RoboShazam {
     /// The ShazamKit App Service is on for the App ID. Off: no recognizing at all (previews and Listen still work).
     static let serviceOn = true
-    static var available: Bool { serviceOn }
+    static var available: Bool { serviceOn && MusicFeature.robo }
 
     /// ShazamKit takes 16, 32, 44.1 or 48 kHz mono.
     static let rate = 16_000.0

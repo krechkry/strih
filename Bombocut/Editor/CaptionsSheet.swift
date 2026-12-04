@@ -698,10 +698,31 @@ struct CaptionsSheet: View {
     /// The font and how the letters sit: size, spacing, capitals.
     @ViewBuilder
     private func fontSection(_ s: CaptionStyle) -> some View {
+        if s.mixFontName != nil {
+            Text("Font 1").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+        }
         FontMenu(style: s, sample: "Aa", pick: { c in setStyle { c.apply(&$0) } },
                  began: { model.liveEditBegan() },
                  live: { c in model.editCaptions { cap in c.apply(&cap.style); cap.templateID = nil } },
                  ended: { model.liveEditEnded() })
+        OnOffRow(title: "Two fonts", subtitle: "The spoken word in a second font",
+                 isOn: s.mixFontName != nil) { v in
+            setStyle { $0.mixFontName = v ? Self.mixDefault.name : nil; $0.mixFontWeight = v ? Self.mixDefault.weight : nil }
+        }
+        if let mix = s.mixFontName {
+            // the second font in the same menu: a style that wears it, what is picked goes back to the second font
+            let second = { () -> CaptionStyle in var m = s; m.fontName = mix; m.fontWeight = s.mixFontWeight; return m }()
+            let apply: (FontChoice, inout CaptionStyle) -> Void = { c, st in
+                guard let n = c.name else { return }      // only the app's fonts can be the second one
+                st.mixFontName = n
+                st.mixFontWeight = c.weight
+            }
+            Text("Font 2").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            FontMenu(style: second, sample: "Aa", pick: { c in setStyle { apply(c, &$0) } },
+                     began: { model.liveEditBegan() },
+                     live: { c in model.editCaptions { cap in apply(c, &cap.style); cap.templateID = nil } },
+                     ended: { model.liveEditEnded() })
+        }
         slider("Size", value: s.size, def: Self.base.size, in: 0.03...0.28) { v in { $0.size = v } }
         PanelBreak()
         slider("Letter spacing", value: s.tracking, def: Self.base.tracking, in: -0.2...1) { v in { $0.tracking = v } }
@@ -716,6 +737,43 @@ struct CaptionsSheet: View {
         colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
         OnOffRow(title: "Colorful words", subtitle: "Every other word purple or yellow",
                  isOn: s.wordColors != nil) { v in setStyle { $0.wordColors = v ? CaptionStyle.brainrotColors : nil } }
+        PanelBreak()
+        OnOffRow(title: "Spoken word in color", subtitle: "Each spoken word takes one of these colors",
+                 isOn: s.activeColors != nil) { v in setStyle { $0.activeColors = v ? CaptionStyle.brainrotActive : nil } }
+        if let set = s.activeColors {
+            ForEach(set.indices, id: \.self) { i in
+                HStack(alignment: .bottom, spacing: 8) {
+                    colorRow(String(format: loc("Spoken word color %lld"), i + 1), set[i]) { c in { st in
+                        if st.activeColors?.indices.contains(i) == true { st.activeColors?[i] = c }
+                    } }
+                    if set.count > 1 {
+                        Button {
+                            setStyle { st in if st.activeColors?.indices.contains(i) == true { st.activeColors?.remove(at: i) } }
+                        } label: {
+                            Image(systemName: "minus").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                                .frame(width: 40, height: 40).background(Theme.panel2, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(loc("Remove color"))
+                        .padding(.bottom, 3)
+                    }
+                }
+            }
+            if set.count < CaptionStyle.maxActiveColors {
+                Button {
+                    setStyle { st in
+                        let next = CaptionStyle.brainrotActive.first { c in !(st.activeColors ?? []).contains { $0.near(c) } } ?? .pink
+                        st.activeColors = (st.activeColors ?? []) + [next]
+                    }
+                } label: {
+                    Label(loc("Add color"), systemImage: "plus")
+                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(height: 36)
+                        .background(Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
         Text("Highlight colors the word being said (the Highlight animation).")
             .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -928,6 +986,12 @@ struct CaptionsSheet: View {
         }
         .buttonStyle(.plain)
     }
+
+    /// The second font "Two fonts" starts with: the Mixed font preset's.
+    private static let mixDefault: (name: String, weight: Double?) = {
+        let m = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }?.style
+        return (m?.mixFontName ?? "InstrumentSerif-Italic", m?.mixFontWeight)
+    }()
 
     /// The style double tap on a slider goes back to (the default template).
     private static let base = CaptionTemplate.builtIns[0].style
