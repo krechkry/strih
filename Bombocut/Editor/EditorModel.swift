@@ -6048,7 +6048,8 @@ extension EditorModel {
             m.blur = 0; m.dim = 0; m.desaturate = 0     // an overlay's mask is a cut-out: no background to treat
             o.mask = m
         }
-        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip
+        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip,
+        // except the subject tracking (kept, but only used on the main track: up here the overlay is pinned instead)
         o.stabilization = c.stabilization
         o.tracking = c.tracking
         o.crop = c.crop
