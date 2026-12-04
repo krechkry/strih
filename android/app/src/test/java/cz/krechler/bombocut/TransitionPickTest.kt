@@ -8,6 +8,8 @@ import cz.krechler.bombocut.editor.setCutStyle
 import org.junit.Assert.assertTrue
 import cz.krechler.bombocut.editor.transitionCutForSelection
 import cz.krechler.bombocut.editor.openTransitionForSelection
+import cz.krechler.bombocut.editor.transitionTileOn
+import cz.krechler.bombocut.editor.quickTransition
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Project
@@ -68,5 +70,29 @@ class CutStyleTest {
         val r = cz.krechler.bombocut.model.CutStyleCurve.rand(1, 3)
         assertEquals(r, cz.krechler.bombocut.model.CutStyleCurve.rand(1, 3), 0.0)
         assertTrue(r in 0.0..1.0)
+    }
+}
+
+/** iOS 1.4 f80f1f9c: the Transition panel as a library (Length on top, Fine-tune on the looks, no Start / End). */
+class TransitionLibraryTest {
+    @Test fun libraryTilesAndSelection() {
+        val clips = List(3) { Clip(mediaFile = "$it.mp4", sourceDuration = 4.0) }
+        val m = EditorModel(Project(name = "t", clips = clips), null)
+        val tiles = cz.krechler.bombocut.editor.transitionTiles
+        // the plain kinds first, then every look, Flash Mask last
+        assertEquals(MotionAnim.transitions.size + cz.krechler.bombocut.model.CutStyleKind.entries.size, tiles.size)
+        assertEquals(cz.krechler.bombocut.model.CutStyleKind.flashMask, tiles.last())
+        // a plain cut: None is on
+        assertTrue(m.transitionTileOn(0, MotionAnim.none))
+        m.setCutStyle(0, cz.krechler.bombocut.model.CutStyleKind.flashMask)
+        assertTrue(m.transitionTileOn(0, cz.krechler.bombocut.model.CutStyleKind.flashMask))
+        // the look is over a crossfade, but the Crossfade tile is not on
+        assertTrue(!m.transitionTileOn(0, MotionAnim.fade))
+        // the middle clip opens on the cut after it, the round button on a cut opens that cut (no Start / End switch)
+        m.tapClip(m.project.clips[1].id)
+        m.openTransitionForSelection()
+        assertEquals(1, m.transitionCutForSelection)
+        m.quickTransition(0)
+        assertEquals(0, m.transitionCutForSelection)
     }
 }
