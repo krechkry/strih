@@ -2204,7 +2204,7 @@ struct TransitionMark: View {
     }
 }
 
-/// The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut,
+/// The round button on a cut: a circle half filled, half empty (a crossfade). Grey for a plain cut,
 /// white when the cut has a transition. On the video's start or end only half of it shows, its flat side on the
 /// edge of the video (the other half would be the black before / after it).
 struct CutTransitionButton: View {
@@ -2248,12 +2248,13 @@ struct CutBallFace: View {
                 Circle().fill(filled ? Color.white : Color(white: 0.32))
                 Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1)
                 Circle().stroke(ink, lineWidth: 1.6).padding(6)
+                // the left half filled, the right half empty: one picture giving way to the other
                 Path { p in
-                    let r = (s - 12) / 2, c = s / 2, d = r * 0.7071
-                    p.move(to: CGPoint(x: c - d, y: c + d))
-                    p.addLine(to: CGPoint(x: c + d, y: c - d))
+                    let r = (s - 12) / 2, c = s / 2
+                    p.addArc(center: CGPoint(x: c, y: c), radius: r, startAngle: .degrees(90), endAngle: .degrees(270), clockwise: false)
+                    p.closeSubpath()
                 }
-                .stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+                .fill(ink)
             }
         }
     }
