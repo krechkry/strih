@@ -33,7 +33,7 @@ enum class ToolGroup {
             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM" -> CUT
             "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
             "Opacity", "Adjustment", "Overlay", "Background" -> LOOK
-            "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
+            "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT
             "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",

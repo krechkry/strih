@@ -598,8 +598,6 @@ fun TransformSheet(model: EditorModel) {
         { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }, { it.copy(scale = 1.0) })
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
         { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
-    CropControls(model)
-    ApplyAllRow(model, ApplyKind.crop)
     // a value tapped goes back to its start; Reset sets everything back
     Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
          modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
@@ -1105,6 +1103,13 @@ fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krec
     val n = change(c.crop ?: cz.krechler.bombocut.model.CropRect()).takeIf { !it.isEmpty }
     if (n == c.crop) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(crop = n) }) }
+}
+
+/** Crop, its own tool (iOS 1.4 3d01d79b: the Transform panel on the crop alone): a clip's, a Stack's or a layer's. */
+@Composable
+fun CropSheet(model: EditorModel) {
+    CropControls(model)
+    if (model.selectedIndex != null && model.selectedStack == null) ApplyAllRow(model, ApplyKind.crop)
 }
 
 @Composable
