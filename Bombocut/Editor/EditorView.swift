@@ -400,7 +400,7 @@ struct EditorView: View {
 
     /// A panel opened, closed or changed: what the model needs to know about it.
     private func sheetChanged(_ s: EditorSheet?) {
-        if s != .animation { model.cutDurationEnded(); model.transitionCut = nil }
+        if s != .animation { model.cutDurationEnded(); model.transitionCut = nil; model.transitionEdge = nil }
         model.previewScrubs = s != nil && s != .export
         model.trackPanelOpen = s == .track
         model.pinPanelOpen = s == .overlayTrack
