@@ -1,6 +1,6 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu je prvních pět sekcí (přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
+1.4 (beta) s Helperem (větev 1.5). Nové v tomhle buildu je prvních pět sekcí (přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
 
 NOVÉ: PŘECHOD MASKA OSOBY
 - Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
@@ -36,13 +36,30 @@ NOVÉ: OŘÍZNOUT ZASE SAMOSTATNĚ
 - Z Oříznout na Transformaci a zpět (bez zavírání panelu) se přepne správně.
 - Rychlá akce Transformace (podržení klipu, pokud ji máš v rychlých akcích) otevře Transformaci.
 
-NOVÉ: HELPER (větev z 1.5, jen pokud je Helper v buildu)
+NOVÉ: HELPER, TRIMOVÁNÍ
 - Otazník vpravo nahoře, prohlídka Střih a trimování. Projdi ji celou až do konce.
 - Na kroku "Duplikovat" (lišta odrolovaná doprava, Filtry nejsou vidět) se prohlídka nesmí vrátit na "Ťukni na klip v timeline". Dřív cyklila mezi krokem 8 a 4.
 - Nový krok po trimování: Slide. Podrž limetkový okraj vybraného klipu chvilku na místě (asi půl vteřiny), pak táhni: posune se střih, klip se prodlouží a další zkrátí, video zůstane stejně dlouhé. Kulička to předvádí podržením. Po podržení jde prohlídka dál.
 - Slide jde jen tam, kde je za klipem další klip. Vyber klip, který není poslední.
 - Projdi i další prohlídky (Prohlídka editoru, Rychlost, Titulky, Zvuk, Vzhled): když roluješ lištou nástrojů nebo timeline, nesmí se vracet o krok zpět.
 - Když opravdu zrušíš výběr klipu (ťukneš do prázdna), prohlídka se po chvilce (asi 1,5 s) vrátí na "Ťukni na klip". To je správně.
+
+HELPER CELKOVĚ (appka v angličtině i češtině)
+
+PRŮVODCE PŘI PRVNÍM SPUŠTĚNÍ
+- Smaž appku a nainstaluj znovu (nebo v Nastavení appky Helper, Začít znovu): Helper se sám ukáže a vede tě.
+- Během kroku zkus ťukat jinam: nic jiného nejde, Helper se nerozbije.
+- Krok, kde máš ťuknout na tlačítko: jde ťuknout jen na to tlačítko a není tam "Další".
+- Ťukni na projekt: průvodce pokračuje v editoru, nezůstane viset na úvodní obrazovce.
+
+BUBLINA
+- Tip vždy vychází z postavičky jako komiksová bublina se šipkou a limetkovým okrajem, nesplývá s pozadím.
+- Na obrazovce Úložiště a v Nastavení víš, kam koukat.
+
+PROHLÍDKY
+- Seznam prohlídek: širší témata (třeba všechno o střihu a gestech místo jedné operace). Projeď několik z nich celé.
+- Prohlídka menu: Úložiště, Nastavení a další, v každém ukáže, co kde je.
+- Pauza a "Vezmi mě zpátky" vrátí na poslední krok, ne na začátek.
 
 Z MINULÉHO BUILDU: KNIHOVNA ZVUKŮ
 - Lišta bez výběru: místo "Zvuk" jsou dvě tlačítka, "Přidat zvuk" (nota s plusem) a "Knihovna zvuků" (nota ve složce).
@@ -105,26 +122,3 @@ ZBYTEK 1.4
 OBECNĚ
 - Otevři starý projekt z 1.3: otevře se beze změny.
 - Export kratšího a delšího videa.
-Helper (1.5 beta, v TestFlightu vedený jako 1.4). Ideálně iPhone 15 Pro nebo novější, appka v angličtině i češtině.
-
-PRŮVODCE PŘI PRVNÍM SPUŠTĚNÍ
-- Smaž appku a nainstaluj znovu (nebo v Nastavení appky Helper, Začít znovu): Helper se sám ukáže a vede tě.
-- Během kroku zkus ťukat jinam: nic jiného nejde, Helper se nerozbije.
-- Krok, kde máš ťuknout na tlačítko: jde ťuknout jen na to tlačítko a není tam "Další".
-- Ťukni na projekt: průvodce pokračuje v editoru, nezůstane viset na úvodní obrazovce.
-
-BUBLINA
-- Tip vždy vychází z postavičky jako komiksová bublina se šipkou a limetkovým okrajem, nesplývá s pozadím.
-- Na obrazovce Úložiště a v Nastavení víš, kam koukat.
-
-PROHLÍDKY
-- Seznam prohlídek: širší témata (třeba všechno o střihu a gestech místo jedné operace). Projeď několik z nich celé.
-- Prohlídka menu: Úložiště, Nastavení a další, v každém ukáže, co kde je.
-- Pauza a "Vezmi mě zpátky" vrátí na poslední krok, ne na začátek.
-
-TITULKY (oprava)
-- Ztlumený klip se zvukem přes Zvuk z videa: Titulky, Vytvořit titulky projdou bez "Operace zastavena".
-
-OBECNĚ
-- Otázka Helperovi vlastními slovy a hlasem.
-- Starý projekt se otevře beze změny.
