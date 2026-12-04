@@ -23,6 +23,11 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+## Android 1.4 (větev `claude/android-15-parita`, interní, bez vydání)
+
+- Mask > Custom: paint over what to keep (or remove) right on the picture. Each thing you touch is picked whole, then followed through the clip, all on the phone. Custom shows for a mask that is Custom already, like on the iPhone, and masks painted on the iPhone work here too.
+- In a mirrored Stack, a text or overlay sliding in or out slides mirrored too.
+
 ## Android 1.4 (větev `claude/android-14-parita`, interní, bez vydání)
 
 - A column of + left of the timeline, like the iPhone: a captions mark beside each captions track (tap opens that track, hold for Edit captions or New captions track), + Text and + Overlay beside the layers, a big + beside the clips (Photos or Files) and + sound beside the sound row. The + after the last clip is gone.
