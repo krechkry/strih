@@ -1,0 +1,5 @@
+{"id":"00000000-0000-0000-0000-00000000A0C1","name":"Titulky test","created":785000000,"modified":785000000,
+ "canvas":{"ratioW":9,"ratioH":16},
+ "clips":[{"id":"00000000-0000-0000-0000-00000000B0C1","mediaFile":"speech.mp4","sourceDuration":8.612018,"inPoint":0,"outPoint":8.612018,
+           "volume":1,"fill":false,"speed":1,"pitchCorrect":true}],
+ "captionTracks":[],"overlays":[],"audio":[]}
