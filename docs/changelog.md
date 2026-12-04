@@ -34,6 +34,20 @@ CS
 - Tlačítko přechodu má novou ikonu: kolečko napůl vyplněné, napůl prázdné.
 - Tracking klipu a připnutí vrstvy se už neperou. Hlavní klip drží subjekt uprostřed a video vrstva připnutá na něco jede s ním v už přerámovaném obraze. Klip přetažený nahoru do vrstev si subjektový tracking nechá, jen se tam nepoužije.
 
+## Android 1.4: Flash Mask, transition library, Crop (větev `android-16-parita`, půjde do 1.4)
+
+EN
+- New transition on Android too: Flash Mask. Projects from the iPhone with it open and play the same.
+- The Transition and Effects menus are a grid: Length on top, Fine-tune on each look and effect opens its settings. No more Start / End switch.
+- Crop is its own button again on the clip, Stack, picture and video toolbars.
+- Following a painted mask is about twice as fast on a still shot.
+
+CS
+- Nový přechod i na Androidu: Maska osoby. Projekty z iPhonu s ním se otevřou a hrají stejně.
+- Menu přechodů a efektů je mřížka: Délka nahoře, Fine-tune na každém vzhledu a efektu otevře nastavení. Už žádný přepínač Začátek / Konec.
+- Oříznout je zase samostatné tlačítko v liště klipu, Stacku, obrázku a videa.
+- Sledování namalované masky je na statickém záběru asi dvakrát rychlejší.
+
 ## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
 
 EN

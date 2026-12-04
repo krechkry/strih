@@ -161,6 +161,15 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 16 (2026-12-04, branch android-16-parita, from origin/v1.4 3bbc3be8)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CutStyleKind.flashMask, FlashMaskCut, CutStyleRenderer.flashMask / flashMaskShape, CutStyleControls.flashMask | model/CutStyle.kt FlashMaskCut, engine/FlashMask.kt (source, shape, oval, blur, frame), CutStyles mode 5, CutTransition.poses hard cut, SpeedSheet CutStyleControls | a5f08b91 | same settings and timing; the rolls cut hard at the hold point so the frame is the clip going out before it and the one coming in after it; the frozen silhouette comes from the stored subject masks (a short span at the incoming clip's first frame), nobody found or not ready: the oval |
+| MotionPreview TransitionPreview .flashMask | (no little animated pictures on Android tiles) | a5f08b91 | tiles show the name |
+| ClipAnimSheet library (Length on top, LibraryTile with Fine-tune, AdjustHeader, no Start / End, no footer text), FXSheet library | editor/SpeedSheet.kt TransitionSheet, CutEditor, LibraryTile, LibraryGrid, AdjustHeader, transitionTiles, transitionTileOn, FXSheet | f80f1f9c | Fine-tune only on the looks and effects (Android has no snappiness / motion blur for moving transitions yet); no "Same on every cut" (not on Android before either) |
+| EditorView openTransform(crop:), Crop toolbar buttons, CropSheet crop-only, ToolGroups "Crop" | EditorView "crop" panel, SpeedSheet CropSheet, ToolGroups | 3d01d79b | Crop before Transform on clip, Stack and media layer; Transform panels hold only the placement (Android has no 3D tab) |
+| (Android only) | model/PickMath PickPace | | following a custom mask skips every other frame on a still shot (mask overlap 98 %) |
+
 ## Android 15 (2026-12-04, branch claude/android-15-parita, from origin/v1.4 c3f1381c)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|

@@ -122,6 +122,12 @@ data class CutTransition(
                            opacity = minOf(1.0, p * 3))
             }
         }
+        // Flash Mask (Android-obdoba): a hard cut at its hold point; CutStyles then draws the silhouette over the clip
+        // going out and the flash over the one coming in (iOS draws both clips' own pictures)
+        if (style?.kind == CutStyleKind.flashMask) {
+            o = Pose()
+            i = Pose(opacity = if (p < style.flashMaskSettings.cut) 0.0 else 1.0)
+        }
         return o to i
     }
 
