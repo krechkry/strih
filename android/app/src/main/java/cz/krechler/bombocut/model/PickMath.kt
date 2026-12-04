@@ -133,6 +133,39 @@ object PickMath {
  * next one, and their middles become the next points. When no kept object is found (it left the frame, or the model
  * missed it), the last places are kept.
  */
+/**
+ * Following on a still shot (Android, to save time: the encoder is the slow part): once a frame gives (almost) the
+ * same mask as the one worked out before it, the next frame is left out, one at a time; the stored masks blend over
+ * it (MaskTrack.at). When the picture moves, every frame is worked out again.
+ */
+class PickPace(private val same: Double = 0.98) {
+    private var last: FloatArray? = null
+    private var still = false
+    private var skipped = 0
+
+    /** Whether to leave this frame out. */
+    fun skip(): Boolean {
+        if (still && skipped < 1) { skipped++; return true }
+        skipped = 0
+        return false
+    }
+
+    /** The mask of a frame that was worked out. */
+    fun done(m: FloatArray) {
+        still = last?.let { iou(it, m) >= same } ?: false
+        last = m
+    }
+
+    companion object {
+        /** How much two soft masks overlap (1: the same, both empty: 1). */
+        fun iou(a: FloatArray, b: FloatArray): Double {
+            var inter = 0.0; var uni = 0.0
+            for (i in a.indices) { inter += minOf(a[i], b[i]); uni += maxOf(a[i], b[i]) }
+            return if (uni <= 0.0) 1.0 else inter / uni
+        }
+    }
+}
+
 class PickTrail(var keep: List<Double>, var drop: List<Double>) {
     fun copy() = PickTrail(keep, drop)
 

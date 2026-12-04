@@ -188,3 +188,25 @@ class CustomMaskTest {
         assertEquals(right.sum(), d[0].sum(), 1e-3f)
     }
 }
+
+/** Android 16: following a still shot leaves every other frame out, a moving one keeps every frame. */
+class PickPaceTest {
+    private fun box(x0: Int) = FloatArray(400) { i -> if (i % 20 in x0..x0 + 5 && i / 20 in 5..14) 1f else 0f }
+
+    @Test fun stillShotEveryOtherFrame() {
+        val p = cz.krechler.bombocut.model.PickPace()
+        p.done(box(5))
+        var worked = 0
+        repeat(10) { if (!p.skip()) { worked++; p.done(box(5)) } }
+        assertEquals(5, worked)
+    }
+
+    @Test fun movingShotEveryFrame() {
+        val p = cz.krechler.bombocut.model.PickPace()
+        p.done(box(0))
+        var worked = 0
+        for (k in 1..10) if (!p.skip()) { worked++; p.done(box(k)) }
+        assertEquals(10, worked)
+        assertEquals(1.0, cz.krechler.bombocut.model.PickPace.iou(FloatArray(4), FloatArray(4)), 0.0)
+    }
+}
