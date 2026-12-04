@@ -119,6 +119,7 @@ struct CutStyleControls: View {
         }
         slider("Glow", f.glow) { v in model.cutStyleChanged { $0.flashMask = { var n = f; n.glow = v; return n }() } }
         slider("Mask hold", f.hold, range: 0.2...0.85) { v in model.cutStyleChanged { $0.flashMask = { var n = f; n.hold = v; return n }() } }
+        slider("Mask fade in", f.fadeIn) { v in model.cutStyleChanged { $0.flashMask = { var n = f; n.fadeIn = v; return n }() } }
         OnOffRow(title: "Pop in", isOn: f.pop) { on in tap { $0.flashMask = { var n = f; n.pop = on; return n }() } }
         slider("Flash", f.flash) { v in model.cutStyleChanged { $0.flashMask = { var n = f; n.flash = v; return n }() } }
         slider("Flash length", f.flashLength, range: 0.1...1) { v in

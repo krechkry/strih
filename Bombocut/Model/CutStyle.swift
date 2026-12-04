@@ -146,7 +146,8 @@ struct FlashMaskCut: Codable, Hashable {
     var color = RGBA.white
     var glow = 0.6           // 0...1 glow around the silhouette
     var hold = 0.6           // 0.2...0.85 how long the silhouette shows before the cut (part of the transition)
-    var pop = true           // the silhouette pops in (off: it is just there)
+    var fadeIn = 0.6         // 0...1 part of the hold time the silhouette takes to light up (0: it is just there)
+    var pop = true           // the silhouette grows a little as it lights up (off: same size all the time)
     var flash = 0.8          // 0...1 the flash at the cut
     var flashLength = 0.6    // 0.1...1 how long the flash fades (part of the time after the cut)
     var subject = SubjectMask.Kind.person
@@ -159,6 +160,7 @@ struct FlashMaskCut: Codable, Hashable {
         color = (try? c.decodeIfPresent(RGBA.self, forKey: .color)) ?? base.color
         glow = (try? c.decodeIfPresent(Double.self, forKey: .glow)) ?? base.glow
         hold = (try? c.decodeIfPresent(Double.self, forKey: .hold)) ?? base.hold
+        fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? base.fadeIn
         pop = (try? c.decodeIfPresent(Bool.self, forKey: .pop)) ?? base.pop
         flash = (try? c.decodeIfPresent(Double.self, forKey: .flash)) ?? base.flash
         flashLength = (try? c.decodeIfPresent(Double.self, forKey: .flashLength)) ?? base.flashLength

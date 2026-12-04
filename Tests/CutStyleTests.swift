@@ -115,4 +115,16 @@ final class CutStyleTests: XCTestCase {
         XCTAssertTrue(CutStyleRenderer.covers(CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: 16, height: 36))
             .composited(over: CIImage(color: .black).cropped(to: rect)), rect))
     }
+
+    /// Flash Mask fades the silhouette in (Krystof: it popped in too hard); projects from before keep working.
+    func testFlashMaskFadeInDefault() throws {
+        let old = try JSONDecoder().decode(FlashMaskCut.self, from: Data(#"{"hold":0.5,"pop":false}"#.utf8))
+        XCTAssertEqual(old.fadeIn, 0.6)
+        XCTAssertEqual(old.hold, 0.5)
+        XCTAssertFalse(old.pop)
+        var f = FlashMaskCut()
+        f.fadeIn = 0.3
+        let back = try JSONDecoder().decode(FlashMaskCut.self, from: JSONEncoder().encode(f))
+        XCTAssertEqual(back.fadeIn, 0.3)
+    }
 }

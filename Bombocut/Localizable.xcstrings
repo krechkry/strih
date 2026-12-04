@@ -14967,6 +14967,16 @@
           }
         }
       }
+    },
+    "Mask fade in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozsvícení masky"
+          }
+        }
+      }
     }
   }
 }

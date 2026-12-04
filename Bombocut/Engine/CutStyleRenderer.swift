@@ -305,8 +305,10 @@ enum CutStyleRenderer {
                                                                            kCIInputTimeKey: min(1, a)]).cropped(to: rect)
         }
         if p < cut {
-            // the silhouette comes in over the clip going out, which goes darker so only the silhouette shines
-            let a = f.pop ? CutStyleCurve.snappy(min(1, p / max(cut * 0.3, 0.01))) : 1
+            // the silhouette lights up gradually over the clip going out (ease-in: slow at first, then faster),
+            // which goes darker so only the silhouette shines
+            let fade = cut * min(max(f.fadeIn, 0), 1)
+            let a = fade < 0.005 ? 1 : pow(min(1, p / fade), 2)
             let scale = f.pop ? 0.86 + 0.14 * a + 0.04 * sin(.pi * a) : 1
             let dark = out.applyingFilter("CIExposureAdjust", parameters: ["inputEV": -1.6 * a]).cropped(to: rect)
             return lit(dark, a, scale: scale)
