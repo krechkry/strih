@@ -1,6 +1,6 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu jsou první dvě sekce (motion blur, Maska osoby bez člověka), potom předchozí buildy a zbytek 1.4.
+1.4 (beta). Nové v tomhle buildu jsou první tři sekce (motion blur, postupné rozsvícení Masky osoby, Maska osoby bez člověka), potom předchozí buildy a zbytek 1.4.
 
 NOVÉ: PLYNULEJŠÍ MOTION BLUR
 - Dva klipy, přechod Doleva (nebo Doprava, Nahoru, Dolů), Délka kolem 0,5 s, Upravit: Motion blur naplno.
@@ -9,6 +9,15 @@ NOVÉ: PLYNULEJŠÍ MOTION BLUR
 - Náhled: přehrávání přes přechod musí zůstat plynulé (nesmí se sekat). Když se seká, řekni na kterém telefonu a přechodu.
 - Export: rozmazání ještě jemnější než v náhledu, export může být u přechodů o chlup pomalejší.
 - Pomalý pohyb (dlouhý přechod 2 s, Motion blur nízko) vypadá stejně jako dřív.
+
+NOVÉ: MASKA OSOBY SE ROZSVÍTÍ POSTUPNĚ
+- Dva klipy, ve druhém člověk, přechod Maska osoby, Délka kolem 1 s.
+- Co čekat: silueta nenaskočí natvrdo. Nejdřív slabě, pak čím dál rychleji se rozsvítí do plné záře, první klip přitom pomalu tmavne. Pak tvrdý střih a záblesk jako dřív.
+- Upravit: nový posuvník Rozsvícení masky. Doprava = pomalejší rozsvícení (celou dobu svícení), úplně doleva = silueta je tam hned (natvrdo jako dřív).
+- Naskočit: zapnuté = silueta se při rozsvícení trochu zvětší, vypnuté = stejná velikost. Rozsvícení je plynulé v obou případech.
+- Dlaždice Maska osoby v knihovně ukazuje taky postupné rozsvícení.
+- Export stejný jako náhled.
+- Starší projekt s Maskou osoby: rozsvítí se taky postupně.
 
 NOVÉ: MASKA OSOBY BEZ ČLOVĚKA
 - Dva klipy, ve druhém nikdo není (krajina, předmět). Přechod Maska osoby.
@@ -21,7 +30,7 @@ PŘECHOD MASKA OSOBY
 - Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
 - V knihovně přechodů je nová dlaždice "Maska osoby" (náhled: zářící postava, pak záblesk). Ťukni na ni.
 - Co čekat: přes první klip (ztmavený) naskočí bílá zářící silueta člověka z druhého klipu. Silueta stojí, nehýbe se (zamrzlá z prvního snímku druhého klipu). Pak tvrdý střih na druhý klip a záblesk, silueta dozní.
-- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Naskočit (vypnuté: silueta je tam hned), Záblesk (síla), Délka záblesku. Každý posuvník po puštění přehraje přechod znovu.
+- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Rozsvícení masky, Naskočit, Záblesk (síla), Délka záblesku. Každý posuvník po puštění přehraje přechod znovu.
 - Klip bez člověka: viz sekce výš (jen záblesk).
 - Export: přechod musí vypadat stejně jako v náhledu (silueta, barva, záblesk).
 - Délka přechodu: delší přechod (1 až 2 s) = silueta svítí déle.
