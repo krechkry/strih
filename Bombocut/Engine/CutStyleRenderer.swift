@@ -88,7 +88,12 @@ enum CutStyleRenderer {
         }
         guard s.shutter > 1, s.intensity > 0.001 else { return moved(local) }
         // real motion blur: the picture at moments across the shutter, averaged
-        let times = FXRenderer.shutterTimes(local, shutter: s.shutter, preview: preview)
+        let times = FXRenderer.shutterTimes(local, shutter: s.shutter, preview: preview) { a, b in
+            let p = shakePose(s, at: min(max(a, 0), length), length: length, aspect: aspect)
+            let q = shakePose(s, at: min(max(b, 0), length), length: length, aspect: aspect)
+            return FXRenderer.pixels(dx: q.dx - p.dx, dy: q.dy - p.dy, turn: q.turn - p.turn, zoom: q.zoom - p.zoom,
+                                     size: size)
+        }
         return FXRenderer.average(times.map { moved(min(max($0, 0), length)) }).cropped(to: rect)
     }
 
