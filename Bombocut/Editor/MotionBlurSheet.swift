@@ -158,7 +158,7 @@ struct ClipAnimSheet: View {
         }
     }
 
-    /// A zoom / slide / pop setting: shows when it's let go (the transition plays again), double tap resets it.
+    /// A zoom / slide / pop setting: the transition loops while it moves and shows every change, double tap resets it.
     private func motionSlider(_ title: String, value: Double, range: ClosedRange<Double>, text: String, reset: Double,
                               set: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -169,6 +169,7 @@ struct ClipAnimSheet: View {
             }
             BSlider(value: Binding(get: { value }, set: set), in: range,
                     onEditingChanged: { e in
+                        if e { model.cutSliderBegan() }
                         if !e {
                             model.cutDurationEnded()
                             model.previewCut()
@@ -260,6 +261,7 @@ struct ClipAnimSheet: View {
             BSlider(value: Binding(get: { length }, set: { model.cutDurationChanged($0) }),
                    in: current == .smooth ? 0.04...max(0.08, min(0.6, maxLen)) : 0.1...max(0.2, min(3, maxLen)),
                    onEditingChanged: { e in
+                       if e { model.cutSliderBegan() }
                        if !e {
                            model.cutDurationEnded()
                            model.previewCut()

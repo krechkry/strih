@@ -186,6 +186,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if clips.count > 1, let cut {
                 let top = clipImage(clips[1], t: t, size: size, hasOverlays: hasOverlays, video: videoFrame, masked: &masked,
                                     withStack: shared == nil && !bare)
+                // the look as the Transition panel's sliders have it right now (preview only)
+                let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
+                                  start: cut.start, length: cut.length)
                 let p = min(max((t - cut.start) / max(cut.length, 1e-6), 0), 1)
                 if cut.cut.kind == .smooth {
                     // smooth cut: the frame engine morphs the shot going out into the one coming in

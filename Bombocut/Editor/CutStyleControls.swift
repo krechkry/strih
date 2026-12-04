@@ -156,6 +156,7 @@ struct CutStyleControls: View {
             }
             BSlider(value: Binding(get: { value }, set: set), in: range,
                     onEditingChanged: { e in
+                        if e { model.cutSliderBegan() }
                         if !e {
                             model.cutDurationEnded()
                             model.previewCut()

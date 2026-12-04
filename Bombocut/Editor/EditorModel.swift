@@ -263,6 +263,7 @@ final class EditorModel: ObservableObject {
             .store(in: &cancellables)
 
         LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
@@ -758,6 +759,7 @@ final class EditorModel: ObservableObject {
         if let id = selectedAudioID, !project.audio.contains(where: { $0.id == id }) { selectedAudioID = nil }
         currentTime = min(currentTime, duration)
         LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
@@ -790,6 +792,7 @@ final class EditorModel: ObservableObject {
     /// Pushes the current looks to the compositor and redraws the paused frame.
     func publishLook() {
         LookStore.shared.update(project.clips)
+        CutLive.shared.update(project.clips)
         StackStore.shared.update(project)
         CaptionStore.shared.update(project.captionTracks)
         OverlayStore.shared.update(project)
@@ -2242,6 +2245,7 @@ final class EditorModel: ObservableObject {
             project.clips[k + 1].cut?.shutter = shutter
             CutMotionMemory.shutter = shutter
         }
+        showCutLive()
     }
 
     /// Puts a transition look (Flash, Shake, Light Leak, Glitch) on the cut being edited, with the settings it was
@@ -2261,14 +2265,21 @@ final class EditorModel: ObservableObject {
         if let k2 = transitionCut { scrub(to: project.clipStarts[k2 + 1]) }
     }
 
-    /// The look's settings changing (a slider moving: seen when it's let go, `cutDurationEnded`), remembered for
-    /// next time.
+    /// The look's settings changing (a slider moving: the preview shows it right away through `CutLive`, the
+    /// video is built again when it's let go, `cutDurationEnded`), remembered for next time.
     func cutStyleChanged(_ change: (inout CutStyle) -> Void) {
         guard let k = transitionCut, k + 1 < project.clips.count, var st = project.clips[k + 1].cut?.style else { return }
         if cutEditBefore == nil { cutEditBefore = project }
         change(&st)
         project.clips[k + 1].cut?.style = st
         st.remember()
+        showCutLive()
+    }
+
+    /// A transition slider moved: the preview draws the new look now (the playing loop, or the paused frame).
+    private func showCutLive() {
+        CutLive.shared.update(project.clips)
+        refreshFrame()
     }
 
     /// The look's factory settings (also what it starts with next time).
@@ -2287,10 +2298,29 @@ final class EditorModel: ObservableObject {
         if cutEditBefore == nil { cutEditBefore = project }
         project.clips[k + 1].cut?.duration = d
         project.clips[k + 1].cut?.handles = true
+        // the length moves the clips, so the video has to be built again: when the finger slows down (every
+        // quarter second at most), so the looping preview shows the new length while the slider is still held
+        lengthBuild?.cancel()
+        lengthBuild = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, cutEditBefore != nil else { return }
+            rebuild()
+        }
+    }
+
+    private var lengthBuild: Task<Void, Never>?
+
+    /// A transition slider was touched: the transition starts playing round and round (if it isn't already), so
+    /// every change is seen while the slider moves.
+    func cutSliderBegan() {
+        guard transitionCut != nil, !(isPlaying && loopSelected) else { return }
+        previewSelected()
     }
 
     /// Finishes a length change (slider released, panel closed or another cut picked). Safe to call twice.
     func cutDurationEnded() {
+        lengthBuild?.cancel()
+        lengthBuild = nil
         guard let before = cutEditBefore else { return }
         cutEditBefore = nil
         guard before != project else { return }
