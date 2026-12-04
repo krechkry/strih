@@ -61,6 +61,8 @@ final class Helper: ObservableObject {
     private var redoSince: Date?
     /// The next step was already done when this one began (`HelperFlow.check`).
     private var aheadAtStart = true
+    /// Since when an earlier step has looked undone (`HelperFlow.check` said back).
+    private var undoneSince: Date?
     /// When the current step began.
     private(set) var stepStart = Date()
     /// The user already did the step's swipe, pinch or hold: the ball stops acting it out.
@@ -205,13 +207,14 @@ final class Helper: ObservableObject {
     /// A step begins: remember what's already done after it.
     private func began() {
         redoSince = nil
+        undoneSince = nil
         stepStart = Date()
         gestured = false
         guard let g = guide, stepIndex + 1 < g.steps.count, let u = g.steps[stepIndex + 1].until else {
             aheadAtStart = true
             return
         }
-        aheadAtStart = sees(u)
+        aheadAtStart = HelperFlow.present(u, sees: sees, has: has)
     }
 
     /// The user did the step: the ball hops for joy, and half a second later the guide moves on.
@@ -404,12 +407,19 @@ final class Helper: ObservableObject {
             complete()
             return
         case .back(let j):
-            stepIndex = j
-            began()
-            s = g.steps[j]
-            new = pointing(s)
+            // only when it stays undone for a moment: a tool bar redrawing, a drag in progress or a panel
+            // sliding away must not throw the guide back (and then forward, round and round)
+            let since = undoneSince ?? Date()
+            undoneSince = since
+            if Date().timeIntervalSince(since) > 1.5 {
+                undoneSince = nil
+                stepIndex = j
+                began()
+                s = g.steps[j]
+                new = pointing(s)
+            }
         case .stay:
-            break
+            undoneSince = nil
         }
         // the user cancelled what the step before started (closed the picker): back to it after a moment
         if let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {

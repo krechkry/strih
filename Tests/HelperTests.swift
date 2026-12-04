@@ -373,6 +373,26 @@ final class HelperTests: XCTestCase {
         XCTAssertEqual(HelperFlow.check(steps, at: 2, sees: selected.contains, tapped: false, pointable: false), .stay)
     }
 
+    func testScrolledToolBarDoesNotUndoTheSelection() {
+        // Krystof 2026-12-04: in Cutting and trimming the tool bar scrolled to Duplicate (Filters out of view) sent
+        // the guide back to "tap a clip" and round and round. A tool only scrolled away still counts.
+        let steps = guide("cutting").steps
+        let dup = steps.firstIndex { $0.anchor == "tool.Duplicate" }!
+        let select = steps.firstIndex { $0.until == "tool.Filters" }!
+        let onScreen: Set<String> = [HelperAnchor.editorTimeline, "tool.Duplicate"]
+        let inBar: Set<String> = onScreen.union(["tool.Filters"])
+        for i in (select + 1)...dup {
+            XCTAssertNotEqual(HelperFlow.check(steps, at: i, sees: onScreen.contains, tapped: false, pointable: false,
+                                               has: inBar.contains), .back(select), "step \(i)")
+        }
+        // really let go of the clip (Filters gone from the bar): back to selecting
+        XCTAssertEqual(HelperFlow.check(steps, at: dup, sees: onScreen.contains, tapped: false, pointable: false,
+                                        has: onScreen.contains), .back(select))
+        // a step waiting for a tool that is only scrolled away counts as done
+        XCTAssertEqual(HelperFlow.check(steps, at: select, sees: { $0 == HelperAnchor.editorTimeline }, tapped: false,
+                                        pointable: true, has: inBar.contains), .done)
+    }
+
     func testNotesTellTheTruth() {
         typealias F = HelperFlow
         let text = guideStep("captions", "Now a text")!

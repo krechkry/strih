@@ -41,10 +41,22 @@ enum HelperFlow {
     static func skips(_ s: HelperStep, sees: (String) -> Bool) -> Bool { skips(s, sees: sees, has: sees) }
 
     static func skips(_ s: HelperStep, sees: (String) -> Bool, has: (String) -> Bool) -> Bool {
-        if let u = s.until, sees(u) { return true }
+        if let u = s.until, present(u, sees: sees, has: has) { return true }
         if let w = s.when, !sees(w) { return true }
         if s.optional, let a = s.anchor, !has(a) { return true }
         return false
+    }
+
+    /// What a step waits for (`until`) is there: on screen, or a tool only scrolled along the bar. A clip is
+    /// still selected when the tool bar is scrolled to its end and Filters is out of view; going by the view
+    /// alone sent guides back to "select a clip" over and over (Krystof, 2026-12-04).
+    static func present(_ id: String, sees: (String) -> Bool, has: (String) -> Bool) -> Bool {
+        sees(id) || (id.hasPrefix("tool.") && has(id))
+    }
+
+    static func present(_ id: String, sees: (String) -> Bool, has: ((String) -> Bool)?) -> Bool {
+        guard let has else { return sees(id) }
+        return present(id, sees: sees, has: has)
     }
 
     // MARK: Opening screens (the Helper may open a screen, never edit)
@@ -117,11 +129,12 @@ enum HelperFlow {
         guard i < steps.count else { return .stay }
         let s = steps[i]
         if tapped && !s.tapTargets.isEmpty { return .done }
-        if let u = s.until, sees(u) { return .done }
+        if let u = s.until, present(u, sees: sees, has: has) { return .done }
         if let g = s.untilGone, !(has?(g) ?? sees(g)) { return .done }
         // the user got past this step another way (the control is gone, and what the next step waits for is
         // there): it counts as done
-        if !pointable, !aheadAtStart, i + 1 < steps.count, let u = steps[i + 1].until, sees(u) { return .done }
+        if !pointable, !aheadAtStart, i + 1 < steps.count, let u = steps[i + 1].until,
+           present(u, sees: sees, has: has) { return .done }
         if !pointable {
             // something done earlier on this same screen came undone (the clip isn't selected any more, the
             // editor closed): back to that step. Steps of other screens (Storage, closed long ago) don't count.
@@ -129,7 +142,7 @@ enum HelperFlow {
             // to opening a project, not only to selecting a clip)
             func undone(_ j: Int) -> Bool {
                 guard !steps[j].optional, let u = steps[j].until else { return false }
-                return !sees(u) && HelperPlace.of(u) == s.place
+                return !present(u, sees: sees, has: has) && HelperPlace.of(u) == s.place
             }
             if var j = (0..<i).last(where: undone) {
                 while j > 0, undone(j - 1) { j -= 1 }
