@@ -4,6 +4,26 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
+
+EN
+- New transition: Flash Mask. The person in the next clip lights up as a glowing silhouette over the clip going out, frozen still, then a hard cut with a flash. Pick People or Main subject, color, glow, how long the silhouette holds, pop in, flash strength and length.
+- The Transition menu is simpler: Length on top, all transitions in a grid like the Fonts library. Transitions with settings have an Adjust button that opens them.
+- Effects work the same way: pick one in the grid, Adjust opens its settings.
+- No more Start / End switch and no long explanation text in the Transition and Effects menus.
+- Crop is its own button again on the clip, Stack, picture and video toolbars. Transform is just position, scale, rotation and 3D.
+- Helper: tours no longer jump back to "Tap a clip" and go round in circles when the tool bar is scrolled.
+- Helper: the Cutting and trimming tour now shows Slide (hold the lime edge still, then drag: the cut moves, the video keeps its length).
+
+CS
+- Nový přechod: Maska osoby. Osoba z dalšího klipu se rozsvítí jako zářící silueta přes klip, který odchází, zamrzlá, a pak tvrdý střih se zábleskem. Vybereš Lidé nebo Hlavní objekt, barvu, záři, jak dlouho silueta svítí, naskočení, sílu a délku záblesku.
+- Menu přechodů je jednodušší: Délka nahoře, všechny přechody v mřížce jako knihovna písem. Přechody s nastavením mají tlačítko Upravit, které je otevře.
+- Efekty stejně: vybereš v mřížce, Upravit otevře nastavení.
+- V menu přechodů a efektů už není přepínač Začátek / Konec ani dlouhý vysvětlující text.
+- Oříznout je zase samostatné tlačítko v liště klipu, Stacku, obrázku a videa. Transformace je jen poloha, velikost, otočení a 3D.
+- Helper: prohlídky už neskáčou zpátky na "Ťukni na klip" a necyklí, když je lišta nástrojů odrolovaná.
+- Helper: prohlídka Střih a trimování ukazuje Slide (podrž limetkový okraj, pak táhni: posune se střih, video zůstane stejně dlouhé).
+
 ## Sound library (Bombo Library) and the sound tools (větev `claude/ios-14-17-bombo-library`, půjde do 1.4)
 
 EN

@@ -1,8 +1,50 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu jsou první dvě sekce (Knihovna zvuků, Hudba je pryč), potom předchozí buildy a zbytek 1.4.
+1.4 (beta). Nové v tomhle buildu je prvních pět sekcí (přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
 
-NOVÉ: KNIHOVNA ZVUKŮ
+NOVÉ: PŘECHOD MASKA OSOBY
+- Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
+- V knihovně přechodů je nová dlaždice "Maska osoby" (náhled: zářící postava, pak záblesk). Ťukni na ni.
+- Co čekat: přes první klip (ztmavený) naskočí bílá zářící silueta člověka z druhého klipu. Silueta stojí, nehýbe se (zamrzlá z prvního snímku druhého klipu). Pak tvrdý střih na druhý klip a záblesk, silueta dozní.
+- Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Naskočit (vypnuté: silueta je tam hned), Záblesk (síla), Délka záblesku. Každý posuvník po puštění přehraje přechod znovu.
+- Klip bez člověka (krajina): místo siluety svítí měkký ovál uprostřed. Řekni, jestli to tak stačí.
+- Export: přechod musí vypadat stejně jako v náhledu (silueta, barva, záblesk).
+- Délka přechodu: delší přechod (1 až 2 s) = silueta svítí déle.
+- Krok zpět, Stejně na každém střihu, Resetovat v Upravit: fungují jako u ostatních přechodů.
+- Stávající přechody (Záblesk, Shake, Light Leak, Glitch, posuny, zoomy) se nezměnily.
+
+NOVÉ: MENU PŘECHODŮ
+- Nahoře není přepínač Začátek / Konec. Panel ukáže střih, na kterém jsi ho otevřel (kulaté tlačítko na střihu, nebo nástroj Přechod u vybraného klipu: střih za klipem, u posledního klipu před ním).
+- Délka je nahoře jako posuvník, nad knihovnou (u Žádné není).
+- Pod ní knihovna: mřížka dlaždic po třech jako u Písem, s pohyblivým náhledem.
+- Dole není vysvětlující text ("Přechod využije záběry za střihem...").
+- Ťuk na dlaždici: přechod se vybere a přehraje.
+- Dlaždice s nastavením (Doleva, Doprava, Nahoru, Dolů, Přiblížení, Oddálení, Pop, Záblesk, Shake, Light Leak, Glitch, Maska osoby) mají dole tlačítko Upravit. Ťuk na Upravit: přechod se vybere a otevřou se jeho detaily (třeba u Doleva Ostrost pohybu a Motion blur), nahoře šipka zpět a název. Šipka zpět vrátí knihovnu.
+- Prolínačka, Plynulý střih a Žádná Upravit nemají (nemají nastavení).
+- Jeden klip v projektu: Přechod ukáže jeho Příchod a Odchod (z černé, do černé) najednou.
+- Stack: střih do Stacku a pod ním Příchod a odchod celé skupiny.
+- Poznámka: příchod z černé u prvního klipu a odchod do černé u posledního (když je klipů víc) teď z panelu nejde nastavit. Řekni, jestli ti to chybí.
+
+NOVÉ: MENU EFEKTŮ
+- Vyber klip, Efekty: mřížka dlaždic (Žádný, Camera Shake, Mozaika, VHS), bez textu dole.
+- Ťuk na dlaždici efekt dá na klip. Upravit otevře jeho nastavení (posuvníky, Zamíchat, Resetovat) se šipkou zpět.
+
+NOVÉ: OŘÍZNOUT ZASE SAMOSTATNĚ
+- Vyber klip: v liště je tlačítko Oříznout (ikona ořezu) hned vedle Transformace. Taky u Stacku a u vybraného obrázku nebo videa nad klipy (u textu ne).
+- Oříznout: panel jen s ořezem (Obdélník, Elipsa, Křivka), nahoře nadpis Oříznout, bez záložek. Na náhledu limetkové okraje k tažení.
+- Transformace: jen záložky Transformace a 3D, ořez tam není.
+- Z Oříznout na Transformaci a zpět (bez zavírání panelu) se přepne správně.
+- Rychlá akce Transformace (podržení klipu, pokud ji máš v rychlých akcích) otevře Transformaci.
+
+NOVÉ: HELPER (větev z 1.5, jen pokud je Helper v buildu)
+- Otazník vpravo nahoře, prohlídka Střih a trimování. Projdi ji celou až do konce.
+- Na kroku "Duplikovat" (lišta odrolovaná doprava, Filtry nejsou vidět) se prohlídka nesmí vrátit na "Ťukni na klip v timeline". Dřív cyklila mezi krokem 8 a 4.
+- Nový krok po trimování: Slide. Podrž limetkový okraj vybraného klipu chvilku na místě (asi půl vteřiny), pak táhni: posune se střih, klip se prodlouží a další zkrátí, video zůstane stejně dlouhé. Kulička to předvádí podržením. Po podržení jde prohlídka dál.
+- Slide jde jen tam, kde je za klipem další klip. Vyber klip, který není poslední.
+- Projdi i další prohlídky (Prohlídka editoru, Rychlost, Titulky, Zvuk, Vzhled): když roluješ lištou nástrojů nebo timeline, nesmí se vracet o krok zpět.
+- Když opravdu zrušíš výběr klipu (ťukneš do prázdna), prohlídka se po chvilce (asi 1,5 s) vrátí na "Ťukni na klip". To je správně.
+
+Z MINULÉHO BUILDU: KNIHOVNA ZVUKŮ
 - Lišta bez výběru: místo "Zvuk" jsou dvě tlačítka, "Přidat zvuk" (nota s plusem) a "Knihovna zvuků" (nota ve složce).
 - Přidat zvuk: Ze souborů a Z videa ve Fotkách fungují jako dřív. Hudba (robo písničky) tam není.
 - Plus u řádku zvuku na timeline: Ze souborů, Z videa, Knihovna zvuků.
@@ -20,7 +62,7 @@ HUDBA (ROBO PÍSNIČKY) JE PRYČ
 - Hlasový komentář (Voiceover) pořád funguje a žádost o mikrofon mluví jen o komentáři (na čisté instalaci).
 - BPM projektu, mřížka a Beats fungují jako dřív.
 
-Z MINULÉHO BUILDU (pořád platí)
+Z DŘÍVĚJŠÍCH BUILDŮ (pořád platí)
 
 TLAČÍTKO PŘECHODU
 - Bez výběru je na každém střihu mezi klipy kulaté tlačítko (kolečko s šikmou čárou). Bez přechodu šedé, s přechodem bílé.
