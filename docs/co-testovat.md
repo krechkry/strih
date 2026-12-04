@@ -1,6 +1,34 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu je prvních pět sekcí (přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
+1.4 (beta). Nové v tomhle buildu jsou první sekce (půlka tlačítka přechodu na krajích, ikona tlačítka, tracking s připnutou vrstvou, přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
+
+NOVÉ: PŮLKA TLAČÍTKA PŘECHODU NA ZAČÁTKU A KONCI VIDEA
+- Projekt se třemi klipy, nic nevybrané. Na začátku prvního klipu (úplně vlevo) je půlka kulatého tlačítka, plochou stranou na kraji videa. Na konci posledního klipu (úplně vpravo) taky.
+- Půlky jsou šedé, když video nemá příchod z černé / odchod do černé.
+- Ťukni na šedou půlku na začátku: první klip dostane prolnutí z černé ve výchozí délce, klip se vybere, playhead skočí na začátek a otevře se panel. Nahoře "Příchod" a pod ním "Z černé", pod tím Délka, pod ní mřížka: Žádný, Prolnutí, posuny nahoru / dolů / doleva / doprava, Pop, Přiblížení, Oddálení. Plynulý střih, Záblesk, Maska osoby a další vzhledy tam nejsou.
+- Zavři panel a zruš výběr: půlka na začátku je teď bílá. Ťuk na ni otevře panel znovu (nic nového nepřidá).
+- To samé na konci: šedá půlka přidá odchod do černé, panel ukáže "Odchod" a "Do černé", playhead na konci posledního klipu.
+- Ťuk na dlaždici v panelu: přehraje začátek (nebo konec) videa s tím příchodem / odchodem. Posuvník Délka: po puštění se přehraje znovu, dvojklik vrátí výchozí délku.
+- Žádný v mřížce: příchod / odchod zmizí, půlka bude zase šedá.
+- Krok zpět vrátí přidání příchodu / odchodu.
+- Export: video začíná z černé a končí do černé, stejně jako v náhledu.
+- Projekt s jedním klipem: na něm jsou obě půlky, každá otevře svůj kraj.
+- Zavřený Stack jako první nebo poslední: půlka mění příchod / odchod celého Stacku (vybere se Stack). Otevřený Stack: mění se klip.
+- Hodně oddal timeline: když je první nebo poslední klip moc úzký, půlka zmizí (stejně jako tlačítka na střihu).
+- Když je něco vybrané, nebo při tažení a trimu, půlky nejsou vidět.
+- Nástroj Přechod u vybraného klipu se chová jako dřív (otevře střih vedle klipu).
+
+NOVÉ: IKONA TLAČÍTKA PŘECHODU
+- Kulatá tlačítka na střizích mají novou ikonu: kolečko, levá půlka vyplněná, pravá prázdná (jako prolnutí). Šedé tlačítko: bílá kresba. Bílé tlačítko: černá kresba.
+- Půlka na začátku videa ukazuje pravou (prázdnou) půlku ikony, na konci levou (plnou).
+
+NOVÉ: TRACKING MAIN KLIPU A PŘIPNUTÁ VRSTVA
+- Na main klipu udělej Track subjektu (drží ho uprostřed). Přehraj: subjekt zůstává uprostřed.
+- Dej nad ten klip video vrstvu (třeba jiný klip přetažený nahoru, nebo Duplikovat a táhnout nahoru) a na vrstvě dej Track (připnout na něco v klipu pod ní). Přehraj: vrstva jede s tím objektem v už přerámovaném obraze main klipu, main klip pořád drží subjekt uprostřed. Nic neskáče, nic se nepere.
+- Klip, který měl Track subjektu, přetáhni nahoru do vrstev: nahoře se už neposouvá ke středu plátna (subjektový tracking se ve vrstvách nepoužívá). Připni ho na něco: jede s tím.
+- Ještě v tomtéž tažení ho vrať dolů (nebo dej krok zpět): na main stopě zase drží subjekt uprostřed, tracking se neztratil.
+- Export: to samé jako v náhledu (main klip přerámovaný, vrstva jede s objektem).
+- Rámeček výběru vrstvy v náhledu sedí na vrstvě (dřív mohl být jinde než obraz).
 
 NOVÉ: PŘECHOD MASKA OSOBY
 - Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
@@ -23,7 +51,7 @@ NOVÉ: MENU PŘECHODŮ
 - Prolínačka, Plynulý střih a Žádná Upravit nemají (nemají nastavení).
 - Jeden klip v projektu: Přechod ukáže jeho Příchod a Odchod (z černé, do černé) najednou.
 - Stack: střih do Stacku a pod ním Příchod a odchod celé skupiny.
-- Poznámka: příchod z černé u prvního klipu a odchod do černé u posledního (když je klipů víc) teď z panelu nejde nastavit. Řekni, jestli ti to chybí.
+- Příchod z černé u prvního klipu a odchod do černé u posledního (když je klipů víc): přes půlky tlačítka na krajích videa (viz nahoře).
 
 NOVÉ: MENU EFEKTŮ
 - Vyber klip, Efekty: mřížka dlaždic (Žádný, Camera Shake, Mozaika, VHS), bez textu dole.

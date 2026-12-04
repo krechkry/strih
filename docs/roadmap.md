@@ -77,6 +77,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Otestovat na iPhonu: zadat BPM ručně, vyťukat, První doba tady, mřížka při zoomu, přichytávání střihu, textu a zvuku, vypnout a zapnout
   - [ ] BPM projektu na Mac: zatím ne. Android: model, nástroj BPM, mřížka a přichytávání hotové 2026-12-02 (větev `claude/android-02-screens-v14`, sloučeno do v1.4)
 - [x] Hlasitost v dB (2026-12-02, Krystof): -32 až +32 dB, výchozí 0 dB, přes 0 dB zesílení (fried audio), dvojklik vrátí 0 dB. Větev `ios-1.4-08-hlasitost-db`.
+- [x] Půl kuličky přechodu a tracking (2026-12-04, iOS 1.4 19, Krystof, větev `ios-14-19-kulicka-tracking`, čeká na sloučení): půlka tlačítka přechodu na začátku a konci videa (příchod z černé / odchod do černé, panel Příchod / Odchod), nová ikona (kolečko napůl vyplněné), subjektový tracking se ve vrstvách nepoužije (už nepřetahuje připnutou vrstvu), po návratu do main platí.
+  - [ ] Otestovat na iPhonu: půlky na krajích, panel Příchod / Odchod, ikona, tracking main klipu + připnutá video vrstva v náhledu i exportu
+  - [ ] Mac a Android: půlky na krajích a nová ikona zatím ne
 - [x] Přechody, Crop a Helper trim (2026-12-04, iOS 1.4 18, Krystofův feedback k TF 2612032257, větev `ios-14-18-prechody`, čeká na sloučení): přechod Maska osoby (TRANS-05), menu přechodů a efektů jako knihovna s Upravit, Délka nahoře, bez Začátek / Konec a popisků, Oříznout zase samostatně. Helper (oprava cyklení prohlídek, Slide v trimování) na větvi `ios-15-18-helper-trim` z `v1.5`.
 - [x] Tlačítko přechodu na střihu (2026-12-03, iOS 1.4 13, Krystof, větev `claude/ios-14-13-tlacitko-prechodu`, čeká na sloučení): bez výběru kulaté tlačítko na každém střihu hlavní stopy, šedé = přidá prolínačku a otevře panel, bílé = otevře přechod.
   - [ ] Otestovat na iPhonu: přidání, úprava, zoom ven (tlačítka mizí u úzkých klipů), Stack, trim a tažení klipů kolem tlačítka

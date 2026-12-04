@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Half transition buttons and tracking (větev `ios-14-19-kulicka-tracking`, půjde do 1.4)
+
+EN
+- The start of the video and its end now have half a transition button. Tap the grey half: the first clip fades in from black (or the last one fades out to black) and the Transition menu opens on it. Tap the white half to change it.
+- The Transition menu shows that edge as In or Out, with the ways in and out that work from black and to black: Fade, slides, Pop and zooms, with Length on top.
+- The transition button has a new icon: a circle half filled, half empty.
+- Tracking on a clip and pinning on a layer work together now. The main clip keeps its subject centered, and a video layer pinned to something moves with it in that reframed picture. A clip dragged up into the layers keeps its subject tracking, it is just not used up there.
+
+CS
+- Začátek a konec videa mají teď půlku tlačítka přechodu. Ťuk na šedou půlku: první klip naběhne z černé (nebo poslední odejde do černé) a otevře se menu přechodu. Ťuk na bílou půlku ho upraví.
+- Menu přechodu ukáže ten kraj jako Příchod nebo Odchod, jen s tím, co dává smysl z černé a do černé: Prolnutí, posuny, Pop a zoomy, Délka nahoře.
+- Tlačítko přechodu má novou ikonu: kolečko napůl vyplněné, napůl prázdné.
+- Tracking klipu a připnutí vrstvy se už neperou. Hlavní klip drží subjekt uprostřed a video vrstva připnutá na něco jede s ním v už přerámovaném obraze. Klip přetažený nahoru do vrstev si subjektový tracking nechá, jen se tam nepoužije.
+
 ## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
 
 EN
