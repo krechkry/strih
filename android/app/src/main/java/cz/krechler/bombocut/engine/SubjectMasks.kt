@@ -189,20 +189,25 @@ object SubjectMasks {
         val track = track(if (c.mask != null) c.maskSource else c.maskSource(m)) ?: return null
         val s = c.retime.source((t - start).coerceIn(0.0, c.duration))
         val mask = cz.krechler.bombocut.model.MaskMath.refine(track.at(s), track.w, track.h, m)
-        val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, p.canvas.aspect)) ?: return null
+        return (placed(c, s, p.canvas.aspect, mask, track.w, track.h, mw, mh) ?: return null) to s
+    }
+
+    /** A source-frame mask (`w` x `h`) of clip `c` at source time `s`, laid where its picture lands on the canvas. */
+    fun placed(c: Clip, s: Double, aspect: Double, mask: FloatArray, w: Int, h: Int, mw: Int, mh: Int): FloatArray? {
+        val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, aspect)) ?: return null
         val out = FloatArray(mw * mh)
         for (y in 0 until mh) for (x in 0 until mw) {
             val (u, v) = cz.krechler.bombocut.model.ClipMap.apply(inv, (x + 0.5) / mw - 0.5, (y + 0.5) / mh - 0.5)
             if (u < 0 || u > 1 || v < 0 || v > 1) continue
-            val fx = (u * track.w - 0.5).coerceIn(0.0, track.w - 1.0); val fy = (v * track.h - 0.5).coerceIn(0.0, track.h - 1.0)
+            val fx = (u * w - 0.5).coerceIn(0.0, w - 1.0); val fy = (v * h - 0.5).coerceIn(0.0, h - 1.0)
             val x0 = fx.toInt(); val y0 = fy.toInt()
-            val x1 = minOf(track.w - 1, x0 + 1); val y1 = minOf(track.h - 1, y0 + 1)
+            val x1 = minOf(w - 1, x0 + 1); val y1 = minOf(h - 1, y0 + 1)
             val ax = (fx - x0).toFloat(); val ay = (fy - y0).toFloat()
-            val top = mask[y0 * track.w + x0] * (1 - ax) + mask[y0 * track.w + x1] * ax
-            val bot = mask[y1 * track.w + x0] * (1 - ax) + mask[y1 * track.w + x1] * ax
+            val top = mask[y0 * w + x0] * (1 - ax) + mask[y0 * w + x1] * ax
+            val bot = mask[y1 * w + x0] * (1 - ax) + mask[y1 * w + x1] * ax
             out[y * mw + x] = top * (1 - ay) + bot * ay
         }
-        return out to s
+        return out
     }
 
     /** A picture's mask source (one frame). */
@@ -225,7 +230,9 @@ object SubjectMasks {
     fun missing(p: Project): List<MaskSource> =
         (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource } +
             p.stacks.flatMap { st -> st.mask?.let { m -> p.clips.filter { it.id in st.clipIDs }.mapNotNull { it.maskSource(m) } } ?: emptyList() } +
-            p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource })
+            p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource } +
+            // a Flash Mask transition: the subject of the clip coming in, in its first frame
+            p.clips.indices.mapNotNull { FlashMask.source(p, it) })
             .distinct().filter { track(it) == null && key(it) !in failed }
 
     /** Starts the missing masks (one at a time, in the background). */

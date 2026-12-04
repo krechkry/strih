@@ -598,8 +598,6 @@ fun TransformSheet(model: EditorModel) {
         { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }, { it.copy(scale = 1.0) })
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0,
         { tr, v -> tr.copy(rotation = Math.toRadians(v)) }, { it.copy(rotation = 0.0) })
-    CropControls(model)
-    ApplyAllRow(model, ApplyKind.crop)
     // a value tapped goes back to its start; Reset sets everything back
     Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
          modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
@@ -704,61 +702,82 @@ fun EditorModel.setCutDuration(k: Int, d: Double) {
 @Composable
 fun TransitionSheet(model: EditorModel) {
     val r = model.transitionRange ?: return
-    val n = model.project.clips.size
     val stack = model.selectedStack
-    Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
-    // the start or the end of the clip (iOS edge buttons): the cut to the clip next to it, or from / to black
-    Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for (start in listOf(true, false)) {
-            val on = model.transitionAtStart == start
-            val neighbour = if (start) r.first > 0 else r.last + 1 < n
-            Column(Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                    .clickable { model.transitionAtStart = start }.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                Text(loc(if (start) "Start" else "End"), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Black)
-                Text(loc(if (start) (if (neighbour) "From the clip before" else "From black") else (if (neighbour) "Into the next clip" else "To black")),
-                     color = (if (on) Color.Black else Color.White).copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
+    // iOS 1.4 ClipAnimSheet: no Start / End switch; the cut the panel was opened on (the round button on a cut
+    // opens that cut), else the clip's own way in and out
     val k = model.transitionCutForSelection
-    if (k != null) CutEditor(model, k)
-    // a Stack's own way in or out; a clip's at the start or end of the video
-    if (stack != null || k == null) {
+    var adjusting by remember(k, model.selectedClipID, model.selectedStackID) { mutableStateOf(false) }
+    if (k != null) CutEditor(model, k, title = stack == null, adjusting = adjusting) { adjusting = it }
+    // a Stack's own ways in and out; a single clip's way in from black and out to black
+    if ((stack != null && !adjusting) || (stack == null && k == null)) {
         val anim = stack?.anim ?: model.project.clips[r.first].anim
         val length = stack?.let { model.project.stackTime(it)?.let { t -> t.second - t.first } } ?: model.project.clips[r.first].duration
-        if (stack != null) Text(loc(if (model.transitionAtStart) "The stack's own way in" else "The stack's own way out").uppercase(),
-                                color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-        AnimEditor(anim, length, { model.setClipAnim(it) }, only = model.transitionAtStart)
-        if (stack == null) Text(loc(if (model.transitionAtStart) "The start of the video: the clip comes in from black." else "The end of the video: the clip goes out to black."),
-                                color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (stack != null) {
+            if (k == null) Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
+            Text(loc("The stack's own way in and out").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        } else Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
+        AnimEditor(anim, length, { model.setClipAnim(it) })
         if (stack == null) ApplyAllRow(model, ApplyKind.animation)
     }
 }
 
-/** The transition at cut k between two clips (iOS cutEditor). */
+/**
+ * A library tile (iOS LibraryTile, transitions and effects): the name, tap picks it; with details, a Fine-tune
+ * button under it that picks it and opens them. iOS plays a little picture of it; Android shows the name.
+ */
 @Composable
-private fun CutEditor(model: EditorModel, k: Int) {
-    val cut = model.project.clips[k + 1].cut
-    val style = cut?.style
-    val current = if (style != null) null else cut?.kind ?: cz.krechler.bombocut.model.MotionAnim.none
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for (m in cz.krechler.bombocut.model.MotionAnim.transitions) {
-            val on = m == current
-            Text(loc(m.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                     .clickable { model.setCutTransition(k, m) }.padding(horizontal = 14.dp, vertical = 10.dp))
+fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+    Column(modifier.background(Theme.panel2, shape).border(2.5.dp, if (selected) Theme.accent else Color.Transparent, shape).padding(6.dp),
+           horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Box(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.05f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                .clickable(onClick = pick), contentAlignment = Alignment.Center) {
+            Text(loc(title), color = if (selected) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
         }
-        // the 1.4 looks (iOS setCutStyle): a crossfade with the look over it
-        for (sk in cz.krechler.bombocut.model.CutStyleKind.entries) {
-            val on = style?.kind == sk
-            Text(loc(sk.title), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                     .clickable { model.setCutStyle(k, sk) }.padding(horizontal = 14.dp, vertical = 10.dp))
+        if (adjust != null) {
+            Text(loc("Fine-tune"), color = if (selected) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.fillMaxWidth().height(26.dp).background(if (selected) Theme.accent else Color.White.copy(alpha = 0.08f), androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable(onClick = adjust).padding(top = 5.dp))
+        } else Spacer(Modifier.height(26.dp))
+    }
+}
+
+/** A grid of library tiles, `columns` across (iOS Device.grid(3)). */
+@Composable
+fun <T> LibraryGrid(items: List<T>, columns: Int = 3, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in items.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (it in row) tile(it, Modifier.weight(1f))
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    // the look's own settings (iOS MotionBlurSheet cut page, the style rows)
-    if (style != null) CutStyleControls(style) { n -> model.setCutStyleSettings(k, n) }
+}
+
+/** The top of a details page (iOS AdjustHeader): back to the library and the name of what is adjusted. */
+@Composable
+fun AdjustHeader(title: String, back: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("\u2039", color = Color.White, fontWeight = FontWeight.Black, fontSize = 22.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+             modifier = Modifier.size(36.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50)).clickable(onClick = back))
+        Text(loc(title), color = Color.White, fontWeight = FontWeight.Black)
+    }
+}
+
+/** The transition at cut k between two clips (iOS cutEditor): Length on top, the library, or a look's details. */
+@Composable
+private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boolean, setAdjusting: (Boolean) -> Unit) {
+    val cut = model.project.clips[k + 1].cut
+    val style = cut?.style
+    val current = cut?.kind ?: cz.krechler.bombocut.model.MotionAnim.none
+    if (adjusting && style != null) {
+        AdjustHeader(style.kind.title) { setAdjusting(false) }
+        // the look's own settings (iOS CutStyleControls)
+        CutStyleControls(style) { n -> model.setCutStyleSettings(k, n) }
+        return
+    }
+    if (title) Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
     if (cut != null) {
         val maxLen = model.maxCutDuration(k)
         val range = if (current == cz.krechler.bombocut.model.MotionAnim.smooth && style == null) 0.04..maxOf(0.08, minOf(0.6, maxLen))
@@ -769,6 +788,31 @@ private fun CutEditor(model: EditorModel, k: Int) {
             Text(cz.krechler.bombocut.app.fmt("%.1f s", len), color = Color.White, fontWeight = FontWeight.Bold)
         }
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
+    }
+    // the plain kinds, then the 1.4 looks (a crossfade with the look over it); iOS gives the moving kinds Fine-tune
+    // for their snappiness and motion blur, which Android does not have yet
+    LibraryGrid(transitionTiles) { t, mod ->
+        when (t) {
+            is cz.krechler.bombocut.model.MotionAnim ->
+                LibraryTile(if (t == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else t.title, model.transitionTileOn(k, t),
+                            mod, pick = { model.setCutTransition(k, t) })
+            is cz.krechler.bombocut.model.CutStyleKind ->
+                LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
+                            adjust = { model.setCutStyle(k, t); setAdjusting(true) })
+        }
+    }
+}
+
+/** The transition library in order (iOS cutEditor): the plain kinds, then the looks (only those have Fine-tune here). */
+val transitionTiles: List<Any> get() = cz.krechler.bombocut.model.MotionAnim.transitions + cz.krechler.bombocut.model.CutStyleKind.entries
+
+/** Whether tile `t` (a MotionAnim or a CutStyleKind) is the transition at cut k (a plain cut: None). */
+fun EditorModel.transitionTileOn(k: Int, t: Any): Boolean {
+    val cut = project.clips.getOrNull(k + 1)?.cut
+    return when (t) {
+        is cz.krechler.bombocut.model.CutStyleKind -> cut?.style?.kind == t
+        is cz.krechler.bombocut.model.MotionAnim -> if (cut == null) t == cz.krechler.bombocut.model.MotionAnim.none else cut.style == null && cut.kind == t
+        else -> false
     }
 }
 
@@ -1061,6 +1105,13 @@ fun EditorModel.setCrop(change: (cz.krechler.bombocut.model.CropRect) -> cz.krec
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(crop = n) }) }
 }
 
+/** Crop, its own tool (iOS 1.4 3d01d79b: the Transform panel on the crop alone): a clip's, a Stack's or a layer's. */
+@Composable
+fun CropSheet(model: EditorModel) {
+    CropControls(model)
+    if (model.selectedIndex != null && model.selectedStack == null) ApplyAllRow(model, ApplyKind.crop)
+}
+
 @Composable
 fun CropControls(model: EditorModel) {
     if (model.selectedIndex == null && model.cropLayer == null && model.selectedStack == null) return
@@ -1145,15 +1196,19 @@ fun FXSheet(model: EditorModel) {
         BSlider(v, 0.0..1.0, { v = it }, { set(v) })
     }
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black)
-    Text(loc("One effect per clip. It starts with the settings you used last."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = gap, verticalArrangement = gap) {
-        pill("None", fx == null) { model.setFX(null) }
-        for (k in cz.krechler.bombocut.model.FXKind.entries) pill(k.title, fx?.kind == k) {
-            if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k))
+    // iOS 1.4 FXSheet: the library (None and the effects), each effect's settings behind Fine-tune
+    var adjusting by remember(model.selectedClipID) { mutableStateOf(false) }
+    fun pick(k: cz.krechler.bombocut.model.FXKind) { if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k)) }
+    if (!adjusting || fx == null) {
+        Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black)
+        LibraryGrid(listOf<cz.krechler.bombocut.model.FXKind?>(null) + cz.krechler.bombocut.model.FXKind.entries) { k, mod ->
+            if (k == null) LibraryTile("None", fx == null, mod, pick = { model.setFX(null) })
+            else LibraryTile(k.title, fx?.kind == k, mod, pick = { pick(k) }, adjust = { pick(k); adjusting = true })
         }
+        return
     }
-    when (fx?.kind) {
+    AdjustHeader(fx.kind.title) { adjusting = false }
+    when (fx.kind) {
         cz.krechler.bombocut.model.FXKind.cameraShake -> {
             val s = fx.shakeSettings
             Row(horizontalArrangement = gap) {
@@ -1186,9 +1241,8 @@ fun FXSheet(model: EditorModel) {
                 pill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
             }
         }
-        null -> {}
     }
-    if (fx != null) Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
+    Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
 }
 
 // MARK: Slip (iOS startSlip / slipDrag): the footage slides inside the clip or sound, same place, same length.
@@ -1266,13 +1320,13 @@ fun EditorModel.setCutStyleSettings(k: Int, st: cz.krechler.bombocut.model.CutSt
 @Composable
 fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.bombocut.model.CutStyle) -> Unit) {
     @Composable
-    fun slider(label: String, value: Double, done: (Double) -> Unit) {
+    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, done: (Double) -> Unit) {
         var v by remember(label, value) { mutableStateOf(value) }
         Row {
             Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(v, 0.0..1.0, { v = it }, { done(v) })
+        BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
     }
     @Composable
     fun pill(label: String, on: Boolean, tap: () -> Unit) {
@@ -1312,6 +1366,20 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
                 pill("Flash", g.flash) { set(st.copy(glitch = g.copy(flash = !g.flash))) }
                 pill("Shuffle", false) { set(st.copy(glitch = g.copy(seed = g.seed + 1))) }
             }
+        }
+        cz.krechler.bombocut.model.CutStyleKind.flashMask -> {
+            // iOS CutStyleControls.flashMask: whose silhouette, its color and glow, how long it holds, the flash
+            val f = st.flashMaskSettings
+            Row(horizontalArrangement = gap) {
+                for (k in cz.krechler.bombocut.model.SubjectMask.Kind.offered) pill(k.title, f.subject == k) { set(st.copy(flashMask = f.copy(subject = k))) }
+            }
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(f.color) { c -> set(st.copy(flashMask = f.copy(color = c))) }
+            slider("Glow", f.glow) { set(st.copy(flashMask = f.copy(glow = it))) }
+            slider("Mask hold", f.hold, 0.2..0.85) { set(st.copy(flashMask = f.copy(hold = it))) }
+            Row(horizontalArrangement = gap) { pill("Pop in", f.pop) { set(st.copy(flashMask = f.copy(pop = !f.pop))) } }
+            slider("Flash", f.flash) { set(st.copy(flashMask = f.copy(flash = it))) }
+            slider("Flash length", f.flashLength, 0.1..1.0) { set(st.copy(flashMask = f.copy(flashLength = it))) }
         }
     }
 }

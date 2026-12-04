@@ -8,6 +8,7 @@ import ai.onnxruntime.OnnxTensor
 import android.content.Context
 import cz.krechler.bombocut.model.MaskPicks
 import cz.krechler.bombocut.model.PickMath
+import cz.krechler.bombocut.model.PickPace
 import cz.krechler.bombocut.model.PickSample
 import cz.krechler.bombocut.model.PickTrail
 import cz.krechler.bombocut.model.Pt
@@ -122,9 +123,13 @@ class PickMatter(context: Context) : AutoCloseable {
                 // forward
                 if (t1 - anchor > 0.03) {
                     val f = start.copy()
+                    val pace = PickPace().also { it.done(PickMath.union(ko, w * h)) }
                     FrameReader.readRgb(file, anchor, t1, Matter.SIDE, RATE) { t, img ->
                         if (t <= anchor + 1e-3 || img.w != w || img.h != h) return@readRgb
+                        // a still shot: every other frame (the last one is always worked out)
+                        if (t < t1 - 0.5 / RATE && pace.skip()) return@readRgb
                         val m = f.step(w, h) { k, d -> pm.objects(img, k, d) }
+                        pace.done(m)
                         found.add(Triple(t, MaskTrack.pack(m), f.sample(t)))
                         progress(minOf(1.0, (t - anchor) / total))
                     }
@@ -132,6 +137,7 @@ class PickMatter(context: Context) : AutoCloseable {
                 // backward, one short chunk at a time (frames are read forward, followed in reverse)
                 if (anchor - t0 > 0.03) {
                     val b = start.copy()
+                    val pace = PickPace().also { it.done(PickMath.union(ko, w * h)) }
                     var chunkEnd = anchor
                     while (chunkEnd - t0 > 0.01) {
                         val chunkStart = maxOf(t0, chunkEnd - 1.0)
@@ -141,7 +147,9 @@ class PickMatter(context: Context) : AutoCloseable {
                         }
                         for ((t, img) in frames.reversed()) {
                             kotlinx.coroutines.yield()
+                            if (t > t0 + 0.5 / RATE && pace.skip()) continue
                             val m = b.step(w, h) { k, d -> pm.objects(img, k, d) }
+                            pace.done(m)
                             found.add(Triple(t, MaskTrack.pack(m), b.sample(t)))
                         }
                         progress(minOf(1.0, (t1 - chunkStart) / total))

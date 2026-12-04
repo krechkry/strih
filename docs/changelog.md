@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
+
+EN
+- A clip with subject tracking dragged up into the layers keeps following its subject: the tracking reframes the picture inside the layer, the layer itself stays where you put it (or pinned).
+- Crop (Rectangle, Ellipse, Curve) and the mask on such a layer go on that reframed picture: the lime frame sits right on the cut-out, nothing shows twice. Preview and export match.
+
+CS
+- Klip se sledováním objektu přetažený nahoru do vrstev dál sleduje objekt: tracking přerámuje obraz uvnitř vrstvy, vrstva sama zůstane, kam ji dáš (nebo kam je připnutá).
+- Oříznout (Obdélník, Elipsa, Křivka) a maska na takové vrstvě jdou až na přerámovaný obraz: limetkový rámeček sedí přesně na výřezu, nic se nezdvojuje. Náhled i export jsou stejné.
+
 ## Smoother motion blur, Flash Mask without a person (větev `ios-14-20-blur-maska`, půjde do 1.4)
 
 EN
@@ -33,6 +43,20 @@ CS
 - Menu přechodu ukáže ten kraj jako Příchod nebo Odchod, jen s tím, co dává smysl z černé a do černé: Prolnutí, posuny, Pop a zoomy, Délka nahoře.
 - Tlačítko přechodu má novou ikonu: kolečko napůl vyplněné, napůl prázdné.
 - Tracking klipu a připnutí vrstvy se už neperou. Hlavní klip drží subjekt uprostřed a video vrstva připnutá na něco jede s ním v už přerámovaném obraze. Klip přetažený nahoru do vrstev si subjektový tracking nechá, jen se tam nepoužije.
+
+## Android 1.4: Flash Mask, transition library, Crop (větev `android-16-parita`, půjde do 1.4)
+
+EN
+- New transition on Android too: Flash Mask. Projects from the iPhone with it open and play the same.
+- The Transition and Effects menus are a grid: Length on top, Fine-tune on each look and effect opens its settings. No more Start / End switch.
+- Crop is its own button again on the clip, Stack, picture and video toolbars.
+- Following a painted mask is about twice as fast on a still shot.
+
+CS
+- Nový přechod i na Androidu: Maska osoby. Projekty z iPhonu s ním se otevřou a hrají stejně.
+- Menu přechodů a efektů je mřížka: Délka nahoře, Fine-tune na každém vzhledu a efektu otevře nastavení. Už žádný přepínač Začátek / Konec.
+- Oříznout je zase samostatné tlačítko v liště klipu, Stacku, obrázku a videa.
+- Sledování namalované masky je na statickém záběru asi dvakrát rychlejší.
 
 ## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
 

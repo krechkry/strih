@@ -5016,7 +5016,9 @@ extension EditorModel {
             let t = OverlayStore.shared.shown(o, at: currentTime)
             let bw = base.width, bh = base.height
             guard bw * t.scale > 1, bh * t.scale > 1 else { return nil }
-            return CGAffineTransform(translationX: -0.5, y: -0.5)
+            // strokes stay on the raw footage (like on a clip); the layer shows it reframed by its tracking
+            return OverlayStore.shared.reframeUnit(o, at: currentTime)
+                .concatenating(CGAffineTransform(translationX: -0.5, y: -0.5))
                 .concatenating(CGAffineTransform(scaleX: bw, y: bh))
                 .concatenating(t.onCanvas(bw, bh, canvas: canvas))
         }
@@ -6082,8 +6084,8 @@ extension EditorModel {
             m.blur = 0; m.dim = 0; m.desaturate = 0     // an overlay's mask is a cut-out: no background to treat
             o.mask = m
         }
-        // the clip's motion work and framing come along, not rendered: they work on the overlay like on the clip,
-        // except the subject tracking (kept, but only used on the main track: up here the overlay is pinned instead)
+        // the clip's motion work and framing come along, not rendered: stabilization and subject tracking are baked
+        // into the layer's own picture (they reframe what is inside it, not where it is), then crop and mask on that
         o.stabilization = c.stabilization
         o.tracking = c.tracking
         o.crop = c.crop

@@ -1,5 +1,5 @@
 // Ported from Bombocut/Model/CutStyle.swift (iOS 1.4, TRANS-01..04): the transition looks Flash, Camera Shake, Film
-// Light Leak and Glitch, their settings, timing curves and random numbers (same as iOS).
+// Light Leak and Glitch (and TRANS-05 Flash Mask), their settings, timing curves and random numbers (same as iOS).
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
@@ -10,7 +10,7 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-@Serializable enum class CutStyleKind(val title: String) { flash("Flash"), shake("Shake"), lightLeak("Light Leak"), glitch("Glitch") }
+@Serializable enum class CutStyleKind(val title: String) { flash("Flash"), shake("Shake"), lightLeak("Light Leak"), glitch("Glitch"), flashMask("Flash Mask") }
 
 @Serializable
 enum class LeakPalette(val title: String) {
@@ -28,14 +28,26 @@ enum class LeakPalette(val title: String) {
 @Serializable data class LeakCut(val intensity: Double = 0.8, val speed: Double = 0.6, val count: Int = 3, val palette: LeakPalette = LeakPalette.warm, val seed: Int = 1)
 @Serializable data class GlitchCut(val blockSize: Double = 0.4, val randomness: Double = 0.6, val rgbSplit: Double = 0.5, val flash: Boolean = true, val seed: Int = 1)
 
+/**
+ * TRANS-05 (iOS FlashMaskCut): the person (or main subject) of the clip coming in, frozen as it is when the
+ * transition starts, lights up as a glowing silhouette over the clip going out; then a hard cut to the new clip,
+ * which flashes. `hold`: 0.2...0.85 of the transition before the cut, `flashLength`: 0.1...1 of the time after it.
+ */
+@Serializable data class FlashMaskCut(val color: RGBA = RGBA.white, val glow: Double = 0.6, val hold: Double = 0.6, val pop: Boolean = true,
+                                      val flash: Double = 0.8, val flashLength: Double = 0.6, val subject: SubjectMask.Kind = SubjectMask.Kind.person) {
+    /** Where the hard cut is (part of the transition). */
+    val cut: Double get() = hold.coerceIn(0.2, 0.85)
+}
+
 /** The look of a transition. Only `kind` plays. */
 @Serializable
 data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val shake: ShakeCut? = null,
-                    val leak: LeakCut? = null, val glitch: GlitchCut? = null) {
+                    val leak: LeakCut? = null, val glitch: GlitchCut? = null, val flashMask: FlashMaskCut? = null) {
     val flashSettings get() = flash ?: FlashCut()
     val shakeSettings get() = shake ?: ShakeCut()
     val leakSettings get() = leak ?: LeakCut()
     val glitchSettings get() = glitch ?: GlitchCut()
+    val flashMaskSettings get() = flashMask ?: FlashMaskCut()
 
     companion object {
         fun factory(kind: CutStyleKind) = when (kind) {
@@ -43,6 +55,7 @@ data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val sha
             CutStyleKind.shake -> CutStyle(kind, shake = ShakeCut())
             CutStyleKind.lightLeak -> CutStyle(kind, leak = LeakCut())
             CutStyleKind.glitch -> CutStyle(kind, glitch = GlitchCut())
+            CutStyleKind.flashMask -> CutStyle(kind, flashMask = FlashMaskCut())
         }
     }
 }
