@@ -99,37 +99,32 @@ struct ApplyRow: View {
     }
 }
 
-/// Transitions of the selected clip, at its start or its end. With a clip next to it there: the transition
-/// between the two (they blend). At the start or end of the video: the clip's own way in from black or out to black.
+/// Transitions of the selected clip. With clips on both sides of a cut: the transition between the two (the cut
+/// the panel was opened on; the round button on a cut opens that cut). A single clip: its own way in from black
+/// and out to black. Length on top, the library under it, each one with its details behind Adjust.
 struct ClipAnimSheet: View {
     @ObservedObject var model: EditorModel
+    /// The details of the picked transition (Adjust) instead of the library.
+    @State private var adjusting = false
 
     var body: some View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
-                Text("Transition").font(.title3.weight(.heavy))
                 if let st = model.selectedStack, let r = model.project.stackRange(st) {
+                    Text("Transition").font(.title3.weight(.heavy))
                     stackEdges(st, r)
                 } else if let i = model.selectedIndex {
                     let n = model.project.clips.count
-                    let start = model.transitionAtStart
-                    HStack(spacing: 8) {
-                        edgeButton(start: true, neighbour: i > 0, on: start)
-                        edgeButton(start: false, neighbour: i + 1 < n, on: !start)
-                    }
-                    if let k = model.transitionCut, k + 1 < n, k == (start ? i - 1 : i) {
+                    if let k = model.transitionCut, k + 1 < n, k == i - 1 || k == i {
                         cutEditor(k)
                     } else {
+                        Text("Transition").font(.title3.weight(.heavy))
                         let c = model.project.clips[i]
                         AnimEditor(anim: c.anim, maxLength: c.duration,
                                    set: { model.setClipAnim($0) },
                                    live: { a in model.editClip { $0.anim = a } },
                                    began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                                   preview: { model.previewClipAnim() }, only: start, picture: true)
-                        PanelBreak()
-                        Text(start ? "The start of the video: the clip comes in from black." : "The end of the video: the clip goes out to black.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
+                                   preview: { model.previewClipAnim() }, picture: true)
                         ApplyRow(model: model, kind: .animation)
                     }
                 }
@@ -138,71 +133,28 @@ struct ClipAnimSheet: View {
         }
         .scrollIndicators(.hidden)
         .onDisappear { model.cutDurationEnded() }
+        .onChange(of: model.transitionCut) { _, _ in adjusting = false }
+        .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
     }
 
-    /// A Stack: the cut into it (or out of it) with the clip next to it, and the Stack's own way in or out on top
+    /// A Stack: the cut into it (or out of it) with the clip next to it, and the Stack's own ways in and out
     /// (its whole picture moves, whatever its clips do).
     @ViewBuilder
     private func stackEdges(_ st: ClipStack, _ r: ClosedRange<Int>) -> some View {
         let n = model.project.clips.count
-        let start = model.transitionAtStart
-        HStack(spacing: 8) {
-            edgeButton(start: true, neighbour: r.lowerBound > 0, on: start)
-            edgeButton(start: false, neighbour: r.upperBound + 1 < n, on: !start)
+        if let k = model.transitionCut, k + 1 < n, k == r.lowerBound - 1 || k == r.upperBound {
+            cutEditor(k, title: false)
+            if adjusting { EmptyView() } else { PanelBreak() }
         }
-        if let k = model.transitionCut, k + 1 < n, k == (start ? r.lowerBound - 1 : r.upperBound) {
-            cutEditor(k)
-            PanelBreak()
-        }
-        let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
-        Text(loc(start ? "The stack's own way in" : "The stack's own way out"))
-            .font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
-        AnimEditor(anim: st.anim, maxLength: length,
-                   set: { model.setClipAnim($0) },
-                   live: { a in model.editStackAnim(a) },
-                   began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                   preview: { model.previewClipAnim() }, only: start, picture: true)
-    }
-
-    /// Start or end of the clip, drawn: the clip with its edge marked, and the clip next to it (or black).
-    private func edgeButton(start: Bool, neighbour: Bool, on: Bool) -> some View {
-        let ink: Color = on ? .black : .white
-        return Button { model.openTransitionEdge(start: start) } label: {
-            HStack(spacing: 10) {
-                HStack(spacing: 2) {
-                    if start { side(neighbour, ink) }
-                    RoundedRectangle(cornerRadius: 3).fill(ink.opacity(0.28))
-                        .frame(width: 30, height: 18)
-                        .overlay(alignment: start ? .leading : .trailing) {
-                            Capsule().fill(on ? Color.black : Theme.accent).frame(width: 3.5, height: 24)
-                                .offset(x: start ? -1.5 : 1.5)
-                        }
-                    if !start { side(neighbour, ink) }
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(loc(start ? "Start" : "End")).font(.subheadline.weight(.heavy))
-                    Text(loc(start ? (neighbour ? "From the clip before" : "From black") : (neighbour ? "Into the next clip" : "To black")))
-                        .font(.caption2.weight(.semibold)).opacity(0.7)
-                }
-                .lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(ink)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// The neighbour: a bit of the next clip, or black (the start / end of the video).
-    @ViewBuilder
-    private func side(_ neighbour: Bool, _ ink: Color) -> some View {
-        if neighbour {
-            RoundedRectangle(cornerRadius: 3).fill(ink.opacity(0.12)).frame(width: 12, height: 18)
-        } else {
-            RoundedRectangle(cornerRadius: 3).strokeBorder(ink.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-                .frame(width: 12, height: 18)
+        if !adjusting {
+            let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
+            Text(loc("The stack's own way in and out"))
+                .font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            AnimEditor(anim: st.anim, maxLength: length,
+                       set: { model.setClipAnim($0) },
+                       live: { a in model.editStackAnim(a) },
+                       began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
+                       preview: { model.previewClipAnim() }, picture: true)
         }
     }
 
@@ -232,42 +184,74 @@ struct ClipAnimSheet: View {
     }
 
     /// The cut between clip k and k + 1: the clip after comes in over the clip before while both play.
+    /// The library (Length on top), or the picked transition's details (Adjust).
     @ViewBuilder
-    private func cutEditor(_ k: Int) -> some View {
+    private func cutEditor(_ k: Int, title: Bool = true) -> some View {
         let cut = model.cutTransition(k)
         let current = cut?.kind ?? .none
         let style = cut?.style
-        let maxLen = model.maxCutDuration(k)
-        let length = min(cut?.duration ?? 0.5, maxLen)
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(spacing: 8) {
+        if adjusting, let cut, cut.moves || style != nil {
+            AdjustHeader(title: style.map { $0.kind.title } ?? current.title) { adjusting = false }
+            if let style {
+                CutStyleControls(model: model, style: style)
+            } else {
+                motionSlider("Snappiness", value: cut.snapAmount, range: 0...1, text: "\(Int((cut.snapAmount * 100).rounded()))",
+                             reset: CutTransition.defaultSnap) { model.cutMotionChanged(snap: $0) }
+                motionSlider("Motion blur", value: cut.shutterAngle, range: 0...360, text: "\(Int(cut.shutterAngle.rounded()))°",
+                             reset: CutTransition.defaultShutter) { model.cutMotionChanged(shutter: $0.rounded()) }
+            }
+        } else {
+            if title { Text("Transition").font(.title3.weight(.heavy)) }
+            if current != .none { lengthSlider(k, current) }
+            LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
                 ForEach(MotionAnim.transitions, id: \.self) { m in
-                    Button {
-                        model.setCutTransition(m)
-                        if m != .none { model.previewCut() }
-                    } label: {
-                        PreviewTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil) {
-                            TransitionPreview(kind: m)
-                        }
+                    let moves = CutTransition(kind: m).moves
+                    LibraryTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil,
+                                pick: {
+                                    model.setCutTransition(m)
+                                    if m != .none { model.previewCut() }
+                                },
+                                adjust: moves ? {
+                                    if current != m || style != nil { model.setCutTransition(m) }
+                                    adjusting = true
+                                    model.previewCut()
+                                } : nil) {
+                        TransitionPreview(kind: m)
                     }
-                    .buttonStyle(.plain)
                 }
-                // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
+                // the transition looks (1.4): Flash, Shake, Light Leak, Glitch, Flash Mask
                 ForEach(CutStyleKind.allCases) { s in
-                    Button {
-                        model.setCutStyle(s)
-                        model.previewCut()
-                    } label: {
-                        PreviewTile(title: s.title, selected: style?.kind == s) {
-                            TransitionPreview(kind: .fade, style: s)
-                        }
+                    LibraryTile(title: s.title, selected: style?.kind == s,
+                                pick: {
+                                    model.setCutStyle(s)
+                                    model.previewCut()
+                                },
+                                adjust: {
+                                    model.setCutStyle(s)
+                                    adjusting = true
+                                    model.previewCut()
+                                }) {
+                        TransitionPreview(kind: .fade, style: s)
                     }
-                    .buttonStyle(.plain)
                 }
             }
+            if current != .none, model.project.clips.count > 2 {
+                Button { model.applyCutToAll() } label: {
+                    Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")
+                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 38)
+                        .background(Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        PanelBreak()
-        if current != .none {
+    }
+
+    @ViewBuilder
+    private func lengthSlider(_ k: Int, _ current: MotionAnim) -> some View {
+        let maxLen = model.maxCutDuration(k)
+        let length = min(model.cutTransition(k)?.duration ?? 0.5, maxLen)
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Length").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
@@ -287,30 +271,71 @@ struct ClipAnimSheet: View {
                     model.cutDurationEnded()
                     model.previewCut()
                 }
-            if let style {
-                CutStyleControls(model: model, style: style)
+        }
+    }
+}
+
+/// A library tile (transitions, effects): the little picture playing and the name; tap picks it. With details:
+/// an Adjust button under it that picks it and opens them.
+struct LibraryTile<Picture: View>: View {
+    let title: String
+    let selected: Bool
+    let pick: () -> Void
+    var adjust: (() -> Void)? = nil
+    @ViewBuilder let picture: () -> Picture
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Button(action: pick) {
+                VStack(spacing: 4) {
+                    picture()
+                        .frame(height: 52)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    Text(loc(title)).font(.caption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(selected ? Theme.accent : .white)
+                }
+                .contentShape(Rectangle())
             }
-            if let cut, cut.moves {
-                motionSlider("Snappiness", value: cut.snapAmount, range: 0...1, text: "\(Int((cut.snapAmount * 100).rounded()))",
-                             reset: CutTransition.defaultSnap) { model.cutMotionChanged(snap: $0) }
-                motionSlider("Motion blur", value: cut.shutterAngle, range: 0...360, text: "\(Int(cut.shutterAngle.rounded()))°",
-                             reset: CutTransition.defaultShutter) { model.cutMotionChanged(shutter: $0.rounded()) }
-            }
-            if model.project.clips.count > 2 {
-                Button { model.applyCutToAll() } label: {
-                    Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Theme.panel2, in: Capsule())
+            .buttonStyle(.plain)
+            if let adjust {
+                Button(action: adjust) {
+                    Label(loc("Fine-tune"), systemImage: "slider.horizontal.3")
+                        .font(.caption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(selected ? .black : .white)
+                        .frame(maxWidth: .infinity).frame(height: 26)
+                        .background(selected ? Theme.accent : Color.white.opacity(0.08), in: Capsule())
                 }
                 .buttonStyle(.plain)
+            } else {
+                Color.clear.frame(height: 26)
             }
         }
-        Text(current == .smooth
-             ? "Smooth cut morphs one shot into the next, so a jump cut in similar footage (someone talking, the same spot) does not jump. Keep it short."
-             : "It plays over the footage past the cut where the clips have some, so nothing is cut away. Where they don't, the clips overlap and the video gets a little shorter.")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
+        .padding(6)
+        .frame(maxWidth: .infinity)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+    }
+}
+
+/// The top of a details page (Adjust): back to the library and the name of what is being adjusted.
+struct AdjustHeader: View {
+    let title: String
+    let back: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: back) {
+                Image(systemName: "chevron.left").font(.headline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.panel2, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("Back"))
+            Text(loc(title)).font(.title3.weight(.heavy)).lineLimit(1)
+            Spacer(minLength: 0)
+        }
     }
 }
 

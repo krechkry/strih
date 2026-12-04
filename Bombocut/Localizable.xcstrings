@@ -14947,6 +14947,26 @@
           }
         }
       }
+    },
+    "Fine-tune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit"
+          }
+        }
+      }
+    },
+    "The stack's own way in and out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Příchod a odchod celé skupiny"
+          }
+        }
+      }
     }
   }
 }

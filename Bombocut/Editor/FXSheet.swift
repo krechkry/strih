@@ -50,24 +50,19 @@ extension EditorModel {
 
 // MARK: Panel
 
-/// Effects: pick one for the clip (or none), then its settings.
+/// Effects: pick one for the clip (or none) from the library; its settings are behind Adjust.
 struct FXSheet: View {
     @ObservedObject var model: EditorModel
+    /// The picked effect's details (Adjust) instead of the library.
+    @State private var adjusting = false
 
     var body: some View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
-                Text("Effects").font(.title3.weight(.heavy))
                 if model.selectedIndex != nil {
                     let fx = model.selectedFX
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8),
-                                        GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                        tile(nil, title: "None", on: fx == nil) { model.setFX(nil) }
-                        ForEach(FXKind.allCases) { k in
-                            tile(k, title: k.title, on: fx?.kind == k) { model.setFX(k) }
-                        }
-                    }
-                    if let fx {
+                    if adjusting, let fx {
+                        AdjustHeader(title: fx.kind.title) { adjusting = false }
                         switch fx.kind {
                         case .cameraShake: shakeControls(fx.shakeSettings)
                         case .mosaic: mosaicControls(fx.mosaicSettings)
@@ -79,22 +74,28 @@ struct FXSheet: View {
                                 .background(Theme.panel2, in: Capsule())
                         }
                         .buttonStyle(.plain)
+                    } else {
+                        Text("Effects").font(.title3.weight(.heavy))
+                        LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                            LibraryTile(title: "None", selected: fx == nil, pick: { model.setFX(nil) }) { FXPreview(kind: nil) }
+                            ForEach(FXKind.allCases) { k in
+                                LibraryTile(title: k.title, selected: fx?.kind == k, pick: { model.setFX(k) },
+                                            adjust: {
+                                                model.setFX(k)
+                                                adjusting = true
+                                            }) {
+                                    FXPreview(kind: k)
+                                }
+                            }
+                        }
                     }
-                    Text("One effect per clip. It starts with the settings you used last.")
-                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Effects").font(.title3.weight(.heavy))
                 }
             }
             .padding(20)
         }
-    }
-
-    /// An effect as a little picture playing it on a loop, its name under it.
-    private func tile(_ kind: FXKind?, title: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            PreviewTile(title: title, selected: on, width: nil) { FXPreview(kind: kind) }
-        }
-        .buttonStyle(.plain)
+        .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
     }
 
     // MARK: Camera Shake
