@@ -22,6 +22,24 @@ object PickMath {
         return (0 until max).map { pts[Math.round(it * (pts.size - 1).toDouble() / (max - 1).coerceAtLeast(1)).toInt()] }
     }
 
+    /** Larger than this, the model's whole-object guess is the background around the point, not an object. */
+    const val WHOLE_MAX = 0.6
+
+    /**
+     * Which of the model's three guesses to take (`areas`: share of the frame each covers, `ious`: how sure it is).
+     * The first guess is the whole object (EfficientSAM orders them whole, part, sub-part), which is what iOS picks
+     * (Vision's objects are whole: a rider, a dog); when it spreads over most of the frame the point was on the
+     * background, so the surest of the smaller guesses is taken. -1: none fits.
+     */
+    fun choose(areas: DoubleArray, ious: FloatArray): Int {
+        if (areas.isEmpty()) return -1
+        if (areas[0] > 0.0 && areas[0] <= WHOLE_MAX) return 0
+        return areas.indices.drop(1).filter { areas[it] > 0.0 && areas[it] <= WHOLE_MAX }.maxByOrNull { ious[it] } ?: -1
+    }
+
+    /** A model logit to 0...1: inside from 0 on (SAM's cut), steep so only the edge is soft. */
+    fun edge(logit: Float): Float = (1.0 / (1.0 + Math.exp(-8.0 * logit))).toFloat()
+
     /** The mask value at a point (nearest pixel). */
     fun at(m: FloatArray, w: Int, h: Int, p: Pt): Float {
         val x = (p.first * w).toInt().coerceIn(0, w - 1)

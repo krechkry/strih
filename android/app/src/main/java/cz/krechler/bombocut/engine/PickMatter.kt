@@ -43,7 +43,7 @@ class PickMatter(context: Context) : AutoCloseable {
         }
     }
 
-    /** The object under `p` (not on `not`), 0...1 at the frame's size; the best of the model's three guesses. */
+    /** The object under `p` (not on `not`), 0...1 at the frame's size: the whole object (`PickMath.choose`). */
     fun obj(p: Pt, not: List<Pt>): FloatArray? {
         val e = emb ?: return null
         val all = listOf(p) + not
@@ -55,14 +55,19 @@ class PickMatter(context: Context) : AutoCloseable {
             OnnxTensor.createTensor(Matter.env, FloatBuffer.wrap(labels), longArrayOf(1, 1, n)).use { l ->
                 OnnxTensor.createTensor(Matter.env, LongBuffer.wrap(longArrayOf(h.toLong(), w.toLong())), longArrayOf(2)).use { s ->
                     dec.run(mapOf("image_embeddings" to e, "batched_point_coords" to c, "batched_point_labels" to l, "orig_im_size" to s)).use { r ->
-                        val iou = (r.get("iou_predictions").get() as OnnxTensor).floatBuffer
-                        val k = (0 until iou.remaining()).maxByOrNull { iou.get(it) } ?: return null
+                        val iouBuf = (r.get("iou_predictions").get() as OnnxTensor).floatBuffer
+                        val ious = FloatArray(iouBuf.remaining()).also { iouBuf.get(it) }
                         val masks = (r.get("output_masks").get() as OnnxTensor).floatBuffer
-                        val out = FloatArray(w * h)
-                        masks.position(k * w * h)
+                        val n = w * h
+                        val areas = DoubleArray(ious.size) { k -> var c = 0; for (i in 0 until n) if (masks.get(k * n + i) > 0f) c++; c.toDouble() / n }
+                        val k = PickMath.choose(areas, ious)
+                        if (k < 0) return null
+                        val out = FloatArray(n)
+                        masks.position(k * n)
                         masks.get(out)
-                        // logits to 0...1 (a soft edge of a pixel or two)
-                        for (i in out.indices) out[i] = (1.0 / (1.0 + Math.exp(-out[i].toDouble()))).toFloat()
+                        // logits to 0...1, cut at 0 like SAM with a soft edge of a pixel or two (the whole-object guess
+                        // is often unsure inside, hair and legs would come out half see-through)
+                        for (i in out.indices) out[i] = PickMath.edge(out[i])
                         return out
                     }
                 }

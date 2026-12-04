@@ -165,4 +165,18 @@ class CustomMaskTest {
         m.setClipMask(SubjectMask.Kind.custom)
         assertFalse(m.maskPaint)
     }
+
+    @Test fun theWholeObjectIsTaken() {
+        // whole person (least sure), the dress, a part of it: the whole one, like Vision's objects
+        assertEquals(0, PickMath.choose(doubleArrayOf(0.2, 0.08, 0.09), floatArrayOf(0.62f, 0.68f, 0.79f)))
+        // on the background the whole guess is most of the frame: the surest smaller one
+        assertEquals(2, PickMath.choose(doubleArrayOf(0.8, 0.05, 0.1), floatArrayOf(0.9f, 0.5f, 0.7f)))
+        assertEquals(-1, PickMath.choose(doubleArrayOf(0.8, 0.0, 0.95), floatArrayOf(0.9f, 0.5f, 0.7f)))
+    }
+
+    @Test fun unsureInsideStillCounts() {
+        assertTrue(PickMath.edge(0.4f) > 0.95f)
+        assertTrue(PickMath.edge(-0.4f) < 0.05f)
+        assertEquals(0.5f, PickMath.edge(0f), 1e-6f)
+    }
 }
