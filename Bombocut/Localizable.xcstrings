@@ -14967,6 +14967,16 @@
           }
         }
       }
+    },
+    "Slide: hold the lime edge still for a moment, then drag. The cut moves: this clip gets longer, the next one shorter, and the video stays the same length.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide: podrž limetkový okraj chvilku na místě a pak táhni. Posune se střih: tenhle klip se prodlouží, další zkrátí a video zůstane stejně dlouhé."
+          }
+        }
+      }
     }
   }
 }

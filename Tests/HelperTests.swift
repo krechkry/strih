@@ -393,6 +393,13 @@ final class HelperTests: XCTestCase {
                                         pointable: true, has: inBar.contains), .done)
     }
 
+    func testTrimTourHasSlide() {
+        let slide = guideStep("cutting", "Slide:")
+        XCTAssertEqual(slide?.anchor, HelperAnchor.editorTrim)
+        XCTAssertEqual(slide?.hint, .hold)
+        XCTAssertEqual(slide?.waits, true)
+    }
+
     func testNotesTellTheTruth() {
         typealias F = HelperFlow
         let text = guideStep("captions", "Now a text")!

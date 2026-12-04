@@ -336,6 +336,10 @@ enum HelperGuides {
                         HelperStep(anchor: HelperAnchor.editorTrim, text: "The lime edges of a selected clip trim it. Drag this edge to make the clip shorter or longer.",
                                    icon: "arrow.left.and.right", missing: "Swipe the timeline to the lime edge of the selected clip, or tap a clip first.", gesture: .swipe,
                                    seek: HelperAnchor.editorTimeline),
+                        // Slide (a roll edit): hold the handle still, then drag (TimelineView.handleGesture)
+                        HelperStep(anchor: HelperAnchor.editorTrim, text: "Slide: hold the lime edge still for a moment, then drag. The cut moves: this clip gets longer, the next one shorter, and the video stays the same length.",
+                                   icon: "arrow.left.and.right.square", missing: "Swipe the timeline to the lime edge of the selected clip, or tap a clip first.", gesture: .hold,
+                                   seek: HelperAnchor.editorTimeline),
                         HelperStep(anchor: HelperAnchor.editorClips, text: "To move a clip, hold it, then drag it where you want it.", icon: "hand.draw", gesture: .hold),
                         HelperStep(anchor: HelperAnchor.editorDelete, text: "The red bin deletes what's selected.", icon: "trash", optional: true),
                         look("Duplicate", "Duplicate makes a copy of the clip right after it.", icon: "plus.square.on.square"),
