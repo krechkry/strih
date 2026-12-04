@@ -69,6 +69,16 @@ object PickMath {
         return found
     }
 
+    /**
+     * The removed objects (for following): the objects under the remove points that are not inside a kept object. A
+     * remove point on a kept object (a bag on a person, taken whole) leaves the object kept, as iOS does when an object
+     * has more keep points than remove points.
+     */
+    fun dropped(drop: List<Pt>, keep: List<Pt>, kept: List<FloatArray>, w: Int, h: Int, obj: (Pt, List<Pt>) -> FloatArray?): List<FloatArray> {
+        val k = union(kept, w * h)
+        return objects(drop.filter { at(k, w, h, it) < 0.5f }, keep, w, h, MAX_DROP, obj)
+    }
+
     /** All objects as one mask (the brightest wins). */
     fun union(objs: List<FloatArray>, size: Int): FloatArray {
         val u = FloatArray(size)

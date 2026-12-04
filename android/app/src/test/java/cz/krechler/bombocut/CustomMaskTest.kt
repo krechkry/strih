@@ -179,4 +179,12 @@ class CustomMaskTest {
         assertTrue(PickMath.edge(-0.4f) < 0.05f)
         assertEquals(0.5f, PickMath.edge(0f), 1e-6f)
     }
+
+    @Test fun aRemovePointOnAKeptObjectLeavesItKept() {
+        val kept = PickMath.objects(listOf(0.2 to 0.5), emptyList(), W, H, PickMath.MAX_KEEP, ::obj)
+        // one remove point on the kept object, one on the other object
+        val d = PickMath.dropped(listOf(0.25 to 0.5, 0.7 to 0.5), listOf(0.2 to 0.5), kept, W, H, ::obj)
+        assertEquals(1, d.size)
+        assertEquals(right.sum(), d[0].sum(), 1e-3f)
+    }
 }

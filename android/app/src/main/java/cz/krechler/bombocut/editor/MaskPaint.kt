@@ -248,16 +248,20 @@ fun PaintTools(model: EditorModel) {
                 drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = brush, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
-        Text(loc(if (model.paintAdds) "Paint over what to keep" else "Paint over what to remove"), color = Color.Black,
-             fontWeight = FontWeight.Bold, fontSize = 14.sp,
-             modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp)
-                 .background(if (model.paintAdds) Theme.accent else RemoveTint, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                 .padding(horizontal = 14.dp, vertical = 7.dp))
-        Row(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BrushButton(Icons.Filled.Add, model.paintAdds, Theme.accent, "Keep") { model.paintAdds = true }
-            BrushButton(Icons.Filled.Remove, !model.paintAdds, RemoveTint, "Remove") { model.paintAdds = false }
-            Spacer(Modifier.size(6.dp))
-            BrushButton(Icons.Filled.Check, true, Color.White, "Done") { model.finishPaint() }
+        // the hint, and under it the brush (keep / remove) and Done: iOS has the brush bottom left, but on Android the
+        // open panel covers the bottom of the picture
+        Column(Modifier.align(Alignment.TopCenter).padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+               verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(loc(if (model.paintAdds) "Paint over what to keep" else "Paint over what to remove"), color = Color.Black,
+                 fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                 modifier = Modifier.background(if (model.paintAdds) Theme.accent else RemoveTint, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .padding(horizontal = 14.dp, vertical = 7.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BrushButton(Icons.Filled.Add, model.paintAdds, Theme.accent, "Keep") { model.paintAdds = true }
+                BrushButton(Icons.Filled.Remove, !model.paintAdds, RemoveTint, "Remove") { model.paintAdds = false }
+                Spacer(Modifier.size(6.dp))
+                BrushButton(Icons.Filled.Check, true, Color.White, "Done") { model.finishPaint() }
+            }
         }
     }
 }
@@ -283,6 +287,8 @@ fun CustomRow(model: EditorModel, m: SubjectMask) {
             }
             if (picks != null) PaintPill("Clear") { model.clearStrokes() }
         }
+        // following: how far, and Cancel (the bar under the preview is behind this panel)
+        if (model.analysis != null) AnalysisBar(model)
         if (!painted) PaintNote("Paint over the objects to keep on the preview. Each object you touch is picked whole.")
         else if (model.maskMoves) {
             if (picks?.followed == true) {

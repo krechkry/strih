@@ -85,7 +85,7 @@ class PickMatter(context: Context) : AutoCloseable {
     fun objects(img: RgbImage, keep: List<Pt>, drop: List<Pt>): Pair<List<FloatArray>, List<FloatArray>> {
         look(img)
         val k = PickMath.objects(keep, drop, w, h, PickMath.MAX_KEEP, ::obj)
-        val d = PickMath.objects(drop, keep, w, h, PickMath.MAX_DROP, ::obj)
+        val d = PickMath.dropped(drop, keep, k, w, h, ::obj)
         return k to d
     }
 
@@ -101,7 +101,11 @@ class PickMatter(context: Context) : AutoCloseable {
          * clip's masks (stored in the cache).
          */
         suspend fun follow(context: Context, file: java.io.File, t0: Double, t1: Double, picks: MaskPicks,
-                           progress: (Double) -> Unit): Pair<List<PickSample>, MaskTrack>? {
+                           progress: (Double) -> Unit): Pair<List<PickSample>, MaskTrack>? =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { followHere(context, file, t0, t1, picks, progress) }
+
+        private suspend fun followHere(context: Context, file: java.io.File, t0: Double, t1: Double, picks: MaskPicks,
+                                       progress: (Double) -> Unit): Pair<List<PickSample>, MaskTrack>? {
             val anchor = picks.anchor.coerceIn(t0, t1)
             val total = maxOf(t1 - t0, 0.01)
             val times = ArrayList<Double>(); val masks = ArrayList<ByteArray>(); val samples = ArrayList<PickSample>()
