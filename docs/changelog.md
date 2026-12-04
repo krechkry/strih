@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
+
+EN
+- A clip with subject tracking dragged up into the layers keeps following its subject: the tracking reframes the picture inside the layer, the layer itself stays where you put it (or pinned).
+- Crop (Rectangle, Ellipse, Curve) and the mask on such a layer go on that reframed picture: the lime frame sits right on the cut-out, nothing shows twice. Preview and export match.
+
+CS
+- Klip se sledováním objektu přetažený nahoru do vrstev dál sleduje objekt: tracking přerámuje obraz uvnitř vrstvy, vrstva sama zůstane, kam ji dáš (nebo kam je připnutá).
+- Oříznout (Obdélník, Elipsa, Křivka) a maska na takové vrstvě jdou až na přerámovaný obraz: limetkový rámeček sedí přesně na výřezu, nic se nezdvojuje. Náhled i export jsou stejné.
+
 ## Smoother motion blur, Flash Mask without a person (větev `ios-14-20-blur-maska`, půjde do 1.4)
 
 EN

@@ -92,7 +92,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     var mask: SubjectMask?             // pictures and videos: cut-out (only the subject stays, see-through around it)
     // carried over from a clip copied as an overlay (Copy as overlay); work like on the clip
     var stabilization: Stabilization? // video: camera shake removed
-    var tracking: Tracking?            // video lifted from the main track: its subject tracking, kept but not used up here
+    var tracking: Tracking?            // video lifted from the main track: its subject tracking, baked into its own picture
     var crop: CropRect?                // its own picture cropped (soft edge, rounded corners)
     var filter: LookFilter?            // pictures and videos: a look from the Filters gallery, after Adjust
     var key: ChromaKey?                // pictures and videos: chroma key (a green / blue screen made see-through)

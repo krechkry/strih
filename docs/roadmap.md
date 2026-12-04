@@ -78,6 +78,10 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] BPM projektu na Mac: zatím ne. Android: model, nástroj BPM, mřížka a přichytávání hotové 2026-12-02 (větev `claude/android-02-screens-v14`, sloučeno do v1.4)
 - [x] Hlasitost v dB (2026-12-02, Krystof): -32 až +32 dB, výchozí 0 dB, přes 0 dB zesílení (fried audio), dvojklik vrátí 0 dB. Větev `ios-1.4-08-hlasitost-db`.
 - [x] Motion blur a Maska bez osoby (2026-12-04, iOS 1.4 20, větev `ios-14-20-blur-maska`, čeká na sloučení): víc mezisnímků motion blur podle rychlosti pohybu (náhled do 16, export do 64), Maska osoby bez člověka jen záblesk, silueta se rozsvítí postupně (posuvník Rozsvícení masky), živé posuvníky přechodů (smyčka při tažení), Play v panelu přechodu jen smyčka přechodu.
+- [x] Ořez a maska na vrstvě s trackingem (2026-12-05, iOS 1.4 21, Krystof, větev `ios-14-21-tracking-overlay-orez`, čeká na sloučení): tracking a stabilizace vrstvy zapečené do jejího obrazu, ořez a maska až na přerámovaný obraz, rámeček sedí na výřezu, poloha vrstvy a připnutí beze změny.
+  - [ ] Otestovat na iPhonu: klip s trackingem přetáhnout do vrstvy, Oříznout Obdélník / Elipsa / Křivka, Maska osoby a Custom, připnutí, export
+  - [ ] Zeptat se Krystofa: v hlavní stopě je ořez pořád na surovém záběru (tracking pak posouvá obraz i s výřezem). Sjednotit na "nejdřív tracking, pak ořez" i tam? Posune ořezy ve starých projektech.
+  - [ ] Mac a Android: ověřit, jestli vrstva s trackingem / stabilizací nemá stejnou chybu (ořez před stabilizací, rámeček bez ní), a sjednotit pořadí tracking, ořez a maska, transformace vrstvy.
 - [x] Půl kuličky přechodu a tracking (2026-12-04, iOS 1.4 19, Krystof, větev `ios-14-19-kulicka-tracking`, čeká na sloučení): půlka tlačítka přechodu na začátku a konci videa (příchod z černé / odchod do černé, panel Příchod / Odchod), nová ikona (kolečko napůl vyplněné), subjektový tracking se ve vrstvách nepoužije (už nepřetahuje připnutou vrstvu), po návratu do main platí.
   - [ ] Otestovat na iPhonu: půlky na krajích, panel Příchod / Odchod, ikona, tracking main klipu + připnutá video vrstva v náhledu i exportu
   - [ ] Mac a Android: půlky na krajích a nová ikona zatím ne
