@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Smoother motion blur, Flash Mask without a person (větev `ios-14-20-blur-maska`, půjde do 1.4)
+
+EN
+- Motion blur on slides, zooms and Shake is much smoother: fast moves become one clean smear instead of a row of copies with a visible step in the middle. The export uses even more sub-frames than the preview.
+- Flash Mask on a clip with nobody in it: just the flash and the hard cut, no glowing oval.
+
+CS
+- Motion blur u posunů, zoomů a Shake je mnohem plynulejší: rychlý pohyb je jedna čistá šmouha místo řady kopií s viditelným schodem uprostřed. Export počítá ještě víc mezisnímků než náhled.
+- Maska osoby u klipu bez člověka: jen záblesk a tvrdý střih, žádný zářící ovál.
+
 ## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
 
 EN

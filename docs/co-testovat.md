@@ -1,19 +1,34 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu je prvních pět sekcí (přechod Maska osoby, menu přechodů a efektů, Oříznout, Helper), potom předchozí buildy a zbytek 1.4.
+1.4 (beta). Nové v tomhle buildu jsou první dvě sekce (motion blur, Maska osoby bez člověka), potom předchozí buildy a zbytek 1.4.
 
-NOVÉ: PŘECHOD MASKA OSOBY
+NOVÉ: PLYNULEJŠÍ MOTION BLUR
+- Dva klipy, přechod Doleva (nebo Doprava, Nahoru, Dolů), Délka kolem 0,5 s, Upravit: Motion blur naplno.
+- Co čekat: v nejrychlejším momentu je obraz jedna plynulá šmouha. Uprostřed už nesmí být vidět šev, schody ani několik kopií vedle sebe (to bylo na tvém screenshotu).
+- Zkus i Přiblížení / Oddálení a Shake (přechod) a efekt Camera Shake s Motion blur: rozmazání plynulé, bez kopií.
+- Náhled: přehrávání přes přechod musí zůstat plynulé (nesmí se sekat). Když se seká, řekni na kterém telefonu a přechodu.
+- Export: rozmazání ještě jemnější než v náhledu, export může být u přechodů o chlup pomalejší.
+- Pomalý pohyb (dlouhý přechod 2 s, Motion blur nízko) vypadá stejně jako dřív.
+
+NOVÉ: MASKA OSOBY BEZ ČLOVĚKA
+- Dva klipy, ve druhém nikdo není (krajina, předmět). Přechod Maska osoby.
+- Co čekat: žádný ovál ani silueta. Obraz prvního klipu zesvětluje do záblesku, tvrdý střih a záblesk dozní na druhém klipu.
+- Záblesk (síla) a Délka záblesku pořád fungují, Jak dlouho svítí maska posune střih.
+- Klip s člověkem: silueta jako dřív.
+- Export stejný jako náhled.
+
+PŘECHOD MASKA OSOBY
 - Dej vedle sebe dva klipy, ve druhém ať je vidět člověk. Otevři přechod na střihu (kulaté tlačítko mezi klipy, nebo vyber klip a Přechod).
 - V knihovně přechodů je nová dlaždice "Maska osoby" (náhled: zářící postava, pak záblesk). Ťukni na ni.
 - Co čekat: přes první klip (ztmavený) naskočí bílá zářící silueta člověka z druhého klipu. Silueta stojí, nehýbe se (zamrzlá z prvního snímku druhého klipu). Pak tvrdý střih na druhý klip a záblesk, silueta dozní.
 - Upravit na dlaždici: Lidé / Hlavní objekt (vyzkoušej oboje, třeba na kole nebo autě), Barva (zkus jinou než bílou), Záře, Jak dlouho svítí maska (dřív nebo později střih), Naskočit (vypnuté: silueta je tam hned), Záblesk (síla), Délka záblesku. Každý posuvník po puštění přehraje přechod znovu.
-- Klip bez člověka (krajina): místo siluety svítí měkký ovál uprostřed. Řekni, jestli to tak stačí.
+- Klip bez člověka: viz sekce výš (jen záblesk).
 - Export: přechod musí vypadat stejně jako v náhledu (silueta, barva, záblesk).
 - Délka přechodu: delší přechod (1 až 2 s) = silueta svítí déle.
 - Krok zpět, Stejně na každém střihu, Resetovat v Upravit: fungují jako u ostatních přechodů.
 - Stávající přechody (Záblesk, Shake, Light Leak, Glitch, posuny, zoomy) se nezměnily.
 
-NOVÉ: MENU PŘECHODŮ
+MENU PŘECHODŮ
 - Nahoře není přepínač Začátek / Konec. Panel ukáže střih, na kterém jsi ho otevřel (kulaté tlačítko na střihu, nebo nástroj Přechod u vybraného klipu: střih za klipem, u posledního klipu před ním).
 - Délka je nahoře jako posuvník, nad knihovnou (u Žádné není).
 - Pod ní knihovna: mřížka dlaždic po třech jako u Písem, s pohyblivým náhledem.
@@ -25,18 +40,18 @@ NOVÉ: MENU PŘECHODŮ
 - Stack: střih do Stacku a pod ním Příchod a odchod celé skupiny.
 - Poznámka: příchod z černé u prvního klipu a odchod do černé u posledního (když je klipů víc) teď z panelu nejde nastavit. Řekni, jestli ti to chybí.
 
-NOVÉ: MENU EFEKTŮ
+MENU EFEKTŮ
 - Vyber klip, Efekty: mřížka dlaždic (Žádný, Camera Shake, Mozaika, VHS), bez textu dole.
 - Ťuk na dlaždici efekt dá na klip. Upravit otevře jeho nastavení (posuvníky, Zamíchat, Resetovat) se šipkou zpět.
 
-NOVÉ: OŘÍZNOUT ZASE SAMOSTATNĚ
+OŘÍZNOUT ZASE SAMOSTATNĚ
 - Vyber klip: v liště je tlačítko Oříznout (ikona ořezu) hned vedle Transformace. Taky u Stacku a u vybraného obrázku nebo videa nad klipy (u textu ne).
 - Oříznout: panel jen s ořezem (Obdélník, Elipsa, Křivka), nahoře nadpis Oříznout, bez záložek. Na náhledu limetkové okraje k tažení.
 - Transformace: jen záložky Transformace a 3D, ořez tam není.
 - Z Oříznout na Transformaci a zpět (bez zavírání panelu) se přepne správně.
 - Rychlá akce Transformace (podržení klipu, pokud ji máš v rychlých akcích) otevře Transformaci.
 
-NOVÉ: HELPER (větev z 1.5, jen pokud je Helper v buildu)
+HELPER (větev z 1.5, jen pokud je Helper v buildu)
 - Otazník vpravo nahoře, prohlídka Střih a trimování. Projdi ji celou až do konce.
 - Na kroku "Duplikovat" (lišta odrolovaná doprava, Filtry nejsou vidět) se prohlídka nesmí vrátit na "Ťukni na klip v timeline". Dřív cyklila mezi krokem 8 a 4.
 - Nový krok po trimování: Slide. Podrž limetkový okraj vybraného klipu chvilku na místě (asi půl vteřiny), pak táhni: posune se střih, klip se prodlouží a další zkrátí, video zůstane stejně dlouhé. Kulička to předvádí podržením. Po podržení jde prohlídka dál.
