@@ -233,6 +233,31 @@
    "pro": false
   },
   {
+   "id": "tool.Crop",
+   "kind": "tool",
+   "title": {
+    "en": "Crop",
+    "cs": "Oříznout"
+   },
+   "text": {
+    "en": "Flip a clip left to right or upside down with Mirror, at the top of the Crop panel. Crop isn't just a rectangle. Try Ellipse or draw your own Curve, with a soft edge.",
+    "cs": "Klip otočíš zleva doprava nebo vzhůru nohama pomocí Zrcadlit, nahoře v panelu Ořez. Ořez není jen obdélník. Zkus Elipsu nebo si nakresli vlastní Křivku s měkkým okrajem."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Crop",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Transform",
    "kind": "tool",
    "title": {
@@ -521,6 +546,31 @@
    "pro": false
   },
   {
+   "id": "tool.Captions",
+   "kind": "tool",
+   "title": {
+    "en": "Captions",
+    "cs": "Titulky"
+   },
+   "text": {
+    "en": "Captions > Translate works offline. Download a language once and translate as often as you like. Natural line breaks (Captions > Layout) end caption lines where sentences end.",
+    "cs": "Titulky > Přeložit fungují offline. Jazyk stáhneš jednou a překládáš, kolikrát chceš. Přirozené konce řádků (Titulky > Layout) ukončují řádky titulků tam, kde končí věty."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "none",
+    "stack"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Effects",
    "kind": "tool",
    "title": {
@@ -590,31 +640,6 @@
     "stack"
    ],
    "pro": true
-  },
-  {
-   "id": "tool.Captions",
-   "kind": "tool",
-   "title": {
-    "en": "Captions",
-    "cs": "Titulky"
-   },
-   "text": {
-    "en": "Captions > Translate works offline. Download a language once and translate as often as you like. Natural line breaks (Captions > Layout) end caption lines where sentences end.",
-    "cs": "Titulky > Přeložit fungují offline. Jazyk stáhneš jednou a překládáš, kolikrát chceš. Přirozené konce řádků (Titulky > Layout) ukončují řádky titulků tam, kde končí věty."
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
-   },
-   "anchor": "tool.Captions",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip",
-    "none",
-    "stack"
-   ],
-   "pro": false
   },
   {
    "id": "tool.Stabilize",
@@ -759,29 +784,6 @@
     "stack"
    ],
    "pro": false
-  },
-  {
-   "id": "tool.Copy as overlay",
-   "kind": "tool",
-   "title": {
-    "en": "Copy as overlay",
-    "cs": "Kopírovat jako překrytí"
-   },
-   "text": {
-    "en": "",
-    "cs": ""
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
-   },
-   "anchor": "tool.Copy as overlay",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": true
   },
   {
    "id": "tool.Sound from video",
@@ -949,11 +951,11 @@
    "pro": true
   },
   {
-   "id": "tool.Audio",
+   "id": "tool.Add sound",
    "kind": "tool",
    "title": {
-    "en": "Audio",
-    "cs": "Zvuk"
+    "en": "Add sound",
+    "cs": "Přidat zvuk"
    },
    "text": {
     "en": "",
@@ -963,7 +965,30 @@
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
     "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
    },
-   "anchor": "tool.Audio",
+   "anchor": "tool.Add sound",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Sound library",
+   "kind": "tool",
+   "title": {
+    "en": "Sound library",
+    "cs": "Knihovna zvuků"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Sound library",
    "context": "none",
    "until": "tool.Text",
    "contexts": [
@@ -1010,6 +1035,29 @@
     "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
    },
    "anchor": "tool.Auto Mix",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.BPM",
+   "kind": "tool",
+   "title": {
+    "en": "BPM",
+    "cs": "BPM"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.BPM",
    "context": "none",
    "until": "tool.Text",
    "contexts": [
@@ -2035,6 +2083,98 @@
    "pro": false
   },
   {
+   "id": "switch.two-fonts",
+   "kind": "switch",
+   "title": {
+    "en": "Two fonts",
+    "cs": "Dvě písma"
+   },
+   "text": {
+    "en": "The spoken word in a second font",
+    "cs": "Mluvené slovo druhým písmem"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.colorful-words",
+   "kind": "switch",
+   "title": {
+    "en": "Colorful words",
+    "cs": "Barevná slova"
+   },
+   "text": {
+    "en": "Every other word purple or yellow",
+    "cs": "Každé druhé slovo fialové nebo žluté"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.spoken-word-in-color",
+   "kind": "switch",
+   "title": {
+    "en": "Spoken word in color",
+    "cs": "Mluvené slovo barevně"
+   },
+   "text": {
+    "en": "Each spoken word takes one of these colors",
+    "cs": "Každé mluvené slovo dostane jednu z těchto barev"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.box-on-the-spoken-word",
+   "kind": "switch",
+   "title": {
+    "en": "Box on the spoken word",
+    "cs": "Pozadí za mluveným slovem"
+   },
+   "text": {
+    "en": "In the highlight color, with the Highlight animation",
+    "cs": "V barvě zvýraznění, s animací Zvýraznění"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "switch.invert",
    "kind": "switch",
    "title": {
@@ -2046,10 +2186,10 @@
     "cs": "Nechá to, co je kolem."
    },
    "where": {
-    "en": "In the Transform panel",
-    "cs": "V panelu Transformace"
+    "en": "In the Crop panel",
+    "cs": "V panelu Oříznout"
    },
-   "anchor": "tool.Transform",
+   "anchor": "tool.Crop",
    "context": "clip",
    "until": "tool.Filters",
    "contexts": [
@@ -2189,6 +2329,24 @@
    },
    "anchor": "editor.export",
    "context": "editor",
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
+   "id": "switch.with-the-robo-song",
+   "kind": "switch",
+   "title": {
+    "en": "With the robo song",
+    "cs": "S robo písničkou"
+   },
+   "text": {
+    "en": "Off: no music, add the real song when you post. On: the silly robo version stays in, as a joke.",
+    "cs": "Vypnuto: bez hudby, pravou písničku přidáš při postování. Zapnuto: praštěná robo verze zůstane ve videu, jako vtip."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
    "until": null,
    "contexts": [],
    "pro": false

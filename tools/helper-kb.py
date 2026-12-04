@@ -53,7 +53,7 @@ PRO_NOTE = {"en": "Only in Advanced mode (Settings > Interface).", "cs": "Jen v 
 # Panels that switches live in (file -> tool that opens it); settings files get "Settings > group".
 PANELS = {
     "CaptionsSheet.swift": "Captions",
-    "CropSheet.swift": "Transform",
+    "CropSheet.swift": "Crop",   # Invert lives in the crop (its own tool since 1.4 18)
     "FXSheet.swift": "Effects",
     "OverlaySheet.swift": "Edit",
 }
@@ -114,7 +114,8 @@ def tool_occurrences():
         for l in src[start:]:
             ctx = fixed
             if ctx is None:
-                joined = " ".join(stack)
+                # the row around all the bars (ToolRow(grouped: ... model.pick == nil) on the Mac) is not a branch
+                joined = " ".join(x for x in stack if "ToolRow(" not in x)
                 if "voiceover" in joined or "slip != nil" in joined or "model.pick" in joined:
                     ctx = "skip"
                 elif "selectedAudioIndex" in joined:
