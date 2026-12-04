@@ -100,6 +100,12 @@ struct TimelineView: View {
             let shift = headShift
             let shown = shownClips
             ZStack(alignment: .top) {
+                // Project BPM: beats and bars as faint lines behind the lanes (a lime notch per bar in the ruler)
+                if let g = model.project.tempo, g.on {
+                    TempoGridView(tempo: g, offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width,
+                                  half: half, end: max(model.duration, model.project.contentEnd))
+                        .allowsHitTesting(false)
+                }
                 RulerView(offsetX: offsetX - shift, pxPerSec: model.pxPerSec, width: geo.size.width, half: half)
                     .frame(height: 20)
                     .allowsHitTesting(false)
@@ -226,6 +232,7 @@ struct TimelineView: View {
                     .overlay(alignment: .leading) {
                         if model.pick == nil && model.slip == nil { stackFrames(shown) }
                     }
+                    .overlay(alignment: .leading) { cutButtons(shown) }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
@@ -399,6 +406,37 @@ struct TimelineView: View {
             reorderEvent(c[0].id, .began, 0, 150)
             try? await Task.sleep(for: .seconds(0.5))
             reorderEvent(c[0].id, .changed, 70, 220)
+        }
+    }
+
+    /// Nothing selected and nothing being dragged, trimmed or picked: the cuts get their round transition buttons.
+    private var showCutButtons: Bool {
+        UIMode.isPro && reorder == nil && model.pick == nil && model.slip == nil && !model.edgeEditing
+            && !model.trackPick && model.mergePick == nil
+            && model.selectedClipID == nil && model.selectedStackID == nil && model.selectedOverlayID == nil
+            && model.selectedAudioID == nil && !model.captionsSelected
+    }
+
+    /// A round button on each cut of the main track, centered on it (on the transition when there is one):
+    /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it.
+    @ViewBuilder
+    private func cutButtons(_ shown: [Clip]) -> some View {
+        if showCutButtons, shown.map(\.id) == model.project.clips.map(\.id) {
+            let px = model.pxPerSec
+            ZStack(alignment: .leading) {
+                ForEach(model.project.cutButtons(pxPerSec: Double(px)), id: \.cut) { b in
+                    let k = b.cut + 1
+                    let sh = model.project.cutShape(k)
+                    let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
+                    let x = b.hasTransition && span > 0.5
+                        ? slotX(shown, k) - CGFloat(sh.head) * px + span / 2
+                        : slotX(shown, k) - gap / 2
+                    CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
+                        .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
+                }
+            }
+            .frame(height: stripHeight)
+            .transition(.opacity)
         }
     }
 
@@ -834,6 +872,47 @@ private struct PickMark: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Project BPM on the timeline: a line on every mark of the grid's note value, faint on beats, brighter on bars,
+/// fainter still between beats; only the visible part is drawn. Zoomed out the finer marks drop away (beats,
+/// then everything but bars), like the beat notches on a sound.
+struct TempoGridView: View {
+    let tempo: ProjectTempo
+    let offsetX: CGFloat
+    let pxPerSec: CGFloat
+    let width: CGFloat
+    let half: CGFloat
+    let end: Double
+
+    /// The weakest mark level still readable at this zoom (3 = none at all).
+    static func least(_ tempo: ProjectTempo, pxPerSec: CGFloat, minGap: CGFloat = 6) -> Int {
+        let n = tempo.note ?? 4
+        let beatPx = CGFloat(tempo.beat) * pxPerSec
+        let barPx = beatPx * CGFloat(max(1, tempo.beatsPerBar))
+        if n >= 8, beatPx / CGFloat(n / 4) >= minGap { return 0 }
+        if n == 2, beatPx * 2 >= minGap { return 1 }
+        if n >= 4, beatPx >= minGap { return 1 }
+        return barPx >= minGap ? 2 : 3
+    }
+
+    var body: some View {
+        SwiftUI.Canvas { ctx, size in
+            let least = Self.least(tempo, pxPerSec: pxPerSec)
+            guard least < 3 else { return }
+            let t0 = max(0, Double((offsetX - half) / pxPerSec))
+            let t1 = min(end, Double((offsetX - half + width) / pxPerSec))
+            guard t1 > t0 else { return }
+            for m in tempo.marks(from: t0, to: t1) where m.level >= least {
+                let x = (CGFloat(m.t) * pxPerSec - offsetX + half).rounded() + 0.5
+                let a: Double = m.level == 2 ? 0.16 : m.level == 1 ? 0.07 : 0.035
+                ctx.fill(Path(CGRect(x: x - 0.5, y: 20, width: 1, height: size.height - 20)), with: .color(.white.opacity(a)))
+                if m.level == 2 {
+                    ctx.fill(Path(CGRect(x: x - 1, y: 0, width: 2, height: 7)), with: .color(Theme.accent.opacity(0.8)))
+                }
+            }
+        }
     }
 }
 
@@ -2032,6 +2111,7 @@ struct AudioLane: View {
                 BeatTicks(beats: b, note: a.beatNote ?? 4, from: a.inPoint, speed: a.speed, length: a.duration, px: px)
                     .fill(Self.ink)
             }
+            if let map = a.robo { RoboSections(map: map, item: a, px: px) }
         }
         .clipShape(RoundedRectangle(cornerRadius: 5))
     }
@@ -2118,6 +2198,37 @@ struct TransitionMark: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut,
+/// white when the cut has a transition.
+struct CutTransitionButton: View {
+    var filled: Bool
+    var action: () -> Void
+
+    var body: some View {
+        let s = CGFloat(CutButtons.size)
+        let ink: Color = filled ? .black : .white.opacity(0.85)
+        Button(action: action) {
+            ZStack {
+                Circle().fill(filled ? Color.white : Color(white: 0.32))
+                Circle().strokeBorder(.black.opacity(0.35), lineWidth: 1)
+                Circle().stroke(ink, lineWidth: 1.6).padding(6)
+                Path { p in
+                    let r = (s - 12) / 2, c = s / 2, d = r * 0.7071
+                    p.move(to: CGPoint(x: c - d, y: c + d))
+                    p.addLine(to: CGPoint(x: c + d, y: c - d))
+                }
+                .stroke(ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            }
+            .frame(width: s, height: s)
+            .shadow(color: .black.opacity(0.5), radius: 2)
+            .frame(width: CGFloat(CutButtons.hitSize), height: CGFloat(CutButtons.hitSize))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(filled ? "Edit transition" : "Add transition")
     }
 }
 
@@ -2393,6 +2504,40 @@ enum LaneText {
 
 /// Beat markers on a sound block: a notch hanging from the top at every mark of the picked note value, biggest
 /// on bars, smaller between beats.
+/// A robo song's parts on its block: a line and a name where each starts (Chorus 2, Drop...), thicker for the
+/// big moments, so cuts can go right on them.
+struct RoboSections: View {
+    let map: SongMap
+    let item: AudioItem
+    let px: CGFloat
+
+    var body: some View {
+        let sp = max(item.speed, 0.01)
+        let shown = map.labelledSections.compactMap { s -> (x: CGFloat, title: String, big: Bool)? in
+            let t = (s.start - item.inPoint) / sp
+            guard t >= -0.01, t <= item.duration else { return nil }
+            let name = s.kind == .intro || s.kind == .outro ? s.kind.title : "\(s.kind.title) \(s.number)"
+            return (CGFloat(t) * px, name, s.kind == .chorus || s.kind == .drop)
+        }
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, s in
+                Rectangle().fill(Color.black.opacity(0.85)).frame(width: s.big ? 3 : 1.5)
+                    .offset(x: s.x - (s.big ? 1.5 : 0.75))
+                Text(verbatim: s.title)
+                    .font(.system(size: 9, weight: .heavy))
+                    .foregroundStyle(.black)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 3)
+                    .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 3))
+                    .offset(x: s.x + 3, y: 10)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+}
+
 struct BeatTicks: Shape {
     let beats: [Double]
     var note = 4

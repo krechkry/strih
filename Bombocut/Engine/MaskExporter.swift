@@ -109,13 +109,14 @@ final class MaskExporter: @unchecked Sendable {
 
                 // the clip's look and placement at this moment, as in the editor
                 var look = state.look(atSource: srcT)
+                let cropNow = state.crop(atSource: srcT)
                 if let z = state.autoZoom { look.transform = z.apply(look.transform, at: local / length) }
                 let anim = state.anim.isNone ? nil : state.anim.pose(local: local, length: length)
                 func geometry(_ img: CIImage, crop: CropRect?) -> CIImage {
                     var out = FrameCompositor.place(img, prefTransform: .identity, fill: state.fill, transform: look.transform,
                                                     stab: state.stab.map { $0.pose(at: srcT) },
                                                     follow: state.track.map { $0.follow(at: srcT) },
-                                                    crop: crop, flip: state.crop.flipScale, desqueeze: state.desqueeze,
+                                                    crop: crop, flip: cropNow.flipScale, desqueeze: state.desqueeze,
                                                     in: size)
                     if let a = anim, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
                         let cx = size.width / 2, cy = size.height / 2
@@ -133,7 +134,7 @@ final class MaskExporter: @unchecked Sendable {
                 matte = SubjectMasker.refine(matte, mask, frame: frame)
                 // the crop and the opacity take away from the subject too
                 var picture = geometry(FilterRenderer.apply(EffectsRenderer.color(KeyRenderer.apply(src, state.key), look.effects),
-                                                            state.filter), crop: state.crop)
+                                                            state.filter), crop: cropNow)
                 var opacity = look.opacity
                 if let a = anim { opacity *= a.opacity }
                 if opacity < 0.999 {

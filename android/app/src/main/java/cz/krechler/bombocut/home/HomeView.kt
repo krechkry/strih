@@ -9,11 +9,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +36,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -91,9 +97,15 @@ enum class ProjectSort(val raw: String, val title: String) {
 @Composable
 fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
     val projects by store.projects.collectAsState()
+    // the free week is over: projects only open to be exported as they are, nothing new gets made (iOS exportOnly)
+    val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
+    val exportOnly = access == cz.krechler.bombocut.app.Purchases.Access.Expired
     var sort by remember { mutableStateOf(ProjectSort.modified) }
     var renaming by remember { mutableStateOf<Project?>(null) }
     var deleting by remember { mutableStateOf<Project?>(null) }
+    // Select (iOS): pick several projects, then delete them together
+    var selecting by remember { mutableStateOf<Set<java.util.UUID>?>(null) }
+    var deletingMany by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf<String?>(null) }
     var showStorage by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -107,9 +119,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             var firstW: Int? = null; var firstH: Int? = null
             for ((n, u) in uris.withIndex()) {
                 importing = locf("Importing %lld of %lld", n + 1, uris.size)
-                val f = Media.copyIn(context, u) ?: continue
-                val made = Media.videoClip(f)
-                if (made == null) { f.delete(); continue }
+                val made = cz.krechler.bombocut.engine.ClipImport.clip(context, u) ?: continue
                 if (firstW == null) { firstW = made.second.width; firstH = made.second.height }
                 clips += made.first
             }
@@ -152,21 +162,41 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item {
+            item { TrialPill() }
+            item { DownloadBanner() }
+            if (!exportOnly) item {
                 NewProjectCard(
-                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
-                    onFiles = { files.launch(arrayOf("video/*")) },
+                    onPhotos = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
+                    onFiles = { files.launch(arrayOf("video/*", "image/*")) },
                     status = importing,
                 )
             }
-            item {
+            if (!exportOnly) item {
                 TextButton({ bbc.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) {
                     Text(loc("Open a project file (.bbc)"), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold)
                 }
             }
-            if (projects.isNotEmpty()) item { ProjectsHeader(sort) { sort = it } }
+            if (projects.isNotEmpty()) item {
+                ProjectsHeader(sort, selecting != null, toggleSelect = { selecting = if (selecting == null) emptySet() else null }) { sort = it }
+            }
+            selecting?.let { sel ->
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(locf("%lld selected", sel.size), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton({ selecting = if (sel.size == projects.size) emptySet() else projects.map { it.id }.toSet() }) {
+                            Text(loc(if (sel.size == projects.size) "Select none" else "Select all"), color = Theme.accent)
+                        }
+                        TextButton({ if (sel.isNotEmpty()) deletingMany = true }, enabled = sel.isNotEmpty()) {
+                            Text(loc("Delete"), color = if (sel.isNotEmpty()) Color(0xFFFF453A) else Theme.muted, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             items(sort.sorted(projects), key = { it.id }) { p ->
-                ProjectRow(p, onOpen = { open(p.id) }, onRename = { renaming = p }, onDelete = { deleting = p },
+                ProjectRow(p, selected = selecting?.contains(p.id), onOpen = {
+                               val sel = selecting
+                               if (sel != null) selecting = if (p.id in sel) sel - p.id else sel + p.id else open(p.id)
+                           }, onRename = { renaming = p }, onDelete = { deleting = p },
                            onShare = {
                                scope.launch {
                                    importing = loc("Packing your project…")
@@ -189,6 +219,19 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
             text = { OutlinedTextField(text, { text = it }, singleLine = true) },
             confirmButton = { TextButton({ store.rename(p, text.trim().ifEmpty { p.name }); renaming = null }) { Text(loc("Save")) } },
             dismissButton = { TextButton({ renaming = null }) { Text(loc("Cancel")) } },
+        )
+    }
+    if (deletingMany) {
+        val sel = selecting ?: emptySet()
+        AlertDialog(
+            onDismissRequest = { deletingMany = false },
+            title = { Text(locf("Delete %lld projects?", sel.size)) },
+            text = { Text(loc("They disappear forever, together with their imported videos. There is no trash bin. Your originals in Photos stay.")) },
+            confirmButton = { TextButton({
+                projects.filter { it.id in sel }.forEach { store.delete(it) }
+                deletingMany = false; selecting = null
+            }) { Text(loc("Delete forever"), color = Color(0xFFFF453A)) } },
+            dismissButton = { TextButton({ deletingMany = false }) { Text(loc("Cancel")) } },
         )
     }
     deleting?.let { p ->
@@ -228,11 +271,12 @@ private fun BigButton(title: String, bg: Color, fg: Color, modifier: Modifier, a
 }
 
 @Composable
-private fun ProjectsHeader(sort: ProjectSort, set: (ProjectSort) -> Unit) {
+private fun ProjectsHeader(sort: ProjectSort, selecting: Boolean, toggleSelect: () -> Unit, set: (ProjectSort) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(loc("Projects").uppercase(), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.weight(1f))
+        TextButton(toggleSelect) { Text(loc(if (selecting) "Done" else "Select"), color = Theme.accent, fontWeight = FontWeight.Bold) }
         Box {
             IconButton({ menu = true }, Modifier.size(32.dp)) {
                 Icon(Icons.AutoMirrored.Filled.Sort, loc("Sort by"), tint = Theme.muted)
@@ -248,7 +292,7 @@ private fun ProjectsHeader(sort: ProjectSort, set: (ProjectSort) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectRow(p: Project, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
+private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var thumb by remember(p.id) { mutableStateOf<ImageBitmap?>(null) }
     val first = p.clips.firstOrNull()
@@ -274,12 +318,106 @@ private fun ProjectRow(p: Project, onOpen: () -> Unit, onRename: () -> Unit, onD
                 Text(locf(if (p.clips.size == 1) "%lld clip" else "%lld clips", p.clips.size) + " · " + size,
                      color = Theme.muted, fontSize = 13.sp)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
+            // selecting: a lime check instead of the arrow
+            if (selected != null) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (selected) Theme.accent else Color.Transparent)
+                    .border(2.dp, if (selected) Theme.accent else Theme.muted, androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center) { if (selected) Text("✓", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 14.sp) }
+            else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Theme.muted)
         }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text(loc("Rename")) }, onClick = { menu = false; onRename() })
             DropdownMenuItem(text = { Text(loc("Share project")) }, onClick = { menu = false; onShare() })
             DropdownMenuItem(text = { Text(loc("Delete"), color = Color(0xFFFF453A)) }, onClick = { menu = false; onDelete() })
+        }
+    }
+}
+
+/** Home's note about the free week (iOS TrialPill): days left with a Buy button, or the week is over. */
+@Composable
+fun TrialPill() {
+    val access by cz.krechler.bombocut.app.Purchases.access.collectAsState()
+    val price by cz.krechler.bombocut.app.Purchases.price.collectAsState()
+    var show by remember { mutableStateOf(false) }
+    val buyText = cz.krechler.bombocut.app.locf("Buy for %@", price ?: cz.krechler.bombocut.app.Purchases.priceText())
+    when (access) {
+        is cz.krechler.bombocut.app.Purchases.Access.Trial -> {
+            val d = cz.krechler.bombocut.app.Purchases.daysLeft
+            Row(
+                Modifier.fillMaxWidth().background(Theme.panel, androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .clickable { show = true }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(Icons.Filled.HourglassTop, null, tint = Theme.accent)
+                Spacer(Modifier.width(10.dp))
+                Text(if (d == 1) loc("Free trial: 1 day left") else cz.krechler.bombocut.app.locf("Free trial: %lld days left", d),
+                     color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Text(buyText, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                     modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                         .padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+            if (show) androidx.compose.ui.window.Dialog({ show = false },
+                androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+                cz.krechler.bombocut.home.Paywall(PaywallMode.buy, close = { show = false })
+            }
+        }
+        cz.krechler.bombocut.app.Purchases.Access.Expired -> {
+            val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+            Column(
+                Modifier.fillMaxWidth().background(Theme.panel, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Icon(Icons.Filled.HourglassBottom, null, tint = Theme.accent)
+                    Spacer(Modifier.width(8.dp))
+                    Text(loc("Your 7 free days are over"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                }
+                Text(loc("Tap a project to export it as it is. Buy BOMBOCUT once to keep editing."), color = Theme.muted,
+                     fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(buyText, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 15.sp,
+                         modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                             .clickable { activity?.let { cz.krechler.bombocut.app.Purchases.buy(it) } }
+                             .padding(horizontal = 16.dp, vertical = 9.dp))
+                    Spacer(Modifier.width(14.dp))
+                    Text(loc("Restore purchase"), color = Color.White.copy(alpha = 0.8f), fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                         modifier = Modifier.clickable { cz.krechler.bombocut.app.Purchases.restore() })
+                }
+            }
+        }
+        else -> {}
+    }
+}
+
+/** The speech model on its way (iOS downloadBanner): how far, paused or stopped, one button to pause or go on. */
+@Composable
+fun DownloadBanner() {
+    val st = cz.krechler.bombocut.engine.SpeechDownload.state
+    val (f, paused, failed) = when (st) {
+        is cz.krechler.bombocut.engine.SpeechDownload.State.Downloading -> Triple(st.fraction, false, false)
+        is cz.krechler.bombocut.engine.SpeechDownload.State.Paused -> Triple(st.fraction, true, false)
+        is cz.krechler.bombocut.engine.SpeechDownload.State.Failed -> Triple(st.fraction, false, true)
+        else -> return
+    }
+    val pct = Math.round(f * 100)
+    Row(Modifier.fillMaxWidth().background(Theme.panel, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(when {
+                    paused -> locf("Speech model paused at %lld %%", pct)
+                    failed -> locf("Speech model stopped at %lld %%", pct)
+                    else -> locf("Downloading speech model %lld %%", pct)
+                 }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            androidx.compose.material3.LinearProgressIndicator(progress = { f.toFloat() }, modifier = Modifier.fillMaxWidth(),
+                color = if (paused || failed) Theme.muted else Theme.accent, trackColor = Theme.panel2)
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (paused || failed) Theme.accent else Theme.panel2)
+                .clickable { if (paused || failed) cz.krechler.bombocut.engine.SpeechDownload.start() else cz.krechler.bombocut.engine.SpeechDownload.pause() },
+            contentAlignment = Alignment.Center) {
+            Icon(if (paused || failed) Icons.Filled.PlayArrow else Icons.Filled.Pause, null,
+                 tint = if (paused || failed) Color.Black else Color.White, modifier = Modifier.size(18.dp))
         }
     }
 }

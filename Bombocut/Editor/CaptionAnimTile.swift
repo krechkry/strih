@@ -46,6 +46,15 @@ struct CaptionAnimTile: View {
     }
 
     private var font: Font { Font(CaptionRenderer.uiFont(style, size: 16) as CTFont) }
+    /// Mixed font: the spoken word in the second font, like on the video (the longest one while nothing is said).
+    private func mixIndex(_ spoken: Int?) -> Int? {
+        style.mixFontName == nil ? nil : spoken ?? CaptionStyle.mixWord(words)
+    }
+    private func font(_ i: Int, spoken: Int?) -> Font {
+        guard i == mixIndex(spoken), let n = style.mixFontName,
+              let f = FontCatalog.font(n, weight: style.mixFontWeight, size: 16 * CaptionRenderer.mixScale) else { return font }
+        return Font(f as CTFont)
+    }
     private var ink: Color { Color(red: style.text.r, green: style.text.g, blue: style.text.b) }
     private var accent: Color { Color(red: style.highlight.r, green: style.highlight.g, blue: style.highlight.b) }
 
@@ -54,6 +63,11 @@ struct CaptionAnimTile: View {
     private func preview(_ t: Double) -> some View {
         let out = t > 0.88 ? max(0, 1 - (t - 0.88) / 0.1) : 1
         let inP = min(1, t / 0.28)
+        // the word being said: one after another (Highlight, Bounce), the newest one (Word by word, Pop words)
+        let said = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
+        let newest = min(words.count - 1, Int(t / 0.2))
+        let spoken: Int? = anim == .words || anim == .popWords ? newest
+            : anim == .highlight || anim == .bounce ? said : nil
         switch anim {
         case .none:
             line { _ in ink }
@@ -70,9 +84,31 @@ struct CaptionAnimTile: View {
         case .highlight:
             // the spoken word lights up, one after another
             let k = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
-            line { i in i == k && t < 0.82 ? accent : ink }.opacity(out)
+            if style.wordBox == true {
+                // a box pops onto the spoken word, the word pops with it
+                let local = t / 0.82 * Double(words.count) - Double(k)
+                let pop = t < 0.82 ? boxPop(min(1, local / 0.45)) : 1
+                line(spoken: spoken, color: { _ in ink }, scale: { i in i == k && t < 0.82 ? pop : 1 },
+                     box: { i in i == k && t < 0.82 ? pop : nil }).opacity(out)
+            } else {
+                line(spoken: spoken, color: { i in i == k && t < 0.82 ? accent : wordColor(i, spoken: spoken) }).opacity(out)
+            }
         case .words:
-            line { _ in ink } visible: { i in t >= Double(i) * 0.2 }.opacity(out)
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) }, visible: { i in t >= Double(i) * 0.2 }).opacity(out)
+        case .bounce:
+            // the spoken word jumps, one after another
+            let k = min(words.count - 1, Int(t / 0.82 * Double(words.count)))
+            let local = t / 0.82 * Double(words.count) - Double(k)
+            let jump = t < 0.82 ? sin(.pi * min(1, local / 0.45)) : 0
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) }, lift: { i in i == k ? jump * 7 : 0 },
+                 scale: { i in i == k ? 1 + 0.12 * jump : 1 }).opacity(out)
+        case .popWords:
+            // each word pops in when it is said
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) }, visible: { i in t >= Double(i) * 0.2 },
+                 scale: { i in
+                     let p = (t - Double(i) * 0.2) / 0.16
+                     return p >= 1 ? 1 : 0.5 + 0.5 * backOut(max(0, p))
+                 }).opacity(out)
         case .typewriter:
             let text = words.joined(separator: " ")
             let n = Int((min(1, t / 0.7)) * Double(text.count))
@@ -87,15 +123,35 @@ struct CaptionAnimTile: View {
         }
     }
 
-    /// The words side by side, each in its own color (and only once it is visible).
-    private func line(color: @escaping (Int) -> Color, visible: @escaping (Int) -> Bool = { _ in true }) -> some View {
+    /// A word in the style's own word colors (Colorful words), else the text color; the spoken word in its own
+    /// color when the style has spoken word colors (Brainrot).
+    private func wordColor(_ i: Int, spoken: Int?) -> Color {
+        if i == spoken, let c = style.activeInk(i) { return Color(red: c.r, green: c.g, blue: c.b) }
+        guard let p = style.wordColors, !p.isEmpty, let c = p[i % p.count] else { return ink }
+        return Color(red: c.r, green: c.g, blue: c.b)
+    }
+
+    /// The words side by side, each in its own color (and only once it is visible), optionally lifted or scaled.
+    private func line(spoken: Int? = nil, color: @escaping (Int) -> Color, visible: @escaping (Int) -> Bool = { _ in true },
+                      lift: @escaping (Int) -> Double = { _ in 0 },
+                      scale: @escaping (Int) -> Double = { _ in 1 },
+                      box: @escaping (Int) -> Double? = { _ in nil }) -> some View {
         HStack(spacing: 5) {
             ForEach(Array(words.enumerated()), id: \.offset) { i, w in
                 Text(verbatim: w)
-                    .font(font)
+                    .font(font(i, spoken: spoken))
                     .foregroundStyle(color(i))
+                    .background {
+                        if let b = box(i) {
+                            RoundedRectangle(cornerRadius: 4).fill(accent)
+                                .padding(.horizontal, -3).padding(.vertical, -1)
+                                .scaleEffect(b)
+                                .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
+                        }
+                    }
                     .opacity(visible(i) ? 1 : 0)
-                    .scaleEffect(visible(i) ? 1 : 0.8)
+                    .scaleEffect(visible(i) ? scale(i) : 0.8)
+                    .offset(y: -lift(i))
             }
         }
         .lineLimit(1)
@@ -105,6 +161,13 @@ struct CaptionAnimTile: View {
     }
 
     private func smooth(_ x: Double) -> Double { x * x * (3 - 2 * x) }
+
+    /// The word box pop: quick growth past full size, then a smooth settle (as on the video).
+    private func boxPop(_ q: Double) -> Double {
+        if q < 0.4 { let a = q / 0.4; return 0.78 + 0.36 * (1 - (1 - a) * (1 - a)) }
+        let b = (q - 0.4) / 0.6
+        return 1.14 - 0.14 * smooth(b)
+    }
 
     /// Overshoots a little before settling (a pop).
     private func backOut(_ x: Double) -> Double {

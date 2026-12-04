@@ -187,11 +187,13 @@ struct PreviewArea: View {
     @ViewBuilder
     private func cropLayer(_ canvas: CGSize) -> some View {
         if let st = model.selectedStack, model.playheadInSelectedStack {
-            layer(canvas) { cropEditor(canvas, toCanvas: Self.stackMap(model.stackTransformNow(st), canvas, flip: st.crop.flipScale),
-                                       crop: st.crop ?? CropRect()) }
+            let crop = model.editedCrop
+            layer(canvas) { cropEditor(canvas, toCanvas: Self.stackMap(model.stackTransformNow(st), canvas, flip: crop.flipScale),
+                                       crop: crop ?? CropRect()) }
         } else if let i = model.selectedIndex, model.playheadInSelected {
+            // with keyframes: the crop at the playhead
             layer(canvas) { cropEditor(canvas, toCanvas: model.sourceToCanvas(i, canvas: canvas),
-                                       crop: model.project.clips[i].crop ?? CropRect()) }
+                                       crop: model.editedCrop ?? CropRect()) }
         } else if let o = croppedOverlay {
             layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: o.crop ?? CropRect()) }
         }

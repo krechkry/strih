@@ -276,6 +276,12 @@ final class BeatCache: ObservableObject {
     /// Already found (no reading).
     func known(_ file: String) -> [Double]? { store[file] }
 
+    /// Beats known exactly, without reading the sound (a robo song is made on its grid).
+    func seed(_ beats: [Double], file: String) {
+        store[file] = beats
+        Task.detached(priority: .utility) { Self.save(beats, file) }
+    }
+
     nonisolated private static func load(_ file: String) -> [Double]? {
         guard let d = try? Data(contentsOf: cacheURL(file)) else { return nil }
         return d.withUnsafeBytes { Array($0.bindMemory(to: Double.self)) }

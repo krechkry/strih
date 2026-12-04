@@ -404,6 +404,25 @@ struct Clip: Identifiable, Codable, Hashable {
         LookState(fill: fill, look: staticLook, keyframes: keyframes).look(atSource: s)
     }
 
+    /// Crop at a source time (the fixed one, or the keyframes' crops).
+    func crop(atSource s: Double) -> CropRect? {
+        LookState(fill: fill, look: staticLook, keyframes: keyframes, crop: crop).crop(atSource: s)
+    }
+
+    /// A crop change at source time s: the fixed crop, or with keyframes the keyframe there (a new one if none).
+    mutating func editCrop(atSource s: Double, _ change: (inout CropRect) -> Void) {
+        guard !keyframes.isEmpty else {
+            var r = crop ?? CropRect()
+            change(&r)
+            crop = r
+            return
+        }
+        let rt = retime
+        let here = rt.local(atSource: s)
+        CropRect.edit(&keyframes, now: crop(atSource: s), at: s, look: look(atSource: s),
+                      isHere: { abs(rt.local(atSource: $0.t) - here) < 0.025 }, change)
+    }
+
     var lookState: LookState {
         LookState(fill: fill, look: staticLook, keyframes: keyframes,
                   stab: stabilization?.curve(aspect: aspect ?? 16.0 / 9), track: tracking?.curve(), mask: mask,
@@ -723,6 +742,8 @@ struct Project: Identifiable, Codable, Hashable {
     var cloudPhotos: [ProjectFile.PhotosRef]?
     /// Auto Mix's result (categories, ducking, the platform for the master stage at export); nil until it ran.
     var autoMix: AutoMixState?
+    /// The project's own tempo (typed-in BPM, first beat, beats in a bar); nil until someone sets one.
+    var tempo: ProjectTempo?
 
     /// The caption track being edited (setting nil removes it).
     var captions: Captions? {
@@ -795,7 +816,7 @@ struct Project: Identifiable, Codable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, name, created, modified, canvas, clips, captions, captionTracks, activeCaption, overlays, audio
-        case layerRows, stacks, background, cloudPhotos, autoMix
+        case layerRows, stacks, background, cloudPhotos, autoMix, tempo
     }
 
     func encode(to e: Encoder) throws {
@@ -815,6 +836,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let background { try c.encode(background, forKey: .background) }
         if let cloudPhotos, !cloudPhotos.isEmpty { try c.encode(cloudPhotos, forKey: .cloudPhotos) }
         if let autoMix { try c.encode(autoMix, forKey: .autoMix) }
+        if let tempo { try c.encode(tempo, forKey: .tempo) }
     }
 
     init(from d: Decoder) throws {
@@ -841,6 +863,7 @@ struct Project: Identifiable, Codable, Hashable {
         if let b = try? c.decodeIfPresent([Double].self, forKey: .background), b.count == 3 { background = b }
         cloudPhotos = try? c.decodeIfPresent([ProjectFile.PhotosRef].self, forKey: .cloudPhotos)
         autoMix = try? c.decodeIfPresent(AutoMixState.self, forKey: .autoMix)
+        tempo = try? c.decodeIfPresent(ProjectTempo.self, forKey: .tempo)
     }
 
     /// Earlier versions made a transition by fading the clip before out and the clip after in (through

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Transform panel of the selected clip, Stack or picture / video layer, in three tabs:
+/// The Transform panel of the selected clip, Stack or picture / video layer. Transform opens it on two tabs
+/// (Transform and 3D), Crop (its own toolbar button) opens it on the crop alone. The parts:
 /// Transform (position, scale, stretch, rotation, anchor point, mirror; the same values the fingers on the preview
 /// change), Crop (Rectangle: drag the lime edges on the preview, softness, rounded corners; Ellipse: drag it, its
 /// handles or pinch; Curve: tap the video to add points, drag them; Ellipse and Curve have a soft edge and can keep
@@ -18,9 +19,13 @@ struct CropSheet: View {
                 let crops = model.editsCrop
                 let tab: TransformTab = !crops && model.transformTab == .crop ? .transform : model.transformTab
                 HStack(spacing: 6) {
-                    panelTab("Transform", .transform, shown: tab)
-                    if crops { panelTab("Crop", .crop, shown: tab) }
-                    panelTab("3D", .threeD, shown: tab)
+                    if tab == .crop {
+                        // Crop is its own tool (its own toolbar button); Transform is just 2D and 3D
+                        Text("Crop").font(.title3.weight(.heavy))
+                    } else {
+                        panelTab("Transform", .transform, shown: tab)
+                        panelTab("3D", .threeD, shown: tab)
+                    }
                     Spacer(minLength: 4)
                     Button { reset(c, tab) } label: {
                         Image(systemName: "arrow.counterclockwise").font(.subheadline.weight(.bold))

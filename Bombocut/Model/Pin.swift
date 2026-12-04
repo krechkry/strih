@@ -210,10 +210,10 @@ struct PinPath {
         let m = FrameCompositor.placement(source: src, fill: state.fill, transform: tr,
                                           stab: state.stab.map { $0.pose(at: s) },
                                           follow: state.track.map { $0.follow(at: s) },
-                                          flip: state.crop.flipScale,
+                                          flip: state.crop(atSource: s).flipScale,
                                           in: canvas)
         // a 3D turn of the clip: the point goes through it too
-        let a = FrameCompositor.anchorInSource(src, tr, flip: state.crop.flipScale).applying(m.place)
+        let a = FrameCompositor.anchorInSource(src, tr, flip: state.crop(atSource: s).flipScale).applying(m.place)
         let card = Card3D(tr, anchor: CGPoint(x: a.x, y: canvas.height - a.y), canvas: canvas)
         func onCanvas(_ u: Double, _ v: Double) -> CGPoint {
             let q = CGPoint(x: u * src.width, y: (1 - v) * src.height).applying(m.stab).applying(m.place)

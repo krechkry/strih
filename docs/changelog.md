@@ -4,6 +4,176 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Transitions, Crop and Helper fixes (větev `ios-14-18-prechody`, Helper na `ios-15-18-helper-trim`, půjde do 1.4)
+
+EN
+- New transition: Flash Mask. The person in the next clip lights up as a glowing silhouette over the clip going out, frozen still, then a hard cut with a flash. Pick People or Main subject, color, glow, how long the silhouette holds, pop in, flash strength and length.
+- The Transition menu is simpler: Length on top, all transitions in a grid like the Fonts library. Transitions with settings have an Adjust button that opens them.
+- Effects work the same way: pick one in the grid, Adjust opens its settings.
+- No more Start / End switch and no long explanation text in the Transition and Effects menus.
+- Crop is its own button again on the clip, Stack, picture and video toolbars. Transform is just position, scale, rotation and 3D.
+- Helper: tours no longer jump back to "Tap a clip" and go round in circles when the tool bar is scrolled.
+- Helper: the Cutting and trimming tour now shows Slide (hold the lime edge still, then drag: the cut moves, the video keeps its length).
+
+CS
+- Nový přechod: Maska osoby. Osoba z dalšího klipu se rozsvítí jako zářící silueta přes klip, který odchází, zamrzlá, a pak tvrdý střih se zábleskem. Vybereš Lidé nebo Hlavní objekt, barvu, záři, jak dlouho silueta svítí, naskočení, sílu a délku záblesku.
+- Menu přechodů je jednodušší: Délka nahoře, všechny přechody v mřížce jako knihovna písem. Přechody s nastavením mají tlačítko Upravit, které je otevře.
+- Efekty stejně: vybereš v mřížce, Upravit otevře nastavení.
+- V menu přechodů a efektů už není přepínač Začátek / Konec ani dlouhý vysvětlující text.
+- Oříznout je zase samostatné tlačítko v liště klipu, Stacku, obrázku a videa. Transformace je jen poloha, velikost, otočení a 3D.
+- Helper: prohlídky už neskáčou zpátky na "Ťukni na klip" a necyklí, když je lišta nástrojů odrolovaná.
+- Helper: prohlídka Střih a trimování ukazuje Slide (podrž limetkový okraj, pak táhni: posune se střih, video zůstane stejně dlouhé).
+
+## Sound library (Bombo Library) and the sound tools (větev `claude/ios-14-17-bombo-library`, půjde do 1.4)
+
+EN
+- Sound library: free music and sound effects right in the editor. Music, Sound effects and Liked, categories (Hits, Whoosh, UI, Cinematic, Funny, Classical, Ragtime, Lo-fi and more) and search. Tap a sound to hear it, + puts it at the playhead.
+- Everything in the library is CC0 or public domain: it stays in your export, no credits needed. Each sound shows its license, author and source.
+- A sound from the library is a normal sound: Volume, Fades, Split, Speed and Effects all work.
+- Heart a sound to find it in Liked. Sounds you used once work offline, and a starter set is inside the app, so the library works with no internet too.
+- Famous classical pieces are marked: platforms may flag them by mistake.
+- The Audio button is now two: Add sound (from Files or the sound of a video) and Sound library. The + on the sound row has both.
+
+CS
+- Knihovna zvuků: hudba a zvukové efekty zdarma přímo v editoru. Hudba, Zvukové efekty a Oblíbené, kategorie (Údery, Švihy, Rozhraní, Filmový, Vtipné, Klasika, Ragtime, Lo-fi a další) a hledání. Ťukni na zvuk a uslyšíš ho, + ho dá na playhead.
+- Všechno v knihovně je CC0 nebo volné dílo: zůstane v exportu, bez uvádění autora. U každého zvuku je licence, autor a zdroj.
+- Zvuk z knihovny je obyčejný zvuk: Hlasitost, Fade, Rozdělit, Rychlost i Efekty fungují.
+- Srdíčkem si zvuk uložíš do Oblíbených. Jednou použité zvuky jdou offline a startovní sada je přímo v appce, takže knihovna jde i bez internetu.
+- Známá klasika má štítek: sítě ji můžou omylem nahlásit.
+- Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
+
+Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+## Android 1.4 (větev `claude/android-14-parita`, interní, bez vydání)
+
+- A column of + left of the timeline, like the iPhone: a captions mark beside each captions track (tap opens that track, hold for Edit captions or New captions track), + Text and + Overlay beside the layers, a big + beside the clips (Photos or Files) and + sound beside the sound row. The + after the last clip is gone.
+- Clips can now come from the Files app too.
+- A mirrored Stack turns its texts, pictures and video layers round with it, and its crop stays on them mirrored.
+- Grain on picture layers moves like on clips.
+
+## Android 1.4 (větev `claude/android-13-parita`, interní, bez vydání)
+
+- The sound row on the timeline is always there, with a + beside it: From Files, From a video in Photos, Sound library.
+- Export: HDR export. 10-bit HEVC, HDR footage keeps its bright highlights on HDR screens. Remembered for the next export. If the phone can't record HDR, the video is saved in standard color and the export says so.
+- Export without HDR turns HDR footage into standard color, like the iPhone.
+
+## Android 1.4 (větev `claude/android-12-parita`, interní, bez vydání)
+
+- Speed: Smooth slow motion. A slowed clip gets new frames between its own, so it doesn't stutter (on Android each new frame mixes the two frames around it).
+- The Translate tab glows once right after captions are made.
+- Export: while the end card can't stay off, a "Buy for 9.99 to keep it off" button sits right under it. Buy there and the card goes off and stays off.
+- Add sound instead of Audio: from Files or the sound of a video.
+- Sound library (Bombo Library): free music and sound effects, CC0 or public domain. Music, Sound effects and Liked, categories, search, tap to hear, heart, + at the playhead, license and source for each sound. A starter set is inside the app, the rest downloads once and then works offline.
+
+## Android 1.4 (větev `claude/android-11-parita`, interní, bez vydání)
+
+- The captions panel has tabs like on the iPhone: Text (every line of the track, Regenerate beside each line, delete), Style, Translate and Presets. Captions, a clip's Captions and the caption tools open it.
+- Presets as cards that show the look, and your own presets: Save makes one from how your captions look now, hold a preset to update it or delete it.
+- Caption presets the second time: Brainrot (Luckiest Guy, white words, the word being said jumps in yellow, green or purple), Box highlight (the box pops onto the spoken word with a soft shadow), Mixed font (words write on, the word being said in a second font), Cinematic 2 (Barlow on a black bar that hugs the letters), Popping (Nunito Black).
+- Style > Color > Spoken word in color (one to six colors) and Style > Font > Two fonts (Font 1 and Font 2), for any captions.
+- Caption animations as small live previews. Tap one to see it on your video.
+- With nothing selected, every cut has a round button: grey adds a crossfade and opens Transition, white opens the transition that is there.
+- Captions right after Split in the clip and Stack tools.
+- The BOMBOCUT end card after your last clip when exporting (switch on the export page).
+- Fix: captions no longer stop with "Could not read the audio" when a clip has no sound track; with no sound at all it says there is nothing to listen to.
+- Fix: the app no longer closes when a transition is added while the preview is busy.
+
+## Android 1.4 (větev `claude/android-10-parita`, interní, bez vydání)
+
+- Captions for one clip: Captions on a clip listens to that clip only. With captions already in the project, you pick the track they go onto or a new one first; the timeline shows where they will land (a dashed lane for a new track).
+- The Captions button with captions already made asks which track to edit, or makes a new track.
+- Caption style in sections like on the iPhone: Layout, Font, Color, Outline, Shadow, Box, Animation. New: letter and line spacing, outline width, shadow opacity, blur, distance and angle, box opacity.
+- Fix: curves and HSL in Adjust > Advanced now change the picture (before, only the panel changed).
+- A stabilized Stack keeps its texts, pictures and videos with its picture, and its crop follows too.
+- Export starts from your first clip (Same as your first clip: its size, frame rate and codec).
+
+## Android 1.4 (větev `claude/android-09-parita`, interní, bez vydání)
+
+- Apply to on layers and sounds: next to All overlays / All texts / All sounds there is Pick overlays / Pick texts / Pick sounds. Tap the ones that should take it, then the check mark.
+- Apply to in Composite: the whole look of a layer (blend, opacity, behind subject, way in and out) goes to other layers.
+- A Stack's crop cuts its video layers too.
+- Export like on the iPhone: presets, or resolution (up to 4K or your own width and height), frame rate, bitrate (automatic or your own) and codec (H.264 or HEVC), with the size it will be.
+- The text panel has tabs: Text, Font (with size, letter spacing and line spacing), Style and Presets.
+
+## Caption presets: Brainrot and Mixed font (větev `claude/ios-14-14-brainrot-mixed`, půjde do 1.4)
+
+EN
+- Brainrot: the words are white, the word being said jumps in a color of its own: yellow, green or purple, mixed up but always the same for the same word in the preview and the export.
+- Pick the colors yourself: Style > Color > Spoken word in color, one to six colors. Works with any preset.
+- Mixed font: the words write on one by one as they are said, and the word being said is in the second font (no more guessing which word gets it).
+- Pick both fonts: Style > Font shows Font 1 and Font 2. Two fonts can be turned on for any preset.
+
+CS
+- Brainrot: slova jsou bílá, právě vyslovené slovo poskočí ve své barvě: žlutá, zelená nebo fialová, namíchané, ale stejné slovo má vždy stejnou barvu v náhledu i v exportu.
+- Barvy si vybereš sám: Styl > Barva > Mluvené slovo barevně, jedna až šest barev. Jde to u každého presetu.
+- Mixed font: slova naskakují jedno po druhém, jak zazní, a právě vyslovené slovo je druhým písmem (žádné hádání, které slovo ho dostane).
+- Obě písma jdou vybrat: Styl > Písmo ukazuje Písmo 1 a Písmo 2. Dvě písma jdou zapnout u každého presetu.
+
+## Android 1.4 (větev `claude/android-08-parita`, interní, bez vydání)
+
+- Fix: captions for one clip whose sound was taken out (Sound from video) heard nothing. The sound under the clip is heard now, and with nothing to hear the panel says the clips are muted.
+- Pick clips in Mask, Motion blur, AutoZoom and Speech, like Speed.
+- Apply to on layers: a picture's or video's mask, a video's speed, a layer's placement (with its keyframed moves) and a text's font go to the other layers. A sound's Remove noise goes to every sound.
+- A Stack's crop cuts its texts and pictures too, and its keyframed colors move on its video layers.
+
+## Android 1.4 (větev `claude/android-07-parita`, interní, bez vydání)
+
+- Adjust like on the iPhone: Basic, Advanced (curves for all colors or red, green, blue, and HSL per color) and Effects, Reset for one tab or everything, Apply to all clips or the clips you pick. Stacks have Adjust too.
+- The preview follows your finger while you drag an Adjust or filter slider.
+- With keyframes, Adjust changes the keyframe under the playhead or adds one there.
+- The filter's own sliders: strength, your saved filter's sliders, a filter's grain, vignette and halation, Delete filter.
+- Clip and Stack opacity now shows, and a clip's way in from black at the start of the video and out to black at the end. Transition has Start and End.
+- Stacks: crop, Speed, Captions, Sound from video, Transition (its own way in and out), Freeze. Its look, filter and film effects go on its texts, pictures and videos too. Trimming a Stack keeps its layers on their frames.
+- Film effects on picture layers, Slip on video layers, text presets, type the clip's length in Speed, hold Fill for Fill all or Fit all clips, Reset for moved captions.
+- Apply to in Speed, Volume, Transition, Crop, Filters, texts (the look) and sounds (fades).
+
+## Android 1.4 (větev `claude/android-06-parita`, interní, bez vydání)
+
+- Chroma key in the Mask panel: green or blue screen, or any color picked from the video with the eyedropper, with strength, softness, spill removal, shrink / grow, feather, fill holes and Show matte. Clips, Stacks and picture and video layers.
+- Stacks: Mask, Stabilize, AutoZoom and Track on the whole Stack, Layers (texts, pictures and videos that belong to the Stack) and Open stack.
+- Drag on the preview: AutoZoom's start and end frames, a box around the subject for Track, the lime outline of the subject while the mask is tuned.
+- Mask > Files: the matte, or the cut-out on a green screen, saved to the gallery or added back as a layer.
+- Vignette, grain, chroma, halation, bloom, clarity and texture now show on Android, the filters' grain and vignette too. Adjust has the Effects tab.
+- Save as filter in Adjust: your own looks under Mine in Filters.
+- Crop on picture and video layers, colors that change between keyframes, keyframes and easing for Stacks and layers, a full-screen font picker.
+- Fix: the mask, keyframed moves, stabilization and Track on clips that don't start at 0 read the wrong moment.
+
+## Music / Hudba (větev `claude/ios-robo-proxy`, půjde do 1.4)
+
+NEW (EN, draft)
+- Music: search any song like on Instagram, tap it to hear it and Add. BOMBOCUT plays the whole thing as its own silly 8-bit robo version, right on your iPhone. Same tempo, same bar lines, same verses, choruses and drops, in the song's key. Bleeps, bloops, laser zaps on every chorus and a robot shouting BOMBO before the drop.
+- The robo song lands under your video with every beat marked, its parts named on the timeline (Verse 1, Chorus 2, Drop...) and the project BPM set, so cuts snap to the beat.
+- Pick where the song starts (the chorus, the drop, any bar), nudge the beat or tap along with the real song to line it up.
+- Export goes out without music by default, and BOMBOCUT tells you where to start the real song in Instagram or TikTok, so the cuts land on its beat. Or keep the robo song in, as a joke.
+- Song search is online. Your videos never leave your phone. The privacy policy now says exactly what Music sends.
+- Sharper beat finding: a new beat and bar model runs right on your iPhone and reads the beat, bars and key from the song you let it hear.
+- The robo song starts from the song's details (title, length, tempo when known); let BOMBOCUT hear the real song for a few seconds, or pick a screen recording, and the beat, bars and key line up with it.
+- Listen: play the real song out loud (on another phone, a speaker, or Spotify and Apple Music on the same iPhone) and about 10 seconds later the robo song's beats and bars line up with it, for the whole song. The sound stays in memory and is gone right after, nothing is saved or sent.
+- Listen from a screen recording or a song file: pick it and the whole song is read in a few seconds, big moments included. The sound isn't kept.
+- Until BOMBOCUT has heard the song, a small tip next to the robo song says it's a rough guess and points to Listen or a screen recording.
+- With song recognition on (needs the internet), Listen works from anywhere in the song, and BOMBOCUT knows where in the song you are.
+- Under the search results, a short line says where the song data comes from (Deezer, iTunes).
+
+NOVÉ (CS, návrh)
+- Hudba: vyhledej jakoukoli písničku jako na Instagramu, ťukni pro poslech a Přidat. BOMBOCUT ji přímo v iPhonu zahraje celou jako vlastní praštěnou 8-bit robo verzi. Stejné tempo, stejné takty, stejné sloky, refrény a dropy, v tónině písničky. Pípání, laserové zapy na každý refrén a robot, který před dropem zařve BOMBO.
+- Robo písnička se vloží pod video s vyznačenými dobami, s pojmenovanými částmi na timeline (Sloka 1, Refrén 2, Drop...) a s nastaveným BPM projektu, takže se střihy přichytávají do rytmu.
+- Vyber, odkud písnička hraje (refrén, drop, kterýkoli takt), posuň rytmus nebo ho srovnej ťukáním do pravé písničky.
+- Export odejde bez hudby a BOMBOCUT ti řekne, od kolika pustit pravou písničku v Instagramu nebo TikToku, aby střihy padly do rytmu. Nebo si robo písničku nech ve videu, jako vtip.
+- Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon. Zásady ochrany soukromí teď přesně říkají, co Hudba posílá.
+- Přesnější rytmus: nový model na doby a takty běží přímo v iPhonu a z písničky, kterou mu pustíš, pozná doby, takty i tóninu.
+- Robo písnička vychází z údajů o písničce (název, délka, tempo, když je známé). Nech BOMBOCUT pár sekund poslouchat pravou písničku, nebo vyber záznam obrazovky, a doby, takty a tónina na ni sednou.
+- Poslouchej: pusť pravou písničku nahlas (z jiného telefonu, reproduktoru, nebo ze Spotify či Apple Music v tomtéž iPhonu) a asi za 10 sekund sednou doby a takty robo písničky na celou písničku. Zvuk zůstává jen v paměti a hned zmizí, nic se neukládá ani neposílá.
+- Poslouchej ze záznamu obrazovky nebo ze souboru: vyber ho a celá písnička se načte za pár sekund, i s velkými momenty. Zvuk se neuchovává.
+- Dokud BOMBOCUT písničku neslyšel, u robo písničky je drobná poznámka, že jde o hrubý odhad, a odkaz na Poslouchej nebo záznam obrazovky.
+- Se zapnutým rozpoznáním písničky (potřebuje internet) jde Poslouchej pustit od kteréhokoli místa písničky a BOMBOCUT ví, kde v ní zrovna jsi.
+- Pod výsledky hledání je drobně napsané, odkud jsou data o písničkách (Deezer, iTunes).
+
+## Tlačítko přechodu (větev `claude/ios-14-13-tlacitko-prechodu`, půjde do 1.4)
+
+EN
+- Quick transitions: with nothing selected, a round button sits on every cut between two clips. Tap a grey one to add a crossfade and fine-tune it, tap a white one to change the transition that's there.
+
+CS
+- Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
 ## 1.5 (rozpracováno, větev `v1.5`)
 
 Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).
@@ -34,7 +204,7 @@ NOVINKY V 1.5 (zatím, CS)
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 
-Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29).
+Obsahuje i všechno z 1.3.2 (sloučeno 2026-11-29) a opravy 1.3.3 (sloučeno 2026-12-01).
 
 NEW IN 1.4 (zatím, EN)
 - Auto Mix: one tap balances your voice, music and sound effects, and makes the export just right for Instagram, TikTok, YouTube and more.
@@ -51,6 +221,14 @@ NEW IN 1.4 (zatím, EN)
 - New transitions: Flash, Shake (with real motion blur), Film Light Leak and Glitch. Each one remembers your last settings.
 - VHS Overlay effect: scanlines, tape static, the rolling tracking band, a shaky picture, bleeding colors and PLAY / REC with a date stamp. Plus a new VHS filter for washed out tape colors.
 - Shot in Apple Log (iPhone or Blackmagic Camera)? BOMBOCUT spots it on import and can turn it into normal colours right away. Or leave it flat and grade it yourself.
+- Import subtitles: bring in an .srt file as a new captions track, or replace or add to a track. They get the same look as your generated captions and stay fully editable. On a Mac, just drop the .srt on the editor.
+- The tool icons at the bottom get a soft color by what they do: cutting white, look lavender, frame sky blue, text pink, sound amber. Lime still means it's on. On Android too.
+- Eight caption presets: Clean, Brainrot (big comic capitals, every word yellow, green or purple, the spoken word jumps), Box highlight (a purple box with a soft shadow pops onto the spoken word), Mixed font (a narrow sans with the longest word in a serif italic), Cinematic (classic yellow subtitles), Cinematic 2 (yellow on a black block that hugs the letters), Write on basic (the letters type on) and Popping (round, heavy words pop in one by one). Each card shows the real look. Projects with the old Punch or Box keep their look.
+- Animations, transitions and effects show a tiny live preview of what they do instead of an icon.
+- Project BPM, like in a music app: type in the tempo (decimals too), tap it, or take it from your music. Put the first beat on the playhead, pick 4/4, 3/4 and more. The timeline shows a grid of beats and bars, and cuts, texts and sounds snap to it. Off by default, one switch in the new BPM tool.
+- Volume in dB: from silence to +32 dB, 0 dB in the middle. Turn it past 0 dB to make quiet sound louder, or all the way up for fried audio. A double tap puts it back to 0 dB. Your old projects sound the same.
+- Captions sit right next to Split in the clip tools, and second in the quick menu list.
+- Fixed: captions for one clip stopped with "Operation stopped" when the clip's sound had been taken out with Sound from video. Now that sound is heard; robo songs never are.
 
 NOVINKY V 1.4 (zatím, CS)
 - Auto mix: jedním klepnutím vyvážíš hlas, hudbu a zvukové efekty a export bude přesně akorát pro Instagram, TikTok, YouTube a další.
@@ -67,23 +245,78 @@ NOVINKY V 1.4 (zatím, CS)
 - Efekt VHS: řádky, šum z kazety, ujíždějící pruh trackingu, třesoucí se obraz, rozpité barvy a PLAY / REC s datem. A nový filtr VHS pro vybledlé barvy z kazety.
 - Nové přechody: Záblesk, Třes (se skutečným motion blurem), filmový Light leak a Glitch. Každý si pamatuje tvoje poslední nastavení.
 - Přechody Zoom, Posun a Pop jsou předělané: ostrý pohyb se skutečným motion blurem. Nastavíš si ostrost pohybu i sílu bluru.
+- Import titulků: přidej soubor .srt jako novou stopu titulků, nebo jím nahraď či doplň stopu. Dostanou stejný vzhled jako vygenerované titulky a dají se dál upravovat. Na Macu stačí .srt přetáhnout do střižny.
+- Ikony nástrojů dole mají jemnou barvu podle toho, co dělají: střih bílý, vzhled levandulový, rámeček nebesky modrý, text růžový, zvuk jantarový. Limetková dál znamená, že je to zapnuté. I na Androidu.
+- Osm presetů titulků: Clean, Brainrot (velké komiksové verzálky, každé slovo žluté, zelené nebo fialové, mluvené slovo poskočí), Box highlight (fialový box s jemným stínem naskočí na mluvené slovo), Mixed font (úzké bezpatkové písmo, nejdelší slovo patkovou kurzívou), Cinematic (klasické žluté titulky), Cinematic 2 (žlutá na černém pruhu, který těsně obepíná písmena), Write on basic (písmena se dopíšou) a Popping (kulatá tučná slova vyskakují jedno po druhém). Každá karta ukazuje skutečný vzhled. Projekty se starým Punch nebo Box si vzhled nechají.
+- Animace, přechody a efekty místo ikonky ukazují malý pohyblivý náhled toho, co dělají.
+- BPM projektu jako v hudebních aplikacích: napiš tempo (i s desetinami), vyťukej ho, nebo ho vezmi z hudby. První dobu dáš na playhead, takt 4/4, 3/4 a další. Timeline ukáže mřížku dob a taktů a střihy, texty a zvuky se k ní přichytí. Výchozí je vypnuto, jeden přepínač v novém nástroji BPM.
+- Hlasitost v dB: od ticha po +32 dB, uprostřed 0 dB. Přes 0 dB zesílíš tichý zvuk, úplně nahoře uděláš přebuzený "fried" zvuk. Dvojklik vrátí 0 dB. Staré projekty zní stejně.
+- Titulky jsou v nástrojích klipu hned vedle Rozdělit a v seznamu rychlého menu na druhém místě.
+- Opraveno: titulky pro jeden klip skončily hláškou "Operace zastavena", když byl zvuk klipu vytažený přes Zvuk z videa. Teď se ten zvuk poslouchá; robo písničky nikdy.
 
-## 1.3.2 (rozpracováno, z commitů na `main`)
+Android (větev `claude/android-03-parita`, 2026-12-02, zatím ne v `v1.4`)
+- Speech: Remove noise cleans wind, traffic and hum out of a clip or a sound, all on the phone.
+- Stacks get Split, Fill, Reset, Duplicate, Speech, Motion blur and their own volume.
+- Sounds play faster or slower (pitch kept) and backwards.
+- Composite: blend modes (Screen, Multiply, Overlay and more) and opacity for texts and pictures. Video layers get volume and speed.
+- Disable / Enable: take a clip, Stack, layer, sound or caption line out of the video without deleting it.
+- Motion blur for clips and Stacks.
 
-NEW IN 1.3.2 (návrh, EN)
+Android (větev `claude/android-04-parita`, 2026-12-02, zatím ne v `v1.4`)
+- Stabilize: smooths out a shaky clip (Smooth or Locked like a tripod), straightens tilting and zoom wobble, zooms in just enough to hide the edges.
+- Track: tap a spot in the video and your text, picture or video sticks to it, turning and growing with it.
+- AutoZoom: a slow push in or pull out over the whole clip.
+- Adjust and Filters for pictures and video layers, and adjustment layers that change everything under them.
+- Captions for the clips you pick (or one clip from its own Captions button), the other clips keep their lines.
+- Your own fonts (.ttf, .otf) in texts and captions, and liked fonts with a double tap.
+- Draw a crop shape with your finger (Curve), with a soft edge or inverted.
+
+Android (větev `claude/android-05-parita`, 2026-12-02, zatím ne v `v1.4`)
+- Mask: finds the people or the main subject in every frame, right on the phone. Blur, darken or drain the color from everything else, soften or grow the edge, or invert it.
+- Behind subject: texts, pictures and captions can go behind the person in the clip.
+- Video layers: Overlay takes videos too. Cut-out keeps only the person or main subject of a video or picture layer, the rest is see-through.
+- Translate captions offline into 30+ languages: download a language once (about 35 MB), then it translates right on the phone, as a second track above or in place of the original.
+- Track on a clip: tap the subject and the picture follows it, keeping it centered or where it was, with no borders or keeping its size.
+- Project files (.bbc) take your imported fonts and LUTs along.
+- Fixed: a rectangle or ellipse crop stopped the preview; a video layer without sound stopped the export.
+
+## 1.3.3 (rozpracováno, z commitů na `main`)
+
+Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.
+
+NEW IN 1.3.3 (návrh, EN)
+- Masks (crop shapes) now change over time with keyframes: position, size, soft edge and corners move between keyframes, in the preview and the export
+- A tap on an empty spot in the timeline deselects everything, a tap on the preview plays even over a text
+- iPhone SE and mini: the editor fits the small screen even with a larger text size
+- Fixes: captions and big projects on iPhones with 4 GB of memory end with a clear message instead of closing the app
+
+NOVINKY V 1.3.3 (návrh, CS)
+- Masky (tvary ořezu) se teď mění v čase s keyframy: poloha, velikost, měkký okraj a rohy se mezi keyframy plynule přelijí, v náhledu i v exportu
+- Klepnutí do prázdné timeline zruší výběr, klepnutí do náhledu pustí video, i když je pod prstem text
+- iPhone SE a mini: editor se vejde na malý displej i se zvětšeným písmem
+- Opravy: titulky a velké projekty na iPhonech se 4 GB paměti skončí jasnou hláškou místo zavření appky
+
+## 1.3.2 (vydaná v App Store 2026-11-30, build 2611290909)
+
+NEW IN 1.3.2 (EN)
 - Captions: snapping, turn off a single line, pick which captions track
 - Disable any clip, layer, sound or captions track
 - Battery saver setting
 - Files import skips clips you already brought in
 - Full screen turns sideways with your iPhone for horizontal videos
-- A tap on an empty spot in the timeline deselects everything, a tap on the preview plays even over a text
-- Fixes: captions crash on longer videos on some iPhones, an export that could get stuck, sound of muted clips
+- Fixes: captions crash on longer videos on iPhones with 4 GB of memory, an export that could get stuck, sound of muted clips
 
-NOVINKY V 1.3.2 (návrh, CS)
+NOVINKY V 1.3.2 (CS)
 - Titulky: přichytávání, vypnutí jednoho řádku, výběr stopy titulků
 - Vypnutí libovolného klipu, vrstvy, zvuku nebo stopy titulků
 - Šetřič baterie
 - Import ze Souborů přeskočí klipy, které už v projektu jsou
 - Celá obrazovka se u vodorovných videí otočí s iPhonem
-- Klepnutí do prázdné timeline zruší výběr, klepnutí do náhledu pustí video, i když je pod prstem text
-- Opravy: pád titulků u delších videí na některých iPhonech, export, který se mohl zaseknout, zvuk ztlumených klipů
+- Opravy: pád titulků u delších videí na iPhonech se 4 GB paměti, export, který se mohl zaseknout, zvuk ztlumených klipů
+
+Podrobně, pády na starých iPhonech (2026-11-30, `main`, patří do 1.3.3, feedback z iPhonu XS):
+- iOS dovolí appce víc paměti, než ji zavře.
+- Na iPhonech se 4 až 6 GB paměti se model na titulky nenačítá hned po spuštění, jen když se dělají titulky, a pak z paměti zase odejde.
+- Když na titulky nezbývá paměť, nebo dojde během nich, titulky se zastaví s hláškou (restartovat iPhone, nebo titulky po pár klipech).
+- Když se appka přesto zavře, příště to panel Titulky řekne a poradí.
+- Zavření projektu uvolní jeho náhledy klipů z paměti.

@@ -22,6 +22,11 @@ data class RGBA(val r: Double, val g: Double, val b: Double, val a: Double = 1.0
         val offBlack = RGBA(0.1, 0.1, 0.1)
         val subtitleYellow = RGBA(1.0, 0.85, 0.16)
         val vibrantRed = RGBA(0.96, 0.14, 0.2)
+        val brainrotPurple = RGBA(0.62, 0.5, 1.0)
+        val brainrotYellow = RGBA(1.0, 0.84, 0.1)
+        val warmWhite = RGBA(0.97, 0.93, 0.85)
+        val brainrotGreen = RGBA(0.35, 0.95, 0.45)
+        val boxPurple = RGBA(0.5, 0.33, 1.0)
         val palette = listOf(white, offWhite, skin, black, offBlack, subtitleYellow, vibrantRed, lime)
     }
 }

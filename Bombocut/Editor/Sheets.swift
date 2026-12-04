@@ -95,13 +95,16 @@ struct VolumeSheet: View {
                 HStack {
                     Text("Volume").font(.headline)
                     Spacer()
-                    Text("\(Int((v * 100).rounded())) %").monospacedDigit().foregroundStyle(Theme.muted)
+                    Text(Gain.label(v)).monospacedDigit().foregroundStyle(Theme.muted)
+                        .doubleTapNumberReset { model.setVolume(1, live: false) }
                 }
                 HStack(spacing: 14) {
                     Button { model.setVolume(v < 0.01 ? 1 : 0, live: false) } label: {
                         Image(systemName: v < 0.01 ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width: 28)
                     }
-                    BSlider(value: Binding(get: { v }, set: { model.setVolume($0, live: true) }), in: 0...1,
+                    // in dB: left end silent, middle 0 dB, right end +32 dB (see Gain)
+                    BSlider(value: Binding(get: { Gain.position(v) },
+                                           set: { model.setVolume(Gain.gain(position: $0), live: true) }), in: 0...1,
                            onEditingChanged: { editing in model.volumeEditing(editing) })
                         .doubleTapReset { model.volumeEditing(true); model.setVolume(1, live: true); model.volumeEditing(false) }
                 }
@@ -190,6 +193,8 @@ struct ExportSheet: View {
     private var withEndCard: Bool { cardForgotten ? !cardOffOnce : endCard }
 
     @State private var customFPS = ""
+    /// Export with the robo song on purpose (off: no music, the real song is added on the platform).
+    @State private var withRobo = false
     /// What the first clip was, while the settings still match it.
     @State private var matched: (short: Int, fps: Double, hevc: Bool)?
     @State private var phase: Phase = .setup
@@ -312,6 +317,7 @@ struct ExportSheet: View {
                 if pro { proSettings }
                 hdrGroup
                 endCardGroup
+                roboNote
             }
             .padding(.horizontal, 20)
             .padding(.top, 4)
@@ -448,6 +454,20 @@ struct ExportSheet: View {
                 OnOffRow(title: "HDR export",
                          subtitle: "10-bit HEVC in HLG, like the iPhone films. HDR footage keeps its bright highlights on HDR screens.",
                          isOn: hdr) { hdr = $0 }
+            }
+        }
+    }
+
+    /// A robo song on the timeline: the export goes out without it, then the real song is added on the platform,
+    /// started where the cut needs it.
+    @ViewBuilder private var roboNote: some View {
+        if MusicFeature.robo, let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
+            group("Music", footer: withRobo ? loc("The robo song goes into the video, the real song can't be added on top.") : hint) {
+                card {
+                    OnOffRow(title: "With the robo song",
+                             subtitle: "Off: no music, add the real song when you post. On: the silly robo version stays in, as a joke.",
+                             isOn: withRobo) { withRobo = $0 }
+                }
             }
         }
     }
@@ -597,6 +617,7 @@ struct ExportSheet: View {
     private func start(light: Bool = false) {
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
         let withCard = withEndCard
+        let keepRobo = MusicFeature.robo && withRobo
         let exp = Exporter()
         exporter = exp
         let w = WorkSteps(title: "Exporting", steps: ["Getting clips and sound ready", "Building the timeline",
@@ -609,7 +630,7 @@ struct ExportSheet: View {
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
                 let url = try await exp.export(project: project, settings: settings, endCard: withCard, light: light,
-                                               hdr: hdr, work: w) { p in
+                                               hdr: hdr, keepRobo: keepRobo, work: w) { p in
                     Task { @MainActor in
                         if case .exporting = phase { phase = .exporting(p) }
                         w.working(2, String(format: loc("Frame %lld of %lld"), min(frames, Int(p * Double(frames))), frames),
@@ -730,6 +751,14 @@ struct ExportSheet: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
+            }
+            if MusicFeature.robo, !withRobo, let a = project.audio.first(where: { $0.isRobo }), let hint = RoboText.startHint(a) {
+                // exported without the robo song: which song, and where to start it
+                Text(verbatim: hint)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.accent)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             ShareLink(item: url) {
                 Label(loc("Share"), systemImage: "square.and.arrow.up")

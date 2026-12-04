@@ -229,7 +229,7 @@ final class EditorModel: ObservableObject {
     var selectedIndex: Int? { project.clips.firstIndex { $0.id == selectedClipID } }
 
     init(project: Project, store: ProjectStore) {
-        var project = project
+        var project = MusicFeature.opening(project)   // Music off: robo songs of older projects leave
         project.normalizeOverlays()   // older projects: every overlay gets its row
         project.migratePins()         // older pins named a clip: now its footage
         self.project = project
@@ -374,6 +374,9 @@ final class EditorModel: ObservableObject {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         buildTask?.cancel()
+        // this project's filmstrip frames leave memory (they come back from disk): a big project followed by
+        // another one kept both in memory on 4 GB iPhones
+        ThumbnailCache.shared.trim()
     }
 
     // MARK: Playback
@@ -1224,7 +1227,10 @@ final class EditorModel: ObservableObject {
         } else {
             var l = c.look(atSource: s)
             change(&l)
-            c.keyframes.append(Keyframe(t: s, look: l))
+            var kf = Keyframe(t: s, look: l)
+            // a keyframe added for the look keeps the crop showing there (no jump when crops have keys)
+            if c.keyframes.contains(where: { $0.crop != nil }) { kf.crop = c.crop(atSource: s) }
+            c.keyframes.append(kf)
             c.keyframes.sort { $0.t < $1.t }
         }
     }
@@ -1376,13 +1382,18 @@ final class EditorModel: ObservableObject {
         if let k = keyframeAtPlayhead(i) {
             mutateLook { p in
                 let removed = p.clips[i].keyframes.remove(at: k)
-                // last one gone: keep the picture as it was
-                if p.clips[i].keyframes.isEmpty { p.clips[i].staticLook = removed.look }
+                // last one gone: keep the picture as it was (its crop too)
+                if p.clips[i].keyframes.isEmpty {
+                    p.clips[i].staticLook = removed.look
+                    if let c = removed.crop { p.clips[i].crop = c.isEmpty ? nil : c }
+                }
             }
         } else {
             let look = lookAtPlayhead(i)
+            var key = Keyframe(t: s, look: look)
+            key.crop = project.clips[i].crop(atSource: s)
             mutateLook { p in
-                p.clips[i].keyframes.append(Keyframe(t: s, look: look))
+                p.clips[i].keyframes.append(key)
                 p.clips[i].keyframes.sort { $0.t < $1.t }
             }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -1806,6 +1817,8 @@ final class EditorModel: ObservableObject {
 
     func startCaptions(language: String, names: String, accurate: Bool = false) {
         if let j = captionJob, j.error == nil { return }   // already running
+        // playback stops: on 4 GB iPhones the player and the speech model shouldn't fight for memory
+        pause()
         captionTask?.cancel()
         captionsReady = false
         captionJob = CaptionJob(phase: .preparingAudio)
@@ -2140,6 +2153,17 @@ final class EditorModel: ObservableObject {
         transitionAtStart = selectedClipID == project.clips[k + 1].id
         scrub(to: cutMiddle(k + 1))
         openTransitionPanel = true
+    }
+
+    /// The round button on a cut (nothing selected): a plain cut gets the default crossfade, then the Transition
+    /// panel opens on it either way (to change the kind or the length).
+    func quickTransition(cut k: Int) {
+        guard k >= 0, k + 1 < project.clips.count else { return }
+        if project.clips[k + 1].cut == nil {
+            let len = Defaults.transitionLength
+            mutate { p in _ = p.addDefaultTransition(cut: k, length: len) }
+        }
+        openTransition(cut: k)
     }
 
     /// The middle of the transition into clip k.
@@ -3507,6 +3531,8 @@ final class EditorModel: ObservableObject {
     @Published var audioError: String?
     /// The Filters panel asks the editor for its Files picker (one importer per view) to add .cube LUTs.
     @Published var requestLUTImport = false
+    /// The captions panel or the caption track's tools ask the editor for its Files picker to import an .srt.
+    @Published var requestSRTImport: CaptionImport.Mode?
     /// Bumped when LUTs were added or removed, so the Filters panel lists them again.
     @Published var lutsVersion = 0
     private var audioSnapshot: Project?
@@ -3522,14 +3548,16 @@ final class EditorModel: ObservableObject {
     }
 
     /// Music or sound from Files (audio files, or the sound of a video file), at the playhead.
-    func addAudioFile(_ url: URL) async {
+    /// `name`: the sound's name on the timeline (default: the file's name). Also a Bombo Library sound: copied
+    /// into the project like any file, so it's a normal sound (Volume, Fades, Split, Speed, Effects) and exports.
+    func addAudioFile(_ url: URL, name: String? = nil) async {
         audioBusy = true
         defer { audioBusy = false }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let (file, d) = try await AudioExtract.importFile(url)
-            placeAudio(file: file, name: url.deletingPathExtension().lastPathComponent, sourceDuration: d, at: currentTime)
+            placeAudio(file: file, name: name ?? url.deletingPathExtension().lastPathComponent, sourceDuration: d, at: currentTime)
         } catch {
             audioError = error.localizedDescription
         }
@@ -3595,6 +3623,8 @@ final class EditorModel: ObservableObject {
         a.duration = min(max(0.2, duration), maxLen, max(0.2, self.duration - a.start))
         project.audio[i] = a
         if done {
+            // a robo song moved: the project grid goes along (part of the same undo step)
+            if a.isRobo { Self.syncGrid(&project, to: a) }
             if let s = audioSnapshot, s != project { pushUndo(s) }
             audioSnapshot = nil
             commit()
@@ -5067,9 +5097,12 @@ extension EditorModel {
 
     private var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
 
-    /// The beats of every sound with Beats on, on the timeline (a sound being moved doesn't snap to its own).
+    /// What snaps to the beat: the project's own BPM grid when it's on (it wins over the beats found in music, see
+    /// decisions 2026-12-02), otherwise the beats of every sound with Beats on (a sound being moved doesn't snap
+    /// to its own).
     func beatTimes(excluding id: UUID? = nil) -> [Double] {
-        project.audio.filter { $0.id != id }.flatMap(\.timelineBeats)
+        if let g = project.tempo, g.on { return g.times(from: 0, to: project.contentEnd + g.beat * Double(g.beatsPerBar)) }
+        return project.audio.filter { $0.id != id }.flatMap(\.timelineBeats)
     }
 
     /// Beats on the selected sound: its beats are found (once, then kept) and marked on it; clip edges, cuts,
@@ -5441,13 +5474,26 @@ extension EditorModel {
             return
         }
         if let k = selectedStackIndex {
-            guard project.stacks[k].crop != v else { return }
-            mutateLook { $0.stacks[k].crop = v }
+            let here = stackLocal(k)
+            if project.stacks[k].keyframes.isEmpty {
+                guard project.stacks[k].crop != v else { return }
+                mutateLook { $0.stacks[k].crop = v }
+            } else {
+                guard project.stacks[k].crop(at: here) != v else { return }
+                mutateLook { $0.stacks[k].editCrop(at: here) { $0 = v ?? CropRect() } }
+            }
             return
         }
         guard let i = selectedIndex else { return }
-        guard project.clips[i].crop != v else { return }
-        mutateLook { $0.clips[i].crop = v }
+        let s = sourceTime(i)
+        if project.clips[i].keyframes.isEmpty {
+            guard project.clips[i].crop != v else { return }
+            mutateLook { $0.clips[i].crop = v }
+        } else {
+            // with keyframes the crop belongs to the keyframe at the playhead, so it can change over time
+            guard project.clips[i].crop(atSource: s) != v else { return }
+            mutateLook { $0.clips[i].editCrop(atSource: s) { $0 = v ?? CropRect() } }
+        }
     }
 
     /// Live change (dragging an edge, a slider); pair with liveEditBegan / liveEditEnded.
@@ -5461,16 +5507,12 @@ extension EditorModel {
             return
         }
         if let k = selectedStackIndex {
-            var c = project.stacks[k].crop ?? CropRect()
-            change(&c)
-            project.stacks[k].crop = c
+            project.stacks[k].editCrop(at: stackLocal(k), change)
             publishLook()
             return
         }
         guard let i = selectedIndex else { return }
-        var c = project.clips[i].crop ?? CropRect()
-        change(&c)
-        project.clips[i].crop = c
+        project.clips[i].editCrop(atSource: sourceTime(i), change)
         publishLook()
     }
 
@@ -5563,6 +5605,8 @@ extension EditorModel {
         if limit && !st.atLimit { UIImpactFeedbackGenerator(style: .rigid).impactOccurred() }
         st.atLimit = limit
         project.audio[i].inPoint = newIn
+        // a robo song: the project grid slides with the song (bar lines stay on its bars)
+        if project.audio[i].isRobo { Self.syncGrid(&project, to: project.audio[i]) }
         if done { st.dragFrom = newIn }
         slip = st
     }
@@ -5854,6 +5898,7 @@ extension EditorModel {
     /// The selected clip as a video overlay right above it: the same file and the same part of it (not a render),
     /// where it sits, with what an overlay can carry: placement and opacity (with their keyframes), the Adjust
     /// effects, speed (a curve becomes its average), volume, in / out animation and the subject mask (as a cut-out).
+    /// Not on the iPhone toolbar any more (2026-12-02: Duplicate and drag up does it); kept for the Mac branch.
     func copyClipAsOverlay() {
         guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return }
         mutate { p in
@@ -6099,8 +6144,8 @@ extension EditorModel {
 
     var editedCrop: CropRect? {
         if let oi = selectedOverlayIndex { return project.overlays[oi].crop }
-        if let st = selectedStack { return st.crop }
-        return selectedIndex.flatMap { project.clips[$0].crop }
+        if let k = selectedStackIndex { return project.stacks[k].crop(at: stackLocal(k)) }
+        return selectedIndex.flatMap { project.clips[$0].crop(atSource: sourceTime($0)) }
     }
 
     var editedAutoZoom: AutoZoom? {
@@ -6144,7 +6189,10 @@ extension EditorModel {
             }
             requestedPanel = nil
             startSlip()
-        case .crop: pause(); playheadIntoSelected(); requestedPanel = .crop
+        case .crop:
+            pause(); playheadIntoSelected()
+            if transformTab == .crop { transformTab = .transform }
+            requestedPanel = .crop
         case .autoZoom: panel(.autoZoom)
         case .captions: openClipCaptions()
         case .track: panel(.track)
@@ -6156,7 +6204,6 @@ extension EditorModel {
         case .reverse: reverseSelected()
         case .fill: fitClip(fill: true)
         case .duplicate: duplicateSelected()
-        case .copyAsOverlay: copyClipAsOverlay()
         case .soundFromVideo: pause(); Task { await extractClipAudio() }
         case .speech: panel(.speech)
         case .volume: pause(); openVolumePanel = true

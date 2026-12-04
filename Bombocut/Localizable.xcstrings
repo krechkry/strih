@@ -2,6 +2,1416 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Add at the playhead": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat na playhead"
+          }
+        }
+      }
+    },
+    "Author": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autor"
+          }
+        }
+      }
+    },
+    "CC0 and public domain: free to use in your videos, also commercially, no credits needed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CC0 a volné dílo: smíš to použít ve videích, i komerčně, bez uvádění autora."
+          }
+        }
+      }
+    },
+    "Checked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ověřeno"
+          }
+        }
+      }
+    },
+    "Chiptune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiptune"
+          }
+        }
+      }
+    },
+    "Classical": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klasika"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temné"
+          }
+        }
+      }
+    },
+    "Every sound here is CC0 or public domain: it can stay in your video, no credits needed.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny zvuky tady jsou CC0 nebo volné dílo: můžou zůstat ve videu, bez uvádění autora."
+          }
+        }
+      }
+    },
+    "Foley": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruchy"
+          }
+        }
+      }
+    },
+    "Funny": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vtipné"
+          }
+        }
+      }
+    },
+    "Happy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veselé"
+          }
+        }
+      }
+    },
+    "Hits": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Údery"
+          }
+        }
+      }
+    },
+    "Jingles": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Znělky"
+          }
+        }
+      }
+    },
+    "License": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licence"
+          }
+        }
+      }
+    },
+    "Like": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do oblíbených"
+          }
+        }
+      }
+    },
+    "Unlike": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat z oblíbených"
+          }
+        }
+      }
+    },
+    "Lo-fi": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo-fi"
+          }
+        }
+      }
+    },
+    "Not downloaded": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nestažené"
+          }
+        }
+      }
+    },
+    "Only the sounds inside the app for now. Connect to the internet for the whole library.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím jen zvuky přímo v appce. Pro celou knihovnu se připoj k internetu."
+          }
+        }
+      }
+    },
+    "Pack": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balík"
+          }
+        }
+      }
+    },
+    "Platforms may flag it by mistake": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sítě to můžou omylem nahlásit"
+          }
+        }
+      }
+    },
+    "Public domain": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volné dílo"
+          }
+        }
+      }
+    },
+    "Ragtime": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ragtime"
+          }
+        }
+      }
+    },
+    "Sci-fi": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sci-fi"
+          }
+        }
+      }
+    },
+    "Search sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledat zvuky"
+          }
+        }
+      }
+    },
+    "Sound effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvukové efekty"
+          }
+        }
+      }
+    },
+    "Source page": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stránka zdroje"
+          }
+        }
+      }
+    },
+    "This piece is public domain, so you may use it. Famous classical music is still sometimes flagged by platform bots (Content ID and similar) by mistake; you can dispute such a claim.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tahle skladba je volné dílo, takže ji smíš použít. Známou klasiku ale roboti sítí (Content ID a podobní) občas omylem nahlásí, takový nárok jde rozporovat."
+          }
+        }
+      }
+    },
+    "This sound isn't downloaded yet. Connect to the internet and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle zvuk ještě není stažený. Připoj se k internetu a zkus to znovu."
+          }
+        }
+      }
+    },
+    "UI": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozhraní"
+          }
+        }
+      }
+    },
+    "Whoosh": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Švihy"
+          }
+        }
+      }
+    },
+    "Nothing found.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic se nenašlo."
+          }
+        }
+      }
+    },
+    "Tap the heart on a sound to keep it here.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na srdíčko u zvuku a uloží se sem."
+          }
+        }
+      }
+    },
+    "Stops the preview": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zastaví ukázku"
+          }
+        }
+      }
+    },
+    "Plays a preview": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pustí ukázku"
+          }
+        }
+      }
+    },
+    "Add sound": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat zvuk"
+          }
+        }
+      }
+    },
+    "Sound library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knihovna zvuků"
+          }
+        }
+      }
+    },
+    "Font 1": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písmo 1"
+          }
+        }
+      }
+    },
+    "Font 2": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písmo 2"
+          }
+        }
+      }
+    },
+    "Two fonts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dvě písma"
+          }
+        }
+      }
+    },
+    "The spoken word in a second font": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mluvené slovo druhým písmem"
+          }
+        }
+      }
+    },
+    "Spoken word in color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mluvené slovo barevně"
+          }
+        }
+      }
+    },
+    "Each spoken word takes one of these colors": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každé mluvené slovo dostane jednu z těchto barev"
+          }
+        }
+      }
+    },
+    "Spoken word color %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva mluveného slova %lld"
+          }
+        }
+      }
+    },
+    "Remove color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat barvu"
+          }
+        }
+      }
+    },
+    "Add color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat barvu"
+          }
+        }
+      }
+    },
+    "Rough guess for now. Play Listen or pick a screen recording so the beats land.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím jen hrubý odhad. Pusť Poslouchej nebo vyber záznam obrazovky, ať doby sedí."
+          }
+        }
+      }
+    },
+    "Getting the song details…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítám údaje o písničce…"
+          }
+        }
+      }
+    },
+    "Song search by Deezer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček: Deezer."
+          }
+        }
+      }
+    },
+    "Some results provided courtesy of iTunes.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Některé výsledky poskytuje iTunes."
+          }
+        }
+      }
+    },
+    "Song parts from the times of lyrics at LRCLIB (lrclib.net).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Části písničky podle časů textu z LRCLIB (lrclib.net)."
+          }
+        }
+      }
+    },
+    "Famous songs": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Známé písničky"
+          }
+        }
+      }
+    },
+    "Bombo Library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bombo Library"
+          }
+        }
+      }
+    },
+    "Free music and sound effects": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hudba a zvukové efekty zdarma"
+          }
+        }
+      }
+    },
+    "Hand-picked tracks and sounds you can keep in your export, no credits needed. Coming soon.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrané skladby a zvuky, které můžeš nechat v exportu, bez uvádění autorů. Už brzy."
+          }
+        }
+      }
+    },
+    "Recognized: %@. Checking where in the song…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznáno: %@. Ověřuji, kde v písničce jsme…"
+          }
+        }
+      }
+    },
+    "Play \"%@\" out loud and hold your phone near it. About 10 seconds are enough to line up the beats and bars of the whole song.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť nahlas „%@“ a drž telefon blízko. Stačí asi 10 sekund a doby a takty sednou na celou písničku."
+          }
+        }
+      }
+    },
+    "Or read the song from a screen recording or a song file. It takes a few seconds, the sound isn't kept.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nebo načti písničku ze záznamu obrazovky nebo ze souboru. Trvá to pár sekund, zvuk se neukládá."
+          }
+        }
+      }
+    },
+    "Screen recording": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Záznam obrazovky"
+          }
+        }
+      }
+    },
+    "Song file": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor s písničkou"
+          }
+        }
+      }
+    },
+    "Recognizing the song…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznávám písničku…"
+          }
+        }
+      }
+    },
+    "Waiting for the song to start…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čekám, až písnička začne…"
+          }
+        }
+      }
+    },
+    "Got the start. A few more seconds…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek mám. Ještě pár sekund…"
+          }
+        }
+      }
+    },
+    "%@ BPM, heard %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM, slyšeno %@"
+          }
+        }
+      }
+    },
+    "Tempo checked between two places in the song, the beat holds to the end.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo ověřené mezi dvěma místy v písničce, doby sedí až do konce."
+          }
+        }
+      }
+    },
+    "Big moments: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velké momenty: %lld"
+          }
+        }
+      }
+    },
+    "Couldn't tell where in the song the recording starts. Turn on recognizing the song, or record the song from its beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepoznal jsem, odkud z písničky záznam je. Zapni poznávání písničky, nebo nahraj písničku od začátku."
+          }
+        }
+      }
+    },
+    "Too little of the song heard. Turn it up or hold the phone closer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z písničky bylo slyšet moc málo. Zesil ji nebo dej telefon blíž."
+          }
+        }
+      }
+    },
+    "About 10 seconds, or a screen recording. Makes the beat and bars exact.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asi 10 sekund, nebo záznam obrazovky. Doby a takty pak sedí přesně."
+          }
+        }
+      }
+    },
+    "The song wasn't recognized (is the internet on?). Press Start, then start the song from the beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písničku se nepodařilo rozpoznat (je zapnutý internet?). Zmáčkni Start a pak ji pusť od začátku."
+          }
+        }
+      }
+    },
+    "Listen": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchej"
+          }
+        }
+      }
+    },
+    "Listen to the real song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchej pravou písničku"
+          }
+        }
+      }
+    },
+    "Beat heard in the real song. Listen again any time.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rytmus slyšený z pravé písničky. Poslouchat jde kdykoli znovu."
+          }
+        }
+      }
+    },
+    "beat heard in the song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rytmus slyšený z písničky"
+          }
+        }
+      }
+    },
+    "On another phone or a speaker, or in Spotify or Apple Music on this iPhone (it keeps playing).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na jiném telefonu nebo reproduktoru, nebo ve Spotify či Apple Music v tomhle iPhonu (hraje dál)."
+          }
+        }
+      }
+    },
+    "Press Start, then start the song from the beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmáčkni Start a pak pusť písničku od začátku."
+          }
+        }
+      }
+    },
+    "Start the song anywhere.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písničku pusť klidně odkudkoli."
+          }
+        }
+      }
+    },
+    "Recognize the song (needs the internet)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozpoznat písničku (potřebuje internet)"
+          }
+        }
+      }
+    },
+    "The sound stays in memory only and is deleted right after. Nothing is saved or sent.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk zůstává jen v paměti a hned potom se smaže. Nic se neukládá ani neposílá."
+          }
+        }
+      }
+    },
+    "The sound stays in memory only and is deleted right after. Recognizing sends a sound fingerprint (not the sound) to Apple's Shazam.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk zůstává jen v paměti a hned potom se smaže. Kvůli rozpoznání jde do Shazamu od Applu otisk zvuku (ne zvuk)."
+          }
+        }
+      }
+    },
+    "Listening… %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poslouchám… %@"
+          }
+        }
+      }
+    },
+    "Recognized: %@ at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznáno: %@, právě %@"
+          }
+        }
+      }
+    },
+    "%@ by %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ od %@"
+          }
+        }
+      }
+    },
+    "That sounds like %@. Is the right song playing?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zní to jako %@. Hraje ta správná písnička?"
+          }
+        }
+      }
+    },
+    "Reading the beats…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čtu doby a takty…"
+          }
+        }
+      }
+    },
+    "Beats and bars lined up with the real song.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doby a takty srovnané s pravou písničkou."
+          }
+        }
+      }
+    },
+    "Beats lined up. Check where the bar starts.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doby srovnané. Zkontroluj, kde začíná takt."
+          }
+        }
+      }
+    },
+    "Use it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použít"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkusit znovu"
+          }
+        }
+      }
+    },
+    "No steady beat heard. Turn the song up or hold the phone closer.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neslyším stálý rytmus. Dej písničku hlasitěji nebo podrž telefon blíž."
+          }
+        }
+      }
+    },
+    "The song was already playing. Press Start first, then start the song from the beginning.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písnička už hrála. Nejdřív zmáčkni Start, pak ji pusť od začátku."
+          }
+        }
+      }
+    },
+    "The microphone isn't available right now.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon teď není k dispozici."
+          }
+        }
+      }
+    },
+    "BOMBOCUT can't use the microphone. Allow it in Settings, BOMBOCUT, Microphone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BOMBOCUT nemůže použít mikrofon. Povol ho v Nastavení, BOMBOCUT, Mikrofon."
+          }
+        }
+      }
+    },
+    "Beat This!": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beat This!"
+          }
+        }
+      }
+    },
+    "CPJKU, JKU Linz. Finds the beats and bar lines of robo songs. License: MIT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPJKU, JKU Linz. Hledá doby a takty u robo písniček. Licence: MIT."
+          }
+        }
+      }
+    },
+    "Search any song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledej jakoukoli písničku"
+          }
+        }
+      }
+    },
+    "Results": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výsledky"
+          }
+        }
+      }
+    },
+    "Robo version: %@ BPM, %@, %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo verze: %@ BPM, %@, %@"
+          }
+        }
+      }
+    },
+    "With the robo song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S robo písničkou"
+          }
+        }
+      }
+    },
+    "Off: no music, add the real song when you post. On: the silly robo version stays in, as a joke.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuto: bez hudby, pravou písničku přidáš při postování. Zapnuto: praštěná robo verze zůstane ve videu, jako vtip."
+          }
+        }
+      }
+    },
+    "The robo song goes into the video, the real song can't be added on top.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písnička půjde do videa, pravou písničku už přes ni nepřidáš."
+          }
+        }
+      }
+    },
+    "Robo song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písnička"
+          }
+        }
+      }
+    },
+    "Song search is online. Your videos never leave your phone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček jde přes internet. Tvoje videa nikdy neopustí telefon."
+          }
+        }
+      }
+    },
+    "Any song: title and artist": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jakákoli písnička: název a interpret"
+          }
+        }
+      }
+    },
+    "Cut to any famous song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stříhej na jakoukoli známou písničku"
+          }
+        }
+      }
+    },
+    "Robo songs are Bombocut's own silly stand-ins. They only copy the song's tempo, key and structure, so you can cut to the beat. Add the real song when you post.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písničky jsou praštěné náhražky od Bombocutu. Z písničky berou jen tempo, tóninu a stavbu, ať můžeš stříhat do rytmu. Pravou písničku přidej, až budeš postovat."
+          }
+        }
+      }
+    },
+    "Your export goes out without the robo song. Then pick the real song in Instagram or TikTok, the cuts land on its beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export odejde bez robo písničky. Pak v Instagramu nebo TikToku vyber pravou písničku a střihy padnou do jejího rytmu."
+          }
+        }
+      }
+    },
+    "Finding the tempo and key…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám tempo a tóninu…"
+          }
+        }
+      }
+    },
+    "Finding the verses, choruses and drops…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám sloky, refrény a dropy…"
+          }
+        }
+      }
+    },
+    "The robots are playing the whole song…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roboti hrajou celou písničku…"
+          }
+        }
+      }
+    },
+    "Add a video first, then the robo song goes under it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdřív přidej video, robo písnička půjde pod něj."
+          }
+        }
+      }
+    },
+    "Robo: %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo: %@"
+          }
+        }
+      }
+    },
+    "No music: the robo song stays out of the export.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bez hudby: robo písnička do exportu nejde."
+          }
+        }
+      }
+    },
+    "Pick \"%@\" by %@ in Instagram or TikTok and start it at %@.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V Instagramu nebo TikToku vyber „%@“ od %@ a pusť ji od %@."
+          }
+        }
+      }
+    },
+    "Pick \"%@\" by %@ in Instagram or TikTok, start it at 0:00 and let it come in at %@ of your video.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V Instagramu nebo TikToku vyber „%@“ od %@, pusť ji od 0:00 a nech ji naskočit v %@ videa."
+          }
+        }
+      }
+    },
+    "Song search needs the internet. Check the connection and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledání písniček potřebuje internet. Zkontroluj připojení a zkus to znovu."
+          }
+        }
+      }
+    },
+    "No song found. Try the title and the artist.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žádná písnička. Zkus název a interpreta."
+          }
+        }
+      }
+    },
+    "The robo song could not be made.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo písničku se nepodařilo vyrobit."
+          }
+        }
+      }
+    },
+    "Intro": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intro"
+          }
+        }
+      }
+    },
+    "Verse": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sloka"
+          }
+        }
+      }
+    },
+    "Chorus": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refrén"
+          }
+        }
+      }
+    },
+    "Drop": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop"
+          }
+        }
+      }
+    },
+    "Bridge": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bridge"
+          }
+        }
+      }
+    },
+    "Instrumental": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezihra"
+          }
+        }
+      }
+    },
+    "Outro": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outro"
+          }
+        }
+      }
+    },
+    "Start the song at": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť písničku od"
+          }
+        }
+      }
+    },
+    "Song from %@ (one bar: %@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Písnička od %@ (jeden takt: %@)"
+          }
+        }
+      }
+    },
+    "Line up the beat with the real song": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Srovnej rytmus s pravou písničkou"
+          }
+        }
+      }
+    },
+    "First bar at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "První takt v %@"
+          }
+        }
+      }
+    },
+    "%@ BPM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ BPM"
+          }
+        }
+      }
+    },
+    "parts estimated": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "části odhadnuté"
+          }
+        }
+      }
+    },
+    "parts from the song's timing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "části podle časování písničky"
+          }
+        }
+      }
+    },
+    "check the beat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zkontroluj rytmus"
+          }
+        }
+      }
+    },
+    "tempo estimated": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tempo odhadnuté"
+          }
+        }
+      }
+    },
+    "Tap along with the beat (%lld taps)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukej do rytmu (ťuknutí: %lld)"
+          }
+        }
+      }
+    },
+    "Beat lined up with your taps.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rytmus srovnaný podle ťukání."
+          }
+        }
+      }
+    },
+    "Not enough steady taps. Try again, at least 8 on the beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Málo pravidelných ťuknutí. Zkus to znovu, aspoň 8 do rytmu."
+          }
+        }
+      }
+    },
+    "Tap to sync": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Srovnat ťukáním"
+          }
+        }
+      }
+    },
+    "Play the real song on another device and press Tap to sync the moment it starts. Then tap along with the beat.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusť pravou písničku na jiném zařízení a ve chvíli, kdy začne, zmáčkni Srovnat ťukáním. Pak ťukej do rytmu."
+          }
+        }
+      }
+    },
+    "Your iPhone ran short of memory for captions, so they stopped before the app could crash. Restart the iPhone and try again, or caption a few clips at a time (Listen to: Selected clips).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhonu došla paměť na titulky, a tak se zastavily, než by aplikace spadla. Restartuj iPhone a zkus to znovu, nebo dělej titulky po pár klipech (Titulky z: Vybrané klipy)."
+          }
+        }
+      }
+    },
+    "Last time the app closed while making captions (the iPhone ran short of memory). Restarting the iPhone frees memory. Or caption a few clips at a time (Listen to: Selected clips).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minule se aplikace při titulkování zavřela (iPhonu došla paměť). Restart iPhonu paměť uvolní. Nebo dělej titulky po pár klipech (Titulky z: Vybrané klipy)."
+          }
+        }
+      }
+    },
     "%@ %lld %%": {
       "localizations": {
         "cs": {
@@ -10948,6 +12358,26 @@
         }
       }
     },
+    "Add transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat přechod"
+          }
+        }
+      }
+    },
+    "Edit transition": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit přechod"
+          }
+        }
+      }
+    },
     "Transition": {
       "localizations": {
         "cs": {
@@ -13234,6 +14664,306 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ostrost pohybu"
+          }
+        }
+      }
+    },
+    "Import SRT": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovat SRT"
+          }
+        }
+      }
+    },
+    "Replace the captions in this track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahradit titulky v této stopě"
+          }
+        }
+      }
+    },
+    "Add to this track": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do této stopy"
+          }
+        }
+      }
+    },
+    "Imported %lld subtitle lines": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importováno řádků titulků: %lld"
+          }
+        }
+      }
+    },
+    "Could not read the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soubor se nepodařilo načíst."
+          }
+        }
+      }
+    },
+    "This file isn't an SRT subtitle file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tohle není soubor s titulky SRT."
+          }
+        }
+      }
+    },
+    "No subtitle lines found in the file.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V souboru nejsou žádné řádky titulků."
+          }
+        }
+      }
+    },
+    "The subtitles start after the video ends.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky začínají až po konci videa."
+          }
+        }
+      }
+    },
+    "Bounce": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poskakování"
+          }
+        }
+      }
+    },
+    "Pop words": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyskakující slova"
+          }
+        }
+      }
+    },
+    "Colorful words": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barevná slova"
+          }
+        }
+      }
+    },
+    "Every other word purple or yellow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každé druhé slovo fialové nebo žluté"
+          }
+        }
+      }
+    },
+    "Square corners": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hranaté rohy"
+          }
+        }
+      }
+    },
+    "Box on the spoken word": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozadí za mluveným slovem"
+          }
+        }
+      }
+    },
+    "In the highlight color, with the Highlight animation": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V barvě zvýraznění, s animací Zvýraznění"
+          }
+        }
+      }
+    },
+    "BPM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
+          }
+        }
+      }
+    },
+    "Project BPM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM projektu"
+          }
+        }
+      }
+    },
+    "Enter BPM manually": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadat BPM ručně"
+          }
+        }
+      }
+    },
+    "Tap": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni"
+          }
+        }
+      }
+    },
+    "First beat here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "První doba tady"
+          }
+        }
+      }
+    },
+    "First beat at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "První doba v %@"
+          }
+        }
+      }
+    },
+    "Project BPM is off. Turn it on for a grid of beats and bars on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM projektu je vypnuté. Zapni ho a na timeline uvidíš mřížku dob a taktů."
+          }
+        }
+      }
+    },
+    "Cuts, texts and sounds snap to the project grid (it wins over the beats of the music).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střihy, texty a zvuky se přichytí k mřížce projektu (má přednost před dobami hudby)."
+          }
+        }
+      }
+    },
+    "Cuts, texts and sounds snap to the grid.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střihy, texty a zvuky se přichytí k mřížce."
+          }
+        }
+      }
+    },
+    "Flash Mask": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maska osoby"
+          }
+        }
+      }
+    },
+    "Mask hold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho svítí maska"
+          }
+        }
+      }
+    },
+    "Pop in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naskočit"
+          }
+        }
+      }
+    },
+    "Flash length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka záblesku"
+          }
+        }
+      }
+    },
+    "Fine-tune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit"
+          }
+        }
+      }
+    },
+    "The stack's own way in and out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Příchod a odchod celé skupiny"
           }
         }
       }

@@ -10,6 +10,14 @@ enum FilesPicker {
 @MainActor
 enum Device {
     static let pad = UIDevice.current.userInterfaceIdiom == .pad
+    /// The Mac (Mac Catalyst). `pad` is true there too: the Mac runs the iPad layout, plus what's Mac-only.
+    static let mac: Bool = {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return false
+        #endif
+    }()
 
     /// The app window's size (on iPad it can be smaller than the screen: Split View, Stage Manager, windows).
     static var window: CGSize {
@@ -40,7 +48,30 @@ enum Device {
     }
 }
 
+/// iPhone SE and mini (375 points wide, or 320 with Display Zoom): with a larger text size from Settings the
+/// editor's top bar, tool labels and panel tabs got cut off. There the app's text stops growing at the standard
+/// size (smaller sizes still apply). Bigger iPhones and iPad keep the user's text size exactly as before.
+private struct SmallScreenText: ViewModifier {
+    @State private var small = false
+
+    func body(content: Content) -> some View {
+        let pad = Device.pad
+        return content
+            .dynamicTypeSize(small ? DynamicTypeSize.xSmall...DynamicTypeSize.large
+                                   : DynamicTypeSize.xSmall...DynamicTypeSize.accessibility5)
+            .onGeometryChange(for: Bool.self, of: { g in
+                // the whole window (safe areas included), so a big iPhone turned sideways doesn't count as small
+                let w = g.size.width + g.safeAreaInsets.leading + g.safeAreaInsets.trailing
+                let h = g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom
+                return !pad && min(w, h) > 0 && min(w, h) < 380
+            }) { small = $0 }
+    }
+}
+
 extension View {
+    /// Text on the smallest iPhones stays at the standard size at most, so everything fits (see SmallScreenText).
+    func smallScreenText() -> some View { modifier(SmallScreenText()) }
+
     /// Lists and text pages keep a comfortable width on a wide iPad screen (no change on iPhone).
     func readableWidth(_ most: CGFloat = 680) -> some View {
         frame(maxWidth: most).frame(maxWidth: .infinity)

@@ -1,6 +1,7 @@
 // Ported in part from Bombocut/Engine/Exporter.swift (iOS ad3827a): the same Composition as the preview, encoded
 // by Media3's Transformer, saved to the gallery (Movies/BOMBOCUT). Presets match iOS (Sheets.swift ExportPreset).
-// Not yet: the end card, HDR, custom size, the green guy, export steps beyond the progress.
+// Custom size, frame rate, bitrate and codec like iOS (ExportSettings), HDR export (HdrExport). Not yet: the green guy,
+// export steps beyond the progress.
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -32,20 +33,138 @@ data class ExportPreset(val id: String, val title: String, val shortSide: Int, v
     }
 }
 
+/** What an export makes: pixel size, frame rate, bitrate and codec (iOS ExportSettings). */
+data class ExportSettings(val width: Int, val height: Int, val fps: Double, val mbps: Double, val hevc: Boolean,
+                          /** The BOMBOCUT end card after the last clip (iOS endCard). */
+                          val endCard: Boolean = false,
+                          /** HDR export: 10-bit HEVC, HDR footage keeps its highlights (iOS ExportSheet hdr). */
+                          val hdr: Boolean = false)
+
+/** HDR export (iOS ExportSheet hdrGroup, Exporter hdr). iOS writes 10-bit HEVC in HLG. Android: Media3 keeps HDR
+ *  footage HDR (HLG or HDR10, as it was filmed) in 10-bit HEVC when the phone can encode it; SDR footage stays SDR.
+ *  Off, HDR footage is turned into standard color (like iOS, which converts iPhone HDR to Rec.709). */
+object HdrExport {
+    /** What Media3 does with HDR footage. */
+    fun mode(hdr: Boolean): Int =
+        if (hdr) Composition.HDR_MODE_KEEP_HDR else Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
+    /** HDR is always HEVC (H.264 has no 10-bit HDR players take). */
+    fun hevc(hevc: Boolean, hdr: Boolean): Boolean = hevc || hdr
+    /** A color transfer that is HDR (MediaFormat KEY_COLOR_TRANSFER: HLG or PQ / HDR10). */
+    fun isHdr(transfer: Int?): Boolean =
+        transfer == android.media.MediaFormat.COLOR_TRANSFER_HLG || transfer == android.media.MediaFormat.COLOR_TRANSFER_ST2084
+    /** HDR wanted, there was HDR footage, but the file came out SDR: the phone has no HDR encoder (Media3 falls back). */
+    fun fellBack(hdr: Boolean, sourceHdr: Boolean, outTransfer: Int?): Boolean = hdr && sourceHdr && !isHdr(outTransfer)
+
+    /** The color transfer of a file's video track, null when it doesn't say. */
+    fun transfer(path: String): Int? {
+        val ex = android.media.MediaExtractor()
+        return try {
+            ex.setDataSource(path)
+            (0 until ex.trackCount).map { ex.getTrackFormat(it) }
+                .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                ?.takeIf { it.containsKey(android.media.MediaFormat.KEY_COLOR_TRANSFER) }
+                ?.getInteger(android.media.MediaFormat.KEY_COLOR_TRANSFER)
+        } catch (e: Exception) { null } finally { ex.release() }
+    }
+
+    /** Is any video in the project filmed in HDR (clips and video layers). */
+    fun projectHasHdr(project: Project): Boolean =
+        (project.clips.filter { !it.still }.map { it.mediaFile } + project.overlays.mapNotNull { (it.kind as? cz.krechler.bombocut.model.OverlayKind.Video)?.file })
+            .distinct().any { isHdr(transfer(cz.krechler.bombocut.model.Paths.mediaFile(it).path)) }
+}
+
+/** The sums behind the export page (iOS ExportSheet / Exporter.autoBitrate). */
+object ExportMath {
+    val sizes = listOf("144p" to 144, "240p" to 240, "360p" to 360, "480p" to 480, "720p" to 720, "1080p" to 1080,
+                       "1440p" to 1440, "4K" to 2160)
+    val rates = listOf(12.0, 15.0, 23.976, 24.0, 25.0, 29.97, 30.0, 48.0, 50.0, 59.94, 60.0, 120.0)
+
+    /** The size for a short side, or (`shortSide` 0) the typed width and height, kept between 16 and 8192, even. */
+    fun outSize(canvas: cz.krechler.bombocut.model.Canvas, shortSide: Int, customW: Int, customH: Int): Pair<Int, Int> =
+        if (shortSide == 0) cz.krechler.bombocut.model.Canvas.even(customW.coerceIn(16, 8192).toDouble()) to
+                            cz.krechler.bombocut.model.Canvas.even(customH.coerceIn(16, 8192).toDouble())
+        else canvas.size(shortSide)
+
+    /** Bits per pixel and frame: 0.15 for H.264, 0.09 for HEVC; at least 0.2 Mbps, one decimal. */
+    fun autoBitrate(w: Int, h: Int, fps: Double, hevc: Boolean): Double {
+        val mbps = w.toDouble() * h * fps * (if (hevc) 0.09 else 0.15) / 1_000_000
+        return maxOf(0.2, Math.round(mbps * 10) / 10.0)
+    }
+
+    /** The first clip's settings (iOS matchFirstClip): the nearest size to its short side and the nearest frame rate. */
+    data class Match(val shortSide: Int, val fps: Double, val hevc: Boolean)
+
+    fun match(short: Int, rate: Double, hevc: Boolean, fallbackFps: Double = 30.0): Match? {
+        if (short <= 0) return null
+        val side = sizes.minByOrNull { kotlin.math.abs(it.second - short) }?.second ?: 1080
+        val fr = if (rate > 0) rates.minByOrNull { kotlin.math.abs(it - rate) } ?: 30.0 else fallbackFps
+        return Match(side, fr, hevc)
+    }
+
+    /** Reads the first real video of the project (photos and freezes say nothing about frame rate). */
+    fun firstClip(project: cz.krechler.bombocut.model.Project): Match? {
+        val c = project.clips.firstOrNull { !it.still } ?: return null
+        val ex = android.media.MediaExtractor()
+        return try {
+            ex.setDataSource(cz.krechler.bombocut.model.Paths.mediaFile(c.mediaFile).path)
+            val f = (0 until ex.trackCount).map { ex.getTrackFormat(it) }
+                .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true } ?: return null
+            val w = f.getInteger(android.media.MediaFormat.KEY_WIDTH); val h = f.getInteger(android.media.MediaFormat.KEY_HEIGHT)
+            val rate = if (f.containsKey(android.media.MediaFormat.KEY_FRAME_RATE))
+                runCatching { f.getInteger(android.media.MediaFormat.KEY_FRAME_RATE).toDouble() }.getOrElse { f.getFloat(android.media.MediaFormat.KEY_FRAME_RATE).toDouble() }
+                else 0.0
+            match(minOf(w, h), rate, f.getString(android.media.MediaFormat.KEY_MIME) == android.media.MediaFormat.MIMETYPE_VIDEO_HEVC)
+        } catch (e: Exception) { null } finally { ex.release() }
+    }
+
+    /** "1080p · 30 fps" for the first clip tile. */
+    fun detail(m: Match): String = (sizes.firstOrNull { it.second == m.shortSide }?.first ?: "${m.shortSide}p") +
+        " · " + cz.krechler.bombocut.app.Fmt.g(m.fps) + " fps"
+
+    /** H.264 stops at 4096 px. */
+    fun tooBigForH264(w: Int, h: Int): Boolean = maxOf(w, h) > 4096
+
+    /** About how many MB: the picture's bitrate and 192 kbps of sound. */
+    fun estimatedMB(mbps: Double, seconds: Double): Double = (mbps * 1_000_000 + 192_000) * seconds / 8 / 1_000_000
+
+    /** The bitrate slider: 0.1 to 200 Mbps on a log scale, one decimal. */
+    fun sliderToMbps(x: Double): Double = Math.round(0.1 * Math.pow(2000.0, x.coerceIn(0.0, 1.0)) * 10) / 10.0
+    fun mbpsToSlider(m: Double): Double = (Math.log(maxOf(m, 0.1) / 0.1) / Math.log(2000.0)).coerceIn(0.0, 1.0)
+}
+
 object Exporter {
     sealed class Result {
-        data class Saved(val file: File, val durationMs: Long) : Result()
+        /** `sdrFallback`: HDR was asked for, the footage is HDR, but this phone could only write SDR. */
+        data class Saved(val file: File, val durationMs: Long, val sdrFallback: Boolean = false) : Result()
         data class Failed(val message: String) : Result()
     }
 
     /** Renders the project to an .mp4 in the cache. `progress` gets 0...1. Runs on the main thread (Transformer's). */
     suspend fun render(context: Context, project: Project, preset: ExportPreset, hevc: Boolean = false,
-                       progress: (Double) -> Unit): Result {
+                       mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
         val (w, h) = project.canvas.size(preset.shortSide)
-        val comp = CompositionBuilder.build(project, w, h, preset.fps) ?: return Result.Failed("Nothing to export")
+        return render(context, project, ExportSettings(w, h, preset.fps, preset.mbps, hevc), mask, progress)
+    }
+
+    /** The same with every setting picked by hand (iOS export with ExportSettings). */
+    suspend fun render(context: Context, project0: Project, settings: ExportSettings,
+                       mask: MaskOut = MaskOut.none, progress: (Double) -> Unit): Result {
+        // the end card: one more clip after the last one (iOS EndCard), when its file is there
+        val project = if (settings.endCard && mask == MaskOut.none &&
+                          kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.prepare(context) })
+            EndCard.appended(project0, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { EndCard.fileLength() })
+        else project0
+        val w = settings.width; val h = settings.height
+        val hevc = HdrExport.hevc(settings.hevc, settings.hdr)
+        // Speech: every cleaned sound the project needs, before the composition reads them
+        SpeechCleanup.prepare(project)
+        SubjectMasks.prepare(project)
+        val comp = CompositionBuilder.build(project, w, h, settings.fps, mask = mask,
+                                            hdrMode = HdrExport.mode(settings.hdr && mask == MaskOut.none)) ?: return Result.Failed("Nothing to export")
+        val sourceHdr = settings.hdr && kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { HdrExport.projectHasHdr(project) }
         val out = File(context.cacheDir, "export-${System.currentTimeMillis()}.mp4")
         val encoders = DefaultEncoderFactory.Builder(context)
-            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((preset.mbps * 1_000_000).toInt()).build())
+            .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
         val holder = ProgressHolder()
         return suspendCancellableCoroutine { cont ->
@@ -56,7 +175,8 @@ object Exporter {
                 .setEncoderFactory(encoders)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs))
+                        val fellBack = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))
+                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, sdrFallback = fellBack))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))

@@ -44,6 +44,7 @@ struct AboutView: View {
                     credit("FluidAudio", "FluidInference. Runs the speech model on the iPhone. License: Apache 2.0.")
                     credit("DeepFilterNet3", "Hendrik Schröter. Noise removal for speech, converted to Core ML by aufklarer. License: MIT / Apache 2.0.")
                     credit("speech-swift", "soniqo. Signal processing around DeepFilterNet3. License: Apache 2.0.")
+                    credit("Beat This!", "CPJKU, JKU Linz. Finds the beats and bar lines of robo songs. License: MIT.")
                     credit("Firefox Translations", "Mozilla. Caption translation models, downloaded per language. License: MPL 2.0.")
                     credit("bergamot-translator", "Mozilla and the Bergamot project. The offline translation engine. License: MPL 2.0.")
                     credit("Google Fonts", "The fonts for texts and captions, by their designers. License: SIL Open Font License 1.1 (Luckiest Guy and Ultra: Apache 2.0).")

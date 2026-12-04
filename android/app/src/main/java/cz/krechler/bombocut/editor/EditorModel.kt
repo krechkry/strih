@@ -8,6 +8,7 @@ import cz.krechler.bombocut.model.remapped
 import cz.krechler.bombocut.model.replacingWords
 import cz.krechler.bombocut.model.timingKey
 import cz.krechler.bombocut.model.CaptionCutter
+import cz.krechler.bombocut.model.CaptionScope
 import cz.krechler.bombocut.model.Captions
 import cz.krechler.bombocut.model.CaptionTemplate
 import androidx.compose.runtime.getValue
@@ -19,6 +20,9 @@ import cz.krechler.bombocut.model.MotionAnim
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.ProjectStore
 import cz.krechler.bombocut.model.followFootage
+import cz.krechler.bombocut.model.followStacks
+import cz.krechler.bombocut.model.pruneStackLayers
+import cz.krechler.bombocut.model.pinStackLayers
 import java.util.UUID
 
 class EditorModel(start: Project, private val store: ProjectStore?) {
@@ -33,6 +37,31 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedAudioID by mutableStateOf<UUID?>(null)
     /** A caption line picked in its lane (track, line). */
     var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    /** A Stack picked (a tap on one of its clips picks the whole Stack, like iOS). */
+    var selectedStackID by mutableStateOf<UUID?>(null)
+    /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */
+    var stackPick by mutableStateOf<Set<UUID>?>(null)
+    /** Captions: the clips they listen to (null = all clips, iOS captionClips). */
+    var captionClips by mutableStateOf<Set<UUID>?>(null)
+    /** Picking the clips captions listen to (taps add or take away, ✓ ends; iOS PickSession .captions). */
+    var captionPick by mutableStateOf<Set<UUID>?>(null)
+    /** Captions opened from a clip's (or Stack's) tools: the panel listens to that clip only (iOS captionScope). */
+    var captionScope by mutableStateOf<UUID?>(null)
+    /** The generate page makes a new captions track instead of working on the active one (iOS captionsNewTrack). */
+    var captionsNewTrack by mutableStateOf(false)
+    /** Picking where captions go when there are captions already (iOS CaptionTrackPick, CaptionTrackPicker.kt). */
+    var captionTrackPick by mutableStateOf<CaptionTrackPick?>(null)
+    /** The captions panel shows its generate page although there are captions ("Regenerate", iOS captionsGenerator). */
+    var captionsGenerator by mutableStateOf(false)
+    /** The tab the captions panel opens on (0 Text, 1 Style, 3 Translate, 4 Presets; iOS captionTab), taken once. */
+    var captionTab by mutableStateOf<Int?>(null)
+    /** The line the Text tab scrolls to and types in (iOS captionFocus), taken once. */
+    var captionFocus by mutableStateOf<UUID?>(null)
+    /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
+    var captionPreviewAsk by mutableStateOf(0)
+    /** The picked clips that still exist (null when listening to all of them). */
+    val captionClipsLive: Set<UUID>?
+        get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -46,11 +75,18 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
 
     // MARK: Captions (iOS EditorModel.startCaptions)
 
+    /** Translating captions (iOS TranslateJob): how far, or what went wrong. */
+    data class TranslateJob(val progress: Double, val error: String? = null)
+    var translateJob by mutableStateOf<TranslateJob?>(null)
+    internal var translateTask: kotlinx.coroutines.Job? = null
+
     /** A caption run: what it is doing, or what went wrong (shown in the Captions panel). */
     data class CaptionJob(val phase: cz.krechler.bombocut.engine.Transcriber.Phase, val error: String? = null)
     var captionJob by mutableStateOf<CaptionJob?>(null)
     /** Set when a run finished (the panel shows "Captions ready"). */
     var captionsReady by mutableStateOf(false)
+    /** Captions were just made: the captions panel's Translate tab glows once (iOS hintTranslate). */
+    var hintTranslate by mutableStateOf(false)
     private var captionTask: kotlinx.coroutines.Job? = null
     private val scope = kotlinx.coroutines.MainScope()
 
@@ -69,6 +105,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             cz.krechler.bombocut.engine.SpeechDownload.start()
         captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio)
         val snapshot = project
+        // listening to some clips only: the others (and the music) are silent for the speech model, but a picked
+        // clip's own voice taken out onto the sound lane (Sound from video) is still heard (iOS)
+        val only = captionClipsLive
+        val heard = cz.krechler.bombocut.engine.Transcriber.heard(snapshot, only)
+        val ranges = only?.let { CaptionScope.ranges(it, snapshot) }
         val adding = newTrack || snapshot.captionTracks.isEmpty()
         val used = snapshot.captionTracks.mapNotNull { it.templateID }.toSet()
         val fresh = if (adding) CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[0] else null
@@ -77,9 +118,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val tid = old?.templateID ?: fresh?.id
         captionTask = scope.launch {
             try {
-                val words = cz.krechler.bombocut.engine.Transcriber.run(context, snapshot, language = language, names = names) { captionJob = CaptionJob(it) }
+                var words = cz.krechler.bombocut.engine.Transcriber.run(context, heard, language = language, names = names) { captionJob = CaptionJob(it) }
+                if (ranges != null) words = CaptionScope.inside(words, ranges)
                 if (words.isEmpty()) { captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio, loc("No speech found.")); return@launch }
                 var caps = Captions(language, words, CaptionCutter.cues(words, style), style, tid)
+                // picked clips only: the captions on the other clips stay as they were (with your edits)
+                if (ranges != null && old != null) caps = CaptionScope.merged(old, caps, ranges)
                 // you kept editing meanwhile: the captions go onto the timeline as it is now
                 if (snapshot.timingKey != project.timingKey) caps = caps.remapped(snapshot, project)
                 val made = caps
@@ -89,6 +133,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
                 }
                 captionJob = null
                 captionsReady = true
+                hintTranslate = true
             } catch (e: kotlinx.coroutines.CancellationException) {
                 captionJob = null
             } catch (e: Exception) {
@@ -148,15 +193,72 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         }
     }
 
+    // MARK: Analysis (stabilization, tracking): iOS AnalysisState
+
+    /** A running stabilization / tracking analysis (shown on the preview with its progress and a Cancel). */
+    data class Analysis(val title: String, val progress: Double)
+    var analysis by mutableStateOf<Analysis?>(null)
+    internal var analysisJob: kotlinx.coroutines.Job? = null
+    /** A message about an analysis that didn't work (iOS showNote). */
+    var note by mutableStateOf<String?>(null)
+    internal val editorScope get() = scope
+
+    /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
+    var cropDraw by mutableStateOf(false)
+
+    /** Track on a layer: picking the spot in the clip it sticks to (a tap on the preview), the layer hidden meanwhile. */
+    var pinPick by mutableStateOf<UUID?>(null)
+    /** Track on a clip: picking the subject (a tap on the preview) for this clip. */
+    var trackPick by mutableStateOf<UUID?>(null)
+    /** AutoZoom panel: the last frame's framing is being set (false: the first's). */
+    var autoZoomEditsEnd by mutableStateOf(false)
+    /** Layers of a Stack: the Stack and the layers picked so far (null = not choosing). */
+    var stackLayersPick by mutableStateOf<Pair<UUID, Set<UUID>>?>(null)
+    /** Track on a Stack: picking its subject (a tap on the preview). */
+    var stackTrackPick by mutableStateOf<UUID?>(null)
+    /** Apply to > Pick clips: the clips tapped so far get the picked clip's setting on ✓ (iOS PickSession). */
+    var applyPick by mutableStateOf<ApplyPick?>(null)
+    /** Transition panel: the picked clip's (or Stack's) start is shown, else its end (iOS transitionAtStart). */
+    var transitionAtStart by mutableStateOf(false)
+    /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
+    var keyPick by mutableStateOf(false)
+
+    fun cancelAnalysis() {
+        analysisJob?.cancel(); analysisJob = null; analysis = null
+    }
+
     // MARK: Undo
 
     /** One undo step: the change, then captions / overlays / sounds follow their footage, then commit. */
-    fun mutate(change: (Project) -> Project) {
+    fun mutate(change: (Project) -> Project) = mutate(change, null)
+
+    /** `after`: one more change in the same undo step, made after the layers followed their footage (new layers
+     *  placed on the new timeline, like a duplicated Stack's). */
+    fun mutate(change: (Project) -> Project, after: ((Project) -> Project)?) {
         if (locked) return
         val before = project
         pushUndo(before)
-        project = change(before).followFootage(before)
+        project = change(before).followFootage(before).followStacks(before).let { after?.invoke(it) ?: it }
         commit()
+    }
+
+    /** A change while a finger is still on a slider (iOS editLook): the preview shows it, nothing is saved and no
+     *  undo step is made until [liveEnded]. */
+    var draft by mutableStateOf<Project?>(null)
+        private set
+    /** What the panels and the preview show: the change under the finger, or the project. */
+    val shown: Project get() = draft ?: project
+
+    fun editLive(change: (Project) -> Project) {
+        if (locked) return
+        draft = change(draft ?: project)
+    }
+
+    /** The finger is up: the live change becomes one undo step. */
+    fun liveEnded() {
+        val d = draft ?: return
+        draft = null
+        if (d != project) mutate { d }
     }
 
     private fun pushUndo(p: Project) {
@@ -179,8 +281,15 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         commit()
     }
 
+    /** The captions track the panels work on, saved without an undo step (iOS: store.save after activeCaption). */
+    fun setActiveCaption(k: Int) {
+        if (locked || k == project.activeCaption || k !in project.captionTracks.indices) return
+        project = project.copy(activeCaption = k)
+        store?.save(project)
+    }
+
     private fun commit() {
-        project = project.normalizeOverlays().cleanStacks().copy(modified = AppleDate.now())
+        project = project.normalizeOverlays().cleanStacks().pruneStackLayers().copy(modified = AppleDate.now())
         store?.save(project)
         canUndo = undoStack.isNotEmpty()
         canRedo = redoStack.isNotEmpty()
@@ -201,6 +310,93 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             p.copy(clips = p.clips.toMutableList().also { it[i] = a; it.add(i + 1, b) }).joinStack(b.id, c.id)
         }
         selectedClipID = b.id
+    }
+
+    /** New clips go into the cut nearest the playhead (or the start / end); everything after them moves on, with
+     *  the text, overlays, sound and captions that belong to it (iOS addClips). */
+    fun addClips(clips: List<Clip>) {
+        if (clips.isEmpty()) return
+        val k = nearestCut(currentTime)
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it.addAll(k, clips) }) }
+        selectedClipID = clips[0].id
+        currentTime = project.clipStarts[k]
+    }
+
+    /** Index of the cut closest to time t: 0 = before the first clip, clips.size = after the last. */
+    fun nearestCut(t: Double): Int {
+        val starts = project.clipStarts
+        var best = 0; var gap = kotlin.math.abs(t)
+        for (k in 1..project.clips.size) {
+            val at = if (k < project.clips.size) starts[k] else duration
+            if (kotlin.math.abs(at - t) < gap) { gap = kotlin.math.abs(at - t); best = k }
+        }
+        return best
+    }
+
+    /** Freeze (iOS freezeFrame, after the still video is made): the frame at source time `src` of the clip `id`
+     *  held as `still`, cut in where it was (or before / after the clip at its very ends). Looks like the frame it
+     *  came from; one undo step; the still is picked. */
+    fun insertFreeze(id: UUID, src: Double, still: Clip) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        val cur = project.clips[k]
+        val held = still.copy(fill = cur.fill, volume = 0.0, mask = cur.mask).withStaticLook(cur.look(src))
+        val cutHere = src - cur.inPoint > 0.05 && cur.outPoint - src > 0.05
+        var a = cur; var b = cur
+        if (cutHere) {
+            a = cur.copy(outPoint = src, anim = cur.anim.copy(outAnim = cz.krechler.bombocut.model.MotionAnim.none))
+            b = cur.copy(id = UUID.randomUUID(), inPoint = src, cut = null, anim = cur.anim.copy(inAnim = cz.krechler.bombocut.model.MotionAnim.none))
+            if (cur.hasCurve) {
+                val u = (src - cur.inPoint) / (cur.outPoint - cur.inPoint)
+                a = a.copy(speedCurve = cur.subCurve(0.0, u)); b = b.copy(speedCurve = cur.subCurve(u, 1.0))
+            }
+        }
+        val atEnd = !cutHere && src - cur.inPoint > 0.05
+        // in a Stack: its keyframes after the frozen frame stay with their footage (iOS insertTime)
+        val stackOf = project.stacks.firstOrNull { cur.id in it.clipIDs }
+        val stackAt = stackOf?.let { project.stackTime(it) }?.let { currentTime - it.first }
+        mutate { p ->
+            val list = p.clips.toMutableList()
+            if (cutHere) { list[k] = a; list.add(k + 1, held); list.add(k + 2, b) }
+            else list.add(if (atEnd) k + 1 else k, held)
+            var q = p.copy(clips = list)
+            if (cutHere) q = q.joinStack(b.id, cur.id)
+            q = q.joinStack(held.id, cur.id)
+            if (stackOf != null && stackAt != null) q = q.copy(stacks = q.stacks.map { if (it.id == stackOf.id) it.insertTime(stackAt, held.duration) else it })
+            q
+        }
+        // (a picked Stack stays picked: the frozen frame is part of it)
+        if (selectedStackID == null) selectedClipID = held.id
+        project.clips.indexOfFirst { it.id == held.id }.takeIf { it >= 0 }?.let { currentTime = project.clipStarts[it] }
+    }
+
+    /** Reverse (iOS reverseSelected, after the reversed copy is made): the clip `id` plays backwards from `file`. */
+    fun setReversed(id: UUID, file: String, length: Double) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].reversing(file, length) }) }
+    }
+
+    /** Forward again: back to the original footage (one undo step). */
+    fun unreverse(id: UUID) {
+        val k = project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
+        if (project.clips[k].reversed == null) return
+        mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k] = it[k].unreversed() }) }
+    }
+
+    /** A tap on a clip in the timeline: picks it, or lets go when it is already picked. Reads the selection at
+     *  tap time (a value remembered when the clip was first drawn went stale after a split). */
+    fun tapClip(id: UUID) {
+        // choosing clips for a Stack: a tap adds or takes away
+        stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
+        captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
+        applyPick?.let { a -> if (a.target == PickTarget.clips) applyPick = a.tapped(id); return }
+        // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
+        project.stack(id)?.takeIf { !it.open }?.let { st ->
+            if (selectedStackID == st.id) selectedStackID = null
+            else { selectedStackID = st.id; selectedClipID = null; selectedOverlayID = null; selectedAudioID = null; selectedCue = null }
+            return
+        }
+        selectedClipID = if (selectedClipID == id) null else id
+        if (selectedClipID != null) { selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null }
     }
 
     fun deleteSelected() {
@@ -277,7 +473,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val s = trimSnapshot
         if (s != null && s != project) {
             pushUndo(s)
-            project = project.followFootage(s)
+            // a Stack's layers stay on their frames, cut with its footage (iOS followFootage trimmed)
+            project = project.followFootage(s).pinStackLayers(s)
             commit()
         }
         trimSnapshot = null
@@ -346,6 +543,13 @@ fun EditorModel.setPitch(on: Boolean) {
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(pitchCorrect = on) }) }
 }
 
+/** iOS setSmoothSlowMo: new frames between the source frames when the clip is slowed down. */
+fun EditorModel.setSmoothSlowMo(on: Boolean) {
+    val i = selectedIndex ?: return
+    if (project.clips[i].smoothSlowMo == on) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(smoothSlowMo = on) }) }
+}
+
 fun EditorModel.setCurveSticks(on: Boolean) {
     cz.krechler.bombocut.model.Defaults.stickSpeedCurve = on
     val i = selectedIndex ?: return
@@ -357,7 +561,7 @@ fun EditorModel.setCurveSticks(on: Boolean) {
 fun EditorModel.setVolume(v: Double) {
     val i = selectedIndex ?: return
     if (project.clips[i].volume == v) return
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, 1.0)) }) }
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(volume = v.coerceIn(0.0, cz.krechler.bombocut.model.Gain.max)) }) }
 }
 
 fun EditorModel.setClipFade(fadeIn: Double? = null, fadeOut: Double? = null) {

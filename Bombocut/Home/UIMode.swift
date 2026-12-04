@@ -101,11 +101,11 @@ struct EditorMock: View, Animatable {
 
     static let basicTools: [(String, String)] = [
         ("plus", "Add"), ("scissors", "Split"), ("textformat", "Text"),
-        ("music.note", "Audio"), ("captions.bubble", "Captions"), ("aspectratio", "Aspect"),
+        ("music.note", "Add sound"), ("music.note.list", "Sound library"), ("captions.bubble", "Captions"), ("aspectratio", "Aspect"),
     ]
     static let proTools: [(String, String)] = [
         ("plus", "Add"), ("scissors", "Split"), ("textformat", "Text"), ("square.on.square", "Overlay"),
-        ("music.note", "Audio"), ("captions.bubble", "Captions"), ("slider.horizontal.3", "Adjust"),
+        ("music.note", "Add sound"), ("music.note.list", "Sound library"), ("captions.bubble", "Captions"), ("slider.horizontal.3", "Adjust"),
         ("speedometer", "Speed"), ("arrow.left.and.right.square", "Transition"), ("scope", "Track"),
         ("person.crop.rectangle", "Mask"), ("gyroscope", "Stabilize"), ("wind", "Motion blur"),
         ("waveform.badge.plus", "Sound from video"), ("arrow.up.left.and.arrow.down.right", "Fill"),

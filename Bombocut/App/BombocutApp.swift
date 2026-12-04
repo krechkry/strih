@@ -28,6 +28,8 @@ struct BombocutApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                // iPhone SE / mini with a larger text size: everything still fits
+                .smallScreenText()
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)

@@ -2,6 +2,12 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.media3.common.util.ExperimentalApi::class)
 package cz.krechler.bombocut.editor
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+
 import android.view.SurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -37,11 +43,58 @@ class PreviewState {
     var error by mutableStateOf<String?>(null)
 
     fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
-    fun seek(t: Double) { player?.seekTo((t * 1000).toLong()); time = t }
+    /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
+     *  cut) has no composition yet and Media3 throws on a seek; it then starts from `time` (setComposition). */
+    fun seek(t: Double) { time = t; runCatching { player?.seekTo((t * 1000).toLong()) } }
+
+    internal var surface: SurfaceView? = null
+
+    /**
+     * The color on the preview at a spot (fractions of the picture, top left), averaged over a few pixels: the
+     * eyedropper (iOS startEyedropper). Null when the picture can't be read.
+     */
+    fun colorAt(fx: Double, fy: Double, done: (cz.krechler.bombocut.model.RGBA?) -> Unit) {
+        val v = surface
+        if (v == null || v.width <= 0 || v.height <= 0) { done(null); return }
+        val r = 3
+        val x = (fx * v.width).toInt().coerceIn(r, maxOf(r, v.width - r - 1))
+        val y = (fy * v.height).toInt().coerceIn(r, maxOf(r, v.height - r - 1))
+        val bmp = android.graphics.Bitmap.createBitmap(2 * r + 1, 2 * r + 1, android.graphics.Bitmap.Config.ARGB_8888)
+        runCatching {
+            android.view.PixelCopy.request(v, android.graphics.Rect(x - r, y - r, x + r + 1, y + r + 1), bmp, { res ->
+                if (res != android.view.PixelCopy.SUCCESS) { done(null); return@request }
+                val px = IntArray(bmp.width * bmp.height); bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+                done(averageColor(px))
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        }.onFailure { done(null) }
+    }
+
+    companion object {
+        /** The mean of ARGB pixels as a color (0...1). */
+        fun averageColor(px: IntArray): cz.krechler.bombocut.model.RGBA {
+            var r = 0.0; var g = 0.0; var b = 0.0
+            for (p in px) { r += (p shr 16) and 255; g += (p shr 8) and 255; b += p and 255 }
+            val n = maxOf(1, px.size) * 255.0
+            return cz.krechler.bombocut.model.RGBA(r / n, g / n, b / n)
+        }
+    }
 }
 
 @Composable
-fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier) {
+fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modifier,
+                safeZone: cz.krechler.bombocut.model.SafeZone = cz.krechler.bombocut.model.SafeZone.off,
+                guides: Set<cz.krechler.bombocut.model.FrameGuide> = emptySet(),
+                guideFrame: cz.krechler.bombocut.model.GuideFrame = cz.krechler.bombocut.model.GuideFrame.off,
+                onTap: ((Double, Double) -> Unit)? = null,
+                /** Lifting a finger dragged over the picture picks too (the eyedropper: iOS drags to pick). */
+                dragPicks: Boolean = false,
+                /** Track picking: a box dragged over the subject instead of a tap (fractions, left, top, right, bottom). */
+                onBox: ((Double, Double, Double, Double) -> Unit)? = null,
+                /** Tools drawn over the picture (AutoZoom frames, the mask outline, the tracked box), canvas-sized. */
+                overlay: (@Composable () -> Unit)? = null,
+                onDraw: ((List<Pair<Double, Double>>) -> Unit)? = null,
+                /** A change still under the finger (a slider): rebuilds wait a moment for the next one. */
+                live: Boolean = false) {
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
@@ -62,11 +115,21 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         })
         p.setVideoSurfaceView(surface)
         state.player = p
+        state.surface = surface
         onDispose { state.player = null; p.release() }
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
-    LaunchedEffect(project.clips, project.canvas, project.audio, TextLayer.hasAny(project), blends) {
+    LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
+                    cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
+                    cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
+                    cz.krechler.bombocut.engine.KeyView.framing) {
+        // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
+        if (live) delay(60)
+        // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)
+        cz.krechler.bombocut.engine.SpeechCleanup.process(project)
+        // Mask: subject masks still missing are worked out the same way
+        cz.krechler.bombocut.engine.SubjectMasks.process(project)
         val p = state.player ?: return@LaunchedEffect
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
@@ -77,6 +140,8 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     val shown = remember { arrayOf<Any?>(null) }
     LaunchedEffect(project.overlays, project.captionTracks) {
         LiveLayers.project = project
+        // a video layer's Cut-out still to be worked out
+        cz.krechler.bombocut.engine.SubjectMasks.process(project)
         val key = project.overlays to project.captionTracks
         // the first time is the editor opening: the rebuild above takes care of it
         if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }
@@ -84,7 +149,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
         if (p.isPlaying) return@LaunchedEffect
-        delay(250)
+        delay(if (live) 80 else 250)
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()
@@ -97,5 +162,88 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     }
     Box(modifier.background(Color.Black), contentAlignment = Alignment.Center) {
         AndroidView({ surface }, Modifier.aspectRatio(w.toFloat() / h).fillMaxSize())
+        // composition guides (never exported): a frame for another shape dims what it would cut, guides sit inside it
+        if (guides.isNotEmpty() || guideFrame != cz.krechler.bombocut.model.GuideFrame.off) {
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
+                var ox = 0f; var oy = 0f; var gw = size.width; var gh = size.height
+                guideFrame.rect(size.width.toDouble(), size.height.toDouble())?.let { r ->
+                    ox = r[0].toFloat(); oy = r[1].toFloat(); gw = r[2].toFloat(); gh = r[3].toFloat()
+                    val dim = Color.Black.copy(alpha = 0.55f)
+                    drawRect(dim, size = androidx.compose.ui.geometry.Size(size.width, oy))
+                    drawRect(dim, androidx.compose.ui.geometry.Offset(0f, oy + gh), androidx.compose.ui.geometry.Size(size.width, size.height - oy - gh))
+                    drawRect(dim, androidx.compose.ui.geometry.Offset(0f, oy), androidx.compose.ui.geometry.Size(ox, gh))
+                    drawRect(dim, androidx.compose.ui.geometry.Offset(ox + gw, oy), androidx.compose.ui.geometry.Size(size.width - ox - gw, gh))
+                }
+                for (g in guides) for (l in g.lines(gw, gh)) {
+                    drawLine(Color.White.copy(alpha = 0.7f), androidx.compose.ui.geometry.Offset(ox + l[0], oy + l[1]),
+                             androidx.compose.ui.geometry.Offset(ox + l[2], oy + l[3]), strokeWidth = density)
+                }
+            }
+        }
+        // the app's covered areas darkened, the free area outlined (not in the export)
+        if (safeZone != cz.krechler.bombocut.model.SafeZone.off) {
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) {
+                val r = safeZone.rect(size.width.toDouble(), size.height.toDouble()) ?: return@Canvas
+                val l = r[0].toFloat(); val t = r[1].toFloat(); val rr = r[2].toFloat(); val b = r[3].toFloat()
+                val shade = Color.Black.copy(alpha = 0.45f)
+                drawRect(shade, size = androidx.compose.ui.geometry.Size(size.width, t))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, b), androidx.compose.ui.geometry.Size(size.width, size.height - b))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(0f, t), androidx.compose.ui.geometry.Size(l, b - t))
+                drawRect(shade, androidx.compose.ui.geometry.Offset(rr, t), androidx.compose.ui.geometry.Size(size.width - rr, b - t))
+                drawRect(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(rr - l, b - t),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2 * density,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 8f))))
+            }
+        }
+        // drawing a shape on the picture (Crop: Curve): the line follows the finger, lifting it closes the shape
+        if (onDraw != null) {
+            val line = remember { androidx.compose.runtime.mutableStateListOf<androidx.compose.ui.geometry.Offset>() }
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
+                .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
+                .pointerInput(onDraw) {
+                    detectDragGestures(
+                        onDragStart = { o -> line.clear(); line.add(o) },
+                        onDrag = { ch, _ -> line.add(ch.position) },
+                        onDragEnd = {
+                            val pts = line.map { (it.x / size.width).toDouble() to (it.y / size.height).toDouble() }
+                            line.clear()
+                            onDraw(pts)
+                        })
+                }) {
+                for (k in 1 until line.size) drawLine(cz.krechler.bombocut.app.Theme.accent, line[k - 1], line[k], strokeWidth = 3 * density)
+            }
+        }
+        overlay?.let { tools -> Box(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()) { tools() } }
+        // picking a spot on the picture (Track): a lime outline, the tap as fractions of the picture (0..1, top left);
+        // a box can be dragged over the subject instead (iOS: tap or box it)
+        if (onTap != null) {
+            var box by remember { mutableStateOf<Pair<androidx.compose.ui.geometry.Offset, androidx.compose.ui.geometry.Offset>?>(null) }
+            androidx.compose.foundation.Canvas(Modifier.aspectRatio(w.toFloat() / h).fillMaxSize()
+                .border(2.dp, cz.krechler.bombocut.app.Theme.accent)
+                .pointerInput(onTap) {
+                    detectTapGestures { o -> onTap((o.x / size.width).toDouble().coerceIn(0.0, 1.0), (o.y / size.height).toDouble().coerceIn(0.0, 1.0)) }
+                }
+                .pointerInput(onTap, dragPicks, onBox) {
+                    if (!dragPicks && onBox == null) return@pointerInput
+                    var from = androidx.compose.ui.geometry.Offset.Zero
+                    var at = androidx.compose.ui.geometry.Offset.Zero
+                    fun fx(v: Float) = (v / size.width).toDouble().coerceIn(0.0, 1.0)
+                    fun fy(v: Float) = (v / size.height).toDouble().coerceIn(0.0, 1.0)
+                    detectDragGestures(onDragStart = { from = it; at = it; if (!dragPicks) box = from to at },
+                        onDrag = { ch, _ -> at = ch.position; if (!dragPicks) box = from to at },
+                        onDragCancel = { box = null },
+                        onDragEnd = {
+                            box = null
+                            if (dragPicks || onBox == null) onTap(fx(at.x), fy(at.y))
+                            else onBox(fx(minOf(from.x, at.x)), fy(minOf(from.y, at.y)), fx(maxOf(from.x, at.x)), fy(maxOf(from.y, at.y)))
+                        })
+                }) {
+                box?.let { (a, b) ->
+                    drawRect(cz.krechler.bombocut.app.Theme.accent, androidx.compose.ui.geometry.Offset(minOf(a.x, b.x), minOf(a.y, b.y)),
+                             androidx.compose.ui.geometry.Size(kotlin.math.abs(b.x - a.x), kotlin.math.abs(b.y - a.y)),
+                             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f * density))
+                }
+            }
+        }
     }
 }

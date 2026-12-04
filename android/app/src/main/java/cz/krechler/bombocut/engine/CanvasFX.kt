@@ -1,0 +1,177 @@
+// Ported from Bombocut/Engine/EffectsRenderer.swift canvas (iOS 1.4): the lens and film effects of Adjust and of
+// the filters, on the clip's picture placed on the canvas. Texture and clarity (sharpen / soften at two radii),
+// chroma (red and green pushed outwards), vignette, halation (the brightest parts glow red-orange), bloom (a soft
+// glow, only around parts brighter than its threshold) and film grain (gray noise in Overlay mode, new every frame).
+// Sizes follow the picture's short side like iOS, so the preview and a 4K export look alike. Core Image's own
+// filters are matched with the same blur sizes and blends, in one shader (blurs sampled on a sunflower spiral).
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+package cz.krechler.bombocut.engine
+
+import android.content.Context
+import android.opengl.GLES20
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import androidx.media3.common.util.Size
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import cz.krechler.bombocut.model.Effects
+
+class CanvasFX(private val e: Effects) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, e)
+
+    companion object {
+        /** The effect, or null when there is nothing to draw. */
+        fun effect(e: Effects?): CanvasFX? = e?.takeIf { it.hasCanvasFX }?.let { CanvasFX(it) }
+
+        /** Where the halation tone curve bends (iOS halationKnee). */
+        fun halationKnee(threshold: Double): DoubleArray {
+            val start = 0.15 + 0.8 * threshold.coerceIn(0.0, 1.0)
+            val span = 1 - start
+            return doubleArrayOf(start, start + span * 0.2 / 0.45, start + span * 0.35 / 0.45)
+        }
+
+        /** Pixel sizes on a picture whose short side is `short` (iOS EffectsRenderer). */
+        fun grainCell(size: Double, short: Double) = maxOf(0.5, short * (0.0007 + 0.0053 * size.coerceIn(0.0, 1.0)))
+        fun bloomRadius(size: Double, short: Double) = short * (0.005 + 0.0625 * size.coerceIn(0.0, 1.0))
+        fun halationBlur(size: Double, short: Double) = short * (0.002 + 0.03 * size.coerceIn(0.0, 1.0))
+
+        private const val VERTEX = """
+            attribute vec4 aFramePosition;
+            varying vec2 vUv;
+            void main() {
+              gl_Position = aFramePosition;
+              vUv = vec2(aFramePosition.x * 0.5 + 0.5, aFramePosition.y * 0.5 + 0.5);
+            }"""
+        private const val FRAGMENT = """
+            precision highp float;
+            uniform sampler2D uTexSampler;
+            uniform vec2 uSize;
+            uniform float uFrame;
+            uniform float uTexture;
+            uniform float uClarity;
+            uniform float uAberration;
+            uniform float uVignette;
+            uniform float uHalation;
+            uniform float uHalBlur;
+            uniform vec3 uKnee;
+            uniform float uBloom;
+            uniform float uBloomRadius;
+            uniform float uBloomThreshold;
+            uniform float uGrain;
+            uniform float uGrainCell;
+            varying vec2 vUv;
+
+            float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+            // a Gaussian of sigma s pixels (32 taps on a sunflower spiral)
+            vec4 blur(vec2 uv, float s) {
+              vec4 acc = vec4(0.0); float wsum = 0.0;
+              for (int i = 0; i < 32; i++) {
+                float fi = float(i) + 0.5;
+                float r = sqrt(fi / 32.0) * 2.5 * s;
+                float a = fi * 2.39996;
+                float w = exp(-0.5 * (r * r) / (s * s));
+                acc += texture2D(uTexSampler, clamp(uv + vec2(cos(a), sin(a)) * r / uSize, 0.0, 1.0)) * w;
+                wsum += w;
+              }
+              return acc / wsum;
+            }
+            // the halation curve (CIToneCurve through 5 points, here straight between them)
+            float knee(float x) {
+              if (x <= uKnee.x) return 0.0;
+              if (x <= uKnee.y) return 0.08 * (x - uKnee.x) / max(uKnee.y - uKnee.x, 1e-4);
+              if (x <= uKnee.z) return 0.08 + 0.42 * (x - uKnee.y) / max(uKnee.z - uKnee.y, 1e-4);
+              return 0.5 + 0.5 * (x - uKnee.z) / max(1.0 - uKnee.z, 1e-4);
+            }
+            float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+            vec3 screen(vec3 a, vec3 b) { return 1.0 - (1.0 - a) * (1.0 - b); }
+
+            void main() {
+              vec4 src = texture2D(uTexSampler, vUv);
+              vec3 c = src.rgb;
+              float sh = min(uSize.x, uSize.y);
+              // texture (fine detail) and clarity (midtone punch): unsharp masking up, towards a blur down
+              if (uTexture > 0.0) c += (c - blur(vUv, sh * 0.0025).rgb) * uTexture * 1.4;
+              if (uTexture < 0.0) c = mix(c, blur(vUv, sh * 0.0022).rgb, min(1.0, -uTexture * 0.85));
+              if (uClarity > 0.0) c += (c - blur(vUv, sh * 0.03).rgb) * uClarity * 0.55;
+              if (uClarity < 0.0) c = mix(c, blur(vUv, sh * 0.012).rgb, -uClarity * 0.5);
+              c = clamp(c, 0.0, 1.0);
+              // chroma: red and green scaled outwards from the middle (red twice as far)
+              if (uAberration > 0.0) {
+                float k = uAberration * 0.01;
+                c.r = texture2D(uTexSampler, 0.5 + (vUv - 0.5) / (1.0 + 2.0 * k)).r;
+                c.g = texture2D(uTexSampler, 0.5 + (vUv - 0.5) / (1.0 + k)).g;
+              }
+              // vignette (CIVignetteEffect: radius from the corners in, falloff 0.6)
+              if (uVignette > 0.0) {
+                vec2 p = (vUv - 0.5) * uSize;
+                float r = length(uSize) * 0.5 * (1.05 - 0.45 * uVignette);
+                float t = smoothstep(r * 0.4, r * 1.2, length(p));
+                c *= 1.0 - uVignette * t;
+              }
+              // halation: the bright parts, blurred, tinted red-orange, screened on
+              if (uHalation > 0.0) {
+                float g = 0.0; float wsum = 0.0; float s = uHalBlur;
+                for (int i = 0; i < 32; i++) {
+                  float fi = float(i) + 0.5;
+                  float r = sqrt(fi / 32.0) * 2.5 * s;
+                  float a = fi * 2.39996;
+                  float w = exp(-0.5 * (r * r) / (s * s));
+                  g += knee(luma(texture2D(uTexSampler, clamp(vUv + vec2(cos(a), sin(a)) * r / uSize, 0.0, 1.0)).rgb)) * w;
+                  wsum += w;
+                }
+                g /= wsum;
+                c = screen(c, vec3(1.0, 0.3, 0.12) * uHalation * g);
+              }
+              // bloom: a soft glow screened on, only where the spread brightness reaches the threshold
+              if (uBloom > 0.0) {
+                vec3 b = blur(vUv, uBloomRadius).rgb;
+                vec3 bloomed = screen(c, b * uBloom * 0.6);
+                float m = 1.0;
+                if (uBloomThreshold > 0.001) m = clamp(luma(blur(vUv, uBloomRadius * 0.5).rgb) / 0.2 + 1.0 - uBloomThreshold / 0.2, 0.0, 1.0);
+                c = mix(c, bloomed, m);
+              }
+              // grain: gray noise cells (new every frame) in Overlay mode
+              if (uGrain > 0.0) {
+                vec2 cell = floor(vUv * uSize / uGrainCell) + vec2(mod(uFrame * 97.0, 997.0), mod(uFrame * 61.0, 991.0));
+                float n = 0.7 * hash(cell) + 0.15;
+                vec3 o = mix(2.0 * c * n, 1.0 - 2.0 * (1.0 - c) * (1.0 - n), step(0.5, c));
+                c = mix(c, o, min(1.0, uGrain * 0.7));
+              }
+              // premultiplied colors stay inside their alpha
+              gl_FragColor = vec4(min(clamp(c, 0.0, 1.0), vec3(src.a)), src.a);
+            }"""
+    }
+
+    private class Program(useHdr: Boolean, private val e: Effects) : BaseGlShaderProgram(useHdr, 1) {
+        private val gl = GlProgram(VERTEX, FRAGMENT).apply {
+            setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+        }
+
+        private fun set(name: String, v: Float) { runCatching { gl.setFloatUniform(name, v) } }
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            val short = minOf(inputWidth, inputHeight).toDouble()
+            runCatching { gl.setFloatsUniform("uSize", floatArrayOf(inputWidth.toFloat(), inputHeight.toFloat())) }
+            set("uTexture", e.texture.toFloat()); set("uClarity", e.clarity.toFloat())
+            set("uAberration", e.aberration.toFloat()); set("uVignette", e.vignette.toFloat())
+            set("uHalation", e.halation.toFloat()); set("uHalBlur", halationBlur(e.halationSize, short).toFloat())
+            val k = halationKnee(e.halationThreshold)
+            runCatching { gl.setFloatsUniform("uKnee", floatArrayOf(k[0].toFloat(), k[1].toFloat(), k[2].toFloat())) }
+            set("uBloom", e.bloom.toFloat()); set("uBloomRadius", bloomRadius(e.bloomSize, short).toFloat())
+            set("uBloomThreshold", e.bloomThreshold.toFloat())
+            set("uGrain", e.grain.toFloat()); set("uGrainCell", grainCell(e.grainSize, short).toFloat())
+            return Size(inputWidth, inputHeight)
+        }
+
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            gl.use()
+            gl.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+            set("uFrame", Math.round(presentationTimeUs / 1_000_000.0 * 30).toFloat())
+            gl.bindAttributesAndUniforms()
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        }
+
+        override fun release() { super.release(); gl.delete() }
+    }
+}

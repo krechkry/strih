@@ -20,11 +20,14 @@ struct EditorView: View {
     /// The Files picker is shared (two `fileImporter`s on one view clash): true while it picks clips.
     @State private var filesForClips = false
     @State private var filesForLUTs = false                // the Files picker adds LUTs for Filters
+    @State private var filesForSRT: CaptionImport.Mode?    // the Files picker imports subtitles (.srt)
     @State private var showAddClips = false          // our gallery
     @State private var systemAddClips = false        // the system picker (no library access)
     @State private var pickOverlay = false
     @State private var systemOverlay = false
     @State private var showAudioVideo = false
+    @State private var showRobo = false
+    @State private var showLibrary = false   // Bombo Library: free music and sound effects
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
@@ -76,7 +79,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .animation, .speech, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence: return true
+        case .overlay, .captions, .mask, .animation, .speech, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -106,7 +109,7 @@ struct EditorView: View {
         case .filters: return 500
         case .overlayTrack: return 330
         case .silence: return 600
-        case .beats: return 250
+        case .beats: return model.selectedAudioIndex == nil ? 300 : 520
         case .autoMix: return 560
         case .fx: return 560
         // picking a subject: everything below the clip strip, so the strip stays to scrub with
@@ -312,14 +315,26 @@ struct EditorView: View {
                       allowsMultipleSelection: filesForClips || filesForLUTs) { result in
             filesPicked(result)
         }
+        .onChange(of: model.requestSRTImport) { _, mode in
+            guard let mode else { return }
+            model.requestSRTImport = nil
+            model.pause()
+            filesForClips = false
+            filesForLUTs = false
+            filesForSRT = mode
+            showAudioFiles = true
+        }
         .onChange(of: model.requestLUTImport) { _, on in
             guard on else { return }
             model.requestLUTImport = false
             model.pause()
             filesForClips = false
             filesForLUTs = true
+            filesForSRT = nil
             showAudioFiles = true
         }
+        .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
+        .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -576,12 +591,15 @@ struct EditorView: View {
             }
             Spacer()
             // the apps' layouts are for vertical videos only
-            if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu }
+            // first pick of the free room (before the spacer), so the full label shows whenever it fits
+            if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu.layoutPriority(1) }
             if pro { guidesMenu }
             HelperButton(anchor: HelperAnchor.editorHelp) { model.pause() }
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(.footnote.weight(.bold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(.black)
                     .padding(.horizontal, 11).frame(height: 28)
                     .background(Theme.accent, in: Capsule())
@@ -598,9 +616,14 @@ struct EditorView: View {
     /// Opens the social layout panel; shows which app's layout is on.
     private var safeZoneMenu: some View {
         let on = safeZoneAlways && safeZone != .off
-        return HStack(spacing: 5) {
+        // a narrow screen with a status pill: just the icon, so Export always stays in view
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+                Image(systemName: "rectangle.dashed")
+                Text(loc(on ? safeZone.short : "Socials overlay")).lineLimit(1)
+            }
+            .fixedSize()
             Image(systemName: "rectangle.dashed")
-            Text(loc(on ? safeZone.short : "Socials overlay"))
         }
         .font(.footnote.weight(.bold))
         .foregroundStyle(on ? .black : .white.opacity(0.85))
@@ -902,7 +925,9 @@ struct EditorView: View {
     private var toolScroller: some View {
         ScrollViewReader { scroller in
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 4) {
+            // Mac: tools sorted into groups with a faint line between (`ToolGroups.swift`), not in the
+            // voiceover, slip and pick bars, which are their own small rows
+            ToolRow(grouped: Device.mac && model.voiceover == nil && model.slip == nil && model.pick == nil) {
                 if let vo = model.voiceover {
                     VoiceoverBar(model: model, state: vo)
                 } else if model.slip != nil {
@@ -932,12 +957,15 @@ struct EditorView: View {
                             }
                         }
                     }
-                    if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
+                    if o.isMedia {
+                        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+                    }
                     if !o.isAdjustment {
-                        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+                        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
                     }
                     if pro && o.isMedia {
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
@@ -962,6 +990,7 @@ struct EditorView: View {
                     ToolButton(icon: "arrow.clockwise", label: "Regenerate") {
                         model.pause(); model.captionsGenerator = true; sheet = .captions
                     }
+                    CaptionImportButton(model: model)
                     CaptionExportButton(model: model)
                     if model.captionsMoved {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetCaptionPlacement() }
@@ -976,7 +1005,11 @@ struct EditorView: View {
                         ToolButton(icon: "square.stack.3d.up.fill", label: "Close stack") { model.toggleStackOpen(st.id) }
                     }
                     ToolButton(icon: "scissors", label: "Split") { model.split() }
-                    if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+                    // Captions right after Split (Krystof 2026-12-03): the tool he reaches for most after cutting
+                    if !clip.still {
+                        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
+                    }
+                    if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     ToolButton(icon: "wand.and.rays", label: "Effects", tint: clip.fx == nil ? .white : Theme.accent) {
                         model.pause(); model.playheadIntoSelected(); sheet = .fx
@@ -988,11 +1021,9 @@ struct EditorView: View {
                     if model.canSlip {
                         ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
                     }
-                    ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+                    ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+                    ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
                     if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
-                    if !clip.still {
-                        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
-                    }
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { openTrack() }
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
@@ -1018,9 +1049,6 @@ struct EditorView: View {
                         ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetTransform() }
                     }
                     ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
-                    if pro {
-                        ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
-                    }
                     if pro && !clip.still {
                         ToolButton(icon: "waveform.badge.plus", label: "Sound from video") {
                             model.pause()
@@ -1049,15 +1077,18 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
-                    Menu {
-                        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; showAudioFiles = true }
-                        Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
-                    } label: {
-                        ToolLabel(icon: "music.note", label: "Audio")
+                    // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder)
+                    Menu { addSoundItems } label: {
+                        ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
                     }
+                    .toolGroup("Add sound")
+                    ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { model.pause(); showLibrary = true }
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
+                    }
+                    ToolButton(icon: "metronome", label: "BPM", tint: model.project.tempo?.on == true ? Theme.accent : .white) {
+                        model.pause(); sheet = .beats
                     }
                     ToolButton(icon: "captions.bubble", label: "Captions") {
                         model.pause()
@@ -1137,19 +1168,28 @@ struct EditorView: View {
         return ([sel] + flags).joined(separator: "|")
     }
 
+    /// Transform (2D and 3D) or Crop: the same panel, Crop on its own.
+    private func openTransform(crop: Bool) {
+        model.pause()
+        model.playheadIntoSelected()
+        if crop { model.transformTab = .crop } else if model.transformTab == .crop { model.transformTab = .transform }
+        sheet = .crop
+    }
+
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
         ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
         ToolButton(icon: "scissors", label: "Split") { model.splitStack() }
+        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
         ToolButton(icon: "square.3.layers.3d", label: "Layers",
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
-        if pro { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
-        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
         if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
-        ToolButton(icon: "captions.bubble", label: "Captions") { model.openClipCaptions() }
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); model.playheadIntoSelected(); sheet = .mask }
@@ -1221,13 +1261,14 @@ struct EditorView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Add"))
             Menu {
-                Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; showAudioFiles = true }
-                Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+                addSoundItems
+                Divider()
+                Button("Sound library", systemImage: "music.note.list") { model.pause(); showLibrary = true }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(loc("Audio"))
+            .accessibilityLabel(loc("Add sound"))
         }
         .padding(.leading, 8)
         .padding(.trailing, 18)
@@ -1244,10 +1285,17 @@ struct EditorView: View {
         .allowsHitTesting(model.pick == nil && !model.edgeEditing)
     }
 
+    /// Add sound: a song or sound from Files, the sound of a video. (Music, the robo songs, only with MusicFeature.robo.)
+    @ViewBuilder private var addSoundItems: some View {
+        if MusicFeature.robo { Button("Music", systemImage: "music.quarternote.3") { model.pause(); showRobo = true } }
+        Button("From Files", systemImage: "folder") { model.pause(); filesForClips = false; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
+        Button("From a video in Photos", systemImage: "photo.on.rectangle") { model.pause(); showAudioVideo = true }
+    }
+
     /// Add clips: our gallery or the Files app.
     @ViewBuilder private var addMenuItems: some View {
         Button("Photos", systemImage: "photo.on.rectangle") { model.requestAddClips() }
-        Button("Files", systemImage: "folder") { model.pause(); filesForClips = true; filesForLUTs = false; showAudioFiles = true }
+        Button("Files", systemImage: "folder") { model.pause(); filesForClips = true; filesForLUTs = false; filesForSRT = nil; showAudioFiles = true }
     }
 
     private func islandButton(height: CGFloat, icon: String?, label: String, action: @escaping () -> Void) -> some View {
@@ -1397,13 +1445,20 @@ struct EditorView: View {
     /// What the one Files picker takes: clips (videos, pictures), LUTs for Filters, or sound.
     private var importTypes: [UTType] {
         if filesForLUTs { return [UTType(filenameExtension: "cube"), .plainText, .data].compactMap { $0 } }
+        if filesForSRT != nil { return [UTType(filenameExtension: "srt"), .plainText, .text, .data].compactMap { $0 } }
         return filesForClips ? [.movie, .image] + LegacyVideo.pickerTypes : [.audio, .movie]
     }
 
     private func filesPicked(_ result: Result<[URL], Error>) {
         let luts = filesForLUTs
         filesForLUTs = false
+        let srt = filesForSRT
+        filesForSRT = nil
         guard case .success(let urls) = result, !urls.isEmpty else { return }
+        if let srt, let url = urls.first {
+            model.importCaptionsSRT(url, mode: srt)
+            return
+        }
         if luts {
             let n = LUTLibrary.add(urls)
             model.lutsVersion += 1
@@ -1749,6 +1804,8 @@ struct ToolButton: View {
             .buttonStyle(.plain)
             // iPad pointer: the tool lights up under it
             .hoverEffect(.highlight)
+            // Mac: which group of the tool bar it sits in
+            .toolGroup(label)
     }
 }
 
@@ -1762,6 +1819,10 @@ struct ToolLabel: View {
     static let adjustmentLayer = "bombo.adjustmentLayer"
     /// Not an SF Symbol: a note with sparkles (Auto Mix, it mixes by itself).
     static let autoMix = "bombo.autoMix"
+    /// Not an SF Symbol: a note with a plus (Add sound).
+    static let addSound = "bombo.addSound"
+    /// Not an SF Symbol: a note in a folder (Sound library, the Bombo Library).
+    static let soundLibrary = "bombo.soundLibrary"
 
     var body: some View {
         // icons sit in one row whatever the label does: same box for every icon, labels hang below it
@@ -1774,11 +1835,23 @@ struct ToolLabel: View {
                         .overlay(alignment: .topTrailing) {
                             Image(systemName: "sparkles").font(.system(size: 10, weight: .bold)).offset(x: 9, y: -4)
                         }
+                } else if icon == Self.addSound {
+                    Image(systemName: "music.note").font(.system(size: 20, weight: .medium))
+                        .overlay(alignment: .topTrailing) {
+                            Image(systemName: "plus").font(.system(size: 10, weight: .heavy)).offset(x: 9, y: -3)
+                        }
+                } else if icon == Self.soundLibrary {
+                    Image(systemName: "folder").font(.system(size: 21, weight: .medium))
+                        .overlay {
+                            Image(systemName: "music.note").font(.system(size: 9, weight: .bold)).offset(y: 1.5)
+                        }
                 } else {
                     Image(systemName: icon).font(.system(size: 20, weight: .medium))
                 }
             }
             .frame(height: 24)
+            // a soft color of the tool's group on the icon, unless the tool shows its own (lime = on)
+            .foregroundStyle((tint == .white ? ToolGroup.of(label).tint ?? tint : tint).opacity(enabled ? 1 : 0.3))
             Text(loc(label)).font(.caption2.weight(.semibold))
                 .multilineTextAlignment(.center)
         }

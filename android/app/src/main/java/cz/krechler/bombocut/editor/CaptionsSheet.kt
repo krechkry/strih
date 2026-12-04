@@ -1,8 +1,11 @@
 // Ported from Bombocut/Editor/CaptionsSheet.swift (iOS a28b16c), the generate page: the language, the speech model
 // note (downloaded once), Generate captions / New captions track, what the run is doing, what went wrong.
 // The model download is the app's one SpeechDownload: Pause / Resume here, asked first on mobile data (iOS alert).
-// Regenerate one line is in the line's own panel (CaptionLineSheet). Typed names (SpellCheck.applyNames). Not yet: picking clips, translation.
+// With captions made the panel shows its tabs instead (CaptionEditor.kt); Regenerate there comes back here. Typed names (SpellCheck.applyNames). Import SRT
+// (CaptionImportActions.kt). All clips or picked clips (Listen to; Captions on a clip picks it). Not yet: translation.
 package cz.krechler.bombocut.editor
+
+import androidx.compose.ui.unit.sp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,10 +37,11 @@ import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.engine.SpeechDownload
 import cz.krechler.bombocut.engine.SpeechModel
 import cz.krechler.bombocut.engine.Transcriber
+import cz.krechler.bombocut.model.CaptionImport
 import cz.krechler.bombocut.model.CaptionLanguage
 
 @androidx.compose.runtime.Composable
-fun CaptionsSheet(model: EditorModel) {
+fun CaptionGenerator(model: EditorModel) {
     val context = LocalContext.current
     val prefs = remember { PrefsSettings(context) }
     // iOS: @AppStorage("lastCaptionLanguage"); the phone's language first time, Czech when it isn't one of the 25
@@ -48,16 +52,34 @@ fun CaptionsSheet(model: EditorModel) {
     var more by remember { mutableStateOf(false) }
     // iOS: @AppStorage("captionNames"), names and slang that win over sound-alikes (SpellCheck.applyNames)
     var names by remember { mutableStateOf(prefs.string("captionNames") ?: "") }
-    // generating again replaces your text edits: the first tap asks (iOS confirmation dialog)
-    var confirm by remember { mutableStateOf(false) }
     // iOS: "Download on mobile data?" once per panel; the next tap is the answer
     var askCellular by remember { mutableStateOf<Boolean?>(null) }
     val download = SpeechDownload.state
     val job = model.captionJob
     val running = job != null && job.error == null
     val hasTracks = model.project.captionTracks.isNotEmpty()
+    // Import SRT with captions already there: the choice of where the lines go is showing
+    var importChoice by remember { mutableStateOf(false) }
+    val srt = rememberSrtPicker(model)
 
-    Text(loc("Captions"), color = Color.White, fontWeight = FontWeight.Black)
+    // iOS: one clip's captions, a new track, or generating again over lines already made
+    val newTrack = model.captionsNewTrack
+    val scoped = model.captionScope != null
+    val replaces = model.captionsGenerateReplaces
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(loc(when {
+            newTrack -> "New captions track"
+            scoped -> "Captions for this clip"
+            replaces -> "Generate again"
+            else -> "Captions"
+        }), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        // Regenerate opened this page over captions already made: back to their tabs (iOS Cancel)
+        if (hasTracks && model.captionsGenerator && !running)
+            Text(loc("Cancel"), color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                 modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50))
+                     .clickable { model.captionsGenerator = false; model.captionsNewTrack = false }
+                     .padding(horizontal = 14.dp, vertical = 7.dp))
+    }
     // your usual languages first, the rest behind "more"
     val mine = listOf("cs", "sk", "en", language).distinct()
     val shown = if (more) CaptionLanguage.all.map { it.code } else mine
@@ -75,6 +97,25 @@ fun CaptionsSheet(model: EditorModel) {
                             .padding(horizontal = 14.dp, vertical = 8.dp))
     }
 
+    // iOS listenTo: all clips, or only the clips you pick (the others are not listened to); from a clip's tools: that clip
+    val some = model.captionClipsLive
+    if (scoped) Text(loc("Listens to this clip only. Captions on the other clips stay as they are."), color = Theme.muted,
+                     fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    else if (model.project.clips.size > 1 && !running) Text(loc("Listen to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    if (!scoped && model.project.clips.size > 1 && !running) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for ((label, on, act) in listOf(
+            Triple(loc("All clips"), some == null) { model.captionClips = null },
+            Triple(some?.let { locf("Selected clips (%lld)", it.size) } ?: loc("Selected clips"), some != null) {
+                model.captionPick = some ?: model.selectedClipID?.let { setOf(it) } ?: emptySet()
+                model.selectedClipID = null
+            })) {
+            Text(label, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
+                     .clickable(enabled = !running, onClick = act).padding(vertical = 12.dp))
+        }
+    }
+
     OutlinedTextField(
         value = names,
         onValueChange = { names = it; prefs.set("captionNames", it) },
@@ -85,6 +126,8 @@ fun CaptionsSheet(model: EditorModel) {
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                                                   focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
     )
+    Text(loc("Words it should spell your way, split with commas. Example: Kryštof, BOMBOCUT, PVP"),
+         color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
 
     when {
         job?.error != null -> Text(job.error, color = Color(0xFFFF453A), fontWeight = FontWeight.SemiBold)
@@ -136,17 +179,25 @@ fun CaptionsSheet(model: EditorModel) {
             Text(loc("Cancel"), color = Color.White, fontWeight = FontWeight.Bold)
         }
     } else {
-        if (confirm) Text(loc("Generate captions again? Your text edits will be replaced."), color = Color.White, fontWeight = FontWeight.SemiBold)
+        // what Generate will do (iOS: a note under the model note, orange when it replaces lines; Undo brings them back)
+        if (askCellular != true) {
+            if (newTrack) Text(loc("Goes onto a captions track of its own, with its own style. The other captions stay as they are."),
+                               color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            else if (replaces) Text(loc(if (model.captionClipsLive == null) "Replaces the captions and your text edits. Undo brings them back."
+                                        else "Replaces the captions on the picked clips. Undo brings them back."),
+                                    color = Color(0xFFFF9F0A), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        }
         TextButton({
-            if (hasTracks && !confirm) { confirm = true; return@TextButton }
             if (!cellularOK()) return@TextButton
-            confirm = false
-            model.startCaptions(context, language, newTrack = false, names = names)
+            model.captionsGenerator = false
+            model.captionTab = 0
+            model.startCaptions(context, language, newTrack = newTrack, names = names)
         },
                    modifier = Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(14.dp))) {
             Text(loc(when {
                 askCellular == true -> "Download anyway"
-                hasTracks -> "Generate again"
+                newTrack -> "Generate the new track"
+                replaces -> "Generate again"
                 else -> "Generate captions"
             }), color = Color.Black, fontWeight = FontWeight.Bold)
         }
@@ -154,9 +205,28 @@ fun CaptionsSheet(model: EditorModel) {
                                             modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
             Text(loc("Cancel"), color = Color.White, fontWeight = FontWeight.Bold)
         }
-        if (hasTracks && askCellular != true) TextButton({ if (!cellularOK()) return@TextButton; confirm = false; model.startCaptions(context, language, newTrack = true, names = names) },
+        if (hasTracks && !newTrack && !scoped && askCellular != true) TextButton({ if (!cellularOK()) return@TextButton; model.captionsGenerator = false; model.captionTab = 0; model.startCaptions(context, language, newTrack = true, names = names) },
                                   modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
             Text(loc("New captions track"), color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        // subtitles made elsewhere (iOS: Import SRT under Generate captions). With captions already there it asks
+        // where the lines go: in place of the active track's lines, added to them, or a track of their own.
+        if (askCellular != true && !scoped) {
+            if (!importChoice) TextButton({ if (hasTracks) importChoice = true else srt(CaptionImport.Mode.NewTrack) },
+                                          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
+                Text(loc("Import SRT"), color = Color.White, fontWeight = FontWeight.Bold)
+            } else {
+                val k = model.project.activeCaption.coerceIn(0, maxOf(0, model.project.captionTracks.size - 1))
+                for ((label, mode) in listOf("Replace the captions in this track" to CaptionImport.Mode.Replace(k),
+                                             "Add to this track" to CaptionImport.Mode.Add(k),
+                                             "New captions track" to CaptionImport.Mode.NewTrack)) {
+                    TextButton({ importChoice = false; srt(mode) },
+                               modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
+                        Text(loc("Import SRT") + ": " + loc(label), color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                }
+                TextButton({ importChoice = false }) { Text(loc("Cancel"), color = Theme.muted, fontWeight = FontWeight.Bold) }
+            }
         }
     }
     Text(loc("Automatic subtitles in 25 languages"), color = Theme.muted)

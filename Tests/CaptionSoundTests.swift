@@ -13,8 +13,11 @@ final class CaptionSoundTests: XCTestCase {
         return c
     }
 
-    private func sound(_ start: Double, _ len: Double) -> AudioItem {
-        AudioItem(file: "s.m4a", name: "Clip sound", sourceDuration: len, start: start, duration: len)
+    private func sound(_ start: Double, _ len: Double, robo: Bool = false) -> AudioItem {
+        var a = AudioItem(file: "s.m4a", name: "Clip sound", sourceDuration: len, start: start, duration: len)
+        if robo { a.robo = SongMap(id: "deezer:1", title: "T", artist: "A", duration: 64, bpm: 120, firstBeat: 0,
+                                     key: 0, minor: false, sections: [], accents: [], source: "lyrics") }
+        return a
     }
 
     func testMutedPickedClipKeepsItsSoundFromVideo() {
@@ -44,6 +47,16 @@ final class CaptionSoundTests: XCTestCase {
         let heard = Transcriber.heard(p, only: [b.id])
         XCTAssertEqual(heard.audio.map(\.start), [10])
         XCTAssertEqual(heard.clips[0].volume, 0, "a clip not picked is silent")
+    }
+
+    func testRoboSongIsNeverHeard() {
+        var p = Project(name: "robo")
+        let c = clip(volume: 0)
+        p.clips = [c]
+        p.audio = [sound(0, 151, robo: true), sound(0, 151)]
+        XCTAssertEqual(Transcriber.heard(p).audio.count, 1)
+        XCTAssertEqual(Transcriber.heard(p, only: [c.id]).audio.count, 1)
+        XCTAssertFalse(Transcriber.heard(p, only: [c.id]).audio[0].isRobo)
     }
 
     /// The real thing with sound: the muted clip plus its sound item must give the export an audio track, and

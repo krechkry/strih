@@ -7,7 +7,7 @@ import Foundation
 // and starts with them next time; Reset goes back to the factory ones.
 
 enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
-    case flash, shake, lightLeak, glitch
+    case flash, shake, lightLeak, glitch, flashMask
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
         case .shake: return "Shake"
         case .lightLeak: return "Light Leak"
         case .glitch: return "Glitch"
+        case .flashMask: return "Flash Mask"
         }
     }
 
@@ -26,6 +27,7 @@ enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
         case .shake: return "iphone.gen3.radiowaves.left.and.right"
         case .lightLeak: return "sun.max.fill"
         case .glitch: return "square.grid.3x3.middle.filled"
+        case .flashMask: return "person.fill"
         }
     }
 }
@@ -138,6 +140,32 @@ struct GlitchCut: Codable, Hashable {
     }
 }
 
+/// TRANS-05: the person (or main subject) of the clip coming in, frozen as it is when the transition starts, lights
+/// up as a glowing silhouette over the clip going out; then a hard cut to the new clip, which flashes.
+struct FlashMaskCut: Codable, Hashable {
+    var color = RGBA.white
+    var glow = 0.6           // 0...1 glow around the silhouette
+    var hold = 0.6           // 0.2...0.85 how long the silhouette shows before the cut (part of the transition)
+    var pop = true           // the silhouette pops in (off: it is just there)
+    var flash = 0.8          // 0...1 the flash at the cut
+    var flashLength = 0.6    // 0.1...1 how long the flash fades (part of the time after the cut)
+    var subject = SubjectMask.Kind.person
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = FlashMaskCut()
+        color = (try? c.decodeIfPresent(RGBA.self, forKey: .color)) ?? base.color
+        glow = (try? c.decodeIfPresent(Double.self, forKey: .glow)) ?? base.glow
+        hold = (try? c.decodeIfPresent(Double.self, forKey: .hold)) ?? base.hold
+        pop = (try? c.decodeIfPresent(Bool.self, forKey: .pop)) ?? base.pop
+        flash = (try? c.decodeIfPresent(Double.self, forKey: .flash)) ?? base.flash
+        flashLength = (try? c.decodeIfPresent(Double.self, forKey: .flashLength)) ?? base.flashLength
+        subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? base.subject
+    }
+}
+
 /// The look of a transition. Only `kind` plays; the settings of the other kinds are not kept.
 struct CutStyle: Codable, Hashable {
     var kind: CutStyleKind
@@ -145,11 +173,13 @@ struct CutStyle: Codable, Hashable {
     var shake: ShakeCut?
     var leak: LeakCut?
     var glitch: GlitchCut?
+    var flashMask: FlashMaskCut?
 
     var flashSettings: FlashCut { flash ?? FlashCut() }
     var shakeSettings: ShakeCut { shake ?? ShakeCut() }
     var leakSettings: LeakCut { leak ?? LeakCut() }
     var glitchSettings: GlitchCut { glitch ?? GlitchCut() }
+    var flashMaskSettings: FlashMaskCut { flashMask ?? FlashMaskCut() }
 
     /// With the settings last used for it (or the factory ones).
     static func remembered(_ kind: CutStyleKind) -> CutStyle {
@@ -159,6 +189,7 @@ struct CutStyle: Codable, Hashable {
         case .shake: s.shake = CutMemory.load(ShakeCut.self, kind) ?? ShakeCut()
         case .lightLeak: s.leak = CutMemory.load(LeakCut.self, kind) ?? LeakCut()
         case .glitch: s.glitch = CutMemory.load(GlitchCut.self, kind) ?? GlitchCut()
+        case .flashMask: s.flashMask = CutMemory.load(FlashMaskCut.self, kind) ?? FlashMaskCut()
         }
         return s
     }
@@ -169,6 +200,7 @@ struct CutStyle: Codable, Hashable {
         case .shake: return CutStyle(kind: kind, shake: ShakeCut())
         case .lightLeak: return CutStyle(kind: kind, leak: LeakCut())
         case .glitch: return CutStyle(kind: kind, glitch: GlitchCut())
+        case .flashMask: return CutStyle(kind: kind, flashMask: FlashMaskCut())
         }
     }
 
@@ -179,6 +211,7 @@ struct CutStyle: Codable, Hashable {
         case .shake: CutMemory.save(shakeSettings, kind)
         case .lightLeak: CutMemory.save(leakSettings, kind)
         case .glitch: CutMemory.save(glitchSettings, kind)
+        case .flashMask: CutMemory.save(flashMaskSettings, kind)
         }
     }
 }
