@@ -93,5 +93,6 @@ struct CaptionImportButton: View {
             ToolLabel(icon: "doc.badge.plus", label: "Import SRT")
         }
         .hoverEffect(.highlight)
+        .toolGroup("Import SRT")
     }
 }

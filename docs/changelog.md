@@ -32,6 +32,16 @@ CS
 - Dlouhá závěrka: dlouhá expozice pro každý snímek, takže co se hýbe, se rozmaže do silného motion bluru, i vlastní pohyby klipu z keyframů, a pak se snímek podrží jako stop motion. Nastavíš snímkovou frekvenci a jak dlouho je závěrka otevřená.
 - Náhled i export jsou stejné. Export počítá víc mezisnímků, aby byla šmouha co nejhladší.
 
+## Tool bar sorted by color, Sound library in 1.5 (větev `ios-14-28-lista-barvy`, půjde do 1.4)
+
+EN
+- The tool bar at the bottom keeps tools of one color together: cutting (white) first, then text and captions (pink), framing (sky), the look (lavender) and sound (amber). Same order whatever is selected, so you find each tool in the same spot.
+- Sound library comes in 1.5. Add sound (from Files or from a video) stays. A sound you already added from the library stays in your project and plays.
+
+CS
+- Lišta nástrojů dole drží ikony stejné barvy u sebe: nejdřív stříhání (bílé), pak text a titulky (růžové), rámování (modré), vzhled (fialové) a zvuk (oranžové). Pořadí je stejné, ať máš vybrané cokoli, takže každý nástroj najdeš na stejném místě.
+- Knihovna zvuků přijde v 1.5. Přidat zvuk (ze Souborů nebo z videa) zůstává. Zvuk, který už máš z knihovny v projektu, tam zůstane a hraje.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

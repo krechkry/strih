@@ -23,6 +23,7 @@ Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
 - [x] Import SRT do titulků: iOS, Android, Mac přetažení z Finderu (2026-11-30, inbox)
 - [x] Jemné barvy skupin u ikon v liště akcí na iPhonu a iPadu, stejné jako na Macu (2026-11-30, inbox). Android hotovo 2026-12-01
+- [x] Lišta akcí na iPhonu a iPadu seřazená podle barev skupin, stejné pořadí ve všech stavech (2026-12-05, iOS 1.4 28, větev `ios-14-28-lista-barvy`, čeká na sloučení). Android a Mac: Mac už řadí; Android zatím ne
 - [x] AUD-02 Živý voiceover, nahrávání hlasu za běhu videa
 - [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
 - [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
@@ -49,6 +50,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk". **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [ ] Krystof: projít `https://krechkry.github.io/bombo-library/` (seznam a report), co vyhodit nebo přidat, říct v `sources.json`
   - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
+  - [x] V 1.4 schovaná přepínačem `SoundLibraryFeature.on = false`, přijde v 1.5 (Krystof 2026-12-05, iOS 1.4 28, větev `ios-14-28-lista-barvy`). Při slučování do `v1.5` přepnout na `true`.
   - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
   - [x] Android: Knihovna zvuků a Přidat zvuk hotové 2026-12-04 (Android 12, větev `claude/android-12-parita`)
 - [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
