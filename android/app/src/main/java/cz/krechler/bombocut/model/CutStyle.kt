@@ -15,8 +15,8 @@ import kotlin.math.sin
     invertFrame("Inverted Frame"), subjectSlide("Subject Slide In");
 
     companion object {
-        /** The looks the Android library offers (the others are read and kept, drawn as the plain crossfade). */
-        val offered: List<CutStyleKind> get() = listOf(flash, shake, lightLeak, glitch, flashMask)
+        /** The looks the Android library offers (all of them, like iOS). */
+        val offered: List<CutStyleKind> get() = entries
     }
 }
 

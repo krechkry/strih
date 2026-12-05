@@ -777,6 +777,17 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         CutStyleControls(style) { n -> model.setCutStyleSettings(k, n) }
         return
     }
+    if (adjusting && cut != null && cut.moves) {
+        // a zoom, slide or pop (iOS TRANS-00 cutEditor): how snappy the move is and its motion blur
+        AdjustHeader(if (current == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else current.title) { setAdjusting(false) }
+        CutMotionSlider("Snappiness", cut.snapAmount, 0.0..1.0, { "${Math.round(it * 100)}" }, cz.krechler.bombocut.model.CutTransition.defaultSnap) {
+            model.setCutMotion(k, snap = it)
+        }
+        CutMotionSlider("Motion blur", cut.shutterAngle, 0.0..360.0, { "${Math.round(it)}°" }, cz.krechler.bombocut.model.CutTransition.defaultShutter) {
+            model.setCutMotion(k, shutter = Math.round(it).toDouble())
+        }
+        return
+    }
     if (title) Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
     if (cut != null) {
         val maxLen = model.maxCutDuration(k)
@@ -789,18 +800,54 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         }
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
     }
-    // the plain kinds, then the 1.4 looks (a crossfade with the look over it); iOS gives the moving kinds Fine-tune
-    // for their snappiness and motion blur, which Android does not have yet
+    // the plain kinds (the moving ones with Fine-tune for snappiness and motion blur), then the 1.4 looks
     LibraryGrid(transitionTiles) { t, mod ->
         when (t) {
             is cz.krechler.bombocut.model.MotionAnim ->
                 LibraryTile(if (t == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else t.title, model.transitionTileOn(k, t),
-                            mod, pick = { model.setCutTransition(k, t) })
+                            mod, pick = { model.setCutTransition(k, t) },
+                            adjust = if (cz.krechler.bombocut.model.CutTransition(kind = t).moves) {
+                                { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true) }
+                            } else null)
             is cz.krechler.bombocut.model.CutStyleKind ->
                 LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
                             adjust = { model.setCutStyle(k, t); setAdjusting(true) })
         }
     }
+    // iOS applyCutToAll: the same transition on every cut
+    if (cut != null && model.project.clips.size > 2) {
+        Text(loc("Same on every cut"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+             modifier = Modifier.fillMaxWidth().background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                 .clickable { model.applyCutToAll(k) }.padding(vertical = 10.dp))
+    }
+}
+
+/** A Fine-tune slider of a move with its value and a tap on the value to go back to `reset` (iOS motionSlider). */
+@Composable
+private fun CutMotionSlider(label: String, value: Double, range: ClosedFloatingPointRange<Double>, text: (Double) -> String, reset: Double,
+                            done: (Double) -> Unit) {
+    var v by remember(label, value) { mutableStateOf(value) }
+    Row {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(text(v), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { v = reset; done(reset) })
+    }
+    BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
+}
+
+/** Snappiness or motion blur of the move at cut k (iOS cutMotionChanged). */
+fun EditorModel.setCutMotion(k: Int, snap: Double? = null, shutter: Double? = null) {
+    if (k < 0 || k + 1 >= project.clips.size) return
+    val old = project.clips[k + 1].cut ?: return
+    val n = old.copy(snap = snap ?: old.snap, shutter = shutter ?: old.shutter)
+    if (n == old) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[k + 1] = it[k + 1].copy(cut = n) }) }
+}
+
+/** The transition at cut k on every cut (iOS applyCutToAll). */
+fun EditorModel.applyCutToAll(k: Int) {
+    val c = project.clips.getOrNull(k + 1)?.cut ?: return
+    if (project.clips.size <= 2) return
+    mutate { p -> p.copy(clips = p.clips.mapIndexed { i, clip -> if (i == 0) clip else clip.copy(cut = c) }) }
 }
 
 /** The transition library in order (iOS cutEditor): the plain kinds, then the looks (only those have Fine-tune here). */
@@ -1326,11 +1373,11 @@ fun EditorModel.setCutStyleSettings(k: Int, st: cz.krechler.bombocut.model.CutSt
 @Composable
 fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.bombocut.model.CutStyle) -> Unit) {
     @Composable
-    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, done: (Double) -> Unit) {
+    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, degrees: Boolean = false, done: (Double) -> Unit) {
         var v by remember(label, value) { mutableStateOf(value) }
         Row {
             Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
         BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
     }
@@ -1383,10 +1430,34 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
             Swatches(f.color) { c -> set(st.copy(flashMask = f.copy(color = c))) }
             slider("Glow", f.glow) { set(st.copy(flashMask = f.copy(glow = it))) }
             slider("Mask hold", f.hold, 0.2..0.85) { set(st.copy(flashMask = f.copy(hold = it))) }
+            slider("Mask fade in", f.fadeIn) { set(st.copy(flashMask = f.copy(fadeIn = it))) }
             Row(horizontalArrangement = gap) { pill("Pop in", f.pop) { set(st.copy(flashMask = f.copy(pop = !f.pop))) } }
             slider("Flash", f.flash) { set(st.copy(flashMask = f.copy(flash = it))) }
             slider("Flash length", f.flashLength, 0.1..1.0) { set(st.copy(flashMask = f.copy(flashLength = it))) }
         }
-        else -> {}
+        cz.krechler.bombocut.model.CutStyleKind.invertFrame -> {
+            // iOS CutStyleControls.invert: how long the negative shows, its soft edges, a tint
+            val t = st.invertSettings
+            slider("Negative length", t.hold, 0.15..1.0) { set(st.copy(invert = t.copy(hold = it))) }
+            slider("Softness", t.soft) { set(st.copy(invert = t.copy(soft = it))) }
+            Text(loc("Tint"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(t.tint) { c -> set(st.copy(invert = t.copy(tint = c, tintAmount = if (t.tintAmount < 0.05) 0.5 else t.tintAmount))) }
+            slider("Tint amount", t.tintAmount) { set(st.copy(invert = t.copy(tintAmount = it))) }
+        }
+        cz.krechler.bombocut.model.CutStyleKind.subjectSlide -> {
+            // iOS CutStyleControls.slideIn: whose shape, the edge it comes from, timing, snappiness, motion blur
+            val sl = st.slideInSettings
+            Row(horizontalArrangement = gap) {
+                for (kk in cz.krechler.bombocut.model.SubjectMask.Kind.offered) pill(kk.title, sl.subject == kk) { set(st.copy(slideIn = sl.copy(subject = kk))) }
+            }
+            Text(loc("Comes from"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = gap) {
+                for (e in cz.krechler.bombocut.model.SlideEdge.entries) pill(e.title, sl.from == e) { set(st.copy(slideIn = sl.copy(from = e))) }
+            }
+            slider("Slide time", sl.slide, 0.3..0.9) { set(st.copy(slideIn = sl.copy(slide = it))) }
+            slider("Snappiness", sl.snap) { set(st.copy(slideIn = sl.copy(snap = it))) }
+            slider("Motion blur", sl.shutter, 0.0..360.0, degrees = true) { set(st.copy(slideIn = sl.copy(shutter = Math.round(it).toDouble()))) }
+        }
     }
+    Row(horizontalArrangement = gap) { pill("Reset", false) { set(cz.krechler.bombocut.model.CutStyle.factory(st.kind)) } }
 }

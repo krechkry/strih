@@ -108,50 +108,74 @@ data class CutTransition(
         }
     }
 
+    /** The kinds that move the picture (they get the snappy curve and the motion blur). */
+    val moves: Boolean
+        get() = style == null && kind in listOf(MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp,
+                                                MotionAnim.slideDown, MotionAnim.zoomIn, MotionAnim.zoomOut, MotionAnim.pop)
+
     /** Both clips `t` seconds into an overlap of `length` seconds: going out, coming in (drawn on top). */
     fun poses(t: Double, length: Double): Pair<Pose, Pose> {
         val p = (t / maxOf(length, 1e-6)).coerceIn(0.0, 1.0)
         val e = p * p * (3 - 2 * p)
+        // the moves (iOS TRANS-00): snappy, fastest in the middle where the switch and the most blur are
+        val m = snappy(p, snapAmount)
         var o = Pose()
         var i = Pose()
         val zoom = 1.6
         when (kind) {
             MotionAnim.none -> i = i.copy(opacity = if (p < 0.5) 0.0 else 1.0)
             MotionAnim.fade, MotionAnim.smooth -> i = i.copy(opacity = e)
-            MotionAnim.slideLeft -> { i = i.copy(dx = 1 - e); o = o.copy(dx = -e) }
-            MotionAnim.slideRight -> { i = i.copy(dx = -(1 - e)); o = o.copy(dx = e) }
-            MotionAnim.slideUp -> { i = i.copy(dy = 1 - e); o = o.copy(dy = -e) }
-            MotionAnim.slideDown -> { i = i.copy(dy = -(1 - e)); o = o.copy(dy = e) }
+            MotionAnim.slideLeft -> { i = i.copy(dx = 1 - m); o = o.copy(dx = -m) }
+            MotionAnim.slideRight -> { i = i.copy(dx = -(1 - m)); o = o.copy(dx = m) }
+            MotionAnim.slideUp -> { i = i.copy(dy = 1 - m); o = o.copy(dy = -m) }
+            MotionAnim.slideDown -> { i = i.copy(dy = -(1 - m)); o = o.copy(dy = m) }
             MotionAnim.zoomIn, MotionAnim.zoomOut -> {
                 val dir = if (kind == MotionAnim.zoomIn) 1.0 else -1.0
-                if (p < 0.5) {
-                    val q = p / 0.5
-                    o = o.copy(scale = zoom.pow(dir * q * q))
+                if (m < 0.5) {
+                    o = o.copy(scale = zoom.pow(dir * m / 0.5))
                     i = i.copy(opacity = 0.0)
                 } else {
-                    val left = 1 - (p - 0.5) / 0.5
-                    i = i.copy(scale = zoom.pow(-dir * left * left))
+                    i = i.copy(scale = zoom.pow(-dir * (1 - m) / 0.5))
                     o = o.copy(opacity = 0.0)
                 }
             }
             MotionAnim.pop -> {
-                o = o.copy(scale = 1 - 0.1 * e)
-                i = i.copy(scale = if (p < 0.7) 0.5 + 0.6 * (p / 0.7) else 1.1 - 0.1 * ((p - 0.7) / 0.3),
-                           opacity = minOf(1.0, p * 3))
+                o = o.copy(scale = 1 - 0.12 * m)
+                i = i.copy(scale = 0.55 + 0.45 * m + 0.1 * kotlin.math.sin(kotlin.math.PI * m), opacity = minOf(1.0, m * 4))
             }
         }
         // Flash Mask (Android-obdoba): a hard cut at its hold point; CutStyles then draws the silhouette over the clip
         // going out and the flash over the one coming in (iOS draws both clips' own pictures)
-        if (style?.kind == CutStyleKind.flashMask) {
-            o = Pose()
-            i = Pose(opacity = if (p < style.flashMaskSettings.cut) 0.0 else 1.0)
+        when (style?.kind) {
+            CutStyleKind.flashMask -> {
+                o = Pose()
+                i = Pose(opacity = if (p < style.flashMaskSettings.cut) 0.0 else 1.0)
+            }
+            // Inverted Frame: the clip coming in from the start of its negative on (CutStyles turns it negative)
+            CutStyleKind.invertFrame -> {
+                o = Pose()
+                i = Pose(opacity = if (style.invertSettings.phase(t, length).first) 1.0 else 0.0)
+            }
+            // Subject Slide In (Android-obdoba): the whole clip coming in slides in over the one going out, like iOS
+            // does when nobody is in the clip (Android has no per-frame mask of the moving clip)
+            CutStyleKind.subjectSlide -> {
+                val sp = style.slideInSettings.pose(p)
+                o = Pose()
+                i = Pose(dx = sp.dx, dy = sp.dy)
+            }
+            else -> {}
         }
         return o to i
     }
 
+    /** The motion blur's shutter angle: the move's own, or Subject Slide In's. */
+    val blurShutter: Double
+        get() = if (style?.kind == CutStyleKind.subjectSlide) style.slideInSettings.shutter.coerceIn(0.0, 360.0) else shutterAngle
+
     /** How fast the picture moves at time t (for motion blur): dx, dy per second and the zoom speed. */
     fun motion(t: Double, length: Double): Triple<Double, Double, Double> {
-        when (kind) {
+        val sliding = style?.kind == CutStyleKind.subjectSlide
+        if (!sliding) when (kind) {
             MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown,
             MotionAnim.zoomIn, MotionAnim.zoomOut -> {}
             else -> return Triple(0.0, 0.0, 0.0)
