@@ -100,6 +100,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] SUBS-02 Stacked Emphasis (2026-12-05, iOS 1.4 27, větev `ios-14-27-subs-02-04`, čeká na sloučení do v1.4)
   - [x] SUBS-03 Box Karaoke (2026-12-05, iOS 1.4 27, stejná větev)
   - [x] SUBS-04 VHS Retro (2026-12-05, iOS 1.4 27, stejná větev)
+  - [x] Mixed font: druhé písmo pevně na nejdelším slově, ne na mluveném (2026-12-05, iOS 1.4 27, stejná větev). Android to má ještě postaru.
   - [ ] SUBS-02 až 04 na Mac a Android (Android: pole `stacked`, `wordBoxSlide`, `vhs`, `rules`, `CaptionWord.big`, animace `popRows`)
   - [ ] Otázka pro Krystofa: obecný přepínač "Animate by" Řádek / Slovo / Znak pro všechny presety, nebo stačí, co má který preset?
 - [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat)

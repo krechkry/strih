@@ -686,7 +686,7 @@ struct CaptionsSheet: View {
                  began: { model.liveEditBegan() },
                  live: { c in model.editCaptions { cap in c.apply(&cap.style); cap.templateID = nil } },
                  ended: { model.liveEditEnded() })
-        OnOffRow(title: "Two fonts", subtitle: "The spoken word in a second font",
+        OnOffRow(title: "Two fonts", subtitle: "The longest word of each caption in a second font",
                  isOn: s.mixFontName != nil) { v in
             setStyle { $0.mixFontName = v ? Self.mixDefault.name : nil; $0.mixFontWeight = v ? Self.mixDefault.weight : nil }
         }

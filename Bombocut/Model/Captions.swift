@@ -129,8 +129,8 @@ struct CaptionStyle: Codable, Hashable {
     var boxRadius: Double?
     /// The Highlight animation puts a box in the highlight color behind the spoken word (the letters keep their color).
     var wordBox: Bool?
-    /// A second font for one word of each caption, so two fonts mix (Mixed font): the spoken word (captions), the
-    /// longest word where nothing is spoken (text layers, cards). Nil: one font.
+    /// A second font for one word of each caption, so two fonts mix (Mixed font): its longest word, fixed (it does
+    /// not follow the spoken word). Nil: one font.
     var mixFontName: String?
     var mixFontWeight: Double?
     /// The box hugs the letters of each line (no room above or below them). Nil: the usual roomy box.
@@ -372,8 +372,8 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         boxHighlight.y = 0.65
         boxHighlight.anim = .highlight
 
-        // two fonts: a narrow sans in warm white, the spoken word in a serif italic, a soft glow; the words write on
-        // one by one as they are said (both fonts settable in Font)
+        // two fonts: a narrow sans in warm white, the longest word of each caption in a serif italic, a soft glow;
+        // the words write on one by one as they are said (both fonts settable in Font)
         var mixed = CaptionStyle()
         mixed.fontName = "Oswald-Regular"
         mixed.fontWeight = 500

@@ -182,6 +182,23 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertEqual(Set(extents.map { "\($0)" }).count, 1, "\(extents)")
     }
 
+    /// Mixed font: the second font sits on a fixed word of the caption (the longest), it does not jump to the
+    /// word being said (Krystof 5. 12.).
+    func testMixedFontStaysOnItsWord() throws {
+        var st = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }!.style
+        st.anim = .none
+        st.shadow = false
+        let words = [("aa", 0.0), ("bbbbbb", 0.5), ("cc", 1.0)].map { CaptionWord(text: $0.0, start: $0.1, end: $0.1 + 0.45) }
+        var caps = Captions(language: "cs", words: words, cues: [], style: st, templateID: nil)
+        caps.cues = [CaptionCue(start: 0, end: 1.5, text: "aa bbbbbb cc", words: words)]
+        func shot(_ t: Double) throws -> Data? {
+            CaptionRenderer.shared.clearCache()
+            let img = try XCTUnwrap(CaptionRenderer.shared.overlay(caps, at: t, canvas: CGSize(width: 1080, height: 1920)))
+            return UIImage(cgImage: try XCTUnwrap(CIContext().createCGImage(img, from: img.extent))).pngData()
+        }
+        XCTAssertEqual(try shot(0.2), try shot(1.2))
+    }
+
     /// Both fonts are kept with the captions (project file) and come back the same.
     func testMixedFontChoiceIsSaved() throws {
         var st = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }!.style

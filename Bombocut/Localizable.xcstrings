@@ -402,12 +402,12 @@
         }
       }
     },
-    "The spoken word in a second font": {
+    "The longest word of each caption in a second font": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mluvené slovo druhým písmem"
+            "value": "Nejdelší slovo každého titulku druhým písmem"
           }
         }
       }

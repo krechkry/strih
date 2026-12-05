@@ -60,7 +60,8 @@ final class CaptionRenderer: @unchecked Sendable {
         default: break
         }
         // the spoken word counts for more than Highlight: its own color (Brainrot) and the second font (Mixed font)
-        if active == nil, style.activeColors?.isEmpty == false || style.mixFontName != nil { active = max(0, spoken) }
+        // (Mixed font keeps its second font on fixed words, it does not follow the spoken word: Krystof 5. 12.)
+        if active == nil, style.activeColors?.isEmpty == false { active = max(0, spoken) }
         let typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
 
         // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
@@ -282,7 +283,7 @@ final class CaptionRenderer: @unchecked Sendable {
             let parts = text.split(separator: " ").map(String.init)
             cue.words = parts.enumerated().map { i, w in CaptionWord(text: w, start: 0, end: 1, big: i == 0) }
         }
-        let active: Int? = style.anim == .highlight || style.activeColors?.isEmpty == false || style.mixFontName != nil ? 1 : nil
+        let active: Int? = style.anim == .highlight || style.activeColors?.isEmpty == false ? 1 : nil
         let img = image(cue, style: s, canvas: CGSize(width: side, height: side), active: active, visibleWords: nil,
                         visibleFraction: nil, fx: nil, wordOffset: 0)
         guard style.vhs == true, let cg = img?.cgImage else { return img }
@@ -434,7 +435,7 @@ final class CaptionRenderer: @unchecked Sendable {
         }
         // Mixed font: one word of the caption (counted over all its lines) in the second font: the spoken one, else
         // (text layers) the longest
-        let mixAt = mixFont == nil ? nil : active ?? CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
+        let mixAt = mixFont == nil ? nil : CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
         /// How much wider a word gets in the second font (0 without one).
         func mixGrowth(_ word: String) -> CGFloat {
             guard let mf = mixFont else { return 0 }

@@ -48,7 +48,7 @@ struct CaptionAnimTile: View {
     private var font: Font { Font(CaptionRenderer.uiFont(style, size: 16) as CTFont) }
     /// Mixed font: the spoken word in the second font, like on the video (the longest one while nothing is said).
     private func mixIndex(_ spoken: Int?) -> Int? {
-        style.mixFontName == nil ? nil : spoken ?? CaptionStyle.mixWord(words)
+        style.mixFontName == nil ? nil : CaptionStyle.mixWord(words)
     }
     private func font(_ i: Int, spoken: Int?) -> Font {
         guard i == mixIndex(spoken), let n = style.mixFontName,
