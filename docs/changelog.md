@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Mask transitions start on Main subject (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
+
+EN
+- Flash Mask and Subject Slide In now start on Main subject instead of People, so they also pick up pets, cars and objects. People is still one tap away.
+- Transitions already in your projects keep what they had.
+
+CS
+- Maska osoby a Vjezd postavy teď začínají na volbě Hlavní objekt místo Lidé, takže chytí i zvíře, auto nebo věc. Lidé jsou dál o jedno ťuknutí vedle.
+- Přechody, které už v projektech máš, si nechají svoje nastavení.
+
 ## Yellow Box captions (větev `ios-14-23-yellow-box`, půjde do 1.4)
 
 EN

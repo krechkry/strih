@@ -3,6 +3,7 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-05
+- Přechody s maskou (Maska osoby TRANS-05, Vjezd postavy TRANS-09) mají výchozí volbu Hlavní objekt místo Lidé (Krystof 2026-12-05: "nastav je jako default na hlavní objekt"). Platí jen pro nově přidané přechody. Uložené projekty mají volbu vždy zapsanou, takže se nemění; kdyby jí ve starém uložení chybělo, načte se jako Lidé. Přechod si dál pamatuje poslední použité nastavení (`CutMemory`), takže kdo už na iPhonu přechod použil s Lidmi, uvidí Lidi, dokud to jednou nepřepne. Masky klipů a vrstev (panel Maska) se nemění, mají dál výchozí Lidé.
 - Plán verzí (Krystof 2026-12-05): Knihovna zvuků (Bombo Library) se přesouvá do 1.5 ("ještě ji trochu potuníme"), v 1.4 je schovaná. Autotune jde do 1.4 jako samostatná ikona v liště. Ikony v liště se seřadí podle barev skupin. Do 1.5 jde zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2), Bombo a Magic Mask. Před vydáním 1.4 TestFlight build čistě z `v1.4`.
 - Smooth / Choppy patří k Ořez > Křivka (Krystof: "možnost A."), ne k malované Custom masce (ta zůstává schovaná). Výchozí Choppy jen u nových křivek.
 - Mixed font (Krystof): slova naskakují slovo po slovu a některá mají to druhé písmo napevno; písmo nepřeskakuje na právě vyslovené slovo. Opravuje iOS 1.4 27.

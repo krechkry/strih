@@ -159,6 +159,21 @@ final class CutStyleTests: XCTestCase {
         XCTAssertEqual(part.invertSettings, InvertCut())
     }
 
+    /// New mask transitions start on the main subject; an older save without the setting keeps people.
+    func testMaskTransitionsDefaultToMainSubject() throws {
+        XCTAssertEqual(FlashMaskCut().subject, .subject)
+        XCTAssertEqual(SlideInCut().subject, .subject)
+        XCTAssertEqual(CutStyle.factory(.flashMask).flashMaskSettings.subject, .subject)
+        XCTAssertEqual(CutStyle.factory(.subjectSlide).slideInSettings.subject, .subject)
+        let old = try JSONDecoder().decode(SlideInCut.self, from: Data(#"{"from":"left"}"#.utf8))
+        XCTAssertEqual(old.subject, .person)
+        let oldFlash = try JSONDecoder().decode(FlashMaskCut.self, from: Data(#"{"glow":0.3}"#.utf8))
+        XCTAssertEqual(oldFlash.subject, .person)
+        var people = SlideInCut()
+        people.subject = .person
+        XCTAssertEqual(try JSONDecoder().decode(SlideInCut.self, from: JSONEncoder().encode(people)).subject, .person)
+    }
+
     /// The negative sits in the middle, shows once, and never shorter than the minimum (no strobe).
     func testInvertWindow() {
         var t = InvertCut()

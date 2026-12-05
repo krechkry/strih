@@ -769,7 +769,7 @@
         "shutter" : 180,
         "slide" : 0.6,
         "snap" : 0.65,
-        "subject" : "person"
+        "subject" : "subject"
       }
     },
     {
@@ -950,7 +950,7 @@
         "shutter" : 180,
         "slide" : 0.3,
         "snap" : 0,
-        "subject" : "person"
+        "subject" : "subject"
       }
     },
     {
@@ -1131,7 +1131,7 @@
         "shutter" : 180,
         "slide" : 0.9,
         "snap" : 1,
-        "subject" : "person"
+        "subject" : "subject"
       }
     },
     {
@@ -1312,7 +1312,7 @@
         "shutter" : 180,
         "slide" : 0.5,
         "snap" : 0.4,
-        "subject" : "person"
+        "subject" : "subject"
       }
     }
   ]
