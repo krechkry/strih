@@ -14998,92 +14998,92 @@
         }
       }
     },
-    "BPM" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BPM"
+    "BPM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM"
           }
         }
       }
     },
-    "Project BPM" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BPM projektu"
+    "Project BPM": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM projektu"
           }
         }
       }
     },
-    "Enter BPM manually" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zadat BPM ručně"
+    "Enter BPM manually": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zadat BPM ručně"
           }
         }
       }
     },
-    "Tap" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ťukni"
+    "Tap": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni"
           }
         }
       }
     },
-    "First beat here" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "První doba tady"
+    "First beat here": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "První doba tady"
           }
         }
       }
     },
-    "First beat at %@" : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "První doba v %@"
+    "First beat at %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "První doba v %@"
           }
         }
       }
     },
-    "Project BPM is off. Turn it on for a grid of beats and bars on the timeline." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BPM projektu je vypnuté. Zapni ho a na timeline uvidíš mřížku dob a taktů."
+    "Project BPM is off. Turn it on for a grid of beats and bars on the timeline.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BPM projektu je vypnuté. Zapni ho a na timeline uvidíš mřížku dob a taktů."
           }
         }
       }
     },
-    "Cuts, texts and sounds snap to the project grid (it wins over the beats of the music)." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Střihy, texty a zvuky se přichytí k mřížce projektu (má přednost před dobami hudby)."
+    "Cuts, texts and sounds snap to the project grid (it wins over the beats of the music).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střihy, texty a zvuky se přichytí k mřížce projektu (má přednost před dobami hudby)."
           }
         }
       }
     },
-    "Cuts, texts and sounds snap to the grid." : {
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Střihy, texty a zvuky se přichytí k mřížce."
+    "Cuts, texts and sounds snap to the grid.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Střihy, texty a zvuky se přichytí k mřížce."
           }
         }
       }
@@ -15194,6 +15194,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rozsvícení masky"
+          }
+        }
+      }
+    },
+    "Autotune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autotune"
+          }
+        }
+      }
+    },
+    "Snaps the voice to the notes of the key. Hard and robotic, like rap autotune.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Srovná hlas na tóny tóniny. Tvrdě a roboticky, jako autotune v rapu."
+          }
+        }
+      }
+    },
+    "Finding the key…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám tóninu…"
+          }
+        }
+      }
+    },
+    "Works best on a voice on its own. Everything runs on your iPhone: the tuned voice is made once and kept, so playback and export play the same sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejlíp funguje na samotném hlasu. Všechno běží v iPhonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+          }
+        }
+      }
+    },
+    "Instant": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okamžitě"
+          }
+        }
+      }
+    },
+    "Natural": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přirozeně"
+          }
+        }
+      }
+    },
+    "Robotic": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roboticky"
+          }
+        }
+      }
+    },
+    "Song key": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tónina"
+          }
+        }
+      }
+    },
+    "Auto · %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto · %@"
+          }
+        }
+      }
+    },
+    "Auto: found in the project's music.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: podle hudby v projektu."
+          }
+        }
+      }
+    },
+    "Auto: found in the voice. Pick the key by hand if it sounds off.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: podle hlasu. Když to zní divně, vyber tóninu ručně."
+          }
+        }
+      }
+    },
+    "Could not make it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovedlo se"
           }
         }
       }

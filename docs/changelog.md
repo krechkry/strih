@@ -64,6 +64,20 @@ CS
 - Nový přechod Vjezd postavy: člověk (nebo hlavní objekt) z dalšího klipu vjede do obrazu shora, zdola, zleva nebo zprava přes odcházející klip, pak se doplní zbytek dalšího klipu. Rychlá křivka a skutečný motion blur jako u posunů. Když v záběru nikdo není, vjede celý obraz.
 - Oba jsou v knihovně přechodů mezi klipy s živým náhledem, v Upravit jejich nastavení.
 
+## Autotune (větev `ios-14-29-autotune`, půjde do 1.4)
+
+EN
+- New Autotune button in the sound tools (right after Speech) on clips with sound, Stacks and sounds.
+- The hard, robotic autotune: the voice jumps straight onto the notes of the key, like rap autotune. Strength and Speed dial it back towards natural.
+- The key is found by itself: from the project's music when there is some, otherwise from the voice. It shows (e.g. "Auto · A minor") and can be picked by hand.
+- Runs on your iPhone, no internet. The tuned voice is made once, so playback and export sound exactly the same.
+
+CS
+- Nové tlačítko Autotune ve zvukových nástrojích (hned za Řečí) u klipů se zvukem, Stacků a zvuků.
+- Tvrdý robotický autotune: hlas skočí rovnou na tóny tóniny, jako autotune v rapu. Síla a Rychlost ho stáhnou k přirozenějšímu zvuku.
+- Tónina se pozná sama: podle hudby v projektu, když tam nějaká je, jinak podle hlasu. Je vidět (třeba "Auto · a moll") a dá se vybrat ručně.
+- Běží v iPhonu, bez internetu. Naladěný hlas se udělá jednou, takže přehrávání i export zní úplně stejně.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN
