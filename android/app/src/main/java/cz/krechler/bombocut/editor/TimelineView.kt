@@ -16,6 +16,8 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import cz.krechler.bombocut.model.cutButtons
+import cz.krechler.bombocut.model.edgeButtons
+import androidx.compose.ui.draw.clipToBounds
 import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
@@ -178,6 +180,15 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             CutTransitionButton(b.hasTransition,
                 Modifier.offset(x = x0 + (model.project.cutButtonTime(b.cut) * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2)
                     .zIndex(3f)) { model.quickTransition(b.cut); pick("transition") }
+        }
+        // the video's two ends: half a button, the way in from black / out to black (iOS 19)
+        if (model.showCutButtons) for (b in model.project.edgeButtons(px.toDouble())) {
+            val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
+            val end = model.project.duration
+            val x = if (b.start) x0 else x0 + (end * px).dp - hit / 2
+            CutTransitionButton(b.hasTransition,
+                Modifier.offset(x = x, y = stripY + (LaneLayout.strip - hit) / 2).zIndex(3f),
+                half = if (b.start) Half.START else Half.END) { model.quickEdgeTransition(b.start); pick("transition") }
         }
         // captions on top, one lane per track
         p.captionTracks.forEachIndexed { k, caps ->
@@ -543,17 +554,25 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
     ) { Box(Modifier.size(3.dp, 22.dp).background(Color.Black, RoundedCornerShape(2.dp))) }
 }
 
-/** The round button on a cut: a circle crossed by a rising line (two pictures crossing). Grey for a plain cut, white
- *  when the cut has a transition (iOS CutTransitionButton). */
+private enum class Half { START, END }
+
+/** The round button on a cut (iOS 19 CutTransitionButton / CutBallFace): a disc with a circle whose left half is filled
+ *  (one picture giving way to the other). Grey for a plain cut, white when there is a transition. On the video's start
+ *  or end only half of it: its flat side on the edge, the way in from black / out to black. */
 @Composable
-private fun CutTransitionButton(filled: Boolean, modifier: Modifier, tap: () -> Unit) {
+private fun CutTransitionButton(filled: Boolean, modifier: Modifier, half: Half? = null, tap: () -> Unit) {
     val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
     val size = cz.krechler.bombocut.model.CutButtons.size.dp
-    Box(modifier.size(hit).clip(androidx.compose.foundation.shape.CircleShape)
-            .pointerInput(filled) { detectTapGestures { tap() } }
-            .semantics { contentDescription = loc(if (filled) "Edit transition" else "Add transition") },
-        contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.Canvas(Modifier.size(size)) {
+    val label = when (half) {
+        Half.START -> if (filled) "Edit the way in" else "Add a fade from black"
+        Half.END -> if (filled) "Edit the way out" else "Add a fade to black"
+        null -> if (filled) "Edit transition" else "Add transition"
+    }
+    Box(modifier.size(if (half == null) hit else hit / 2, hit).then(if (half == null) Modifier.clip(androidx.compose.foundation.shape.CircleShape) else Modifier.clipToBounds())
+            .pointerInput(filled, half) { detectTapGestures { tap() } }
+            .semantics { contentDescription = loc(label) },
+        contentAlignment = when (half) { Half.START -> Alignment.CenterStart; Half.END -> Alignment.CenterEnd; null -> Alignment.Center }) {
+        androidx.compose.foundation.Canvas(Modifier.size(size).offset(x = when (half) { Half.START -> -size / 2; Half.END -> size / 2; null -> 0.dp })) {
             val r = this.size.minDimension / 2
             val c = center
             val ink = if (filled) Color.Black else Color.White.copy(alpha = 0.85f)
@@ -562,9 +581,9 @@ private fun CutTransitionButton(filled: Boolean, modifier: Modifier, tap: () -> 
             val sw = 1.6.dp.toPx()
             val inner = r - 6.dp.toPx()
             drawCircle(ink, inner, c, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
-            val d = inner * 0.7071f
-            drawLine(ink, androidx.compose.ui.geometry.Offset(c.x - d, c.y + d), androidx.compose.ui.geometry.Offset(c.x + d, c.y - d), sw,
-                     cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            // the left half filled, the right half empty
+            drawArc(ink, 90f, 180f, true, androidx.compose.ui.geometry.Offset(c.x - inner, c.y - inner),
+                    androidx.compose.ui.geometry.Size(inner * 2, inner * 2))
         }
     }
 }

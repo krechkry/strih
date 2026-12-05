@@ -8,6 +8,8 @@ import cz.krechler.bombocut.model.drawnPose
 
 import cz.krechler.bombocut.model.Gain
 import cz.krechler.bombocut.model.withDefaultTransition
+import cz.krechler.bombocut.model.edgeOwner
+import cz.krechler.bombocut.model.withDefaultEdgeTransition
 import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.layout.width
 
@@ -623,6 +625,7 @@ val EditorModel.transitionCutForSelection: Int?
 
 /** Opens the Transition panel the way iOS does: a clip at its end (the last clip at its start), a Stack at its start. */
 fun EditorModel.openTransitionForSelection() {
+    transitionEdge = null
     val r = transitionRange ?: return
     transitionAtStart = selectedStack != null || r.last + 1 >= project.clips.size && r.first > 0
 }
@@ -638,7 +641,28 @@ fun EditorModel.quickTransition(cut: Int) {
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
     selectedClipID = project.clips[cut + 1].id
     transitionAtStart = true
+    transitionEdge = null
     currentTime = project.cutButtonTime(cut)
+}
+
+/**
+ * Half a button on the video's start or end (iOS 19 quickEdgeTransition): a fade from / to black when there is no way
+ * in / out yet (one undo step), then the Transition panel on that edge with only the ways that work against black.
+ */
+fun EditorModel.quickEdgeTransition(start: Boolean) {
+    val owner = project.edgeOwner(start) ?: return
+    project.withDefaultEdgeTransition(start, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedClipID = null; selectedStackID = null
+    when (owner) {
+        is cz.krechler.bombocut.model.EdgeOwner.OfClip -> selectedClipID = project.clips[owner.index].id
+        is cz.krechler.bombocut.model.EdgeOwner.OfStack -> selectedStackID = project.stacks[owner.index].id
+    }
+    transitionAtStart = start
+    transitionEdge = start
+    transitionRange?.let { r ->
+        val starts = project.clipStarts
+        currentTime = if (start) starts[r.first] else maxOf(starts[r.first], starts[r.last] + project.clips[r.last].duration - 1.0 / 30)
+    }
 }
 
 /** Nothing picked, dragged or being picked: the cuts get their round transition buttons (iOS showCutButtons). */
@@ -705,6 +729,18 @@ fun TransitionSheet(model: EditorModel) {
     val stack = model.selectedStack
     // iOS 1.4 ClipAnimSheet: no Start / End switch; the cut the panel was opened on (the round button on a cut
     // opens that cut), else the clip's own way in and out
+    // opened from a half button on the video's start or end: only that way in / out, against black (iOS 19 edgeEditor)
+    model.transitionEdge?.let { e ->
+        val n = model.project.clips.size
+        if (if (e) r.first == 0 else r.last == n - 1) {
+            val anim = stack?.anim ?: model.project.clips[r.first].anim
+            val length = stack?.let { model.project.stackTime(it)?.let { t -> t.second - t.first } } ?: model.project.clips[r.first].duration
+            Text(loc(if (e) "In" else "Out"), color = Color.White, fontWeight = FontWeight.Black)
+            Text(loc(if (e) "From black" else "To black"), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            AnimEditor(anim, length, { model.setClipAnim(it) }, only = e)
+            return
+        }
+    }
     val k = model.transitionCutForSelection
     var adjusting by remember(k, model.selectedClipID, model.selectedStackID) { mutableStateOf(false) }
     if (k != null) CutEditor(model, k, title = stack == null, adjusting = adjusting) { adjusting = it }
