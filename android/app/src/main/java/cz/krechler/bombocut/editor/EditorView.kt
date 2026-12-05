@@ -589,7 +589,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         when {
             // Apply to > Pick clips: taps choose the clips, ✓ gives them the setting (iOS PickSession)
             model.applyPick != null -> {
-                Text(loc(model.applyPick!!.target.hint), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+                Text(loc(model.applyPick!!.hint), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
                      modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
                 ToolButton(Icons.Filled.Check, "Done", tint = Theme.accent) { model.finishApplyPick() }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.applyPick = null }

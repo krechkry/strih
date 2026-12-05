@@ -41,10 +41,14 @@ enum class LeakPalette(val title: String) {
  * transition starts, lights up as a glowing silhouette over the clip going out; then a hard cut to the new clip,
  * which flashes. `hold`: 0.2...0.85 of the transition before the cut, `flashLength`: 0.1...1 of the time after it.
  */
-@Serializable data class FlashMaskCut(val color: RGBA = RGBA.white, val glow: Double = 0.6, val hold: Double = 0.6,
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = FlashMaskCutSerializer::class) data class FlashMaskCut(val color: RGBA = RGBA.white, val glow: Double = 0.6, val hold: Double = 0.6,
                                       /** 0...1 part of the hold time the silhouette takes to light up (0: it is just there). */
                                       val fadeIn: Double = 0.6, val pop: Boolean = true,
-                                      val flash: Double = 0.8, val flashLength: Double = 0.6, val subject: SubjectMask.Kind = SubjectMask.Kind.person) {
+                                      val flash: Double = 0.8, val flashLength: Double = 0.6,
+                                      /** New transitions start on the main subject (iOS 25b, Krystof 2026-12-05); older saves: people. */
+                                      val subject: SubjectMask.Kind = SubjectMask.Kind.subject) {
     /** Where the hard cut is (part of the transition). */
     val cut: Double get() = hold.coerceIn(0.2, 0.85)
 }
@@ -86,14 +90,30 @@ enum class SlideEdge(val title: String, val dx: Double, val dy: Double) {
     top("Top", 0.0, -1.0), bottom("Bottom", 0.0, 1.0), left("Left", -1.0, 0.0), right("Right", 1.0, 0.0)
 }
 
+/** A mask transition saved before the subject default changed (no `subject` key): people, as before (iOS 25b). */
+object FlashMaskCutSerializer : kotlinx.serialization.json.JsonTransformingSerializer<FlashMaskCut>(FlashMaskCut.generatedSerializer()) {
+    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) = oldSubjectIsPerson(element)
+}
+
+object SlideInCutSerializer : kotlinx.serialization.json.JsonTransformingSerializer<SlideInCut>(SlideInCut.generatedSerializer()) {
+    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) = oldSubjectIsPerson(element)
+}
+
+fun oldSubjectIsPerson(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
+    val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+    return if (o.containsKey("subject")) o else kotlinx.serialization.json.JsonObject(o + ("subject" to kotlinx.serialization.json.JsonPrimitive("person")))
+}
+
 /** TRANS-09 (iOS SlideInCut): the subject of the clip coming in slides in from an edge, then the rest fills in. */
-@Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = SlideInCutSerializer::class)
 data class SlideInCut(
     val from: SlideEdge = SlideEdge.right,
     val slide: Double = 0.6,
     val snap: Double = CutTransition.defaultSnap,
     val shutter: Double = CutTransition.defaultShutter,
-    val subject: SubjectMask.Kind = SubjectMask.Kind.person,
+    val subject: SubjectMask.Kind = SubjectMask.Kind.subject,
 ) {
     data class Pose(val dx: Double, val dy: Double, val fill: Double)
 

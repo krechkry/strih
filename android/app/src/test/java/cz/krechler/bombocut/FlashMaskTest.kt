@@ -52,7 +52,7 @@ class FlashMaskTest {
         val start = FlashMask.frame(f, 0.0)
         assertTrue(start.beforeCut); assertEquals(0.0, start.lit, 1e-6); assertEquals(0.86, start.scale, 1e-6)
         val full = FlashMask.frame(f, 0.5)
-        assertEquals(1.0, full.lit, 1e-6); assertEquals(1.0, full.scale, 1e-6); assertEquals(-1.6, full.dark, 1e-6)
+        assertEquals(1.0, full.lit, 1e-6); assertEquals(1.0, full.scale, 1e-6); assertEquals(0.65, full.dark, 1e-6)
         // right after the cut: the silhouette fully on the new clip and the strongest flash, gone after flashLength
         val cut = FlashMask.frame(f, 0.6)
         assertTrue(!cut.beforeCut); assertEquals(1.0, cut.lit, 1e-6); assertEquals(0.8, cut.flash, 1e-6)
@@ -69,11 +69,11 @@ class FlashMaskTest {
         m.setCutStyle(0, CutStyleKind.flashMask)
         val p = m.project
         assertEquals(CutStyleKind.flashMask, p.clips[1].cut!!.style!!.kind)
-        // the clip coming in, from its first frame, with the People model
+        // the clip coming in, from its first frame, with the Main subject model (new transitions, iOS 25b)
         val src = FlashMask.source(p, 1)
         assertNotNull(src)
         assertEquals("b.mp4", src!!.file)
-        assertEquals(SubjectMask.Kind.person, src.kind)
+        assertEquals(SubjectMask.Kind.subject, src.kind)
         assertEquals(1.0, src.t0, 1e-9)
         assertNull(FlashMask.source(p, 0))
         // no mask stored: the soft oval in the middle, bright in the middle, dark at the corners

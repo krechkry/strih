@@ -31,7 +31,12 @@ data class SpeechFX(
 
 /** iOS AutotuneFX: how far and how fast the voice snaps to the key's notes, the key picked by hand or found. */
 @Serializable
-data class AutotuneFX(val strength: Double = 1.0, val speed: Double = 1.0, val key: MusicKey? = null, val found: MusicKey? = null)
+data class AutotuneFX(val strength: Double = 1.0, val speed: Double = 1.0, val key: MusicKey? = null, val found: MusicKey? = null) {
+    /** Retune speed in milliseconds (iOS 29b): speed 1 = 0 ms (the autotune effect), 0 = 400 ms (natural). */
+    val retuneMs: Double get() = (1 - speed.coerceIn(0.0, 1.0)) * slowestRetuneMs
+
+    companion object { const val slowestRetuneMs = 400.0 }
+}
 
 @Serializable
 private data class SpeechFXStored(

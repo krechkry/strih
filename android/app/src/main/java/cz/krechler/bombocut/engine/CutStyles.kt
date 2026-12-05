@@ -282,7 +282,7 @@ object CutStyles {
             float inside = (mu.x >= 0.0 && mu.x <= 1.0 && mu.y >= 0.0 && mu.y <= 1.0 && uHasMask > 0.5) ? 1.0 : 0.0;
             vec4 t = texture2D(uMask, vec2(mu.x, 1.0 - mu.y));
             float m = t.r * inside, gb = t.a * inside;
-            vec3 base = c * pow(2.0, uFm.z);
+            vec3 base = c * uFm.z;
             vec3 lit = mix(base + uColor * gb * uGlowK, uColor, m);
             c = mix(base, min(lit, vec3(1.0)), uFm.x);
             if (uFm.w > 0.001) { c = min(c * pow(2.0, uFm.w * 2.0), vec3(1.0)); c = mix(c, uColor, min(1.0, uFm.w * 0.9)); }
