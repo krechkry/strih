@@ -260,6 +260,22 @@ enum CutStyleRenderer {
         return Double(px[0]) / 255 > 0.005
     }
 
+    /// How dark the clip going out gets under the lit silhouette, at full light (`a` = 1): a share of its picture.
+    static let flashMaskDim = 0.65
+
+    /// The clip going out, dimmed under the silhouette lighting up (`a` 0...1). A plain multiply on the picture as
+    /// the compositor holds it (Rec. 709 / HLG encoded, not linear light): the exposure filter used before took
+    /// the encoded values down to a third, so mid-tones went almost black and the transition flashed a black frame
+    /// with only the white cutout (Krystof 2026-12-05). Now the clip stays clearly visible under the silhouette.
+    static func dimmed(_ out: CIImage, _ a: Double, rect: CGRect) -> CIImage {
+        let k = CGFloat(1 - (1 - flashMaskDim) * min(max(a, 0), 1))
+        guard k < 0.999 else { return out }
+        return out.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: k, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: k, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0)]).cropped(to: rect)
+    }
+
     private static func flashMask(_ f: FlashMaskCut, out: CIImage, into: CIImage, p: Double, size: CGSize, key: String) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         let short = Double(min(size.width, size.height))
@@ -309,12 +325,11 @@ enum CutStyleRenderer {
         }
         if p < cut {
             // the silhouette lights up gradually over the clip going out (ease-in: slow at first, then faster),
-            // which goes darker so only the silhouette shines
+            // which dims a little so the silhouette stands out
             let fade = cut * min(max(f.fadeIn, 0), 1)
             let a = fade < 0.005 ? 1 : pow(min(1, p / fade), 2)
             let scale = f.pop ? 0.86 + 0.14 * a + 0.04 * sin(.pi * a) : 1
-            let dark = out.applyingFilter("CIExposureAdjust", parameters: ["inputEV": -1.6 * a]).cropped(to: rect)
-            return lit(dark, a, scale: scale)
+            return lit(dimmed(out, a, rect: rect), a, scale: scale)
         }
         // the hard cut: the clip coming in, the silhouette fading off it and a flash on top
         let q = min(1, (p - cut) / max((1 - cut) * min(max(f.flashLength, 0.1), 1), 1e-3))
