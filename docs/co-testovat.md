@@ -2,10 +2,16 @@
 
 1.4 (beta), build čistě z v1.4 (nový Autotune): BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
 
-NOVÉ: DADCAM
-- Efekty > Dadcam na denním záběru se sluncem: max 480p, ořezané bílé a černé, měkká záře a hvězdicové odlesky na přepálených místech, měkký a pak doostřený obraz.
-- Špína na objektivu: rozmazané obdélníkové fleky, víc vidět, když je v obraze hodně světla. Ve tmě skoro zmizí.
-- Export = náhled.
+NOVÉ: DADCAM (jemnější podle tvého feedbacku)
+- Výchozí 360p, Záře 35, Hvězdice 30, Špinavý objektiv 0, Doostření 40.
+- Světlý klip (bílé stěny, obloha): nic nového se nepřepálí, bílá se ořízne jen tam, kde je přepálená už v originále.
+- Světlé hrany jen jemná záře. Hvězdice malé a jen na úplně přepálených světlech.
+- Špinavý objektiv zapni v protisvětle: má zůstat jemný. Export = náhled.
+
+NOVÉ: PŘECHODY S MASKOU, POUŽÍT NA
+- Maska osoby a Vjezd postavy začínají na Hlavní objekt.
+- Maska osoby: pod rozsvícenou siluetou zůstane odcházející klip vidět, žádný černý snímek.
+- Panel přechodu: Použít na > Vybrat střihy, ťukni na pár klipů, Použít: střih před každým dostane stejný přechod. Všechny střihy dá přechod všude.
 
 NOVÉ: EFEKTY STÍN, STOP MOTION, DLOUHÁ ZÁVĚRKA (jen klip v hlavní stopě)
 - Stín na zmenšeném klipu s ořezem Elipsa jde po elipse. Barva, rozostření, vzdálenost, úhel.
