@@ -25,6 +25,19 @@ CS
 - Lišta nástrojů je seřazená podle barevných skupin. Knihovna zvuků počká na další verzi, Přidat zvuk zůstává.
 - Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
 - Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
+## Mask transitions: Main subject, no black frame, pick cuts (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
+
+EN
+- Flash Mask and Subject Slide In now start on Main subject instead of People, so they also pick up pets, cars and objects. People is still one tap away.
+- Transitions already in your projects keep what they had.
+- Flash Mask no longer drops to a black frame with only the white cutout: the clip going out stays visible, just a little darker, while the silhouette lights up.
+- Transition panel: Apply to All cuts, or Pick cuts. Pick cuts lets you tap clips in the timeline, and the cut in front of each one gets the same transition, look and length.
+
+CS
+- Maska osoby a Vjezd postavy teď začínají na volbě Hlavní objekt místo Lidé, takže chytí i zvíře, auto nebo věc. Lidé jsou dál o jedno ťuknutí vedle.
+- Přechody, které už v projektech máš, si nechají svoje nastavení.
+- Maska osoby už neukáže černý snímek jen s bílým výřezem: odcházející klip zůstane vidět, jen trochu ztmavne, zatímco se silueta rozsvěcí.
+- Panel přechodů: Použít na Všechny střihy, nebo Vybrat střihy. U Vybrat střihy ťukáš na klipy na časové ose a střih před každým dostane stejný přechod i se vzhledem a délkou.
 
 ## Yellow Box captions (větev `ios-14-23-yellow-box`, půjde do 1.4)
 
@@ -90,13 +103,13 @@ CS
 
 EN
 - New Autotune button in the sound tools (right after Speech) on clips with sound, Stacks and sounds.
-- The hard, robotic autotune: the voice jumps straight onto the notes of the key, like rap autotune. Strength and Speed dial it back towards natural.
+- The typical autotune sound: every note snaps onto the key at once, the slide between notes is gone. Retune speed (0 to 400 ms, like in Auto-Tune) makes it more natural.
 - The key is found by itself: from the project's music when there is some, otherwise from the voice. It shows (e.g. "Auto · A minor") and can be picked by hand.
 - Runs on your iPhone, no internet. The tuned voice is made once, so playback and export sound exactly the same.
 
 CS
 - Nové tlačítko Autotune ve zvukových nástrojích (hned za Řečí) u klipů se zvukem, Stacků a zvuků.
-- Tvrdý robotický autotune: hlas skočí rovnou na tóny tóniny, jako autotune v rapu. Síla a Rychlost ho stáhnou k přirozenějšímu zvuku.
+- Typický autotune zvuk: každý tón okamžitě skočí do tóniny, sklouznutí mezi tóny zmizí. Rychlost dolaďování (0 až 400 ms, jako v Auto-Tune) ho udělá přirozenějším.
 - Tónina se pozná sama: podle hudby v projektu, když tam nějaká je, jinak podle hlasu. Je vidět (třeba "Auto · a moll") a dá se vybrat ručně.
 - Běží v iPhonu, bez internetu. Naladěný hlas se udělá jednou, takže přehrávání i export zní úplně stejně.
 

@@ -154,7 +154,7 @@ struct FlashMaskCut: Codable, Hashable {
     var pop = true           // the silhouette grows a little as it lights up (off: same size all the time)
     var flash = 0.8          // 0...1 the flash at the cut
     var flashLength = 0.6    // 0.1...1 how long the flash fades (part of the time after the cut)
-    var subject = SubjectMask.Kind.person
+    var subject = SubjectMask.Kind.subject   // new transitions start on the main subject (Krystof 2026-12-05)
 
     init() {}
 
@@ -168,7 +168,7 @@ struct FlashMaskCut: Codable, Hashable {
         pop = (try? c.decodeIfPresent(Bool.self, forKey: .pop)) ?? base.pop
         flash = (try? c.decodeIfPresent(Double.self, forKey: .flash)) ?? base.flash
         flashLength = (try? c.decodeIfPresent(Double.self, forKey: .flashLength)) ?? base.flashLength
-        subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? base.subject
+        subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? .person   // older saves without it: people, as before
     }
 }
 
@@ -264,7 +264,7 @@ struct SlideInCut: Codable, Hashable {
     var slide = 0.6          // 0.3...0.9 part of the transition the subject takes to arrive
     var snap = CutTransition.defaultSnap   // 0...1 the ease: 0 gentle, 1 slow start, very fast middle
     var shutter = CutTransition.defaultShutter   // motion blur, shutter angle in degrees
-    var subject = SubjectMask.Kind.person
+    var subject = SubjectMask.Kind.subject   // new transitions start on the main subject (Krystof 2026-12-05)
 
     init() {}
 
@@ -275,7 +275,7 @@ struct SlideInCut: Codable, Hashable {
         slide = (try? c.decodeIfPresent(Double.self, forKey: .slide)) ?? base.slide
         snap = (try? c.decodeIfPresent(Double.self, forKey: .snap)) ?? base.snap
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
-        subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? base.subject
+        subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? .person   // older saves without it: people, as before
     }
 
     /// `p` (0...1) into the transition: the subject's offset (canvas fractions, 0 = in place) and how much of the

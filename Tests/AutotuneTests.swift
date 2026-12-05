@@ -112,6 +112,50 @@ final class AutotuneTests: XCTestCase {
         XCTAssertLessThan(abs(1 - firstSlow), abs(1 - firstHard) + 1e-9, "slow speed starts closer to the voice")
     }
 
+    /// The autotune effect (Auto-Tune at 0 ms): a slow glide up comes out as clean steps on the notes of the key,
+    /// each jump over in a few milliseconds, no natural slide between the notes.
+    func testGlideBecomesSteps() {
+        // A3 up to E4 over 2 s, smoothly
+        let x = voice(seconds: 2.2) { t in 220 * pow(2, min(t, 2) / 2 * 7 / 12) }
+        let key = MusicKey(tonic: 9, minor: true)
+        let y = Autotune.process(x, rate: rate, fx: AutotuneFX(key: key))
+        let f0 = Autotune.pitch(y, rate: rate).f0
+        var on = 0, all = 0, between = 0
+        for f in f0 where f > 0 {
+            let m = 69 + 12 * log2(f / 440)
+            all += 1
+            let d = abs(m - m.rounded())
+            if d < 0.12 && key.notes.contains(((Int(m.rounded()) % 12) + 12) % 12) { on += 1 }
+            if d > 0.3 { between += 1 }
+        }
+        XCTAssertGreaterThan(all, 300)
+        XCTAssertGreaterThan(Double(on) / Double(all), 0.9, "nearly all the time right on a note")
+        XCTAssertLessThan(Double(between) / Double(all), 0.03, "almost never sliding between notes")
+        // the input slides: most of its time is off the notes
+        let inOff = Autotune.pitch(x, rate: rate).f0.filter { $0 > 0 }.filter { f in
+            let m = 69 + 12 * log2(f / 440); return abs(m - m.rounded()) > 0.15
+        }.count
+        XCTAssertGreaterThan(inOff, all / 3)
+    }
+
+    /// Retune speed: 0 ms jumps at once, 100 ms gets there gradually (about 63 % in 100 ms).
+    func testRetuneSpeedInMilliseconds() {
+        XCTAssertEqual(AutotuneFX().retuneMs, 0)
+        XCTAssertEqual(AutotuneFX(speed: 0).retuneMs, Autotune.slowestRetuneMs)
+        let x = voice(seconds: 1) { _ in 450 }
+        let key = MusicKey(tonic: 9, minor: true)
+        let track = Autotune.pitch(x, rate: rate)
+        let fast = Autotune.corrections(track, key: key, strength: 1, speed: 1)
+        let slow = Autotune.corrections(track, key: key, strength: 1, speed: 1 - 100 / Autotune.slowestRetuneMs)
+        let first = track.f0.firstIndex { $0 > 0 }!
+        // what each frame needs to land on A, from the pitch found there
+        func want(_ i: Int) -> Double { 12 * log2(440 / track.f0[i]) }
+        XCTAssertEqual(12 * log2(fast[first]), want(first), accuracy: 0.01, "0 ms: on the note from the first frame")
+        // 100 ms later (20 frames of 5 ms) the slow one is about 63 % of the way
+        let part = 12 * log2(slow[first + 20]) / want(first + 20)
+        XCTAssertEqual(part, 0.63, accuracy: 0.1)
+    }
+
     // MARK: Speech
 
     /// Speech-like: gliding pitch, pauses and hiss. Nothing breaks, the length and level stay, the pitch moves

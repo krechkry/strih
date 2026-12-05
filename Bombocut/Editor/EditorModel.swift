@@ -2383,7 +2383,7 @@ final class EditorModel: ObservableObject {
         return max(0.1, max(min(capA, capB), most))
     }
 
-    /// Same transition on every cut.
+    /// Same transition on every cut (the Transition panel's "All cuts"; "Pick cuts" goes through `startPick(.cut)`).
     func applyCutToAll() {
         guard let k = transitionCut, let c = cutTransition(k), project.clips.count > 2 else { return }
         mutate { p in
@@ -3922,6 +3922,8 @@ final class EditorModel: ObservableObject {
         case textStyle
         /// Sounds: Remove noise / Enhance voice; their fade in and fade out.
         case soundSpeech, soundFade
+        /// The transition on a cut (look and length included): each picked clip gets it on the cut in front of it.
+        case cut
 
         var title: String {
             switch self {
@@ -3947,6 +3949,7 @@ final class EditorModel: ObservableObject {
             case .textStyle: return "Style"
             case .soundSpeech: return "Speech"
             case .soundFade: return "Fades"
+            case .cut: return "Transition"
             }
         }
         /// Copies between overlays instead of clips.
@@ -4007,6 +4010,8 @@ final class EditorModel: ObservableObject {
             c.crop = s.crop
         case .filter:
             c.filter = s.filter
+        case .cut:
+            c.cut = s.cut
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
              .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade:
             break
@@ -4105,6 +4110,7 @@ final class EditorModel: ObservableObject {
             return project.overlays.filter { project.layerFits($0, in: st) }.map(\.id)
         }
         if kind == .stack { return project.clips.map(\.id) + project.overlays.map(\.id) }
+        if kind == .cut { return project.clips.dropFirst().map(\.id) }
         if kind.forOverlays {
             return project.overlays.filter { kind.textsOnly ? $0.isText : !(kind == .overlayTransform && $0.isAdjustment) }.map(\.id)
         }
@@ -4153,6 +4159,8 @@ final class EditorModel: ObservableObject {
         let look = sourceLook(i)
         let change: (inout Project) -> Void = { p in
             for j in p.clips.indices where ids.contains(p.clips[j].id) && p.clips[j].id != s.id {
+                // the first clip has no cut in front of it
+                if kind == .cut && j == 0 { continue }
                 self.copy(kind, from: s, look: look, to: &p.clips[j])
             }
         }
@@ -4179,6 +4187,13 @@ final class EditorModel: ObservableObject {
 
     /// Close the panel and pick clips in the timeline.
     func startPick(_ kind: ApplyKind) {
+        if kind == .cut {
+            // the clip after the cut the panel is on carries its transition
+            guard let k = transitionCut, k + 1 < project.clips.count else { return }
+            pause()
+            pick = PickSession(kind: kind, source: project.clips[k + 1].id, picked: [])
+            return
+        }
         guard let id = kind.forSounds ? selectedAudioID : kind.forOverlays ? selectedOverlayID : selectedClipID else { return }
         pause()
         pick = PickSession(kind: kind, source: id, picked: [])
@@ -4206,6 +4221,8 @@ final class EditorModel: ObservableObject {
             // painting across the clips: the layers picked by tapping stay picked
             let clipIDs = Set(project.clips.map(\.id))
             p.picked = ids.intersection(clipIDs).union(p.picked.subtracting(clipIDs))
+        } else if p.kind == .cut {
+            p.picked = ids.intersection(pickable(.cut)).subtracting([p.source])
         } else {
             p.picked = ids.subtracting([p.source])
         }

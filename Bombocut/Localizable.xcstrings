@@ -2,6 +2,36 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "All cuts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny střihy"
+          }
+        }
+      }
+    },
+    "Pick cuts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrat střihy"
+          }
+        }
+      }
+    },
+    "Tap clips: the cut in front of each gets it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na klipy, přechod dostane střih před každým"
+          }
+        }
+      }
+    },
     "Inverted Frame": {
       "localizations": {
         "cs": {
@@ -15358,12 +15388,32 @@
         }
       }
     },
-    "Snaps the voice to the notes of the key. Hard and robotic, like rap autotune.": {
+    "Every note of the voice snaps onto the key at once: the typical autotune sound. A slower retune speed sounds more natural.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Srovná hlas na tóny tóniny. Tvrdě a roboticky, jako autotune v rapu."
+            "value": "Každý tón hlasu okamžitě skočí do tóniny: typický autotune zvuk. Pomalejší dolaďování zní přirozeněji."
+          }
+        }
+      }
+    },
+    "Retune speed": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rychlost dolaďování"
+          }
+        }
+      }
+    },
+    "Autotune effect": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autotune efekt"
           }
         }
       }
@@ -15388,32 +15438,12 @@
         }
       }
     },
-    "Instant": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Okamžitě"
-          }
-        }
-      }
-    },
     "Natural": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Přirozeně"
-          }
-        }
-      }
-    },
-    "Robotic": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Roboticky"
           }
         }
       }

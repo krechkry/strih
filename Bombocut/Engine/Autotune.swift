@@ -37,12 +37,16 @@ struct MusicKey: Codable, Hashable, Sendable {
 struct AutotuneFX: Codable, Hashable, Sendable {
     /// How far the voice is pulled onto the note: 1 = all the way.
     var strength = 1.0
-    /// How fast it gets there: 1 = at once (the hard robotic jump), 0 = slow (about a fifth of a second, natural).
+    /// Retune speed, like Auto-Tune's: 1 = 0 ms (every note snaps at once, the jumps between notes lose their
+    /// natural glide: that is the "autotune effect"), 0 = 400 ms (slow, natural). See `retuneMs`.
     var speed = 1.0
     /// The key picked by hand; nil = Auto.
     var key: MusicKey?
     /// What Auto found (the project's music, or the voice itself).
     var found: MusicKey?
+
+    /// Retune speed in milliseconds (0 = the autotune effect, up to 400 = natural).
+    var retuneMs: Double { (1 - min(max(speed, 0), 1)) * Autotune.slowestRetuneMs }
 
     /// The key the voice is tuned to (nil: found from the voice while it is made).
     var used: MusicKey? { key ?? found }
@@ -50,7 +54,9 @@ struct AutotuneFX: Codable, Hashable, Sendable {
 
 enum Autotune {
     /// Goes into the cleaned sound's cache key: change it when the sound it makes changes.
-    nonisolated static let version = "1"
+    nonisolated static let version = "2"
+    /// The slowest retune speed (Auto-Tune's range is 0 to 400 ms).
+    nonisolated static let slowestRetuneMs = 400.0
 
     /// The pitch of a voice: one value every `hop` samples, 0 where there is no clear pitch (breath, consonants, silence).
     struct PitchTrack {
@@ -214,10 +220,11 @@ enum Autotune {
 
     // MARK: Correction
 
-    /// The note a pitch snaps to (MIDI number), staying on the last one while the voice is still near it, so a
-    /// voice between two notes doesn't flutter between them.
+    /// The note a pitch snaps to (MIDI number). Like Auto-Tune at 0 ms it switches about halfway between two notes,
+    /// so a glide becomes clean steps; a few cents of margin keep the pitch wobble right at the middle from flipping
+    /// the note back and forth.
     nonisolated static func snap(_ midi: Double, notes: [Int], last: Double?) -> Double {
-        if let last, abs(midi - last) < 0.65 { return last }
+        if let last, abs(midi - last) < 0.55, notes.contains(((Int(last) % 12) + 12) % 12) { return last }
         let base = midi.rounded(.down)
         var best = base, dist = Double.infinity
         for k in -2...3 {
@@ -233,22 +240,21 @@ enum Autotune {
     nonisolated static func corrections(_ track: PitchTrack, key: MusicKey, strength: Double, speed: Double) -> [Double] {
         let notes = key.notes
         let s = min(max(strength, 0), 1)
-        let tauMs = (1 - min(max(speed, 0), 1)) * 200
+        let tauMs = (1 - min(max(speed, 0), 1)) * slowestRetuneMs
         let frameMs = 5.0
         let alpha = tauMs < 0.5 ? 1 : 1 - exp(-frameMs / tauMs)
         var out = [Double](repeating: 1, count: track.f0.count)
         var corr = 0.0
         var last: Double?
-        var wasPitched = false
         for i in track.f0.indices {
             let f = track.f0[i]
-            guard f > 0 else { wasPitched = false; last = nil; corr = 0; continue }
+            // no pitch: the next note starts from the voice itself (with a slow retune it glides in, as in Auto-Tune)
+            guard f > 0 else { last = nil; corr = 0; continue }
             let m = 69 + 12 * log2(f / 440)
             let target = snap(m, notes: notes, last: last)
             last = target
             let want = (target - m) * s
-            corr = wasPitched ? corr + alpha * (want - corr) : want
-            wasPitched = true
+            corr += alpha * (want - corr)
             out[i] = pow(2, max(-2, min(2, corr)) / 12)
         }
         return out
