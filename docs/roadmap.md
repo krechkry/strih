@@ -112,7 +112,12 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] SUBS-01 Yellow Box (2026-12-05, iOS 1.4 23, větev `ios-14-23-yellow-box`, sloučeno do `v1.4` 2026-12-05)
     - [ ] Otestovat na iPhonu: preset v knihovně (živý náhled dlaždice), dva řádky s háčky a čárkami, změna barvy textu / boxu a písma, export
     - [ ] Mac: zatím ne. Android: zatím ne (Android `CaptionStyle` potřebuje `boxPadX` / `boxPadY` a preset do `CaptionTemplates.kt`, pak parity fixture)
-  - [ ] SUBS-02 Stacked Emphasis, SUBS-03 Box Karaoke, SUBS-04 VHS Retro (do 1.4, Krystof 2026-12-05, běží iOS 1.4 27)
+  - [x] SUBS-02 Stacked Emphasis (2026-12-05, iOS 1.4 27, větev `ios-14-27-subs-02-04`, sloučeno do `v1.4` 2026-12-05)
+  - [x] SUBS-03 Box Karaoke (2026-12-05, iOS 1.4 27, stejná větev)
+  - [x] SUBS-04 VHS Retro (2026-12-05, iOS 1.4 27, stejná větev)
+  - [x] Mixed font: druhé písmo pevně na nejdelším slově, ne na mluveném (2026-12-05, iOS 1.4 27, stejná větev). Android to má ještě postaru.
+  - [ ] SUBS-02 až 04 na Mac a Android (Android: pole `stacked`, `wordBoxSlide`, `vhs`, `rules`, `CaptionWord.big`, animace `popRows`)
+  - [ ] Otázka pro Krystofa: obecný přepínač "Animate by" Řádek / Slovo / Znak pro všechny presety, nebo stačí, co má který preset?
 - [ ] Běží od 2026-12-05 (Krystof "pusť"): iOS 1.4 22 Dadcam (EFF-05), 24 efekty Drop shadow, Stop motion, Slow shutter, 25 přechody Inverted frame a Subject slide in, 26 Ořez > Křivka Smooth / Choppy
 - [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat) **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu) **Přesunuto do 1.5 (Krystof 2026-12-05).**

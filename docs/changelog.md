@@ -78,6 +78,24 @@ CS
 - Tónina se pozná sama: podle hudby v projektu, když tam nějaká je, jinak podle hlasu. Je vidět (třeba "Auto · a moll") a dá se vybrat ručně.
 - Běží v iPhonu, bez internetu. Naladěný hlas se udělá jednou, takže přehrávání i export zní úplně stejně.
 
+## Three new caption presets: Stacked emphasis, Box karaoke, VHS retro (větev `ios-14-27-subs-02-04`, půjde do 1.4)
+
+EN
+- Stacked emphasis: podcast style kinetic type. The key words of a line are huge and black on rows of their own, the little words between them small, the rows stepping from left to right beside the speaker. Each row pops in as it is said.
+- Tap a word under the selected line (Captions > Text) to make it big or small. Style > Layout > Stacked words turns the look on for any preset.
+- Box karaoke: white bold capitals, a rounded amber box slides behind the spoken word. Pick the box color in Box > Highlight, turn off "Box slides to the next word" to make it pop onto each word instead.
+- VHS retro: an 80s tape title card. Heavy yellow serif capitals with a hard black shadow, thin red lines above and below, color fringes, scanlines, a little noise and jitter.
+- New Style options for any captions: Lines above and below (Box) and VHS look (Animation). New animation: Pop rows.
+- Mixed font: the words still write on one by one, but the second font now stays on one word of each caption (its longest) instead of jumping to whichever word is being said.
+
+CS
+- Stacked emphasis: kinetická typografie jako z podcastů. Důležitá slova řádku jsou obří a černá na vlastních řádcích, malá slova mezi nimi drobná, řádky schodovitě zleva doprava vedle mluvčího. Každý řádek vyskočí, když zazní.
+- Klepnutím na slovo pod vybraným řádkem (Titulky > Text) ho zvětšíš nebo zmenšíš. Styl > Rozložení > Slova nad sebou zapne tenhle vzhled u jakéhokoli presetu.
+- Box karaoke: bílá tučná velká písmena, za mluveným slovem se posouvá zaoblené jantarové pozadí. Barvu vybereš v Pozadí > Zvýraznění, vypnutím "Pozadí se posouvá na další slovo" na každé slovo jen vyskočí.
+- VHS retro: titulek jako z videokazety z 80. let. Tučné žluté patkové verzálky s ostrým černým stínem, tenké červené linky nad a pod textem, barevné okraje, řádky obrazu, trochu šumu a chvění.
+- Nové volby ve Stylu pro všechny titulky: Linky nad a pod textem (Pozadí) a Vzhled VHS (Animace). Nová animace: Vyskakující řádky.
+- Mixed font: slova dál naskakují jedno po druhém, ale druhé písmo teď zůstává na jednom slově každého titulku (nejdelším), místo aby skákalo na právě vyslovované slovo.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

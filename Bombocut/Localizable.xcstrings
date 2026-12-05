@@ -512,12 +512,12 @@
         }
       }
     },
-    "The spoken word in a second font": {
+    "The longest word of each caption in a second font": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mluvené slovo druhým písmem"
+            "value": "Nejdelší slovo každého titulku druhým písmem"
           }
         }
       }
@@ -14934,6 +14934,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Poskakování"
+          }
+        }
+      }
+    },
+    "Pop rows": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyskakující řádky"
+          }
+        }
+      }
+    },
+    "Stacked words": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slova nad sebou"
+          }
+        }
+      }
+    },
+    "Key words big on their own rows, the rest small. Tap words in Text to change them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Důležitá slova velká na vlastních řádcích, ostatní malá. Změníš je klepnutím na slova v Textu."
+          }
+        }
+      }
+    },
+    "Tap a word to make it big or small": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepnutím na slovo ho zvětšíš nebo zmenšíš"
+          }
+        }
+      }
+    },
+    "Box slides to the next word": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozadí se posouvá na další slovo"
+          }
+        }
+      }
+    },
+    "Off: it pops onto each word": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuto: na každé slovo vyskočí"
+          }
+        }
+      }
+    },
+    "Lines above and below": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linky nad a pod textem"
+          }
+        }
+      }
+    },
+    "Line color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva linek"
+          }
+        }
+      }
+    },
+    "VHS look": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzhled VHS"
+          }
+        }
+      }
+    },
+    "Color fringes, scanlines, noise and a little jitter": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barevné okraje, řádky obrazu, šum a lehké chvění"
           }
         }
       }
