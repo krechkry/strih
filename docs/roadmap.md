@@ -11,6 +11,8 @@ Poslední aktualizace: 2026-12-03. Tady je vždy aktuální stav a otevřené ú
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
 Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.
 Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (1.3.3 už je venku, takže `v1.4` jde sloučit do `main`, až bude 1.4 otestovaná; opravy 1.3.3 z `main` se slučují do `v1.4`).
+Helper (průvodce) v 1.4 není, jde až v 1.5 (Krystof 2026-12-05). Všechny dosavadní TestFlight buildy 1.4 s Helperem byly z `v1.5`, takže před vydáním 1.4 je potřeba TestFlight build čistě z `v1.4` a otestovat ho.
+- [ ] TestFlight build čistě z `v1.4` (bez Helpera) a test před vydáním 1.4
 
 Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
