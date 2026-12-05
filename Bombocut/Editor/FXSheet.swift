@@ -67,6 +67,9 @@ struct FXSheet: View {
                         case .cameraShake: shakeControls(fx.shakeSettings)
                         case .mosaic: mosaicControls(fx.mosaicSettings)
                         case .vhs: vhsControls(fx.vhsSettings)
+                        case .dropShadow: shadowControls(fx.shadowSettings)
+                        case .stopMotion: stopMotionControls(fx.stopMotionSettings)
+                        case .slowShutter: slowShutterControls(fx.slowShutterSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))
@@ -169,6 +172,63 @@ struct FXSheet: View {
         OnOffRow(title: "Date stamp", subtitle: "Today's date in the corner, like a camcorder", isOn: v.date) { on in
             model.changeFX { $0.vhs = { var n = v; n.date = on; return n }() }
         }
+    }
+
+    // MARK: Drop Shadow
+
+    @ViewBuilder
+    private func shadowControls(_ s: DropShadowFX) -> some View {
+        Text(loc("Shows where the picture doesn't fill the frame: cropped, zoomed out or moving.")).font(.footnote)
+            .foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Shadow color")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            ColorControl(current: s.color, set: { c in model.changeFX { $0.shadow = { var n = s; n.color = c; return n }() } },
+                         began: { model.liveEditBegan() },
+                         live: { c in model.editFX { $0.shadow = { var n = s; n.color = c; return n }() } },
+                         ended: { model.liveEditEnded() })
+        }
+        slider("Shadow opacity", s.opacity, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.opacity = v; return n }() } }
+        slider("Shadow blur", s.blur, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.blur = v; return n }() } }
+        slider("Shadow distance", s.distance, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.distance = v; return n }() } }
+        slider("Shadow angle", s.angle, 0...360, percent: false) { v in model.editFX { $0.shadow = { var n = s; n.angle = v.rounded(); return n }() } }
+    }
+
+    // MARK: Stop Motion / Slow Shutter
+
+    /// The frame rates as buttons (a new rate builds the video again, so no slider).
+    @ViewBuilder
+    private func rateButtons(_ fps: Double, set: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Frame rate")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                ForEach(StopMotionFX.rates, id: \.self) { r in
+                    let on = abs(fps - r) < 0.01
+                    Button { set(r) } label: {
+                        Text(verbatim: "\(Int(r)) fps").font(.subheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(on ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stopMotionControls(_ m: StopMotionFX) -> some View {
+        Text(loc("Each picture is held, the keyframes step with it. Nothing slows down.")).font(.footnote)
+            .foregroundStyle(Theme.muted)
+        rateButtons(m.fps) { r in model.changeFX { $0.stopMotion = { var n = m; n.fps = r; return n }() } }
+    }
+
+    @ViewBuilder
+    private func slowShutterControls(_ m: SlowShutterFX) -> some View {
+        Text(loc("A long exposure for every picture, then held like stop motion.")).font(.footnote)
+            .foregroundStyle(Theme.muted)
+        rateButtons(m.fps) { r in model.changeFX { $0.slowShutter = { var n = m; n.fps = r; return n }() } }
+        slider("Exposure", m.shutter, 0.1...1, percent: true) { v in model.editFX { $0.slowShutter = { var n = m; n.shutter = v; return n }() } }
     }
 
     private func slider(_ title: String, _ value: Double, _ range: ClosedRange<Double>, percent: Bool,

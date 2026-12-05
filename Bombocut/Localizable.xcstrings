@@ -14408,6 +14408,76 @@
         }
       }
     },
+    "Drop Shadow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stín"
+          }
+        }
+      }
+    },
+    "Stop Motion": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop motion"
+          }
+        }
+      }
+    },
+    "Slow Shutter": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlouhá závěrka"
+          }
+        }
+      }
+    },
+    "Shadow color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva stínu"
+          }
+        }
+      }
+    },
+    "Shows where the picture doesn't fill the frame: cropped, zoomed out or moving.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vidět tam, kde obraz nevyplňuje celý snímek: po ořezu, zmenšení nebo v pohybu."
+          }
+        }
+      }
+    },
+    "Each picture is held, the keyframes step with it. Nothing slows down.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každý obrázek se podrží, keyframy skáčou s ním. Nic se nezpomalí."
+          }
+        }
+      }
+    },
+    "A long exposure for every picture, then held like stop motion.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlouhá expozice pro každý obrázek, pak podržený jako stop motion."
+          }
+        }
+      }
+    },
     "VHS Overlay": {
       "localizations": {
         "cs": {

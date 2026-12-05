@@ -311,6 +311,29 @@ struct FXPreview: View {
                     ctx.fill(Path(CGRect(x: r.minX, y: bandY, width: r.width, height: r.height * 0.1)), with: .color(.white.opacity(0.22)))
                     ctx.draw(Text("PLAY").font(.system(size: 7, weight: .heavy, design: .monospaced)).foregroundStyle(.white.opacity(0.85)),
                              at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+                case .dropShadow:
+                    // a smaller picture floating over a plain background, its shadow falling down right
+                    ctx.fill(Path(r), with: .color(Color(white: 0.82)))
+                    let inner = r.insetBy(dx: r.width * 0.2, dy: r.height * 0.2)
+                    let lift = 0.5 + 0.5 * sin(t * .pi * 2)
+                    var sh = ctx
+                    sh.addFilter(.blur(radius: 2 + 2 * lift))
+                    sh.fill(Path(inner.offsetBy(dx: 3 + 3 * lift, dy: 3 + 3 * lift)), with: .color(.black.opacity(0.55)))
+                    var pic = ctx
+                    pic.clip(to: Path(inner))
+                    MiniScene.draw(pic, inner, MiniScene.a)
+                case .stopMotion, .slowShutter:
+                    // the scene moving in steps (8 a second); Slow Shutter smears each step
+                    let fps = 8.0
+                    let held = (t * 1.6 * fps).rounded(.down) / (1.6 * fps)
+                    let x = { (u: Double) in -0.2 + 0.4 * (0.5 - 0.5 * cos(u * .pi * 2)) }
+                    if kind == .slowShutter {
+                        for k in 0..<6 {
+                            MiniScene.draw(ctx, r, MiniScene.a, dx: x(held + Double(k) * 0.012), scale: 1.4, opacity: k == 0 ? 1 : 0.3)
+                        }
+                    } else {
+                        MiniScene.draw(ctx, r, MiniScene.a, dx: x(held), scale: 1.4)
+                    }
                 }
             }
         }
