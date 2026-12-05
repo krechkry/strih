@@ -11,7 +11,13 @@ final class DadcamTests: XCTestCase {
         let w = Int(rect.width), h = Int(rect.height)
         var px = [UInt8](repeating: 0, count: w * h * 4)
         ctx.render(img, toBitmap: &px, rowBytes: w * 4, bounds: rect, format: .RGBA8, colorSpace: nil)
-        return stride(from: 0, to: px.count, by: 4).map { (Double(px[$0]) + Double(px[$0 + 1]) + Double(px[$0 + 2])) / 765 }
+        var out: [Double] = []
+        out.reserveCapacity(w * h)
+        for i in stride(from: 0, to: px.count, by: 4) {
+            let sum: Double = Double(px[i]) + Double(px[i + 1]) + Double(px[i + 2])
+            out.append(sum / 765)
+        }
+        return out
     }
 
     private func mean(_ img: CIImage, _ rect: CGRect) -> Double {
@@ -64,7 +70,11 @@ final class DadcamTests: XCTestCase {
         let out = DadcamRenderer.render(stripes, d, at: 0.5, size: size)
         XCTAssertEqual(out.extent, rect)
         let row = CGRect(x: 400, y: 360, width: 200, height: 1)
-        func jump(_ p: [Double]) -> Double { zip(p, p.dropFirst()).map { abs($0 - $1) }.reduce(0, +) / Double(p.count - 1) }
+        func jump(_ p: [Double]) -> Double {
+            var total: Double = 0
+            for i in 1..<p.count { total += abs(p[i] - p[i - 1]) }
+            return total / Double(p.count - 1)
+        }
         XCTAssertGreaterThan(jump(pixels(stripes, row)), 0.3)
         XCTAssertLessThan(jump(pixels(out, row)), 0.06)
     }
