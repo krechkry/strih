@@ -17,6 +17,7 @@ struct ClipRenderInfo {
     var light = false                  // simple frame blending instead of Apple's frame engine (less memory)
     var bare = false                   // just the clips: no Stack layer, overlays or captions (analysing a Stack)
     var off = false                    // disabled: drawn as the background, no effects, no sound
+    var steps: FrameSteps? = nil       // held frames (Stop Motion, Slow Shutter): the track holds them already
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -224,6 +225,8 @@ enum CompositionBuilder {
             var cursor = start
             var hadAudio = false
             pad(vTrack, to: start)
+            // Stop Motion / Slow Shutter: the picture is put in as held frames below (the sound plays on as usual)
+            let steps = clip.isOff ? nil : clip.fx?.steps
 
             for seg in clip.retime.segs {
                 // start and end rounded on their own, so one piece ends on the very tick the next starts
@@ -235,11 +238,13 @@ enum CompositionBuilder {
                 guard outEnd > cursor else { continue }
                 let outDur = outEnd - cursor
 
-                try vTrack.insertTimeRange(r, of: src, at: cursor)
-                if outDur != r.duration {
-                    vTrack.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur)
+                if steps == nil {
+                    try vTrack.insertTimeRange(r, of: src, at: cursor)
+                    if outDur != r.duration {
+                        vTrack.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur)
+                    }
                 }
-                if aux {
+                if aux, steps == nil {
                     for (track, shift) in [(neighbours.next, 1.0), (neighbours.prev, -1.0)] {
                         guard let track else { continue }
                         let sr = CMTimeRange(start: r.start + time(shift / fps), duration: r.duration).intersection(srcRange)
@@ -273,11 +278,41 @@ enum CompositionBuilder {
                 cursor = cursor + outDur
             }
             guard cursor > start else { return nil }
+            if let steps {
+                // one source frame per step, held for the whole step: true holds (seeking lands on them too), and
+                // the decoder only reads forward. With a long shutter the neighbour tracks hold the frames at the
+                // shutter's opening and closing, so the motion blur spans the whole exposure.
+                let total = (cursor - start).seconds
+                let frameLen = 1 / fps
+                let first = srcRange.start.seconds, last = max(first, srcRange.end.seconds - frameLen)
+                func hold(_ track: AVMutableCompositionTrack, _ src0: Double, from a: CMTime, to b: CMTime) {
+                    let s0 = min(max(src0, first), last)
+                    let r = span(s0, s0 + frameLen).intersection(srcRange)
+                    guard r.duration.seconds > 0.0005, b > a else { return }
+                    pad(track, to: a)
+                    if (try? track.insertTimeRange(r, of: src, at: a)) != nil, b - a != r.duration {
+                        track.scaleTimeRange(CMTimeRange(start: a, duration: r.duration), toDuration: b - a)
+                    }
+                }
+                var k = 0
+                while steps.start(k) < total - 0.0005 {
+                    let l0 = steps.start(k), l1 = min(steps.start(k + 1), total)
+                    let a = start + time(l0), b = start + time(l1)
+                    let mid = clip.retime.source(atLocal: steps.held(l0))
+                    hold(vTrack, mid, from: a, to: b)
+                    if aux {
+                        let open0 = clip.retime.source(atLocal: l0), open1 = clip.retime.source(atLocal: l0 + steps.open)
+                        if let p = neighbours.prev { hold(p, min(open0, mid - frameLen), from: a, to: b) }
+                        if let n = neighbours.next { hold(n, max(open1, mid + frameLen), from: a, to: b) }
+                    }
+                    k += 1
+                }
+            }
             let info = ClipRenderInfo(transform: prefTransform, clipID: clip.id, start: start.seconds,
                                       retime: clip.retime, state: clip.lookState, srcFps: fps,
-                                      smoothSlowMo: clip.smoothSlowMo, preview: preview,
+                                      smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
-                                      bare: bare, off: clip.isOff)
+                                      bare: bare, off: clip.isOff, steps: steps)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)

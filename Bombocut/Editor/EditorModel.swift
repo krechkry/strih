@@ -555,8 +555,15 @@ final class EditorModel: ObservableObject {
     private var previewSize: CGSize { project.canvas.size(shortSide: PowerSaver.previewShortSide) }
 
     /// Clips that were built with neighbouring-frame tracks (motion blur / smooth slow motion).
-    private var builtNeighbours: Set<UUID> = []
-    private var neighbourSet: Set<UUID> { Set(project.clips.filter(\.needsNeighbours).map(\.id)) }
+    /// (and how their frames are held: Stop Motion / Slow Shutter put held frames in the video itself)
+    private var builtNeighbours: Set<String> = []
+    private var neighbourSet: Set<String> {
+        Set(project.clips.compactMap { c -> String? in
+            let steps = c.isOff ? nil : c.fx?.steps
+            guard c.needsNeighbours || steps != nil else { return nil }
+            return "\(c.id)|\(c.needsNeighbours)|\(steps.map { "\($0.fps)/\($0.open)" } ?? "")"
+        })
+    }
 
     /// What a preview build plays: the project without its Speech settings, plus which cleaned sound each
     /// clip and sound actually plays (a setting whose sound isn't made yet changes nothing you see or hear).

@@ -60,6 +60,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let look: Look
         let state: LookState
         let srcT: Double
+        /// Stop Motion / Slow Shutter: the composition time whose keyframes and moves are shown (the held moment)
+        var heldT: Double? = nil
     }
 
     func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
@@ -92,7 +94,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         guard let src = request.sourceFrame(byTrackID: layer.trackID) else { done(nil); return }
         let info = layer.info
         let state = LookStore.shared.state(info.clipID) ?? info.state
-        let srcT = info.retime.source(atLocal: t - info.start)
+        // Stop Motion / Slow Shutter: keyframes and moves are read at the held moment (the track holds its frame)
+        let heldT = info.steps.map { info.start + $0.held(t - info.start) }
+        let srcT = info.retime.source(atLocal: (heldT ?? t) - info.start)
         let look = state.look(atSource: srcT)
         let next = layer.nextTrackID.flatMap { request.sourceFrame(byTrackID: $0) }
         let prev = layer.prevTrackID.flatMap { request.sourceFrame(byTrackID: $0) }
@@ -107,7 +111,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let long = max(img.extent.width, img.extent.height)
             let cap = info.preview && long.isFinite && long > 0 ? min(1, most / long) : 1
             let small = cap < 0.95 ? img.transformed(by: CGAffineTransform(scaleX: cap, y: cap)) : img
-            done(Prepared(layer: layer, source: small, look: look, state: state, srcT: srcT))
+            done(Prepared(layer: layer, source: small, look: look, state: state, srcT: srcT, heldT: heldT))
         }
         // the frame engine works at (about) the output size, not the source's 4K: much faster, same look
         let work = SmoothFrames.workSize(source: CGSize(width: CVPixelBufferGetWidth(src), height: CVPixelBufferGetHeight(src)),
@@ -115,8 +119,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // disabled: drawn as the background anyway, no frame engine work. A hot phone / Low Power Mode: the preview
         // shows plain frames (the export still gets smooth slow motion and motion blur)
         if info.off || (info.preview && PowerSaver.on) { ready(CIImage(video: src)); return }
-        let blurPrev = state.blurDirection == .forward ? nil : prev
-        let blurNext = state.blurDirection == .backward ? nil : next
+        // Slow Shutter: a long exposure, blurred from the frames at the shutter's opening and closing (both sides)
+        let longShutter = (info.steps?.open ?? 0) > 0.0001
+        let motionBlur = longShutter ? 1.0 : state.motionBlur
+        let blurPrev = !longShutter && state.blurDirection == .forward ? nil : prev
+        let blurNext = !longShutter && state.blurDirection == .backward ? nil : next
 
         // smooth slow motion: a new frame between this source frame and the next
         if info.smoothSlowMo, speed < 0.95, let next {
@@ -143,13 +150,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             }
         }
         // motion blur from the neighbouring frames
-        if state.motionBlur > 0.001, blurPrev != nil || blurNext != nil {
+        if motionBlur > 0.001, blurPrev != nil || blurNext != nil {
             if info.light {
-                ready(SmoothFrames.average(src, blurPrev, blurNext, state.motionBlur))
+                ready(SmoothFrames.average(src, blurPrev, blurNext, motionBlur))
                 return
             }
             RenderProbe.shared.mark("motion blur")
-            SmoothFrames.shared.motionBlur(cur: src, prev: blurPrev, next: blurNext, strength: state.motionBlur,
+            SmoothFrames.shared.motionBlur(cur: src, prev: blurPrev, next: blurNext, strength: motionBlur,
                                            time: srcTime, work: work, preview: info.preview) { img in ready(img) }
             return
         }
@@ -372,9 +379,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         // AutoZoom: from the clip's first frame to its last, on top of its own placement
         // (the AutoZoom panel shows the clip unzoomed while paused, with the two framings drawn over it)
         // the clip's own part (a transition may play its handles before and after it)
-        let local = t - info.start - info.lead
+        // (Stop Motion / Slow Shutter: the held moment, so every move steps with the held frames)
+        let local = (p.heldT ?? t) - info.start - info.lead
         let length = max(0.01, info.duration - info.lead - info.trail)
-        if let z = state.autoZoom, info.duration > 0.01, !(info.preview && LookStore.shared.framingClip == info.clipID) {
+        let framing = info.preview && LookStore.shared.framingClip == info.clipID
+        if let z = state.autoZoom, info.duration > 0.01, !framing {
             look.transform = z.apply(look.transform, at: min(max(local / length, 0), 1))
         }
         // Spin-That-Shit: a second of whole turns where the phrase was heard
@@ -386,10 +395,20 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         if let sh = shake { look.transform = FXRenderer.shaken(unshaken, sh, at: local, size: size) }
         // where the picture goes: placement, then the clip's own in / out animation (a custom mask goes the same way)
         let anim = state.anim.isNone ? nil : state.anim.pose(local: local, length: length)
+        /// Placement and in / out animation at `u` clip seconds (the Slow Shutter's moments across its exposure).
+        func motion(_ u: Double) -> (tr: ClipTransform, anim: (dx: Double, dy: Double, scale: Double, opacity: Double)?) {
+            let l = u - info.lead
+            var tr = state.look(atSource: info.retime.source(atLocal: u)).transform
+            if let z = state.autoZoom, info.duration > 0.01, !framing { tr = z.apply(tr, at: min(max(l / length, 0), 1)) }
+            if let sp = state.spin { tr = sp.apply(tr, at: l) }
+            return (tr, state.anim.isNone ? nil : state.anim.pose(local: l, length: length))
+        }
         let editingCrop = info.preview && LookStore.shared.cropEditClip == info.clipID
         let cropNow = state.crop(atSource: srcT)
         func geometry(_ img: CIImage, upright: Bool) -> CIImage { placed(img, upright: upright, look.transform) }
-        func placed(_ img: CIImage, upright: Bool, _ tr: ClipTransform) -> CIImage {
+        func placed(_ img: CIImage, upright: Bool, _ tr: ClipTransform,
+                    anim given: (dx: Double, dy: Double, scale: Double, opacity: Double)?? = nil) -> CIImage {
+            let pose = given ?? anim
             var out = Self.place(img, prefTransform: upright ? .identity : info.transform, fill: state.fill,
                                  transform: editingCrop ? tr.flat : tr,
                                  stab: state.stab.map { $0.pose(at: srcT) },
@@ -399,7 +418,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                  flip: cropNow.flipScale,
                                  desqueeze: state.desqueeze,
                                  in: size)
-            if let a = anim, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
+            if let a = pose, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
                 let cx = size.width / 2, cy = size.height / 2
                 out = out.transformed(by: CGAffineTransform(translationX: -cx, y: -cy)
                     .concatenating(CGAffineTransform(scaleX: a.scale, y: a.scale))
@@ -427,8 +446,22 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             image = FXRenderer.average(times.map { u in
                 placed(colored, upright: false, FXRenderer.shaken(unshaken, sh, at: u, size: size))
             })
+        } else if let steps = info.steps, steps.open > 0.0001, !editingCrop {
+            // Slow Shutter: the clip's own moves (keyframes, AutoZoom, in / out) smeared across the long exposure,
+            // the picture placed at many moments of it and averaged (only when something moves)
+            let held = (p.heldT ?? t) - info.start
+            let times = steps.shutterTimes(held, count: FrameSteps.samples(preview: info.preview, saving: PowerSaver.on))
+            let moves = times.map(motion)
+            let still = moves.allSatisfy { $0.tr == moves[0].tr && $0.anim?.dx == moves[0].anim?.dx
+                && $0.anim?.dy == moves[0].anim?.dy && $0.anim?.scale == moves[0].anim?.scale }
+            image = still ? geometry(colored, upright: false)
+                : FXRenderer.average(moves.map { placed(colored, upright: false, $0.tr, anim: .some($0.anim)) })
         } else {
             image = geometry(colored, upright: false)
+        }
+        // Drop Shadow: under the placed picture, so it follows the crop's (and the moving picture's) outline
+        if fx?.kind == .dropShadow, !showMatte {
+            image = FXRenderer.dropShadow(image, fx!.shadowSettings, scale: look.transform.scale, size: size)
         }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }

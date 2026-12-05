@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 // Effects (1.4, EFF in docs/1.4-backlog.md): one video effect per clip, made from the clip's own picture.
 // Not stackable (Krystof 2026-11-27: "it's gonna be unstable"): adding one replaces the one before. Each effect
@@ -6,7 +7,7 @@ import Foundation
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic, vhs
+    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter
 
     var id: String { rawValue }
 
@@ -15,6 +16,9 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .cameraShake: return "Camera Shake"
         case .mosaic: return "Mosaic Blur"
         case .vhs: return "VHS Overlay"
+        case .dropShadow: return "Drop Shadow"
+        case .stopMotion: return "Stop Motion"
+        case .slowShutter: return "Slow Shutter"
         }
     }
 
@@ -23,6 +27,9 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .cameraShake: return "iphone.gen3.radiowaves.left.and.right"
         case .mosaic: return "square.grid.3x3.fill"
         case .vhs: return "tv"
+        case .dropShadow: return "shadow"
+        case .stopMotion: return "film.stack"
+        case .slowShutter: return "camera.aperture"
         }
     }
 }
@@ -119,12 +126,116 @@ struct VHSFX: Codable, Hashable {
     }
 }
 
+/// EFF-06 Drop Shadow: a shadow behind the clip's picture, like the one under text. It follows the picture's shape
+/// after the crop (a cropped, zoomed out or moving picture casts its own outline), so it shows where the picture
+/// doesn't fill the frame.
+struct DropShadowFX: Codable, Hashable {
+    var opacity = 0.7        // 0...1
+    var blur = 0.4           // 0...1 soft edge (up to 6 % of the picture's short side)
+    var distance = 0.3       // 0...1 how far it falls (up to 8 % of the picture's short side)
+    var angle = 45.0         // degrees, the way it falls: 0 = right, 90 = straight down (like the text shadow)
+    var color = RGBA.black
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = DropShadowFX()
+        opacity = (try? c.decodeIfPresent(Double.self, forKey: .opacity)) ?? base.opacity
+        blur = (try? c.decodeIfPresent(Double.self, forKey: .blur)) ?? base.blur
+        distance = (try? c.decodeIfPresent(Double.self, forKey: .distance)) ?? base.distance
+        angle = (try? c.decodeIfPresent(Double.self, forKey: .angle)) ?? base.angle
+        color = (try? c.decodeIfPresent(RGBA.self, forKey: .color)) ?? base.color
+    }
+
+    /// The shadow in canvas pixels for a picture drawn at `scale` on a canvas of `size`: offset (y up, the way
+    /// Core Image counts) and blur radius.
+    func geometry(size: CGSize, scale: Double) -> (dx: Double, dy: Double, radius: Double) {
+        let side = Double(min(size.width, size.height)) * max(0.05, min(scale, 8))
+        let dist = side * 0.08 * min(max(distance, 0), 1)
+        let a = angle * .pi / 180
+        return (cos(a) * dist, -sin(a) * dist, side * 0.06 * min(max(blur, 0), 1))
+    }
+}
+
+/// EFF-07 Stop Motion: the clip plays at a low frame rate (each picture held for 1 / fps), its keyframes too
+/// (position, scale, rotation, crop, color), like animation shot frame by frame. Only a hold: nothing slows
+/// down, the clip's own frames and keyframes stay as they are (off again = smooth again).
+struct StopMotionFX: Codable, Hashable {
+    var fps = 12.0
+
+    /// The frame rates on offer (above 15 a hold is too short to read as stop motion).
+    static let rates: [Double] = [4, 6, 8, 12, 15]
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        fps = (try? c.decodeIfPresent(Double.self, forKey: .fps)) ?? StopMotionFX().fps
+    }
+}
+
+/// EFF-08 Slow Shutter: a long exposure per frame (strong motion blur of what moves in the shot and of the
+/// clip's own keyframed moves), then held like stop motion.
+struct SlowShutterFX: Codable, Hashable {
+    var fps = 8.0
+    var shutter = 0.75       // 0.1...1 how long the shutter stays open, of each held frame (1 = the whole 1 / fps)
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = SlowShutterFX()
+        fps = (try? c.decodeIfPresent(Double.self, forKey: .fps)) ?? base.fps
+        shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
+    }
+}
+
+/// How a clip's picture is held (Stop Motion, Slow Shutter): the frame rate and how long the shutter of each held
+/// frame stays open (0: a plain hold). Pure, used by the composition (which source frame is held) and the
+/// compositor (where the keyframes are read), so both always agree.
+struct FrameSteps: Hashable {
+    var fps: Double
+    var open: Double = 0     // seconds of clip time the shutter stays open
+
+    init(fps: Double, open: Double = 0) {
+        self.fps = min(max(fps, 1), 30)
+        self.open = min(max(open, 0), 1 / self.fps)
+    }
+
+    var step: Double { 1 / fps }
+
+    /// The held frame's number at `local` seconds into the clip (a hair of slack so a frame exactly on a step
+    /// boundary isn't counted in the step before).
+    func index(_ local: Double) -> Int { Int(((max(local, 0) + 1e-6) * fps).rounded(.down)) }
+
+    /// Where held frame k starts (clip seconds).
+    func start(_ k: Int) -> Double { Double(k) / fps }
+
+    /// The moment shown for `local`: the start of its step, or the middle of the open shutter.
+    func held(_ local: Double) -> Double { start(index(local)) + open / 2 }
+
+    /// Moments across the open shutter of the frame held at `local` (`count` of them, ends included).
+    func shutterTimes(_ local: Double, count: Int) -> [Double] {
+        let a = start(index(local))
+        guard open > 0.0001, count > 1 else { return [held(local)] }
+        return (0..<count).map { a + open * Double($0) / Double(count - 1) }
+    }
+
+    /// Sub-frames for the long shutter: 8 while editing (4 when the phone is saving power), 32 in the export.
+    /// Each is the whole picture placed again, so this is what the 4 GB phones can take at 1080p and 4K.
+    static func samples(preview: Bool, saving: Bool = false) -> Int { preview ? (saving ? 4 : 8) : 32 }
+}
+
 /// The effect on a clip. Only `kind` plays; the settings of the other kinds are not kept.
 struct ClipFX: Codable, Hashable {
     var kind: FXKind
     var shake: CameraShakeFX?
     var mosaic: MosaicFX?
     var vhs: VHSFX?
+    var shadow: DropShadowFX?
+    var stopMotion: StopMotionFX?
+    var slowShutter: SlowShutterFX?
 
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
@@ -133,6 +244,9 @@ struct ClipFX: Codable, Hashable {
         case .cameraShake: fx.shake = FXMemory.load(CameraShakeFX.self, kind) ?? CameraShakeFX()
         case .mosaic: fx.mosaic = FXMemory.load(MosaicFX.self, kind) ?? MosaicFX()
         case .vhs: fx.vhs = FXMemory.load(VHSFX.self, kind) ?? VHSFX()
+        case .dropShadow: fx.shadow = FXMemory.load(DropShadowFX.self, kind) ?? DropShadowFX()
+        case .stopMotion: fx.stopMotion = FXMemory.load(StopMotionFX.self, kind) ?? StopMotionFX()
+        case .slowShutter: fx.slowShutter = FXMemory.load(SlowShutterFX.self, kind) ?? SlowShutterFX()
         }
         return fx
     }
@@ -143,6 +257,9 @@ struct ClipFX: Codable, Hashable {
         case .cameraShake: return ClipFX(kind: kind, shake: CameraShakeFX())
         case .mosaic: return ClipFX(kind: kind, mosaic: MosaicFX())
         case .vhs: return ClipFX(kind: kind, vhs: VHSFX())
+        case .dropShadow: return ClipFX(kind: kind, shadow: DropShadowFX())
+        case .stopMotion: return ClipFX(kind: kind, stopMotion: StopMotionFX())
+        case .slowShutter: return ClipFX(kind: kind, slowShutter: SlowShutterFX())
         }
     }
 
@@ -150,6 +267,21 @@ struct ClipFX: Codable, Hashable {
     var shakeSettings: CameraShakeFX { shake ?? CameraShakeFX() }
     var mosaicSettings: MosaicFX { mosaic ?? MosaicFX() }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
+    var shadowSettings: DropShadowFX { shadow ?? DropShadowFX() }
+    var stopMotionSettings: StopMotionFX { stopMotion ?? StopMotionFX() }
+    var slowShutterSettings: SlowShutterFX { slowShutter ?? SlowShutterFX() }
+
+    /// How the picture is held (Stop Motion, Slow Shutter), nil for the other effects.
+    var steps: FrameSteps? {
+        switch kind {
+        case .stopMotion: return FrameSteps(fps: stopMotionSettings.fps)
+        case .slowShutter:
+            let s = slowShutterSettings
+            let fps = min(max(s.fps, 1), 30)
+            return FrameSteps(fps: fps, open: min(max(s.shutter, 0.1), 1) / fps)
+        default: return nil
+        }
+    }
 
     /// Remembered as the settings to start with next time.
     func remember() {
@@ -157,6 +289,9 @@ struct ClipFX: Codable, Hashable {
         case .cameraShake: FXMemory.save(shakeSettings, kind)
         case .mosaic: FXMemory.save(mosaicSettings, kind)
         case .vhs: FXMemory.save(vhsSettings, kind)
+        case .dropShadow: FXMemory.save(shadowSettings, kind)
+        case .stopMotion: FXMemory.save(stopMotionSettings, kind)
+        case .slowShutter: FXMemory.save(slowShutterSettings, kind)
         }
     }
 }

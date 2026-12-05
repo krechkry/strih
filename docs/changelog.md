@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Drop Shadow, Stop Motion and Slow Shutter (větev `ios-14-24-efekty`, půjde do 1.4)
+
+EN
+- Three new effects in Effects. Drop Shadow: a shadow behind the clip's picture, like the one under text (color, opacity, blur, distance, angle). It follows the picture's shape, so a cropped, zoomed out or moving picture casts its own outline.
+- Stop Motion: the clip plays at 4, 6, 8, 12 or 15 frames a second, and its keyframes (position, scale, rotation, crop, color) step with it. Nothing slows down and the sound plays on. Take the effect off and it is smooth again.
+- Slow Shutter: a long exposure for every frame, so whatever moves smears into a strong motion blur, the clip's own keyframed moves too, then held like stop motion. Set the frame rate and how long the shutter stays open.
+- Preview and export match. The export uses more sub-frames for the smoothest smear.
+
+CS
+- Tři nové efekty v Efektech. Stín: stín za obrazem klipu, jako pod textem (barva, průhlednost, rozostření, vzdálenost, úhel). Jde po tvaru obrazu, takže oříznutý, zmenšený nebo pohybující se obraz vrhá svůj vlastní obrys.
+- Stop motion: klip běží na 4, 6, 8, 12 nebo 15 snímků za sekundu a jeho keyframy (pozice, velikost, rotace, ořez, barva) skáčou s ním. Nic se nezpomalí a zvuk hraje dál. Když efekt vypneš, je zase plynulý.
+- Dlouhá závěrka: dlouhá expozice pro každý snímek, takže co se hýbe, se rozmaže do silného motion bluru, i vlastní pohyby klipu z keyframů, a pak se snímek podrží jako stop motion. Nastavíš snímkovou frekvenci a jak dlouho je závěrka otevřená.
+- Náhled i export jsou stejné. Export počítá víc mezisnímků, aby byla šmouha co nejhladší.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN
