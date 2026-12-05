@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The tools by what they work on. Every device: a soft color per group on the icons (Krystof 2026-11-30).
-/// Mac only: the tool bar between the player and the timeline also sorts its tools into these groups,
-/// with a faint line between groups. iPhone and iPad keep their own order.
+/// The bottom tool bar sorts its tools into these groups on every device (Krystof 2026-12-05: "ať ty barvičky
+/// k něčemu jsou"), so tools of one color always sit together, groups in the same order in every state of the bar.
+/// The Mac also draws a faint line between groups.
 enum ToolGroup: Int, Comparable {
     // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame)
     case cut, text, frame, look, sound, other
@@ -15,6 +16,17 @@ enum ToolGroup: Int, Comparable {
     }
 
     static func < (a: ToolGroup, b: ToolGroup) -> Bool { a.rawValue < b.rawValue }
+
+    /// The bar's order: by group, each group keeps the order the tools are written in (a stable sort).
+    static func sorted<T>(_ xs: [T], group: (T) -> ToolGroup) -> [T] {
+        xs.enumerated().sorted { a, b in
+            let ga = group(a.element), gb = group(b.element)
+            return ga != gb ? ga < gb : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Tool labels in the bar's order.
+    static func sorted(labels: [String]) -> [String] { sorted(labels) { of($0) } }
 
     /// Which group a tool belongs to, by its (English) label.
     static func of(_ label: String) -> ToolGroup {
@@ -31,7 +43,7 @@ enum ToolGroup: Int, Comparable {
              "Import SRT":
             return .text
         case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
-             "Auto Mix":
+             "Auto Mix", "Autotune":
             return .sound
         default:
             return .other
@@ -60,16 +72,17 @@ extension View {
     func toolGroup(_ label: String) -> some View { containerValue(\.toolGroup, ToolGroup.of(label)) }
 }
 
-/// The row of tools. Grouped (Mac): sorted by group, each group keeps its own order, a faint line between groups.
-/// Not grouped: the plain row, exactly as before.
+/// The row of tools. Grouped: sorted by group, each group keeps its own order, with `lines` a faint line between
+/// groups (Mac). Not grouped: the plain row, as written (the voiceover, slip and pick bars).
 struct ToolRow<Content: View>: View {
     var grouped: Bool
+    var lines: Bool = true
     @ViewBuilder var content: Content
 
     var body: some View {
         if grouped {
             Group(subviews: content) { subs in
-                let items = Self.items(subs)
+                let items = Self.items(subs, lines: lines)
                 HStack(spacing: 4) {
                     ForEach(items) { item in
                         if item.lineBefore {
@@ -93,17 +106,13 @@ struct ToolRow<Content: View>: View {
         var id: Subview.ID { view.id }
     }
 
-    private static func items(_ subs: SubviewsCollection) -> [Item] {
-        let sorted = subs.enumerated().sorted { a, b in
-            let ga = a.element.containerValues.toolGroup ?? .other
-            let gb = b.element.containerValues.toolGroup ?? .other
-            return ga != gb ? ga < gb : a.offset < b.offset
-        }.map(\.element)
+    private static func items(_ subs: SubviewsCollection, lines: Bool) -> [Item] {
+        let sorted = ToolGroup.sorted(Array(subs)) { $0.containerValues.toolGroup ?? .other }
         var out: [Item] = []
         var last: ToolGroup?
         for s in sorted {
             let g = s.containerValues.toolGroup ?? .other
-            out.append(Item(view: s, lineBefore: last != nil && last != g))
+            out.append(Item(view: s, lineBefore: lines && last != nil && last != g))
             last = g
         }
         return out

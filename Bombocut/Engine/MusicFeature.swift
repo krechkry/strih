@@ -15,3 +15,12 @@ enum MusicFeature {
         return p
     }
 }
+
+/// The one switch for the Sound library (Bombo Library, AUD-04). Krystof 2026-12-05: not in 1.4, it comes in 1.5
+/// after more tuning; the code, the bundled sounds and the tests stay. Off: the "Sound library" tool, the item in
+/// the sound + menu and the tool on the Basic / Pro screen are gone. "Add sound" (Files, a video's sound) stays.
+/// A sound that came from the library is a normal sound file in the project, so older projects open and play it.
+/// v1.5: set this to true when merging v1.4 into v1.5 (the library is on there).
+enum SoundLibraryFeature {
+    static let on = false
+}

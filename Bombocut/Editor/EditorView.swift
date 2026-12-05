@@ -889,9 +889,9 @@ struct EditorView: View {
 
     private var toolScroller: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            // Mac: tools sorted into groups with a faint line between (`ToolGroups.swift`), not in the
-            // voiceover, slip and pick bars, which are their own small rows
-            ToolRow(grouped: Device.mac && model.voiceover == nil && model.slip == nil && model.pick == nil) {
+            // Every device: tools sorted into their color groups (`ToolGroups.swift`, Krystof 2026-12-05), the
+            // Mac also draws a faint line between groups. Not the voiceover, slip and pick bars, own small rows.
+            ToolRow(grouped: model.voiceover == nil && model.slip == nil && model.pick == nil, lines: Device.mac) {
                 if let vo = model.voiceover {
                     VoiceoverBar(model: model, state: vo)
                 } else if model.slip != nil {
@@ -1046,7 +1046,9 @@ struct EditorView: View {
                         ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
                     }
                     .toolGroup("Add sound")
-                    ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { model.pause(); showLibrary = true }
+                    if SoundLibraryFeature.on {
+                        ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { model.pause(); showLibrary = true }
+                    }
                     if !model.project.clips.isEmpty {
                         ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                         ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
@@ -1220,8 +1222,10 @@ struct EditorView: View {
                 .accessibilityLabel(loc("Add"))
             Menu {
                 addSoundItems
-                Divider()
-                Button("Sound library", systemImage: "music.note.list") { model.pause(); showLibrary = true }
+                if SoundLibraryFeature.on {
+                    Divider()
+                    Button("Sound library", systemImage: "music.note.list") { model.pause(); showLibrary = true }
+                }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }

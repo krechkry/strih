@@ -96,6 +96,21 @@ final class SoundLibraryTests: XCTestCase {
         try? FileManager.default.removeItem(at: Paths.mediaURL(a.file))
     }
 
+    /// 1.4 ships with the library off (SoundLibraryFeature): a project that got a library sound in an earlier build
+    /// still opens with it, its file in the project, so it plays and exports without the library.
+    func testOldProjectWithALibrarySoundOpensWithTheLibraryOff() async throws {
+        let url = try tone()
+        let model = EditorModel(project: Project(name: "Library"), store: ProjectStore())
+        defer { model.tearDown() }
+        await model.addAudioFile(url, name: "Swish")
+        let data = try JSONEncoder().encode(model.project)
+        let opened = MusicFeature.opening(try JSONDecoder().decode(Project.self, from: data))
+        let a = try XCTUnwrap(opened.audio.first)
+        XCTAssertEqual(a.name, "Swish")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: Paths.mediaURL(a.file).path))
+        try? FileManager.default.removeItem(at: Paths.mediaURL(a.file))
+    }
+
     // MARK: Helpers
 
     private func tempFolder() -> URL {
