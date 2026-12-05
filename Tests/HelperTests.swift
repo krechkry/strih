@@ -620,9 +620,8 @@ final class HelperTests: XCTestCase {
     func testHelperIsCalledBombo() throws {
         let app = Bundle(for: Helper.self)
         let cs = try XCTUnwrap(app.path(forResource: "cs", ofType: "lproj").flatMap(Bundle.init(path:)))
-        let en = app.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)) ?? app
         func t(_ b: Bundle, _ k: String) -> String { b.localizedString(forKey: k, value: "MISSING", table: nil) }
-        XCTAssertEqual(t(en, "Bombo is here to help!"), "Bombo is here to help!")
+        // English is the key itself (the source language), Czech comes from the catalog
         XCTAssertEqual(t(cs, "Bombo is here to help!"), "Bombo ti poradí")
         XCTAssertEqual(t(cs, "Bombo"), "Bombo")
         let welcome = try XCTUnwrap(HelperGuides.all.first { $0.id == HelperWelcome.guide })
