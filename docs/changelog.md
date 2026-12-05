@@ -138,16 +138,16 @@ CS
 ## Dadcam effect (větev `ios-14-22-dadcam`, půjde do 1.4)
 
 EN
-- New effect Dadcam: your clip as if shot on an early 2000s home camcorder. Low resolution (up to 480 lines), highlights and shadows clipped hard, a warm cheap color, soft edges with hard sharpening halos.
-- Blown out lights glow and throw star streaks, longer up and down like an old CCD.
-- The lens is always a bit dirty: the smudges light up around bright spots and against the light, and almost disappear in the dark.
-- Fine-tune: Strength, Resolution (240p / 360p / 480p), Glow, Stars, Lens dirt, Sharpening and Color (Warm / Neutral). The default already looks like an old tape.
+- New effect Dadcam: your clip as if shot on an early 2000s home camcorder. Low resolution (360p by default, 240p to 480p), crushed deep shadows, a warm cheap color, soft edges with sharpening halos, fine noise.
+- Gentle by default: whites clip only where your clip is already blown out, bright edges get a soft glow without getting brighter, and small star streaks come only from fully blown out lights.
+- Lens dirt (off by default): the smudges light up around bright spots and against the light, and almost disappear in the dark.
+- Fine-tune: Strength, Resolution (240p / 360p / 480p), Glow, Stars, Lens dirt, Sharpening and Color (Warm / Neutral).
 
 CS
-- Nový efekt Dadcam: klip jako natočený na domácí kameru z doby kolem roku 2000. Nízké rozlišení (max 480 řádků), natvrdo ořezaná světla i stíny, teplá levná barva, měkké hrany s tvrdým doostřením.
-- Přepálená světla září a dělají hvězdice, nahoru a dolů delší jako u staré CCD kamery.
-- Objektiv je pořád trochu špinavý: šmouhy se rozsvítí kolem jasných míst a v protisvětle, ve tmě skoro zmizí.
-- Upravit: Síla, Rozlišení (240p / 360p / 480p), Záře, Hvězdice, Špinavý objektiv, Doostření a Barva (Teplý / Neutrální). Výchozí nastavení už vypadá jako stará kazeta.
+- Nový efekt Dadcam: klip jako natočený na domácí kameru z doby kolem roku 2000. Nízké rozlišení (výchozí 360p, 240p až 480p), stažené nejhlubší stíny, teplá levná barva, měkké hrany s doostřením, jemný šum.
+- Jemný už ve výchozím nastavení: bílá se ořízne jen tam, kde je klip přepálený už sám, světlé hrany dostanou jemnou záři, která nic nezesvětlí, a malé hvězdice dělají jen úplně přepálená světla.
+- Špinavý objektiv (ve výchozím vypnutý): šmouhy se rozsvítí kolem jasných míst a v protisvětle, ve tmě skoro zmizí.
+- Upravit: Síla, Rozlišení (240p / 360p / 480p), Záře, Hvězdice, Špinavý objektiv, Doostření a Barva (Teplý / Neutrální).
 
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 

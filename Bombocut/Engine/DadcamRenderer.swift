@@ -5,8 +5,9 @@ import CoreGraphics
 /// it at the camcorder's own resolution (at most 480 lines), so it costs about the same on a 4K clip as on a small
 /// one and the preview matches the export. In order, like the light goes through a cheap camera:
 /// 1. shrink to 240 / 360 / 480 lines (detail goes mushy)
-/// 2. color and the hard cut of the histogram (shadows crushed to black, highlights blown to white)
-/// 3. glow (our Glow from Adjust, plus a box shaped one) and star streaks from the blown out points
+/// 2. color and a light crush of the deepest shadows (highlights clip only where the original clips)
+/// 3. a soft glow on the edges of bright parts (never brighter than the picture) and small star streaks from
+///    the points that are fully blown out in the original
 /// 4. the dirty lens: smudges lit only where there is light (backlight, bright sky), almost gone in the dark
 /// 5. box blur (soft, square edged) and the in camera over-sharpening (hard halos)
 /// 6. chroma shift, chromatic aberration and fine noise, then back up to the canvas size (bilinear, soft)
@@ -30,39 +31,43 @@ enum DadcamRenderer {
                 .cropped(to: lowRect)
         }
 
-        // 2. color: a bit more (cheap) saturation, warm or neutral, then the hard histogram cut
-        out = grade(out, d, k: k).cropped(to: lowRect)
-        let graded = out
+        let source = out
 
-        // 3. glow and stars from the blown out parts
+        // 2. color: a bit more (cheap) saturation, warm or neutral, the deepest shadows crushed
+        out = grade(out, d, k: k).cropped(to: lowRect)
+
+        // 3. glow: the bright parts bleed a little over their edges into darker surroundings. Lighten (the
+        // brighter of the picture and a small blur of it) at the glow's opacity: a flat area stays as it is and
+        // nothing gets brighter than the brightest pixel near it, so it adds no gain and blows nothing out.
         let glow = CGFloat(unit(d.glow)) * k
         if glow > 0.001 {
-            out = EffectsRenderer.bloom(out, amount: Double(glow) * 0.35, size: 0.45, threshold: 0.78, canvas: low)
-            let boxGlow = highlights(out, from: 0.82)
-                .applyingFilter("CIBoxBlur", parameters: [kCIInputRadiusKey: max(2, 26 * px)])
-            out = add(scaled(boxGlow, 0.4 * glow), to: out, lowRect)
+            let soft = out.clampedToExtent()
+                .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: max(1, 3.5 * px)])
+            let lighter = soft.applyingFilter("CILightenBlendMode", parameters: [kCIInputBackgroundImageKey: out])
+            out = out.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: lighter, kCIInputTimeKey: 0.8 * glow])
+                .cropped(to: lowRect)
         }
         let stars = CGFloat(unit(d.stars)) * k
         if stars > 0.001 {
-            // Worked out at half the size (cheap; the streaks are soft anyway). Only small blown out lights: in the
-            // picture before the glow, by brightness (so only white lights star, not bright green leaves), single
+            // Worked out at half the size (cheap; the streaks are soft anyway). Only small lights that are fully
+            // blown out in the original (before the color), by brightness (so only white lights star), single
             // bright pixels (grass, noise) already averaged away by the shrink, and nothing where much of the
             // surroundings is blown out too (a big bright area, the sky along the horizon). CIBoxBlur's radius is
             // its whole width.
             let h: CGFloat = 0.5
             let halfRect = CGRect(x: 0, y: 0, width: low.width * h, height: low.height * h)
             // (exactly half with bilinear sampling: each pixel the average of four)
-            let small = graded.clampedToExtent().transformed(by: CGAffineTransform(scaleX: h, y: h))
-            let hot = gained(luma(small), gain: 1 / 0.03, from: 0.97)
+            let small = source.clampedToExtent().transformed(by: CGAffineTransform(scaleX: h, y: h))
+            let hot = gained(luma(small), gain: 1 / 0.015, from: 0.985)
             let crowded = gained(hot.applyingFilter("CIBoxBlur", parameters: [kCIInputRadiusKey: max(3, 20 * px)]), gain: 5, from: 0.22)
             let points = hot.applyingFilter("CIMultiplyCompositing", parameters: [
                 kCIInputBackgroundImageKey: crowded.applyingFilter("CIColorInvert"),
             ]).cropped(to: halfRect)
             // across, and longer up and down (the CCD's vertical smear under a bright light)
-            let across = points.applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: 23 * px, kCIInputAngleKey: 0])
-            let down = points.applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: 35 * px, kCIInputAngleKey: CGFloat.pi / 2])
-            let streaks = scaled(across, 4 * stars)
-                .applyingFilter("CILinearDodgeBlendMode", parameters: [kCIInputBackgroundImageKey: scaled(down, 5.5 * stars)])
+            let across = points.applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: 8 * px, kCIInputAngleKey: 0])
+            let down = points.applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: 13 * px, kCIInputAngleKey: CGFloat.pi / 2])
+            let streaks = scaled(across, 2.2 * stars)
+                .applyingFilter("CILinearDodgeBlendMode", parameters: [kCIInputBackgroundImageKey: scaled(down, 2.8 * stars)])
                 .transformed(by: CGAffineTransform(scaleX: 1 / h, y: 1 / h))
             out = add(streaks, to: out, lowRect)
         }
@@ -95,14 +100,15 @@ enum DadcamRenderer {
 
     // MARK: Parts (internal for the tests)
 
-    /// Saturation and color cast, then the histogram cut (DadcamLook.clip): one color pass.
+    /// Saturation and color cast, then the shadow crush (DadcamLook.clip): one color pass. Warm only takes away
+    /// (less blue, a touch less green), so it never pushes a channel over white.
     static func grade(_ img: CIImage, _ d: DadcamFX, k: CGFloat) -> CIImage {
         let c = DadcamLook.clip(Double(k))
         let g = CGFloat(1 / (c.white - c.black)), b = -CGFloat(c.black) * g
         let warm = d.color == .warm
-        let r = g * (warm ? 1 + 0.03 * k : 1), gr = g * (warm ? 1 + 0.005 * k : 1), bl = g * (warm ? 1 - 0.08 * k : 1)
+        let r = g, gr = g * (warm ? 1 - 0.01 * k : 1), bl = g * (warm ? 1 - 0.07 * k : 1)
         return img
-            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1 + 0.12 * k])
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1 + 0.08 * k])
             .applyingFilter("CIColorMatrix", parameters: [
                 "inputRVector": CIVector(x: r, y: 0, z: 0, w: 0),
                 "inputGVector": CIVector(x: 0, y: gr, z: 0, w: 0),
@@ -129,14 +135,14 @@ enum DadcamRenderer {
             i.applyingFilter("CIBoxBlur", parameters: [kCIInputRadiusKey: max(2, short * q * 0.3)])
                 .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: short * q * 0.06])
         }
-        let overall = gained(spread(tiny), gain: 2, from: 0.5)
-        let around = gained(spread(highlights(tiny, from: 0.85)), gain: 12, from: 0)
+        let overall = gained(spread(tiny), gain: 1.4, from: 0.6)
+        let around = gained(spread(highlights(tiny, from: 0.9)), gain: 6, from: 0)
         let lit = around.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: overall])
             .transformed(by: CGAffineTransform(scaleX: 1 / q, y: 1 / q))
             .cropped(to: rect)
-        guard let smudges = dirtTexture(size) else { return scaled(lit, 0.18 * a).cropped(to: rect) }
+        guard let smudges = dirtTexture(size) else { return scaled(lit, 0.08 * a).cropped(to: rect) }
         let veil = smudges.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: lit])
-        return scaled(veil, a).cropped(to: rect)
+        return scaled(veil, 0.45 * a).cropped(to: rect)
     }
 
     // MARK: Helpers
@@ -216,7 +222,7 @@ enum DadcamRenderer {
         let rect = CGRect(origin: .zero, size: size)
         guard let random = CIFilter(name: "CIRandomGenerator")?.outputImage else { return img }
         let h = UInt64(truncatingIfNeeded: frame &* 2_654_435_761)
-        let amp = 0.16 * k
+        let amp = 0.11 * k
         let gray = random
             .transformed(by: CGAffineTransform(translationX: -CGFloat(h % 997), y: -CGFloat((h / 997) % 991)))
             .applyingFilter("CIColorMatrix", parameters: [

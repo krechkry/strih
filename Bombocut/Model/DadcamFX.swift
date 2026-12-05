@@ -23,14 +23,15 @@ enum DadcamColor: String, Codable, CaseIterable {
     }
 }
 
-/// EFF-05: the settings. The factory ones look like the references right after adding it.
+/// EFF-05: the settings. The factory ones are gentle (Krystof 2026-12-05, after TestFlight): the camcorder feel
+/// without blowing the picture out; glow, stars and dirt are there to turn up.
 struct DadcamFX: Codable, Hashable {
     var strength = 1.0                    // 0...1 the whole look (0: the picture as it is)
-    var resolution = DadcamResolution.r480
-    var glow = 0.6                        // 0...1 soft glow around the blown out parts
-    var stars = 0.45                      // 0...1 star streaks from the brightest points
-    var dirt = 0.6                        // 0...1 the dirty lens, lit by the light in the picture
-    var sharpen = 0.6                     // 0...1 the cheap camera's hard edge halos
+    var resolution = DadcamResolution.r360
+    var glow = 0.35                       // 0...1 soft glow on the edges of bright parts (never brighter)
+    var stars = 0.3                       // 0...1 small star streaks, only from fully blown out points
+    var dirt = 0.0                        // 0...1 the dirty lens, lit by the light in the picture (off at first)
+    var sharpen = 0.4                     // 0...1 the cheap camera's hard edge halos
     var color = DadcamColor.warm
 
     init() {}
@@ -58,10 +59,11 @@ enum DadcamLook {
     }
 
     /// Where the histogram is cut at this strength: everything below `black` goes black, above `white` goes white
-    /// (in the encoded picture, 0...1). At full strength about the darkest 6 % and the brightest 16 %.
+    /// (in the encoded picture, 0...1). Only the deepest shadows are crushed (3 % at full strength); the white
+    /// stays where the original clips, so nothing gets blown out that was not blown out already.
     static func clip(_ strength: Double) -> (black: Double, white: Double) {
         let k = min(max(strength, 0), 1)
-        return (0.06 * k, 1 - 0.16 * k)
+        return (0.03 * k, 1)
     }
 
     /// One value through the cut (what the color matrix and clamp do to each channel).
