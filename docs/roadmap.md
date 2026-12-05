@@ -127,7 +127,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu) **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [ ] AUD-00 Záložka Effects v audio nástrojích **Přesunuto do 1.5 (Krystof 2026-12-05).**
-- [x] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama), hotovo 2026-12-05 ve větvi `ios-14-29-autotune` (iOS 1.4 29), sloučeno do `v1.4` 2026-12-05 a test na iPhonu. Otázka na test: stačí tvrdý autotune, nebo přidat robotický vocoder?
+- [x] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama), hotovo 2026-12-05 ve větvi `ios-14-29-autotune` (iOS 1.4 29), sloučeno do `v1.4` 2026-12-05 a test na iPhonu. Po testu (TF 2612052243) 2026-12-06: pevně 0 ms, k tomu posuvníky Vocoder a Robo (větev `ios-14-29c-autotune-vocoder-robo`, čeká na sloučení a test na iPhonu).
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`

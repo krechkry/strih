@@ -107,13 +107,17 @@ CS
 
 EN
 - New Autotune button in the sound tools (right after Speech) on clips with sound, Stacks and sounds.
-- The typical autotune sound: every note snaps onto the key at once, the slide between notes is gone. Retune speed (0 to 400 ms, like in Auto-Tune) makes it more natural.
+- The typical autotune sound: every note snaps onto the key at once (0 ms), the slide between notes is gone.
+- Vocoder (0 to 100 %): a synth plays your tuned notes, shaped by your voice, mixed in.
+- Robo (0 to 100 %): a metallic robot voice on top.
 - The key is found by itself: from the project's music when there is some, otherwise from the voice. It shows (e.g. "Auto · A minor") and can be picked by hand.
 - Runs on your iPhone, no internet. The tuned voice is made once, so playback and export sound exactly the same.
 
 CS
 - Nové tlačítko Autotune ve zvukových nástrojích (hned za Řečí) u klipů se zvukem, Stacků a zvuků.
-- Typický autotune zvuk: každý tón okamžitě skočí do tóniny, sklouznutí mezi tóny zmizí. Rychlost dolaďování (0 až 400 ms, jako v Auto-Tune) ho udělá přirozenějším.
+- Typický autotune zvuk: každý tón okamžitě skočí do tóniny (0 ms), sklouznutí mezi tóny zmizí.
+- Vocoder (0 až 100 %): syntezátor hraje tvoje naladěné tóny, tvaruje ho tvůj hlas, přimíchá se.
+- Robo (0 až 100 %): navrch kovový robotí hlas.
 - Tónina se pozná sama: podle hudby v projektu, když tam nějaká je, jinak podle hlasu. Je vidět (třeba "Auto · a moll") a dá se vybrat ručně.
 - Běží v iPhonu, bez internetu. Naladěný hlas se udělá jednou, takže přehrávání i export zní úplně stejně.
 

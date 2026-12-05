@@ -143,7 +143,8 @@ final class SpeechCleanup: ObservableObject {
         if let at = fx.autotune {
             // Auto before it found a key: found from the voice while it is made ("v")
             let k = at.used.map { "\($0.tonic)\($0.minor ? "m" : "M")" } ?? "v"
-            s += String(format: "|at%.2f|%.2f|%@|%@", at.strength, at.speed, k, Autotune.version)
+            // always 0 ms and full correction since 2026-12-06: only the key, Vocoder and Robo change the sound
+            s += String(format: "|at|%@|voc%.2f|robo%.2f|%@", k, at.vocoder, at.robo, Autotune.version)
         }
         let h = SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
         return String(h.prefix(24))
