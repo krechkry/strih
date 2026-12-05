@@ -3993,7 +3993,7 @@ final class EditorModel: ObservableObject {
         case .animation:
             c.anim = s.anim
         case .speech:
-            c.speech = s.speech
+            c.speech = SpeechFX.voiceCopy(s.speech, onto: c.speech)
         case .autoZoom:
             c.autoZoom = s.autoZoom
         case .crop:
@@ -4115,7 +4115,7 @@ final class EditorModel: ObservableObject {
                     p.audio[j].fadeIn = s.fadeIn
                     p.audio[j].fadeOut = s.fadeOut
                 default:
-                    p.audio[j].speech = s.speech
+                    p.audio[j].speech = SpeechFX.voiceCopy(s.speech, onto: p.audio[j].speech)
                 }
             }
         }

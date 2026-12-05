@@ -2,6 +2,126 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Autotune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autotune"
+          }
+        }
+      }
+    },
+    "Snaps the voice to the notes of the key. Hard and robotic, like rap autotune.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Srovná hlas na tóny tóniny. Tvrdě a roboticky, jako autotune v rapu."
+          }
+        }
+      }
+    },
+    "Finding the key…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám tóninu…"
+          }
+        }
+      }
+    },
+    "Works best on a voice on its own. Everything runs on your iPhone: the tuned voice is made once and kept, so playback and export play the same sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejlíp funguje na samotném hlasu. Všechno běží v iPhonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+          }
+        }
+      }
+    },
+    "Instant": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okamžitě"
+          }
+        }
+      }
+    },
+    "Natural": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přirozeně"
+          }
+        }
+      }
+    },
+    "Robotic": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roboticky"
+          }
+        }
+      }
+    },
+    "Song key": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tónina"
+          }
+        }
+      }
+    },
+    "Auto · %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto · %@"
+          }
+        }
+      }
+    },
+    "Auto: found in the project's music.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: podle hudby v projektu."
+          }
+        }
+      }
+    },
+    "Auto: found in the voice. Pick the key by hand if it sounds off.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: podle hlasu. Když to zní divně, vyber tóninu ručně."
+          }
+        }
+      }
+    },
+    "Could not make it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovedlo se"
+          }
+        }
+      }
+    },
     "Add at the playhead": {
       "localizations": {
         "cs": {

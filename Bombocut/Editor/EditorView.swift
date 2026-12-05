@@ -79,7 +79,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .animation, .speech, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -103,6 +103,7 @@ struct EditorView: View {
         case .guides: return 420
         case .audio: return 450
         case .speech: return 470
+        case .autotune: return 470
         case .easing: return 330
         case .autoZoom: return 470
         case .crop: return 500
@@ -217,6 +218,7 @@ struct EditorView: View {
         case .guides: GuidesSheet()
         case .audio: AudioSheet(model: model)
         case .speech: SpeechSheet(model: model)
+        case .autotune: AutotuneSheet(model: model)
         case .easing: EasingSheet(model: model)
         case .autoZoom: AutoZoomSheet(model: model)
         case .crop: CropSheet(model: model)
@@ -1021,6 +1023,7 @@ struct EditorView: View {
                     }
                     if !clip.still {
                         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+                        autotuneButton
                         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
                         ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
                     }
@@ -1080,6 +1083,7 @@ struct EditorView: View {
                    tint: (a.fadeIn ?? 0) > 0 || (a.fadeOut ?? 0) > 0 ? Theme.accent : .white) { model.pause(); sheet = .audio }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .audio }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+        autotuneButton
         ToolButton(icon: "metronome", label: "Beats", tint: a.beatsOn == true ? Theme.accent : .white) {
             model.pause(); model.setBeats(true); sheet = .beats
         }
@@ -1103,6 +1107,13 @@ struct EditorView: View {
         ToolButton(icon: "circle.lefthalf.filled", label: "Opacity") { openOverlay(.blend) }
         ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateOverlay() }
         disableButton
+    }
+
+    /// Autotune (AUD-01): its own icon right after Speech, in the sound group; lime while it is on.
+    @ViewBuilder
+    private var autotuneButton: some View {
+        ToolButton(icon: "music.mic", label: "Autotune",
+                   tint: model.editedAutotune != nil ? Theme.accent : .white) { model.pause(); sheet = .autotune }
     }
 
     /// Disable / Enable what's selected: it keeps its place on the timeline but shows nothing and plays nothing.
@@ -1173,6 +1184,7 @@ struct EditorView: View {
             }
         }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+        autotuneButton
         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
         disableButton
@@ -1747,7 +1759,7 @@ extension EditorView {
 
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
-    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx
+    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
     var id: String { rawValue }
 }
 

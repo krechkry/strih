@@ -14,16 +14,26 @@ struct SpeechFX: Codable, Hashable {
     var restore = 0.0              // Restore voice: 0 = off, up to 1 = only the restored voice
     var mix: SpatialMixStyle?      // Apple Audio Mix (spatial audio recordings only)
     var mixIntensity = 0.6
+    /// Autotune (AUD-01): the voice snapped to the notes of a key, made last.
+    var autotune: AutotuneFX?
 
     /// Something is set (kept on the clip even while Restore voice waits for its model).
-    var isActive: Bool { denoise > 0.001 || restore > 0.001 || mix != nil }
+    var isActive: Bool { denoise > 0.001 || restore > 0.001 || mix != nil || autotune != nil }
     /// Restore voice is set and its model is on the phone.
     var restoreRuns: Bool { restore > 0.001 && VoiceRestore.available }
     /// Something that is actually rendered now.
-    var renders: Bool { denoise > 0.001 || mix != nil || restoreRuns }
+    var renders: Bool { denoise > 0.001 || mix != nil || restoreRuns || autotune != nil }
+
+    /// The Speech panel's settings of `src` copied onto `dst` (Apply to other clips): Autotune has its own panel,
+    /// so each keeps its own.
+    static func voiceCopy(_ src: SpeechFX?, onto dst: SpeechFX?) -> SpeechFX? {
+        var out = src ?? SpeechFX()
+        out.autotune = dst?.autotune
+        return out.isActive ? out : nil
+    }
 
     /// `enhance` is the old voice enhancer (EQ and compression, removed 2026-11-21): read as Restore voice.
-    enum CodingKeys: String, CodingKey { case denoise, restore, enhance, mix, mixIntensity }
+    enum CodingKeys: String, CodingKey { case denoise, restore, enhance, mix, mixIntensity, autotune }
 
     init() {}
 
@@ -34,6 +44,7 @@ struct SpeechFX: Codable, Hashable {
         restore = (try? c.decodeIfPresent(Double.self, forKey: .restore)) ?? (enhance ? 1 : 0)
         mix = try? c.decodeIfPresent(SpatialMixStyle.self, forKey: .mix)
         mixIntensity = (try? c.decodeIfPresent(Double.self, forKey: .mixIntensity)) ?? 0.6
+        autotune = try? c.decodeIfPresent(AutotuneFX.self, forKey: .autotune)
     }
 
     func encode(to e: Encoder) throws {
@@ -42,6 +53,7 @@ struct SpeechFX: Codable, Hashable {
         if restore > 0.001 { try c.encode(restore, forKey: .restore) }
         try c.encodeIfPresent(mix, forKey: .mix)
         try c.encode(mixIntensity, forKey: .mixIntensity)
+        try c.encodeIfPresent(autotune, forKey: .autotune)
     }
 }
 
@@ -128,6 +140,11 @@ final class SpeechCleanup: ObservableObject {
         var s = String(format: "%@|%.2f|%@|%.2f|%.2f|%@|v4", src.file, fx.denoise, fx.mix?.rawValue ?? "-",
                        fx.mixIntensity, restore, restore > 0 ? VoiceRestore.version : "-")
         if src.reversed { s += "|rev" }
+        if let at = fx.autotune {
+            // Auto before it found a key: found from the voice while it is made ("v")
+            let k = at.used.map { "\($0.tonic)\($0.minor ? "m" : "M")" } ?? "v"
+            s += String(format: "|at%.2f|%.2f|%@|%@", at.strength, at.speed, k, Autotune.version)
+        }
         let h = SHA256.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined()
         return String(h.prefix(24))
     }
@@ -279,6 +296,11 @@ final class SpeechCleanup: ObservableObject {
             mixIn(voice, strength: fx.restore, into: &l, &r)
         }
         try Task.checkCancellation()
+        if let at = fx.autotune {
+            progress(0.9)
+            (l, r) = Autotune.process(l, r, rate: sampleRate, fx: at)
+            try Task.checkCancellation()
+        }
         progress(0.95)
         if reversed { l.reverse(); r.reverse() }
         try write(l, r, to: out)
