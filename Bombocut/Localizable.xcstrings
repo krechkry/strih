@@ -12,6 +12,16 @@
         }
       }
     },
+    "Choppy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekaně"
+          }
+        }
+      }
+    },
     "Author": {
       "localizations": {
         "cs": {

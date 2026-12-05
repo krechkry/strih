@@ -83,6 +83,10 @@ struct CropSheet: View {
         case .curve:
             hint(c.points.count < 3 ? "Tap the video to add points around what you want to keep."
                                     : "Tap to add points, drag them to adjust, double tap one to remove it. Drag inside to move it all.")
+            HStack(spacing: 6) {
+                lineTab("Choppy", "pentagon", choppy: true, c)
+                lineTab("Smooth", "scribble", choppy: false, c)
+            }
             shapeControls(c)
         }
         if model.selectedStackIndex == nil && model.selectedOverlayIndex == nil { ApplyRow(model: model, kind: .crop) }
@@ -94,6 +98,27 @@ struct CropSheet: View {
             tab("Ellipse", "circle", .ellipse, c)
             tab("Curve", "scribble", .curve, c)
         }
+    }
+
+    /// Curve: straight lines with sharp corners (Choppy) or a rounded line through the points (Smooth).
+    private func lineTab(_ title: String, _ icon: String, choppy: Bool, _ c: CropRect) -> some View {
+        let on = c.choppy == choppy
+        return Button {
+            guard !on else { return }
+            var n = c
+            n.choppy = choppy
+            model.setCropShape(n)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 12, weight: .bold))
+                Text(loc(title)).font(.subheadline.weight(.bold))
+            }
+            .foregroundStyle(on ? .black : .white)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func tab(_ title: String, _ icon: String, _ kind: CropKind, _ c: CropRect) -> some View {

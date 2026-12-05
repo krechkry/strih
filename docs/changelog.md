@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Crop Curve: Choppy or Smooth (větev `ios-14-26-custom-maska`, půjde do 1.4)
+
+EN
+- Crop > Curve has a new choice: Choppy joins your points with straight lines and sharp corners, Smooth keeps the rounded line through them. New curves start Choppy.
+- Curves in your older projects stay Smooth, so nothing you already made changes. Preview and export match.
+
+CS
+- Oříznout > Křivka má novou volbu: Sekaně spojí body rovnými čarami s ostrými rohy, Plynule nechá oblou čáru přes ně. Nové křivky začínají Sekaně.
+- Křivky ve starších projektech zůstanou Plynule, takže se nic hotového nezmění. Náhled i export jsou stejné.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

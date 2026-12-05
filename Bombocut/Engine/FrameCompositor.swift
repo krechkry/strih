@@ -817,7 +817,7 @@ enum CropShapeMask {
         switch c.kind {
         case .rect: return nil
         case .ellipse: m = ellipse(c.ellipse(aspect: Double(size.width / size.height)), feather: c.feather, size)
-        case .curve: m = curve(c.points, feather: c.feather, size)
+        case .curve: m = curve(c.points, choppy: c.choppy, feather: c.feather, size)
         }
         guard var mask = m else { return nil }
         mask = mask.composited(over: CIImage(color: .black)).cropped(to: full)
@@ -841,9 +841,9 @@ enum CropShapeMask {
     }
 
     /// The curve filled white on black (drawn once at up to 1024 px and kept), blurred for a soft edge.
-    private static func curve(_ pts: [CropPoint], feather: Double, _ size: CGSize) -> CIImage? {
+    private static func curve(_ pts: [CropPoint], choppy: Bool, feather: Double, _ size: CGSize) -> CIImage? {
         guard pts.count >= 3 else { return nil }
-        let key = "\(pts.hashValue)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))"
+        let key = "\(pts.hashValue)|\(choppy)|\(Int(size.width))x\(Int(size.height))|\(Int(feather * 1000))"
         lock.lock()
         if let hit = curves[key] { lock.unlock(); return hit }
         lock.unlock()
@@ -855,7 +855,7 @@ enum CropShapeMask {
         ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
         // the context is y-up: a point's y from the top becomes (1 - y) from the bottom
         let line = pts.map { CGPoint(x: $0.x * Double(w), y: (1 - $0.y) * Double(h)) }
-        ctx.addPath(CropCurve.path(line))
+        ctx.addPath(CropCurve.path(line, choppy: choppy))
         ctx.setFillColor(gray: 1, alpha: 1)
         ctx.fillPath()
         guard let cg = ctx.makeImage() else { return nil }
