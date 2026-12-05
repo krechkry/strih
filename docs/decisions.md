@@ -3,8 +3,11 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-05
+- Plán verzí (Krystof 2026-12-05): Knihovna zvuků (Bombo Library) se přesouvá do 1.5 ("ještě ji trochu potuníme"), v 1.4 je schovaná. Autotune jde do 1.4 jako samostatná ikona v liště. Ikony v liště se seřadí podle barev skupin. Do 1.5 jde zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2), Bombo a Magic Mask. Před vydáním 1.4 TestFlight build čistě z `v1.4`.
+- Smooth / Choppy patří k Ořez > Křivka (Krystof: "možnost A."), ne k malované Custom masce (ta zůstává schovaná). Výchozí Choppy jen u nových křivek.
+- Mixed font (Krystof): slova naskakují slovo po slovu a některá mají to druhé písmo napevno; písmo nepřeskakuje na právě vyslovené slovo. Opravuje iOS 1.4 27.
 - Do 1.4 jdou i titulky SUBS-01 až 04 (Yellow Box, Stacked Emphasis, Box Karaoke, VHS Retro), Dadcam (EFF-05), efekty Drop shadow, Stop motion, Slow shutter, přechody Inverted frame a Subject slide in a Custom maska se Smooth / Choppy (Krystof 2026-12-05, "pusť a spojuj").
-- Custom maska: ostrá hrana (Choppy) je výchozí jen u nových masek, staré projekty si nechají Smooth, ať se nezmění vzhled (Krystof: ano).
+- Ořez > Křivka: ostrá hrana (Choppy) je výchozí jen u nových, staré projekty si nechají Smooth, ať se nezmění vzhled (Krystof: ano).
 - Bombo (Helper v 1.5): ikona je smajlík v komiksové bublině, limetkový Bombo uvnitř bílé bubliny (reference `BOMBOCUT/inbox/2026-12-05-bombo-ikona-reference-bublina.png`), vlastní kresba. Tlačítko Bomba je první vpravo nahoře na domovské obrazovce, před Úložištěm. Tagline EN "Bombo is here to help!", CS "Bombo ti poradí".
 - Helper (průvodce) půjde až v 1.5, ne v 1.4 (Krystof: "Helper půjde až v 1.5, chce ještě pár úprav."). 1.4 se vydá z `v1.4` bez Helpera; před vydáním TestFlight build čistě z `v1.4`. Helper se přejmenuje na Bombo ("Bombo is here to help!") a dostane novou ikonu místo otazníku (vlastní kresba, žádná kopie postavičky z Wordu).
 - Ořez v hlavní stopě zůstává na surovém záběru, tracking pak posouvá obraz i s výřezem. Pořadí "nejdřív tracking, pak ořez a maska" (iOS 21) platí jen pro vrstvy. Důvod: Krystof "Tak nechat", změna by posunula ořezy ve starých projektech.

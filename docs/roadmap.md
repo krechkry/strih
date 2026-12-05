@@ -14,6 +14,11 @@ Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (
 Helper (průvodce) v 1.4 není, jde až v 1.5 (Krystof 2026-12-05). Všechny dosavadní TestFlight buildy 1.4 s Helperem byly z `v1.5`, takže před vydáním 1.4 je potřeba TestFlight build čistě z `v1.4` a otestovat ho.
 - [ ] TestFlight build čistě z `v1.4` (bez Helpera) a test před vydáním 1.4
 
+Plán verzí (Krystof 2026-12-05):
+- 1.4: Dadcam (22), SUBS-01 Yellow Box (23), SUBS-02 až 04 (27, i Mixed font slovo po slově), efekty Drop shadow, Stop motion, Slow shutter (24), přechody Inverted frame a Subject slide in (25), Ořez > Křivka Smooth / Choppy (26), lišta seřazená podle barev skupin a Knihovna zvuků v 1.4 schovaná (28), Autotune jako samostatná ikona v liště (29). Pak TestFlight build čistě z `v1.4`.
+- 1.5: Bombo (Helper), Knihovna zvuků (Bombo Library, ještě se doladí), Magic Mask a zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2).
+- Pozor při slučování `v1.4` do `v1.5`: Knihovna zvuků musí ve `v1.5` zůstat zapnutá (přepínač popíše iOS 1.4 28).
+
 Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
 - [x] Import SRT do titulků: iOS, Android, Mac přetažení z Finderu (2026-11-30, inbox)
@@ -40,8 +45,8 @@ Hotovo na větvi (CI zelené):
 
 Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] LOG záběry: rozpoznání Apple Log při importu, otázka s "A už se mě neptej", volba v Nastavení, Výchozí hodnoty (2026-11-29)
-  - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva
-- [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk".
+  - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk". **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [ ] Krystof: projít `https://krechkry.github.io/bombo-library/` (seznam a report), co vyhodit nebo přidat, říct v `sources.json`
   - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
   - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
@@ -49,9 +54,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
-  - [ ] Efekty na adjustment vrstvách a na Stacku
-  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS)
-  - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
+  - [ ] Efekty na adjustment vrstvách a na Stacku **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
@@ -64,8 +69,8 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] TRANS-03 Film Light Leak (2026-11-29, 4 palety barev)
   - [x] TRANS-04 Glitch Flash (2026-11-29)
   - [ ] TRANS-05 Flash Mask
-  - [ ] TRANS-06 Paper Cutout
-  - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
+  - [ ] TRANS-06 Paper Cutout **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
@@ -98,12 +103,12 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
   - [ ] SUBS-01 Yellow Box (do 1.4, Krystof 2026-12-05, běží iOS 1.4 23)
   - [ ] SUBS-02 Stacked Emphasis, SUBS-03 Box Karaoke, SUBS-04 VHS Retro (do 1.4, Krystof 2026-12-05, běží iOS 1.4 27)
-- [ ] Běží od 2026-12-05 (Krystof "pusť"): iOS 1.4 22 Dadcam (EFF-05), 24 efekty Drop shadow, Stop motion, Slow shutter, 25 přechody Inverted frame a Subject slide in, 26 Custom maska ostrá se Smooth / Choppy
-- [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat)
-- [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu)
-- [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?)
-- [ ] AUD-00 Záložka Effects v audio nástrojích
-- [ ] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama)
+- [ ] Běží od 2026-12-05 (Krystof "pusť"): iOS 1.4 22 Dadcam (EFF-05), 24 efekty Drop shadow, Stop motion, Slow shutter, 25 přechody Inverted frame a Subject slide in, 26 Ořez > Křivka Smooth / Choppy
+- [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] AUD-00 Záložka Effects v audio nástrojích **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama) **Do 1.4 jako samostatná ikona v liště (Krystof 2026-12-05), běží iOS 1.4 29.**
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
