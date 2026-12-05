@@ -77,7 +77,8 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] TRANS-08 Inverted Frame (Negativ) a TRANS-09 Subject Slide In (Vjezd postavy) (2026-12-05, iOS 1.4 25, větev `ios-14-25-prechody-2`, sloučeno do `v1.4` 2026-12-05)
     - [ ] Otestovat na iPhonu: oba přechody mezi klipy, Negativ krátký i dlouhý s nádechem, Vjezd postavy ze všech 4 stran s člověkem i bez, motion blur, náhled i export
-  - [x] Přechody s maskou začínají na Hlavní objekt (2026-12-05, iOS 1.4 25b, větev `ios-14-25b-maska-hlavni-objekt`, čeká na sloučení do `v1.4`)
+  - [x] Přechody s maskou začínají na Hlavní objekt, Maska osoby bez černého snímku, Použít na Všechny / Vybrat střihy (2026-12-05, iOS 1.4 25b, větev `ios-14-25b-maska-hlavni-objekt`, čeká na sloučení do `v1.4`)
+    - [ ] Android: ztmavení Masky osoby -1,6 EV ve `FlashMask.kt` převést na násobení 0,65 jako iOS
     - [ ] Mac a Android: zatím ne (Android master: hodnoty v enumu a port, fixtures `shared/parity/transitions.json`)
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů

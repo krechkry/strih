@@ -104,6 +104,7 @@ struct ApplyRow: View {
 /// and out to black. Opened from a half button on the video's start or end: only that edge. Length on top, the library under it, each one with its details behind Adjust.
 struct ClipAnimSheet: View {
     @ObservedObject var model: EditorModel
+    @Environment(\.closePanel) private var close
     /// The details of the picked transition (Adjust) instead of the library.
     @State private var adjusting = false
 
@@ -299,15 +300,30 @@ struct ClipAnimSheet: View {
                 }
             }
             if current != .none, model.project.clips.count > 2 {
-                Button { model.applyCutToAll() } label: {
-                    Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Theme.panel2, in: Capsule())
+                // the same transition on every cut, or on the cuts picked in the timeline (Krystof 2026-12-05)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Apply to").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                    HStack(spacing: 8) {
+                        applyButton("All cuts", "square.stack.3d.up.fill") { model.applyCutToAll() }
+                        applyButton("Pick cuts", "hand.tap.fill") {
+                            model.startPick(.cut)
+                            close()
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    private func applyButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(loc(title), systemImage: icon)
+                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 38)
+                .background(Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
