@@ -128,3 +128,15 @@ class CurveChoppyMaskTest {
         assertEquals(1f, choppy[23 * w + 25])
     }
 }
+
+class AutotuneKeptTest {
+    @Test fun autotuneFromTheIPhoneIsKept() {
+        val raw = """{"denoise":0.5,"mixIntensity":0.6,"autotune":{"strength":0.8,"speed":1,"key":{"tonic":9,"minor":true}}}"""
+        val fx = BomboJson.decodeFromString(cz.krechler.bombocut.model.SpeechFX.serializer(), raw)
+        assertEquals(0.8, fx.autotune!!.strength, 1e-9)
+        assertEquals(cz.krechler.bombocut.model.MusicKey(9, true), fx.autotune!!.key)
+        val back = BomboJson.decodeFromJsonElement(cz.krechler.bombocut.model.SpeechFX.serializer(),
+            BomboJson.encodeToJsonElement(cz.krechler.bombocut.model.SpeechFX.serializer(), fx))
+        assertEquals(fx, back)
+    }
+}
