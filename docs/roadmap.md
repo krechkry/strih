@@ -96,7 +96,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Stejné na Macu (zatím nestavět)
   - [x] Android: dB posuvník -32 až +32 a zesílení nad 0 dB v náhledu i exportu (2026-12-02, větev `claude/android-02-screens-v14`)
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
-  - [ ] SUBS-01 Yellow Box (do 1.4 potvrzeno Krystofem 2026-12-05, zadání pro iOS 1.4 23 připravené)
+  - [x] SUBS-01 Yellow Box (2026-12-05, iOS 1.4 23, větev `ios-14-23-yellow-box`, čeká na sloučení do `v1.4`)
+    - [ ] Otestovat na iPhonu: preset v knihovně (živý náhled dlaždice), dva řádky s háčky a čárkami, změna barvy textu / boxu a písma, export
+    - [ ] Mac: zatím ne. Android: zatím ne (Android `CaptionStyle` potřebuje `boxPadX` / `boxPadY` a preset do `CaptionTemplates.kt`, pak parity fixture)
   - [ ] SUBS-02 Stacked Emphasis
   - [ ] SUBS-03 Box Karaoke
   - [ ] SUBS-04 VHS Retro

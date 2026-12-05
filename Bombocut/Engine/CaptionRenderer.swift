@@ -271,12 +271,19 @@ final class CaptionRenderer: @unchecked Sendable {
     /// Room a tight box (Cinematic 2) leaves around the letters, fractions of the font size.
     static let tightPad = (x: CGFloat(0.18), y: CGFloat(0.1))
 
+    /// The room a tight box leaves around the letters for this style.
+    static func boxPad(_ style: CaptionStyle) -> (x: CGFloat, y: CGFloat) {
+        (style.boxPadX.map { CGFloat($0) } ?? tightPad.x, style.boxPadY.map { CGFloat($0) } ?? tightPad.y)
+    }
+
     /// A tight box around one line: from the top of its capitals (or its tallest letter, accents included) to the
     /// baseline (or its lowest descender), plus a little room. UIKit coordinates, line starting at x on the baseline.
-    static func tightBox(_ line: CTLine, x: CGFloat, baseline: CGFloat, font: UIFont, fontSize: CGFloat) -> CGRect {
+    /// `pad`: the room around the letters (Yellow Box sets its own), else `tightPad`.
+    static func tightBox(_ line: CTLine, x: CGFloat, baseline: CGFloat, font: UIFont, fontSize: CGFloat,
+                         pad: (x: CGFloat, y: CGFloat) = tightPad) -> CGRect {
         let b = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         let up = max(b.maxY, font.capHeight), down = max(-b.minY, 0)
-        let px = tightPad.x * fontSize, py = tightPad.y * fontSize
+        let px = pad.x * fontSize, py = pad.y * fontSize
         let left = b.isEmpty ? 0 : b.minX, right = b.isEmpty ? 0 : b.maxX
         return CGRect(x: x + left - px, y: baseline - up - py, width: right - left + px * 2, height: up + down + py * 2)
     }
@@ -352,8 +359,10 @@ final class CaptionRenderer: @unchecked Sendable {
         // a tight box (Cinematic 2) hugs each line's letters; the usual one is roomier
         let tight = style.box && style.boxTight == true
         let roomy = style.box && !tight
-        let padX = roomy ? fontSize * 0.35 : tight ? Self.tightPad.x * fontSize : fontSize * 0.15
-        let padY = roomy ? fontSize * 0.12 : fontSize * 0.05
+        let boxPad = Self.boxPad(style)
+        let padX = roomy ? fontSize * 0.35 : tight ? boxPad.x * fontSize : fontSize * 0.15
+        // a tight box with its own room (Yellow Box) gets taller rows, so the boxes of two lines stay apart
+        let padY = roomy ? fontSize * 0.12 : tight && style.boxPadY != nil ? (boxPad.y + 0.04) * fontSize : fontSize * 0.05
         let rowH = font.lineHeight + padY * 2                    // one line (and its box)
         let gap = roomy ? fontSize * 0.08 : 0
         let step = rowH + gap + CGFloat(style.lineSpacing - 1) * font.lineHeight
@@ -507,7 +516,7 @@ final class CaptionRenderer: @unchecked Sendable {
                 let x = (blockW - (w - mixGrowthOf[i])) / 2
                 let baseline = y + padY + font.ascender
                 if style.box {
-                    let r = tight ? Self.tightBox(line, x: x, baseline: baseline, font: font, fontSize: fontSize)
+                    let r = tight ? Self.tightBox(line, x: x, baseline: baseline, font: font, fontSize: fontSize, pad: boxPad)
                         : CGRect(x: x - padX, y: y, width: w + padX * 2, height: rowH)
                     color(RGBA(r: style.boxColor.r, g: style.boxColor.g, b: style.boxColor.b, a: style.boxOpacity)).setFill()
                     UIBezierPath(roundedRect: r, cornerRadius: corner).fill()
