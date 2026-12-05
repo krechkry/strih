@@ -850,12 +850,31 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
                             adjust = { model.setCutStyle(k, t); setAdjusting(true) })
         }
     }
-    // iOS applyCutToAll: the same transition on every cut
+    // iOS 25b: the same transition on every cut, or on the cuts picked in the timeline
     if (cut != null && model.project.clips.size > 2) {
-        Text(loc("Same on every cut"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-             modifier = Modifier.fillMaxWidth().background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                 .clickable { model.applyCutToAll(k) }.padding(vertical = 10.dp))
+        val close = LocalClosePanel.current
+        Text(loc("Apply to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(loc("All cuts"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.weight(1f).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.applyCutToAll(k) }.padding(vertical = 10.dp))
+            Text(loc("Pick cuts"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.weight(1f).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .clickable { model.startCutPick(k); close() }.padding(vertical = 10.dp))
+        }
     }
+}
+
+/**
+ * Pick cuts (iOS 25b startPick(.cut)): taps on clips choose them, the cut in front of each picked clip gets the
+ * transition at cut k (look and length included); the first clip has no cut in front of it. ✓ applies.
+ */
+fun EditorModel.startCutPick(k: Int) {
+    val src = project.clips.getOrNull(k + 1) ?: return
+    val c = src.cut ?: return
+    val first = project.clips.first().id
+    applyPick = ApplyPick(src.id, emptySet(), copy = { it.copy(cut = c) }, can = { it != first },
+                          hintText = "Tap clips: the cut in front of each gets it")
 }
 
 /** A Fine-tune slider of a move with its value and a tap on the value to go back to `reset` (iOS motionSlider). */

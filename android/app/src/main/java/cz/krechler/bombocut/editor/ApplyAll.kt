@@ -204,7 +204,10 @@ enum class PickTarget { clips, layers, texts, sounds;
  *  on one of them, `can` says what may be picked. */
 data class ApplyPick(val source: java.util.UUID, val picked: Set<java.util.UUID>, val copy: (Clip) -> Clip = { it },
                      val target: PickTarget = PickTarget.clips, val layer: (Overlay) -> Overlay = { it },
-                     val sound: (AudioItem) -> AudioItem = { it }, val can: (java.util.UUID) -> Boolean = { true }) {
+                     val sound: (AudioItem) -> AudioItem = { it }, val can: (java.util.UUID) -> Boolean = { true },
+                     /** A hint of its own (Pick cuts); null: the target's. */
+                     val hintText: String? = null) {
+    val hint: String get() = hintText ?: target.hint
     /** A tap on `id` of this kind: picks it or lets it go (never the source, never one that can't take it). */
     fun tapped(id: java.util.UUID): ApplyPick = when {
         id == source -> this

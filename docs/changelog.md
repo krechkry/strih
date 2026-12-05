@@ -4,6 +4,31 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android: iPhone 1.4 novelties (větev `android-17-parita`, půjde do 1.4)
+
+EN
+- Projects from the iPhone with the newest effects, transitions and caption looks always open on Android. Something Android does not know yet is left out, the project never fails to open.
+- New effects: Drop Shadow, Stop Motion, Slow Shutter and Dadcam, with the same settings as on the iPhone.
+- New transitions: Inverted Frame and Subject Slide In. Zoom, slide and pop get Fine-tune for snappiness and motion blur.
+- Half a transition button on the start and the end of the video: a fade from black or to black in one tap.
+- Crop > Curve: Choppy (straight lines, sharp corners) or Smooth.
+- The tool bar is sorted by the color groups. The Sound library waits for the next version, Add sound stays.
+- Flash Mask and Subject Slide In start on the main subject when you add them (older ones keep People). Flash Mask no longer flashes a black frame: the clip going out stays visible under the silhouette.
+- Transition panel: Apply to All cuts or Pick cuts (tap clips, the cut in front of each gets the transition).
+- Caption presets Yellow Box, Stacked emphasis (tap a word to make it big or small), Box karaoke and VHS retro. Mixed font keeps its second font on the longest word.
+- A video layer with stabilization or tracking keeps its crop on its picture.
+
+CS
+- Projekty z iPhonu s nejnovějšími efekty, přechody a titulky se na Androidu vždy otevřou. Co Android ještě nezná, vynechá, projekt se otevře vždy.
+- Nové efekty: Stín, Stop motion, Dlouhá závěrka a Dadcam, se stejným nastavením jako na iPhonu.
+- Nové přechody: Negativ a Vjezd postavy. Přiblížení, posun a vyskočení mají Upravit s ostrostí pohybu a rozmazáním.
+- Půlka tlačítka přechodu na začátku a konci videa: jedním ťukem prolnutí z černé nebo do černé.
+- Ořez > Křivka: Sekaně (rovné čáry, ostré rohy) nebo Plynule.
+- Lišta nástrojů je seřazená podle barevných skupin. Knihovna zvuků počká na další verzi, Přidat zvuk zůstává.
+- Maska osoby a Vjezd postavy začínají u nově přidaných na Hlavním objektu (starší si nechají Lidi). Maska osoby už neblikne černým snímkem: odcházející klip zůstane pod siluetou vidět.
+- Panel přechodu: Použít na Všechny střihy nebo Vybrat střihy (ťuk na klipy, přechod dostane střih před každým).
+- Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
+- Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
 ## Mask transitions: Main subject, no black frame, pick cuts (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
 
 EN
@@ -17,28 +42,6 @@ CS
 - Přechody, které už v projektech máš, si nechají svoje nastavení.
 - Maska osoby už neukáže černý snímek jen s bílým výřezem: odcházející klip zůstane vidět, jen trochu ztmavne, zatímco se silueta rozsvěcí.
 - Panel přechodů: Použít na Všechny střihy, nebo Vybrat střihy. U Vybrat střihy ťukáš na klipy na časové ose a střih před každým dostane stejný přechod i se vzhledem a délkou.
-
-## Android: iPhone 1.4 novelties (větev `android-17-parita`, půjde do 1.4)
-
-EN
-- Projects from the iPhone with the newest effects, transitions and caption looks always open on Android. Something Android does not know yet is left out, the project never fails to open.
-- New effects: Drop Shadow, Stop Motion, Slow Shutter and Dadcam, with the same settings as on the iPhone.
-- New transitions: Inverted Frame and Subject Slide In. Zoom, slide and pop get Fine-tune for snappiness and motion blur, and "Same on every cut" puts one transition on every cut.
-- Half a transition button on the start and the end of the video: a fade from black or to black in one tap.
-- Crop > Curve: Choppy (straight lines, sharp corners) or Smooth.
-- The tool bar is sorted by the color groups. The Sound library waits for the next version, Add sound stays.
-- Caption presets Yellow Box, Stacked emphasis (tap a word to make it big or small), Box karaoke and VHS retro. Mixed font keeps its second font on the longest word.
-- A video layer with stabilization or tracking keeps its crop on its picture.
-
-CS
-- Projekty z iPhonu s nejnovějšími efekty, přechody a titulky se na Androidu vždy otevřou. Co Android ještě nezná, vynechá, projekt se otevře vždy.
-- Nové efekty: Stín, Stop motion, Dlouhá závěrka a Dadcam, se stejným nastavením jako na iPhonu.
-- Nové přechody: Negativ a Vjezd postavy. Přiblížení, posun a vyskočení mají Upravit s ostrostí pohybu a rozmazáním, "Stejně na všech střizích" dá jeden přechod na každý střih.
-- Půlka tlačítka přechodu na začátku a konci videa: jedním ťukem prolnutí z černé nebo do černé.
-- Ořez > Křivka: Sekaně (rovné čáry, ostré rohy) nebo Plynule.
-- Lišta nástrojů je seřazená podle barevných skupin. Knihovna zvuků počká na další verzi, Přidat zvuk zůstává.
-- Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
-- Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
 
 ## Yellow Box captions (větev `ios-14-23-yellow-box`, půjde do 1.4)
 

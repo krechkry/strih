@@ -177,7 +177,8 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | OverlayStore.reframe / Reframe (stab + subject tracking in the layer's own frame) | engine/ClipPlacement layerReframe / layerReframeValues, CompositionBuilder.layerItem before the crop | iOS 19, 21 | before this Android ignored a layer's stabilization and tracking |
 | CaptionStyle boxPadX / boxPadY / stacked / wordBoxSlide / vhs / rules, CaptionWord.big, CaptionAnim.popRows, bigWords, stackRows, toggleBig, presets 0x21 / 0x10..0x12, TemplateStore laterPresets / addMissing | model/Captions.kt, CaptionTemplates.kt, CaptionEditor chips, LayerSheets style switches | iOS 23, 27 | 1:1 model |
 | CaptionRenderer stackedImage, rowStarts, slide, rules, vhsLook, vhsJitter, boxPad, mixAt fixed | engine/TextRenderer.kt stacked / vhsLook / lines, TextLayer state (marks, slide, vhsFrame, jitter) | iOS 23, 27 | VHS look without the soft blur |
-| SpeechFX.autotune, AutotuneFX, MusicKey | model/Speech.kt (kept only) | iOS 29 | the tuning (Autotune.swift, KeyDetect, AutotuneSheet) is not ported yet |
+| FlashMaskCut / SlideInCut subject default .subject (missing key = .person), CutStyleRenderer.dimmed (flashMaskDim 0.65), Transition panel Apply to All cuts / Pick cuts (PickKind.cut) | CutStyle.kt FlashMaskCutSerializer / SlideInCutSerializer, FlashMask.dim + CutStyles uFm.z multiply, SpeedSheet startCutPick (ApplyPick.hintText) | iOS 25b | 1:1 |
+| SpeechFX.autotune, AutotuneFX (retuneMs, 29b), MusicKey | model/Speech.kt (kept only) | iOS 29, 29b | the tuning (Autotune.swift, KeyDetect, AutotuneSheet) is not ported yet |
 
 ## Android 16 (2026-12-04, branch android-16-parita, from origin/v1.4 3bbc3be8)
 | iOS | Android | iOS commit | State |
