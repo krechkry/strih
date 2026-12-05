@@ -159,6 +159,40 @@ final class CutStyleTests: XCTestCase {
         XCTAssertEqual(part.invertSettings, InvertCut())
     }
 
+    /// Flash Mask: at full light the clip going out under the silhouette is only dimmed, never near black
+    /// (Krystof 2026-12-05 saw a black frame with only the white cutout).
+    func testFlashMaskKeepsTheClipGoingOutVisible() {
+        let rect = CGRect(x: 0, y: 0, width: 8, height: 8)
+        let ctx = CIContext(options: [.workingColorSpace: NSNull()])
+        func level(_ i: CIImage) -> Double {
+            var px = [UInt8](repeating: 0, count: 4)
+            ctx.render(i, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+                       format: .RGBA8, colorSpace: nil)
+            return Double(px[1]) / 255
+        }
+        let gray = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: rect)
+        XCTAssertEqual(level(CutStyleRenderer.dimmed(gray, 0, rect: rect)), 0.5, accuracy: 0.01)
+        let full = level(CutStyleRenderer.dimmed(gray, 1, rect: rect))
+        XCTAssertGreaterThanOrEqual(full, 0.3)
+        XCTAssertLessThan(full, 0.5)
+        XCTAssertGreaterThan(level(CutStyleRenderer.dimmed(gray, 0.5, rect: rect)), full)
+    }
+
+    /// New mask transitions start on the main subject; an older save without the setting keeps people.
+    func testMaskTransitionsDefaultToMainSubject() throws {
+        XCTAssertEqual(FlashMaskCut().subject, .subject)
+        XCTAssertEqual(SlideInCut().subject, .subject)
+        XCTAssertEqual(CutStyle.factory(.flashMask).flashMaskSettings.subject, .subject)
+        XCTAssertEqual(CutStyle.factory(.subjectSlide).slideInSettings.subject, .subject)
+        let old = try JSONDecoder().decode(SlideInCut.self, from: Data(#"{"from":"left"}"#.utf8))
+        XCTAssertEqual(old.subject, .person)
+        let oldFlash = try JSONDecoder().decode(FlashMaskCut.self, from: Data(#"{"glow":0.3}"#.utf8))
+        XCTAssertEqual(oldFlash.subject, .person)
+        var people = SlideInCut()
+        people.subject = .person
+        XCTAssertEqual(try JSONDecoder().decode(SlideInCut.self, from: JSONEncoder().encode(people)).subject, .person)
+    }
+
     /// The negative sits in the middle, shows once, and never shorter than the minimum (no strobe).
     func testInvertWindow() {
         var t = InvertCut()
