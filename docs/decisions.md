@@ -3,6 +3,9 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-05
+- Android 17: neznámý druh efektu nebo vzhledu přechodu z novějšího iPhonu se při čtení vynechá (`SafeKinds`), projekt se vždy otevře; přechod pak hraje jako obyčejný přechod svého druhu. Stejně se chovají neznámé animace titulků (už dřív: Fade).
+- Android 17 (Android-obdoby, kde Android nemá stejný nástroj jako Core Image / AVFoundation): Stop motion a Dlouhá závěrka drží snímek GL průchodem (`FrameHold`), Dlouhá závěrka průměruje snímky během otevřené závěrky; rozmazání pohybu přechodů je jeden průchod přes celý snímek po směru pohybu na dobu jednoho snímku; Vjezd postavy vjíždí celým klipem (jako iOS, když v klipu nikdo není); Dadcam je jeden shader a kreslí se na vlastním obraze klipu po jeho vzhledu (po umístění na plátno v emulátoru pod titulky zčernal); VHS look titulků bez rozmazání.
+- Android 17: Autotune z iPhonu se v projektu zachová (čtení a zápis `SpeechFX.autotune`), samotné ladění hlasu a ikona v liště přijdou samostatnou session (port YIN, TD-PSOLA a hledání tóniny).
 - Plán verzí (Krystof 2026-12-05): Knihovna zvuků (Bombo Library) se přesouvá do 1.5 ("ještě ji trochu potuníme"), v 1.4 je schovaná. Autotune jde do 1.4 jako samostatná ikona v liště. Ikony v liště se seřadí podle barev skupin. Do 1.5 jde zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2), Bombo a Magic Mask. Před vydáním 1.4 TestFlight build čistě z `v1.4`.
 - Smooth / Choppy patří k Ořez > Křivka (Krystof: "možnost A."), ne k malované Custom masce (ta zůstává schovaná). Výchozí Choppy jen u nových křivek.
 - Mixed font (Krystof): slova naskakují slovo po slovu a některá mají to druhé písmo napevno; písmo nepřeskakuje na právě vyslovené slovo. Opravuje iOS 1.4 27.
