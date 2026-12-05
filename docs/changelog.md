@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Yellow Box captions (větev `ios-14-23-yellow-box`, půjde do 1.4)
+
+EN
+- New caption preset Yellow Box: classic TV subtitles. Warm yellow letters in a plain regular font on a solid black box, square corners, one box per line.
+- The box hugs each line with a little room around it, accents and letters like g or j stay inside. No outline, no shadow, no animation: the line just appears and goes with its timing.
+- The words keep their case from the transcript. Text color, box color and font can still be changed in the usual tabs, the box stays one per line.
+- Already have the 1.4 presets? Yellow Box is added to the end of your list once.
+
+CS
+- Nový preset titulků Yellow Box: klasické televizní titulky. Teple žluté písmo, obyčejný řez, na plném černém boxu s ostrými rohy, každý řádek má svůj box.
+- Box sedí těsně kolem řádku s trochou místa okolo, háčky, čárky, kroužky i písmena jako g nebo j zůstanou uvnitř. Bez obrysu, stínu i animace: řádek se jen objeví a zmizí podle času.
+- Slova si nechají velikost písmen z přepisu. Barvu textu, boxu i písmo jde dál měnit v běžných záložkách, box zůstane po řádcích.
+- Kdo už má presety 1.4, dostane Yellow Box jednou na konec svého seznamu.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

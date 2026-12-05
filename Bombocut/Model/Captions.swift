@@ -131,6 +131,10 @@ struct CaptionStyle: Codable, Hashable {
     /// The spoken word takes one of these colors (Brainrot), the others keep the text color. The pick looks random
     /// but is fixed by the word's place on the track, so preview and export match. Nil: off.
     var activeColors: [RGBA]?
+    /// Room a tight box leaves around each line's letters, fractions of the font size (Yellow Box: TV subtitles).
+    /// Nil: the small fixed room of Cinematic 2.
+    var boxPadX: Double?
+    var boxPadY: Double?
 
     init() {}
 
@@ -139,6 +143,7 @@ struct CaptionStyle: Codable, Hashable {
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
         case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
         case mixFontName, mixFontWeight, boxTight, activeColors
+        case boxPadX, boxPadY
     }
 
     init(from d: Decoder) throws {
@@ -182,6 +187,8 @@ struct CaptionStyle: Codable, Hashable {
         mixFontWeight = try? c.decodeIfPresent(Double.self, forKey: .mixFontWeight)
         boxTight = try? c.decodeIfPresent(Bool.self, forKey: .boxTight)
         activeColors = try? c.decodeIfPresent([RGBA].self, forKey: .activeColors)
+        boxPadX = try? c.decodeIfPresent(Double.self, forKey: .boxPadX)
+        boxPadY = try? c.decodeIfPresent(Double.self, forKey: .boxPadY)
     }
 
     /// Colorful words (the Color section): mostly white, every other word purple or yellow.
@@ -190,6 +197,9 @@ struct CaptionStyle: Codable, Hashable {
     static let brainrotLoud: [RGBA?] = [.brainrotYellow, .brainrotGreen, .brainrotPurple]
     /// The Brainrot preset's spoken word colors (and what "Spoken word in color" starts with).
     static let brainrotActive: [RGBA] = [.brainrotYellow, .brainrotGreen, .brainrotPurple]
+    /// Yellow Box's room around each line, fractions of the font size (about 0.25 to 0.3 em sideways, 0.15 to 0.2 em
+    /// above and below).
+    static let yellowBoxPad = (x: 0.28, y: 0.17)
     /// At most this many spoken word colors.
     static let maxActiveColors = 6
 
@@ -356,6 +366,28 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         cinematic2.boxOpacity = 1
         cinematic2.boxRadius = 0
 
+        // SUBS-01 Yellow Box: classic TV subtitles, warm yellow regular sans (Inter, the nearest to Helvetica /
+        // Arial) in the transcript's own case on a solid black box per line, square corners, no outline, no
+        // shadow, no animation; the box leaves room for accents (ů, č, Ř)
+        var yellowBox = CaptionStyle()
+        yellowBox.fontName = "Inter-Regular"
+        yellowBox.fontWeight = 400
+        yellowBox.size = 0.05
+        yellowBox.text = .subtitleYellow
+        yellowBox.strokeWidth = 0
+        yellowBox.shadow = false
+        yellowBox.box = true
+        yellowBox.boxTight = true
+        yellowBox.boxColor = .black
+        yellowBox.boxOpacity = 1
+        yellowBox.boxRadius = 0
+        yellowBox.boxPadX = CaptionStyle.yellowBoxPad.x
+        yellowBox.boxPadY = CaptionStyle.yellowBoxPad.y
+        yellowBox.lines = 2
+        yellowBox.maxChars = 36
+        yellowBox.y = 0.84
+        yellowBox.anim = .none
+
         // the letters type on
         var writeOn = CaptionStyle()
         writeOn.fontName = "Inter-Regular"
@@ -393,6 +425,7 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
             t(6, "Cinematic 2", cinematic2),
             t(7, "Write on basic", writeOn),
             t(8, "Popping", popping),
+            t(0x21, "Yellow Box", yellowBox),
         ]
     }()
 
@@ -826,6 +859,11 @@ enum TemplateStore {
     /// Brainrot (white words, colored spoken word) and Mixed font (write on, spoken word in the second font), 3. 12.
     private static let looks3Key = "presetsLooks14c"
     static let looks3IDs: Set<UUID> = Set(CaptionTemplate.builtIns.filter { $0.name == "Brainrot" || $0.name == "Mixed font" }.map(\.id))
+    /// Presets that came after the first 1.4 set, each added once to the list of someone who has it already
+    /// (key = remembered once added). A deleted one does not come back.
+    static let laterPresets: [(key: String, name: String)] = [
+        ("presetsYellowBox", "Yellow Box"),
+    ]
 
     /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
     /// your own (same ids, so captions that use them stay linked).
@@ -852,6 +890,11 @@ enum TemplateStore {
             save(list)
             d.set(true, forKey: looks3Key)
         }
+        for p in laterPresets where !d.bool(forKey: p.key) {
+            list = addPreset(list, named: p.name)
+            save(list)
+            d.set(true, forKey: p.key)
+        }
         return list
     }
 
@@ -865,6 +908,14 @@ enum TemplateStore {
             n.style = fresh.style
             return n
         }
+    }
+
+    /// A preset that came later, added to your list (at the end) when it is not there yet.
+    static func addPreset(_ list: [CaptionTemplate], named name: String) -> [CaptionTemplate] {
+        guard var t = CaptionTemplate.builtIns.first(where: { $0.name == name }), !list.contains(where: { $0.id == t.id })
+        else { return list }
+        t.builtIn = false
+        return list + [t]
     }
 
     /// The 1.4 presets merged into your list. Someone new gets all eight. Someone who had the old three keeps

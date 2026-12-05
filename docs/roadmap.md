@@ -101,7 +101,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Stejné na Macu (zatím nestavět)
   - [x] Android: dB posuvník -32 až +32 a zesílení nad 0 dB v náhledu i exportu (2026-12-02, větev `claude/android-02-screens-v14`)
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
-  - [ ] SUBS-01 Yellow Box (do 1.4, Krystof 2026-12-05, běží iOS 1.4 23)
+  - [x] SUBS-01 Yellow Box (2026-12-05, iOS 1.4 23, větev `ios-14-23-yellow-box`, sloučeno do `v1.4` 2026-12-05)
+    - [ ] Otestovat na iPhonu: preset v knihovně (živý náhled dlaždice), dva řádky s háčky a čárkami, změna barvy textu / boxu a písma, export
+    - [ ] Mac: zatím ne. Android: zatím ne (Android `CaptionStyle` potřebuje `boxPadX` / `boxPadY` a preset do `CaptionTemplates.kt`, pak parity fixture)
   - [ ] SUBS-02 Stacked Emphasis, SUBS-03 Box Karaoke, SUBS-04 VHS Retro (do 1.4, Krystof 2026-12-05, běží iOS 1.4 27)
 - [ ] Běží od 2026-12-05 (Krystof "pusť"): iOS 1.4 22 Dadcam (EFF-05), 24 efekty Drop shadow, Stop motion, Slow shutter, 25 přechody Inverted frame a Subject slide in, 26 Ořez > Křivka Smooth / Choppy
 - [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat) **Přesunuto do 1.5 (Krystof 2026-12-05).**
