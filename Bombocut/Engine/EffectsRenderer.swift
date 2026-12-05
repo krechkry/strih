@@ -362,7 +362,7 @@ enum EffectsRenderer {
     /// far it spreads (0.4 is the original 3 % of the short side). `threshold` keeps that same glow only around parts
     /// brighter than it: the bloomed picture is blended in through a mask made from the (blurred) brightness, which
     /// is all white at 0, so the look changes smoothly from 0 up and never adds anything on top.
-    private static func bloom(_ img: CIImage, amount: Double, size: Double, threshold: Double, canvas: CGSize) -> CIImage {
+    static func bloom(_ img: CIImage, amount: Double, size: Double, threshold: Double, canvas: CGSize) -> CIImage {
         let rect = CGRect(origin: .zero, size: canvas)
         let radius = Double(min(canvas.width, canvas.height)) * (0.005 + 0.0625 * min(max(size, 0), 1))
         let bloomed = img.clampedToExtent().applyingFilter("CIBloom", parameters: [

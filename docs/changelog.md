@@ -96,6 +96,20 @@ CS
 - Nové volby ve Stylu pro všechny titulky: Linky nad a pod textem (Pozadí) a Vzhled VHS (Animace). Nová animace: Vyskakující řádky.
 - Mixed font: slova dál naskakují jedno po druhém, ale druhé písmo teď zůstává na jednom slově každého titulku (nejdelším), místo aby skákalo na právě vyslovované slovo.
 
+## Dadcam effect (větev `ios-14-22-dadcam`, půjde do 1.4)
+
+EN
+- New effect Dadcam: your clip as if shot on an early 2000s home camcorder. Low resolution (up to 480 lines), highlights and shadows clipped hard, a warm cheap color, soft edges with hard sharpening halos.
+- Blown out lights glow and throw star streaks, longer up and down like an old CCD.
+- The lens is always a bit dirty: the smudges light up around bright spots and against the light, and almost disappear in the dark.
+- Fine-tune: Strength, Resolution (240p / 360p / 480p), Glow, Stars, Lens dirt, Sharpening and Color (Warm / Neutral). The default already looks like an old tape.
+
+CS
+- Nový efekt Dadcam: klip jako natočený na domácí kameru z doby kolem roku 2000. Nízké rozlišení (max 480 řádků), natvrdo ořezaná světla i stíny, teplá levná barva, měkké hrany s tvrdým doostřením.
+- Přepálená světla září a dělají hvězdice, nahoru a dolů delší jako u staré CCD kamery.
+- Objektiv je pořád trochu špinavý: šmouhy se rozsvítí kolem jasných míst a v protisvětle, ve tmě skoro zmizí.
+- Upravit: Síla, Rozlišení (240p / 360p / 480p), Záře, Hvězdice, Špinavý objektiv, Doostření a Barva (Teplý / Neutrální). Výchozí nastavení už vypadá jako stará kazeta.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

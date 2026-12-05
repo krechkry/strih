@@ -70,6 +70,7 @@ struct FXSheet: View {
                         case .dropShadow: shadowControls(fx.shadowSettings)
                         case .stopMotion: stopMotionControls(fx.stopMotionSettings)
                         case .slowShutter: slowShutterControls(fx.slowShutterSettings)
+                        case .dadcam: DadcamControls(model: model, d: fx.dadcamSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))

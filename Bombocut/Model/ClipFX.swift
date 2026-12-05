@@ -7,7 +7,7 @@ import CoreGraphics
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter
+    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter, dadcam
 
     var id: String { rawValue }
 
@@ -19,6 +19,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .dropShadow: return "Drop Shadow"
         case .stopMotion: return "Stop Motion"
         case .slowShutter: return "Slow Shutter"
+        case .dadcam: return "Dadcam"
         }
     }
 
@@ -30,6 +31,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .dropShadow: return "shadow"
         case .stopMotion: return "film.stack"
         case .slowShutter: return "camera.aperture"
+        case .dadcam: return "video"
         }
     }
 }
@@ -236,6 +238,7 @@ struct ClipFX: Codable, Hashable {
     var shadow: DropShadowFX?
     var stopMotion: StopMotionFX?
     var slowShutter: SlowShutterFX?
+    var dadcam: DadcamFX?
 
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
@@ -247,6 +250,7 @@ struct ClipFX: Codable, Hashable {
         case .dropShadow: fx.shadow = FXMemory.load(DropShadowFX.self, kind) ?? DropShadowFX()
         case .stopMotion: fx.stopMotion = FXMemory.load(StopMotionFX.self, kind) ?? StopMotionFX()
         case .slowShutter: fx.slowShutter = FXMemory.load(SlowShutterFX.self, kind) ?? SlowShutterFX()
+        case .dadcam: fx.dadcam = FXMemory.load(DadcamFX.self, kind) ?? DadcamFX()
         }
         return fx
     }
@@ -260,6 +264,7 @@ struct ClipFX: Codable, Hashable {
         case .dropShadow: return ClipFX(kind: kind, shadow: DropShadowFX())
         case .stopMotion: return ClipFX(kind: kind, stopMotion: StopMotionFX())
         case .slowShutter: return ClipFX(kind: kind, slowShutter: SlowShutterFX())
+        case .dadcam: return ClipFX(kind: kind, dadcam: DadcamFX())
         }
     }
 
@@ -282,6 +287,7 @@ struct ClipFX: Codable, Hashable {
         default: return nil
         }
     }
+    var dadcamSettings: DadcamFX { dadcam ?? DadcamFX() }
 
     /// Remembered as the settings to start with next time.
     func remember() {
@@ -292,6 +298,7 @@ struct ClipFX: Codable, Hashable {
         case .dropShadow: FXMemory.save(shadowSettings, kind)
         case .stopMotion: FXMemory.save(stopMotionSettings, kind)
         case .slowShutter: FXMemory.save(slowShutterSettings, kind)
+        case .dadcam: FXMemory.save(dadcamSettings, kind)
         }
     }
 }

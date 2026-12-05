@@ -327,6 +327,8 @@ struct FXPreview: View {
                                      with: .color(MiniScene.color(c)))
                         }
                     }
+                case .dadcam:
+                    DadcamPreview.draw(ctx, r, t: t)
                 case .vhs:
                     // color fringes, scan lines, a tracking band rolling down, a little jitter
                     let jitter = sin(t * 97) > 0.85 ? 0.02 : 0
