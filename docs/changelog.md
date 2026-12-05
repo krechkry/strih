@@ -312,7 +312,7 @@ Android (větev `claude/android-05-parita`, 2026-12-02, zatím ne v `v1.4`)
 - Project files (.bbc) take your imported fonts and LUTs along.
 - Fixed: a rectangle or ellipse crop stopped the preview; a video layer without sound stopped the export.
 
-## 1.3.3 (rozpracováno, z commitů na `main`)
+## 1.3.3 (vydaná 2026-12-05, build 2612030839)
 
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.
 
