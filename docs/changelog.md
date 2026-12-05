@@ -42,6 +42,16 @@ CS
 - Lišta nástrojů dole drží ikony stejné barvy u sebe: nejdřív stříhání (bílé), pak text a titulky (růžové), rámování (modré), vzhled (fialové) a zvuk (oranžové). Pořadí je stejné, ať máš vybrané cokoli, takže každý nástroj najdeš na stejném místě.
 - Knihovna zvuků přijde v 1.5. Přidat zvuk (ze Souborů nebo z videa) zůstává. Zvuk, který už máš z knihovny v projektu, tam zůstane a hraje.
 
+## Crop Curve: Choppy or Smooth (větev `ios-14-26-custom-maska`, půjde do 1.4)
+
+EN
+- Crop > Curve has a new choice: Choppy joins your points with straight lines and sharp corners, Smooth keeps the rounded line through them. New curves start Choppy.
+- Curves in your older projects stay Smooth, so nothing you already made changes. Preview and export match.
+
+CS
+- Oříznout > Křivka má novou volbu: Sekaně spojí body rovnými čarami s ostrými rohy, Plynule nechá oblou čáru přes ně. Nové křivky začínají Sekaně.
+- Křivky ve starších projektech zůstanou Plynule, takže se nic hotového nezmění. Náhled i export jsou stejné.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

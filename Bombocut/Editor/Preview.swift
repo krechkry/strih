@@ -964,7 +964,7 @@ struct PreviewArea: View {
         let toScreen = cropScreen(toCanvas, canvas)
         let toSource = toCanvas.inverted()
         let pts: [CGPoint] = c.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }
-        let line = CropCurve.path(pts)
+        let line = CropCurve.path(pts, choppy: c.choppy)
         func source(_ p: CGPoint) -> CropPoint {
             let q = contentPoint(p, canvas).applying(toSource)
             return CropPoint(x: min(max(Double(q.x), -0.5), 1.5), y: min(max(Double(q.y), -0.5), 1.5))
