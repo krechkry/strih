@@ -37,21 +37,41 @@ object CutStyles {
         }
     }
 
+    /** A moving transition (slide, zoom, pop, Subject Slide In) on the timeline, for its motion blur. */
+    data class Move(val start: Double, val length: Double, val cut: cz.krechler.bombocut.model.CutTransition)
+
+    fun moves(p: Project): List<Move> {
+        val starts = p.clipStarts
+        return p.clips.indices.drop(1).mapNotNull { k ->
+            val c = p.clips[k].cut ?: return@mapNotNull null
+            if (!(c.moves || c.style?.kind == CutStyleKind.subjectSlide) || c.blurShutter < 1) return@mapNotNull null
+            Move(starts[k], maxOf(c.duration, 0.05), c)
+        }
+    }
+
+    /** The blur of a move `local` seconds in, as one frame's exposure: sideways / down (canvas fractions) and zoom (log scale). */
+    fun blurOf(c: cz.krechler.bombocut.model.CutTransition, local: Double, length: Double, fps: Double = 30.0): Triple<Double, Double, Double> {
+        val (dx, dy, dz) = c.motion(local, length)
+        val open = c.blurShutter / 360.0 / fps
+        return Triple(dx * open, dy * open, dz * open)
+    }
+
     fun effect(p: Project): GlEffect? {
         val ws = windows(p)
-        if (ws.isEmpty()) return null
+        val mv = moves(p)
+        if (ws.isEmpty() && mv.isEmpty()) return null
         // the Flash Mask silhouettes, worked out once (a still picture), long side MASK pixels
         val a = p.canvas.aspect
         val mw = if (a >= 1) MASK else maxOf(8, (MASK * a).toInt())
         val mh = if (a >= 1) maxOf(8, (MASK / a).toInt()) else MASK
         val shapes = ws.filter { it.style.kind == CutStyleKind.flashMask }.associate { it.k to FlashMask.shape(p, it.k, mw, mh) }
-        return GlEffect { _, useHdr -> Program(useHdr, ws, shapes, mw, mh) }
+        return GlEffect { _, useHdr -> Program(useHdr, ws, shapes, mw, mh, mv) }
     }
 
     private const val MASK = 256
 
     private class Program(useHdr: Boolean, val windows: List<Window>, val shapes: Map<Int, Pair<FloatArray, FloatArray>> = emptyMap(),
-                          val mw: Int = 1, val mh: Int = 1) : BaseGlShaderProgram(useHdr, 1) {
+                          val mw: Int = 1, val mh: Int = 1, val moves: List<Move> = emptyList()) : BaseGlShaderProgram(useHdr, 1) {
         private var maskTex = -1
         private var maskOf = -1
         private var w = 1f; private var h = 1f
@@ -88,7 +108,24 @@ object CutStyles {
                     CutStyleKind.lightLeak -> { mode = 3; leak(s, p) }
                     CutStyleKind.glitch -> { mode = 4; glitch(s, p, local) }
                     CutStyleKind.flashMask -> { mode = 5; flashMask(win, p) }
+                    CutStyleKind.invertFrame -> {
+                        // the clip coming in (CutTransition.poses switches to it) turned into its negative, tinted
+                        mode = 6
+                        val iv = s.invertSettings
+                        gl.setFloatUniform("uAmount", iv.phase(local, win.length).second.toFloat())
+                        gl.setFloatUniform("uGlow", iv.tintAmount.coerceIn(0.0, 1.0).toFloat())
+                        gl.setFloatsUniform("uColor", floatArrayOf(iv.tint.r.toFloat(), iv.tint.g.toFloat(), iv.tint.b.toFloat()))
+                    }
                     else -> {}
+                }
+            }
+            // the moves' motion blur (iOS: Apple's frame engine / shutter samples; Android-obdoba: the whole frame
+            // smeared along the move for one frame's exposure)
+            if (mode == 0) moves.firstOrNull { t >= it.start && t <= it.start + it.length }?.let { m ->
+                val (bx, by, bz) = blurOf(m.cut, t - m.start, m.length)
+                if (kotlin.math.abs(bx) + kotlin.math.abs(by) + kotlin.math.abs(bz) > 1e-4) {
+                    mode = 7
+                    gl.setFloatsUniform("uPose", floatArrayOf(bx.toFloat(), (-by).toFloat(), bz.toFloat(), 0f))
                 }
             }
             if (maskTex >= 0) gl.setSamplerTexIdUniform("uMask", maskTex, 1) else gl.setSamplerTexIdUniform("uMask", inputTexId, 1)
@@ -249,6 +286,20 @@ object CutStyles {
             vec3 lit = mix(base + uColor * gb * uGlowK, uColor, m);
             c = mix(base, min(lit, vec3(1.0)), uFm.x);
             if (uFm.w > 0.001) { c = min(c * pow(2.0, uFm.w * 2.0), vec3(1.0)); c = mix(c, uColor, min(1.0, uFm.w * 0.9)); }
+          } else if (uMode == 6) {
+            // inverted frame: the negative, with some of the tint multiplied in
+            vec3 neg = 1.0 - c;
+            neg = mix(neg, neg * uColor, uGlow);
+            c = mix(c, neg, uAmount);
+          } else if (uMode == 7) {
+            // motion blur of a move: samples along the move and the zoom over one exposure (uv, y up)
+            vec3 sum = vec3(0.0);
+            for (int k = 0; k < 16; k++) {
+              float f = float(k) / 15.0 - 0.5;
+              vec2 uv = (vUv - 0.5) * exp(-uPose.z * f) + 0.5 - uPose.xy * f;
+              sum += texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb;
+            }
+            c = sum / 16.0;
           }
           gl_FragColor = vec4(c, 1.0);
         }"""

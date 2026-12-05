@@ -21,7 +21,7 @@ class SoundBarTest {
     /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library; the lane is
      *  always there, empty it is just tall enough for the +. */
     @Test fun soundLanePlus() {
-        assertEquals(listOf("From Files", "From a video in Photos", "Sound library"),
+        assertEquals(listOf("From Files", "From a video in Photos") + (if (cz.krechler.bombocut.editor.SoundLibraryFeature.on) listOf("Sound library") else emptyList()),
                      SoundBar.laneItems({}, {}, {}).map { it.first })
         assertEquals(LaneLayout.empty, LaneLayout.soundLane(0))
         assertEquals(LaneLayout.sound, LaneLayout.soundLane(1))

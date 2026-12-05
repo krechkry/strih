@@ -161,6 +161,24 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 17 (2026-12-05, branch android-17-parita, from origin/v1.4 370f7bf7)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CropRect.choppy (decoder: missing = points.count < 3), CropCurve.path(choppy:), CropSheet lineTab | model/Look.kt CropRectSerializer, CropCurve.outline / mask(choppy), SpeedSheet CropSheet pills | iOS 26 | 1:1 |
+| FXKind dropShadow / stopMotion / slowShutter / dadcam, DropShadowFX, StopMotionFX, SlowShutterFX, FrameSteps, DadcamFX (resolution as Int), DadcamLook | model/ClipFX.kt (DadcamResolutionSerializer) | iOS 22, 24 | 1:1 model; unknown kind = no effect (ClipSerializer + SafeKinds) |
+| CompositionBuilder.place holds frames, Prepared.heldT | engine/ClipFXEffects.kt FrameHold (+ HoldMath), ClipPlacement local = steps.held | iOS 24 | Android-obdoba: a GL pass keeps each step's first frame; Slow Shutter averages the frames while the shutter is open (iOS: Apple motion blur + 8 / 32 samples) |
+| FrameCompositor drop shadow from placed alpha | ClipFXEffects DropShadowEffect before ClipAlpha | iOS 24 | 25-tap blur of the alpha |
+| DadcamRenderer (Core Image chain at camcorder resolution) | ClipFXEffects DadcamEffect, one pass, on the clip's own picture after the look | iOS 22 | Android-obdoba; after the placement it went black under a caption layer on the emulator |
+| CutStyleKind invertFrame / subjectSlide, InvertCut (window, phase), SlideInCut (pose), SlideEdge | model/CutStyle.kt, CutTransition.poses, CutStyles mode 6 (negative + tint) | iOS 25 | timing checked against shared/parity/transitions.json; Subject Slide In slides the whole clip in (iOS without a person) |
+| CutTransition snap / shutter, snappy(), moves, cutEditor motion sliders, applyCutToAll | model/Anim.kt, SpeedSheet CutEditor / CutMotionSlider / setCutMotion / applyCutToAll, CutStyles moves + blurOf, mode 7 | TRANS-00 | poses 1:1; motion blur = one pass along the move for one frame's exposure |
+| FlashMaskCut.fadeIn | model + slider "Mask fade in" | iOS 18 | kept and settable (Android's silhouette frame does not use it yet) |
+| ToolGroup.sorted, ToolRow grouped, SoundLibraryFeature.on | editor/ToolGroups.kt GroupedToolRow (layoutId per ToolButton), SoundLibraryFeature | iOS 28 | 1:1 order; no lines between groups (iPhone has none) |
+| EdgeButton, edgeOwner, edgeAnim, edgeButtons, addDefaultEdgeTransition, quickEdgeTransition, edgeEditor, CutBallFace, CutTransitionButton(half:) | model/CutButtons.kt, SpeedSheet quickEdgeTransition / TransitionSheet edge part, TimelineView CutTransitionButton(half) | iOS 19 | 1:1 |
+| OverlayStore.reframe / Reframe (stab + subject tracking in the layer's own frame) | engine/ClipPlacement layerReframe / layerReframeValues, CompositionBuilder.layerItem before the crop | iOS 19, 21 | before this Android ignored a layer's stabilization and tracking |
+| CaptionStyle boxPadX / boxPadY / stacked / wordBoxSlide / vhs / rules, CaptionWord.big, CaptionAnim.popRows, bigWords, stackRows, toggleBig, presets 0x21 / 0x10..0x12, TemplateStore laterPresets / addMissing | model/Captions.kt, CaptionTemplates.kt, CaptionEditor chips, LayerSheets style switches | iOS 23, 27 | 1:1 model |
+| CaptionRenderer stackedImage, rowStarts, slide, rules, vhsLook, vhsJitter, boxPad, mixAt fixed | engine/TextRenderer.kt stacked / vhsLook / lines, TextLayer state (marks, slide, vhsFrame, jitter) | iOS 23, 27 | VHS look without the soft blur |
+| SpeechFX.autotune, AutotuneFX, MusicKey | model/Speech.kt (kept only) | iOS 29 | the tuning (Autotune.swift, KeyDetect, AutotuneSheet) is not ported yet |
+
 ## Android 16 (2026-12-04, branch android-16-parita, from origin/v1.4 3bbc3be8)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|

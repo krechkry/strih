@@ -114,3 +114,29 @@ class NewKindsTest {
         }
     }
 }
+
+class CurveChoppyMaskTest {
+    @Test fun choppyKeepsTheStraightEdgesSmoothBulges() {
+        val tri = listOf(cz.krechler.bombocut.model.CropPoint(0.2, 0.2), cz.krechler.bombocut.model.CropPoint(0.8, 0.2), cz.krechler.bombocut.model.CropPoint(0.5, 0.8))
+        val w = 100; val h = 100
+        val choppy = cz.krechler.bombocut.model.CropCurve.mask(tri, 0.0, false, w, h, choppy = true)
+        val smooth = cz.krechler.bombocut.model.CropCurve.mask(tri, 0.0, false, w, h, choppy = false)
+        // just above the top edge: outside the triangle, inside the rounded line through the corners
+        assertEquals(0f, choppy[15 * w + 50])
+        assertEquals(1f, smooth[15 * w + 50])
+        // inside, next to a corner: the triangle keeps it
+        assertEquals(1f, choppy[23 * w + 25])
+    }
+}
+
+class AutotuneKeptTest {
+    @Test fun autotuneFromTheIPhoneIsKept() {
+        val raw = """{"denoise":0.5,"mixIntensity":0.6,"autotune":{"strength":0.8,"speed":1,"key":{"tonic":9,"minor":true}}}"""
+        val fx = BomboJson.decodeFromString(cz.krechler.bombocut.model.SpeechFX.serializer(), raw)
+        assertEquals(0.8, fx.autotune!!.strength, 1e-9)
+        assertEquals(cz.krechler.bombocut.model.MusicKey(9, true), fx.autotune!!.key)
+        val back = BomboJson.decodeFromJsonElement(cz.krechler.bombocut.model.SpeechFX.serializer(),
+            BomboJson.encodeToJsonElement(cz.krechler.bombocut.model.SpeechFX.serializer(), fx))
+        assertEquals(fx, back)
+    }
+}

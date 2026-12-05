@@ -530,7 +530,7 @@ object CropMath {
     /** How much of each pixel stays (row by row from the top-left), w x h. */
     fun keep(c: CropRect, w: Int, h: Int): FloatArray {
         if (c.keepsAll) return FloatArray(w * h) { 1f }
-        if (c.kind == CropKind.curve) return CropCurve.mask(c.points, c.feather, c.invert, w, h)
+        if (c.kind == CropKind.curve) return CropCurve.mask(c.points, c.feather, c.invert, w, h, c.choppy)
         val out = FloatArray(w * h)
         if (c.kind == CropKind.ellipse) {
             val e = c.ellipse(w.toDouble() / h)

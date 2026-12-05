@@ -91,7 +91,7 @@ class CropMask(private val c: CropRect) : GlEffect {
                 if (maskTex >= 0) { GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); maskTex = -1 }
                 val k = minOf(1.0, 1024.0 / maxOf(w, h))
                 maskW = maxOf(2, (w * k).toInt()); maskH = maxOf(2, (h * k).toInt())
-                val m = cz.krechler.bombocut.model.CropCurve.mask(c.points, c.feather, c.invert, maskW, maskH)
+                val m = cz.krechler.bombocut.model.CropCurve.mask(c.points, c.feather, c.invert, maskW, maskH, c.choppy)
                 maskBytes = java.nio.ByteBuffer.allocateDirect(m.size).also { b -> for (v in m) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte()); b.position(0) }
             }
             gl.setFloatsUniform("uRect", if (keepAll) floatArrayOf(0f, 0f, 0f, 0f)

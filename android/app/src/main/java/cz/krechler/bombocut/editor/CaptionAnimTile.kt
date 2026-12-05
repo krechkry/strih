@@ -75,9 +75,9 @@ object CaptionAnimPose {
         return p[i % p.size] ?: style.text
     }
 
-    /** Mixed font: the spoken word in the second font, the longest one while nothing is said. */
+    /** Mixed font: the longest word in the second font, fixed (iOS 27). */
     fun mixIndex(style: CaptionStyle, words: List<String>, spoken: Int?): Int? =
-        if (style.mixFontName == null) null else spoken ?: CaptionStyle.mixWord(words)
+        if (style.mixFontName == null) null else CaptionStyle.mixWord(words)
 
     fun line(anim: CaptionAnim, style: CaptionStyle, n: Int, t: Double, letters: Int = 0): Line {
         val out = if (t > 0.88) max(0.0, 1 - (t - 0.88) / 0.1) else 1.0
@@ -120,6 +120,8 @@ object CaptionAnimPose {
                 val p = (t - i * 0.2) / 0.16
                 w.copy(visible = t >= i * 0.2, scale = if (p >= 1) 1.0 else 0.5 + 0.5 * backOut(max(0.0, p)))
             }, spoken = spoken)
+            // the whole row pops in at once (Stacked emphasis: one row after another)
+            CaptionAnim.popRows -> Line(min(1.0, t / 0.06) * out, scale = 0.5 + 0.5 * backOut(min(1.0, t / 0.16)), words = colored(), spoken = spoken)
             CaptionAnim.typewriter -> Line(out, words = plain(), typed = (min(1.0, t / 0.7) * letters).toInt(),
                                            cursor = t < 0.7 && (t * 12).toInt() % 2 == 0)
         }

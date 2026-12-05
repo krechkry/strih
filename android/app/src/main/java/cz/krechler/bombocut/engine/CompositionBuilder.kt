@@ -159,6 +159,8 @@ object CompositionBuilder {
                                   stack?.let { st -> KeyView.key(st.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(st.id, live)) } },
                                   // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
                                   if (SmoothSlowMo.wanted(c)) SmoothSlowMo(SmoothSlowMo.step(c, SmoothSlowMo.sourceFps(c))) else null,
+                                  // Stop Motion / Slow Shutter: the footage held for 1 / fps (iOS FrameSteps)
+                                  c.fx?.steps?.let { FrameHold(it, start) },
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
@@ -167,6 +169,9 @@ object CompositionBuilder {
                                   AnimatedLook.effect(c, start, stack, stackStart)
                                       ?: LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
+                                  // Dadcam: on the clip's own picture after its look (iOS: on the finished picture; Android-obdoba,
+                                  // after the placement it went black under a caption layer on the emulator)
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dadcam }?.let { DadcamEffect(it.dadcamSettings) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
@@ -183,6 +188,10 @@ object CompositionBuilder {
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
                                   stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
+                                  // Drop Shadow: from the placed picture's shape, before the clip's opacity (iOS 24)
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dropShadow }?.let {
+                                      DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
+                                  },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
@@ -428,8 +437,11 @@ object CompositionBuilder {
                                   // the Stack's picture before its look)
                                   // (keyframed Stack colors move on it like on the Stack's clips)
                                   look?.let { AnimatedLook.layer(it, stack, stackStart) ?: LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
-                                  // Cut-out: only the subject of the layer stays
+                                  // Cut-out: only the subject of the layer stays (found on the raw footage, iOS 21)
                                   look?.let { SubjectMaskEffect.layer(it) },
+                                  // its stabilization and subject tracking reframe its own picture, then crop and mask
+                                  // go on that (iOS 21); where the layer sits on the canvas stays its own
+                                  look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
                                   look?.let { CropMask.effect(it.crop) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
