@@ -7,7 +7,7 @@ The **brand and art are not**. These stay © Krystof Krechler, all rights reserv
 - The name **BOMBOCUT** / Bombocut and the "Made with BOMBOCUT" mark
 - The app icon (`Bombocut/Assets.xcassets/AppIcon.appiconset`)
 - The meme cast and the green guy, as drawings, code-generated art and animations (`art/memes`, `Bombocut/Editor/MemeArt.swift` and the art it draws)
-- Bombo, the in-app guide: its name, the smiling speech bubble icon and the lime ball with eyes (`Bombocut/Helper/BomboIcon.swift`, `Bombocut/Helper/HelperBall.swift` and the art they draw)
+- Bombo, the in-app guide: its name, the speech bubble icon with its lime smiling face and the lime ball with eyes (`Bombocut/Helper/BomboIcon.swift`, `Bombocut/Helper/HelperBall.swift` and the art they draw)
 - The end card (`Bombocut/Resources/EndCard.mp4`), including the voice
 - Store art and footage (`art/store`, `art/icon`)
 - Voice recordings (`bench/audio`)

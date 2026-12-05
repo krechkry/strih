@@ -8,12 +8,12 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 EN
 - The Helper has a name: Bombo. "Bombo is here to help!"
-- New button: a smiling speech bubble with Bombo inside, instead of the question mark. On the home screen it is the first button at the top right, before Storage.
+- New button: a speech bubble with Bombo's lime smiling face, instead of the question mark. On the home screen it is the first button at the top right, before Storage.
 - After you do a step right, Bombo still hops for joy, but the next step comes in under half a second.
 
 CS
 - Helper má jméno: Bombo. "Bombo ti poradí."
-- Nové tlačítko: usměvavá bublina s Bombem uvnitř místo otazníku. Na domovské obrazovce je první vpravo nahoře, před Úložištěm.
+- Nové tlačítko: bublina s Bombovým limetkovým úsměvem místo otazníku. Na domovské obrazovce je první vpravo nahoře, před Úložištěm.
 - Když krok uděláš správně, Bombo pořád radostně poskočí, ale další krok přijde za necelou půlvteřinu.
 
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
