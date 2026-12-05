@@ -154,6 +154,36 @@ object ClipPlacement {
         }
     }
 
+    /**
+     * A video layer's stabilization and subject tracking baked into its own picture (iOS 21 OverlayStore.reframe):
+     * reframed inside a frame of the same size, as a clip would be on a canvas of the footage's own shape. Goes on the
+     * raw footage before the crop, the mask and the layer's placement, so the layer itself stays where it is placed or
+     * pinned (no fight with Track, iOS 19). Null: nothing to reframe.
+     */
+    fun layerReframe(o: cz.krechler.bombocut.model.Overlay): MatrixTransformation? {
+        if (!o.kind.isVideo) return null
+        val aspect = o.aspect ?: (16.0 / 9)
+        val stab = o.stabilization?.curve(aspect)
+        val track = o.tracking?.curve()
+        if (stab == null && track == null) return null
+        val m = android.graphics.Matrix()
+        return MatrixTransformation { us -> m.setValues(layerReframeValues(o, us / 1_000_000.0, aspect, stab, track)); m }
+    }
+
+    /** The reframe at timeline time t (row-major 3 x 3 on the footage's own frame). */
+    fun layerReframeValues(o: cz.krechler.bombocut.model.Overlay, t: Double, aspect: Double, stab: cz.krechler.bombocut.model.StabCurve?,
+                           track: cz.krechler.bombocut.model.TrackCurve?): FloatArray {
+        val src = o.sourceTime(t)
+        val id = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+        val stabM = stab?.let { stabValues(it.pose(src), aspect) }
+        var v = stabM ?: floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+        if (track != null) {
+            val corr = cz.krechler.bombocut.model.ClipFollow.correction(track.follow(src), id, id, stabM?.map { it.toDouble() }?.toDoubleArray())
+            v = times(corr.map { it.toFloat() }.toFloatArray(), v)
+        }
+        return v
+    }
+
     /** a x b for row-major 3 x 3 matrices (b goes first, then a). */
     fun times(a: FloatArray, b: FloatArray): FloatArray = FloatArray(9) { i ->
         val r = i / 3; val c = i % 3

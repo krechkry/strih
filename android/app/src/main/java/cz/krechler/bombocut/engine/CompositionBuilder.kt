@@ -436,8 +436,11 @@ object CompositionBuilder {
                                   // the Stack's picture before its look)
                                   // (keyframed Stack colors move on it like on the Stack's clips)
                                   look?.let { AnimatedLook.layer(it, stack, stackStart) ?: LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
-                                  // Cut-out: only the subject of the layer stays
+                                  // Cut-out: only the subject of the layer stays (found on the raw footage, iOS 21)
                                   look?.let { SubjectMaskEffect.layer(it) },
+                                  // its stabilization and subject tracking reframe its own picture, then crop and mask
+                                  // go on that (iOS 21); where the layer sits on the canvas stays its own
+                                  look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
                                   look?.let { CropMask.effect(it.crop) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
