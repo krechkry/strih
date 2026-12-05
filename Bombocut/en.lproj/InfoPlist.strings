@@ -1,3 +1,3 @@
 "CFBundleDisplayName" = "BOMBOCUT";
-"NSMicrophoneUsageDescription" = "BOMBOCUT records your voice when you record a voiceover over your video, and listens when you ask the Helper out loud.";
-"NSSpeechRecognitionUsageDescription" = "BOMBOCUT turns your question to the Helper into text, right on your iPhone. Nothing is sent anywhere.";
+"NSMicrophoneUsageDescription" = "BOMBOCUT records your voice when you record a voiceover over your video, and listens when you ask Bombo out loud.";
+"NSSpeechRecognitionUsageDescription" = "BOMBOCUT turns your question to Bombo into text, right on your iPhone. Nothing is sent anywhere.";

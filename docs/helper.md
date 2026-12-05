@@ -12,7 +12,7 @@ Větev: `v1.5` (založená z `v1.4` 2026-11-30).
 Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, push a zelené CI.
 
 - [x] **01 Kulička, ztlumení, kotvy, průvodce, help tlačítko** (2026-11-30)
-  - tlačítko `?` vpravo nahoře na domovské obrazovce a v editoru (vedle Exportu)
+  - tlačítko `?` vpravo nahoře na domovské obrazovce a v editoru (vedle Exportu), od 2026-12-05 Bombo
   - seznam průvodců s hledáním (hledá v názvech a klíčových slovech, česky i anglicky, bez diakritiky)
   - 10 připravených průvodců: prohlídka editoru, nový projekt, rozdělit klip, rychlost, titulky, text, hudba, filtry, efekty, export
   - kulička: pružiny, nikdy neskáče; squash and stretch podle směru letu, při zastavení se rozplácne; u cíle se zmenší do kuličky, přeletí a rozevře do obrysu; oči koukají, kam letí, a mrkají
@@ -74,6 +74,12 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - seznamy se samy posunou k ukázané věci (lišta nástrojů, Nastavení, Úložiště: `HelperRouter.reveal`)
   - širší prohlídky místo úzkých úkolů: Prohlídka úvodní obrazovky (vedená prohlídka menu Úložiště a Nastavení, na konci projekt a editor), Prohlídka editoru, Nový projekt, Střih a trimování, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled (úpravy, filtry, efekty), Export a sdílení, Nastavení, Úložiště a volné místo
   - nové kotvy: `storage.clean`, `storage.models`, `storage.done`, `settings.icloud`, `settings.defaults`, `settings.subtitles`, `export.presets`, `editor.trim` (pravý okraj vybraného klipu), `editor.delete` (červený koš)
+- [x] **Bombo** (2026-12-05, Krystof: "Helper půjde až v 1.5", větev `ios-15-09-bombo`)
+  - jméno: Helper se uživateli představuje jako Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí" pod jménem v panelu. V kódu zůstává `Helper`, klíče nastavení beze změny
+  - ikona: `BomboIcon` (bílá komiksová bublina, uvnitř limetková kulička s očima a úsměvem), vlastní kresba, vyhrazená v `TRADEMARK.md`. Varianty `.ball` (v appce), `.face`, `.filled`
+  - tlačítko: na domově první vpravo nahoře (před Úložištěm), v editoru kapsle vedle Exportu
+  - po správném kroku: poskok hned, další krok za 0,4 s (`HelperFlow.cheerWait`), radostné oči 0,6 s, nová obrazovka má 0,8 s na načtení (`HelperFlow.settle`)
+  - místa, kde se zasekává: posílá Krystof, oprava = krok v `HelperGuides` nebo pravidlo v `HelperFlow` + test v `Tests/HelperTests.swift`
 - [ ] **09 Doladění a Android**
   - kotvy do panelů (Rychlost, Titulky, Export...), aby průvodce ukázal i věci uvnitř panelu (teď ukáže tlačítko panelu), menu klipu, animace karty, haptika při "nárazu"
   - do báze přidat popisy panelů a posuvníků (teď jen nástroje, tipy a přepínače s popisem)

@@ -613,4 +613,57 @@ final class HelperTests: XCTestCase {
         XCTAssertNil(m.round(.swipe, since: m.lead + m.cycle(.swipe) + 0.5), "resting by its bubble")
         XCTAssertNotNil(m.round(.swipe, since: m.lead + m.cycle(.swipe) + m.rest + 0.5), "and again")
     }
+
+    // MARK: Bombo (2026-12-05)
+
+    /// The Helper is called Bombo everywhere the user reads it, in English and Czech.
+    func testHelperIsCalledBombo() throws {
+        let app = Bundle(for: Helper.self)
+        let cs = try XCTUnwrap(app.path(forResource: "cs", ofType: "lproj").flatMap(Bundle.init(path:)))
+        func t(_ b: Bundle, _ k: String) -> String { b.localizedString(forKey: k, value: "MISSING", table: nil) }
+        // English is the key itself (the source language), Czech comes from the catalog
+        XCTAssertEqual(t(cs, "Bombo is here to help!"), "Bombo ti poradí")
+        XCTAssertEqual(t(cs, "Bombo"), "Bombo")
+        let welcome = try XCTUnwrap(HelperGuides.all.first { $0.id == HelperWelcome.guide })
+        let hello = try XCTUnwrap(welcome.steps.first?.text)
+        XCTAssertTrue(hello.contains("Bombo"))
+        XCTAssertTrue(t(cs, hello).contains("Bombo"), t(cs, hello))
+        // no step still talks about "the Helper" or a question mark (the button is Bombo's bubble now)
+        for g in HelperGuides.all {
+            for st in g.steps {
+                for text in [st.text, t(cs, st.text)] {
+                    XCTAssertFalse(text.contains("Helper"), text)
+                    XCTAssertFalse(text.lowercased().contains("question mark") || text.contains("otazník"), text)
+                }
+            }
+        }
+    }
+
+    /// Bombo's bubble fits its square (the tail too), so the button never gets cut off.
+    func testBomboBubbleFitsItsBox() {
+        let box = CGRect(x: 0, y: 0, width: 24, height: 24)
+        let b = BomboIcon.bubble(in: box).boundingRect
+        XCTAssertFalse(b.isEmpty)
+        XCTAssertTrue(box.insetBy(dx: -0.01, dy: -0.01).contains(b), "\(b)")
+        // the tail hangs below the body, on the right
+        XCTAssertGreaterThan(b.maxY, 24 * 0.8)
+    }
+
+    /// After a right tap the next step comes in under half a second; the happy hop goes on meanwhile.
+    func testCheerWaitIsShort() {
+        XCTAssertLessThan(HelperFlow.cheerWait, 0.5)
+        XCTAssertLessThan(HelperFlow.cheerPause, HelperFlow.stepSlide + 0.01)
+        XCTAssertGreaterThanOrEqual(HelperFlow.happyFor, HelperFlow.cheerWait)
+    }
+
+    /// Renaming changed only the texts: the old Helper settings still load (welcome seen, voice on or off).
+    func testOldHelperSettingsStillLoad() {
+        XCTAssertEqual(HelperWelcome.key, "helper.welcomed")
+        XCTAssertEqual(HelperVoice.speaksKey, "helperSpeaks")
+        let d = UserDefaults.standard
+        let was = d.object(forKey: HelperWelcome.key)
+        defer { d.set(was, forKey: HelperWelcome.key) }
+        d.set(true, forKey: "helper.welcomed")
+        XCTAssertFalse(HelperWelcome.due)
+    }
 }

@@ -4,6 +4,18 @@ import Foundation
 /// How a guide moves on: the rules without the screen, so tests can run them. The Helper feeds them what is on
 /// screen now (`sees`) and what the user just tapped.
 enum HelperFlow {
+    /// After a done step: the hop starts at once, the next step comes this soon, and the hop goes on while the
+    /// ball flies there (side by side, not one after the other). Krystof 2026-12-05: the wait felt long.
+    static let cheerPause: Double = 0.15
+    /// How long the next step takes to slide in.
+    static let stepSlide: Double = 0.25
+    /// The whole wait from the right tap to the next step's card (under half a second).
+    static var cheerWait: Double { cheerPause + stepSlide }
+    /// The happy eyes (^ ^) stay a little longer than the wait, while the ball still hops.
+    static let happyFor: Double = 0.6
+    /// A step that changes the screen (tapping a project opens the editor): the next step waits this long for
+    /// the new screen before the guide says it's on another one.
+    static let settle: Double = 0.8
     enum Move: Equatable {
         /// Nothing new.
         case stay

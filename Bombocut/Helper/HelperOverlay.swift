@@ -36,7 +36,7 @@ struct HelperOverlay: View {
                         }
                         let acting = reduceMotion ? nil : mime(tl.date)
                         ball.step(tl.date, goal: acting.map { .mime($0.rect, $0.gesture, $0.pose) } ?? goal(canvasSize, lay))
-                        ball.happy = helper.cheering
+                        ball.happy = helper.cheering || tl.date.timeIntervalSince(helper.cheerStart) < HelperFlow.happyFor
                         ball.light(tl.date, around: lit, press: press(tl.date))
                         let d = dimmer.step(tl.date, to: dims ? 1 : 0)
                         ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date)
@@ -308,7 +308,11 @@ struct HelperPanel: View {
         let facts = HelperKnowledge.search(helper.query)
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(loc("Helper")).font(.title3.weight(.heavy))
+                BomboIcon(size: 30)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(loc("Bombo")).font(.title3.weight(.heavy))
+                    Text(loc("Bombo is here to help!")).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                }
                 Spacer()
                 if helper.brain != .search || voice.ear != .none {
                     // read answers out loud, on or off (remembered)

@@ -131,12 +131,13 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 4) {
+                        // Bombo first, before Storage (Krystof 2026-12-05)
+                        HelperButton(anchor: HelperAnchor.homeHelp, compact: true)
                         SyncActivity { showSettings = true }
                         Button { showStorage = true } label: { Image(systemName: "internaldrive") }
                             .helperAnchor(HelperAnchor.homeStorage)
                         Button { showSettings = true } label: { Image(systemName: "gearshape") }
                             .helperAnchor(HelperAnchor.homeSettings)
-                        HelperButton(anchor: HelperAnchor.homeHelp, compact: true)
                     }
                     .tint(.white)
                 }
