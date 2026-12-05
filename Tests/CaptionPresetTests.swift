@@ -10,8 +10,8 @@ final class CaptionPresetTests: XCTestCase {
     func testEightPresetsWithTheirOwnIds() {
         let b = CaptionTemplate.builtIns
         XCTAssertEqual(b.map(\.name), ["Clean", "Brainrot", "Box highlight", "Mixed font", "Cinematic", "Cinematic 2",
-                                       "Write on basic", "Popping"])
-        XCTAssertEqual(Set(b.map(\.id)).count, 8)
+                                       "Write on basic", "Popping", "Stacked emphasis", "Box karaoke", "VHS retro"])
+        XCTAssertEqual(Set(b.map(\.id)).count, 11)
         XCTAssertFalse(b.contains { $0.id == CaptionTemplate.punchID || $0.id == CaptionTemplate.boxID })
         XCTAssertTrue(b.allSatisfy(\.builtIn))
     }
@@ -94,7 +94,7 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertEqual(out.last?.id, CaptionTemplate.punchID)
         XCTAssertEqual(out.last?.style.size, 0.1)
         XCTAssertFalse(out.contains { $0.id == CaptionTemplate.cleanID })
-        XCTAssertEqual(out.count, 8)
+        XCTAssertEqual(out.count, CaptionTemplate.builtIns.count)
     }
 
     /// Brainrot's spoken word color: from the set, never the same twice in a row, fixed per word, more than one.

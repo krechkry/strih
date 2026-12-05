@@ -342,7 +342,7 @@ struct CaptionsSheet: View {
         var lo: Double, hi = c.end - 0.15
         switch anim {
         case .none: lo = c.start + 0.01; hi = c.end - 0.01
-        case .words, .typewriter, .popWords: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
+        case .words, .typewriter, .popWords, .popRows: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
         default: lo = c.start + 0.25
         }
         if lo > hi { lo = mid; hi = mid }
@@ -352,7 +352,7 @@ struct CaptionsSheet: View {
     private static func bestFrame(_ c: CaptionCue, _ anim: CaptionAnim) -> Double {
         let w = fullyShown(c, anim)
         switch anim {
-        case .words, .typewriter, .popWords: return w.upperBound
+        case .words, .typewriter, .popWords, .popRows: return w.upperBound
         default: return min(max((c.start + c.end) / 2, w.lowerBound), w.upperBound)
         }
     }
@@ -454,6 +454,7 @@ struct CaptionsSheet: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 cueField(cue)
+                if caps.style.stacked == true, selected, !cue.words.isEmpty { bigWordChips(cue, caps) }
                 if let note = model.cueNote, note.id == cue.id {
                     Text(verbatim: note.text).font(.footnote.weight(.semibold)).foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
@@ -484,6 +485,30 @@ struct CaptionsSheet: View {
         focusedCue = nil
         model.seekToCue(cue)
         withAnimation { proxy.scrollTo(cue.id, anchor: .top) }
+    }
+
+    /// Stacked emphasis: the line's words as chips, the big ones lit; a tap makes a word big or small.
+    private func bigWordChips(_ cue: CaptionCue, _ caps: Captions) -> some View {
+        let big = CaptionStyle.bigWords(cue.words.map(\.text), marks: cue.words.map(\.big))
+        return VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Array(cue.words.enumerated()), id: \.offset) { k, w in
+                        Button {
+                            model.setCaptions({ var c = caps; c.toggleBig(cue: cue.id, word: k); return c }())
+                        } label: {
+                            Text(verbatim: w.text)
+                                .font(big[k] ? .footnote.weight(.black) : .caption.weight(.medium))
+                                .foregroundStyle(big[k] ? Color.black : Color.white)
+                                .padding(.horizontal, 9).frame(height: 28)
+                                .background(big[k] ? Theme.accent : Color.white.opacity(0.1), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            Text("Tap a word to make it big or small").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
+        }
     }
 
     private func cueField(_ cue: CaptionCue) -> some View {
@@ -647,6 +672,8 @@ struct CaptionsSheet: View {
         }
         OnOffRow(title: "Behind subject", subtitle: "Needs a subject mask on the clip (Mask tool)",
                  isOn: s.behindSubject) { v in setStyle { $0.behindSubject = v } }
+        OnOffRow(title: "Stacked words", subtitle: "Key words big on their own rows, the rest small. Tap words in Text to change them.",
+                 isOn: s.stacked == true) { v in setStyle { $0.stacked = v ? true : nil } }
     }
 
     /// The font and how the letters sit: size, spacing, capitals.
@@ -769,7 +796,14 @@ struct CaptionsSheet: View {
                  isOn: s.wordBox == true) { v in
             setStyle { $0.wordBox = v ? true : nil; if v { $0.anim = .highlight } }
         }
-        if s.wordBox == true { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
+        if s.wordBox == true {
+            colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
+            OnOffRow(title: "Box slides to the next word", subtitle: "Off: it pops onto each word",
+                     isOn: s.wordBoxSlide == true) { v in setStyle { $0.wordBoxSlide = v ? true : nil } }
+        }
+        PanelBreak()
+        OnOffRow(title: "Lines above and below", isOn: s.rules != nil) { v in setStyle { $0.rules = v ? .vhsRed : nil } }
+        if let rc = s.rules { colorRow("Line color", rc) { c in { $0.rules = c } } }
     }
 
     @ViewBuilder
@@ -787,6 +821,8 @@ struct CaptionsSheet: View {
         }
         PanelBreak()
         if s.anim == .highlight { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
+        OnOffRow(title: "VHS look", subtitle: "Color fringes, scanlines, noise and a little jitter",
+                 isOn: s.vhs == true) { v in setStyle { $0.vhs = v ? true : nil } }
         Text("Tap one to see it on your video.")
             .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
     }

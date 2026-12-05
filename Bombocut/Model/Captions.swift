@@ -6,6 +6,8 @@ struct CaptionWord: Codable, Hashable {
     var start: Double   // timeline seconds
     var end: Double
     var confidence: Double? = nil   // how sure the speech model was (0...1)
+    /// Stacked emphasis: you made this word big (true) or small (false) by tapping it. Nil: picked on its own.
+    var big: Bool? = nil
 }
 
 struct CaptionCue: Codable, Hashable, Identifiable {
@@ -52,6 +54,10 @@ struct RGBA: Codable, Hashable {
     static let warmWhite = RGBA(r: 0.97, g: 0.93, b: 0.85)
     static let brainrotGreen = RGBA(r: 0.35, g: 0.95, b: 0.45)
     static let boxPurple = RGBA(r: 0.5, g: 0.33, b: 1)
+    /// Box karaoke's box: warm brown amber (#7A5530), a little see-through.
+    static let karaokeAmber = RGBA(r: 0.478, g: 0.333, b: 0.188, a: 0.85)
+    static let vhsYellow = RGBA(r: 0.95, g: 0.9, b: 0.25)
+    static let vhsRed = RGBA(r: 0.85, g: 0.12, b: 0.14)
     /// The quick colors under every color control (any other one: eyedropper, or hold a swatch for the spectrum).
     static let palette: [RGBA] = [.white, .offWhite, .skin, .black, .offBlack, .subtitleYellow, .vibrantRed, .lime]
 
@@ -64,7 +70,7 @@ enum CaptionFont: String, Codable, CaseIterable {
 }
 
 enum CaptionAnim: String, Codable, CaseIterable {
-    case none, fade, pop, slide, highlight, words, typewriter, bounce, popWords
+    case none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows
 
     var title: String {
         switch self {
@@ -77,6 +83,7 @@ enum CaptionAnim: String, Codable, CaseIterable {
         case .typewriter: return "Typewriter"
         case .bounce: return "Bounce"
         case .popWords: return "Pop words"
+        case .popRows: return "Pop rows"
         }
     }
 }
@@ -131,6 +138,15 @@ struct CaptionStyle: Codable, Hashable {
     /// The spoken word takes one of these colors (Brainrot), the others keep the text color. The pick looks random
     /// but is fixed by the word's place on the track, so preview and export match. Nil: off.
     var activeColors: [RGBA]?
+    /// Stacked emphasis: key words big and heavy on rows of their own, the words between them small, the rows
+    /// staggered (first left, last right). Nil: the usual lines.
+    var stacked: Bool?
+    /// The box on the spoken word slides from word to word (Box karaoke). Nil: it pops onto each word.
+    var wordBoxSlide: Bool?
+    /// VHS tape look: color fringes, a soft blur, scanlines, a little noise and a jitter (VHS retro). Nil: off.
+    var vhs: Bool?
+    /// Thin lines above and below the caption in this color (VHS retro). Nil: none.
+    var rules: RGBA?
 
     init() {}
 
@@ -139,6 +155,7 @@ struct CaptionStyle: Codable, Hashable {
         case shadow, shadowOpacity, shadowBlur, shadowAngle, shadowDistance, caps, y, x, rotation, lines, maxChars, anim, punctuation
         case behindSubject, fontName, fontWeight, naturalBreaks, wordColors, shadowColor, boxRadius, wordBox
         case mixFontName, mixFontWeight, boxTight, activeColors
+        case stacked, wordBoxSlide, vhs, rules
     }
 
     init(from d: Decoder) throws {
@@ -182,6 +199,10 @@ struct CaptionStyle: Codable, Hashable {
         mixFontWeight = try? c.decodeIfPresent(Double.self, forKey: .mixFontWeight)
         boxTight = try? c.decodeIfPresent(Bool.self, forKey: .boxTight)
         activeColors = try? c.decodeIfPresent([RGBA].self, forKey: .activeColors)
+        stacked = try? c.decodeIfPresent(Bool.self, forKey: .stacked)
+        wordBoxSlide = try? c.decodeIfPresent(Bool.self, forKey: .wordBoxSlide)
+        vhs = try? c.decodeIfPresent(Bool.self, forKey: .vhs)
+        rules = try? c.decodeIfPresent(RGBA.self, forKey: .rules)
     }
 
     /// Colorful words (the Color section): mostly white, every other word purple or yellow.
@@ -219,6 +240,46 @@ struct CaptionStyle: Codable, Hashable {
     func wordInk(_ index: Int) -> RGBA {
         guard let p = wordColors, !p.isEmpty, let c = p[((index % p.count) + p.count) % p.count] else { return text }
         return c
+    }
+
+    /// Short filler words that stay small in Stacked emphasis (cs, sk, en).
+    static let stackSmall: Set<String> = [
+        "a", "i", "v", "ve", "s", "se", "z", "ze", "k", "ke", "o", "u", "na", "do", "po", "za", "pro", "od", "ode", "pod",
+        "nad", "před", "při", "bez", "že", "je", "jsem", "jsi", "jsme", "jste", "jsou", "byl", "být", "to", "ten", "ta",
+        "ty", "tu", "ti", "mi", "mě", "mu", "jí", "ji", "jo", "no", "ale", "aby", "když", "tak", "taky", "jak", "co",
+        "už", "ani", "ne", "by", "bych", "si", "sa", "som", "sme", "ste", "sú", "pre", "vo", "zo", "so", "ako", "aj",
+        "the", "an", "and", "or", "but", "of", "to", "in", "into", "on", "at", "by", "for", "from", "with", "is", "are",
+        "was", "were", "be", "it", "its", "it's", "i'm", "you", "we", "he", "she", "they", "my", "your", "our", "his",
+        "her", "their", "this", "that", "these", "those", "other", "some", "just", "so", "then", "than", "as", "if",
+        "do", "did", "not", "no", "up", "out", "me", "him", "us", "them", "am", "has", "have", "had",
+    ]
+
+    /// Which words of a caption are big in Stacked emphasis: at most two words that are not short fillers (the
+    /// longest, the first of equals), at least one; a word you tapped is big or small as you set it.
+    static func bigWords(_ words: [String], marks: [Bool?] = []) -> [Bool] {
+        func key(_ w: String) -> String { w.lowercased().trimmingCharacters(in: .punctuationCharacters) }
+        func letters(_ w: String) -> Int { w.filter { $0.isLetter || $0.isNumber }.count }
+        var cands = words.indices.filter { letters(words[$0]) >= 2 && !stackSmall.contains(key(words[$0])) }
+        if cands.isEmpty, let longest = words.indices.max(by: { letters(words[$0]) < letters(words[$1]) }) { cands = [longest] }
+        let picked = Set(cands.sorted { letters(words[$0]) != letters(words[$1]) ? letters(words[$0]) > letters(words[$1]) : $0 < $1 }.prefix(2))
+        return words.indices.map { i in (i < marks.count ? marks[i] : nil) ?? picked.contains(i) }
+    }
+
+    /// Stacked emphasis rows: every big word on a row of its own, the small words between two big ones on one row.
+    /// Word indices per row.
+    static func stackRows(_ big: [Bool]) -> [[Int]] {
+        var rows: [[Int]] = []
+        var small: [Int] = []
+        for (i, b) in big.enumerated() {
+            if b {
+                if !small.isEmpty { rows.append(small); small = [] }
+                rows.append([i])
+            } else {
+                small.append(i)
+            }
+        }
+        if !small.isEmpty { rows.append(small) }
+        return rows
     }
 
     /// Which word of a caption gets the second font (Mixed font): the longest one, the last of equals. Nil without one.
@@ -380,6 +441,66 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
         popping.y = 0.65
         popping.anim = .popWords
 
+        // SUBS-02: podcast kinetic type, key words huge and black, fillers small, rows staggered beside the
+        // speaker; the rows pop in as they are said
+        var stackedEmphasis = CaptionStyle()
+        stackedEmphasis.fontName = "Montserrat-Thin"
+        stackedEmphasis.fontWeight = 900
+        stackedEmphasis.stacked = true
+        stackedEmphasis.caps = true
+        stackedEmphasis.size = 0.12
+        stackedEmphasis.tracking = -0.01
+        stackedEmphasis.lineSpacing = 1
+        stackedEmphasis.shadow = true
+        stackedEmphasis.shadowOpacity = 0.6
+        stackedEmphasis.shadowBlur = 0.25
+        stackedEmphasis.shadowDistance = 0.04
+        stackedEmphasis.lines = 1
+        stackedEmphasis.maxChars = 22
+        stackedEmphasis.x = -0.18
+        stackedEmphasis.y = 0.5
+        stackedEmphasis.anim = .popRows
+
+        // SUBS-03: white bold capitals, a rounded amber box slides from word to word behind the spoken one
+        var boxKaraoke = CaptionStyle()
+        boxKaraoke.fontName = "Inter-Regular"
+        boxKaraoke.fontWeight = 800
+        boxKaraoke.caps = true
+        boxKaraoke.size = 0.07
+        boxKaraoke.highlight = .karaokeAmber
+        boxKaraoke.wordBox = true
+        boxKaraoke.wordBoxSlide = true
+        boxKaraoke.boxRadius = 0.25
+        boxKaraoke.shadowOpacity = 0.45
+        boxKaraoke.shadowBlur = 0.1
+        boxKaraoke.shadowDistance = 0.03
+        boxKaraoke.lines = 1
+        boxKaraoke.maxChars = 18
+        boxKaraoke.y = 0.74
+        boxKaraoke.anim = .highlight
+
+        // SUBS-04: 80s tape title card, heavy serif capitals in yellow, a hard black shadow down right, thin red
+        // lines above and below, VHS fringes, scanlines and jitter
+        var vhsRetro = CaptionStyle()
+        vhsRetro.fontName = "Merriweather-Light"
+        vhsRetro.fontWeight = 900
+        vhsRetro.caps = true
+        vhsRetro.size = 0.062
+        vhsRetro.text = .vhsYellow
+        vhsRetro.lineSpacing = 0.9
+        vhsRetro.shadow = true
+        vhsRetro.shadowColor = .black
+        vhsRetro.shadowOpacity = 1
+        vhsRetro.shadowBlur = 0
+        vhsRetro.shadowAngle = 45
+        vhsRetro.shadowDistance = 0.09
+        vhsRetro.rules = .vhsRed
+        vhsRetro.vhs = true
+        vhsRetro.lines = 2
+        vhsRetro.maxChars = 22
+        vhsRetro.y = 0.5
+        vhsRetro.anim = .none
+
         func t(_ n: Int, _ name: String, _ s: CaptionStyle) -> CaptionTemplate {
             CaptionTemplate(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-0000000014%02X", n))!,
                             name: name, style: s, builtIn: true)
@@ -393,6 +514,9 @@ struct CaptionTemplate: Codable, Hashable, Identifiable {
             t(6, "Cinematic 2", cinematic2),
             t(7, "Write on basic", writeOn),
             t(8, "Popping", popping),
+            t(0x10, "Stacked emphasis", stackedEmphasis),
+            t(0x11, "Box karaoke", boxKaraoke),
+            t(0x12, "VHS retro", vhsRetro),
         ]
     }()
 
@@ -514,6 +638,19 @@ struct Captions: Codable, Hashable {
         cues.replaceSubrange(i...(i + 1), with: [a])
         cuts?.removeAll { $0 > a.start && $0 < a.end }
         return true
+    }
+
+    /// Stacked emphasis: makes word number `k` of a line big when it is small and small when it is big. Kept on the
+    /// word under the line too, so a new cut keeps it.
+    mutating func toggleBig(cue id: UUID, word k: Int) {
+        guard let i = cues.firstIndex(where: { $0.id == id }), cues[i].words.indices.contains(k) else { return }
+        let texts = cues[i].words.map(\.text)
+        let now = CaptionStyle.bigWords(texts, marks: cues[i].words.map(\.big))[k]
+        cues[i].words[k].big = !now
+        let w = cues[i].words[k]
+        if let j = words.firstIndex(where: { abs($0.start - w.start) < 0.005 && abs($0.end - w.end) < 0.005 }) {
+            words[j].big = !now
+        }
     }
 
     /// The line before this one (for Merge).
@@ -826,6 +963,9 @@ enum TemplateStore {
     /// Brainrot (white words, colored spoken word) and Mixed font (write on, spoken word in the second font), 3. 12.
     private static let looks3Key = "presetsLooks14c"
     static let looks3IDs: Set<UUID> = Set(CaptionTemplate.builtIns.filter { $0.name == "Brainrot" || $0.name == "Mixed font" }.map(\.id))
+    /// Stacked emphasis, Box karaoke and VHS retro (SUBS-02 to 04, 5. 12.): added once to a list seeded before them.
+    private static let subs24Key = "presetsSubs02to04"
+    static let subs24IDs: [UUID] = CaptionTemplate.builtIns.filter { ["Stacked emphasis", "Box karaoke", "VHS retro"].contains($0.name) }.map(\.id)
 
     /// Your presets, the starting ones included: they are copied in once, so they can be updated and deleted like
     /// your own (same ids, so captions that use them stay linked).
@@ -852,7 +992,28 @@ enum TemplateStore {
             save(list)
             d.set(true, forKey: looks3Key)
         }
+        if !d.bool(forKey: subs24Key) {
+            let more = addMissing(list, ids: subs24IDs)
+            if more != list { list = more; save(list) }
+            d.set(true, forKey: subs24Key)
+        }
         return list
+    }
+
+    /// Presets that came later, put in after the last starting preset you still have (at the end without one).
+    /// A preset already in your list (or one you deleted after it came) is not added twice.
+    static func addMissing(_ list: [CaptionTemplate], ids: [UUID]) -> [CaptionTemplate] {
+        let adds = ids.filter { id in !list.contains { $0.id == id } }.compactMap { id -> CaptionTemplate? in
+            guard var t = CaptionTemplate.builtIns.first(where: { $0.id == id }) else { return nil }
+            t.builtIn = false
+            return t
+        }
+        guard !adds.isEmpty else { return list }
+        let starters = Set(CaptionTemplate.builtIns.map(\.id))
+        var out = list
+        let at = (out.lastIndex { starters.contains($0.id) }).map { $0 + 1 } ?? out.count
+        out.insert(contentsOf: adds, at: at)
+        return out
     }
 
     /// The 1.4 presets got new looks (fonts, colors, animations; 3. 12. 2026): copies that still carry a preset's
@@ -950,7 +1111,7 @@ extension Captions {
             return (ns.time, max(ne, ns.time + 0.04))
         }
         var c = self
-        c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1) } }
+        c.words = words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
             .sorted { $0.start < $1.start }
         var cues: [CaptionCue] = []
         for q in self.cues {
@@ -958,7 +1119,7 @@ extension Captions {
             var n = q
             n.start = r.0
             n.end = r.1
-            n.words = q.words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1) } }
+            n.words = q.words.compactMap { w in map(w.start, w.end).map { CaptionWord(text: w.text, start: $0.0, end: $0.1, big: w.big) } }
             if n.words.isEmpty && !q.words.isEmpty { continue }
             cues.append(n)
         }

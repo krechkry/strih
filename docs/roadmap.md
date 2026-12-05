@@ -97,9 +97,11 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] Android: dB posuvník -32 až +32 a zesílení nad 0 dB v náhledu i exportu (2026-12-02, větev `claude/android-02-screens-v14`)
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
   - [ ] SUBS-01 Yellow Box (do 1.4 potvrzeno Krystofem 2026-12-05, zadání pro iOS 1.4 23 připravené)
-  - [ ] SUBS-02 Stacked Emphasis
-  - [ ] SUBS-03 Box Karaoke
-  - [ ] SUBS-04 VHS Retro
+  - [x] SUBS-02 Stacked Emphasis (2026-12-05, iOS 1.4 27, větev `ios-14-27-subs-02-04`, čeká na sloučení do v1.4)
+  - [x] SUBS-03 Box Karaoke (2026-12-05, iOS 1.4 27, stejná větev)
+  - [x] SUBS-04 VHS Retro (2026-12-05, iOS 1.4 27, stejná větev)
+  - [ ] SUBS-02 až 04 na Mac a Android (Android: pole `stacked`, `wordBoxSlide`, `vhs`, `rules`, `CaptionWord.big`, animace `popRows`)
+  - [ ] Otázka pro Krystofa: obecný přepínač "Animate by" Řádek / Slovo / Znak pro všechny presety, nebo stačí, co má který preset?
 - [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat)
 - [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu)
 - [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?)
