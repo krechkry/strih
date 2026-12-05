@@ -30,7 +30,6 @@ extension EditorModel {
             setSpeech(f)
         }
         if let at {
-            UserDefaults.standard.set(at.strength, forKey: AutotuneSheet.strengthKey)
             UserDefaults.standard.set(at.speed, forKey: AutotuneSheet.speedKey)
         }
     }
@@ -61,18 +60,16 @@ extension EditorModel {
 struct AutotuneSheet: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var cleanup = SpeechCleanup.shared
-    @State private var strength: Double?
-    @State private var speed: Double?
+    @State private var retune: Double?
     @State private var finding = false
 
-    static let strengthKey = "autotune.strength"
     static let speedKey = "autotune.speed"
 
-    /// The settings a new Autotune starts with: the last ones used, at first full strength and instant.
+    /// The settings a new Autotune starts with: the last retune speed used, at first 0 ms (the autotune effect).
+    /// Always full correction (Strength is gone from the panel, 2026-12-05).
     static var lastUsed: AutotuneFX {
         var at = AutotuneFX()
         let d = UserDefaults.standard
-        if d.object(forKey: strengthKey) != nil { at.strength = min(max(d.double(forKey: strengthKey), 0.1), 1) }
         if d.object(forKey: speedKey) != nil { at.speed = min(max(d.double(forKey: speedKey), 0), 1) }
         return at
     }
@@ -89,7 +86,7 @@ struct AutotuneSheet: View {
                 }
                 card {
                     OnOffRow(title: "Autotune",
-                             subtitle: "Snaps the voice to the notes of the key. Hard and robotic, like rap autotune.",
+                             subtitle: "Every note of the voice snaps onto the key at once: the typical autotune sound. A slower retune speed sounds more natural.",
                              isOn: model.editedAutotune != nil || finding) { on in turn(on) }
                 }
                 if finding && model.editedAutotune == nil {
@@ -116,39 +113,37 @@ struct AutotuneSheet: View {
 
     @ViewBuilder
     private func sliders(_ at: AutotuneFX) -> some View {
+        // Retune speed, as in Auto-Tune (Krystof's reference video, 2026-12-05): 0 ms = every note snaps at once and
+        // the glide between notes is gone, that's the autotune effect. Slower = more natural. Always full correction.
+        let ms = retune ?? at.retuneMs
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Strength").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text("Retune speed").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
                 Spacer()
-                Text("\(Int(((strength ?? at.strength) * 100).rounded())) %")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
+                Text("\(Int(ms.rounded())) ms").font(.subheadline.weight(.bold).monospacedDigit())
             }
-            BSlider(value: Binding(get: { strength ?? at.strength }, set: { strength = $0 }), in: 0.1...1,
+            BSlider(value: Binding(get: { ms }, set: { retune = $0 }), in: 0...Autotune.slowestRetuneMs,
                     onEditingChanged: { e in
-                if !e, let v = strength { var a = at; a.strength = v; model.setAutotune(a); strength = nil }
+                if !e, let v = retune { set(at, ms: v); retune = nil }
             })
             .tint(Theme.accent)
-            .doubleTapReset { var a = at; a.strength = 1; model.setAutotune(a); strength = nil }
-
+            .doubleTapReset { set(at, ms: 0); retune = nil }
             HStack {
-                Text("Speed").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Text("Autotune effect")
                 Spacer()
-                Text(loc((speed ?? at.speed) > 0.97 ? "Instant" : "\(Int(((speed ?? at.speed) * 100).rounded())) %"))
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-            }
-            BSlider(value: Binding(get: { speed ?? at.speed }, set: { speed = $0 }), in: 0...1,
-                    onEditingChanged: { e in
-                if !e, let v = speed { var a = at; a.speed = v; model.setAutotune(a); speed = nil }
-            })
-            .tint(Theme.accent)
-            .doubleTapReset { var a = at; a.speed = 1; model.setAutotune(a); speed = nil }
-            HStack {
                 Text("Natural")
-                Spacer()
-                Text("Robotic")
             }
             .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
         }
+    }
+
+    /// A new retune speed (a few ms near 0 count as 0: the slider's left end is the effect).
+    private func set(_ at: AutotuneFX, ms: Double) {
+        var a = at
+        let v = ms < 5 ? 0 : min(ms, Autotune.slowestRetuneMs)
+        a.speed = 1 - v / Autotune.slowestRetuneMs
+        a.strength = 1
+        model.setAutotune(a)
     }
 
     @ViewBuilder
