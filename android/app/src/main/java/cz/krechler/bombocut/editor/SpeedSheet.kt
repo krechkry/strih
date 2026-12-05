@@ -1239,15 +1239,23 @@ fun FXSheet(model: EditorModel) {
                  .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
     }
     @Composable
-    fun slider(label: String, value: Double, set: (Double) -> Unit) {
+    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, degrees: Boolean = false, set: (Double) -> Unit) {
         var v by remember(label, value) { mutableStateOf(value) }
         Row {
             Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
         }
-        BSlider(v, 0.0..1.0, { v = it }, { set(v) })
+        BSlider(v.coerceIn(range), range, { v = it }, { set(v) })
     }
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    // iOS FXSheet.rateButtons: the frame rates as buttons (a new rate builds the video again)
+    @Composable
+    fun rates(fps: Double, set: (Double) -> Unit) {
+        Text(loc("Frame rate"), color = Theme.muted, fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = gap) {
+            for (r in cz.krechler.bombocut.model.StopMotionFX.rates) pill("${r.toInt()} fps", kotlin.math.abs(fps - r) < 0.01) { set(r) }
+        }
+    }
     // iOS 1.4 FXSheet: the library (None and the effects), each effect's settings behind Fine-tune
     var adjusting by remember(model.selectedClipID) { mutableStateOf(false) }
     fun pick(k: cz.krechler.bombocut.model.FXKind) { if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k)) }
@@ -1293,7 +1301,40 @@ fun FXSheet(model: EditorModel) {
                 pill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
             }
         }
-        else -> {}
+        cz.krechler.bombocut.model.FXKind.dropShadow -> {
+            val sh = fx.shadowSettings
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Swatches(sh.color) { c -> model.setFX(fx.copy(shadow = sh.copy(color = c))) }
+            slider("Shadow opacity", sh.opacity) { model.setFX(fx.copy(shadow = sh.copy(opacity = it))) }
+            slider("Shadow blur", sh.blur) { model.setFX(fx.copy(shadow = sh.copy(blur = it))) }
+            slider("Shadow distance", sh.distance) { model.setFX(fx.copy(shadow = sh.copy(distance = it))) }
+            slider("Shadow angle", sh.angle, 0.0..360.0, degrees = true) { model.setFX(fx.copy(shadow = sh.copy(angle = Math.round(it).toDouble()))) }
+        }
+        cz.krechler.bombocut.model.FXKind.stopMotion -> {
+            val m = fx.stopMotionSettings
+            rates(m.fps) { model.setFX(fx.copy(stopMotion = m.copy(fps = it))) }
+        }
+        cz.krechler.bombocut.model.FXKind.slowShutter -> {
+            val m = fx.slowShutterSettings
+            rates(m.fps) { model.setFX(fx.copy(slowShutter = m.copy(fps = it))) }
+            slider("Exposure", m.shutter, 0.1..1.0) { model.setFX(fx.copy(slowShutter = m.copy(shutter = it))) }
+        }
+        cz.krechler.bombocut.model.FXKind.dadcam -> {
+            val d = fx.dadcamSettings
+            slider("Strength", d.strength) { model.setFX(fx.copy(dadcam = d.copy(strength = it))) }
+            Text(loc("Resolution"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = gap) {
+                for (r in cz.krechler.bombocut.model.DadcamResolution.entries) pill(r.title, d.resolution == r) { model.setFX(fx.copy(dadcam = d.copy(resolution = r))) }
+            }
+            slider("Glow", d.glow) { model.setFX(fx.copy(dadcam = d.copy(glow = it))) }
+            slider("Stars", d.stars) { model.setFX(fx.copy(dadcam = d.copy(stars = it))) }
+            slider("Lens dirt", d.dirt) { model.setFX(fx.copy(dadcam = d.copy(dirt = it))) }
+            slider("Sharpening", d.sharpen) { model.setFX(fx.copy(dadcam = d.copy(sharpen = it))) }
+            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = gap) {
+                for (c in cz.krechler.bombocut.model.DadcamColor.entries) pill(c.title, d.color == c) { model.setFX(fx.copy(dadcam = d.copy(color = c))) }
+            }
+        }
     }
     Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
 }

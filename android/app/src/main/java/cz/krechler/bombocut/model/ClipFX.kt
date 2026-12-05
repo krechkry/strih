@@ -15,8 +15,8 @@ import kotlin.math.sin
     slowShutter("Slow Shutter"), dadcam("Dadcam");
 
     companion object {
-        /** The effects the Android library offers (the others are read and kept, not drawn yet). */
-        val offered: List<FXKind> get() = listOf(cameraShake, mosaic, vhs)
+        /** The effects the Android library offers (all of them, like iOS). */
+        val offered: List<FXKind> get() = entries
     }
 }
 @Serializable enum class ShakeStyle(val title: String) { handheld("Handheld"), impact("Impact"), earthquake("Earthquake") }

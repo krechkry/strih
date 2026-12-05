@@ -40,6 +40,7 @@ object ClipPlacement {
         val stack = if (framing != null && stack0?.id == framing) stack0.copy(autoZoom = null) else stack0
         val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1 || c.autoZoom != null
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
+        val held = c.fx?.steps
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
         // the Stack's own AutoZoom, Stabilize and Track work on its whole picture (the canvas), like iOS StackStore
         val stackStab = stack?.stabilization?.curve(w.toDouble() / maxOf(h, 1))
@@ -63,7 +64,8 @@ object ClipPlacement {
         return MatrixTransformation { us ->
             if (fixed != null) { m.setValues(fixed); return@MatrixTransformation m }
             val now = us / 1_000_000.0
-            val local = (now - start).coerceIn(0.0, c.duration)
+            // Stop Motion / Slow Shutter: the keyframes read at the held moment (iOS Prepared.heldT)
+            val local = (now - start).coerceIn(0.0, c.duration).let { l -> held?.held(l) ?: l }
             var t = if (moves) c.look(c.retime.source(local)).transform else c.look(c.inPoint).transform
             // AutoZoom (iOS FrameCompositor): from the first frame's framing to the last one's
             c.autoZoom?.let { z -> t = z.apply(t, local / maxOf(c.duration, 0.01)) }

@@ -159,6 +159,8 @@ object CompositionBuilder {
                                   stack?.let { st -> KeyView.key(st.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(st.id, live)) } },
                                   // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
                                   if (SmoothSlowMo.wanted(c)) SmoothSlowMo(SmoothSlowMo.step(c, SmoothSlowMo.sourceFps(c))) else null,
+                                  // Stop Motion / Slow Shutter: the footage held for 1 / fps (iOS FrameSteps)
+                                  c.fx?.steps?.let { FrameHold(it, start) },
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
@@ -183,12 +185,18 @@ object CompositionBuilder {
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
                                   stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
+                                  // Drop Shadow: from the placed picture's shape, before the clip's opacity (iOS 24)
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dropShadow }?.let {
+                                      DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
+                                  },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
-                    (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
+                    (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList()) +
+                    // Dadcam: on the clip's finished picture too, right after VHS like iOS
+                    listOfNotNull(c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dadcam }?.let { DadcamEffect(it.dadcamSettings) })
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }
