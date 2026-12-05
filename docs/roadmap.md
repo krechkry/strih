@@ -1,10 +1,10 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-02. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-05. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
-1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. `MARKETING_VERSION` je 1.3.3.
+1.3.3 je venku v App Store (vydaná 2026-12-05, build 2612030839, obsahuje i opravu titulků "Operace zastavena"). 1.3.2 vyšla 2026-11-30. Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. `MARKETING_VERSION` je 1.3.3.
 
 Hotovo (2026-11-29 a 30, po buildu vydané 1.3.2):
 - inbox 2026-11-29: klepnutí do prázdné timeline zruší i výběr Stacku, ťuknutí na nevybraný text v náhledu jen pustí / zastaví video
@@ -12,11 +12,11 @@ Hotovo (2026-11-29 a 30, po buildu vydané 1.3.2):
 - inbox 2026-12-01: masky (ořez) se keyframují, u klipu i Stacku (vrstvy zatím ne, Android později)
 - pády na starých iPhonech (XS, 4 GB): víc paměti od iOS, model na titulky jen když je potřeba, hlídání paměti s hláškou místo pádu
 
-Stav 2026-12-02: 1.3.3 je připravená k odeslání (cíl pátek 4. 12.). CI zelené na 79ab384, texty a checklist v [app-store.md](app-store.md#release-133). Zbývá: `./upload.sh` (až Krystof řekne), kontrola v TestFlightu, odeslání v App Store Connect (klikne Krystof).
+Stav 2026-12-05: 1.3.3 vydaná (build 2612030839). Dřív, 2026-12-02: 1.3.3 byla připravená k odeslání (cíl pátek 4. 12.). CI zelené na 79ab384, texty a checklist v [app-store.md](app-store.md#release-133). Zbývá: `./upload.sh` (až Krystof řekne), kontrola v TestFlightu, odeslání v App Store Connect (klikne Krystof).
 
 Otevřené:
-- [ ] Nahrát build 1.3.3 (`./upload.sh`, až Krystof řekne)
-- [ ] Odeslat 1.3.3 ke kontrole v App Store Connect (Krystof, do 4. 12.)
+- [x] Nahrát build 1.3.3 (build 2612030839, 2026-12-03)
+- [x] Odeslat 1.3.3 ke kontrole a vydat (Krystof, vydaná 2026-12-05)
 - [ ] Otestovat titulky a velký projekt na iPhonu se 4 GB (XS, 11, 12, 13), ideálně TestFlight u uživatele s XS
 - [x] Rozhodnuto: 1.3.3 jde ven samostatně (2026-12-02). Opravy z `main` se dál sloučí do `v1.4`.
 

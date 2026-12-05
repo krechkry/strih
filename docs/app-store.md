@@ -42,6 +42,8 @@ Stav: klíč je na Mac Studiu nastavený a ověřený (2026-11-29, podpis export
 
 ## Release 1.3.3
 
+Vydaná 2026-12-05 (build 2612030839).
+
 Cíl: odeslat ke kontrole do pátku 4. 12. 2026. Odeslání klikne Krystof. Připraveno 2026-12-02 z `main` (commit 79ab384, kód 1.3.3).
 
 ### Checklist

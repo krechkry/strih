@@ -4,7 +4,7 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
-## 1.3.3 (připravená k odeslání, kód do commitu 79ab384)
+## 1.3.3 (vydaná 2026-12-05, build 2612030839)
 
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4. Texty pro App Store Connect a checklist: [app-store.md](app-store.md#release-133).
 
