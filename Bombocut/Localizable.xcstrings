@@ -15448,6 +15448,26 @@
         }
       }
     },
+    "Bombo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bombo"
+          }
+        }
+      }
+    },
+    "Bombo is here to help!": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bombo ti poradí"
+          }
+        }
+      }
+    },
     "Pick what you want to do and I'll show you, step by step. I only point, you tap.": {
       "localizations": {
         "cs": {
@@ -15948,12 +15968,12 @@
         }
       }
     },
-    "Hi, I'm the Helper! Let me show you around, it takes a few seconds.": {
+    "Hi, I'm Bombo! Let me show you around, it takes a few seconds.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahoj, já jsem Helper! Ukážu ti, co kde je, zabere to pár vteřin."
+            "value": "Ahoj, já jsem Bombo! Ukážu ti, co kde je, zabere to pár vteřin."
           }
         }
       }
@@ -15998,12 +16018,12 @@
         }
       }
     },
-    "Stuck? Tap the question mark and ask me. Have fun editing!": {
+    "Stuck? Tap my smiling bubble and ask me. Have fun editing!": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nevíš si rady? Ťukni na otazník a zeptej se mě. Ať tě stříhání baví!"
+            "value": "Nevíš si rady? Ťukni na moji usměvavou bublinu a zeptej se mě. Ať tě stříhání baví!"
           }
         }
       }
@@ -16308,12 +16328,12 @@
         }
       }
     },
-    "Hi, I'm the Helper! I'll show you around. Tap only what I point at, I'll lead the way.": {
+    "Hi, I'm Bombo! I'll show you around. Tap only what I point at, I'll lead the way.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ahoj, já jsem Helper! Provedu tě. Ťukej jen na to, co ukážu, cestu znám."
+            "value": "Ahoj, já jsem Bombo! Provedu tě. Ťukej jen na to, co ukážu, cestu znám."
           }
         }
       }
@@ -16518,12 +16538,12 @@
         }
       }
     },
-    "Stuck? Tap the question mark: I have a tour for every part of the app, and you can ask me.": {
+    "Stuck? Tap me, the smiling bubble: I have a tour for every part of the app, and you can ask me.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nevíš si rady? Ťukni na otazník: mám prohlídku ke každé části appky a můžeš se mě zeptat."
+            "value": "Nevíš si rady? Ťukni na mě, na usměvavou bublinu: mám prohlídku ke každé části appky a můžeš se mě zeptat."
           }
         }
       }
@@ -16628,12 +16648,12 @@
         }
       }
     },
-    "This is the editor. Tap the question mark here any time for the editor tour. Have fun editing!": {
+    "This is the editor. Tap my smiling bubble here any time for the editor tour. Have fun editing!": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tohle je editor. Kdykoli ťukni tady na otazník a provedu tě editorem. Užij si stříhání!"
+            "value": "Tohle je editor. Kdykoli ťukni tady na moji usměvavou bublinu a provedu tě editorem. Užij si stříhání!"
           }
         }
       }

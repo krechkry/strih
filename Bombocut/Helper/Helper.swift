@@ -217,7 +217,8 @@ final class Helper: ObservableObject {
         aheadAtStart = HelperFlow.present(u, sees: sees, has: has)
     }
 
-    /// The user did the step: the ball hops for joy, and half a second later the guide moves on.
+    /// The user did the step: the ball hops for joy and the guide moves on right away, the hop goes on while
+    /// the ball flies to the next step (`HelperFlow.cheerWait`, under half a second, Reduce Motion too).
     private func complete() {
         guard let g = guide, !cheering else { return }
         cheerStart = Date()
@@ -226,12 +227,18 @@ final class Helper: ObservableObject {
         let from = stepIndex
         cheerTask?.cancel()
         cheerTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(560))
+            try? await Task.sleep(for: .seconds(HelperFlow.cheerPause))
             guard let self, !Task.isCancelled, self.guide?.id == g.id, self.stepIndex == from else { return }
             self.cheering = false
-            withAnimation(.snappy(duration: 0.3)) { self.enter(from + 1) }
+            self.settleUntil = Date().addingTimeInterval(HelperFlow.settle)
+            withAnimation(.snappy(duration: HelperFlow.stepSlide)) { self.enter(from + 1) }
         }
     }
+
+    /// Right after a done step the screen may still be changing (the editor sliding in): until then the guide
+    /// doesn't call the new step "on another screen".
+    private var settleUntil = Date.distantPast
+    private var settling: Bool { Date() < settleUntil }
 
     /// A tap somewhere in the app (seen, never taken): when it's on what the step asks for, the step is done.
     func tapped(at p: CGPoint) {
@@ -291,7 +298,8 @@ final class Helper: ObservableObject {
         if panelOpen { return true }
         guard guide != nil, !systemUp else { return false }
         if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
-        if cheering { return true }
+        // cheering, or waiting for the screen the step just opened: nothing gets through, no head shake
+        if cheering || (settling && allowedRect == nil && !free) { return true }
         guard HelperFlow.catches(p, HelperFlow.Lock(open: allowedRect, free: free)) else { return false }
         if touch, Date().timeIntervalSince(nudgedAt) > 0.5 {
             nudgedAt = Date()
@@ -439,6 +447,12 @@ final class Helper: ObservableObject {
 
         // the step belongs to another screen: the guide pauses (no card of another screen, ever)
         let off = s.place != .anywhere && s.place != here
+        // the step itself is still changing the screen: wait for it a moment, no "another screen" bubble
+        if off, !offScreen, settling {
+            if target != .none { target = .none }
+            allowedRect = nil; free = false; tapRects = []
+            return
+        }
         if off != offScreen { withAnimation(.snappy(duration: 0.3)) { offScreen = off } }
         if off {
             // the card leads back when it can; when it can't, the user finds the way and the guide goes on there
@@ -704,7 +718,7 @@ enum HelperScreen {
 
 }
 
-/// The help button at the top right (home and editor): opens the Helper, and the ball comes out of it.
+/// Bombo's button at the top right (home and editor): opens the Helper, and the ball comes out of it.
 struct HelperButton: View {
     let anchor: String
     /// A plain icon for the navigation bar (home); the editor's is a small capsule like its neighbours.
@@ -717,17 +731,18 @@ struct HelperButton: View {
             Helper.shared.open(from: anchor)
         } label: {
             if compact {
-                Image(systemName: "questionmark.circle")
+                BomboIcon(size: 26)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
             } else {
-                Image(systemName: "questionmark")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.85))
+                BomboIcon(size: 22)
                     .frame(width: 34, height: 28)
                     .background(Theme.panel2, in: Capsule())
                     .contentShape(Capsule())
             }
         }
-        .accessibilityLabel(loc("Help"))
+        .accessibilityLabel(loc("Bombo"))
+        .accessibilityHint(loc("Bombo is here to help!"))
         .helperAnchor(anchor)
     }
 }
