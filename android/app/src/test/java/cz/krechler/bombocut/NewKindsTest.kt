@@ -114,3 +114,17 @@ class NewKindsTest {
         }
     }
 }
+
+class CurveChoppyMaskTest {
+    @Test fun choppyKeepsTheStraightEdgesSmoothBulges() {
+        val tri = listOf(cz.krechler.bombocut.model.CropPoint(0.2, 0.2), cz.krechler.bombocut.model.CropPoint(0.8, 0.2), cz.krechler.bombocut.model.CropPoint(0.5, 0.8))
+        val w = 100; val h = 100
+        val choppy = cz.krechler.bombocut.model.CropCurve.mask(tri, 0.0, false, w, h, choppy = true)
+        val smooth = cz.krechler.bombocut.model.CropCurve.mask(tri, 0.0, false, w, h, choppy = false)
+        // just above the top edge: outside the triangle, inside the rounded line through the corners
+        assertEquals(0f, choppy[15 * w + 50])
+        assertEquals(1f, smooth[15 * w + 50])
+        // inside, next to a corner: the triangle keeps it
+        assertEquals(1f, choppy[23 * w + 25])
+    }
+}

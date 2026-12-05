@@ -1142,6 +1142,11 @@ fun CropControls(model: EditorModel) {
         }
     }
     if (c.kind == cz.krechler.bombocut.model.CropKind.curve) {
+        // the line between the points (iOS 26 CropSheet.lineTab): Choppy straight with sharp corners, Smooth rounded
+        Row(horizontalArrangement = gap) {
+            pill("Choppy", c.choppy) { model.setCrop { it.copy(choppy = true) } }
+            pill("Smooth", !c.choppy) { model.setCrop { it.copy(choppy = false) } }
+        }
         slider("Feather", c.feather, 0.0..1.0) { cr, v -> cr.copy(feather = v) }
         Row(horizontalArrangement = gap) {
             pill("Invert", c.invert) { model.setCrop { it.copy(invert = !it.invert) } }

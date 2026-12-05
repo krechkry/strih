@@ -8,9 +8,10 @@ import kotlin.math.sqrt
 
 object CropCurve {
     /** The closed line through the points as a polygon (each Bézier piece in `steps` straight bits). */
-    fun outline(pts: List<Pair<Double, Double>>, steps: Int = 12): List<Pair<Double, Double>> {
+    fun outline(pts: List<Pair<Double, Double>>, steps: Int = 12, choppy: Boolean = false): List<Pair<Double, Double>> {
         val n = pts.size
-        if (n < 3) return pts
+        // Choppy (iOS 26): straight lines with sharp corners, the points themselves are the polygon
+        if (n < 3 || choppy) return pts
         val out = ArrayList<Pair<Double, Double>>(n * steps)
         for (i in 0 until n) {
             val p0 = pts[(i - 1 + n) % n]; val p1 = pts[i]; val p2 = pts[(i + 1) % n]; val p3 = pts[(i + 2) % n]
@@ -26,8 +27,8 @@ object CropCurve {
     }
 
     /** The kept part as 0..1 per pixel (row 0 at the top), w x h, points as parts of the picture (top-left origin). */
-    fun mask(points: List<CropPoint>, feather: Double, invert: Boolean, w: Int, h: Int): FloatArray {
-        val poly = outline(points.map { it.x * w to it.y * h })
+    fun mask(points: List<CropPoint>, feather: Double, invert: Boolean, w: Int, h: Int, choppy: Boolean = false): FloatArray {
+        val poly = outline(points.map { it.x * w to it.y * h }, choppy = choppy)
         val m = FloatArray(w * h)
         if (poly.size >= 3) {
             val xs = DoubleArray(poly.size)
