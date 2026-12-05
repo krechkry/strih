@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The settings of a transition look (Flash, Shake, Light Leak, Glitch), under its Length. A slider shows its
+/// The settings of a transition look (Flash, Shake, Light Leak, Glitch, Flash Mask, Inverted Frame, Subject Slide In), under its Length. A slider shows its
 /// change when it's let go (the transition plays again); taps show at once. Each look starts with the settings
 /// it was last used with; Reset goes back to the factory ones.
 struct CutStyleControls: View {
@@ -15,6 +15,8 @@ struct CutStyleControls: View {
             case .lightLeak: leak(style.leakSettings)
             case .glitch: glitch(style.glitchSettings)
             case .flashMask: flashMask(style.flashMaskSettings)
+            case .invertFrame: invert(style.invertSettings)
+            case .subjectSlide: slideIn(style.slideInSettings)
             }
             Button {
                 model.resetCutStyle()
@@ -124,6 +126,61 @@ struct CutStyleControls: View {
         slider("Flash", f.flash) { v in model.cutStyleChanged { $0.flashMask = { var n = f; n.flash = v; return n }() } }
         slider("Flash length", f.flashLength, range: 0.1...1) { v in
             model.cutStyleChanged { $0.flashMask = { var n = f; n.flashLength = v; return n }() }
+        }
+    }
+
+    // MARK: Inverted Frame
+
+    @ViewBuilder
+    private func invert(_ t: InvertCut) -> some View {
+        slider("Negative length", t.hold, range: 0.15...1) { v in model.cutStyleChanged { $0.invert = { var n = t; n.hold = v; return n }() } }
+        slider("Softness", t.soft) { v in model.cutStyleChanged { $0.invert = { var n = t; n.soft = v; return n }() } }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Tint")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            ColorControl(current: t.tint, set: { c in
+                tap { $0.invert = { var n = t; n.tint = c; if n.tintAmount < 0.05 { n.tintAmount = 0.5 }; return n }() }
+            })
+        }
+        slider("Tint amount", t.tintAmount) { v in model.cutStyleChanged { $0.invert = { var n = t; n.tintAmount = v; return n }() } }
+    }
+
+    // MARK: Subject Slide In
+
+    @ViewBuilder
+    private func slideIn(_ s: SlideInCut) -> some View {
+        HStack(spacing: 8) {
+            ForEach(SubjectMask.Kind.offered, id: \.self) { k in
+                let on = s.subject == k
+                Button { tap { $0.slideIn = { var n = s; n.subject = k; return n }() } } label: {
+                    Text(loc(k.title)).font(.subheadline.weight(.bold))
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(on ? .black : .white)
+                        .frame(maxWidth: .infinity).frame(height: 36)
+                        .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Comes from")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                ForEach(SlideEdge.allCases, id: \.self) { e in
+                    let on = s.from == e
+                    Button { tap { $0.slideIn = { var n = s; n.from = e; return n }() } } label: {
+                        Label(loc(e.title), systemImage: e.icon).font(.caption.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(on ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        slider("Slide time", s.slide, range: 0.3...0.9) { v in model.cutStyleChanged { $0.slideIn = { var n = s; n.slide = v; return n }() } }
+        slider("Snappiness", s.snap) { v in model.cutStyleChanged { $0.slideIn = { var n = s; n.snap = v; return n }() } }
+        slider("Motion blur", s.shutter, range: 0...360, degrees: true) { v in
+            model.cutStyleChanged { $0.slideIn = { var n = s; n.shutter = v.rounded(); return n }() }
         }
     }
 

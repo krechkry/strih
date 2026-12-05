@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Inverted Frame and Subject Slide In (větev `ios-14-25-prechody-2`, půjde do 1.4)
+
+EN
+- New transition Inverted Frame: a quick look at the negative of the next clip, then the cut to it. Set how long the negative shows, how soft it comes and goes, and an optional color tint. It always shows once, never a flicker.
+- New transition Subject Slide In: the person (or main subject) of the next clip slides into the picture from the top, bottom, left or right over the clip going out, then the rest of the next clip fills in. Snappy ease and real motion blur like the slides. With nobody in the shot, the whole picture slides in.
+- Both are in the Transition library between clips, with live previews; Adjust shows their settings.
+
+CS
+- Nový přechod Negativ: krátce se ukáže negativ dalšího klipu, pak střih na něj. Nastavíš, jak dlouho negativ svítí, jak měkce přijde a odejde, a případně barevný nádech. Ukáže se vždy jen jednou, žádné blikání.
+- Nový přechod Vjezd postavy: člověk (nebo hlavní objekt) z dalšího klipu vjede do obrazu shora, zdola, zleva nebo zprava přes odcházející klip, pak se doplní zbytek dalšího klipu. Rychlá křivka a skutečný motion blur jako u posunů. Když v záběru nikdo není, vjede celý obraz.
+- Oba jsou v knihovně přechodů mezi klipy s živým náhledem, v Upravit jejich nastavení.
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN

@@ -2,6 +2,106 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Inverted Frame": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negativ"
+          }
+        }
+      }
+    },
+    "Subject Slide In": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vjezd postavy"
+          }
+        }
+      }
+    },
+    "Negative length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho je negativ"
+          }
+        }
+      }
+    },
+    "Tint amount": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Síla nádechu"
+          }
+        }
+      }
+    },
+    "Comes from": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odkud vjede"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shora"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdola"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zleva"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zprava"
+          }
+        }
+      }
+    },
+    "Slide time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho vjíždí"
+          }
+        }
+      }
+    },
     "Add at the playhead": {
       "localizations": {
         "cs": {

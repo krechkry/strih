@@ -66,6 +66,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] TRANS-05 Flash Mask
   - [ ] TRANS-06 Paper Cutout
   - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
+  - [x] TRANS-08 Inverted Frame (Negativ) a TRANS-09 Subject Slide In (Vjezd postavy) (2026-12-05, iOS 1.4 25, větev `ios-14-25-prechody-2`, čeká na sloučení)
+    - [ ] Otestovat na iPhonu: oba přechody mezi klipy, Negativ krátký i dlouhý s nádechem, Vjezd postavy ze všech 4 stran s člověkem i bez, motion blur, náhled i export
+    - [ ] Mac a Android: zatím ne (Android master: hodnoty v enumu a port, fixtures `shared/parity/transitions.json`)
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
