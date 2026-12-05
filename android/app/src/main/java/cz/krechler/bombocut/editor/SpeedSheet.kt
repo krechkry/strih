@@ -804,7 +804,7 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
 }
 
 /** The transition library in order (iOS cutEditor): the plain kinds, then the looks (only those have Fine-tune here). */
-val transitionTiles: List<Any> get() = cz.krechler.bombocut.model.MotionAnim.transitions + cz.krechler.bombocut.model.CutStyleKind.entries
+val transitionTiles: List<Any> get() = cz.krechler.bombocut.model.MotionAnim.transitions + cz.krechler.bombocut.model.CutStyleKind.offered
 
 /** Whether tile `t` (a MotionAnim or a CutStyleKind) is the transition at cut k (a plain cut: None). */
 fun EditorModel.transitionTileOn(k: Int, t: Any): Boolean {
@@ -1201,7 +1201,7 @@ fun FXSheet(model: EditorModel) {
     fun pick(k: cz.krechler.bombocut.model.FXKind) { if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k)) }
     if (!adjusting || fx == null) {
         Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black)
-        LibraryGrid(listOf<cz.krechler.bombocut.model.FXKind?>(null) + cz.krechler.bombocut.model.FXKind.entries) { k, mod ->
+        LibraryGrid(listOf<cz.krechler.bombocut.model.FXKind?>(null) + cz.krechler.bombocut.model.FXKind.offered) { k, mod ->
             if (k == null) LibraryTile("None", fx == null, mod, pick = { model.setFX(null) })
             else LibraryTile(k.title, fx?.kind == k, mod, pick = { pick(k) }, adjust = { pick(k); adjusting = true })
         }
@@ -1241,6 +1241,7 @@ fun FXSheet(model: EditorModel) {
                 pill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
             }
         }
+        else -> {}
     }
     Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
 }
@@ -1381,5 +1382,6 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
             slider("Flash", f.flash) { set(st.copy(flashMask = f.copy(flash = it))) }
             slider("Flash length", f.flashLength, 0.1..1.0) { set(st.copy(flashMask = f.copy(flashLength = it))) }
         }
+        else -> {}
     }
 }
