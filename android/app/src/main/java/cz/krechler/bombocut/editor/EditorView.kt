@@ -2,6 +2,7 @@
 // the timeline and the clip toolbar (Split, Delete, Duplicate). Panels come next.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.ui.layout.layoutId
 import kotlinx.coroutines.flow.first
 import cz.krechler.bombocut.model.stack
 
@@ -578,6 +579,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
         Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+    // iOS 28: tools of one color sit together, groups in the same order in every state of the bar
+    GroupedToolRow {
         val audio = model.selectedAudio
         val overlay = model.selectedOverlay
         val cue = model.selectedCue
@@ -797,7 +800,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                             androidx.compose.material3.DropdownMenuItem({ Text(loc(t)) }, { soundMenu = false; a() })
                     }
                 }
-                ToolButton(Icons.Filled.LibraryMusic, "Sound library") { soundLibrary() }
+                if (SoundLibraryFeature.on) ToolButton(Icons.Filled.LibraryMusic, "Sound library") { soundLibrary() }
                 if (model.project.clips.isNotEmpty()) {
                     ToolButton(Icons.Filled.Mic, "Voiceover") { voiceover() }
                     ToolButton(Icons.Filled.Equalizer, "Auto Mix", tint = if (model.project.autoMix != null) Theme.accent else Color.White) { open("automix") }
@@ -819,6 +822,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                        tint = if (off) Theme.accent else Color.White) { model.toggleDisabled() }
         }
     }
+    }
     // the pinned red trash on the right while something is picked (iOS DoneCheck "Delete")
     if (delete != null) {
         Box(Modifier.padding(start = 6.dp, end = 14.dp).size(44.dp)
@@ -839,13 +843,14 @@ fun ToolButton(icon: ImageVector, label: String, tint: Color = Color.White,
     var open by remember { mutableStateOf(false) }
     // the whole 66 wide box for the label (a TextButton's own side padding cut "Duplicate" to "Duplicat");
     // like iOS ToolLabel: icon in a fixed box at the top, the label hangs below it on up to two lines
-    if (menu != null) androidx.compose.foundation.layout.Box {
+    val group = Modifier.layoutId(ToolGroup.of(label))
+    if (menu != null) androidx.compose.foundation.layout.Box(Modifier.then(group)) {
         androidx.compose.material3.DropdownMenu(open, { open = false }) {
             for ((t, a) in menu) androidx.compose.material3.DropdownMenuItem({ Text(loc(t)) }, { open = false; a() })
         }
     }
     Column(
-        Modifier.width(66.dp).height(72.dp)
+        Modifier.then(group).width(66.dp).height(72.dp)
             .then(if (menu == null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = action)
                   else Modifier.combinedClickable(role = androidx.compose.ui.semantics.Role.Button, onLongClick = { open = true }, onClick = action))
             .padding(top = 8.dp),
@@ -866,5 +871,5 @@ object SoundBar {
 
     /** The + beside the timeline's sound row (iOS addIsland): Add sound's items, then Sound library. */
     fun laneItems(files: () -> Unit, video: () -> Unit, library: () -> Unit): List<Pair<String, () -> Unit>> =
-        addSoundItems(files, video) + ("Sound library" to library)
+        addSoundItems(files, video) + (if (SoundLibraryFeature.on) listOf("Sound library" to library) else emptyList())
 }
