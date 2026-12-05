@@ -208,35 +208,35 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
             void main() {
               vec2 uv = vUv;
               vec3 c = grade(low(uv));
-              // 5. soft square blur, then the camera's hard sharpening (unsharp mask)
+              // 5. soft square blur, then the camera's hard sharpening (unsharp mask); single bilinear taps
               vec2 b = uLow * max(1.0, 2.0 * uPx * uCut.z);
-              vec3 soft = (grade(low(uv + vec2(b.x, 0.0))) + grade(low(uv - vec2(b.x, 0.0))) + grade(low(uv + vec2(0.0, b.y))) + grade(low(uv - vec2(0.0, b.y)))) * 0.25;
+              vec3 soft = (grade(at(uv + vec2(b.x, 0.0))) + grade(at(uv - vec2(b.x, 0.0))) + grade(at(uv + vec2(0.0, b.y))) + grade(at(uv - vec2(0.0, b.y)))) * 0.25;
               c = mix(c, soft, 0.5);
               c = clamp(c + (c - soft) * 2.2 * uAmt.w, 0.0, 1.0);
-              // 3. glow around the blown out parts (a wide ring of samples), star streaks from small bright points
+              // 3. glow around the blown out parts (a ring of samples), star streaks from small bright points
               if (uAmt.x > 0.001) {
                 vec3 gsum = vec3(0.0);
-                for (int i = 0; i < 12; i++) {
-                  float ang = float(i) * 0.5236;
-                  vec2 d = vec2(cos(ang), sin(ang)) * uLow * 26.0 * uPx;
-                  gsum += hi(grade(at(uv + d * 0.5)), 0.78) + hi(grade(at(uv + d)), 0.82) * 0.6;
+                for (int i = 0; i < 8; i++) {
+                  float ang = float(i) * 0.7854;
+                  vec2 d = vec2(cos(ang), sin(ang)) * uLow * 18.0 * uPx;
+                  gsum += hi(grade(at(uv + d)), 0.78);
                 }
-                c += gsum / 12.0 * uAmt.x * 0.55;
+                c += gsum / 8.0 * uAmt.x * 0.7;
               }
               if (uAmt.y > 0.001) {
                 vec3 s = vec3(0.0);
-                for (int i = 1; i <= 10; i++) {
-                  float f = float(i) / 10.0;
+                for (int i = 1; i <= 4; i++) {
+                  float f = float(i) / 4.0;
                   vec2 dx = vec2(uLow.x * 23.0 * uPx * f, 0.0), dy = vec2(0.0, uLow.y * 35.0 * uPx * f);
-                  float fall = 1.0 - f;
+                  float fall = 1.0 - f * 0.8;
                   s += (hi(grade(at(uv + dx)), 0.97) + hi(grade(at(uv - dx)), 0.97)) * fall * 0.6;
                   s += (hi(grade(at(uv + dy)), 0.97) + hi(grade(at(uv - dy)), 0.97)) * fall * 0.8;
                 }
-                c += s * 0.08 * uAmt.y;
+                c += s * 0.2 * uAmt.y;
               }
               // 4. the dirty lens: soft smudges lit by the light around them
               if (uAmt.z > 0.001) {
-                vec3 lit = (at(vec2(0.25, 0.25)) + at(vec2(0.75, 0.25)) + at(vec2(0.25, 0.75)) + at(vec2(0.75, 0.75)) + at(uv) * 2.0) / 6.0;
+                vec3 lit = (at(vec2(0.3, 0.3)) + at(vec2(0.7, 0.7)) + c * 2.0) / 4.0;
                 float overall = clamp((dot(lit, vec3(0.333)) - 0.5) * 2.0, 0.0, 1.0);
                 vec2 a = uv * vec2(uSize.x / uSize.y, 1.0);
                 float smudge = smoothstep(0.55, 0.9, vnoise(a * 3.0) * 0.7 + vnoise(a * 9.0) * 0.3);
@@ -244,8 +244,8 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
               }
               // 6. colors a pixel off toward the edges, fine noise
               vec2 e = (uv - 0.5) * uLow * 1.5 * uCut.z;
-              c.r = mix(c.r, grade(low(uv + e)).r, 0.6);
-              c.b = mix(c.b, grade(low(uv - e)).b, 0.6);
+              c.r = mix(c.r, grade(at(uv + e)).r, 0.6);
+              c.b = mix(c.b, grade(at(uv - e)).b, 0.6);
               c += (hash(floor(uv / uLow) + uFrame) - 0.5) * 0.04 * uCut.z;
               float a0 = texture2D(uTex, uv).a;
               gl_FragColor = vec4(clamp(c, 0.0, 1.0) * a0, a0);

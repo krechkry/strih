@@ -7,7 +7,9 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 @Serializable
-data class CaptionWord(val text: String, val start: Double, val end: Double, val confidence: Double? = null)
+data class CaptionWord(val text: String, val start: Double, val end: Double, val confidence: Double? = null,
+                       /** Stacked emphasis: you made this word big (true) or small (false) by tapping it. Null: picked on its own. */
+                       val big: Boolean? = null)
 
 @Serializable
 data class CaptionCue(
@@ -39,11 +41,11 @@ data class CaptionCue(
 
 @Serializable(with = CaptionAnimSerializer::class)
 enum class CaptionAnim {
-    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords;
+    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows;
     val title: String
         get() = when (this) {
             none -> "None"; fade -> "Fade"; pop -> "Pop"; slide -> "Slide up"; highlight -> "Highlight"
-            words -> "Word by word"; typewriter -> "Typewriter"; bounce -> "Bounce"; popWords -> "Pop words"
+            words -> "Word by word"; typewriter -> "Typewriter"; bounce -> "Bounce"; popWords -> "Pop words"; popRows -> "Pop rows"
         }
 }
 
@@ -106,6 +108,17 @@ data class CaptionStyle(
     /** The spoken word takes one of these colors (Brainrot), the others keep the text color. The pick looks random
      *  but is fixed by the word's place on the track, so preview and export match. Null: off. */
     val activeColors: List<RGBA>? = null,
+    /** Room a tight box leaves around each line's letters, fractions of the font size (Yellow Box). Null: Cinematic 2's. */
+    val boxPadX: Double? = null,
+    val boxPadY: Double? = null,
+    /** Stacked emphasis: key words big on rows of their own, the words between them small, rows staggered. */
+    val stacked: Boolean? = null,
+    /** The box on the spoken word slides from word to word (Box karaoke). Null: it pops onto each word. */
+    val wordBoxSlide: Boolean? = null,
+    /** VHS tape look: color fringes, scanlines, a little noise and a jitter (VHS retro). */
+    val vhs: Boolean? = null,
+    /** Thin lines above and below the caption in this color (VHS retro). */
+    val rules: RGBA? = null,
 ) {
     /** The color the spoken word number `index` (counted along the whole track) takes, null when off. */
     fun activeInk(index: Int): RGBA? {
@@ -145,8 +158,45 @@ data class CaptionStyle(
             return pick
         }
 
-        /** Which word of a caption gets the second font where none is spoken (text layers, cards): the longest one,
-         *  the last of equals. Null without one. */
+        /** Yellow Box's room around each line (fractions of the font size). */
+        val yellowBoxPad = 0.28 to 0.17
+
+        /** Short filler words that stay small in Stacked emphasis (cs, sk, en). */
+        val stackSmall: Set<String> = setOf(
+            "a", "i", "v", "ve", "s", "se", "z", "ze", "k", "ke", "o", "u", "na", "do", "po", "za", "pro", "od", "ode", "pod",
+            "nad", "před", "při", "bez", "že", "je", "jsem", "jsi", "jsme", "jste", "jsou", "byl", "být", "to", "ten", "ta",
+            "ty", "tu", "ti", "mi", "mě", "mu", "jí", "ji", "jo", "no", "ale", "aby", "když", "tak", "taky", "jak", "co",
+            "už", "ani", "ne", "by", "bych", "si", "sa", "som", "sme", "ste", "sú", "pre", "vo", "zo", "so", "ako", "aj",
+            "the", "an", "and", "or", "but", "of", "to", "in", "into", "on", "at", "by", "for", "from", "with", "is", "are",
+            "was", "were", "be", "it", "its", "it's", "i'm", "you", "we", "he", "she", "they", "my", "your", "our", "his",
+            "her", "their", "this", "that", "these", "those", "other", "some", "just", "so", "then", "than", "as", "if",
+            "do", "did", "not", "no", "up", "out", "me", "him", "us", "them", "am", "has", "have", "had",
+        )
+
+        /** Which words are big in Stacked emphasis: at most two that are not short fillers (the longest, the first of
+         *  equals), at least one; a word you tapped is big or small as you set it. */
+        fun bigWords(words: List<String>, marks: List<Boolean?> = emptyList()): List<Boolean> {
+            fun key(w: String) = w.lowercase().trim { !it.isLetterOrDigit() && it != '\'' }
+            fun letters(w: String) = w.count { it.isLetterOrDigit() }
+            var cands = words.indices.filter { letters(words[it]) >= 2 && key(words[it]) !in stackSmall }
+            if (cands.isEmpty()) words.indices.maxByOrNull { letters(words[it]) }?.let { cands = listOf(it) }
+            val picked = cands.sortedWith(compareBy({ -letters(words[it]) }, { it })).take(2).toSet()
+            return words.indices.map { i -> marks.getOrNull(i) ?: (i in picked) }
+        }
+
+        /** Stacked emphasis rows: every big word on a row of its own, the small words between two big ones on one row. */
+        fun stackRows(big: List<Boolean>): List<List<Int>> {
+            val rows = mutableListOf<List<Int>>()
+            var small = mutableListOf<Int>()
+            big.forEachIndexed { i, b ->
+                if (b) { if (small.isNotEmpty()) { rows += small; small = mutableListOf() }; rows += listOf(i) } else small += i
+            }
+            if (small.isNotEmpty()) rows += small
+            return rows
+        }
+
+        /** Which word of a caption gets the second font (Mixed font): the longest one, the last of equals, fixed (it
+         *  does not follow the spoken word, Krystof 5. 12.). Null without one. */
         fun mixWord(words: List<String>): Int? {
             var best: Int? = null; var bestLen = 0
             words.forEachIndexed { i, w ->
@@ -183,8 +233,8 @@ data class CaptionTemplate(
             val boxHighlight = CaptionStyle(fontName = "BarlowCondensed-ExtraBold", caps = true, size = 0.08,
                 highlight = RGBA.boxPurple, wordBox = true, boxRadius = 0.16, strokeWidth = 0.25, shadowOpacity = 0.55,
                 shadowBlur = 0.14, shadowDistance = 0.04, lines = 1, maxChars = 20, y = 0.65, anim = CaptionAnim.highlight)
-            // two fonts: a narrow sans in warm white, the spoken word in a serif italic, a soft shadow; the words write
-            // on one by one as they are said (both fonts settable in Font)
+            // two fonts: a narrow sans in warm white, the longest word of each caption in a serif italic, a soft shadow;
+            // the words write on one by one as they are said (both fonts settable in Font)
             val mixed = CaptionStyle(fontName = "Oswald-Regular", fontWeight = 500.0, mixFontName = "InstrumentSerif-Italic",
                 size = 0.068, text = RGBA.warmWhite, tracking = 0.01, shadowColor = RGBA.black, shadowOpacity = 0.55,
                 shadowBlur = 0.3, shadowDistance = 0.02, lines = 1, maxChars = 24, anim = CaptionAnim.words)
@@ -202,6 +252,26 @@ data class CaptionTemplate(
             val popping = CaptionStyle(fontName = "Nunito-ExtraLight", fontWeight = 900.0, caps = true, size = 0.074,
                 strokeWidth = 0.35, shadowOpacity = 0.6, shadowBlur = 0.12, shadowDistance = 0.05, lines = 1, maxChars = 18,
                 y = 0.65, anim = CaptionAnim.popWords)
+            // SUBS-01 Yellow Box: classic TV subtitles, warm yellow regular sans on a solid black box per line, square
+            // corners, no outline, no shadow, no animation; the box leaves room for accents
+            val yellowBox = CaptionStyle(fontName = "Inter-Regular", fontWeight = 400.0, size = 0.05, text = RGBA.subtitleYellow,
+                strokeWidth = 0.0, shadow = false, box = true, boxTight = true, boxColor = RGBA.black, boxOpacity = 1.0,
+                boxRadius = 0.0, boxPadX = CaptionStyle.yellowBoxPad.first, boxPadY = CaptionStyle.yellowBoxPad.second,
+                lines = 2, maxChars = 36, y = 0.84, anim = CaptionAnim.none)
+            // SUBS-02: podcast kinetic type, key words huge and black, fillers small, rows staggered; rows pop in
+            val stackedEmphasis = CaptionStyle(fontName = "Montserrat-Thin", fontWeight = 900.0, stacked = true, caps = true,
+                size = 0.12, tracking = -0.01, lineSpacing = 1.0, shadow = true, shadowOpacity = 0.6, shadowBlur = 0.25,
+                shadowDistance = 0.04, lines = 1, maxChars = 22, x = -0.18, y = 0.5, anim = CaptionAnim.popRows)
+            // SUBS-03: white bold capitals, a rounded amber box slides from word to word behind the spoken one
+            val boxKaraoke = CaptionStyle(fontName = "Inter-Regular", fontWeight = 800.0, caps = true, size = 0.07,
+                highlight = RGBA.karaokeAmber, wordBox = true, wordBoxSlide = true, boxRadius = 0.25, shadowOpacity = 0.45,
+                shadowBlur = 0.1, shadowDistance = 0.03, lines = 1, maxChars = 18, y = 0.74, anim = CaptionAnim.highlight)
+            // SUBS-04: 80s tape title card, heavy serif capitals in yellow, a hard black shadow down right, thin red
+            // lines above and below, VHS fringes, scanlines and jitter
+            val vhsRetro = CaptionStyle(fontName = "Merriweather-Light", fontWeight = 900.0, caps = true, size = 0.062,
+                text = RGBA.vhsYellow, lineSpacing = 0.9, shadow = true, shadowColor = RGBA.black, shadowOpacity = 1.0,
+                shadowBlur = 0.0, shadowAngle = 45.0, shadowDistance = 0.09, rules = RGBA.vhsRed, vhs = true, lines = 2,
+                maxChars = 22, y = 0.5, anim = CaptionAnim.none)
             fun t(n: Int, name: String, s: CaptionStyle) =
                 CaptionTemplate(UUID.fromString("00000000-0000-0000-0000-0000000014%02X".format(n)), name, s, true)
             listOf(
@@ -209,6 +279,8 @@ data class CaptionTemplate(
                 t(2, "Brainrot", brainrot), t(3, "Box highlight", boxHighlight), t(4, "Mixed font", mixed),
                 t(5, "Cinematic", cinematic), t(6, "Cinematic 2", cinematic2), t(7, "Write on basic", writeOn),
                 t(8, "Popping", popping),
+                t(0x21, "Yellow Box", yellowBox), t(0x10, "Stacked emphasis", stackedEmphasis), t(0x11, "Box karaoke", boxKaraoke),
+                t(0x12, "VHS retro", vhsRetro),
             )
         }
 
@@ -237,6 +309,21 @@ data class Captions(
     val disabled: Boolean? = null,
 ) {
     val isOff: Boolean get() = disabled == true
+
+    /** Stacked emphasis: word `k` of a line big when it is small and small when it is big; kept on the word under the
+     *  line too, so a new cut keeps it (iOS toggleBig). */
+    fun toggledBig(cue: UUID, k: Int): Captions {
+        val i = cues.indexOfFirst { it.id == cue }
+        if (i < 0 || k !in cues[i].words.indices) return this
+        val c = cues[i]
+        val now = CaptionStyle.bigWords(c.words.map { it.text }, c.words.map { it.big })[k]
+        val w = c.words[k]
+        val newCues = cues.toMutableList().also { it[i] = c.copy(words = c.words.toMutableList().also { ws -> ws[k] = w.copy(big = !now) }) }
+        val j = words.indexOfFirst { kotlin.math.abs(it.start - w.start) < 0.005 && kotlin.math.abs(it.end - w.end) < 0.005 }
+        val newWords = if (j < 0) words else words.toMutableList().also { it[j] = it[j].copy(big = !now) }
+        return copy(cues = newCues, words = newWords)
+    }
+
     fun cue(t: Double): CaptionCue? {
         var lo = 0; var hi = cues.size - 1
         while (lo <= hi) {

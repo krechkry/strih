@@ -169,6 +169,9 @@ object CompositionBuilder {
                                   AnimatedLook.effect(c, start, stack, stackStart)
                                       ?: LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
+                                  // Dadcam: on the clip's own picture after its look (iOS: on the finished picture; Android-obdoba,
+                                  // after the placement it went black under a caption layer on the emulator)
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dadcam }?.let { DadcamEffect(it.dadcamSettings) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
@@ -194,9 +197,7 @@ object CompositionBuilder {
                                   // the project's background color in the space the clip leaves free
                                   background?.takeIf { it.size == 3 }?.let { BackgroundFill(it) }) +
                     // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame (iOS)
-                    (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList()) +
-                    // Dadcam: on the clip's finished picture too, right after VHS like iOS
-                    listOfNotNull(c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dadcam }?.let { DadcamEffect(it.dadcamSettings) })
+                    (c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.vhs }?.let { Vhs.effects(it.vhsSettings, start, width, height) } ?: emptyList())
         // CompositionPlayer needs the whole file's length up front (Swift: the asset's time range)
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(c.sourceDuration))
         speedProvider(rt, from)?.let { b.setSpeed(SpeedParameters(it, c.pitchCorrect)) }

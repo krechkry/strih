@@ -146,7 +146,7 @@ object CaptionStyling {
         var lo: Double; var hi = c.end - 0.15
         when (anim) {
             CaptionAnim.none -> { lo = c.start + 0.01; hi = c.end - 0.01 }
-            CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords ->
+            CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords, CaptionAnim.popRows ->
                 lo = maxOf(c.start + (c.end - c.start) * 0.8, (c.words.lastOrNull()?.start ?: mid) + 0.05)
             else -> lo = c.start + 0.25
         }
@@ -157,7 +157,7 @@ object CaptionStyling {
     fun bestFrame(c: CaptionCue, anim: CaptionAnim): Double {
         val w = fullyShown(c, anim)
         return when (anim) {
-            CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords -> w.endInclusive
+            CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords, CaptionAnim.popRows -> w.endInclusive
             else -> ((c.start + c.end) / 2).coerceIn(w.start, w.endInclusive)
         }
     }
@@ -253,6 +253,20 @@ private fun CueRow(model: EditorModel, k: Int, cue: CaptionCue, typing: Boolean,
             }, textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
                cursorBrush = SolidColor(Theme.accent))
             model.cueNote?.takeIf { it.id == cue.id }?.let { Text(it.text, color = Color(0xFFFF453A), fontWeight = FontWeight.SemiBold, fontSize = 12.sp) }
+            // Stacked emphasis (iOS 27 bigWordChips): the line's words as chips, the big ones lit; a tap flips one
+            val caps = model.project.captionTracks.getOrNull(k)
+            if (caps?.style?.stacked == true && selected && cue.words.isNotEmpty()) {
+                val big = cz.krechler.bombocut.model.CaptionStyle.bigWords(cue.words.map { it.text }, cue.words.map { it.big })
+                Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    cue.words.forEachIndexed { i, w ->
+                        Text(w.text, color = if (big[i]) Color.Black else Color.White,
+                             fontWeight = if (big[i]) FontWeight.Black else FontWeight.Medium, fontSize = if (big[i]) 13.sp else 12.sp,
+                             modifier = Modifier.background(if (big[i]) Theme.accent else Color.White.copy(alpha = 0.1f), RoundedCornerShape(50))
+                                 .clickable { model.toggleBigWord(k, cue.id, i) }.padding(horizontal = 9.dp, vertical = 5.dp))
+                    }
+                }
+                Text(loc("Tap a word to make it big or small"), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+            }
         }
         Box(Modifier.size(32.dp).background(Color.White.copy(alpha = if (selected) 0.12f else 0f), CircleShape)
                 .clickable { if (!selected) select() else { onFocus(null); model.deleteCue(k, cue.id) } },
@@ -374,4 +388,11 @@ object CaptionMix {
         val next = CaptionStyle.brainrotActive.firstOrNull { c -> set.none { it.near(c) } } ?: cz.krechler.bombocut.model.RGBA.pink
         return set + next
     }
+}
+
+/** Stacked emphasis: word `i` of a line big or small (iOS toggleBig), one undo step. */
+fun EditorModel.toggleBigWord(k: Int, cue: UUID, i: Int) = mutate { p ->
+    val tracks = p.captionTracks.toMutableList()
+    tracks.getOrNull(k)?.let { c -> tracks[k] = c.toggledBig(cue, i) }
+    p.copy(captionTracks = tracks)
 }

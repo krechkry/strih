@@ -658,6 +658,9 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
             OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
             OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
+            // Stacked emphasis (iOS 27): key words big on rows of their own
+            OnOffRow("Stacked words", "Key words big on their own rows, the rest small. Tap words in Text to change them.",
+                     isOn = st.stacked == true) { on -> model.setCaptionStyle(k) { it.copy(stacked = if (on) true else null) } }
             // iOS drags them in the preview; here also a slider for the height
             number("Position", st.y, 0.05..0.95, unit = " %") { v -> { it.copy(y = v) } }
         }
@@ -666,7 +669,7 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             if (st.mixFontName != null) Text(loc("Font 1"), color = Theme.muted, fontWeight = FontWeight.Bold)
             FontPicker(st) { c -> model.setCaptionStyle(k) { c.apply(it) } }
             // the spoken word in a second font (Mixed font); only the app's fonts can be the second one
-            OnOffRow("Two fonts", "The spoken word in a second font", isOn = st.mixFontName != null) { on ->
+            OnOffRow("Two fonts", "The longest word of each caption in a second font", isOn = st.mixFontName != null) { on ->
                 model.setCaptionStyle(k) { it.copy(mixFontName = if (on) CaptionMix.name else null, mixFontWeight = if (on) CaptionMix.weight else null) } }
             st.mixFontName?.let { mix ->
                 Text(loc("Font 2"), color = Theme.muted, fontWeight = FontWeight.Bold)
@@ -731,7 +734,17 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             // a box on the word being said turns the Highlight animation on (iOS)
             OnOffRow("Box on the spoken word", "In the highlight color, with the Highlight animation", isOn = st.wordBox == true) { on ->
                 model.setCaptionStyle(k) { it.copy(wordBox = if (on) true else null, anim = if (on) highlightAnim else it.anim) } }
-            if (st.wordBox == true) colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+            if (st.wordBox == true) {
+                colorRow("Highlight", st.highlight) { c -> { it.copy(highlight = c) } }
+                OnOffRow("Box slides to the next word", "Off: it pops onto each word", isOn = st.wordBoxSlide == true) { on ->
+                    model.setCaptionStyle(k) { it.copy(wordBoxSlide = if (on) true else null) } }
+            }
+            // VHS retro (iOS 27): thin lines above and below, the tape look
+            OnOffRow("Lines above and below", isOn = st.rules != null) { on ->
+                model.setCaptionStyle(k) { it.copy(rules = if (on) cz.krechler.bombocut.model.RGBA.vhsRed else null) } }
+            st.rules?.let { rc -> colorRow("Line color", rc) { c -> { it.copy(rules = c) } } }
+            OnOffRow("VHS look", "Color fringes, scanlines, noise and a little jitter", isOn = st.vhs == true) { on ->
+                model.setCaptionStyle(k) { it.copy(vhs = if (on) true else null) } }
         }
         CaptionStyleSection.animation -> {
             // live tiles, three a row (iOS CaptionAnimTile); a tap picks it and plays the first caption once

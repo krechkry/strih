@@ -63,6 +63,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
                              /** Bounce / Pop words: the word moving on its own and its phase (0..1, in steps). */
                              val fx: Pair<Int, Double>? = null,
+                             /** Stacked emphasis marks, Box karaoke's slide, VHS retro's noise frame (iOS 27). */
+                             val marks: List<Boolean?> = emptyList(), val slide: Pair<Int, Double>? = null, val vhsFrame: Int? = null,
                              /** Word colors run on along the whole track: words in the lines before this one. */
                              val wordOffset: Int = 0,
                              /** One of a Stack's layers: the Stack's look and filter on top of its own (iOS draws a
@@ -76,7 +78,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val flipX: Boolean = false, val flipY: Boolean = false,
                              /** A picture with grain: which of the grain patterns shows now (-1: no grain). */
                              val grain: Int = -1) {
-        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset"
+        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset|${marks.hashCode()}|${slide?.first}|${slide?.second}|$vhsFrame"
     }
 
     /** What shows at timeline time t, top layer last. */
@@ -103,7 +105,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                     dy = h * 0.035 * (1 - p)
                     alpha = minOf(p, outT)
                 }
-                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.none -> {}
+                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.popRows, CaptionAnim.none -> {}
             }
             if (alpha <= 0.004) return@forEachIndexed
             val spoken = cue.words.indexOfLast { it.start <= t }
@@ -113,8 +115,18 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
             // Highlight with a word box (box and word pop onto the spoken word)
             var fx: Pair<Int, Double>? = null
-            val boxPop = st.anim == CaptionAnim.highlight && st.wordBox == true
-            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords || boxPop) {
+            val boxPop = st.anim == CaptionAnim.highlight && st.wordBox == true && st.wordBoxSlide != true
+            val marks = cue.words.map { it.big }
+            // Pop rows: the row of the spoken word and the ones before it (Stacked emphasis: its rows, else the lines)
+            val starts = if (st.anim == CaptionAnim.popRows) TextRenderer.rowStarts(cue.text, marks, st) else emptyList()
+            val row = starts.indexOfLast { it <= maxOf(0, spoken) }.coerceAtLeast(0)
+            if (st.anim == CaptionAnim.popRows && st.stacked == true) {
+                // Stacked emphasis: the newest row pops in (fx counts rows here, not words)
+                val since = t - (cue.words.getOrNull(starts.getOrElse(row) { 0 })?.start ?: cue.start)
+                if (since >= 0 && since < TextRenderer.popTime) {
+                    fx = row to (minOf(TextRenderer.fxSteps - 1, (since / TextRenderer.popTime * TextRenderer.fxSteps).toInt()) + 0.5) / TextRenderer.fxSteps
+                }
+            } else if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords || boxPop) {
                 val since = t - (if (spoken >= 0 && spoken < cue.words.size) cue.words[spoken].start else cue.start)
                 val length = if (st.anim == CaptionAnim.bounce) TextRenderer.bounceTime else if (boxPop) TextRenderer.boxPopTime else TextRenderer.popTime
                 if (since >= 0 && since < length) {
@@ -122,17 +134,28 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                     fx = maxOf(0, spoken) to (step + 0.5) / TextRenderer.fxSteps
                 }
             }
+            // Box karaoke: the word box slides over from the word before
+            var slide: Pair<Int, Double>? = null
+            if (st.anim == CaptionAnim.highlight && st.wordBox == true && st.wordBoxSlide == true && spoken >= 1 && spoken < cue.words.size) {
+                val since = t - cue.words[spoken].start
+                if (since >= 0 && since < TextRenderer.slideTime)
+                    slide = (spoken - 1) to (minOf(TextRenderer.fxSteps - 1, (since / TextRenderer.slideTime * TextRenderer.fxSteps).toInt()) + 1.0) / TextRenderer.fxSteps
+            }
+            val vhs = st.vhs == true
+            val jitter = if (vhs) TextRenderer.vhsJitter(t, st.size * minOf(w, h)) else 0.0
             // word colors and spoken word colors run on along the whole track
             var offset = 0
             if (st.wordColors != null || st.activeColors != null) {
                 val ci = caps.cues.indexOfFirst { it.id == cue.id }
                 for (j in 0 until maxOf(ci, 0)) offset += caps.cues[j].words.size
             }
-            out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w).toFloat(), (h * st.y + dy).toFloat(),
+            out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w + jitter).toFloat(), (h * st.y + dy).toFloat(),
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
                           active = if (TextRenderer.tracksSpoken(st)) maxOf(0, spoken) else null,
-                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1) else null,
-                          typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject))
+                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1)
+                                         else if (st.anim == CaptionAnim.popRows) starts.getOrElse(row + 1) { Int.MAX_VALUE } else null,
+                          typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject,
+                          marks = marks, slide = slide, vhsFrame = if (vhs) kotlin.math.floor(t * 15).toInt() else null))
         }
         for (o in project.overlays) {
             val pic = o.kind as? OverlayKind.Image
@@ -255,7 +278,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
         val text = blocks.getOrPut(Triple(p.text, p.style, p.state)) {
-            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset)
+            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset, p.marks, p.slide, p.vhsFrame)
         } ?: return null
         // a Stack's text: the Stack's colors and filter on it too
         val ou = p.outer ?: return text

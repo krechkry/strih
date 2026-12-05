@@ -50,10 +50,10 @@ class CaptionEditorTest {
         assertTrue(first.none { it.builtIn })
         // your own one, an update, a deleted starting one: all kept
         val mine = TemplateStore.made(first, "  ", CaptionTemplate.builtIns[2].style)
-        assertEquals("Mine 9", mine.name)
+        assertEquals("Mine 13", mine.name)
         TemplateStore.save(first.drop(1) + mine, store)
         val again = TemplateStore.load(store)
-        assertEquals(8, again.size)
+        assertEquals(12, again.size)
         assertEquals(mine, again.last())
         assertTrue(again.none { it.id == CaptionTemplate.cleanID })
     }
