@@ -1,6 +1,6 @@
 # Co testovat
 
-1.4 (beta), build čistě z v1.4: BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
+1.4 (beta), build čistě z v1.4 (nový Autotune): BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
 
 NOVÉ: DADCAM
 - Efekty > Dadcam na denním záběru se sluncem: max 480p, ořezané bílé a černé, měkká záře a hvězdicové odlesky na přepálených místech, měkký a pak doostřený obraz.
@@ -22,8 +22,9 @@ NOVÉ: TITULKY YELLOW BOX, STACKED EMPHASIS, BOX KARAOKE, VHS RETRO, MIXED FONT
 - Box karaoke: box klouže za mluveným slovem. VHS retro: žluté verzálky, červené linky, chvění.
 - Mixed font: slova naskakují po jednom, druhé písmo má pořád stejné (nejdelší) slovo.
 
-NOVÉ: AUTOTUNE
-- Klip se zpěvem nebo řečí, v liště Autotune (hned za Řečí), zapnout: tvrdý robotický hlas. Tónina Auto nebo ručně, Síla, Rychlost. Taky na zvuku a Stacku. Export = náhled.
+NOVÉ: AUTOTUNE (předělaný podle videa)
+- Klip se zpěvem nebo řečí, v liště Autotune (hned za Řečí), zapnout. Rychlost dolaďování 0 ms: hlas skáče z tónu na tón (klasický autotune efekt).
+- Posuvník doprava (100 až 400 ms): přirozenější. Tónina Auto nebo ručně. Taky na zvuku a Stacku. Export = náhled.
 
 NOVÉ: OŘÍZNOUT > KŘIVKA SEKANĚ / PLYNULE
 - Nová křivka má rovné čáry a ostré rohy (Sekaně). Plynule = oblá. Starý projekt s křivkou zůstane oblý.
