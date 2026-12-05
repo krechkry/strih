@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// Bombo's mark (the Helper's button): a comic speech bubble with Bombo inside, the lime ball with two eyes and
-/// a smile, like the ball that flies out of it. Our own drawing, reserved like the rest of the app's art
-/// (TRADEMARK.md). Three looks were drawn on 2026-12-05; `.ball` is the one in the app.
+/// Bombo's mark (the Helper's button): a white comic speech bubble with Bombo's lime face in it (two eyes and a
+/// smile). Our own drawing, reserved like the rest of the app's art
+/// (TRADEMARK.md). Three looks were drawn on 2026-12-05; Krystof picked `.face` (B).
 struct BomboIcon: View {
     enum Look: CaseIterable {
-        /// White bubble outline, the lime ball with a face inside (the app's).
+        /// White bubble outline, the lime ball with a face inside.
         case ball
-        /// White bubble outline, a lime face drawn straight in it.
+        /// White bubble outline, a lime face drawn straight in it (the app's, Krystof 2026-12-05).
         case face
         /// A lime bubble with a dark face.
         case filled
     }
 
-    var look: Look = .ball
+    var look: Look = .face
     var size: CGFloat = 24
 
     var body: some View {

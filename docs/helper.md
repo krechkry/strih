@@ -76,7 +76,7 @@ Každý blok je samostatná session ("iOS / 1.5 / 0X / ..."), vlastní commit, p
   - nové kotvy: `storage.clean`, `storage.models`, `storage.done`, `settings.icloud`, `settings.defaults`, `settings.subtitles`, `export.presets`, `editor.trim` (pravý okraj vybraného klipu), `editor.delete` (červený koš)
 - [x] **Bombo** (2026-12-05, Krystof: "Helper půjde až v 1.5", větev `ios-15-09-bombo`)
   - jméno: Helper se uživateli představuje jako Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí" pod jménem v panelu. V kódu zůstává `Helper`, klíče nastavení beze změny
-  - ikona: `BomboIcon` (bílá komiksová bublina, uvnitř limetková kulička s očima a úsměvem), vlastní kresba, vyhrazená v `TRADEMARK.md`. Varianty `.ball` (v appce), `.face`, `.filled`
+  - ikona: `BomboIcon` (bílá komiksová bublina, v ní limetkový obličej: oči a úsměv), vlastní kresba, vyhrazená v `TRADEMARK.md`. Varianty `.ball`, `.face` (v appce, Krystof vybral B 2026-12-05), `.filled`
   - tlačítko: na domově první vpravo nahoře (před Úložištěm), v editoru kapsle vedle Exportu
   - po správném kroku: poskok hned, další krok za 0,4 s (`HelperFlow.cheerWait`), radostné oči 0,6 s, nová obrazovka má 0,8 s na načtení (`HelperFlow.settle`)
   - místa, kde se zasekává: posílá Krystof, oprava = krok v `HelperGuides` nebo pravidlo v `HelperFlow` + test v `Tests/HelperTests.swift`
