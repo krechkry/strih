@@ -88,6 +88,7 @@ object CutStyles {
                     CutStyleKind.lightLeak -> { mode = 3; leak(s, p) }
                     CutStyleKind.glitch -> { mode = 4; glitch(s, p, local) }
                     CutStyleKind.flashMask -> { mode = 5; flashMask(win, p) }
+                    else -> {}
                 }
             }
             if (maskTex >= 0) gl.setSamplerTexIdUniform("uMask", maskTex, 1) else gl.setSamplerTexIdUniform("uMask", inputTexId, 1)

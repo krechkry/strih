@@ -80,7 +80,7 @@ class TransitionLibraryTest {
         val m = EditorModel(Project(name = "t", clips = clips), null)
         val tiles = cz.krechler.bombocut.editor.transitionTiles
         // the plain kinds first, then every look, Flash Mask last
-        assertEquals(MotionAnim.transitions.size + cz.krechler.bombocut.model.CutStyleKind.entries.size, tiles.size)
+        assertEquals(MotionAnim.transitions.size + cz.krechler.bombocut.model.CutStyleKind.offered.size, tiles.size)
         assertEquals(cz.krechler.bombocut.model.CutStyleKind.flashMask, tiles.last())
         // a plain cut: None is on
         assertTrue(m.transitionTileOn(0, MotionAnim.none))

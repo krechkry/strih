@@ -89,7 +89,25 @@ data class CutTransition(
     val handles: Boolean? = true,
     /** A transition look (iOS 1.4: Flash, Shake, Light Leak, Glitch) over the crossfade; null = the plain kind. */
     val style: CutStyle? = null,
+    /** Zoom, slide and pop (TRANS-00): how snappy the move is, 0 (soft) ... 1 (very snappy). Null: the default. */
+    val snap: Double? = null,
+    /** Their motion blur as a shutter angle in degrees (0 = none, 180 = a normal camera). Null: the default. */
+    val shutter: Double? = null,
 ) {
+    val snapAmount: Double get() = (snap ?: defaultSnap).coerceIn(0.0, 1.0)
+    val shutterAngle: Double get() = (shutter ?: defaultShutter).coerceIn(0.0, 360.0)
+
+    companion object {
+        const val defaultSnap = 0.65
+        const val defaultShutter = 180.0
+
+        /** The move's progress at p (0...1): a symmetric cubic bezier, from soft (0) to very snappy (1). */
+        fun snappy(p: Double, amount: Double): Double {
+            val x1 = 0.42 + 0.43 * amount.coerceIn(0.0, 1.0)
+            return CutStyleCurve.bezier(p.coerceIn(0.0, 1.0), x1, 0.0, 1 - x1, 1.0)
+        }
+    }
+
     /** Both clips `t` seconds into an overlap of `length` seconds: going out, coming in (drawn on top). */
     fun poses(t: Double, length: Double): Pair<Pose, Pose> {
         val p = (t / maxOf(length, 1e-6)).coerceIn(0.0, 1.0)
@@ -156,7 +174,18 @@ data class CutTransition(
  */
 object CutTransitionSerializer : kotlinx.serialization.json.JsonTransformingSerializer<CutTransition>(CutTransition.generatedSerializer()) {
     override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+        var o = element as? kotlinx.serialization.json.JsonObject ?: return element
+        // a transition look from a newer iPhone app this Android does not know: a plain cut of the same kind
+        if (!SafeKinds.known<CutStyleKind>(o["style"])) o = kotlinx.serialization.json.JsonObject(o - "style")
         return if (o.containsKey("handles")) o else kotlinx.serialization.json.JsonObject(o + ("handles" to kotlinx.serialization.json.JsonNull))
+    }
+}
+
+/** Reading looks and effects from a newer iPhone app: an unknown `kind` is left out (never a crash, never a lost project). */
+object SafeKinds {
+    inline fun <reified E : Enum<E>> known(e: kotlinx.serialization.json.JsonElement?): Boolean {
+        val o = e as? kotlinx.serialization.json.JsonObject ?: return true
+        val k = (o["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
+        return enumValues<E>().any { it.name == k }
     }
 }
