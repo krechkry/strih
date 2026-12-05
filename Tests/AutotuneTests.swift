@@ -98,18 +98,85 @@ final class AutotuneTests: XCTestCase {
         XCTAssertEqual(Double(ry / rx), 1, accuracy: 0.15, "same level")
     }
 
-    /// Strength 0 changes (almost) nothing; slow speed corrects less within a short note.
-    func testStrengthAndSpeed() {
+    /// Since 2026-12-06 the sound is always 0 ms and full correction, whatever an older project saved; the slow
+    /// speed is still there in the correction itself.
+    func testAlwaysFullAndInstant() {
         let x = voice(seconds: 1) { _ in 450 }
         let key = MusicKey(tonic: 9, minor: true)
-        let none = Autotune.process(x, rate: rate, fx: AutotuneFX(strength: 0, key: key))
-        XCTAssertEqual(medianPitch(none), 450, accuracy: 3)
-        let half = Autotune.process(x, rate: rate, fx: AutotuneFX(strength: 0.5, key: key))
-        XCTAssertEqual(medianPitch(half), 445, accuracy: 3)
+        let old = Autotune.process(x, rate: rate, fx: AutotuneFX(strength: 0.3, speed: 0, key: key))
+        XCTAssertEqual(medianPitch(old), 440, accuracy: 3)
+        XCTAssertEqual(old, Autotune.process(x, rate: rate, fx: AutotuneFX(key: key)))
         let ratios = Autotune.corrections(Autotune.pitch(x, rate: rate), key: key, strength: 1, speed: 0)
         let hard = Autotune.corrections(Autotune.pitch(x, rate: rate), key: key, strength: 1, speed: 1)
         let firstSlow = ratios.first { $0 != 1 } ?? 1, firstHard = hard.first { $0 != 1 } ?? 1
         XCTAssertLessThan(abs(1 - firstSlow), abs(1 - firstHard) + 1e-9, "slow speed starts closer to the voice")
+    }
+
+    // MARK: Vocoder and Robo
+
+    private func rms(_ x: [Float]) -> Float {
+        (x.reduce(0) { $0 + $1 * $1 } / Float(max(1, x.count))).squareRoot()
+    }
+
+    /// Vocoder 0 and Robo 0 is exactly the plain autotune.
+    func testZeroLayersSoundLikeBefore() {
+        let x = voice(seconds: 1) { t in 430 + 40 * t }
+        let key = MusicKey(tonic: 9, minor: true)
+        XCTAssertEqual(Autotune.process(x, rate: rate, fx: AutotuneFX(key: key, vocoder: 0, robo: 0)),
+                       Autotune.process(x, rate: rate, fx: AutotuneFX(key: key)))
+    }
+
+    /// A voice shaping itself gives itself back (the band shaping keeps level and sound).
+    func testVocoderShapeOfItselfIsItself() {
+        let x = voice(seconds: 0.5) { _ in 220 }
+        let y = Vocoder.shape(x, by: x, rate: rate)
+        XCTAssertEqual(y.count, x.count)
+        var dot: Float = 0
+        for i in x.indices { dot += x[i] * y[i] }
+        let corr = dot / (rms(x) * rms(y) * Float(x.count))
+        XCTAssertGreaterThan(corr, 0.95)
+        XCTAssertEqual(Double(rms(y) / rms(x)), 1, accuracy: 0.1)
+    }
+
+    /// Full Vocoder: the synth sings the tuned note, about as loud as the voice, never clipping.
+    func testVocoderPlaysTheTunedNote() {
+        let x = voice(seconds: 1.5) { _ in 450 }
+        let key = MusicKey(tonic: 9, minor: true)
+        let y = Autotune.process(x, rate: rate, fx: AutotuneFX(key: key, vocoder: 1))
+        XCTAssertEqual(y.count, x.count)
+        XCTAssertTrue(y.allSatisfy { $0.isFinite && abs($0) <= 1 })
+        XCTAssertEqual(medianPitch(y), 440, accuracy: 4)
+        XCTAssertEqual(Double(rms(y) / rms(x)), 1, accuracy: 0.5)
+        let plain = Autotune.process(x, rate: rate, fx: AutotuneFX(key: key))
+        var diff: Float = 0
+        for i in y.indices { diff += (y[i] - plain[i]) * (y[i] - plain[i]) }
+        XCTAssertGreaterThan((diff / Float(y.count)).squareRoot(), rms(plain) * 0.2, "the synth is clearly there")
+    }
+
+    /// Robo changes the sound clearly, keeps the level, and 0 leaves it alone.
+    func testRobo() {
+        let x = voice(seconds: 1) { _ in 220 }
+        XCTAssertEqual(Robo.apply(x, rate: rate, amount: 0), x)
+        let y = Robo.apply(x, rate: rate, amount: 1)
+        XCTAssertEqual(y.count, x.count)
+        XCTAssertEqual(Double(rms(y) / rms(x)), 1, accuracy: 0.01)
+        var diff: Float = 0
+        for i in y.indices { diff += (y[i] - x[i]) * (y[i] - x[i]) }
+        XCTAssertGreaterThan((diff / Float(y.count)).squareRoot(), rms(x) * 0.3)
+        let both = Autotune.process(x, rate: rate, fx: AutotuneFX(key: MusicKey(tonic: 9, minor: true), vocoder: 0.5, robo: 1))
+        XCTAssertTrue(both.allSatisfy { $0.isFinite && abs($0) <= 1 })
+    }
+
+    /// Silence, noise and very short sounds with both layers on: no crash, nothing broken out.
+    func testLayersOnOddInput() {
+        let fx = AutotuneFX(vocoder: 1, robo: 1)
+        for x in [[Float](repeating: 0, count: 48_000), (0..<48_000).map { _ in Float.random(in: -0.3...0.3) },
+                  [Float](repeating: 0.1, count: 3000), []] {
+            let y = Autotune.process(x, rate: rate, fx: fx)
+            XCTAssertEqual(y.count, x.count)
+            XCTAssertTrue(y.allSatisfy { $0.isFinite })
+        }
+        XCTAssertTrue(Vocoder.layer([], rate: rate, notes: Autotune.PitchTrack(hop: 240, f0: [])).isEmpty)
     }
 
     /// The autotune effect (Auto-Tune at 0 ms): a slow glide up comes out as clean steps on the notes of the key,
@@ -269,6 +336,16 @@ final class AutotuneTests: XCTestCase {
         var other = fx
         other.autotune?.key = MusicKey(tonic: 3, minor: true)
         XCTAssertNotEqual(a, SpeechCleanup.key(SpeechSource(file: "x.mov", fx: other)), "another key: another sound")
+        for change in [{ (f: inout AutotuneFX) in f.vocoder = 0.5 }, { (f: inout AutotuneFX) in f.robo = 0.5 }] {
+            var o = fx
+            change(&o.autotune!)
+            XCTAssertNotEqual(a, SpeechCleanup.key(SpeechSource(file: "x.mov", fx: o)), "Vocoder / Robo: another sound")
+        }
+        // a project saved before Vocoder and Robo: they start at 0, the rest stays
+        let older = try JSONDecoder().decode(AutotuneFX.self, from: Data(#"{"strength":1,"speed":0.5,"key":{"tonic":2,"minor":true}}"#.utf8))
+        XCTAssertEqual(older.vocoder, 0)
+        XCTAssertEqual(older.robo, 0)
+        XCTAssertEqual(older.key, MusicKey(tonic: 2, minor: true))
         // without autotune the key is the same as before (sounds already made stay)
         var plain = SpeechFX()
         plain.denoise = 1

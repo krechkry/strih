@@ -31,19 +31,41 @@ struct MusicKey: Codable, Hashable, Sendable {
     }
 }
 
-/// Autotune on a voice (AUD-01, Krystof 2026-11-27): the pitch snaps to the notes of the key. Hard and robotic by
-/// default (rap autotune), Speed can soften it. Lives with the speech settings, so it is made once into the cleaned
-/// sound WAV and the preview and the export play the very same file.
+/// Autotune on a voice (AUD-01, Krystof 2026-11-27): the pitch snaps to the notes of the key at once (0 ms retune,
+/// the typical autotune sound, Krystof 2026-12-06). Vocoder and Robo add more on top. Lives with the speech settings,
+/// so it is made once into the cleaned sound WAV and the preview and the export play the very same file.
 struct AutotuneFX: Codable, Hashable, Sendable {
     /// How far the voice is pulled onto the note: 1 = all the way.
     var strength = 1.0
-    /// Retune speed, like Auto-Tune's: 1 = 0 ms (every note snaps at once, the jumps between notes lose their
-    /// natural glide: that is the "autotune effect"), 0 = 400 ms (slow, natural). See `retuneMs`.
+    /// Retune speed, like Auto-Tune's: 1 = 0 ms. Since 2026-12-06 always 0 ms (the slider is gone); kept so older
+    /// projects still open.
     var speed = 1.0
     /// The key picked by hand; nil = Auto.
     var key: MusicKey?
     /// What Auto found (the project's music, or the voice itself).
     var found: MusicKey?
+    /// Vocoder layer, 0 to 1: a synth on the tuned notes, shaped by the voice, mixed in.
+    var vocoder = 0.0
+    /// Robot character, 0 to 1: metallic ring, tin-can resonance, a bit of digital grit.
+    var robo = 0.0
+
+    init(strength: Double = 1, speed: Double = 1, key: MusicKey? = nil, found: MusicKey? = nil,
+         vocoder: Double = 0, robo: Double = 0) {
+        self.strength = strength; self.speed = speed; self.key = key; self.found = found
+        self.vocoder = vocoder; self.robo = robo
+    }
+
+    enum CodingKeys: String, CodingKey { case strength, speed, key, found, vocoder, robo }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        strength = try c.decodeIfPresent(Double.self, forKey: .strength) ?? 1
+        speed = try c.decodeIfPresent(Double.self, forKey: .speed) ?? 1
+        key = try c.decodeIfPresent(MusicKey.self, forKey: .key)
+        found = try c.decodeIfPresent(MusicKey.self, forKey: .found)
+        vocoder = try c.decodeIfPresent(Double.self, forKey: .vocoder) ?? 0
+        robo = try c.decodeIfPresent(Double.self, forKey: .robo) ?? 0
+    }
 
     /// Retune speed in milliseconds (0 = the autotune effect, up to 400 = natural).
     var retuneMs: Double { (1 - min(max(speed, 0), 1)) * Autotune.slowestRetuneMs }
@@ -54,7 +76,7 @@ struct AutotuneFX: Codable, Hashable, Sendable {
 
 enum Autotune {
     /// Goes into the cleaned sound's cache key: change it when the sound it makes changes.
-    nonisolated static let version = "2"
+    nonisolated static let version = "3"
     /// The slowest retune speed (Auto-Tune's range is 0 to 400 ms).
     nonisolated static let slowestRetuneMs = 400.0
 
@@ -66,23 +88,57 @@ enum Autotune {
 
     // MARK: Whole sound
 
-    /// Tunes a stereo sound (both sides follow the pitch of their mix). Same length out.
+    /// Tunes a stereo sound (both sides follow the pitch of their mix), then adds Vocoder and Robo. Same length out.
+    /// Always 0 ms retune and full correction (Krystof 2026-12-06: that sound is the base).
     nonisolated static func process(_ l: [Float], _ r: [Float], rate: Double, fx: AutotuneFX) -> ([Float], [Float]) {
         let n = min(l.count, r.count)
         guard n > Int(rate * 0.05) else { return (l, r) }
         // the plan comes from the mix; the mix is let go before the sides are made (long clips: memory)
-        let plan: [Grain] = {
+        let (plan, notes): ([Grain], PitchTrack) = {
             var mono = [Float](repeating: 0, count: n)
             vDSP_vadd(l, 1, r, 1, &mono, 1, vDSP_Length(n))
             var half: Float = 0.5
             vDSP_vsmul(mono, 1, &half, &mono, 1, vDSP_Length(n))
             let track = pitch(mono, rate: rate)
             let key = fx.used ?? KeyDetect.key(fromPitch: track) ?? MusicKey(tonic: 0, minor: false)
-            let ratios = corrections(track, key: key, strength: fx.strength, speed: fx.speed)
-            return synthesisPlan(mono, rate: rate, track: track, ratios: ratios)
+            let ratios = corrections(track, key: key, strength: 1, speed: 1)
+            // the notes the voice now sings (for the vocoder's synth)
+            let tuned = PitchTrack(hop: track.hop, f0: zip(track.f0, ratios).map { $0 * $1 })
+            return (synthesisPlan(mono, rate: rate, track: track, ratios: ratios), tuned)
         }()
-        let outL = render(l, plan: plan)
-        return (outL, l == r ? outL : render(r, plan: plan))
+        var outL = render(l, plan: plan)
+        var outR = l == r ? outL : render(r, plan: plan)
+        let voc = min(max(fx.vocoder, 0), 1), robo = min(max(fx.robo, 0), 1)
+        if voc > 0.001 {
+            var mono = [Float](repeating: 0, count: n)
+            vDSP_vadd(outL, 1, outR, 1, &mono, 1, vDSP_Length(n))
+            var half: Float = 0.5
+            vDSP_vsmul(mono, 1, &half, &mono, 1, vDSP_Length(n))
+            let layer = Vocoder.layer(mono, rate: rate, notes: notes)
+            // the voice steps back as the synth comes in, so 100 % is mostly synth with the words still clear
+            let dry = Float(1 - 0.75 * voc), wet = Float(voc)
+            for i in 0..<n {
+                outL[i] = outL[i] * dry + layer[i] * wet
+                outR[i] = outR[i] * dry + layer[i] * wet
+            }
+        }
+        if robo > 0.001 {
+            let same = outL == outR
+            outL = Robo.apply(outL, rate: rate, amount: robo)
+            outR = same ? outL : Robo.apply(outR, rate: rate, amount: robo)
+        }
+        if voc > 0.001 || robo > 0.001 {
+            limit(&outL); limit(&outR)
+        }
+        return (outL, outR)
+    }
+
+    /// Soft limit at the top so the extra layers can never clip.
+    nonisolated static func limit(_ x: inout [Float]) {
+        for i in x.indices {
+            let v = x[i]
+            if abs(v) > 0.8 { x[i] = (v > 0 ? 1 : -1) * (0.8 + 0.2 * tanh((abs(v) - 0.8) / 0.2)) }
+        }
     }
 
     /// Tunes a mono sound. Same length out.

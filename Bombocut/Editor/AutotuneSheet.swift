@@ -29,9 +29,6 @@ extension EditorModel {
             f.autotune = at
             setSpeech(f)
         }
-        if let at {
-            UserDefaults.standard.set(at.speed, forKey: AutotuneSheet.speedKey)
-        }
     }
 
     /// Where Auto takes the key from: the project's music when there is some (the longest other sound that isn't a
@@ -55,24 +52,18 @@ extension EditorModel {
 
 // MARK: Panel
 
-/// Autotune (AUD-01): the voice snapped to the notes of the key, hard and robotic by default. Its own icon in the
-/// sound tools (Krystof 2026-12-05); the audio Effects tab (AUD-00) comes in 1.5.
+/// Autotune (AUD-01): the voice snapped to the notes of the key at once (0 ms, the typical autotune sound), with
+/// Vocoder and Robo to add more (Krystof 2026-12-06). Its own icon in the sound tools; the audio Effects tab (AUD-00)
+/// comes in 1.5.
 struct AutotuneSheet: View {
     @ObservedObject var model: EditorModel
     @ObservedObject private var cleanup = SpeechCleanup.shared
-    @State private var retune: Double?
+    @State private var dragVocoder: Double?
+    @State private var dragRobo: Double?
     @State private var finding = false
 
-    static let speedKey = "autotune.speed"
-
-    /// The settings a new Autotune starts with: the last retune speed used, at first 0 ms (the autotune effect).
-    /// Always full correction (Strength is gone from the panel, 2026-12-05).
-    static var lastUsed: AutotuneFX {
-        var at = AutotuneFX()
-        let d = UserDefaults.standard
-        if d.object(forKey: speedKey) != nil { at.speed = min(max(d.double(forKey: speedKey), 0), 1) }
-        return at
-    }
+    /// A new Autotune: 0 ms, full correction, no Vocoder, no Robo (the retune slider is gone, Krystof 2026-12-06).
+    static var lastUsed: AutotuneFX { AutotuneFX() }
 
     private var czech: Bool { AppLanguage.current == "cs" }
 
@@ -86,7 +77,7 @@ struct AutotuneSheet: View {
                 }
                 card {
                     OnOffRow(title: "Autotune",
-                             subtitle: "Every note of the voice snaps onto the key at once: the typical autotune sound. A slower retune speed sounds more natural.",
+                             subtitle: "Every note of the voice snaps onto the key at once: the typical autotune sound. Add Vocoder or Robo for more.",
                              isOn: model.editedAutotune != nil || finding) { on in turn(on) }
                 }
                 if finding && model.editedAutotune == nil {
@@ -113,37 +104,37 @@ struct AutotuneSheet: View {
 
     @ViewBuilder
     private func sliders(_ at: AutotuneFX) -> some View {
-        // Retune speed, as in Auto-Tune (Krystof's reference video, 2026-12-05): 0 ms = every note snaps at once and
-        // the glide between notes is gone, that's the autotune effect. Slower = more natural. Always full correction.
-        let ms = retune ?? at.retuneMs
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Retune speed").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                Spacer()
-                Text("\(Int(ms.rounded())) ms").font(.subheadline.weight(.bold).monospacedDigit())
+        // 0 ms is the base (Krystof 2026-12-06); these two only add on top of it, both 0 = the plain autotune
+        VStack(alignment: .leading, spacing: 16) {
+            amount("Vocoder", caption: "A synth plays your tuned notes, shaped by your voice.",
+                   value: dragVocoder ?? at.vocoder, drag: $dragVocoder) { v in
+                var a = at; a.vocoder = v; model.setAutotune(a)
             }
-            BSlider(value: Binding(get: { ms }, set: { retune = $0 }), in: 0...Autotune.slowestRetuneMs,
-                    onEditingChanged: { e in
-                if !e, let v = retune { set(at, ms: v); retune = nil }
-            })
-            .tint(Theme.accent)
-            .doubleTapReset { set(at, ms: 0); retune = nil }
-            HStack {
-                Text("Autotune effect")
-                Spacer()
-                Text("Natural")
+            amount("Robo", caption: "Metallic robot voice.", value: dragRobo ?? at.robo, drag: $dragRobo) { v in
+                var a = at; a.robo = v; model.setAutotune(a)
             }
-            .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
         }
     }
 
-    /// A new retune speed (a few ms near 0 count as 0: the slider's left end is the effect).
-    private func set(_ at: AutotuneFX, ms: Double) {
-        var a = at
-        let v = ms < 5 ? 0 : min(ms, Autotune.slowestRetuneMs)
-        a.speed = 1 - v / Autotune.slowestRetuneMs
-        a.strength = 1
-        model.setAutotune(a)
+    /// One 0 to 100 % slider. The sound is made again only when the finger lets go.
+    @ViewBuilder
+    private func amount(_ title: LocalizedStringKey, caption: LocalizedStringKey, value: Double,
+                        drag: Binding<Double?>, set: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text("\(Int((value * 100).rounded())) %").font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { value }, set: { drag.wrappedValue = $0 }), in: 0...1,
+                    onEditingChanged: { e in
+                if !e, let v = drag.wrappedValue { set(v < 0.02 ? 0 : min(v, 1)); drag.wrappedValue = nil }
+            })
+            .tint(Theme.accent)
+            .doubleTapReset { set(0); drag.wrappedValue = nil }
+            Text(caption).font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     @ViewBuilder

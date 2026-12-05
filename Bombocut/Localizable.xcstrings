@@ -15388,32 +15388,52 @@
         }
       }
     },
-    "Every note of the voice snaps onto the key at once: the typical autotune sound. A slower retune speed sounds more natural.": {
+    "Every note of the voice snaps onto the key at once: the typical autotune sound. Add Vocoder or Robo for more.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Každý tón hlasu okamžitě skočí do tóniny: typický autotune zvuk. Pomalejší dolaďování zní přirozeněji."
+            "value": "Každý tón hlasu okamžitě skočí do tóniny: typický autotune zvuk. Pro víc přidej Vocoder nebo Robo."
           }
         }
       }
     },
-    "Retune speed": {
+    "Vocoder": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rychlost dolaďování"
+            "value": "Vocoder"
           }
         }
       }
     },
-    "Autotune effect": {
+    "Robo": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autotune efekt"
+            "value": "Robo"
+          }
+        }
+      }
+    },
+    "A synth plays your tuned notes, shaped by your voice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syntezátor hraje tvoje naladěné tóny a tvaruje ho tvůj hlas."
+          }
+        }
+      }
+    },
+    "Metallic robot voice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kovový robotí hlas."
           }
         }
       }
@@ -15434,16 +15454,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nejlíp funguje na samotném hlasu. Všechno běží v iPhonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
-          }
-        }
-      }
-    },
-    "Natural": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Přirozeně"
           }
         }
       }
