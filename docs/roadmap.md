@@ -103,7 +103,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu)
 - [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?)
 - [ ] AUD-00 Záložka Effects v audio nástrojích
-- [ ] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama)
+- [x] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama), hotovo 2026-12-05 ve větvi `ios-14-29-autotune` (iOS 1.4 29), čeká na sloučení do `v1.4` a test na iPhonu. Otázka na test: stačí tvrdý autotune, nebo přidat robotický vocoder?
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`

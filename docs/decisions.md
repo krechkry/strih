@@ -3,6 +3,13 @@
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-05
+- Autotune (AUD-01, iOS 1.4 29, Krystof: "Autotune postavit do 1.4 - samostatná ikonka v bottom bar"): vlastní tlačítko `music.mic` "Autotune" ve zvukové skupině lišty (jantarová barva), vždy hned za Řečí: u klipu (mezi Řeč a Hlasitost), u Stacku (mezi Řeč a Hlasitost) a u zvuku (mezi Řeč a Beaty). Limetkové, když je zapnutý. Záložka audio efektů (AUD-00) je až v 1.5.
+- Autotune je součást nastavení řeči (`SpeechFX.autotune`) a dělá se do stejného WAV jako Odstranit šum a Vylepšit hlas, poslední v řadě. Náhled i export tak hrají jeden a týž soubor, nic se nepočítá živě. Starý projekt bez Autotune má stejný klíč mezipaměti jako dřív, nic se nepřepočítává.
+- Zvuk: detekce výšky YIN (16 kHz kopie, každých 5 ms), přichycení na nejbližší tón stupnice (dur nebo přirozená moll) s malou hysterezí, ať hlas mezi dvěma tóny necuká, posun TD-PSOLA (perioda po periodě, barva hlasu zůstane, žádný chipmunk). Výchozí Síla 100 % a Rychlost okamžitě (tvrdý robotický skok). Rychlost 0 = dolaďování asi pětina vteřiny. Poslední Síla a Rychlost se pamatují pro další zapnutí.
+- Tónina Auto (Krumhansl-Kessler profily): z nejdelšího jiného zvuku v projektu (hudba, ne naladěný hlas, aspoň 5 s, chroma z prvních 150 s), jinak z výšek samotného hlasu. Hledá se při zapnutí (zlomek vteřiny), pak se hlas udělá jednou. Ručně jde vybrat všech 24 tónin, česky s H a B (h moll, B dur).
+- Použít na další klipy v panelu Řeč kopíruje jen nastavení řeči, Autotune si každý klip nechá svůj (má vlastní panel).
+- Robotický "vocoder" zvuk (Daft Punk) zatím ne: backlog říká zeptat se při testu, jestli tvrdý autotune stačí.
+
 - Do 1.4 jdou i titulky SUBS-01 až 04 (Yellow Box, Stacked Emphasis, Box Karaoke, VHS Retro), Dadcam (EFF-05), efekty Drop shadow, Stop motion, Slow shutter, přechody Inverted frame a Subject slide in a Custom maska se Smooth / Choppy (Krystof 2026-12-05, "pusť a spojuj").
 - Custom maska: ostrá hrana (Choppy) je výchozí jen u nových masek, staré projekty si nechají Smooth, ať se nezmění vzhled (Krystof: ano).
 - Bombo (Helper v 1.5): ikona je smajlík v komiksové bublině, limetkový Bombo uvnitř bílé bubliny (reference `BOMBOCUT/inbox/2026-12-05-bombo-ikona-reference-bublina.png`), vlastní kresba. Tlačítko Bomba je první vpravo nahoře na domovské obrazovce, před Úložištěm. Tagline EN "Bombo is here to help!", CS "Bombo ti poradí".
