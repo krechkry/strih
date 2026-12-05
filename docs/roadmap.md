@@ -159,6 +159,8 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [ ] Helper 09: doladění (kotvy v panelech, popisy panelů v bázi) a Android
 - [ ] Helper je Bombo (Krystof 2026-12-05, Helper jde až v 1.5, běží iOS 1.5 09): jméno Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí"; nová ikona místo otazníku: smajlík v komiksové bublině, limetkový Bombo v bílé bublině, vlastní kresba; tlačítko první vpravo nahoře před Úložištěm; kratší prodleva po správném ťuknutí (poskok zůstane, ale rychlejší); místa, kde se průvodce zasekává, posílá Krystof postupně (inbox)
 
+Plán 1.5 (Krystof 2026-12-05): Bombo (Helper), Knihovna zvuků (Bombo Library, přesunutá z 1.4, ještě se doladí; ve `v1.5` musí zůstat zapnutá i po slučování `v1.4`, ve `v1.4` ji schovává iOS 1.4 28), Magic Mask a zbytek backlogu 1.4: EFF-01 Tracker HUD, TRANS-06 Paper Cutout, TRANS-07 Depth Pass, TEXT-01 Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky pro těžké efekty, Apple Log 2. Zadání v `docs/1.4-backlog.md`.
+
 Další nápady pro 1.5 (nestavět, dokud Krystof neřekne):
 - [ ] Magic Mask (Krystof, 2026-12-04): maska jako v DaVinci Resolve. Ťuk nebo tah na libovolný objekt a sledování přes celé video s pamětí mezi snímky. Model si stáhne jen pokročilý uživatel, když chce (desítky až 100 MB), nic se neposílá ven. Kandidáti: EdgeTAM (Meta, Apache 2.0, realtime na iPhonu 15 Pro) nebo SAM 2.1 (Meta, Apache 2.0, Apple má převod do Core ML). Bez stažení zůstává dnešní Custom maska přes Vision. Před stavbou: změřit rychlost a paměť na iPhonu, rozhodnout hosting modelu (stejně jako Bombo Library), zapsat licenci do kreditů.
 
