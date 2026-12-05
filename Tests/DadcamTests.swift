@@ -1,0 +1,117 @@
+import XCTest
+import CoreImage
+@testable import Bombocut
+
+/// EFF-05 Dadcam: saved with the clip, at most 480 lines, the histogram cut hard, the lens dirt only where there
+/// is light, and the same frame always looks the same (preview = export).
+final class DadcamTests: XCTestCase {
+    private let ctx = CIContext(options: [.workingColorSpace: NSNull(), .cacheIntermediates: false])
+
+    private func pixels(_ img: CIImage, _ rect: CGRect) -> [Double] {
+        let w = Int(rect.width), h = Int(rect.height)
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        ctx.render(img, toBitmap: &px, rowBytes: w * 4, bounds: rect, format: .RGBA8, colorSpace: nil)
+        return stride(from: 0, to: px.count, by: 4).map { (Double(px[$0]) + Double(px[$0 + 1]) + Double(px[$0 + 2])) / 765 }
+    }
+
+    private func mean(_ img: CIImage, _ rect: CGRect) -> Double {
+        let p = pixels(img, rect)
+        return p.reduce(0, +) / Double(p.count)
+    }
+
+    private func flat(_ v: CGFloat, _ rect: CGRect) -> CIImage {
+        CIImage(color: CIColor(red: v, green: v, blue: v)).cropped(to: rect)
+    }
+
+    func testSavedAndLoaded() throws {
+        var c = Clip(mediaFile: "a.mp4", sourceDuration: 5)
+        var fx = ClipFX.factory(.dadcam)
+        fx.dadcam?.resolution = .r240
+        fx.dadcam?.dirt = 0.9
+        fx.dadcam?.color = .neutral
+        c.fx = fx
+        let back = try JSONDecoder().decode(Clip.self, from: JSONEncoder().encode(c))
+        XCTAssertEqual(back.fx, fx)
+        XCTAssertEqual(back.fx?.dadcamSettings.resolution, .r240)
+        // an old or partial save falls back to the factory settings
+        let part = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"dadcam","dadcam":{"stars":0.1,"resolution":999}}"#.utf8))
+        XCTAssertEqual(part.dadcamSettings.stars, 0.1)
+        XCTAssertEqual(part.dadcamSettings.resolution, .r480)
+        XCTAssertEqual(part.dadcamSettings.glow, DadcamFX().glow)
+        XCTAssertEqual(ClipFX.factory(.dadcam).dadcam, DadcamFX())
+        XCTAssertEqual(FXKind.dadcam.title, "Dadcam")
+    }
+
+    func testResolutionAtMost480() {
+        XCTAssertEqual(DadcamLook.workScale(1080, 1920, .r480), 480.0 / 1080, accuracy: 1e-9)
+        XCTAssertEqual(DadcamLook.workScale(3840, 2160, .r240), 240.0 / 2160, accuracy: 1e-9)
+        XCTAssertEqual(DadcamLook.workScale(640, 360, .r480), 1)   // never blown up
+        for r in DadcamResolution.allCases {
+            XCTAssertLessThanOrEqual(min(1080, 1920) * DadcamLook.workScale(1080, 1920, r), Double(r.rawValue) + 1e-9)
+        }
+    }
+
+    /// One pixel wide stripes on a 1280x720 frame: after the camcorder they are gone (mush), only the size stays.
+    func testFineDetailIsGone() throws {
+        let size = CGSize(width: 1280, height: 720)
+        let rect = CGRect(origin: .zero, size: size)
+        let stripes = try XCTUnwrap(CIFilter(name: "CIStripesGenerator", parameters: [
+            "inputColor0": CIColor(red: 0.2, green: 0.2, blue: 0.2), "inputColor1": CIColor(red: 0.7, green: 0.7, blue: 0.7),
+            "inputWidth": 1, "inputSharpness": 1,
+        ])?.outputImage).cropped(to: rect)
+        var d = DadcamFX()
+        d.resolution = .r480
+        let out = DadcamRenderer.render(stripes, d, at: 0.5, size: size)
+        XCTAssertEqual(out.extent, rect)
+        let row = CGRect(x: 400, y: 360, width: 200, height: 1)
+        func jump(_ p: [Double]) -> Double { zip(p, p.dropFirst()).map { abs($0 - $1) }.reduce(0, +) / Double(p.count - 1) }
+        XCTAssertGreaterThan(jump(pixels(stripes, row)), 0.3)
+        XCTAssertLessThan(jump(pixels(out, row)), 0.06)
+    }
+
+    /// The histogram is cut: dark grays go black, light grays go white, the middle stays in the middle.
+    func testHistogramClipped() {
+        XCTAssertEqual(DadcamLook.tone(0.04, strength: 1), 0)
+        XCTAssertEqual(DadcamLook.tone(0.9, strength: 1), 1)
+        XCTAssertEqual(DadcamLook.tone(0.5, strength: 0), 0.5)
+        let size = CGSize(width: 320, height: 240)
+        let rect = CGRect(origin: .zero, size: size)
+        var d = DadcamFX()
+        d.color = .neutral
+        d.glow = 0; d.stars = 0; d.dirt = 0
+        XCTAssertLessThan(mean(DadcamRenderer.render(flat(0.04, rect), d, at: 0, size: size), rect), 0.02)
+        XCTAssertGreaterThan(mean(DadcamRenderer.render(flat(0.9, rect), d, at: 0, size: size), rect), 0.97)
+        let mid = mean(DadcamRenderer.render(flat(0.5, rect), d, at: 0, size: size), rect)
+        XCTAssertEqual(mid, DadcamLook.tone(0.5, strength: 1), accuracy: 0.04)
+    }
+
+    /// The dirty lens shows with light: a dark frame gets almost none, a backlit one a lot.
+    func testDirtGrowsWithLight() {
+        let size = CGSize(width: 480, height: 270)
+        let rect = CGRect(origin: .zero, size: size)
+        let dark = mean(DadcamRenderer.lensDirt(flat(0.06, rect), amount: 1, size: size), rect)
+        let backlit = mean(DadcamRenderer.lensDirt(flat(0.95, rect), amount: 1, size: size), rect)
+        XCTAssertLessThan(dark, 0.01)
+        XCTAssertGreaterThan(backlit, 0.15)
+        // and it is dirt, not an even veil: smudges brighter than the clean glass
+        let p = pixels(DadcamRenderer.lensDirt(flat(0.95, rect), amount: 1, size: size), rect)
+        XCTAssertGreaterThan((p.max() ?? 0) - (p.min() ?? 0), 0.2)
+        // a bright sun in a dark frame lights the dirt around it, not far away
+        let sun = CIImage(color: .white).cropped(to: CGRect(x: 40, y: 100, width: 60, height: 60)).composited(over: flat(0.05, rect))
+        let lit = DadcamRenderer.lensDirt(sun, amount: 1, size: size)
+        XCTAssertGreaterThan(mean(lit, CGRect(x: 20, y: 80, width: 100, height: 100)), mean(lit, CGRect(x: 360, y: 80, width: 100, height: 100)) + 0.05)
+    }
+
+    /// Preview = export: the same frame renders the same; strength 0 leaves the picture alone.
+    func testRepeatableAndOff() {
+        let size = CGSize(width: 640, height: 360)
+        let rect = CGRect(origin: .zero, size: size)
+        let img = CIImage(color: CIColor(red: 0.8, green: 0.6, blue: 0.3)).cropped(to: rect)
+        let a = pixels(DadcamRenderer.render(img, DadcamFX(), at: 2.1, size: size), rect)
+        let b = pixels(DadcamRenderer.render(img, DadcamFX(), at: 2.1, size: size), rect)
+        XCTAssertEqual(a, b)
+        var off = DadcamFX()
+        off.strength = 0
+        XCTAssertEqual(pixels(DadcamRenderer.render(img, off, at: 2.1, size: size), rect), pixels(img, rect))
+    }
+}

@@ -67,6 +67,7 @@ struct FXSheet: View {
                         case .cameraShake: shakeControls(fx.shakeSettings)
                         case .mosaic: mosaicControls(fx.mosaicSettings)
                         case .vhs: vhsControls(fx.vhsSettings)
+                        case .dadcam: DadcamControls(model: model, d: fx.dadcamSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))

@@ -6,7 +6,7 @@ import Foundation
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic, vhs
+    case cameraShake, mosaic, vhs, dadcam
 
     var id: String { rawValue }
 
@@ -15,6 +15,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .cameraShake: return "Camera Shake"
         case .mosaic: return "Mosaic Blur"
         case .vhs: return "VHS Overlay"
+        case .dadcam: return "Dadcam"
         }
     }
 
@@ -23,6 +24,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .cameraShake: return "iphone.gen3.radiowaves.left.and.right"
         case .mosaic: return "square.grid.3x3.fill"
         case .vhs: return "tv"
+        case .dadcam: return "video"
         }
     }
 }
@@ -125,6 +127,7 @@ struct ClipFX: Codable, Hashable {
     var shake: CameraShakeFX?
     var mosaic: MosaicFX?
     var vhs: VHSFX?
+    var dadcam: DadcamFX?
 
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
@@ -133,6 +136,7 @@ struct ClipFX: Codable, Hashable {
         case .cameraShake: fx.shake = FXMemory.load(CameraShakeFX.self, kind) ?? CameraShakeFX()
         case .mosaic: fx.mosaic = FXMemory.load(MosaicFX.self, kind) ?? MosaicFX()
         case .vhs: fx.vhs = FXMemory.load(VHSFX.self, kind) ?? VHSFX()
+        case .dadcam: fx.dadcam = FXMemory.load(DadcamFX.self, kind) ?? DadcamFX()
         }
         return fx
     }
@@ -143,6 +147,7 @@ struct ClipFX: Codable, Hashable {
         case .cameraShake: return ClipFX(kind: kind, shake: CameraShakeFX())
         case .mosaic: return ClipFX(kind: kind, mosaic: MosaicFX())
         case .vhs: return ClipFX(kind: kind, vhs: VHSFX())
+        case .dadcam: return ClipFX(kind: kind, dadcam: DadcamFX())
         }
     }
 
@@ -150,6 +155,7 @@ struct ClipFX: Codable, Hashable {
     var shakeSettings: CameraShakeFX { shake ?? CameraShakeFX() }
     var mosaicSettings: MosaicFX { mosaic ?? MosaicFX() }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
+    var dadcamSettings: DadcamFX { dadcam ?? DadcamFX() }
 
     /// Remembered as the settings to start with next time.
     func remember() {
@@ -157,6 +163,7 @@ struct ClipFX: Codable, Hashable {
         case .cameraShake: FXMemory.save(shakeSettings, kind)
         case .mosaic: FXMemory.save(mosaicSettings, kind)
         case .vhs: FXMemory.save(vhsSettings, kind)
+        case .dadcam: FXMemory.save(dadcamSettings, kind)
         }
     }
 }

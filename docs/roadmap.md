@@ -56,7 +56,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
-  - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
+  - [x] EFF-05 Dadcam (2026-12-05, větev `ios-14-22-dadcam`, čeká na Krystofovo posouzení srovnání a test v TestFlightu; Mac a Android zatím ne)
 - [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
   - [x] TRANS-00 Předělat Zoom, Pop in a Swipe (2026-11-29)
   - [x] TRANS-01 Flash (2026-11-29)

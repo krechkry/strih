@@ -14578,6 +14578,56 @@
         }
       }
     },
+    "Dadcam": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadcam"
+          }
+        }
+      }
+    },
+    "Stars": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvězdice"
+          }
+        }
+      }
+    },
+    "Lens dirt": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Špinavý objektiv"
+          }
+        }
+      }
+    },
+    "Sharpening": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doostření"
+          }
+        }
+      }
+    },
+    "Neutral": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutrální"
+          }
+        }
+      }
+    },
     "Peak": {
       "localizations": {
         "cs": {
