@@ -240,6 +240,39 @@ struct TransitionPreview: View {
                 let q = min(1, (p - cut) / 0.25)
                 ctx.fill(Path(r), with: .color(.white.opacity(0.95 * (1 - q) * (1 - q))))
             }
+        case .invertFrame:
+            // A, a short look at the negative of B in the middle, then B
+            if p < 0.38 {
+                MiniScene.draw(ctx, r, MiniScene.a)
+            } else {
+                MiniScene.draw(ctx, r, MiniScene.b)
+                if p < 0.62 {
+                    var neg = ctx
+                    neg.blendMode = .difference
+                    neg.fill(Path(r), with: .color(.white))
+                }
+            }
+        case .subjectSlide:
+            // a figure from B slides in from the right over A (motion blur: a few faded copies), then B fills in
+            let e = CutTransition.snappy(min(1, p / 0.6), CutTransition.defaultSnap)
+            let fill = p <= 0.6 ? 0 : smoothstep((p - 0.6) / 0.4)
+            MiniScene.draw(ctx, r, MiniScene.a)
+            MiniScene.draw(ctx, r, MiniScene.b, opacity: fill)
+            let s = r.height
+            func figure(_ dx: Double) -> Path {
+                let x = r.midX + dx * r.width
+                let head = CGRect(x: x - s * 0.1, y: r.maxY - s * 0.92, width: s * 0.2, height: s * 0.2)
+                let body = CGRect(x: x - s * 0.2, y: r.maxY - s * 0.68, width: s * 0.4, height: s * 0.7)
+                var f = Path(ellipseIn: head)
+                f.addRoundedRect(in: body, cornerSize: CGSize(width: s * 0.16, height: s * 0.16))
+                return f
+            }
+            let c = MiniScene.color(MiniScene.b.sun)
+            let dx = 1 - e
+            let speed = p < 0.6 ? abs(CutTransition.snappy(min(1, (p + 0.02) / 0.6), CutTransition.defaultSnap) - e) : 0
+            for k in 0..<4 {
+                ctx.fill(figure(dx + Double(k) * speed * 1.5), with: .color(c.opacity(k == 0 ? 1 : 0.25)))
+            }
         case .glitch:
             // slices jump sideways, the picture flickers between the clips, magenta / cyan bars
             let step = Int(p * 22)

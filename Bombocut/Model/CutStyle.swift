@@ -7,7 +7,7 @@ import Foundation
 // and starts with them next time; Reset goes back to the factory ones.
 
 enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
-    case flash, shake, lightLeak, glitch, flashMask
+    case flash, shake, lightLeak, glitch, flashMask, invertFrame, subjectSlide
 
     var id: String { rawValue }
 
@@ -18,6 +18,8 @@ enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
         case .lightLeak: return "Light Leak"
         case .glitch: return "Glitch"
         case .flashMask: return "Flash Mask"
+        case .invertFrame: return "Inverted Frame"
+        case .subjectSlide: return "Subject Slide In"
         }
     }
 
@@ -28,6 +30,8 @@ enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
         case .lightLeak: return "sun.max.fill"
         case .glitch: return "square.grid.3x3.middle.filled"
         case .flashMask: return "person.fill"
+        case .invertFrame: return "circle.lefthalf.filled"
+        case .subjectSlide: return "figure.walk.motion"
         }
     }
 }
@@ -168,6 +172,124 @@ struct FlashMaskCut: Codable, Hashable {
     }
 }
 
+/// TRANS-08: a quick look at the negative of the clip coming in (its colors inverted), then the cut to it. The
+/// negative sits in the middle of the transition and shows once (never a flicker): at least `minSeconds` long,
+/// with soft edges if asked.
+struct InvertCut: Codable, Hashable {
+    var hold = 0.5           // 0.15...1 part of the transition the negative shows
+    var soft = 0.2           // 0...1 how gently the negative comes and goes (0: hard cuts in and out of it)
+    var tint = RGBA.cyan     // a color laid over the negative
+    var tintAmount = 0.0     // 0...1 how much of that color (0: the plain negative)
+
+    /// The shortest negative, in seconds: about 3 frames at 30 fps. Shorter reads as a stroboscopic blink, not a
+    /// look at a picture (and it shows only once, so the transition never flickers).
+    static let minSeconds = 0.1
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = InvertCut()
+        hold = (try? c.decodeIfPresent(Double.self, forKey: .hold)) ?? base.hold
+        soft = (try? c.decodeIfPresent(Double.self, forKey: .soft)) ?? base.soft
+        tint = (try? c.decodeIfPresent(RGBA.self, forKey: .tint)) ?? base.tint
+        tintAmount = (try? c.decodeIfPresent(Double.self, forKey: .tintAmount)) ?? base.tintAmount
+    }
+
+    /// When the negative shows, in seconds into a transition `length` long: centered on the middle, `hold` of it
+    /// but never under `minSeconds` (nor longer than the transition).
+    func window(length: Double) -> (start: Double, end: Double) {
+        let len = max(length, 0)
+        let h = min(len, max(Self.minSeconds, len * min(max(hold, 0.15), 1)))
+        let start = (len - h) / 2
+        return (start, start + h)
+    }
+
+    /// `local` seconds into the transition: which clip is underneath (false: the one going out) and how far it is
+    /// turned into the negative (0...1).
+    func phase(_ local: Double, length: Double) -> (into: Bool, negative: Double) {
+        let w = window(length: length)
+        let h = w.end - w.start
+        guard local >= w.start else {
+            // a soft start: the clip going out melts into the negative just before it
+            let ramp = h * min(max(soft, 0), 1) * 0.5
+            guard ramp > 1e-6, local > w.start - ramp else { return (false, 0) }
+            return (false, (local - (w.start - ramp)) / ramp)
+        }
+        if local < w.end { return (true, 1) }
+        let ramp = h * min(max(soft, 0), 1) * 0.5
+        guard ramp > 1e-6, local < w.end + ramp else { return (true, 0) }
+        return (true, 1 - (local - w.end) / ramp)
+    }
+}
+
+/// Where the subject of a Subject Slide In comes from.
+enum SlideEdge: String, Codable, CaseIterable {
+    case top, bottom, left, right
+
+    var title: String {
+        switch self {
+        case .top: return "Top"
+        case .bottom: return "Bottom"
+        case .left: return "Left"
+        case .right: return "Right"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .top: return "arrow.down"
+        case .bottom: return "arrow.up"
+        case .left: return "arrow.right"
+        case .right: return "arrow.left"
+        }
+    }
+
+    /// The start offset (canvas fractions, + = right / down): a whole canvas off that edge.
+    var start: (dx: Double, dy: Double) {
+        switch self {
+        case .top: return (0, -1)
+        case .bottom: return (0, 1)
+        case .left: return (-1, 0)
+        case .right: return (1, 0)
+        }
+    }
+}
+
+/// TRANS-09: the person (or main subject) of the clip coming in slides into the picture from one edge over the
+/// clip going out, then the rest of that clip fills in around it. Snappy ease and real motion blur like the
+/// slides. Nobody in the clip: the whole picture slides in.
+struct SlideInCut: Codable, Hashable {
+    var from = SlideEdge.right
+    var slide = 0.6          // 0.3...0.9 part of the transition the subject takes to arrive
+    var snap = CutTransition.defaultSnap   // 0...1 the ease: 0 gentle, 1 slow start, very fast middle
+    var shutter = CutTransition.defaultShutter   // motion blur, shutter angle in degrees
+    var subject = SubjectMask.Kind.person
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = SlideInCut()
+        from = (try? c.decodeIfPresent(SlideEdge.self, forKey: .from)) ?? base.from
+        slide = (try? c.decodeIfPresent(Double.self, forKey: .slide)) ?? base.slide
+        snap = (try? c.decodeIfPresent(Double.self, forKey: .snap)) ?? base.snap
+        shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
+        subject = (try? c.decodeIfPresent(SubjectMask.Kind.self, forKey: .subject)) ?? base.subject
+    }
+
+    /// `p` (0...1) into the transition: the subject's offset (canvas fractions, 0 = in place) and how much of the
+    /// rest of the clip coming in shows (0...1).
+    func pose(_ p: Double) -> (dx: Double, dy: Double, fill: Double) {
+        let cut = min(max(slide, 0.3), 0.9)
+        let x = min(max(p, 0), 1)
+        let e = CutTransition.snappy(min(1, x / cut), snap)
+        let s = from.start
+        let fill = x <= cut ? 0 : CutStyleCurve.snappy((x - cut) / (1 - cut))
+        return (s.dx * (1 - e), s.dy * (1 - e), fill)
+    }
+}
+
 /// The look of a transition. Only `kind` plays; the settings of the other kinds are not kept.
 struct CutStyle: Codable, Hashable {
     var kind: CutStyleKind
@@ -176,12 +298,16 @@ struct CutStyle: Codable, Hashable {
     var leak: LeakCut?
     var glitch: GlitchCut?
     var flashMask: FlashMaskCut?
+    var invert: InvertCut?
+    var slideIn: SlideInCut?
 
     var flashSettings: FlashCut { flash ?? FlashCut() }
     var shakeSettings: ShakeCut { shake ?? ShakeCut() }
     var leakSettings: LeakCut { leak ?? LeakCut() }
     var glitchSettings: GlitchCut { glitch ?? GlitchCut() }
     var flashMaskSettings: FlashMaskCut { flashMask ?? FlashMaskCut() }
+    var invertSettings: InvertCut { invert ?? InvertCut() }
+    var slideInSettings: SlideInCut { slideIn ?? SlideInCut() }
 
     /// With the settings last used for it (or the factory ones).
     static func remembered(_ kind: CutStyleKind) -> CutStyle {
@@ -192,6 +318,8 @@ struct CutStyle: Codable, Hashable {
         case .lightLeak: s.leak = CutMemory.load(LeakCut.self, kind) ?? LeakCut()
         case .glitch: s.glitch = CutMemory.load(GlitchCut.self, kind) ?? GlitchCut()
         case .flashMask: s.flashMask = CutMemory.load(FlashMaskCut.self, kind) ?? FlashMaskCut()
+        case .invertFrame: s.invert = CutMemory.load(InvertCut.self, kind) ?? InvertCut()
+        case .subjectSlide: s.slideIn = CutMemory.load(SlideInCut.self, kind) ?? SlideInCut()
         }
         return s
     }
@@ -203,6 +331,8 @@ struct CutStyle: Codable, Hashable {
         case .lightLeak: return CutStyle(kind: kind, leak: LeakCut())
         case .glitch: return CutStyle(kind: kind, glitch: GlitchCut())
         case .flashMask: return CutStyle(kind: kind, flashMask: FlashMaskCut())
+        case .invertFrame: return CutStyle(kind: kind, invert: InvertCut())
+        case .subjectSlide: return CutStyle(kind: kind, slideIn: SlideInCut())
         }
     }
 
@@ -214,6 +344,8 @@ struct CutStyle: Codable, Hashable {
         case .lightLeak: CutMemory.save(leakSettings, kind)
         case .glitch: CutMemory.save(glitchSettings, kind)
         case .flashMask: CutMemory.save(flashMaskSettings, kind)
+        case .invertFrame: CutMemory.save(invertSettings, kind)
+        case .subjectSlide: CutMemory.save(slideInSettings, kind)
         }
     }
 }

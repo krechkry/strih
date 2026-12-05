@@ -127,4 +127,124 @@ final class CutStyleTests: XCTestCase {
         let back = try JSONDecoder().decode(FlashMaskCut.self, from: JSONEncoder().encode(f))
         XCTAssertEqual(back.fadeIn, 0.3)
     }
+
+    // MARK: TRANS-08 Inverted Frame, TRANS-09 Subject Slide In
+
+    private func pixel(_ img: CIImage, _ x: CGFloat, _ y: CGFloat) -> (Double, Double, Double) {
+        var px = [UInt8](repeating: 0, count: 4)
+        CIContext(options: [.workingColorSpace: NSNull()]).render(img, toBitmap: &px, rowBytes: 4,
+            bounds: CGRect(x: x, y: y, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        return (Double(px[0]) / 255, Double(px[1]) / 255, Double(px[2]) / 255)
+    }
+
+    func testNewLooksAreSaved() throws {
+        var c = CutTransition(kind: .fade, duration: 0.8)
+        var st = CutStyle.factory(.invertFrame)
+        st.invert?.hold = 0.3
+        st.invert?.tintAmount = 0.4
+        c.style = st
+        XCTAssertEqual(try JSONDecoder().decode(CutTransition.self, from: JSONEncoder().encode(c)), c)
+        var sl = CutStyle.factory(.subjectSlide)
+        sl.slideIn?.from = .top
+        sl.slideIn?.shutter = 90
+        sl.slideIn?.subject = .subject
+        c.style = sl
+        let back = try JSONDecoder().decode(CutTransition.self, from: JSONEncoder().encode(c))
+        XCTAssertEqual(back, c)
+        XCTAssertEqual(back.style?.slideInSettings.from, .top)
+        // missing settings fall back, and an unknown kind name doesn't break a project
+        let part = try JSONDecoder().decode(CutStyle.self, from: Data(#"{"kind":"subjectSlide","slideIn":{"from":"left"}}"#.utf8))
+        XCTAssertEqual(part.slideInSettings.from, .left)
+        XCTAssertEqual(part.slideInSettings.slide, SlideInCut().slide)
+        XCTAssertEqual(part.invertSettings, InvertCut())
+    }
+
+    /// The negative sits in the middle, shows once, and never shorter than the minimum (no strobe).
+    func testInvertWindow() {
+        var t = InvertCut()
+        t.soft = 0
+        let w = t.window(length: 1)
+        XCTAssertEqual(w.start, 0.25, accuracy: 1e-9)
+        XCTAssertEqual(w.end, 0.75, accuracy: 1e-9)
+        t.hold = 0.15
+        let short = t.window(length: 0.3)
+        XCTAssertEqual(short.end - short.start, InvertCut.minSeconds, accuracy: 1e-9)
+        XCTAssertEqual((short.start + short.end) / 2, 0.15, accuracy: 1e-9)
+        XCTAssertEqual(t.window(length: 0.05).end, 0.05, accuracy: 1e-9, "never longer than the transition")
+        // out, then the negative of the clip coming in, then that clip: one change each way
+        var last = (into: false, negative: 0.0)
+        var changes = 0
+        for k in 0...300 {
+            let ph = t.phase(Double(k) / 300 * 0.3, length: 0.3)
+            if (ph.negative > 0.5) != (last.negative > 0.5) { changes += 1 }
+            XCTAssertFalse(last.into && !ph.into, "never goes back to the clip going out")
+            last = ph
+        }
+        XCTAssertEqual(changes, 2)
+    }
+
+    func testInvertShowsTheNextClipsNegative() {
+        let size = CGSize(width: 32, height: 18)
+        let rect = CGRect(origin: .zero, size: size)
+        let a = CIImage(color: CIColor(red: 0.8, green: 0.2, blue: 0.2)).cropped(to: rect)
+        let b = CIImage(color: CIColor(red: 0.2, green: 0.4, blue: 1)).cropped(to: rect)
+        let bg = CIImage(color: .black).cropped(to: rect)
+        let st = CutStyle.factory(.invertFrame)
+        func at(_ local: Double) -> (Double, Double, Double) {
+            pixel(CutStyleRenderer.draw(st, out: a, into: b, local: local, length: 1, size: size, preview: false,
+                                        background: bg), 16, 9)
+        }
+        let mid = at(0.5)
+        XCTAssertEqual(mid.0, 0.8, accuracy: 0.02)
+        XCTAssertEqual(mid.1, 0.6, accuracy: 0.02)
+        XCTAssertEqual(mid.2, 0, accuracy: 0.02)
+        XCTAssertEqual(at(0.02).0, 0.8, accuracy: 0.02, "the clip going out first")
+        XCTAssertEqual(at(0.98).2, 1, accuracy: 0.02, "the clip coming in at the end")
+    }
+
+    /// The subject starts a whole canvas off its edge and lands in place at `slide`; the rest fills in after.
+    func testSlideInPose() {
+        for e in SlideEdge.allCases {
+            var s = SlideInCut()
+            s.from = e
+            let p0 = s.pose(0)
+            XCTAssertEqual(p0.dx, e.start.dx, accuracy: 1e-6)
+            XCTAssertEqual(p0.dy, e.start.dy, accuracy: 1e-6)
+            XCTAssertEqual(p0.fill, 0)
+            let landed = s.pose(s.slide)
+            XCTAssertEqual(landed.dx, 0, accuracy: 1e-6)
+            XCTAssertEqual(landed.dy, 0, accuracy: 1e-6)
+            XCTAssertEqual(landed.fill, 0, accuracy: 1e-6)
+            XCTAssertEqual(s.pose(1).fill, 1, accuracy: 1e-6)
+            // halfway in time it is still on the way, on the side it came from
+            let half = s.pose(s.slide / 2)
+            XCTAssertGreaterThanOrEqual(half.dx * e.start.dx + half.dy * e.start.dy, 0)
+        }
+    }
+
+    /// Nobody in the clip coming in (a flat color): the whole picture slides in from the right over the clip
+    /// going out.
+    func testSlideInWithoutAPersonSlidesTheWholePicture() {
+        let size = CGSize(width: 64, height: 36)
+        let rect = CGRect(origin: .zero, size: size)
+        let a = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: rect)
+        let b = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(to: rect)
+        let bg = CIImage(color: .black).cropped(to: rect)
+        var st = CutStyle.factory(.subjectSlide)
+        st.slideIn?.shutter = 0
+        st.slideIn?.snap = 0
+        let key = "test-\(UUID().uuidString)"
+        let s = st.slideInSettings
+        let local = s.slide / 2
+        let o = s.pose(local)
+        XCTAssertGreaterThan(o.dx, 0.1)
+        XCTAssertLessThan(o.dx, 0.9)
+        let img = CutStyleRenderer.draw(st, out: a, into: b, local: local, length: 1, size: size, preview: false,
+                                        background: bg, key: key)
+        XCTAssertEqual(pixel(img, 2, 18).0, 1, accuracy: 0.02, "left: still the clip going out")
+        XCTAssertEqual(pixel(img, 62, 18).2, 1, accuracy: 0.02, "right: the clip coming in, sliding in")
+        let end = CutStyleRenderer.draw(st, out: a, into: b, local: 1, length: 1, size: size, preview: false,
+                                        background: bg, key: key)
+        XCTAssertEqual(pixel(end, 2, 18).2, 1, accuracy: 0.02)
+    }
 }
