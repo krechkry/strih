@@ -68,11 +68,9 @@ enum Vocoder {
             return min(bands - 1, Int(Double(bands) * log(f / lo) / log(hi / lo)))
         }
 
-        let pad = [Float](repeating: 0, count: size)
-        let vp = pad + voice[0..<n] + pad
-        let cp = pad + carrier[0..<n] + pad
-        var out = [Float](repeating: 0, count: vp.count)
-        var norm = [Float](repeating: 0, count: vp.count)
+        // frames start a whole window before the sound and end a window after it, so every sample gets all four
+        // overlapping windows: Hann squared at 75 % overlap always adds up to 1.5 (no extra arrays, long clips)
+        var out = [Float](repeating: 0, count: n + 2 * size)
 
         var vr = [Float](repeating: 0, count: half), vi = vr, cr = vr, ci = vr
         var frame = [Float](repeating: 0, count: size)
@@ -80,9 +78,20 @@ enum Vocoder {
         var ev = [Float](repeating: 0, count: bands), ec = ev, gain = ev
         let scale = 1 / Float(2 * size)
 
+        /// One windowed frame of `src` starting at `s - size` (zeros outside the sound), into the spectrum.
         func forward(_ src: [Float], at s: Int, _ re: inout [Float], _ im: inout [Float]) {
-            src.withUnsafeBufferPointer { p in
-                vDSP_vmul(p.baseAddress! + s, 1, win, 1, &frame, 1, vDSP_Length(size))
+            let a = s - size
+            let from = max(0, a), to = min(n, a + size)
+            for j in 0..<size { frame[j] = 0 }
+            if from < to {
+                src.withUnsafeBufferPointer { p in
+                    win.withUnsafeBufferPointer { w in
+                        frame.withUnsafeMutableBufferPointer { f in
+                            vDSP_vmul(p.baseAddress! + from, 1, w.baseAddress! + (from - a), 1,
+                                      f.baseAddress! + (from - a), 1, vDSP_Length(to - from))
+                        }
+                    }
+                }
             }
             re.withUnsafeMutableBufferPointer { rp in
                 im.withUnsafeMutableBufferPointer { ip in
@@ -96,9 +105,9 @@ enum Vocoder {
         }
 
         var s = 0
-        while s + size <= vp.count {
-            forward(vp, at: s, &vr, &vi)
-            forward(cp, at: s, &cr, &ci)
+        while s + size <= n + 2 * size {
+            forward(voice, at: s, &vr, &vi)
+            forward(carrier, at: s, &cr, &ci)
             // DC and Nyquist out (packed into the first bin)
             vr[0] = 0; vi[0] = 0; cr[0] = 0; ci[0] = 0
             for b in 0..<bands { ev[b] = 0; ec[b] = 0 }
@@ -129,18 +138,10 @@ enum Vocoder {
                     }
                 }
             }
-            for j in 0..<size {
-                out[s + j] += frame[j] * win[j]
-                norm[s + j] += win[j] * win[j]
-            }
+            for j in 0..<size { out[s + j] += frame[j] * win[j] }
             s += hop
         }
-        var res = [Float](repeating: 0, count: n)
-        for i in 0..<n {
-            let w = norm[i + size]
-            res[i] = w > 1e-3 ? out[i + size] / w : 0
-        }
-        return res
+        return (0..<n).map { out[$0 + size] / 1.5 }
     }
 }
 
@@ -157,29 +158,24 @@ enum Robo {
         let n = x.count
         let a = min(max(amount, 0), 1)
         guard n > 0, a > 0.001 else { return x }
+        // one pass, one array (long clips): ring modulation deeper with the amount, then the tin can (a comb with
+        // feedback, its last few ms kept in a small ring), then digital grit (sample and hold at about 11 kHz)
         var y = [Float](repeating: 0, count: n)
-        // ring modulation, deeper with the amount
         let depth = 0.85 * a
         let w = 2 * Double.pi * ringHz / rate
-        for i in 0..<n { y[i] = x[i] * Float(1 - depth + depth * sin(w * Double(i))) }
-        // tin can: a comb with feedback, mixed in
         let d = max(1, Int(rate * canMs / 1000))
-        let g = Float(0.65 * a), wet = Float(0.6 * a)
-        var z = [Float](repeating: 0, count: n)
-        for i in 0..<n {
-            z[i] = y[i] + (i >= d ? g * z[i - d] : 0)
-        }
-        let combNorm = 1 - g
-        for i in 0..<n { y[i] = (1 - wet) * y[i] + wet * z[i] * combNorm }
-        // digital grit: sample and hold at about 11 kHz, mixed in
+        let g = Float(0.65 * a), wet = Float(0.6 * a), combNorm = 1 - g
+        var can = [Float](repeating: 0, count: d)
         let hold = max(1, Int((rate / 11_025).rounded()))
-        if hold > 1 {
-            let grit = Float(0.5 * a)
-            var held: Float = 0
-            for i in 0..<n {
-                if i % hold == 0 { held = y[i] }
-                y[i] = (1 - grit) * y[i] + grit * held
-            }
+        let grit: Float = hold > 1 ? Float(0.5 * a) : 0
+        var held: Float = 0
+        for i in 0..<n {
+            let ring = x[i] * Float(1 - depth + depth * sin(w * Double(i)))
+            let z = ring + g * can[i % d]
+            can[i % d] = z
+            let v = (1 - wet) * ring + wet * z * combNorm
+            if i % hold == 0 { held = v }
+            y[i] = (1 - grit) * v + grit * held
         }
         // same loudness as the voice
         var ex: Float = 0, ey: Float = 0
