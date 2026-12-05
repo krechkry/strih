@@ -63,7 +63,8 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
-  - [x] EFF-05 Dadcam (2026-12-05, větev `ios-14-22-dadcam`, sloučeno do `v1.4`, čeká na Krystofovo posouzení srovnání a test v TestFlightu; Mac zatím ne, Android hotovo 2026-12-05 v Android 17)
+  - [x] EFF-05 Dadcam (2026-12-05, větev `ios-14-22-dadcam`, sloučeno do `v1.4`; Mac zatím ne, Android hotovo 2026-12-05 v Android 17)
+    - [x] Jemnější podle feedbacku z TestFlightu (2026-12-05, větev `ios-14-22b-dadcam-jemnejsi`, čeká na sloučení do `v1.4` a test): výchozí 360p, bez špinavého objektivu, bez přidaného přepalování, záře jen jemně na hranách, malé hvězdice jen z přepálených světel. Android má ještě starý vzhled, do parity.
   - [x] EFF-06 Drop shadow, EFF-07 Stop motion, EFF-08 Slow shutter (2026-12-05, iOS 1.4 24, větev `ios-14-24-efekty`, sloučeno do `v1.4` 2026-12-05). Jen na klipu v hlavní stopě; na vrstvě a Stacku až s efekty na vrstvách. Mac zatím ne, Android hotovo 2026-12-05 (Android 17).
   - [ ] Otestovat na iPhonu: Stín na zmenšeném a oříznutém (Elipsa) klipu, Stop motion s keyframy pozice a posouvání po časové ose, Slow shutter na záběru s pohybem, náhled i export
 - [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)

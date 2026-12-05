@@ -2,8 +2,9 @@ import XCTest
 import CoreImage
 @testable import Bombocut
 
-/// EFF-05 Dadcam: saved with the clip, at most 480 lines, the histogram cut hard, the lens dirt only where there
-/// is light, and the same frame always looks the same (preview = export).
+/// EFF-05 Dadcam: saved with the clip, at most 480 lines, gentle factory settings, nothing blown out that was not
+/// blown out already, stars only from fully blown out points, the lens dirt only where there is light, and the
+/// same frame always looks the same (preview = export).
 final class DadcamTests: XCTestCase {
     private let ctx = CIContext(options: [.workingColorSpace: NSNull(), .cacheIntermediates: false])
 
@@ -42,10 +43,20 @@ final class DadcamTests: XCTestCase {
         // an old or partial save falls back to the factory settings
         let part = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"dadcam","dadcam":{"stars":0.1,"resolution":999}}"#.utf8))
         XCTAssertEqual(part.dadcamSettings.stars, 0.1)
-        XCTAssertEqual(part.dadcamSettings.resolution, .r480)
+        XCTAssertEqual(part.dadcamSettings.resolution, .r360)
         XCTAssertEqual(part.dadcamSettings.glow, DadcamFX().glow)
         XCTAssertEqual(ClipFX.factory(.dadcam).dadcam, DadcamFX())
         XCTAssertEqual(FXKind.dadcam.title, "Dadcam")
+    }
+
+    /// Krystof 2026-12-05: the factory look is gentle. 360p, the dirty lens off, glow / stars / sharpening low.
+    func testGentleDefaults() {
+        let d = DadcamFX()
+        XCTAssertEqual(d.resolution, .r360)
+        XCTAssertEqual(d.dirt, 0)
+        XCTAssertLessThanOrEqual(d.glow, 0.4)
+        XCTAssertLessThanOrEqual(d.stars, 0.4)
+        XCTAssertLessThanOrEqual(d.sharpen, 0.5)
     }
 
     func testResolutionAtMost480() {
@@ -79,20 +90,43 @@ final class DadcamTests: XCTestCase {
         XCTAssertLessThan(jump(pixels(out, row)), 0.06)
     }
 
-    /// The histogram is cut: dark grays go black, light grays go white, the middle stays in the middle.
-    func testHistogramClipped() {
-        XCTAssertEqual(DadcamLook.tone(0.04, strength: 1), 0)
-        XCTAssertEqual(DadcamLook.tone(0.9, strength: 1), 1)
+    /// Only the deepest shadows are crushed; the white clips only where the original clips (a light gray stays a
+    /// light gray, it is not blown out), the middle stays in the middle.
+    func testNoAddedClipping() {
+        XCTAssertEqual(DadcamLook.tone(0.02, strength: 1), 0)
+        XCTAssertEqual(DadcamLook.tone(1, strength: 1), 1)
+        XCTAssertEqual(DadcamLook.tone(0.9, strength: 1), 0.9, accuracy: 0.01)
         XCTAssertEqual(DadcamLook.tone(0.5, strength: 0), 0.5)
         let size = CGSize(width: 320, height: 240)
         let rect = CGRect(origin: .zero, size: size)
         var d = DadcamFX()
         d.color = .neutral
         d.glow = 0; d.stars = 0; d.dirt = 0
-        XCTAssertLessThan(mean(DadcamRenderer.render(flat(0.04, rect), d, at: 0, size: size), rect), 0.02)
-        XCTAssertGreaterThan(mean(DadcamRenderer.render(flat(0.9, rect), d, at: 0, size: size), rect), 0.97)
+        XCTAssertLessThan(mean(DadcamRenderer.render(flat(0.02, rect), d, at: 0, size: size), rect), 0.02)
+        XCTAssertEqual(mean(DadcamRenderer.render(flat(0.9, rect), d, at: 0, size: size), rect), 0.9, accuracy: 0.03)
+        XCTAssertGreaterThan(mean(DadcamRenderer.render(flat(1, rect), d, at: 0, size: size), rect), 0.97)
         let mid = mean(DadcamRenderer.render(flat(0.5, rect), d, at: 0, size: size), rect)
         XCTAssertEqual(mid, DadcamLook.tone(0.5, strength: 1), accuracy: 0.04)
+        // glow and stars at full never brighten a flat light gray either (the glow adds no gain)
+        var all = DadcamFX()
+        all.glow = 1; all.stars = 1; all.dirt = 0
+        XCTAssertLessThan(mean(DadcamRenderer.render(flat(0.9, rect), all, at: 0, size: size), rect), 0.92)
+    }
+
+    /// Stars come only from a fully blown out point: a white light stars, a light gray one (0.93) does not.
+    func testStarsOnlyFromClippedLights() {
+        let size = CGSize(width: 480, height: 270)
+        let rect = CGRect(origin: .zero, size: size)
+        var d = DadcamFX()
+        d.glow = 0; d.dirt = 0; d.stars = 1; d.color = .neutral
+        func streak(_ v: CGFloat) -> Double {
+            let light = CIImage(color: CIColor(red: v, green: v, blue: v)).cropped(to: CGRect(x: 236, y: 131, width: 8, height: 8))
+            let out = DadcamRenderer.render(light.composited(over: flat(0.1, rect)), d, at: 0, size: size)
+            // just above the light, where only a vertical streak reaches, against the same spot far away
+            return mean(out, CGRect(x: 240, y: 150, width: 2, height: 12)) - mean(out, CGRect(x: 400, y: 150, width: 2, height: 12))
+        }
+        XCTAssertGreaterThan(streak(1), 0.08)
+        XCTAssertLessThan(streak(0.93), 0.02)
     }
 
     /// The dirty lens shows with light: a dark frame gets almost none, a backlit one a lot.
@@ -102,14 +136,14 @@ final class DadcamTests: XCTestCase {
         let dark = mean(DadcamRenderer.lensDirt(flat(0.06, rect), amount: 1, size: size), rect)
         let backlit = mean(DadcamRenderer.lensDirt(flat(0.95, rect), amount: 1, size: size), rect)
         XCTAssertLessThan(dark, 0.01)
-        XCTAssertGreaterThan(backlit, 0.15)
+        XCTAssertGreaterThan(backlit, 0.08)
         // and it is dirt, not an even veil: smudges brighter than the clean glass
         let p = pixels(DadcamRenderer.lensDirt(flat(0.95, rect), amount: 1, size: size), rect)
         XCTAssertGreaterThan((p.max() ?? 0) - (p.min() ?? 0), 0.2)
         // a bright sun in a dark frame lights the dirt around it, not far away
         let sun = CIImage(color: .white).cropped(to: CGRect(x: 40, y: 100, width: 60, height: 60)).composited(over: flat(0.05, rect))
         let lit = DadcamRenderer.lensDirt(sun, amount: 1, size: size)
-        XCTAssertGreaterThan(mean(lit, CGRect(x: 20, y: 80, width: 100, height: 100)), mean(lit, CGRect(x: 360, y: 80, width: 100, height: 100)) + 0.05)
+        XCTAssertGreaterThan(mean(lit, CGRect(x: 20, y: 80, width: 100, height: 100)), mean(lit, CGRect(x: 360, y: 80, width: 100, height: 100)) + 0.08)
     }
 
     /// Preview = export: the same frame renders the same; strength 0 leaves the picture alone.
