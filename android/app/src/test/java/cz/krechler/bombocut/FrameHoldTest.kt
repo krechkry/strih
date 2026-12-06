@@ -44,8 +44,14 @@ class FrameHoldTest {
         assertEquals(1080 * 0.06 * 0.4, r, 1e-9)
         assertEquals(480 / 1080.0, DadcamLook.workScale(1080.0, 1920.0, DadcamResolution.r480), 1e-12)
         assertEquals(1.0, DadcamLook.workScale(200.0, 300.0, DadcamResolution.r240), 0.0)
-        assertEquals(0.0, DadcamLook.tone(0.05, 1.0), 0.0)
-        assertEquals(1.0, DadcamLook.tone(0.9, 1.0), 0.0)
+        // iOS 22b: only the deepest shadows are crushed, the white stays (DadcamTests)
+        assertEquals(0.0, DadcamLook.tone(0.02, 1.0), 0.0)
+        assertEquals(1.0, DadcamLook.tone(1.0, 1.0), 0.0)
+        assertEquals(0.9, DadcamLook.tone(0.9, 1.0), 0.01)
         assertEquals(0.5, DadcamLook.tone(0.5, 0.0), 0.0)
+        // the gentle factory settings (iOS 22b)
+        val d = cz.krechler.bombocut.model.DadcamFX()
+        assertEquals(DadcamResolution.r360, d.resolution)
+        assertEquals(0.35, d.glow, 0.0); assertEquals(0.3, d.stars, 0.0); assertEquals(0.0, d.dirt, 0.0); assertEquals(0.4, d.sharpen, 0.0)
     }
 }
