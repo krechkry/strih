@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Android: Autotune and a gentler Dadcam (větev `android-18-autotune`, půjde do 1.4)
+
+EN
+- Autotune on Android: its own button right after Speech on a clip, a Stack and a sound. Every note of the voice snaps onto the key at once, the key is found in the project's music or in the voice (or pick it by hand). Vocoder and Robo add more, 0 to 100 %. Made once on the phone, so playback and export play the same sound. Autotune from the iPhone plays the same on Android.
+- Dadcam is gentler, like on the iPhone: 360p, soft glow, small stars only from fully blown out lights, no dirty lens at first, nothing gets blown out that was not already.
+
+CS
+- Autotune na Androidu: vlastní tlačítko hned za Řečí u klipu, Stacku i zvuku. Každý tón hlasu skočí hned na tóninu, tónina se najde v hudbě projektu nebo v hlase (nebo ji vyber ručně). Vocoder a Robo přidají víc, 0 až 100 %. Udělá se jednou v telefonu, takže přehrávání i export hrají stejný zvuk. Autotune z iPhonu hraje na Androidu stejně.
+- Dadcam je jemnější, jako na iPhonu: 360p, jemná záře, malé hvězdice jen z úplně přepálených světel, špinavý objektiv na začátku vypnutý, nic se nepřepálí, co nebylo přepálené už v originále.
+
 ## Android: iPhone 1.4 novelties (větev `android-17-parita`, půjde do 1.4)
 
 EN

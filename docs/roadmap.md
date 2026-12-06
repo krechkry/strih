@@ -63,7 +63,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
-  - [x] EFF-05 Dadcam (2026-12-05, větev `ios-14-22-dadcam`, sloučeno do `v1.4`; Mac zatím ne, Android hotovo 2026-12-05 v Android 17)
+  - [x] EFF-05 Dadcam (2026-12-05, větev `ios-14-22-dadcam`, sloučeno do `v1.4`; Mac zatím ne, Android hotovo 2026-12-05 v Android 17, jemnější výchozí podle iOS 22b 2026-12-06 v Android 18)
     - [x] Jemnější podle feedbacku z TestFlightu (2026-12-05, větev `ios-14-22b-dadcam-jemnejsi`, čeká na sloučení do `v1.4` a test): výchozí 360p, bez špinavého objektivu, bez přidaného přepalování, záře jen jemně na hranách, malé hvězdice jen z přepálených světel. Android má ještě starý vzhled, do parity.
   - [x] EFF-06 Drop shadow, EFF-07 Stop motion, EFF-08 Slow shutter (2026-12-05, iOS 1.4 24, větev `ios-14-24-efekty`, sloučeno do `v1.4` 2026-12-05). Jen na klipu v hlavní stopě; na vrstvě a Stacku až s efekty na vrstvách. Mac zatím ne, Android hotovo 2026-12-05 (Android 17).
   - [ ] Otestovat na iPhonu: Stín na zmenšeném a oříznutém (Elipsa) klipu, Stop motion s keyframy pozice a posouvání po časové ose, Slow shutter na záběru s pohybem, náhled i export
@@ -127,7 +127,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu) **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [ ] AUD-00 Záložka Effects v audio nástrojích **Přesunuto do 1.5 (Krystof 2026-12-05).**
-- [x] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama), hotovo 2026-12-05 ve větvi `ios-14-29-autotune` (iOS 1.4 29), sloučeno do `v1.4` 2026-12-05 a test na iPhonu. Po testu (TF 2612052243) 2026-12-06: pevně 0 ms, k tomu posuvníky Vocoder a Robo (větev `ios-14-29c-autotune-vocoder-robo`, čeká na sloučení a test na iPhonu).
+- [x] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama), hotovo 2026-12-05 ve větvi `ios-14-29-autotune` (iOS 1.4 29), sloučeno do `v1.4` 2026-12-05 a test na iPhonu. Po testu (TF 2612052243) 2026-12-06: pevně 0 ms, k tomu posuvníky Vocoder a Robo (větev `ios-14-29c-autotune-vocoder-robo`, čeká na sloučení a test na iPhonu). Android hotovo 2026-12-06 (Android 18, větev `android-18-autotune`, čeká na sloučení), Mac zatím ne.
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
