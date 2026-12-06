@@ -3924,6 +3924,8 @@ final class EditorModel: ObservableObject {
         case soundSpeech, soundFade
         /// The transition on a cut (look and length included): each picked clip gets it on the cut in front of it.
         case cut
+        /// The clip's effect (Effects panel) with its settings; no effect takes it off.
+        case fx
 
         var title: String {
             switch self {
@@ -3950,6 +3952,7 @@ final class EditorModel: ObservableObject {
             case .soundSpeech: return "Speech"
             case .soundFade: return "Fades"
             case .cut: return "Transition"
+            case .fx: return "Effects"
             }
         }
         /// Copies between overlays instead of clips.
@@ -4012,6 +4015,8 @@ final class EditorModel: ObservableObject {
             c.filter = s.filter
         case .cut:
             c.cut = s.cut
+        case .fx:
+            c.fx = s.fx
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
              .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade:
             break

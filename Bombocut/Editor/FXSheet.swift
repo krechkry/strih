@@ -78,6 +78,7 @@ struct FXSheet: View {
                                 .background(Theme.panel2, in: Capsule())
                         }
                         .buttonStyle(.plain)
+                        applyRow
                     } else {
                         Text("Effects").font(.title3.weight(.heavy))
                         LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
@@ -92,6 +93,7 @@ struct FXSheet: View {
                                 }
                             }
                         }
+                        if fx != nil { applyRow }
                     }
                 } else {
                     Text("Effects").font(.title3.weight(.heavy))
@@ -101,6 +103,9 @@ struct FXSheet: View {
         }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
     }
+
+    /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
+    private var applyRow: some View { ApplyRow(model: model, kind: .fx) }
 
     // MARK: Camera Shake
 
