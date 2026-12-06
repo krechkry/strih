@@ -28,9 +28,9 @@ NOVÉ: TITULKY YELLOW BOX, STACKED EMPHASIS, BOX KARAOKE, VHS RETRO, MIXED FONT
 - Box karaoke: box klouže za mluveným slovem. VHS retro: žluté verzálky, červené linky, chvění.
 - Mixed font: slova naskakují po jednom, druhé písmo má pořád stejné (nejdelší) slovo.
 
-NOVÉ: AUTOTUNE (předělaný podle videa)
-- Klip se zpěvem nebo řečí, v liště Autotune (hned za Řečí), zapnout. Rychlost dolaďování 0 ms: hlas skáče z tónu na tón (klasický autotune efekt).
-- Posuvník doprava (100 až 400 ms): přirozenější. Tónina Auto nebo ručně. Taky na zvuku a Stacku. Export = náhled.
+NOVÉ: AUTOTUNE (předělaný podle videa, s Vocoder a Robo)
+- Klip se zpěvem nebo řečí, v liště Autotune (hned za Řečí), zapnout. Hlas skáče z tónu na tón (klasický autotune, pevně 0 ms, posuvník ms už není).
+- Posuvníky Vocoder a Robo 0 až 100 %: přidají syntetický a robotický zvuk. Na 0 / 0 zní stejně jako minulý build. Tónina Auto nebo ručně. Taky na zvuku a Stacku. Export = náhled.
 
 NOVÉ: OŘÍZNOUT > KŘIVKA SEKANĚ / PLYNULE
 - Nová křivka má rovné čáry a ostré rohy (Sekaně). Plynule = oblá. Starý projekt s křivkou zůstane oblý.
