@@ -82,6 +82,8 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] Přechody s maskou začínají na Hlavní objekt, Maska osoby bez černého snímku, Použít na Všechny / Vybrat střihy (2026-12-05, iOS 1.4 25b, větev `ios-14-25b-maska-hlavni-objekt`, čeká na sloučení do `v1.4`)
     - [x] Android: ztmavení 0,65, výchozí Hlavní objekt, Použít na Všechny / Vybrat střihy (2026-12-05, Android 17)
     - [ ] Mac: zatím ne
+  - [x] Efekty: Použít na Všechny klipy / Vybrat klipy (2026-12-06, iOS 1.4 30, větev `ios-14-30-efekty-pouzit-na`, čeká na sloučení do `v1.4`)
+    - [ ] Otestovat na iPhonu. Android a Mac: zatím ne
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black

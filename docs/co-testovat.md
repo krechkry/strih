@@ -2,6 +2,12 @@
 
 1.4 (beta), build čistě z v1.4 (nový Autotune): BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
 
+NOVÉ: EFEKTY, POUŽÍT NA
+- Dej klipu efekt (třeba VHS) a změň mu nastavení. Pod knihovnou i v Upravit je Použít na.
+- Všechny klipy: všechny klipy dostanou stejný efekt se stejným nastavením. Jedno Zpět to vrátí.
+- Vybrat klipy: panel se zavře, ťukni na pár klipů (i v Stacku), Použít: efekt mají jen ty vybrané.
+- Klip bez efektu (Žádný): Použít na se neukáže.
+
 NOVÉ: DADCAM (jemnější podle tvého feedbacku)
 - Výchozí 360p, Záře 35, Hvězdice 30, Špinavý objektiv 0, Doostření 40.
 - Světlý klip (bílé stěny, obloha): nic nového se nepřepálí, bílá se ořízne jen tam, kde je přepálená už v originále.

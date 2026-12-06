@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone: Effects, Apply to (větev `ios-14-30-efekty-pouzit-na`, půjde do 1.4)
+
+EN
+- Effects panel: Apply to All clips or Pick clips (tap the clips in the timeline), like transitions. The effect comes with all its settings, one Undo takes it back.
+
+CS
+- Panel Efekty: Použít na Všechny klipy nebo Vybrat klipy (ťukni na klipy na timeline), stejně jako u přechodů. Efekt jde i se všemi nastaveními, jedno Zpět ho vrátí.
+
 ## Android: Autotune and a gentler Dadcam (větev `android-18-autotune`, půjde do 1.4)
 
 EN
