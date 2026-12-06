@@ -79,7 +79,7 @@ object DadcamResolutionSerializer : kotlinx.serialization.KSerializer<DadcamReso
     override val descriptor = kotlinx.serialization.descriptors.PrimitiveSerialDescriptor("DadcamResolution", kotlinx.serialization.descriptors.PrimitiveKind.INT)
     override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): DadcamResolution {
         val n = decoder.decodeInt()
-        return DadcamResolution.entries.firstOrNull { it.lines == n } ?: DadcamResolution.r480
+        return DadcamResolution.entries.firstOrNull { it.lines == n } ?: DadcamResolution.r360
     }
     override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: DadcamResolution) = encoder.encodeInt(value.lines)
 }
@@ -90,11 +90,12 @@ object DadcamResolutionSerializer : kotlinx.serialization.KSerializer<DadcamReso
 @Serializable
 data class DadcamFX(
     val strength: Double = 1.0,
-    val resolution: DadcamResolution = DadcamResolution.r480,
-    val glow: Double = 0.6,
-    val stars: Double = 0.45,
-    val dirt: Double = 0.6,
-    val sharpen: Double = 0.6,
+    // the factory settings are gentle (iOS 22b, Krystof 2026-12-05 after TestFlight): glow, stars and dirt to turn up
+    val resolution: DadcamResolution = DadcamResolution.r360,
+    val glow: Double = 0.35,
+    val stars: Double = 0.3,
+    val dirt: Double = 0.0,
+    val sharpen: Double = 0.4,
     val color: DadcamColor = DadcamColor.warm,
 )
 
@@ -106,8 +107,9 @@ object DadcamLook {
         if (!short.isFinite() || short <= 0) return 1.0
         return minOf(1.0, res.lines / short)
     }
-    /** Where the histogram is cut: below `black` goes black, above `white` goes white. */
-    fun clip(strength: Double): Pair<Double, Double> { val k = strength.coerceIn(0.0, 1.0); return 0.06 * k to 1 - 0.16 * k }
+    /** Where the histogram is cut: below `black` goes black, above `white` goes white. Only the deepest shadows (3 %),
+     *  the white stays where the original clips (iOS 22b). */
+    fun clip(strength: Double): Pair<Double, Double> { val k = strength.coerceIn(0.0, 1.0); return 0.03 * k to 1.0 }
     fun tone(x: Double, strength: Double): Double { val (b, w) = clip(strength); return ((x - b) / (w - b)).coerceIn(0.0, 1.0) }
 }
 

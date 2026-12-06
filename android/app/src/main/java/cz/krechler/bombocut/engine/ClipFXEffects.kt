@@ -191,15 +191,24 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
               vec2 q = uLow * 0.25;
               return (at(uv + vec2(-q.x, -q.y)) + at(uv + vec2(q.x, -q.y)) + at(uv + vec2(-q.x, q.y)) + at(uv + vec2(q.x, q.y))) * 0.25;
             }
-            // 2. a bit more saturation, warm or neutral, the hard histogram cut
+            // 2. a bit more saturation, warm or neutral (it only takes away: less blue, a touch less green), the
+            // deepest shadows crushed (iOS 22b grade: color matrix, then the cut)
             vec3 grade(vec3 c) {
               float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-              c = mix(vec3(l), c, 1.0 + 0.12 * uCut.z);
+              c = mix(vec3(l), c, 1.0 + 0.08 * uCut.z);
               float g = 1.0 / (uCut.y - uCut.x);
-              vec3 m = uCut.w > 0.5 ? vec3(1.0 + 0.03 * uCut.z, 1.0 + 0.005 * uCut.z, 1.0 - 0.08 * uCut.z) : vec3(1.0);
-              return clamp((c - uCut.x) * g * m, 0.0, 1.0);
+              vec3 m = uCut.w > 0.5 ? vec3(1.0, 1.0 - 0.01 * uCut.z, 1.0 - 0.07 * uCut.z) : vec3(1.0);
+              return clamp((c * m - uCut.x) * g, 0.0, 1.0);
             }
-            vec3 hi(vec3 c, float from) { return clamp((c - from) / (1.0 - from), 0.0, 1.0); }
+            float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+            // only points fully blown out in the original (over 98.5 % brightness)
+            float hot(vec2 uv) { return clamp((luma(low(uv)) - 0.985) / 0.015, 0.0, 1.0); }
+            // a small light, not a big bright area (the sky): how much of the surroundings is blown out too
+            float point(vec2 uv) {
+              vec2 r = uLow * 20.0 * uPx;
+              float crowd = (hot(uv + r) + hot(uv - r) + hot(uv + vec2(r.x, -r.y)) + hot(uv + vec2(-r.x, r.y))) * 0.25;
+              return hot(uv) * (1.0 - clamp((crowd - 0.22) * 5.0, 0.0, 1.0));
+            }
             float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
             float vnoise(vec2 p) {
               vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -208,46 +217,48 @@ class DadcamEffect(private val d: DadcamFX) : GlEffect {
             void main() {
               vec2 uv = vUv;
               vec3 c = grade(low(uv));
-              // 5. soft square blur, then the camera's hard sharpening (unsharp mask); single bilinear taps
+              // 5. soft square blur, then the camera's hard sharpening (unsharp mask); single bilinear taps. Done first here
+              // (one pass: the taps can't see the glow and stars, so sharpening them would make them harder than on iOS)
               vec2 b = uLow * max(1.0, 2.0 * uPx * uCut.z);
               vec3 soft = (grade(at(uv + vec2(b.x, 0.0))) + grade(at(uv - vec2(b.x, 0.0))) + grade(at(uv + vec2(0.0, b.y))) + grade(at(uv - vec2(0.0, b.y)))) * 0.25;
               c = mix(c, soft, 0.5);
               c = clamp(c + (c - soft) * 2.2 * uAmt.w, 0.0, 1.0);
-              // 3. glow around the blown out parts (a ring of samples), star streaks from small bright points
+              // 3. glow: lighten with a small blur of itself at 0.8 of the glow, so the bright parts bleed over their
+              // edges into darker surroundings and nothing gets brighter than the brightest pixel near it
               if (uAmt.x > 0.001) {
-                vec3 gsum = vec3(0.0);
+                vec3 blur = c * 0.2;
                 for (int i = 0; i < 8; i++) {
-                  float ang = float(i) * 0.7854;
-                  vec2 d = vec2(cos(ang), sin(ang)) * uLow * 18.0 * uPx;
-                  gsum += hi(grade(at(uv + d)), 0.78);
+                  float ang = float(i) * 0.7854 + 0.39;
+                  vec2 d = vec2(cos(ang), sin(ang)) * uLow * max(1.0, 3.5 * uPx);
+                  blur += grade(low(uv + d)) * 0.07 + grade(low(uv + d * 2.0)) * 0.03;
                 }
-                c += gsum / 8.0 * uAmt.x * 0.7;
+                c = mix(c, max(c, blur), 0.8 * uAmt.x);
               }
+              // small star streaks from the fully blown out points: across, and longer up and down (CCD smear)
               if (uAmt.y > 0.001) {
-                vec3 s = vec3(0.0);
+                float sx = 0.0, sy = 0.0;
                 for (int i = 1; i <= 4; i++) {
                   float f = float(i) / 4.0;
-                  vec2 dx = vec2(uLow.x * 23.0 * uPx * f, 0.0), dy = vec2(0.0, uLow.y * 35.0 * uPx * f);
-                  float fall = 1.0 - f * 0.8;
-                  s += (hi(grade(at(uv + dx)), 0.97) + hi(grade(at(uv - dx)), 0.97)) * fall * 0.6;
-                  s += (hi(grade(at(uv + dy)), 0.97) + hi(grade(at(uv - dy)), 0.97)) * fall * 0.8;
+                  vec2 dx = vec2(uLow.x * 16.0 * uPx * f, 0.0), dy = vec2(0.0, uLow.y * 26.0 * uPx * f);
+                  sx += point(uv + dx) + point(uv - dx);
+                  sy += point(uv + dy) + point(uv - dy);
                 }
-                c += s * 0.2 * uAmt.y;
+                c += vec3(sx / 9.0 * 2.2 + sy / 9.0 * 2.8) * uAmt.y;
               }
-              // 4. the dirty lens: soft smudges lit by the light around them
+              // 4. the dirty lens: soft smudges lit by the light around them (off at first, half as strong as before)
               if (uAmt.z > 0.001) {
                 vec3 lit = (at(vec2(0.3, 0.3)) + at(vec2(0.7, 0.7)) + c * 2.0) / 4.0;
-                float overall = clamp((dot(lit, vec3(0.333)) - 0.5) * 2.0, 0.0, 1.0);
+                float overall = clamp((dot(lit, vec3(0.333)) - 0.6) * 1.4, 0.0, 1.0);
                 vec2 a = uv * vec2(uSize.x / uSize.y, 1.0);
                 float smudge = smoothstep(0.55, 0.9, vnoise(a * 3.0) * 0.7 + vnoise(a * 9.0) * 0.3);
-                c += lit * (smudge * 0.8 + 0.18) * overall * uAmt.z * 0.6;
+                c += lit * (smudge * 0.8 + 0.18) * overall * uAmt.z * 0.3;
               }
-              // 6. colors a pixel off toward the edges, fine noise
+              // 6. colors a pixel off toward the edges, fine noise (a third weaker)
               vec2 e = (uv - 0.5) * uLow * 1.5 * uCut.z;
               c.r = mix(c.r, grade(at(uv + e)).r, 0.6);
               c.b = mix(c.b, grade(at(uv - e)).b, 0.6);
-              c += (hash(floor(uv / uLow) + uFrame) - 0.5) * 0.04 * uCut.z;
-              float a0 = texture2D(uTex, uv).a;
+              c += (hash(floor(uv / uLow) + uFrame) - 0.5) * 0.027 * uCut.z;
+            float a0 = texture2D(uTex, uv).a;
               gl_FragColor = vec4(clamp(c, 0.0, 1.0) * a0, a0);
             }"""
     }

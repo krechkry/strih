@@ -161,6 +161,15 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
 
+## Android 18 (2026-12-06, branch android-18-autotune, from origin/v1.4 13485004)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| Autotune (pitch YIN, clean, downsample, snap, corrections, synthesisPlan, render, process), KeyDetect, AutotuneLayers Vocoder / Robo | engine/Autotune.kt (Autotune, Vocoder, Robo, KeyDetect, Fft) | 85bdad12, 6ae4c255, 7bc224b0, d96a8b4e | 1:1 math; vDSP as plain loops and a radix-2 FFT; AutotuneTest = the cases of Tests/AutotuneTests.swift (real speech file and the whole WAV not in JVM tests) |
+| AutotuneFX vocoder / robo / used, MusicKey notes / title / all, SpeechFX.isActive with autotune, voiceCopy | model/Speech.kt, ApplyAll (clip and sound speech keep each one's Autotune) | 7bc224b0 | 1:1 |
+| SpeechCleanup key (at, voc, robo, version 3), process with Autotune last | engine/SpeechCleanup.kt (rendersOnAndroid, key, render(autotune)) | 7bc224b0 | the whole sound kept in memory when Autotune is on, tuned at the end; without Remove noise the denoiser model is not loaded |
+| AutotuneSheet, EditorSheet.autotune, autotuneButton, autotuneKeySource | editor/AutotuneEdits.kt, EditorView "autotune" panel + Autotune button after Speech (clip, Stack, sound) | 85bdad12, 7bc224b0 | 1:1; key menu is a DropdownMenu; the footer says phone |
+| DadcamFX defaults, DadcamLook.clip, DadcamRenderer grade / glow / stars / dirt / noise | model/ClipFX.kt, engine/ClipFXEffects.kt DadcamEffect | 4c208898 | Android-obdoba in one shader: blur and sharpening before glow and stars |
+
 ## Android 17 (2026-12-05, branch android-17-parita, from origin/v1.4 370f7bf7)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
@@ -178,7 +187,7 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | CaptionStyle boxPadX / boxPadY / stacked / wordBoxSlide / vhs / rules, CaptionWord.big, CaptionAnim.popRows, bigWords, stackRows, toggleBig, presets 0x21 / 0x10..0x12, TemplateStore laterPresets / addMissing | model/Captions.kt, CaptionTemplates.kt, CaptionEditor chips, LayerSheets style switches | iOS 23, 27 | 1:1 model |
 | CaptionRenderer stackedImage, rowStarts, slide, rules, vhsLook, vhsJitter, boxPad, mixAt fixed | engine/TextRenderer.kt stacked / vhsLook / lines, TextLayer state (marks, slide, vhsFrame, jitter) | iOS 23, 27 | VHS look without the soft blur |
 | FlashMaskCut / SlideInCut subject default .subject (missing key = .person), CutStyleRenderer.dimmed (flashMaskDim 0.65), Transition panel Apply to All cuts / Pick cuts (PickKind.cut) | CutStyle.kt FlashMaskCutSerializer / SlideInCutSerializer, FlashMask.dim + CutStyles uFm.z multiply, SpeedSheet startCutPick (ApplyPick.hintText) | iOS 25b | 1:1 |
-| SpeechFX.autotune, AutotuneFX (retuneMs, 29b), MusicKey | model/Speech.kt (kept only) | iOS 29, 29b | the tuning (Autotune.swift, KeyDetect, AutotuneSheet) is not ported yet |
+| SpeechFX.autotune, AutotuneFX (retuneMs, 29b), MusicKey | model/Speech.kt (kept only) | iOS 29, 29b | tuning ported in Android 18 |
 
 ## Android 16 (2026-12-04, branch android-16-parita, from origin/v1.4 3bbc3be8)
 | iOS | Android | iOS commit | State |
