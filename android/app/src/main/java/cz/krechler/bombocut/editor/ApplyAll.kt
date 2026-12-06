@@ -35,7 +35,7 @@ enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter,
 /** Sound settings that go to other sounds (iOS ApplyKind .soundSpeech / .soundFade). */
 enum class SoundApply { speech, fade;
     fun copy(s: AudioItem, a: AudioItem): AudioItem = when (this) {
-        speech -> a.copy(speech = s.speech)
+        speech -> a.copy(speech = cz.krechler.bombocut.model.SpeechFX.voiceCopy(s.speech, a.speech))
         // the same seconds (a short sound gets at most half its length each, as always)
         fade -> a.copy(fadeIn = s.fadeIn, fadeOut = s.fadeOut)
     }
@@ -53,7 +53,7 @@ object ApplyCopy {
         ApplyKind.mask -> if (c.still) c else c.copy(mask = s.mask)
         ApplyKind.motionBlur -> c.copy(motionBlurOn = s.motionBlurOn, motionBlur = s.motionBlur, blurDirection = s.blurDirection)
         ApplyKind.autoZoom -> c.copy(autoZoom = s.autoZoom)
-        ApplyKind.speech -> if (c.still) c else c.copy(speech = s.speech)
+        ApplyKind.speech -> if (c.still) c else c.copy(speech = cz.krechler.bombocut.model.SpeechFX.voiceCopy(s.speech, c.speech))
     }
 
     /**
