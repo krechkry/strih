@@ -81,15 +81,24 @@ struct FXSheet: View {
                         applyRow
                     } else {
                         Text("Effects").font(.title3.weight(.heavy))
-                        LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
-                            LibraryTile(title: "None", selected: fx == nil, pick: { model.setFX(nil) }) { FXPreview(kind: nil) }
-                            ForEach(FXKind.allCases) { k in
-                                LibraryTile(title: k.title, selected: fx?.kind == k, pick: { model.setFX(k) },
-                                            adjust: {
-                                                model.setFX(k)
-                                                adjusting = true
-                                            }) {
-                                    FXPreview(kind: k)
+                        // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
+                        LibraryShelfView(library: .effects,
+                                         categories: LibraryShelf.used(FXKind.categories, itemCategories: FXKind.library.map(\.categories)),
+                                         emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                            let kinds = LibraryShelf.filter(FXKind.library, shelf: shelf, favorites: favorites,
+                                                            id: \.favoriteID, categories: \.categories)
+                            LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                                LibraryTile(title: "None", selected: fx == nil, pick: { model.setFX(nil) }) { FXPreview(kind: nil) }
+                                ForEach(kinds) { k in
+                                    LibraryTile(title: k.title, selected: fx?.kind == k, pick: { model.setFX(k) },
+                                                adjust: {
+                                                    model.setFX(k)
+                                                    adjusting = true
+                                                },
+                                                liked: favorites.contains(k.favoriteID),
+                                                toggleLike: { toggle(k.favoriteID) }) {
+                                        FXPreview(kind: k)
+                                    }
                                 }
                             }
                         }
