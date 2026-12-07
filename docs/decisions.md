@@ -317,3 +317,6 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Průhledné video jako HEVC s alfa kanálem (.mov), ne PNG sekvence ani GIF.
 - "Keyframe" a "Motion blur" zůstávají v češtině anglicky, tak to říkají čeští střihači.
 - Stabilizace a tracking nejsou v Apply to, měří se pro každý klip zvlášť.
+
+## 2026-12-07: 1.4 připravená v App Store Connect
+- Verze 1.4 s buildem 2612071106 (čistě z `v1.4`), texty pro cs, en-US, en-GB, en-AU. Odeslání a vydání dělá Krystof. Texty v `docs/release-1.4.md`.
