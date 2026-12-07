@@ -9,6 +9,7 @@ NOVÉ: KATEGORIE A OBLÍBENÉ (Efekty a Přechody)
 - Zavři a otevři Efekty: otevře se kategorie, kde jsi skončil. Otevři jiný projekt: Oblíbené tam jsou taky.
 - Totéž v Přechodech (ťukni na kulaté tlačítko mezi klipy): Základní, Pohyb, Světlo, Stylizované, Maska. Výběr přechodu, Doladit a Použít na fungují jako dřív.
 - Česky i anglicky: názvy čipů a nápověda.
+- Dadcam je v Efektech > Vše hned druhý (první řada: Žádný, Camera Shake, Dadcam).
 
 NOVÉ: EFEKTY, POUŽÍT NA
 - Dej klipu efekt (třeba VHS) a změň mu nastavení. Pod knihovnou i v Upravit je Použít na.

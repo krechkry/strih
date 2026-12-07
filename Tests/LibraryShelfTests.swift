@@ -12,6 +12,14 @@ final class LibraryShelfTests: XCTestCase {
         }
     }
 
+    func testEffectsLibraryOrder() {
+        XCTAssertEqual(Set(FXKind.library), Set(FXKind.allCases))
+        XCTAssertEqual(FXKind.library.count, FXKind.allCases.count)
+        XCTAssertLessThan(FXKind.library.firstIndex(of: .dadcam)!, 6)
+        let retro = LibraryShelf.filter(FXKind.library, shelf: "retro", favorites: [], id: \.favoriteID, categories: \.categories)
+        XCTAssertEqual(retro, [.dadcam, .vhs])
+    }
+
     func testEveryTransitionHasAKnownCategory() {
         let known = Set(TransitionItem.categories.map(\.id))
         let items = TransitionItem.library

@@ -7,6 +7,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Rozřazení. Efekty: Retro = VHS, Dadcam; Kamera = Camera Shake, Dadcam, Slow Shutter; Čas = Stop Motion, Slow Shutter; Stylizace = Mosaic Blur, Drop Shadow. Přechody: Základní = Crossfade, Smooth cut; Pohyb = Zoom in/out, Slide x4, Pop, Shake, Subject Slide In; Světlo = Flash, Light Leak, Flash Mask; Stylizované = Shake, Glitch, Inverted Frame; Maska = Flash Mask, Subject Slide In.
 - Oblíbené: srdíčko (ne hvězdička) v rohu karty a podržení > Přidat do oblíbených / Odebrat z oblíbených. Srdíčko proto, že Filtry a Knihovna zvuků už mají Oblíbené se srdíčkem, ať je to v appce všude stejné. Ukládá se v zařízení (UserDefaults `favorites.fx` a `favorites.cut`), ne v projektu, platí napříč projekty. Oblíbené se řadí podle knihovny, ne podle pořadí přidání (karty neposkakují).
 - Při otevření: naposled použitý čip (`libraryShelf.fx` / `libraryShelf.cut`); poprvé, nebo když byly naposled prázdné Oblíbené, Oblíbené když nějaké jsou, jinak Vše. Prázdné Oblíbené ukážou krátkou nápovědu.
+- Dadcam v knihovně Efektů na 2. místě (Krystof: "posuň dadcam efekt někam mezi prvních 6 efektů"): pořadí knihovny je `FXKind.library` (Camera Shake, Dadcam, Mosaic Blur, VHS, Drop Shadow, Stop Motion, Slow Shutter), platí pro Vše, kategorie i Oblíbené. Pořadí v enumu `FXKind` se nemění (nic jiného na něm nezávisí).
 - Jen knihovna střihu mezi klipy. Výběr Začátek / Konec videa (z černé / do černé) má 9 jednoduchých animací, kategorie tam zatím nejsou.
 
 ## 2026-12-06

@@ -83,9 +83,9 @@ struct FXSheet: View {
                         Text("Effects").font(.title3.weight(.heavy))
                         // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
                         LibraryShelfView(library: .effects,
-                                         categories: LibraryShelf.used(FXKind.categories, itemCategories: FXKind.allCases.map(\.categories)),
+                                         categories: LibraryShelf.used(FXKind.categories, itemCategories: FXKind.library.map(\.categories)),
                                          emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
-                            let kinds = LibraryShelf.filter(FXKind.allCases, shelf: shelf, favorites: favorites,
+                            let kinds = LibraryShelf.filter(FXKind.library, shelf: shelf, favorites: favorites,
                                                             id: \.favoriteID, categories: \.categories)
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
                                 LibraryTile(title: "None", selected: fx == nil, pick: { model.setFX(nil) }) { FXPreview(kind: nil) }
