@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone: Categories and Favorites in Effects and Transitions (větev `ios-14-31-kategorie-oblibene`, půjde do 1.4)
+
+EN
+- Effects and Transitions have a row on top: Favorites, All and categories (Effects: Retro, Camera, Time, Stylize. Transitions: Basic, Motion, Light & glow, Stylized, Mask).
+- Tap the heart on an effect or a transition (or hold it) to keep it in Favorites. Favorites stay on your iPhone and work in every project.
+- The library opens where you left it, or on Favorites when you have some.
+
+CS
+- Efekty a Přechody mají nahoře řádek: Oblíbené, Vše a kategorie (Efekty: Retro, Kamera, Čas, Stylizace. Přechody: Základní, Pohyb, Světlo, Stylizované, Maska).
+- Ťukni na srdíčko u efektu nebo přechodu (nebo ho podrž) a máš ho v Oblíbených. Oblíbené zůstávají v iPhonu a platí v každým projektu.
+- Knihovna se otevře tam, kde jsi skončil, nebo na Oblíbených, když nějaké máš.
+
 ## iPhone: Effects, Apply to (větev `ios-14-30-efekty-pouzit-na`, půjde do 1.4)
 
 EN

@@ -2,6 +2,14 @@
 
 1.4 (beta), build čistě z v1.4 (nový Autotune): BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
 
+NOVÉ: KATEGORIE A OBLÍBENÉ (Efekty a Přechody)
+- Otevři Efekty: nahoře řádek Oblíbené, Vše, Retro, Kamera, Čas, Stylizace. Projdi kategorie, Žádný je vždy první.
+- Ťukni na srdíčko v rohu karty (třeba VHS): zezelená. Druhý efekt přidej podržením > Přidat do oblíbených. V Oblíbených jsou oba.
+- Srdíčko znovu (nebo podržení > Odebrat z oblíbených): zmizí z Oblíbených. Prázdné Oblíbené ukážou nápovědu.
+- Zavři a otevři Efekty: otevře se kategorie, kde jsi skončil. Otevři jiný projekt: Oblíbené tam jsou taky.
+- Totéž v Přechodech (ťukni na kulaté tlačítko mezi klipy): Základní, Pohyb, Světlo, Stylizované, Maska. Výběr přechodu, Doladit a Použít na fungují jako dřív.
+- Česky i anglicky: názvy čipů a nápověda.
+
 NOVÉ: EFEKTY, POUŽÍT NA
 - Dej klipu efekt (třeba VHS) a změň mu nastavení. Pod knihovnou i v Upravit je Použít na.
 - Všechny klipy: všechny klipy dostanou stejný efekt se stejným nastavením. Jedno Zpět to vrátí.
