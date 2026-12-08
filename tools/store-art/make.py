@@ -20,7 +20,7 @@ SVG = os.path.join(REPO, "art", "memes", "svg")
 FONT = os.path.join(REPO, "Bombocut", "Fonts", "Inter.ttf")
 
 sys.path.insert(0, HERE)
-from features import FEATURES  # noqa: E402
+from features import FEATURES, HOT  # noqa: E402
 
 SIZES = {"iphone": (1206, 2622), "ipad": (2064, 2752), "poster": (3840, 2560)}
 # the app's UI language per store language (the app has English and Czech; Slovak phones get Czech here,
@@ -33,14 +33,14 @@ SLIDES = [
      ("Captions write themselves.", "12 looks, 25 languages, offline."),
      ("Titulky se napíšou samy.", "12 stylů, 25 jazyků, bez internetu."),
      ("Titulky sa napíšu samy.", "12 štýlov, 25 jazykov, bez internetu.")),
-    ("02_effects", "shot", "effects", "04_explosion_cat",
-     ("Effects that hit different.", "Dadcam, VHS, Stop Motion, Camera Shake. Keep favorites, apply to all clips."),
-     ("Efekty, které to rozjedou.", "Dadcam, VHS, Stop motion, Třesení kamery. Oblíbené a Použít na všechny klipy."),
-     ("Efekty, ktoré to rozbalia.", "Dadcam, VHS, Stop motion, Trasenie kamery. Obľúbené a Použiť na všetky klipy.")),
-    ("03_autotune", "shot", "autotune", "02_camera_grin",
-     ("Autotune your voice.", "Plus Vocoder and Robo. All on your iPhone."),
-     ("Autotune na tvůj hlas.", "K tomu Vocoder a Robo. Všechno v iPhonu."),
-     ("Autotune na tvoj hlas.", "K tomu Vocoder a Robo. Všetko v iPhone.")),
+    ("02_timeline", "shot", "timeline", "06_train_duo",
+     ("A real timeline. On your phone.", "Clips, captions, texts, pictures and sounds, each on its own track."),
+     ("Pořádná timeline. V telefonu.", "Klipy, titulky, texty, obrázky a zvuky, každý ve své stopě."),
+     ("Poriadna timeline. V telefóne.", "Klipy, titulky, texty, obrázky a zvuky, každý vo svojej stope.")),
+    ("03_crop_mask", "shot", "cropcurve", "05_investigating",
+     ("Crop any shape you draw.", "Rectangle, ellipse or your own curve. Choppy or smooth."),
+     ("Ořízni do jakéhokoli tvaru.", "Obdélník, elipsa nebo vlastní křivka. Sekaně nebo plynule."),
+     ("Orež do akéhokoľvek tvaru.", "Obdĺžnik, elipsa alebo vlastná krivka. Sekane alebo plynulo.")),
     ("04_dadcam", "shot", "dadcam", "09_ipod_float",
      ("Dadcam. Like it's 2006.", "Soft glow, little stars, 360p charm."),
      ("Dadcam jako z roku 2006.", "Jemná záře, hvězdičky, kouzlo 360p."),
@@ -53,19 +53,15 @@ SLIDES = [
      ("Auto Mix in one tap.", "Voice, music and effects balanced for TikTok, Reels or YouTube."),
      ("Auto mix na jedno ťuknutí.", "Hlas, hudba a efekty vyvážené pro TikTok, Reels i YouTube."),
      ("Auto mix na jedno ťuknutie.", "Hlas, hudba a efekty vyvážené pre TikTok, Reels aj YouTube.")),
-    ("07_speed", "shot", "speed", "05_investigating",
+    ("07_speed", "shot", "speed", "12_suspicious",
      ("Speed curves and keyframes.", "Smooth ramps, like the pros."),
      ("Rychlostní křivky a keyframy.", "Plynulé zrychlení jako u profíků."),
      ("Rýchlostné krivky a keyframy.", "Plynulé zrýchlenie ako u profíkov.")),
-    ("08_more_grid", "grid", None, "08_nerd_cat",
+    ("08_more", "grid", None, "08_nerd_cat",
      ("Way more inside than you'd expect.", "And every bit of it is good."),
      ("Uvnitř je toho víc, než čekáš.", "A všechno to fakt funguje."),
      ("Vnútri je toho viac, než čakáš.", "A všetko to naozaj funguje.")),
-    ("08_more_sphere", "sphere", None, "08_nerd_cat",
-     ("Way more inside than you'd expect.", "And every bit of it is good."),
-     ("Uvnitř je toho víc, než čekáš.", "A všechno to fakt funguje."),
-     ("Vnútri je toho viac, než čakáš.", "A všetko to naozaj funguje.")),
-    ("09_sync", "sync", "home", "06_train_duo",
+    ("09_sync", "sync", "home", "02_camera_grin",
      ("Start on iPhone. Finish on iPad.", "Projects sync through your own iCloud. Never through us."),
      ("Začni na iPhonu. Dodělej na iPadu.", "Projekty se synchronizují přes tvůj vlastní iCloud. Nikdy přes nás."),
      ("Začni na iPhone. Dokonči na iPade.", "Projekty sa synchronizujú cez tvoj vlastný iCloud. Nikdy cez nás.")),
@@ -73,12 +69,20 @@ SLIDES = [
      ("Export up to 4K. No subscription.", "Works offline. Pay once, keep it."),
      ("Export až ve 4K. Bez předplatného.", "Funguje offline. Jednou zaplatíš a máš to."),
      ("Export až v 4K. Bez predplatného.", "Funguje offline. Raz zaplatíš a máš to.")),
-    # spares: not in the set of 10, shown on the contact sheet to swap in
-    ("x_voiceover", "shot", "voiceover", "11_deadpan",
+    # spares: not in the set of 10, on the contact sheet to swap in (only 12 characters, so spares repeat some)
+    ("x_effects", "shot", "effects", "04_explosion_cat",
+     ("Effects that hit different.", "Dadcam, VHS, Stop Motion, Camera Shake. Keep favorites, apply to all clips."),
+     ("Efekty, které to rozjedou.", "Dadcam, VHS, Stop motion, Třesení kamery. Oblíbené a Použít na všechny klipy."),
+     ("Efekty, ktoré to rozbalia.", "Dadcam, VHS, Stop motion, Trasenie kamery. Obľúbené a Použiť na všetky klipy.")),
+    ("x_autotune", "shot", "autotune", "11_deadpan",
+     ("Autotune your voice.", "Plus Vocoder and Robo. All on your iPhone."),
+     ("Autotune na tvůj hlas.", "K tomu Vocoder a Robo. Všechno v iPhonu."),
+     ("Autotune na tvoj hlas.", "K tomu Vocoder a Robo. Všetko v iPhone.")),
+    ("x_voiceover", "shot", "voiceover", "10_absolute_cinema",
      ("Record a voiceover live.", "3, 2, 1 and talk while the video plays."),
      ("Namluv komentář živě.", "3, 2, 1 a mluv, zatímco video běží."),
      ("Nahovor komentár naživo.", "3, 2, 1 a hovor, kým video beží.")),
-    ("x_bpm", "shot", "bpm", "14_thumbs_up_cat",
+    ("x_bpm", "shot", "bpm", "03_shocked",
      ("Cut to the beat.", "Project BPM with a grid. Cuts, texts and sounds snap to it."),
      ("Stříhej do rytmu.", "BPM projektu s mřížkou. Střihy, texty i zvuky se přichytí."),
      ("Strihaj do rytmu.", "BPM projektu s mriežkou. Strihy, texty aj zvuky sa prichytia.")),
@@ -86,11 +90,15 @@ SLIDES = [
      ("Stacks: move it all as one.", "Clips, texts and pictures together. Zoom and keyframe the lot."),
      ("Skupiny: všechno najednou.", "Klipy, texty a obrázky dohromady. Přibliž a animuj celek."),
      ("Skupiny: všetko naraz.", "Klipy, texty a obrázky spolu. Priblíž a animuj celok.")),
-    ("x_cropcurve", "shot", "cropcurve", "05_investigating",
-     ("Crop any shape you draw.", "Choppy or Smooth curve, soft edge, inverted."),
-     ("Ořízni do jakéhokoli tvaru.", "Křivka sekaně nebo plynule, měkký okraj, obráceně."),
-     ("Orež do akéhokoľvek tvaru.", "Krivka sekane alebo plynulo, mäkký okraj, obrátene.")),
 ]
+# which characters play in each screen's clips (shoot.sh MODE=C1,C2,C3; "-" = the lime figure), one guy per screen
+CAST = {
+    "presets": "-", "timeline": "04_explosion_cat,11_deadpan,09_ipod_float", "cropcurve": "-,08_nerd_cat",
+    "dadcam": "02_camera_grin", "transitions": "12_suspicious,14_thumbs_up_cat", "automix": "05_investigating",
+    "speed": "10_absolute_cinema", "export": "-", "home": "03_shocked,06_train_duo,09_ipod_float",
+    "effects": "03_shocked", "autotune": "06_train_duo", "bpm": "09_ipod_float", "stack": "-,02_camera_grin",
+    "voiceover": "07_smug_cat",
+}
 LANGS = ["en", "cs", "sk"]
 
 POSTER = {
@@ -188,10 +196,10 @@ def grid_block(w, h, device, lang, seed=7):
     rows = math.ceil(len(feats) / cols)
     for k, f in enumerate(feats):
         r, c = divmod(k, cols)
-        jx, jy, rot = rnd.uniform(-14, 14), rnd.uniform(-16, 16), rnd.uniform(-5, 5)
+        jx, jy, rot = rnd.uniform(-12, 12), rnd.uniform(-10, 10), rnd.uniform(-5, 5)
         x = 70 + c * (tile + gap_x) + jx
-        y = r * (tile + 74) + jy + (tile * 0.28 if c % 2 else 0)
-        hot = k < 16 or f[1] in ("No subscription", "Works offline", "iCloud sync")
+        y = r * (tile + 96) + jy + (tile * 0.28 if c % 2 else 0)
+        hot = f[1] in HOT
         col = LIME if hot else "#ffffff"
         bg = "#1b1d12" if hot else "#16171a"
         items.append(f"""
@@ -210,66 +218,6 @@ def grid_block(w, h, device, lang, seed=7):
 </div>
 <script>
   L.push(() => {{ document.getElementById('grid').style.top = (window.contentTop + 90) + 'px'; }});
-</script>
-"""
-
-
-def sphere_block(w, h, device, lang):
-    """Variant B: the feature icons on a ball, fading out towards its edges."""
-    li = LANGS.index(lang) + 1
-    n = len(FEATURES)
-    R = 720 if device == "iphone" else 1050
-    tile = 150 if device == "iphone" else 210
-    # a Fibonacci sphere, turned so a nice spread faces us; only the front half is drawn
-    pts = []
-    golden = math.pi * (3 - math.sqrt(5))
-    total = 150
-    tilt = 0.35
-    for i in range(total):
-        y = 1 - (i / (total - 1)) * 2
-        r = math.sqrt(1 - y * y)
-        th = golden * i
-        x, z = math.cos(th) * r, math.sin(th) * r
-        y, z = y * math.cos(tilt) - z * math.sin(tilt), y * math.sin(tilt) + z * math.cos(tilt)
-        if z > 0.02:
-            pts.append((x, y, z))
-    # the ones facing us get the headline features, the edges repeat the rest (faded, no labels)
-    pts.sort(key=lambda p: -p[2])
-    hot_names = ("Auto captions", "Effects", "Autotune", "Dadcam", "Transitions", "Auto Mix", "Speed curves",
-                 "Keyframes", "12 caption presets", "No subscription", "iCloud sync", "Subject mask")
-    order = [f for f in FEATURES if f[1] in hot_names] + [f for f in FEATURES if f[1] not in hot_names]
-    out = []
-    for k, (x, y, z) in enumerate(pts):
-        f = order[k % n]
-        s = 0.42 + 0.58 * z                      # nearer = bigger
-        a = max(0.0, min(1.0, (z - 0.02) / 0.5)) # edge = faded
-        px, py = x * R, y * R
-        hot = f[1] in hot_names
-        col = LIME if hot else "#ffffff"
-        bg = "#1b1d12" if hot else "#16171a"
-        label = f"""<div style="color:rgba(255,255,255,0.92); font-weight:700; font-size:{tile * 0.17:.0f}px; margin-top:10px; line-height:1.05; white-space:nowrap">{html.escape(f[li])}</div>""" if z > 0.72 and k < n else ""
-        out.append((z, f"""
-<div style="position:absolute; left:{px - tile / 2:.0f}px; top:{py - tile / 2:.0f}px; width:{tile}px; text-align:center;
-     transform: scale({s:.3f}); opacity:{a:.3f}; z-index:{int(z * 100)}; display:flex; flex-direction:column; align-items:center">
-  <div style="width:{tile}px; height:{tile}px; border-radius:{tile * 0.26:.0f}px; background:{bg}; border:2px solid rgba(255,255,255,0.07);
-       display:flex; align-items:center; justify-content:center; box-shadow: 0 20px 40px rgba(0,0,0,0.5)">
-    <div style="width:{tile * 0.5:.0f}px; height:{tile * 0.5:.0f}px; background:{col};
-         -webkit-mask: url('{url(os.path.join(WORK, 'icons', f[0] + '.png'))}') center/contain no-repeat"></div>
-  </div>{label}
-</div>"""))
-    out.sort(key=lambda t: t[0])
-    return f"""
-<div id="ball" style="position:absolute; left:{w / 2:.0f}px; width:0; height:0;
-     ">
-  <div style="position:absolute; left:{-R * 1.15:.0f}px; top:{-R * 1.15:.0f}px; width:{R * 2.3:.0f}px; height:{R * 2.3:.0f}px; border-radius:50%;
-       background: radial-gradient(circle at 50% 45%, rgba(230,255,90,0.10), rgba(230,255,90,0.0) 62%)"></div>
-  {''.join(t[1] for t in out)}
-</div>
-<script>
-  L.push(() => {{
-    const ballTop = window.contentTop + 60, ballRoom = {h} - ballTop;
-    document.getElementById('ball').style.top = (ballTop + ballRoom / 2) + 'px';
-  }});
 </script>
 """
 
@@ -310,7 +258,7 @@ def sync_block(w, h, device, lang, shots_phone, shots_pad):
 def poster_page(lang, shots):
     w, h = SIZES["poster"]
     title, sub = POSTER[lang]
-    phones = [("presets", -9, -1020, 120), ("effects", 0, 0, 0), ("autotune", 9, 1020, 120)]
+    phones = [("presets", -9, -1020, 120), ("timeline", 0, 0, 0), ("cropcurve", 9, 1020, 120)]
     fw = 760
     ph = ""
     for mode, rot, dx, dy in phones:
@@ -320,7 +268,7 @@ def poster_page(lang, shots):
      box-shadow:0 0 0 4px #15170f, 0 40px 120px rgba(0,0,0,0.8); z-index:{3 if rot == 0 else 2}">
   <img src="{url(os.path.join(shots, mode + '.png'))}" style="width:100%; display:block">
 </div>"""
-    chars = [("10_absolute_cinema", -30, 1860, 700), ("04_explosion_cat", 3170, 1820, 720)]
+    chars = [("10_absolute_cinema", 40, 1640, 760), ("04_explosion_cat", 3060, 1700, 760)]
     ch = "".join(f"""<img src="{url(os.path.join(SVG, c + '.svg'))}" style="position:absolute; left:{x}px; top:{y}px; width:{s}px; height:{s}px; z-index:4">"""
                  for c, x, y, s in chars)
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{css_base(w, h)}</style></head><body>
@@ -341,8 +289,6 @@ def slide_page(slide, lang, device):
         body += phone_frame(w, h, device, os.path.join(shots, mode + ".png"))
     elif kind == "grid":
         body += grid_block(w, h, device, lang)
-    elif kind == "sphere":
-        body += sphere_block(w, h, device, lang)
     elif kind == "sync":
         body += sync_block(w, h, device, lang, os.path.join(WORK, "shots", f"iphone-{UI[lang]}"),
                            os.path.join(WORK, "shots", f"ipad-{UI[lang]}"))

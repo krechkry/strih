@@ -1730,6 +1730,26 @@ struct EditorView: View {
             }
             if let st = model.project.stacks.last { model.selectStack(st.id) }
             model.scrub(to: start + 1.0)
+        case "timeline":
+            // a busy edit: the Pro demo plus more texts and sound rows, zoomed out to show it all
+            await proDemo()
+            let has = FileManager.default.fileExists(atPath: Paths.mediaURL("music.m4a").path)
+            model.mutate { p in
+                var t3 = Overlay(kind: .text("wait for it"), start: 2.2, duration: 2.4)
+                t3.style.size = 0.08
+                t3.transform.y = 0.3
+                var t4 = Overlay(kind: .text("LOL"), start: 7.6, duration: 1.8)
+                t4.style.size = 0.12
+                p.overlays += [t3, t4]
+                if has {
+                    p.audio += [AudioItem(file: "music.m4a", name: "Whoosh", sourceDuration: 20, start: 2.0, duration: 1.2),
+                                AudioItem(file: "music.m4a", name: "Boom", sourceDuration: 20, start: 6.0, duration: 1.6),
+                                AudioItem(file: "music.m4a", name: "Hit", sourceDuration: 20, start: 9.5, duration: 1.0)]
+                }
+            }
+            model.pxPerSec = 24
+            try? await Task.sleep(for: .seconds(1))
+            model.scrub(to: 3.4)
         case "pro":
             await proDemo()
         case "layout":
