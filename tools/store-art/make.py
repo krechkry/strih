@@ -29,47 +29,61 @@ UI = {"en": "en", "cs": "cs", "sk": "cs"}
 
 # slide: (file name, kind, app screen, character, EN, CS, SK); each text is (headline, subline)
 SLIDES = [
+    # Krystof's pick for 1.4 (2026-12-08): the strongest new things first (the first 3 show in search), then the old
+    # slides he kept (Tracking, Simple or Advanced, Export presets, Storage), all shot again on the 1.4 app.
     ("01_captions", "shot", "presets", "03_shocked",
-     ("Captions write themselves.", "12 looks, 25 languages, offline."),
-     ("Titulky se napíšou samy.", "12 stylů, 25 jazyků, bez internetu."),
-     ("Titulky sa napíšu samy.", "12 štýlov, 25 jazykov, bez internetu.")),
+     ("Automatic captions. No internet needed.", "12 caption presets, 25 languages, right on your iPhone."),
+     ("Automatické titulky. Bez internetu.", "12 presetů titulků, 25 jazyků, přímo v iPhonu."),
+     ("Automatické titulky. Bez internetu.", "12 predvolieb titulkov, 25 jazykov, priamo v iPhone.")),
     ("02_timeline", "shot", "timeline", "06_train_duo",
      ("A real timeline. On your phone.", "Clips, captions, texts, pictures and sounds, each on its own track."),
      ("Pořádná timeline. V telefonu.", "Klipy, titulky, texty, obrázky a zvuky, každý ve své stopě."),
      ("Poriadna timeline. V telefóne.", "Klipy, titulky, texty, obrázky a zvuky, každý vo svojej stope.")),
-    ("03_crop_mask", "shot", "cropcurve", "05_investigating",
-     ("Crop any shape you draw.", "Rectangle, ellipse or your own curve. Choppy or smooth."),
-     ("Ořízni do jakéhokoli tvaru.", "Obdélník, elipsa nebo vlastní křivka. Sekaně nebo plynule."),
-     ("Orež do akéhokoľvek tvaru.", "Obdĺžnik, elipsa alebo vlastná krivka. Sekane alebo plynulo.")),
-    ("04_dadcam", "shot", "dadcam", "09_ipod_float",
+    ("03_dadcam", "shot", "dadcam", "09_ipod_float",
      ("Dadcam. Like it's 2006.", "Soft glow, little stars, 360p charm."),
      ("Dadcam jako z roku 2006.", "Jemná záře, hvězdičky, kouzlo 360p."),
      ("Dadcam ako z roku 2006.", "Jemná žiara, hviezdičky, čaro 360p.")),
-    ("05_transitions", "shot", "transitions", "07_smug_cat",
+    ("04_transitions", "shot", "transitions", "07_smug_cat",
      ("Transitions with real motion blur.", "Flash, Glitch, Light Leak, Subject Slide In and more."),
      ("Přechody se skutečným motion blurem.", "Záblesk, Glitch, Light leak, Vjezd postavy a další."),
      ("Prechody so skutočným motion blurom.", "Záblesk, Glitch, Light leak, Vjazd postavy a ďalšie.")),
-    ("06_automix", "shot", "automix", "14_thumbs_up_cat",
-     ("Auto Mix in one tap.", "Voice, music and effects balanced for TikTok, Reels or YouTube."),
-     ("Auto mix na jedno ťuknutí.", "Hlas, hudba a efekty vyvážené pro TikTok, Reels i YouTube."),
-     ("Auto mix na jedno ťuknutie.", "Hlas, hudba a efekty vyvážené pre TikTok, Reels aj YouTube.")),
-    ("07_speed", "shot", "speed", "12_suspicious",
-     ("Speed curves and keyframes.", "Smooth ramps, like the pros."),
-     ("Rychlostní křivky a keyframy.", "Plynulé zrychlení jako u profíků."),
-     ("Rýchlostné krivky a keyframy.", "Plynulé zrýchlenie ako u profíkov.")),
-    ("08_more", "grid", None, "08_nerd_cat",
+    ("05_crop_mask", "shot", "cropcurve", "05_investigating",
+     ("Crop any shape you draw.", "Rectangle, ellipse or your own curve. Choppy or smooth."),
+     ("Ořízni do jakéhokoli tvaru.", "Obdélník, elipsa nebo vlastní křivka. Sekaně nebo plynule."),
+     ("Orež do akéhokoľvek tvaru.", "Obdĺžnik, elipsa alebo vlastná krivka. Sekane alebo plynulo.")),
+    ("06_track", "shot", "track", "12_suspicious",
+     ("Tracking and stabilization.", "The camera follows your subject. Shaky shots go smooth."),
+     ("Tracking a stabilizace.", "Kamera jde za postavou. Roztřesené záběry se uklidní."),
+     ("Tracking a stabilizácia.", "Kamera ide za postavou. Roztrasené zábery sa upokoja.")),
+    ("07_more", "grid", None, "08_nerd_cat",
      ("Way more inside than you'd expect.", "And every bit of it is good."),
      ("Uvnitř je toho víc, než čekáš.", "A všechno to fakt funguje."),
      ("Vnútri je toho viac, než čakáš.", "A všetko to naozaj funguje.")),
-    ("09_sync", "sync", "home", "02_camera_grin",
+    ("08_simple_advanced", "shot", "uimodepro", "14_thumbs_up_cat",
+     ("Simple or Advanced view.", "Start simple, switch on everything when you want it."),
+     ("Jednoduchý, nebo pokročilý režim.", "Začni jednoduše, všechno zapneš, až budeš chtít."),
+     ("Jednoduchý, alebo pokročilý režim.", "Začni jednoducho, všetko zapneš, keď budeš chcieť.")),
+    ("09_export_presets", "shot", "export", "04_explosion_cat",
+     ("Quick export presets.", "Up to 4K and 120 fps, or just match your first clip."),
+     ("Rychlé presety exportu.", "Až 4K a 120 fps, nebo prostě podle prvního klipu."),
+     ("Rýchle predvoľby exportu.", "Až 4K a 120 fps, alebo jednoducho podľa prvého klipu.")),
+    ("10_storage", "shot", "storage", "11_deadpan",
+     ("Manage your storage.", "See what takes space and clean up in one tap."),
+     ("Spravuj úložiště.", "Uvidíš, co zabírá místo, a uklidíš jedním ťuknutím."),
+     ("Spravuj úložisko.", "Uvidíš, čo zaberá miesto, a upraceš jedným ťuknutím.")),
+    # spares: cut to stay at 10 (Auto Mix, Speed, Sync are in the 07 grid), on the contact sheet to swap in
+    ("x_automix", "shot", "automix", "10_absolute_cinema",
+     ("Auto Mix in one tap.", "Voice, music and effects balanced for TikTok, Reels or YouTube."),
+     ("Auto mix na jedno ťuknutí.", "Hlas, hudba a efekty vyvážené pro TikTok, Reels i YouTube."),
+     ("Auto mix na jedno ťuknutie.", "Hlas, hudba a efekty vyvážené pre TikTok, Reels aj YouTube.")),
+    ("x_speed", "shot", "speed", "02_camera_grin",
+     ("Speed curves and keyframes.", "Smooth ramps, like the pros."),
+     ("Rychlostní křivky a keyframy.", "Plynulé zrychlení jako u profíků."),
+     ("Rýchlostné krivky a keyframy.", "Plynulé zrýchlenie ako u profíkov.")),
+    ("x_sync", "sync", "home", "02_camera_grin",
      ("Start on iPhone. Finish on iPad.", "Projects sync through your own iCloud. Never through us."),
      ("Začni na iPhonu. Dodělej na iPadu.", "Projekty se synchronizují přes tvůj vlastní iCloud. Nikdy přes nás."),
      ("Začni na iPhone. Dokonči na iPade.", "Projekty sa synchronizujú cez tvoj vlastný iCloud. Nikdy cez nás.")),
-    ("10_export", "shot", "export", "10_absolute_cinema",
-     ("Export up to 4K. No subscription.", "Works offline. Pay once, keep it."),
-     ("Export až ve 4K. Bez předplatného.", "Funguje offline. Jednou zaplatíš a máš to."),
-     ("Export až v 4K. Bez predplatného.", "Funguje offline. Raz zaplatíš a máš to.")),
-    # spares: not in the set of 10, on the contact sheet to swap in (only 12 characters, so spares repeat some)
     ("x_effects", "shot", "effects", "04_explosion_cat",
      ("Effects that hit different.", "Dadcam, VHS, Stop Motion, Camera Shake. Keep favorites, apply to all clips."),
      ("Efekty, které to rozjedou.", "Dadcam, VHS, Stop motion, Třesení kamery. Oblíbené a Použít na všechny klipy."),
@@ -78,18 +92,6 @@ SLIDES = [
      ("Autotune your voice.", "Plus Vocoder and Robo. All on your iPhone."),
      ("Autotune na tvůj hlas.", "K tomu Vocoder a Robo. Všechno v iPhonu."),
      ("Autotune na tvoj hlas.", "K tomu Vocoder a Robo. Všetko v iPhone.")),
-    ("x_voiceover", "shot", "voiceover", "10_absolute_cinema",
-     ("Record a voiceover live.", "3, 2, 1 and talk while the video plays."),
-     ("Namluv komentář živě.", "3, 2, 1 a mluv, zatímco video běží."),
-     ("Nahovor komentár naživo.", "3, 2, 1 a hovor, kým video beží.")),
-    ("x_bpm", "shot", "bpm", "03_shocked",
-     ("Cut to the beat.", "Project BPM with a grid. Cuts, texts and sounds snap to it."),
-     ("Stříhej do rytmu.", "BPM projektu s mřížkou. Střihy, texty i zvuky se přichytí."),
-     ("Strihaj do rytmu.", "BPM projektu s mriežkou. Strihy, texty aj zvuky sa prichytia.")),
-    ("x_stack", "shot", "stack", "12_suspicious",
-     ("Stacks: move it all as one.", "Clips, texts and pictures together. Zoom and keyframe the lot."),
-     ("Skupiny: všechno najednou.", "Klipy, texty a obrázky dohromady. Přibliž a animuj celek."),
-     ("Skupiny: všetko naraz.", "Klipy, texty a obrázky spolu. Priblíž a animuj celok.")),
 ]
 # which characters play in each screen's clips (shoot.sh MODE=C1,C2,C3; "-" = the lime figure), one guy per screen
 CAST = {
@@ -97,7 +99,7 @@ CAST = {
     "dadcam": "02_camera_grin", "transitions": "12_suspicious,14_thumbs_up_cat", "automix": "05_investigating",
     "speed": "10_absolute_cinema", "export": "-", "home": "03_shocked,06_train_duo,09_ipod_float",
     "effects": "03_shocked", "autotune": "06_train_duo", "bpm": "09_ipod_float", "stack": "-,02_camera_grin",
-    "voiceover": "07_smug_cat",
+    "voiceover": "07_smug_cat", "track": "-", "uimodepro": "-", "storage": "-",
 }
 LANGS = ["en", "cs", "sk"]
 
@@ -258,7 +260,7 @@ def sync_block(w, h, device, lang, shots_phone, shots_pad):
 def poster_page(lang, shots):
     w, h = SIZES["poster"]
     title, sub = POSTER[lang]
-    phones = [("presets", -9, -1020, 120), ("timeline", 0, 0, 0), ("cropcurve", 9, 1020, 120)]
+    phones = [("presets", -9, -1020, 120), ("timeline", 0, 0, 0), ("dadcam", 9, 1020, 120)]
     fw = 760
     ph = ""
     for mode, rot, dx, dy in phones:
