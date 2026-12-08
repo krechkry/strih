@@ -22,7 +22,7 @@ FONT = os.path.join(REPO, "Bombocut", "Fonts", "Inter.ttf")
 sys.path.insert(0, HERE)
 from features import FEATURES, HOT  # noqa: E402
 
-SIZES = {"iphone": (1206, 2622), "ipad": (2064, 2752), "poster": (3840, 2560)}
+SIZES = {"iphone": (1206, 2622), "ipad": (2064, 2752), "poster": (3840, 2560), "header": (3840, 1646)}
 # the app's UI language per store language (the app has English and Czech; Slovak phones get Czech here,
 # it is one tap away in the app and closer than English)
 UI = {"en": "en", "cs": "cs", "sk": "cs"}
@@ -39,18 +39,18 @@ SLIDES = [
      ("A real timeline. On your phone.", "Clips, captions, texts, pictures and sounds, each on its own track."),
      ("Pořádná timeline. V telefonu.", "Klipy, titulky, texty, obrázky a zvuky, každý ve své stopě."),
      ("Poriadna timeline. V telefóne.", "Klipy, titulky, texty, obrázky a zvuky, každý vo svojej stope.")),
-    ("03_dadcam", "shot", "dadcam", "09_ipod_float",
-     ("Dadcam. Like it's 2006.", "Soft glow, little stars, 360p charm."),
-     ("Dadcam jako z roku 2006.", "Jemná záře, hvězdičky, kouzlo 360p."),
-     ("Dadcam ako z roku 2006.", "Jemná žiara, hviezdičky, čaro 360p.")),
-    ("04_transitions", "shot", "transitions", "07_smug_cat",
-     ("Transitions with real motion blur.", "Flash, Glitch, Light Leak, Subject Slide In and more."),
-     ("Přechody se skutečným motion blurem.", "Záblesk, Glitch, Light leak, Vjezd postavy a další."),
-     ("Prechody so skutočným motion blurom.", "Záblesk, Glitch, Light leak, Vjazd postavy a ďalšie.")),
-    ("05_crop_mask", "shot", "cropcurve", "05_investigating",
+    ("03_crop_mask", "shot", "cropcurve", "05_investigating",
      ("Crop any shape you draw.", "Rectangle, ellipse or your own curve. Choppy or smooth."),
      ("Ořízni do jakéhokoli tvaru.", "Obdélník, elipsa nebo vlastní křivka. Sekaně nebo plynule."),
      ("Orež do akéhokoľvek tvaru.", "Obdĺžnik, elipsa alebo vlastná krivka. Sekane alebo plynulo.")),
+    ("04_transitions", "shot", "transitions", "07_smug_cat",
+     ("Cool transitions.", "Zoom blur, Flash, Glitch, Light Leak and more, with real motion blur."),
+     ("Cool přechody.", "Zoom blur, Záblesk, Glitch, Light leak a další, se skutečným motion blurem."),
+     ("Cool prechody.", "Zoom blur, Záblesk, Glitch, Light leak a ďalšie, so skutočným motion blurom.")),
+    ("05_stacks", "shot", "stack", "09_ipod_float",
+     ("Stacks: move it all as one.", "Clips, texts and pictures together. Zoom and keyframe the lot."),
+     ("Skupiny: všechno najednou.", "Klipy, texty a obrázky dohromady. Přibliž a animuj celek."),
+     ("Skupiny: všetko naraz.", "Klipy, texty a obrázky spolu. Priblíž a animuj celok.")),
     ("06_track", "shot", "track", "12_suspicious",
      ("Tracking and stabilization.", "The camera follows your subject. Shaky shots go smooth."),
      ("Tracking a stabilizace.", "Kamera jde za postavou. Roztřesené záběry se uklidní."),
@@ -71,6 +71,10 @@ SLIDES = [
      ("Manage your storage.", "See what takes space and clean up in one tap."),
      ("Spravuj úložiště.", "Uvidíš, co zabírá místo, a uklidíš jedním ťuknutím."),
      ("Spravuj úložisko.", "Uvidíš, čo zaberá miesto, a upraceš jedným ťuknutím.")),
+    ("x_dadcam", "shot", "dadcam", "03_shocked",
+     ("Dadcam. Like it's 2006.", "Soft glow, little stars, 360p charm."),
+     ("Dadcam jako z roku 2006.", "Jemná záře, hvězdičky, kouzlo 360p."),
+     ("Dadcam ako z roku 2006.", "Jemná žiara, hviezdičky, čaro 360p.")),
     # spares: cut to stay at 10 (Auto Mix, Speed, Sync are in the 07 grid), on the contact sheet to swap in
     ("x_automix", "shot", "automix", "10_absolute_cinema",
      ("Auto Mix in one tap.", "Voice, music and effects balanced for TikTok, Reels or YouTube."),
@@ -260,7 +264,7 @@ def sync_block(w, h, device, lang, shots_phone, shots_pad):
 def poster_page(lang, shots):
     w, h = SIZES["poster"]
     title, sub = POSTER[lang]
-    phones = [("presets", -9, -1020, 120), ("timeline", 0, 0, 0), ("dadcam", 9, 1020, 120)]
+    phones = [("presets", -9, -1020, 120), ("timeline", 0, 0, 0), ("cropcurve", 9, 1020, 120)]
     fw = 760
     ph = ""
     for mode, rot, dx, dy in phones:
@@ -278,6 +282,30 @@ def poster_page(lang, shots):
 <div class="sub" style="left:0; width:{w}px; text-align:center; top:560px; font-size:120px; color:{LIME}; font-weight:600">{html.escape(sub)}</div>
 {ph}{ch}
 <div style="position:absolute; left:0; right:0; bottom:0; height:420px; background:linear-gradient(to bottom, rgba(13,14,16,0), {BG}); z-index:3"></div>
+</body></html>"""
+
+
+def header_page(lang, shots):
+    """The wide header: the name, the line, and five straight phones rising from the bottom, characters at the sides."""
+    w, h = SIZES["header"]
+    title, sub = POSTER[lang]
+    modes = ["stack", "presets", "timeline", "cropcurve", "transitions"]
+    fw, gap = 500, 70
+    total = len(modes) * fw + (len(modes) - 1) * gap
+    ph = "".join(f"""
+<div style="position:absolute; left:{(w - total) / 2 + k * (fw + gap):.0f}px; top:720px;
+     width:{fw}px; height:{fw * 2622 / 1206:.0f}px; border-radius:{fw * 0.15:.0f}px; border:10px solid #2f3324; overflow:hidden;
+     background:#000; box-shadow:0 0 0 4px #15170f, 0 30px 90px rgba(0,0,0,0.8)">
+  <img src="{url(os.path.join(shots, m + '.png'))}" style="width:100%; display:block">
+</div>""" for k, m in enumerate(modes))
+    chars = [("10_absolute_cinema", 30, 1080, 490), ("04_explosion_cat", 3320, 1080, 490)]
+    ch = "".join(f"""<img src="{url(os.path.join(SVG, c + '.svg'))}" style="position:absolute; left:{x}px; top:{y}px; width:{s}px; height:{s}px; z-index:4">"""
+                 for c, x, y, s in chars)
+    return f"""<!doctype html><html><head><meta charset="utf-8"><style>{css_base(w, h)}</style></head><body>
+<div class="head" style="left:0; width:{w}px; text-align:center; top:110px; font-size:280px; letter-spacing:-0.03em">{title}</div>
+<div class="sub" style="left:0; width:{w}px; text-align:center; top:430px; font-size:104px; color:{LIME}; font-weight:600">{html.escape(sub)}</div>
+{ph}{ch}
+<div style="position:absolute; left:0; right:0; bottom:0; height:260px; background:linear-gradient(to bottom, rgba(13,14,16,0), {BG}); z-index:3"></div>
 </body></html>"""
 
 
@@ -364,6 +392,11 @@ def main():
         return
     for lang in a.lang.split(","):
         for device in a.device.split(","):
+            if device == "header":
+                if not only or "header" in only:
+                    render(header_page(lang, os.path.join(WORK, "shots", f"iphone-{UI[lang]}")), SIZES["header"],
+                           os.path.join(ASSETS, lang, f"header_{lang}_3840x1646.png"))
+                continue
             if device == "poster":
                 if not only or "poster" in only:
                     render(poster_page(lang, os.path.join(WORK, "shots", f"iphone-{UI[lang]}")), SIZES["poster"],

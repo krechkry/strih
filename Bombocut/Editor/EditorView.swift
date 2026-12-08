@@ -1674,10 +1674,14 @@ struct EditorView: View {
             guard clips.count > 1 else { break }
             let d = UserDefaults.standard
             d.set("fade,zoomIn,pop", forKey: LibraryShelf.Library.transitions.favoritesKey)
-            d.set("light", forKey: LibraryShelf.Library.transitions.shelfKey)
-            model.mutate { p in p.clips[1].cut = CutTransition(kind: .zoomIn, duration: 0.6) }
+            d.set("motion", forKey: LibraryShelf.Library.transitions.shelfKey)
+            // Zoom in with its motion blur all the way up: the zoom blur look
+            model.mutate { p in p.clips[1].cut = CutTransition(kind: .zoomIn, duration: 0.8, snap: 0.8, shutter: 360) }
             model.pxPerSec = 90
             model.openTransition(cut: 0)
+            // just before the switch: the outgoing clip mid-zoom, all motion blur
+            try? await Task.sleep(for: .seconds(1))
+            model.scrub(to: model.cutMiddle(1) - 0.04)
         case "autotune":
             guard let first = clips.first else { break }
             model.selectedClipID = first.id
