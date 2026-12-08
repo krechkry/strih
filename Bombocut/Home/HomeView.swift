@@ -442,11 +442,23 @@ struct HomeView: View {
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
             let (clips, size) = await Media.makeClips(from: urls)
             guard !clips.isEmpty else { return }
-            var np = Project(name: "Parta sklepark edit")
+            var np = Project(name: AppLanguage.current == "cs" ? "Parta sklepark edit" : "Skatepark crew edit")
             np.clips = clips
             np.canvas = Media.canvas(for: size)
             store.save(np)
             p = np
+            // the sync screenshot: a few more projects on Home
+            if mode == "home" {
+                let cs = AppLanguage.current == "cs"
+                let names = cs ? ["Skate s klukama", "Babička 80", "Dovolená Chorvatsko"]
+                               : ["Skate day", "Grandma turns 80", "Summer in Croatia"]
+                for (k, n) in names.enumerated() {
+                    var more = Project(name: n)
+                    more.clips = Array(clips[(k % clips.count)...] + clips[..<(k % clips.count)])
+                    more.canvas = np.canvas
+                    store.save(more)
+                }
+            }
         }
         if mode != "home", mode != "settings", mode != "storage", let p { openProject = p }
     }

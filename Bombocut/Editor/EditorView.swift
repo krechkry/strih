@@ -1653,6 +1653,83 @@ struct EditorView: View {
             model.scrub(to: start + 1.6)
             try? await Task.sleep(for: .seconds(0.6))
             sheet = .mask
+        // 1.4 store screenshots (tools/store-art/shoot.sh)
+        case "presets":
+            model.setCaptions(Self.demoCaptions(template: 1))
+            model.scrub(to: 1.2)
+            try? await Task.sleep(for: .seconds(0.6))
+            model.captionTab = 4
+            sheet = .captions
+        case "effects", "dadcam":
+            guard let first = clips.first else { break }
+            let d = UserDefaults.standard
+            d.set("dadcam,vhs,stopMotion", forKey: LibraryShelf.Library.effects.favoritesKey)
+            d.set(LibraryShelf.all, forKey: LibraryShelf.Library.effects.shelfKey)
+            model.selectedClipID = first.id
+            model.setFX(mode == "dadcam" ? .dadcam : .vhs)
+            model.scrub(to: 2.2)
+            try? await Task.sleep(for: .seconds(0.6))
+            sheet = .fx
+        case "transitions":
+            guard clips.count > 1 else { break }
+            let d = UserDefaults.standard
+            d.set("fade,zoomIn,pop", forKey: LibraryShelf.Library.transitions.favoritesKey)
+            d.set("light", forKey: LibraryShelf.Library.transitions.shelfKey)
+            model.mutate { p in p.clips[1].cut = CutTransition(kind: .zoomIn, duration: 0.6) }
+            model.pxPerSec = 90
+            model.openTransition(cut: 0)
+        case "autotune":
+            guard let first = clips.first else { break }
+            model.selectedClipID = first.id
+            model.setAutotune(AutotuneFX(found: MusicKey.all.first, vocoder: 0.35, robo: 0.2))
+            try? await Task.sleep(for: .seconds(0.6))
+            sheet = .autotune
+        case "automix", "bpm":
+            if FileManager.default.fileExists(atPath: Paths.mediaURL("music.m4a").path) {
+                model.mutate { p in
+                    p.audio = [AudioItem(file: "music.m4a", name: "Music", sourceDuration: 20, start: 0, duration: 12)]
+                }
+            }
+            model.pxPerSec = 40
+            if mode == "bpm" {
+                model.mutateLook { $0.tempo = ProjectTempo(bpm: 120, offset: 0.25) }
+            }
+            try? await Task.sleep(for: .seconds(0.8))
+            sheet = mode == "bpm" ? .beats : .autoMix
+        case "cropcurve":
+            guard clips.count > 1 else { break }
+            model.selectedClipID = clips[1].id
+            model.scrub(to: model.project.clipStarts[1] + 1.6)
+            var c = CropRect()
+            c.kind = .curve
+            c.choppy = true
+            c.points = [CropPoint(x: 0.5, y: 0.08), CropPoint(x: 0.9, y: 0.3), CropPoint(x: 0.82, y: 0.78),
+                        CropPoint(x: 0.5, y: 0.94), CropPoint(x: 0.14, y: 0.74), CropPoint(x: 0.1, y: 0.28)]
+            model.setCrop(c)
+            model.transformTab = .crop
+            try? await Task.sleep(for: .seconds(0.6))
+            sheet = .crop
+        case "voiceover":
+            model.scrub(to: 1.4)
+            model.voiceover = VoiceoverState(phase: .countdown(2), from: 1.4, muteSound: true, countdownOn: true)
+        case "stack":
+            guard clips.count > 1 else { break }
+            let start = model.project.clipStarts[1]
+            var o = Overlay(kind: .text("Tip #1"), start: start + 0.2, duration: 1.6)
+            o.style.size = 0.14
+            o.transform.y = -0.25
+            model.mutateLook { p in
+                p.overlays.append(o)
+                var k1 = Look()
+                k1.transform.scale = 1.25
+                k1.transform.rotation = -0.08
+                var st = ClipStack(clipIDs: [p.clips[0].id, p.clips[1].id])
+                st.layerIDs = [o.id]
+                st.keyframes = [Keyframe(t: 0.3, look: Look()), Keyframe(t: start + 1.2, look: k1)]
+                p.stacks.append(st)
+            }
+            if let st = model.project.stacks.last { model.selectStack(st.id) }
+            model.scrub(to: start + 1.0)
         case "pro":
             await proDemo()
         case "layout":

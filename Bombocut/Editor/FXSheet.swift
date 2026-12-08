@@ -111,6 +111,7 @@ struct FXSheet: View {
             .padding(20)
         }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
+        .onAppear { if Demo.mode == "dadcam" { adjusting = true } }
     }
 
     /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
