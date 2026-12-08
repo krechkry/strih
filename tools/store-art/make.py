@@ -177,7 +177,7 @@ def phone_frame(w, h, device, shot_path, top_gap=70):
         fw = 1000
         radius, border = 150, 14
     else:
-        fw = 1760
+        fw = 1500
         radius, border = 90, 16
     return f"""
 <div class="frame" id="frame" style="left:{(w - fw) // 2}px; width:{fw}px; height:{h}px; border-radius:{radius}px {radius}px 0 0;
