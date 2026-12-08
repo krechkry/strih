@@ -77,9 +77,9 @@ SLIDES = [
      ("Dadcam ako z roku 2006.", "Jemná žiara, hviezdičky, čaro 360p.")),
     # spares: cut to stay at 10 (Auto Mix, Speed, Sync are in the 07 grid), on the contact sheet to swap in
     ("x_automix", "shot", "automix", "10_absolute_cinema",
-     ("Auto Mix in one tap.", "Voice, music and effects balanced for TikTok, Reels or YouTube."),
-     ("Auto mix na jedno ťuknutí.", "Hlas, hudba a efekty vyvážené pro TikTok, Reels i YouTube."),
-     ("Auto mix na jedno ťuknutie.", "Hlas, hudba a efekty vyvážené pre TikTok, Reels aj YouTube.")),
+     ("Mix Sound automatically for all platforms", "Voice, music and effects balanced for TikTok, Reels or YouTube."),
+     ("Automatický mix zvuku pro všechny sítě", "Hlas, hudba a efekty vyvážené pro TikTok, Reels i YouTube."),
+     ("Automatický mix zvuku pre všetky siete", "Hlas, hudba a efekty vyvážené pre TikTok, Reels aj YouTube.")),
     ("x_speed", "shot", "speed", "02_camera_grin",
      ("Speed curves and keyframes.", "Smooth ramps, like the pros."),
      ("Rychlostní křivky a keyframy.", "Plynulé zrychlení jako u profíků."),
