@@ -6,7 +6,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - App Store screenshoty 1.4 (Krystof: první tři screenshoty, welcome, Pro a UI mode, "k hovnu pro nové uživatele"): nové ukazují skutečné UI appky. Fotí je simulátor přes `-demo` režimy (jen Debug a STORESHOTS build, v App Store buildu nejsou), skládá je `tools/store-art/make.py` (HTML vykreslené Chromem bez okna, bez Python balíčků). Na každém screenu jiná postava z `art/memes/svg`, v nadpisu i ve videu v telefonu (`makeclip.swift`).
 - Výběr a pořadí od Krystofa: 01 Automatické titulky (starý nadpis, nová obrazovka s 12 presety), 02 Timeline, 03 Ořez maskou, 04 Cool přechody (náhled Zoom s plným motion blurem), 05 Stacky, 06 Tracking a stabilizace, 07 grid funkcí (jen skutečné názvy a ikony z appky, varianta koule zamítnutá), 08 Jednoduchý / pokročilý režim, 09 Presety exportu, 10 Úložiště. Staré slajdy přefocené v 1.4. Mimo: Dadcam, Auto Mix, Rychlost, Sync, Efekty, Autotune (rezervy).
 - Plakát do vyhledávání a header: název, "Pro video editor. No subscription.", telefony s prvními screeny (header rovně), postavičky po stranách.
-- SK: appka slovensky neumí, slovenské screenshoty mají slovenské nadpisy a české UI.
+- SK: App Store nemá slovenskou lokalizaci, Krystof: "SK nechci vůbec." Slovenské screenshoty a texty (`assets/BOMBOCUT-store-art-1.4/sk/`) zůstávají jen jako soubory. Screenshoty jsou nahrané pro en-US, en-GB, en-AU a cs, iPhone i iPad.
 - Hudba a Knihovna zvuků jsou v 1.4 vypnuté a video v horních stopách se neukazuje, proto nejsou na žádném screenu.
 
 ## 2026-12-07
