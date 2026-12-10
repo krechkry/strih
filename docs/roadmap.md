@@ -202,6 +202,13 @@ Viz [android.md](android.md).
 
 - [x] LOG záznam (2026-11-29, uživatel, verze 1.4): hotové na `v1.4` (viz Další na řadě).
 
+## AI střih podle textového zadání (nápad, 1.5 nebo 1.6, rozhodnuto 2026-12-10 zapsat)
+
+- [ ] Uživatel napíše zadání ("30s verze na TikTok, bez ticha a přeřeknutí, střihy do beatu") a appka navrhne střih z vlastních nástrojů (střih, smazat, přechod, titulky, Auto Mix, BPM). Vše offline v iPhonu, výsledek jsou normální úpravy na timeline, jedno Zpět.
+- Postup: přepis řeči (už máme kvůli titulkům) + detekce ticha, přeřeknutí, opakovaných pokusů a střihů záběrů + popis záběrů malým modelem v telefonu + jazykový model v telefonu (Apple Foundation Models, iOS 26+) naplánuje kroky. AI sama nic negeneruje, jen ovládá vestavěné nástroje (stejný princip jako zaparkovaný AI asistent z 1.3).
+- Rychlé kroky i bez jazykového modelu: střih podle textu (smažu slovo v přepisu, zmizí z videa), vyhodit ticha a přeřeknutí jedním ťuknutím, automatický střih do beatu.
+- Před stavbou: deep research (2026-12-10, `BOMBOCUT/reports/`), co reálně jde offline v iPhonu, které modely, výkon, konkurence.
+
 ## Firemní verze (BOMBOCUT pro firmy)
 
 Viz [business/README.md](business/README.md).
