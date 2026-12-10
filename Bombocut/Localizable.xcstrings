@@ -132,6 +132,16 @@
         }
       }
     },
+    "Tap the cuts between clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na střihy mezi klipy"
+          }
+        }
+      }
+    },
     "Inverted Frame": {
       "localizations": {
         "cs": {

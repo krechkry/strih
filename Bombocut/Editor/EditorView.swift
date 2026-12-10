@@ -1329,7 +1329,7 @@ struct EditorView: View {
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to"
-                     : pk.kind == .cut ? "Tap clips: the cut in front of each gets it" : "Tap the clips to apply it to")
+                     : pk.kind == .cut ? "Tap the cuts between clips" : "Tap the clips to apply it to")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)

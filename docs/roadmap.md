@@ -13,6 +13,7 @@ Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrává
 - [x] Lag timeline při zoomu
 - [x] Play po úpravě skočí na začátek
 - [x] Zahřívání: waveforma se při chybě četla dokola (opraveno), menší práce timeline při přehrávání
+- [x] Přechod, Použít na > Vybrat: vybírají se střihy mezi klipy, ne klipy
 - [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
 
 

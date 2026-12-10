@@ -15,6 +15,14 @@
 - Totéž několikrát rychle po sobě (smazat, Play, Pauza, Zpět, Play). Nikdy neskočí na 0:00.
 - Play a hned Pauza po úpravě: zůstane stát tam, kde je.
 
+1.4.1: PŘECHOD, POUŽÍT NA > VYBRAT STŘIHY
+- Ťukni na kulaté tlačítko na střihu, dej přechod, pak Použít na > Vybrat. Panel se zavře.
+- Klipy jsou ztmavené, bez rámečku. Na každém střihu mezi klipy je čárkovaný limetkový rámeček, na střihu, ze kterého přechod bereš, je hvězdička.
+- Ťukni na pár rámečků: vyplní se limetkou s fajfkou, Použít ukazuje počet. Druhé ťuknutí výběr zruší.
+- Ťuknutí na klip samotný nic nevybere. Táhnutí prstem nahoru nebo dolů přes timeline a pak do strany vybírá střihy za sebou.
+- Vše vybere všechny střihy. Použít: přechod je přesně na vybraných střizích, jedno Zpět ho vrátí.
+- Efekty > Použít na > Vybrat: dál se vybírají klipy, jako dřív.
+
 1.4.1: TELEFON SE ZAHŘÍVÁ
 - Stříhej 10 až 15 minut jako obvykle (přehrávání, střihy, trim). Telefon má být znatelně chladnější než v 1.4.
 - Klip, jehož zvuk se nedá přečíst (třeba chybějící soubor), už nenutí appku číst zvuk pořád dokola.

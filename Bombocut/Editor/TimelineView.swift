@@ -182,7 +182,8 @@ struct TimelineView: View {
                                      trail: edges?.trail ?? true,
                                      onTap: {
                                          if model.trackPick { return }
-                                         if model.pick != nil { model.togglePick(clip.id) } else { model.tapClip(clip.id) }
+                                         // picking cuts for a transition: the cuts are tapped, not the clips
+                                         if let pk = model.pick { if pk.kind != .cut { model.togglePick(clip.id) } } else { model.tapClip(clip.id) }
                                      },
                                      onKeyframe: { kf in model.jump(toKeyframe: kf, in: clip.id) },
                                      onTrim: { leading, phase, delta, x in trim(clip.id, leading, phase, delta, x) },
@@ -194,7 +195,13 @@ struct TimelineView: View {
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
                                 .equatable()   // skipped on playback ticks unless the clip itself changed (1.4.1)
-                                .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
+                                .overlay {
+                                    if let pk = model.pick, pk.kind.picksClips {
+                                        // picking cuts: every clip only steps back, the cuts carry the marks
+                                        if pk.kind == .cut { PickMark(source: false, picked: false, plain: true) }
+                                        else { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) }
+                                    }
+                                }
                                 .overlay(alignment: .topTrailing) {
                                     // a Stack: several clips in one
                                     if clip.stack != nil && width(clip) > 30 {
@@ -252,11 +259,18 @@ struct TimelineView: View {
                         if model.pick == nil && model.slip == nil { stackFrames(shown, xs) }
                     }
                     .overlay(alignment: .leading) { cutButtons(shown, xs, visible: vis) }
+                    .overlay(alignment: .leading) { cutPickMarks(shown, xs, visible: vis) }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
                                  canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
+                        // picking cuts: the cut nearest to x (as the clip after it, which carries the transition)
+                        if model.pick?.kind == .cut, shown.count > 1 {
+                            var best = 1
+                            for k in 1..<shown.count where abs(xs[k] - pt.x) < abs(xs[best] - pt.x) { best = k }
+                            return best
+                        }
                         // which clip is under x
                         var x: CGFloat = 0
                         for (k, c) in shown.enumerated() {
@@ -466,6 +480,25 @@ struct TimelineView: View {
             }
             .frame(height: stripHeight)
             .transition(.opacity)
+        }
+    }
+
+    /// Picking where a transition goes (Transition panel > Apply to > Pick): a dashed box on every cut between two
+    /// clips, tap it to pick that cut. The cut the panel is on carries a star. Only the cuts near the screen.
+    @ViewBuilder
+    private func cutPickMarks(_ shown: [Clip], _ xs: [CGFloat], visible: ClosedRange<CGFloat>) -> some View {
+        if let pk = model.pick, pk.kind == .cut, shown.count > 1, shown.map(\.id) == model.project.clips.map(\.id) {
+            ZStack(alignment: .leading) {
+                ForEach(Array((1..<shown.count).filter { visible.contains(xs[$0]) }), id: \.self) { k in
+                    let id = shown[k].id
+                    CutPickMark(source: pk.source == id, picked: pk.picked.contains(id))
+                        .frame(width: CutPickMark.hit, height: stripHeight + 8)
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.togglePick(id) }
+                        .offset(x: xs[k] - gap / 2 - CutPickMark.hit / 2)
+                }
+            }
+            .frame(height: stripHeight)
         }
     }
 
@@ -885,8 +918,18 @@ private struct SlipStrip: View {
 private struct PickMark: View {
     let source: Bool
     let picked: Bool
+    /// Only darkened, no outline (picking cuts: the marks are on the cuts).
+    var plain = false
 
     var body: some View {
+        if plain {
+            RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.45)).allowsHitTesting(false)
+        } else {
+            marked
+        }
+    }
+
+    private var marked: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 8)
                 .fill(picked ? Theme.accent.opacity(0.5) : (source ? Color.clear : Color.black.opacity(0.35)))
@@ -901,6 +944,32 @@ private struct PickMark: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// One cut while picking where a transition goes: a dashed lime box around the join. Picked: filled, with a tick.
+/// The cut the transition comes from: a star.
+private struct CutPickMark: View {
+    let source: Bool
+    let picked: Bool
+    static let hit: CGFloat = 44
+    static let box: CGFloat = 22
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(picked ? Theme.accent : Color.black.opacity(0.55))
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(Theme.accent.opacity(picked || source ? 1 : 0.8),
+                              style: StrokeStyle(lineWidth: 2, dash: picked ? [] : [4, 3]))
+            if picked {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.black)
+            } else if source {
+                Image(systemName: "star.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.accent)
+            }
+        }
+        .frame(width: Self.box)
+        .shadow(color: .black.opacity(0.5), radius: 2)
     }
 }
 
