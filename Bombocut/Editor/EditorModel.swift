@@ -2069,6 +2069,15 @@ final class EditorModel: ObservableObject {
         captionsReady = false
     }
 
+    /// Zrušit on the captions card: the work stops and the panel is ready for another try.
+    func cancelCaptions() {
+        captionTask?.cancel()
+        captionTask = nil
+        captionJob = nil
+        captionsReady = false
+        UIApplication.shared.isIdleTimerDisabled = false
+    }
+
     /// Tap on a caption in the timeline: go there and open the caption settings.
     /// Tap on a caption in the timeline: select the captions and edit that line.
     /// Tap on the captions lane: tap 1 selects the captions (on that line), tapping the same line again deselects.
@@ -3275,6 +3284,22 @@ final class EditorModel: ObservableObject {
             cleanup.progress[k] == nil && (cleanup.failed.contains(k) || !wanted.contains(k)
                 || FileManager.default.fileExists(atPath: SpeechCleanup.url(forKey: k).path))
         }
+    }
+
+    /// A sound the wait card waits for that nobody is making (its work was stopped and not started again, or iOS
+    /// emptied the Caches folder with the cleaned sounds): it is made again, so the card can't wait forever.
+    func reviveSpeechWait() {
+        guard let w = speechWait else { return }
+        let cleanup = SpeechCleanup.shared
+        let wanted = speechKeys
+        let orphaned = w.keys.contains { k in
+            cleanup.progress[k] == nil && !cleanup.failed.contains(k) && wanted.contains(k)
+                && !FileManager.default.fileExists(atPath: SpeechCleanup.url(forKey: k).path)
+        }
+        guard orphaned else { return }
+        let work = cleanup.missing(in: project)
+        guard !work.isEmpty else { return }
+        cleanup.process(sources: work) { [weak self] in self?.backgroundReady() }
     }
 
     /// Stop: the change is undone (its work is dropped as nobody wants it any more).

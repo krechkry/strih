@@ -250,6 +250,13 @@ struct CaptionsSheet: View {
             }
             Text("You can close this and keep editing. The pill at the top shows when they're ready.")
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            // always a way out, whatever step it is on
+            Button { model.cancelCaptions() } label: {
+                Text(loc("Cancel")).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
         }
         .padding(16)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))

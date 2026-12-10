@@ -14,6 +14,12 @@ Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrává
 - [x] Play po úpravě skočí na začátek
 - [x] Zahřívání: waveforma se při chybě četla dokola (opraveno), menší práce timeline při přehrávání
 - [x] Přechod, Použít na > Vybrat: vybírají se střihy mezi klipy, ne klipy
+
+### 1.4.1 část 3 (větev `claude/ios-141-03-zaseky-e4d17e`, 2026-12-10)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Titulky: "Načítám zvuk" se zasekne při prvním generování, nejde zrušit
+- [x] Anamorphic: export bez desqueeze (hlášení uživatele)
+- [x] Autotune: "Pracuju na hlasu" visí, i když je hlas hotový (i po vyprázdnění Caches)
 - [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
 
 ### 1.4.1 efekty na overlayích a textech (větev `claude/ios-141-efekty-overlay-9f0629`, 2026-12-10)

@@ -195,7 +195,12 @@ final class SpeechCleanup: ObservableObject {
             progress[k] = 0
         }
         done.append(then)
-        if !running { Task { await runQueue() } }
+        // marked as running right away: two calls before the first run started used to start two runs, and the one
+        // that found nothing to do said "not running" while the other was still making a sound
+        if !running {
+            running = true
+            Task { await runQueue() }
+        }
     }
 
     /// Makes this one sound (if it isn't there yet) and waits for it: its file, or nil when it failed.
@@ -207,12 +212,19 @@ final class SpeechCleanup: ObservableObject {
         return Self.readyURL(src)
     }
 
+    /// Counts the runs of single sounds: a progress report of an older run (it arrives a moment later) never
+    /// overwrites the next run's.
+    private var runID = 0
+
     private func runQueue() async {
         running = true
         while !queue.isEmpty {
             let c = queue.removeFirst()
             guard let k = Self.key(c) else { continue }
             if let wanted, !wanted().contains(k) { progress[k] = nil; continue }
+            runID &+= 1
+            let run = runID
+            var stopped = false
             do {
                 let out = Self.url(forKey: k)
                 let fx = c.fx
@@ -220,7 +232,10 @@ final class SpeechCleanup: ObservableObject {
                 let file = Paths.mediaURL(c.file)
                 let job = Task.detached(priority: .userInitiated) {
                     try await Self.render(file: file, fx: fx, reversed: rev, to: out) { p in
-                        Task { @MainActor in if SpeechCleanup.shared.progress[k] != nil { SpeechCleanup.shared.progress[k] = p } }
+                        Task { @MainActor in
+                            let me = SpeechCleanup.shared
+                            if me.runID == run, me.currentKey == k, me.progress[k] != nil { me.progress[k] = p }
+                        }
                     }
                 }
                 current = job
@@ -228,12 +243,20 @@ final class SpeechCleanup: ObservableObject {
                 try await job.value
             } catch is CancellationError {
                 // not wanted any more: no file, not a failure (it can be made again later)
+                stopped = true
             } catch {
                 failed.insert(k)
             }
             current = nil
             currentKey = nil
             progress[k] = nil
+            // stopped because it wasn't wanted, and wanted again before it stopped (Autotune off and on again): it
+            // goes back in the queue. Dropped, nobody made it and "Working on the voice" waited for it forever.
+            if stopped, !failed.contains(k), Self.readyURL(c) == nil, wanted?().contains(k) == true,
+               !queue.contains(where: { Self.key($0) == k }) {
+                queue.append(c)
+                progress[k] = 0
+            }
         }
         running = false
         // Restore voice holds about 600 MB of weights: let go of them until the next job

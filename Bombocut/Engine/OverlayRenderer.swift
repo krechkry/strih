@@ -196,6 +196,8 @@ struct OverlayTrack {
     /// Timeline seconds the layer shows (a part of the timeline only waits for the layers on it).
     var start = 0.0
     var end = Double.infinity
+    /// The file's own pixel shape (anamorphic footage that says so itself), before turning upright.
+    var pixelAspect: CGFloat = 1
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.

@@ -9508,6 +9508,16 @@
         }
       }
     },
+    "Reading the audio took too long. Try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítání zvuku trvalo moc dlouho. Zkus to znovu."
+          }
+        }
+      }
+    },
     "Reading the audio…": {
       "localizations": {
         "cs": {
