@@ -1,5 +1,22 @@
 # Co testovat
 
+1.4.1 ČÁST 4 (větev `claude/ios-141-04-prechody-57c071`, z `v1.4`): dvě věci s přechody.
+
+1.4.1: PŘECHOD PŘES POUŽÍT NA HRAJE I V PŘEHRÁVÁNÍ
+- Projekt s aspoň 5 klipy. Na jeden střih dej přechod Maska osoby (nebo jakýkoli jiný), v panelu Použít na > Vybrat střihy, ťukni na 2 až 3 jiné střihy, potvrď.
+- Pusť přehrávání přes ty střihy: přechod tam opravdu je, stejně jako na tom ručně daném (dřív byl jen na timeline).
+- Totéž s Použít na > Všechny střihy, a s jiným přechodem (Flash, Prolínačka, Slide, Vjezd postavy).
+- Vyexportuj: ve videu jsou přechody na všech vybraných střizích.
+- Zpět vrátí celé Použít na jedním krokem a přehrávání je zase bez nich.
+
+1.4.1: VJEZD POSTAVY VE 4 SMĚRECH
+- Panel Přechody: místo jednoho Vjezd postavy jsou 4 dlaždice: Vjezd postavy nahoru, dolů, doleva, doprava. Každý náhled jede svým směrem.
+- Jsou v kategoriích Maska i Pohyb, každý jde dát do Oblíbených zvlášť.
+- Dej každý na střih se člověkem v záběru: postava vjede tím směrem, jak říká název (nahoru = zespodu nahoru, doleva = zprava doleva). V Upravit už není "Odkud vjede", ostatní jezdce fungují.
+- Otevři starší projekt, kde už Vjezd postavy byl: hraje stejně jako dřív a v panelu je vybraná ta dlaždice se správným směrem.
+- Pokud jsi měl starý Vjezd postavy v Oblíbených, teď tam jsou všechny 4.
+- Export: směr ve videu sedí s náhledem.
+
 1.4.1 ČÁST 3 (větev `claude/ios-141-03-zaseky-e4d17e`, z `v1.4`): tři zaseknutí a export anamorphic.
 
 1.4.1: TITULKY, NAČÍTÁM ZVUK

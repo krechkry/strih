@@ -8,6 +8,12 @@ Poslední aktualizace: 2026-12-10. Tady je vždy aktuální stav a otevřené ú
 
 ## 1.4 (větev `v1.4`)
 
+### 1.4.1 část 4, přechody (větev `claude/ios-141-04-prechody-57c071`, 2026-12-10)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Přechod přes Použít na (vybrané střihy) se ukázal na timeline, ale v přehrávání chyběl
+- [x] Vjezd postavy rozdělený na 4 přechody: nahoru, dolů, doleva, doprava (staré projekty a Oblíbené se převedou)
+- [ ] Android: Vjezd postavy jako 4 dlaždice (parita, soubory už jsou kompatibilní)
+
 ### 1.4.1 hotfix (větev `claude/ios-141-hotfix`, 2026-12-10)
 Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrávání, Play po úpravě skákal na začátek, zahřívání telefonu. Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu. Jak 1.4.1 vyjde, rozhodne Krystof.
 - [x] Lag timeline při zoomu

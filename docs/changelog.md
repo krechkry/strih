@@ -4,6 +4,19 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Transitions (větev `claude/ios-141-04-prechody-57c071`, z `v1.4`)
+
+EN
+- A transition given to picked cuts with Apply to now plays in the video too, not only on the timeline.
+- Subject Slide In is now four transitions: Subject Slide Up, Down, Left and Right, each with its own tile and preview.
+
+CS
+- Přechod daný přes Použít na na vybrané střihy teď hraje i ve videu, ne jen na timeline.
+- Vjezd postavy jsou teď čtyři přechody: nahoru, dolů, doleva a doprava, každý s vlastní dlaždicí a náhledem.
+
+NEW IN 1.4.1
+- Subject Slide in four directions
+
 ## iPhone 1.4.1: Effects on overlays and texts (větev `claude/ios-141-efekty-overlay-9f0629`, z `v1.4`)
 
 EN
