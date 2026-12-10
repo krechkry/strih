@@ -1,5 +1,25 @@
 # Co testovat
 
+1.4.1 HOTFIX (větev `claude/ios-141-hotfix`, z `v1.4`): tři opravy z tvého testu 1.4. Vyzkoušej hlavně na dlouhém projektu (5 minut, hodně střihů), jako na tvém videu.
+
+1.4.1: TIMELINE PŘI PŘEHRÁVÁNÍ
+- Otevři dlouhý projekt s hodně střihy, nic nevybírej (ať jsou vidět kulatá tlačítka přechodů na střizích).
+- Přibliž timeline co nejvíc (dvěma prsty) a pusť Play. Timeline má jet plynule spolu s videem, bez cukání a zasekávání.
+- Totéž oddálené a uprostřed. Tlačítka přechodů na střizích jsou dál vidět a fungují (ťukni na jedno).
+- Projekt s titulky: řádek titulků se při přehrávání posouvá plynule, slova se dál rozsvěcují.
+- Vyber klip, trimuj, přesuň podržením: všechno jako dřív (náhledy a waveforma v klipu se ukazují).
+
+1.4.1: PLAY PO ÚPRAVĚ
+- Posuň playhead doprostřed projektu, vyber klip a Smaž. Hned ťukni na Play: musí hrát od místa střihu, ne od začátku projektu.
+- Totéž s trimem: utáhni konec klipu, pusť prst a hned Play. Hraje od trimovaného okraje.
+- Totéž několikrát rychle po sobě (smazat, Play, Pauza, Zpět, Play). Nikdy neskočí na 0:00.
+- Play a hned Pauza po úpravě: zůstane stát tam, kde je.
+
+1.4.1: TELEFON SE ZAHŘÍVÁ
+- Stříhej 10 až 15 minut jako obvykle (přehrávání, střihy, trim). Telefon má být znatelně chladnější než v 1.4.
+- Klip, jehož zvuk se nedá přečíst (třeba chybějící soubor), už nenutí appku číst zvuk pořád dokola.
+- Dej vědět, jestli se pořád hřeje a při čem nejvíc (přehrávání, nečinnost s otevřeným projektem, titulky...).
+
 1.4 (beta), build čistě z v1.4 (nový Autotune): BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
 
 NOVÉ: KATEGORIE A OBLÍBENÉ (Efekty a Přechody)
