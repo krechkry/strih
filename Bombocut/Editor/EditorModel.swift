@@ -2065,6 +2065,15 @@ final class EditorModel: ObservableObject {
         captionsReady = false
     }
 
+    /// Zrušit on the captions card: the work stops and the panel is ready for another try.
+    func cancelCaptions() {
+        captionTask?.cancel()
+        captionTask = nil
+        captionJob = nil
+        captionsReady = false
+        UIApplication.shared.isIdleTimerDisabled = false
+    }
+
     /// Tap on a caption in the timeline: go there and open the caption settings.
     /// Tap on a caption in the timeline: select the captions and edit that line.
     /// Tap on the captions lane: tap 1 selects the captions (on that line), tapping the same line again deselects.
