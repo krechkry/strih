@@ -16,6 +16,10 @@ Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrává
 - [x] Přechod, Použít na > Vybrat: vybírají se střihy mezi klipy, ne klipy
 - [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
 
+### 1.4.1 efekty na overlayích a textech (větev `claude/ios-141-efekty-overlay-9f0629`, 2026-12-10)
+- [x] Efekty (panel s kategoriemi, Oblíbené, Použít na) na textech, obrázcích a videích v horních stopách, náhled i export. Text bez VHS a Dadcam. Čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [ ] Na později (1.5): efekty na adjustment vrstvách a Stacku
+
 
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
 Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.

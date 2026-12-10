@@ -36,6 +36,19 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+extension FXKind {
+    /// Whether the effect works on this layer (iOS 1.4.1, Krystof 2026-12-10: "Efekty musí jít přidat i na overlays a
+    /// texts"). Pictures and videos take all of them. Texts take the ones that move or hold them (Camera Shake, Stop
+    /// Motion, Slow Shutter), the squares and the shadow; VHS and Dadcam are whole picture looks (tape noise, screen
+    /// text, a camcorder) that would only make a box around the letters or vanish, so a text doesn't offer them.
+    /// Adjustment layers have no picture of their own: none.
+    func fits(_ o: Overlay) -> Bool {
+        if o.isAdjustment { return false }
+        if o.isText { return self != .vhs && self != .dadcam }
+        return true
+    }
+}
+
 enum ShakeStyle: String, Codable, CaseIterable {
     case handheld, impact, earthquake
 

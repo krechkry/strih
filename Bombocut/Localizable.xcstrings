@@ -14518,6 +14518,16 @@
         }
       }
     },
+    "Only one effect per layer, replacing the previous one": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na vrstvě může být jen jeden efekt, předchozí bude nahrazen"
+          }
+        }
+      }
+    },
     "Only one effect per clip, replacing the previous one": {
       "localizations": {
         "cs": {

@@ -4,46 +4,83 @@ import UIKit
 // MARK: Model actions
 
 extension EditorModel {
-    /// The selected clip's effect.
-    var selectedFX: ClipFX? { selectedIndex.flatMap { project.clips[$0].fx } }
+    /// What the Effects panel works on: the selected text, picture or video layer (iOS 1.4.1), else the selected clip.
+    enum FXTarget: Equatable {
+        case clip(Int), layer(Int)
+    }
 
-    /// Puts an effect on the selected clip (nil: none). One per clip: another one replaces it, with a short note.
+    var fxTarget: FXTarget? {
+        if let oi = selectedOverlayIndex { return project.overlays[oi].isAdjustment ? nil : .layer(oi) }
+        return selectedIndex.map { .clip($0) }
+    }
+
+    /// The panel is on a layer (text, picture, video), not a clip.
+    var fxOnLayer: Bool { if case .layer = fxTarget { return true }; return false }
+
+    /// The effects the selected clip or layer can take (a text doesn't take VHS or Dadcam, see `FXKind.fits`).
+    func fxFits(_ kind: FXKind) -> Bool {
+        if case .layer(let oi) = fxTarget { return kind.fits(project.overlays[oi]) }
+        return true
+    }
+
+    private func fxValue(in p: Project, _ t: FXTarget) -> ClipFX? {
+        switch t {
+        case .clip(let i): return p.clips[i].fx
+        case .layer(let oi): return p.overlays[oi].fx
+        }
+    }
+
+    private func storeFX(in p: inout Project, _ t: FXTarget, _ fx: ClipFX?) {
+        switch t {
+        case .clip(let i): p.clips[i].fx = fx
+        case .layer(let oi): p.overlays[oi].fx = fx
+        }
+    }
+
+    /// The selected clip's (or layer's) effect.
+    var selectedFX: ClipFX? { fxTarget.flatMap { fxValue(in: project, $0) } }
+
+    /// Puts an effect on the selected clip or layer (nil: none). One each: another one replaces it, with a short note.
     func setFX(_ kind: FXKind?) {
-        guard let i = selectedIndex else { return }
-        let old = project.clips[i].fx
+        guard let t = fxTarget else { return }
+        let old = fxValue(in: project, t)
         guard old?.kind != kind else { return }
         if let kind {
-            if old != nil { showToast(loc("Only one effect per clip, replacing the previous one")) }
-            mutateLook { $0.clips[i].fx = ClipFX.remembered(kind) }
+            guard fxFits(kind) else { return }
+            if old != nil {
+                showToast(fxOnLayer ? loc("Only one effect per layer, replacing the previous one")
+                          : loc("Only one effect per clip, replacing the previous one"))
+            }
+            mutateLook { self.storeFX(in: &$0, t, ClipFX.remembered(kind)) }
         } else {
-            mutateLook { $0.clips[i].fx = nil }
+            mutateLook { self.storeFX(in: &$0, t, nil) }
         }
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
     /// A slider moving (wrap in liveEditBegan / liveEditEnded): seen right away, remembered for next time.
     func editFX(_ change: (inout ClipFX) -> Void) {
-        guard let i = selectedIndex, var fx = project.clips[i].fx else { return }
+        guard let t = fxTarget, var fx = fxValue(in: project, t) else { return }
         change(&fx)
-        project.clips[i].fx = fx
+        storeFX(in: &project, t, fx)
         publishLook()
         fx.remember()
     }
 
     /// A tap (a style, a switch, a new seed): one undo step, remembered for next time.
     func changeFX(_ change: (inout ClipFX) -> Void) {
-        guard let i = selectedIndex, var fx = project.clips[i].fx else { return }
+        guard let t = fxTarget, var fx = fxValue(in: project, t) else { return }
         change(&fx)
-        guard fx != project.clips[i].fx else { return }
-        mutateLook { $0.clips[i].fx = fx }
+        guard fx != fxValue(in: project, t) else { return }
+        mutateLook { self.storeFX(in: &$0, t, fx) }
         fx.remember()
     }
 
     /// The effect's factory settings (also what it starts with next time).
     func resetFX() {
-        guard let i = selectedIndex, let fx = project.clips[i].fx else { return }
+        guard let t = fxTarget, let fx = fxValue(in: project, t) else { return }
         let fresh = ClipFX.factory(fx.kind)
-        mutateLook { $0.clips[i].fx = fresh }
+        mutateLook { self.storeFX(in: &$0, t, fresh) }
         fresh.remember()
     }
 }
@@ -59,7 +96,7 @@ struct FXSheet: View {
     var body: some View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
-                if model.selectedIndex != nil {
+                if model.fxTarget != nil {
                     let fx = model.selectedFX
                     if adjusting, let fx {
                         AdjustHeader(title: fx.kind.title) { adjusting = false }
@@ -83,9 +120,9 @@ struct FXSheet: View {
                         Text("Effects").font(.title3.weight(.heavy))
                         // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
                         LibraryShelfView(library: .effects,
-                                         categories: LibraryShelf.used(FXKind.categories, itemCategories: FXKind.library.map(\.categories)),
+                                         categories: LibraryShelf.used(FXKind.categories, itemCategories: offered.map(\.categories)),
                                          emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
-                            let kinds = LibraryShelf.filter(FXKind.library, shelf: shelf, favorites: favorites,
+                            let kinds = LibraryShelf.filter(offered, shelf: shelf, favorites: favorites,
                                                             id: \.favoriteID, categories: \.categories)
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
                                 LibraryTile(title: "None", selected: fx == nil, pick: { model.setFX(nil) }) { FXPreview(kind: nil) }
@@ -111,10 +148,15 @@ struct FXSheet: View {
             .padding(20)
         }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
+        .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
     }
 
+    /// The effects on offer for what is selected (a text: no VHS or Dadcam).
+    private var offered: [FXKind] { FXKind.library.filter(model.fxFits) }
+
     /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
-    private var applyRow: some View { ApplyRow(model: model, kind: .fx) }
+    /// On a layer: on every layer that takes it, or the picked ones.
+    private var applyRow: some View { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
 
     // MARK: Camera Shake
 
@@ -136,8 +178,10 @@ struct FXSheet: View {
         slider("Speed", s.frequency, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.frequency = v; return n }() } }
         slider("Rotation", s.rotation, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.rotation = v; return n }() } }
         slider("Motion blur", s.shutter, 0...360, percent: false) { v in model.editFX { $0.shake = { var n = s; n.shutter = v.rounded(); return n }() } }
-        OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
-            model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
+        if !model.fxOnLayer {   // a layer's edges show anyway: it shakes without zooming
+            OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
+                model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
+            }
         }
         Button { model.changeFX { $0.shake = { var n = s; n.seed += 1; return n }() } } label: {
             Label(loc("Shuffle"), systemImage: "dice").font(.subheadline.weight(.semibold))

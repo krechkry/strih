@@ -1,0 +1,133 @@
+import CoreImage
+import UIKit
+import XCTest
+@testable import Bombocut
+
+/// Effects on texts, pictures and videos (iOS 1.4.1, Krystof 2026-12-10: "Efekty musí jít přidat i na overlays a
+/// texts"): saved with the layer, only the ones that fit, one undo step, Apply to for layers, and drawn.
+@MainActor
+final class LayerFXTests: XCTestCase {
+    private func stillClip() async throws -> Clip {
+        let size = CGSize(width: 320, height: 180)
+        let img = UIGraphicsImageRenderer(size: size).image { ctx in
+            UIColor.systemTeal.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+        }
+        let png = FileManager.default.temporaryDirectory.appendingPathComponent("layerfx-\(UUID().uuidString).png")
+        try img.pngData()!.write(to: png)
+        let video = try await StillVideo.make(fromImageAt: png)
+        let info = try await Media.probe(video)
+        return StillVideo.clip(video, size: info.size, duration: 4)
+    }
+
+    func testLayerEffectIsSavedAndOldSavesHaveNone() throws {
+        var o = Overlay(kind: .image(file: "x.png"), start: 1, duration: 2)
+        var fx = ClipFX.factory(.vhs)
+        fx.vhs?.noise = 0.8
+        o.fx = fx
+        let back = try JSONDecoder().decode(Overlay.self, from: JSONEncoder().encode(o))
+        XCTAssertEqual(back.fx, fx)
+
+        var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Overlay(kind: .text("Hi"), start: 0, duration: 1))) as! [String: Any]
+        old.removeValue(forKey: "fx")
+        let read = try JSONDecoder().decode(Overlay.self, from: JSONSerialization.data(withJSONObject: old))
+        XCTAssertNil(read.fx)
+    }
+
+    func testTextsSkipTheWholePictureLooks() {
+        let text = Overlay(kind: .text("Hi"), start: 0, duration: 1)
+        let pic = Overlay(kind: .image(file: "x.png"), start: 0, duration: 1)
+        let adj = Overlay(kind: .adjustment, start: 0, duration: 1)
+        for k in FXKind.allCases {
+            XCTAssertTrue(k.fits(pic), "\(k)")
+            XCTAssertFalse(k.fits(adj), "\(k)")
+            XCTAssertEqual(k.fits(text), k != .vhs && k != .dadcam, "\(k)")
+        }
+        var t = text
+        t.fx = ClipFX.factory(.vhs)
+        XCTAssertNil(t.shownFX)   // one that doesn't fit never plays
+        t.fx = ClipFX.factory(.cameraShake)
+        XCTAssertEqual(t.shownFX?.kind, .cameraShake)
+    }
+
+    func testEffectsPanelWorksOnTheSelectedLayerWithUndo() async throws {
+        var p = Project(name: "Layer FX")
+        p.clips = [try await stillClip()]
+        p.overlays = [Overlay(kind: .text("Hi"), start: 0, duration: 2)]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectedOverlayID = p.overlays[0].id
+
+        XCTAssertEqual(model.fxTarget, .layer(0))
+        XCTAssertFalse(model.fxFits(.vhs))
+        model.setFX(.vhs)   // not on offer for a text: nothing happens
+        XCTAssertNil(model.project.overlays[0].fx)
+
+        model.setFX(.cameraShake)
+        XCTAssertEqual(model.project.overlays[0].fx?.kind, .cameraShake)
+        XCTAssertNil(model.project.clips[0].fx)   // the clip under it stays as it was
+        model.changeFX { $0.shake?.seed = 7 }
+        XCTAssertEqual(model.project.overlays[0].fx?.shake?.seed, 7)
+
+        model.undo()
+        XCTAssertNotEqual(model.project.overlays[0].fx?.shake?.seed, 7)
+        model.undo()
+        XCTAssertNil(model.project.overlays[0].fx)
+    }
+
+    func testApplyToAllLayersSkipsTextsThatDontTakeIt() async throws {
+        var p = Project(name: "Layer FX all")
+        p.clips = [try await stillClip()]
+        p.overlays = [Overlay(kind: .image(file: "a.png"), start: 0, duration: 2),
+                      Overlay(kind: .image(file: "b.png"), start: 0, duration: 2),
+                      Overlay(kind: .text("Hi"), start: 0, duration: 2)]
+        p.overlays[0].fx = ClipFX.factory(.vhs)
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        model.selectedOverlayID = p.overlays[0].id
+
+        model.applyToAll(.overlayFX)
+        XCTAssertEqual(model.project.overlays[1].fx?.kind, .vhs)
+        XCTAssertNil(model.project.overlays[2].fx)
+        XCTAssertNil(model.project.clips[0].fx)
+
+        // a shake goes on the text too, and one undo takes it all back
+        model.changeFX { $0 = ClipFX.factory(.cameraShake) }
+        model.applyToAll(.overlayFX)
+        XCTAssertEqual(model.project.overlays[2].fx?.kind, .cameraShake)
+        model.undo()
+        XCTAssertNil(model.project.overlays[2].fx)
+    }
+
+    func testDropShadowAndShakeChangeTheDrawnText() {
+        let size = CGSize(width: 640, height: 360)
+        var o = Overlay(kind: .text("BOOM"), start: 0, duration: 3)
+        let none: (UUID) -> (CIImage, CGAffineTransform)? = { _ in nil }
+        let plain = OverlayRenderer.shared.layer(o, at: 1, size: size, canvasAspect: 16.0 / 9, video: none)
+        XCTAssertNotNil(plain)
+
+        o.fx = ClipFX.factory(.dropShadow)
+        let shadowed = OverlayRenderer.shared.layer(o, at: 1, size: size, canvasAspect: 16.0 / 9, video: none)
+        // the shadow falls down and to the right: the layer reaches further than the text alone
+        XCTAssertGreaterThan(shadowed!.extent.maxX, plain!.extent.maxX)
+        XCTAssertLessThan(shadowed!.extent.minY, plain!.extent.minY)
+
+        o.fx = ClipFX.factory(.cameraShake)
+        o.fx?.shake?.shutter = 0
+        o.fx?.shake?.intensity = 1
+        let a = OverlayRenderer.shared.layer(o, at: 0.3, size: size, canvasAspect: 16.0 / 9, video: none)!.extent
+        let b = OverlayRenderer.shared.layer(o, at: 1.7, size: size, canvasAspect: 16.0 / 9, video: none)!.extent
+        XCTAssertNotEqual(a, b)   // it moves
+    }
+
+    func testStopMotionHoldsTheLayersMoves() {
+        var o = Overlay(kind: .text("Hi"), start: 2, duration: 4)
+        o.fx = ClipFX.factory(.stopMotion)
+        o.fx?.stopMotion?.fps = 4
+        // a quarter second per held frame, from the layer's own start
+        XCTAssertEqual(OverlayRenderer.held(o, at: 2.1, preview: false), 2.0, accuracy: 1e-9)
+        XCTAssertEqual(OverlayRenderer.held(o, at: 2.3, preview: false), 2.25, accuracy: 1e-9)
+        o.fx = nil
+        XCTAssertEqual(OverlayRenderer.held(o, at: 2.3, preview: false), 2.3, accuracy: 1e-9)
+    }
+}

@@ -402,6 +402,31 @@ enum CompositionBuilder {
                   let track = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
             else { continue }
             let (pref, range) = loaded
+            // Stop Motion / Slow Shutter on the layer (iOS 1.4.1): its picture put in as held frames, like a clip's
+            let steps = o.shownFX?.steps
+            /// One source frame per step, held for the whole step, over the layer's first `len` seconds.
+            func holdFrames(_ len: Double) -> Bool {
+                guard let steps else { return false }
+                let frameLen = 1.0 / 30
+                let first = range.start.seconds, last = max(first, range.end.seconds - frameLen)
+                var any = false
+                var k = 0
+                while steps.start(k) < len - 0.0005 {
+                    let l0 = steps.start(k), l1 = min(steps.start(k + 1), len)
+                    let s0 = min(max(o.sourceTime(at: o.start + steps.held(l0)), first), last)
+                    let r = span(s0, s0 + frameLen).intersection(range)
+                    let a = time(o.start + l0), b = time(o.start + l1)
+                    if r.duration.seconds > 0.0005, b > a {
+                        pad(track, to: a)
+                        if (try? track.insertTimeRange(r, of: src, at: a)) != nil {
+                            any = true
+                            if b - a != r.duration { track.scaleTimeRange(CMTimeRange(start: a, duration: r.duration), toDuration: b - a) }
+                        }
+                    }
+                    k += 1
+                }
+                return any
+            }
             if let rt = o.curveRetime {
                 // a speed curve (copied from a clip): the same segments as the clip, from the overlay's in point
                 var audioSrc: AVAssetTrack?
@@ -425,10 +450,12 @@ enum CompositionBuilder {
                         let outEnd = time(o.start + (b - off))
                         guard outEnd > cursor else { continue }
                         let outDur = outEnd - cursor
-                        pad(track, to: cursor)
-                        guard (try? track.insertTimeRange(r, of: src, at: cursor)) != nil else { continue }
-                        if outDur != r.duration { track.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur) }
-                        any = true
+                        if steps == nil {
+                            pad(track, to: cursor)
+                            guard (try? track.insertTimeRange(r, of: src, at: cursor)) != nil else { continue }
+                            if outDur != r.duration { track.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur) }
+                            any = true
+                        }
                         if let aTrack, let audioSrc, let audioRange {
                             let ar = r.intersection(audioRange)
                             if ar.duration.seconds > 0.0005 {
@@ -444,6 +471,7 @@ enum CompositionBuilder {
                         }
                         cursor = cursor + outDur
                     }
+                    if steps != nil { any = holdFrames(len) }
                 }
                 if any {
                     overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
@@ -469,7 +497,14 @@ enum CompositionBuilder {
             guard len > 0.04 else { comp.removeTrack(track); continue }
             let r = CMTimeRange(start: time(inPoint), duration: time(len * speed)).intersection(range)
             let outLen = time(r.duration.seconds / speed)
-            if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
+            if steps != nil {
+                if holdFrames(min(len, r.duration.seconds / speed)) {
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
+                } else {
+                    comp.removeTrack(track)
+                    continue
+                }
+            } else if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
                 overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
             } else {

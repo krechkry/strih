@@ -510,7 +510,7 @@ struct EditorView: View {
         .onChange(of: model.selectedOverlayID) { _, id in
             if id == nil && sheet == .overlay { sheet = nil }
             // the overlay's Adjust / Mask panel closes with it (a clip selected instead keeps its own)
-            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .crop) { sheet = nil }
+            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .crop || sheet == .fx) { sheet = nil }
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
@@ -926,6 +926,10 @@ struct EditorView: View {
                     if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+                    }
+                    // Effects on texts, pictures and videos too (iOS 1.4.1)
+                    ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fx == nil ? .white : Theme.accent) {
+                        model.pause(); sheet = .fx
                     }
                     if o.isMedia {
                         ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }

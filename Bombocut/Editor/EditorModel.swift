@@ -581,6 +581,10 @@ final class EditorModel: ObservableObject {
             let steps = c.isOff ? nil : c.fx?.steps
             guard c.needsNeighbours || steps != nil else { return nil }
             return "\(c.id)|\(c.needsNeighbours)|\(steps.map { "\($0.fps)/\($0.open)" } ?? "")"
+        }).union(project.overlays.compactMap { o -> String? in
+            // a video layer's held frames (Stop Motion / Slow Shutter) are in its video too
+            guard o.kind.isVideo, !o.isOff, let steps = o.shownFX?.steps else { return nil }
+            return "\(o.id)|\(steps.fps)/\(steps.open)"
         })
     }
 
@@ -3956,6 +3960,8 @@ final class EditorModel: ObservableObject {
         case cut
         /// The clip's effect (Effects panel) with its settings; no effect takes it off.
         case fx
+        /// The same for texts, pictures and videos (each layer that takes that effect, iOS 1.4.1).
+        case overlayFX
 
         var title: String {
             switch self {
@@ -3982,12 +3988,13 @@ final class EditorModel: ObservableObject {
             case .soundSpeech: return "Speech"
             case .soundFade: return "Fades"
             case .cut: return "Transition"
-            case .fx: return "Effects"
+            case .fx, .overlayFX: return "Effects"
             }
         }
         /// Copies between overlays instead of clips.
         var forOverlays: Bool {
-            [.overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .overlayTransform, .textFont, .textStyle].contains(self)
+            [.overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .overlayTransform, .textFont, .textStyle,
+             .overlayFX].contains(self)
         }
         /// Copies between sounds instead of clips.
         var forSounds: Bool { self == .soundSpeech || self == .soundFade }
@@ -4048,7 +4055,7 @@ final class EditorModel: ObservableObject {
         case .fx:
             c.fx = s.fx
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
-             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade:
+             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX:
             break
         }
     }
@@ -4063,6 +4070,11 @@ final class EditorModel: ObservableObject {
             return
         case .overlayFilter:
             if o.takesFilter { o.filter = s.filter }
+            return
+        case .overlayFX:
+            // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
+            guard !o.isAdjustment, s.fx.map({ $0.kind.fits(o) }) ?? true else { return }
+            o.fx = s.fx
             return
         case .overlayMask:
             guard o.isMedia else { return }
@@ -4147,7 +4159,10 @@ final class EditorModel: ObservableObject {
         if kind == .stack { return project.clips.map(\.id) + project.overlays.map(\.id) }
         if kind == .cut { return project.clips.dropFirst().map(\.id) }
         if kind.forOverlays {
-            return project.overlays.filter { kind.textsOnly ? $0.isText : !(kind == .overlayTransform && $0.isAdjustment) }.map(\.id)
+            return project.overlays.filter { o in
+                if kind == .overlayFX { return !o.isAdjustment && (project.overlays.first { $0.id == source }?.fx.map { $0.kind.fits(o) } ?? true) }
+                return kind.textsOnly ? o.isText : !(kind == .overlayTransform && o.isAdjustment)
+            }.map(\.id)
         }
         return project.clips.map(\.id)
     }
@@ -6130,6 +6145,7 @@ extension EditorModel {
         o.transform = placed(first.transform)
         o.opacity = first.opacity
         o.effects = first.effects
+        o.fx = c.fx   // its effect comes along (layers take every effect a clip has, iOS 1.4.1)
         if !c.keyframes.isEmpty {
             let rt = c.retime
             o.keys = c.keyframes.map { kf in

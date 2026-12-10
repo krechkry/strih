@@ -4,6 +4,21 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Effects on overlays and texts (větev `claude/ios-141-efekty-overlay-9f0629`, z `v1.4`)
+
+EN
+- Effects now work on texts, pictures and videos in the upper tracks, not only on clips. Select a layer and tap Effects.
+- Texts get Camera Shake, Mosaic Blur, Drop Shadow, Stop Motion and Slow Shutter. Pictures and videos get every effect, VHS and Dadcam included.
+- Apply to works for layers too: All overlays or Pick overlays.
+
+CS
+- Efekty jdou dát i na texty, obrázky a videa v horních stopách, ne jen na klipy. Vyber vrstvu a ťukni na Efekty.
+- Texty mají Camera Shake, Mosaic Blur, Drop Shadow, Stop Motion a Slow Shutter. Obrázky a videa mají všechny efekty, i VHS a Dadcam.
+- Použít na funguje i u vrstev: Všechna překrytí nebo Vybrat překrytí.
+
+NEW IN 1.4.1
+- Effects on texts, pictures and videos
+
 ## iPhone 1.4.1 hotfix (větev `claude/ios-141-hotfix`, z `v1.4`)
 
 EN

@@ -1,5 +1,19 @@
 # Co testovat
 
+1.4.1: EFEKTY NA OVERLAYÍCH A TEXTECH (větev `claude/ios-141-efekty-overlay-9f0629`, z `v1.4`)
+- Přidej text (Text) a vyber ho. V liště je nové tlačítko Efekty. Otevři ho: jsou tam Camera Shake, Mosaic Blur, Drop Shadow, Stop Motion, Slow Shutter. VHS a Dadcam u textu nejsou (to je schválně).
+- Na text dej Camera Shake: text se v náhledu třese na svém místě, video pod ním ne. Upravit: chybí přepínač "Schovat okraje" (u vrstvy nemá smysl), ostatní jezdce fungují.
+- Drop Shadow na text: stín pod písmeny, posuvníky barvy, průhlednosti, rozmazání, vzdálenosti a úhlu ho mění.
+- Mosaic Blur na text: písmena jsou ve čtverečkách (cenzura).
+- Text s klíčovými snímky pohybu (nebo animací příchodu) a Stop Motion: pohyb jde trhaně po snímcích. Slow Shutter: pohyb je rozmazaný a trhaný.
+- Přidej obrázek a video jako překrytí (Overlay). U obou jsou v Efektech všechny efekty, i VHS a Dadcam. VHS a Dadcam jsou jen na tom obrázku / videu, ne na celém záběru.
+- Video overlay se Stop Motion: video samo hraje trhaně (drží snímky), zvuk hraje normálně. Vypni efekt (Žádný): zase plynule.
+- Export: vyexportuj projekt s efekty na textu, obrázku a videu. Ve výsledném videu jsou stejně jako v náhledu.
+- Zpět / Znovu: přidání efektu, změna nastavení (Upravit) i Reset jdou vrátit jedním Zpět.
+- Použít na > Všechna překrytí (u vrstvy): efekt i s nastavením dostanou ostatní vrstvy. Text nedostane VHS ani Dadcam (přeskočí se). Použít na > Vybrat překrytí: jen ťuknuté vrstvy. Jedno Zpět vrátí všechno.
+- U klipu v hlavní stopě funguje Efekty a Použít na přesně jako dřív.
+- Zkopíruj klip s efektem jako overlay (Kopírovat jako překrytí): efekt jde s ním.
+
 1.4.1 HOTFIX (větev `claude/ios-141-hotfix`, z `v1.4`): tři opravy z tvého testu 1.4. Vyzkoušej hlavně na dlouhém projektu (5 minut, hodně střihů), jako na tvém videu.
 
 1.4.1: TIMELINE PŘI PŘEHRÁVÁNÍ
