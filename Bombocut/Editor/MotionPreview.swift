@@ -252,17 +252,18 @@ struct TransitionPreview: View {
                     neg.fill(Path(r), with: .color(.white))
                 }
             }
-        case .subjectSlide:
-            // a figure from B slides in from the right over A (motion blur: a few faded copies), then B fills in
+        case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight:
+            // a figure from B slides in from its edge over A (motion blur: a few faded copies), then B fills in
             let e = CutTransition.snappy(min(1, p / 0.6), CutTransition.defaultSnap)
             let fill = p <= 0.6 ? 0 : smoothstep((p - 0.6) / 0.4)
             MiniScene.draw(ctx, r, MiniScene.a)
             MiniScene.draw(ctx, r, MiniScene.b, opacity: fill)
+            let edge = (s.slideEdge ?? .right).start
             let s = r.height
-            func figure(_ dx: Double) -> Path {
-                let x = r.midX + dx * r.width
-                let head = CGRect(x: x - s * 0.1, y: r.maxY - s * 0.92, width: s * 0.2, height: s * 0.2)
-                let body = CGRect(x: x - s * 0.2, y: r.maxY - s * 0.68, width: s * 0.4, height: s * 0.7)
+            func figure(_ k: Double) -> Path {
+                let x = r.midX + edge.dx * k * r.width, y = edge.dy * k * r.height
+                let head = CGRect(x: x - s * 0.1, y: y + r.maxY - s * 0.92, width: s * 0.2, height: s * 0.2)
+                let body = CGRect(x: x - s * 0.2, y: y + r.maxY - s * 0.68, width: s * 0.4, height: s * 0.7)
                 var f = Path(ellipseIn: head)
                 f.addRoundedRect(in: body, cornerSize: CGSize(width: s * 0.16, height: s * 0.16))
                 return f

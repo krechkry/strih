@@ -152,6 +152,46 @@
         }
       }
     },
+    "Subject Slide Up" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vjezd postavy nahoru"
+          }
+        }
+      }
+    },
+    "Subject Slide Down" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vjezd postavy dolů"
+          }
+        }
+      }
+    },
+    "Subject Slide Left" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vjezd postavy doleva"
+          }
+        }
+      }
+    },
+    "Subject Slide Right" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vjezd postavy doprava"
+          }
+        }
+      }
+    },
     "Subject Slide In": {
       "localizations": {
         "cs": {

@@ -144,8 +144,7 @@ final class CutStyleTests: XCTestCase {
         st.invert?.tintAmount = 0.4
         c.style = st
         XCTAssertEqual(try JSONDecoder().decode(CutTransition.self, from: JSONEncoder().encode(c)), c)
-        var sl = CutStyle.factory(.subjectSlide)
-        sl.slideIn?.from = .top
+        var sl = CutStyle.factory(.subjectSlideDown)
         sl.slideIn?.shutter = 90
         sl.slideIn?.subject = .subject
         c.style = sl
@@ -154,6 +153,7 @@ final class CutStyleTests: XCTestCase {
         XCTAssertEqual(back.style?.slideInSettings.from, .top)
         // missing settings fall back, and an unknown kind name doesn't break a project
         let part = try JSONDecoder().decode(CutStyle.self, from: Data(#"{"kind":"subjectSlide","slideIn":{"from":"left"}}"#.utf8))
+        XCTAssertEqual(part.kind, .subjectSlideRight)
         XCTAssertEqual(part.slideInSettings.from, .left)
         XCTAssertEqual(part.slideInSettings.slide, SlideInCut().slide)
         XCTAssertEqual(part.invertSettings, InvertCut())
@@ -183,7 +183,7 @@ final class CutStyleTests: XCTestCase {
         XCTAssertEqual(FlashMaskCut().subject, .subject)
         XCTAssertEqual(SlideInCut().subject, .subject)
         XCTAssertEqual(CutStyle.factory(.flashMask).flashMaskSettings.subject, .subject)
-        XCTAssertEqual(CutStyle.factory(.subjectSlide).slideInSettings.subject, .subject)
+        XCTAssertEqual(CutStyle.factory(.subjectSlideLeft).slideInSettings.subject, .subject)
         let old = try JSONDecoder().decode(SlideInCut.self, from: Data(#"{"from":"left"}"#.utf8))
         XCTAssertEqual(old.subject, .person)
         let oldFlash = try JSONDecoder().decode(FlashMaskCut.self, from: Data(#"{"glow":0.3}"#.utf8))
@@ -236,6 +236,45 @@ final class CutStyleTests: XCTestCase {
         XCTAssertEqual(at(0.98).2, 1, accuracy: 0.02, "the clip coming in at the end")
     }
 
+    /// Subject Slide In is four transitions, one per direction it moves (1.4.1, Krystof 2026-12-10). 1.4's single
+    /// one opens as the direction it had; all four are saved the 1.4 way, so 1.4 and Android still read them.
+    func testSubjectSlideIsFourDirections() throws {
+        let four: [(CutStyleKind, SlideEdge)] = [(.subjectSlideUp, .bottom), (.subjectSlideDown, .top),
+                                                 (.subjectSlideLeft, .right), (.subjectSlideRight, .left)]
+        XCTAssertEqual(Set(TransitionItem.library.compactMap { item -> CutStyleKind? in
+            guard case .style(let k) = item, k.slideEdge != nil else { return nil }
+            return k
+        }),
+                       Set(four.map(\.0)), "four tiles in the Transitions panel")
+        for (kind, edge) in four {
+            XCTAssertEqual(kind.slideEdge, edge)
+            XCTAssertEqual(CutStyleKind.subjectSlide(from: edge), kind)
+            XCTAssertEqual(TransitionItem.style(kind).categories, ["mask", "motion"])
+            // even with an edge left over in its settings, it goes its own way
+            var st = CutStyle.factory(kind)
+            XCTAssertEqual(st.slideInSettings.from, edge)
+            st.slideIn?.from = edge == .top ? .bottom : .top
+            XCTAssertEqual(st.slideInSettings.from, edge)
+            // saved the 1.4 way, read back as the same direction
+            let data = try JSONEncoder().encode(st)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            XCTAssertEqual(json["kind"] as? String, "subjectSlide")
+            XCTAssertEqual((json["slideIn"] as? [String: Any])?["from"] as? String, edge.rawValue)
+            let back = try JSONDecoder().decode(CutStyle.self, from: data)
+            XCTAssertEqual(back.kind, kind)
+            XCTAssertEqual(back.slideInSettings, CutStyle.factory(kind).slideInSettings)
+            // a 1.4 project with the old one
+            let old = try JSONDecoder().decode(CutStyle.self, from: Data(#"{"kind":"subjectSlide","slideIn":{"from":"\#(edge.rawValue)"}}"#.utf8))
+            XCTAssertEqual(old.kind, kind)
+        }
+        // 1.4's default came in from the right
+        XCTAssertEqual(try JSONDecoder().decode(CutStyle.self, from: Data(#"{"kind":"subjectSlide"}"#.utf8)).kind, .subjectSlideLeft)
+        // a heart on the old tile stays on all four new ones
+        XCTAssertEqual(LibraryShelf.decode("anim.fade,style.subjectSlide,style.flash"),
+                       ["anim.fade", "style.subjectSlideUp", "style.subjectSlideDown", "style.subjectSlideLeft",
+                        "style.subjectSlideRight", "style.flash"])
+    }
+
     /// The subject starts a whole canvas off its edge and lands in place at `slide`; the rest fills in after.
     func testSlideInPose() {
         for e in SlideEdge.allCases {
@@ -264,7 +303,7 @@ final class CutStyleTests: XCTestCase {
         let a = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: rect)
         let b = CIImage(color: CIColor(red: 0, green: 0, blue: 1)).cropped(to: rect)
         let bg = CIImage(color: .black).cropped(to: rect)
-        var st = CutStyle.factory(.subjectSlide)
+        var st = CutStyle.factory(.subjectSlideLeft)
         st.slideIn?.shutter = 0
         st.slideIn?.snap = 0
         let key = "test-\(UUID().uuidString)"

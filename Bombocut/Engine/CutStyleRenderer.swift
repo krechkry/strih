@@ -22,7 +22,7 @@ enum CutStyleRenderer {
         case .glitch: img = glitch(s.glitchSettings, out: out, into: into, p: p, local: local, size: size)
         case .flashMask: img = flashMask(s.flashMaskSettings, out: out, into: into, p: p, size: size, key: key)
         case .invertFrame: img = invertFrame(s.invertSettings, out: out, into: into, local: local, length: len, size: size)
-        case .subjectSlide: img = subjectSlide(s.slideInSettings, out: out, into: into, local: local, length: len,
+        case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight: img = subjectSlide(s.slideInSettings, out: out, into: into, local: local, length: len,
                                                size: size, preview: preview, background: background, key: key)
         }
         return img.composited(over: background).cropped(to: rect)

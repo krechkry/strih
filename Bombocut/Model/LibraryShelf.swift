@@ -25,8 +25,19 @@ enum LibraryShelf {
     }
 
     static func decode(_ raw: String) -> [String] {
-        raw.split(separator: ",").map(String.init).filter { !$0.isEmpty }
+        var out: [String] = []
+        for id in raw.split(separator: ",").map(String.init) where !id.isEmpty {
+            for n in renamed[id] ?? [id] where !out.contains(n) { out.append(n) }
+        }
+        return out
     }
+
+    /// Favorites that became something else: 1.4's one Subject Slide In is four transitions in 1.4.1 (one per
+    /// direction), a heart on it stays on all four.
+    static let renamed: [String: [String]] = [
+        "style.subjectSlide": [CutStyleKind.subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight]
+            .map { "style.\($0.rawValue)" },
+    ]
 
     static func encode(_ ids: [String]) -> String { ids.joined(separator: ",") }
 
@@ -134,7 +145,7 @@ enum TransitionItem: Hashable, Identifiable {
             case .shake: return ["motion", "stylized"]
             case .glitch, .invertFrame: return ["stylized"]
             case .flashMask: return ["mask", "light"]
-            case .subjectSlide: return ["mask", "motion"]
+            case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight: return ["mask", "motion"]
             }
         }
     }

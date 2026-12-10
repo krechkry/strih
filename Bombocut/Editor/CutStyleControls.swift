@@ -16,7 +16,7 @@ struct CutStyleControls: View {
             case .glitch: glitch(style.glitchSettings)
             case .flashMask: flashMask(style.flashMaskSettings)
             case .invertFrame: invert(style.invertSettings)
-            case .subjectSlide: slideIn(style.slideInSettings)
+            case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight: slideIn(style.slideInSettings)
             }
             Button {
                 model.resetCutStyle()
@@ -161,22 +161,7 @@ struct CutStyleControls: View {
                 .buttonStyle(.plain)
             }
         }
-        VStack(alignment: .leading, spacing: 6) {
-            Text(loc("Comes from")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-            HStack(spacing: 8) {
-                ForEach(SlideEdge.allCases, id: \.self) { e in
-                    let on = s.from == e
-                    Button { tap { $0.slideIn = { var n = s; n.from = e; return n }() } } label: {
-                        Label(loc(e.title), systemImage: e.icon).font(.caption.weight(.bold))
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                            .foregroundStyle(on ? .black : .white)
-                            .frame(maxWidth: .infinity).frame(height: 36)
-                            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
+        // the direction is the transition itself (four tiles, 1.4.1), no setting for it here
         slider("Slide time", s.slide, range: 0.3...0.9) { v in model.cutStyleChanged { $0.slideIn = { var n = s; n.slide = v; return n }() } }
         slider("Snappiness", s.snap) { v in model.cutStyleChanged { $0.slideIn = { var n = s; n.snap = v; return n }() } }
         slider("Motion blur", s.shutter, range: 0...360, degrees: true) { v in
