@@ -1,12 +1,21 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-03. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-10. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
 1.3.3 je venku v App Store (vydaná 2026-12-05, build 2612030839). 1.3.2 vyšla 2026-11-30 (build 2611290909). Na `main` jdou dál jen drobné opravy, novinky do 1.4. Stav je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
 
 ## 1.4 (větev `v1.4`)
+
+### 1.4.1 hotfix (větev `claude/ios-141-hotfix`, 2026-12-10)
+Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrávání, Play po úpravě skákal na začátek, zahřívání telefonu. Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu. Jak 1.4.1 vyjde, rozhodne Krystof.
+- [x] Lag timeline při zoomu
+- [x] Play po úpravě skočí na začátek
+- [x] Zahřívání: waveforma se při chybě četla dokola (opraveno), menší práce timeline při přehrávání
+- [x] Přechod, Použít na > Vybrat: vybírají se střihy mezi klipy, ne klipy
+- [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
+
 
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
 Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.

@@ -278,7 +278,9 @@ final class EditorModel: ObservableObject {
 
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 60), queue: .main) { [weak self] t in
             MainActor.assumeIsolated {
-                guard let self, !self.isScrubbing, !self.seeking, self.isPlaying else { return }
+                // swapping in a new player item (after an edit): it starts at 0 until it is moved to the playhead,
+                // so its time isn't the playhead's (1.4.1: Play right after an edit jumped to the very start)
+                guard let self, !self.isScrubbing, !self.seeking, !self.swappingItem, self.isPlaying else { return }
                 self.currentTime = min(t.seconds, self.duration)
                 self.loopIfNeeded()
                 if let stop = self.stopAt, self.currentTime >= stop {
@@ -391,6 +393,13 @@ final class EditorModel: ObservableObject {
         if previewScrubs, loopSpan != nil { previewSelected(); return }
         quickMenuClipID = nil
         loopSelected = false
+        // the new item after an edit isn't at the playhead yet: play once it is (from there, not from 0)
+        if swappingItem {
+            PlaybackLog.add("play while swapping item: after it")
+            playAfterBuild = true
+            isPlaying = true
+            return
+        }
         if currentTime >= lastFrameTime - 0.001 { scrub(to: 0) }
         startPlayer()
         isPlaying = true      // flip immediately so UI (fullscreen bar) reacts on the same tap
@@ -403,6 +412,7 @@ final class EditorModel: ObservableObject {
         defer { pausing = false }
         player.pause()
         isPlaying = false
+        if swappingItem { playAfterBuild = false }   // Play then Pause while the new item comes in: stay paused
         // stopped mid-play: rest on the frame that is showing
         if wasPlaying && stopAt == nil { scrub(to: frameTime(currentTime)) }
         loopSelected = false
@@ -532,6 +542,15 @@ final class EditorModel: ObservableObject {
 
     /// Play once the item being built is ready (Play was tapped while it was broken).
     private var playAfterBuild = false
+    /// A new player item is in but not yet moved to the playhead (see `rebuild`).
+    private var swappingItem = false
+    private var swapGen = 0
+
+    /// Where the playhead goes once a rebuilt item is ready: where it was put while the item came in (a scrub,
+    /// or the edit's own landing spot), else where playback had got to, else where it was when the build began.
+    nonisolated static func resumeTime(scrubbed: Bool, current: Double, wasPlaying: Bool, now: Double, keep: Double) -> Double {
+        scrubbed ? current : (wasPlaying ? now : keep)
+    }
     private var recoveries: [Date] = []
 
     /// Builds the player item again (at most 3 times in half a minute, then it says what went wrong).
@@ -646,7 +665,17 @@ final class EditorModel: ObservableObject {
                 let wasPlaying = isPlaying
                 // playing: carry on from where it is now (it kept going while this built), not from where it was
                 let now = currentTime
+                // the playhead was put somewhere new while this built (a moved clip lands on its start, a deleted
+                // clip on the cut): stay there. Decided now, before the new item (which starts at 0) is in.
+                let resume = Self.resumeTime(scrubbed: scrubCount != scrubs, current: currentTime, wasPlaying: wasPlaying,
+                                             now: now, keep: keep)
+                let scrubsAtSwap = scrubCount
                 PlaybackLog.add("new player item (playing \(wasPlaying))")
+                swapGen &+= 1
+                let mine = swapGen
+                swappingItem = true
+                // a newer build that took over keeps its own swap going
+                defer { if swapGen == mine { swappingItem = false } }
                 player.replaceCurrentItem(with: item)
                 buildError = nil
                 builtKey = key
@@ -655,9 +684,10 @@ final class EditorModel: ObservableObject {
                     try? await Task.sleep(for: .milliseconds(15))
                 }
                 if Task.isCancelled { return }
-                // the playhead was put somewhere new while this built (a moved clip lands on its start): stay there
-                let t = scrubCount != scrubs ? currentTime : (wasPlaying ? now : keep)
+                // scrubbed while the item got ready: that spot wins
+                let t = scrubCount != scrubsAtSwap ? currentTime : resume
                 scrub(to: min(t, max(0, built.duration - 0.001)))
+                swappingItem = false
                 if wasPlaying || playAfterBuild {
                     playAfterBuild = false
                     player.play()

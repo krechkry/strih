@@ -60,14 +60,32 @@ struct TimelineView: View {
 
     /// Left edge of slot k when `clips` are laid out in a row (overlapping where a transition blends them).
     private func slotX(_ clips: [Clip], _ k: Int) -> CGFloat {
+        let xs = slotXs(clips)
+        return xs[max(0, min(k, xs.count - 1))]
+    }
+
+    /// The left edge of every slot at once (and the end of the last clip as the extra last entry). Worked out
+    /// once per frame: asking `slotX` for each cut walked all the clips before it every time, and with a hundred
+    /// cuts on screen (zoomed in) that ran on every playback tick and made the timeline lag (1.4.1).
+    private func slotXs(_ clips: [Clip]) -> [CGFloat] {
         let ov = overlapsPx(clips)
+        var xs: [CGFloat] = [0]
+        xs.reserveCapacity(clips.count + 1)
         var x: CGFloat = 0
-        for j in 0..<min(k, clips.count) {
+        for j in clips.indices {
             // a clip's slot is exactly its duration (the gap is drawn inside the tile), so x matches time
             x += width(clips[j])
             if j + 1 < ov.count, ov[j + 1] > 0 { x -= ov[j + 1] }
+            xs.append(x)
         }
-        return x
+        return xs
+    }
+
+    /// The part of the clip row (in its own points) that is on screen, with a screen's half to spare either side:
+    /// cut buttons and transition marks outside it are not built at all.
+    private func visibleRow(half: CGFloat, shift: CGFloat) -> ClosedRange<CGFloat> {
+        let lo = offsetX - shift - 2 * half - 40
+        return lo...(lo + 4 * half + 80)
     }
 
     /// How far each clip slides over the one before it (transitions), in points. None while reordering or
@@ -99,6 +117,8 @@ struct TimelineView: View {
             let half = geo.size.width / 2
             let shift = headShift
             let shown = shownClips
+            let xs = slotXs(shown)
+            let vis = visibleRow(half: half, shift: shift)
             ZStack(alignment: .top) {
                 // Project BPM: beats and bars as faint lines behind the lanes (a lime notch per bar in the ruler)
                 if let g = model.project.tempo, g.on {
@@ -162,7 +182,8 @@ struct TimelineView: View {
                                      trail: edges?.trail ?? true,
                                      onTap: {
                                          if model.trackPick { return }
-                                         if model.pick != nil { model.togglePick(clip.id) } else { model.tapClip(clip.id) }
+                                         // picking cuts for a transition: the cuts are tapped, not the clips
+                                         if let pk = model.pick { if pk.kind != .cut { model.togglePick(clip.id) } } else { model.tapClip(clip.id) }
                                      },
                                      onKeyframe: { kf in model.jump(toKeyframe: kf, in: clip.id) },
                                      onTrim: { leading, phase, delta, x in trim(clip.id, leading, phase, delta, x) },
@@ -173,7 +194,14 @@ struct TimelineView: View {
                                      onRoll: { leading, phase, delta, x in roll(clip.id, leading, phase, delta, x) },
                                      onReorder: { phase, x, fx in reorderEvent(clip.id, phase, x, fx) },
                                      showFrames: onScreen.map { k < $0.count && $0[k] } ?? true)
-                                .overlay { if let pk = model.pick, pk.kind.picksClips { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) } }
+                                .equatable()   // skipped on playback ticks unless the clip itself changed (1.4.1)
+                                .overlay {
+                                    if let pk = model.pick, pk.kind.picksClips {
+                                        // picking cuts: every clip only steps back, the cuts carry the marks
+                                        if pk.kind == .cut { PickMark(source: false, picked: false, plain: true) }
+                                        else { PickMark(source: pk.source == clip.id, picked: pk.picked.contains(clip.id)) }
+                                    }
+                                }
                                 .overlay(alignment: .topTrailing) {
                                     // a Stack: several clips in one
                                     if clip.stack != nil && width(clip) > 30 {
@@ -207,7 +235,9 @@ struct TimelineView: View {
                             ZStack(alignment: .leading) {
                                 ForEach(1..<shown.count, id: \.self) { k in
                                     // the whole transition: over the clip before's handle, the overlap, and this
-                                    // clip's handle (centered on the cut where the clips have footage past it)
+                                    // clip's handle (centered on the cut where the clips have footage past it);
+                                    // only near the screen (1.4.1)
+                                    if vis.contains(xs[k]) {
                                     let sh = model.project.cutShape(k)
                                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * model.pxPerSec
                                     if k < overlaps.count, span > 0.5 {
@@ -218,21 +248,29 @@ struct TimelineView: View {
                                             .contentShape(Rectangle())
                                             .onTapGesture { model.openTransition(cut: k - 1) }
                                             .allowsHitTesting(!busy && UIMode.isPro)   // Basic has no transitions
-                                            .offset(x: slotX(shown, k) - CGFloat(sh.head) * model.pxPerSec)
+                                            .offset(x: xs[k] - CGFloat(sh.head) * model.pxPerSec)
+                                    }
                                     }
                                 }
                             }
                         }
                     }
                     .overlay(alignment: .leading) {
-                        if model.pick == nil && model.slip == nil { stackFrames(shown) }
+                        if model.pick == nil && model.slip == nil { stackFrames(shown, xs) }
                     }
-                    .overlay(alignment: .leading) { cutButtons(shown) }
+                    .overlay(alignment: .leading) { cutButtons(shown, xs, visible: vis) }
+                    .overlay(alignment: .leading) { cutPickMarks(shown, xs, visible: vis) }
                     .animation(reorder == nil ? nil : .easeOut(duration: 0.18), value: reorder?.to)
                     .paintSelect(enabled: model.pick?.kind.picksClips == true, ids: shown.map(\.id),
                                  selection: Binding(get: { model.pick?.picked ?? [] }, set: { model.setPicked($0) }),
                                  painting: $paintingPick, axis: .horizontal,
                                  canSelect: { id in model.pick.map { $0.kind.picksClips && $0.source != id } ?? false }) { pt in
+                        // picking cuts: the cut nearest to x (as the clip after it, which carries the transition)
+                        if model.pick?.kind == .cut, shown.count > 1 {
+                            var best = 1
+                            for k in 1..<shown.count where abs(xs[k] - pt.x) < abs(xs[best] - pt.x) { best = k }
+                            return best
+                        }
                         // which clip is under x
                         var x: CGFloat = 0
                         for (k, c) in shown.enumerated() {
@@ -302,7 +340,7 @@ struct TimelineView: View {
                 if let qid = model.quickMenuClipID, reorder == nil, !model.edgeEditing, model.pick == nil,
                    let k = shown.firstIndex(where: { $0.id == qid }) {
                     // over the visible part of the clip, kept on screen
-                    let x0 = half + shift + slotX(shown, k) - offsetX
+                    let x0 = half + shift + xs[k] - offsetX
                     let mid = (max(x0, 0) + min(x0 + width(shown[k]), geo.size.width)) / 2
                     let stacked = shown[k].stack != nil
                     let actions = model.quickActions(for: shown[k])
@@ -323,8 +361,8 @@ struct TimelineView: View {
                    let k0 = shown.firstIndex(where: { st.clipIDs.contains($0.id) }),
                    let k1 = shown.lastIndex(where: { st.clipIDs.contains($0.id) }) {
                     // the Stack's own quick menu, over the visible part of the Stack
-                    let x0 = half + shift + slotX(shown, k0) - offsetX
-                    let x1 = half + shift + slotX(shown, k1) + width(shown[k1]) - offsetX
+                    let x0 = half + shift + xs[k0] - offsetX
+                    let x1 = half + shift + xs[k1] + width(shown[k1]) - offsetX
                     let mid = (max(x0, 0) + min(x1, geo.size.width)) / 2
                     let items = stackQuickItems(st)
                     let w = QuickMenu.width(count: items.count)
@@ -415,23 +453,25 @@ struct TimelineView: View {
     /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it. Half a button on the video's
     /// start and end (from / to black).
     @ViewBuilder
-    private func cutButtons(_ shown: [Clip]) -> some View {
+    private func cutButtons(_ shown: [Clip], _ xs: [CGFloat], visible: ClosedRange<CGFloat>) -> some View {
         if showCutButtons, shown.map(\.id) == model.project.clips.map(\.id) {
             let px = model.pxPerSec
             ZStack(alignment: .leading) {
-                ForEach(model.project.cutButtons(pxPerSec: Double(px)), id: \.cut) { b in
+                // only the cuts near the screen get a button: zoomed in every cut has one, and building a hundred
+                // of them on every playback tick made the timeline lag (1.4.1)
+                ForEach(model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }, id: \.cut) { b in
                     let k = b.cut + 1
                     let sh = model.project.cutShape(k)
                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
                     let x = b.hasTransition && span > 0.5
-                        ? slotX(shown, k) - CGFloat(sh.head) * px + span / 2
-                        : slotX(shown, k) - gap / 2
+                        ? xs[k] - CGFloat(sh.head) * px + span / 2
+                        : xs[k] - gap / 2
                     CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
                         .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
                 }
                 // the video's two ends: half a button, the way in from black / out to black
                 ForEach(model.project.edgeButtons(pxPerSec: Double(px)), id: \.start) { b in
-                    let x = b.start ? slotX(shown, 0) : slotX(shown, shown.count) - gap
+                    let x = b.start ? xs[0] : xs[shown.count] - gap
                     CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end) {
                         model.quickEdgeTransition(start: b.start)
                     }
@@ -440,6 +480,25 @@ struct TimelineView: View {
             }
             .frame(height: stripHeight)
             .transition(.opacity)
+        }
+    }
+
+    /// Picking where a transition goes (Transition panel > Apply to > Pick): a dashed box on every cut between two
+    /// clips, tap it to pick that cut. The cut the panel is on carries a star. Only the cuts near the screen.
+    @ViewBuilder
+    private func cutPickMarks(_ shown: [Clip], _ xs: [CGFloat], visible: ClosedRange<CGFloat>) -> some View {
+        if let pk = model.pick, pk.kind == .cut, shown.count > 1, shown.map(\.id) == model.project.clips.map(\.id) {
+            ZStack(alignment: .leading) {
+                ForEach(Array((1..<shown.count).filter { visible.contains(xs[$0]) }), id: \.self) { k in
+                    let id = shown[k].id
+                    CutPickMark(source: pk.source == id, picked: pk.picked.contains(id))
+                        .frame(width: CutPickMark.hit, height: stripHeight + 8)
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.togglePick(id) }
+                        .offset(x: xs[k] - gap / 2 - CutPickMark.hit / 2)
+                }
+            }
+            .frame(height: stripHeight)
         }
     }
 
@@ -455,11 +514,11 @@ struct TimelineView: View {
     /// inside) or closes it (it acts as one clip). Closed: solid. Open: dashed. While clips are reordered the
     /// frames stay on (no chip) and the Stack being moved turns lime and travels with the finger.
     @ViewBuilder
-    private func stackFrames(_ shown: [Clip]) -> some View {
+    private func stackFrames(_ shown: [Clip], _ xs: [CGFloat]) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(model.project.stacks) { st in
                 if let r = shownRange(st, shown) {
-                    stackFrame(st, shown, r)
+                    stackFrame(st, shown, xs, r)
                 }
             }
         }
@@ -474,12 +533,12 @@ struct TimelineView: View {
     }
 
     @ViewBuilder
-    private func stackFrame(_ st: ClipStack, _ shown: [Clip], _ r: ClosedRange<Int>) -> some View {
+    private func stackFrame(_ st: ClipStack, _ shown: [Clip], _ xs: [CGFloat], _ r: ClosedRange<Int>) -> some View {
         let moving: Bool = reorder.map { rr in st.clipIDs.contains { rr.ids.contains($0) } } ?? false
         let block: Int = reorder?.ids.count ?? 0
         let shift: CGFloat = (moving && block > 1) ? draggedOffset(shown) : 0
-        let x0: CGFloat = slotX(shown, r.lowerBound) + shift
-        let x1: CGFloat = slotX(shown, r.upperBound) + width(shown[r.upperBound]) - gap + shift
+        let x0: CGFloat = xs[r.lowerBound] + shift
+        let x1: CGFloat = xs[r.upperBound] + width(shown[r.upperBound]) - gap + shift
         let selected = model.selectedStackID == st.id && reorder == nil && model.pick == nil
         let color: Color = moving ? Theme.accent : Color.white.opacity(selected && !st.open ? 0 : 0.9)
         RoundedRectangle(cornerRadius: 7)
@@ -859,8 +918,18 @@ private struct SlipStrip: View {
 private struct PickMark: View {
     let source: Bool
     let picked: Bool
+    /// Only darkened, no outline (picking cuts: the marks are on the cuts).
+    var plain = false
 
     var body: some View {
+        if plain {
+            RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.45)).allowsHitTesting(false)
+        } else {
+            marked
+        }
+    }
+
+    private var marked: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 8)
                 .fill(picked ? Theme.accent.opacity(0.5) : (source ? Color.clear : Color.black.opacity(0.35)))
@@ -875,6 +944,32 @@ private struct PickMark: View {
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// One cut while picking where a transition goes: a dashed lime box around the join. Picked: filled, with a tick.
+/// The cut the transition comes from: a star.
+private struct CutPickMark: View {
+    let source: Bool
+    let picked: Bool
+    static let hit: CGFloat = 44
+    static let box: CGFloat = 22
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(picked ? Theme.accent : Color.black.opacity(0.55))
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(Theme.accent.opacity(picked || source ? 1 : 0.8),
+                              style: StrokeStyle(lineWidth: 2, dash: picked ? [] : [4, 3]))
+            if picked {
+                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(.black)
+            } else if source {
+                Image(systemName: "star.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.accent)
+            }
+        }
+        .frame(width: Self.box)
+        .shadow(color: .black.opacity(0.5), radius: 2)
     }
 }
 
@@ -949,7 +1044,16 @@ private struct RulerView: View {
 }
 
 /// One clip on the strip: filmstrip thumbnails, duration and speed labels, trim handles when selected.
-struct ClipTile: View {
+/// Equatable on what it draws (not its callbacks, which only name the clip): the timeline is drawn again on every
+/// playback tick, and without this every tile, its filmstrip and its waveform were too (1.4.1).
+struct ClipTile: View, Equatable {
+    static func == (a: ClipTile, b: ClipTile) -> Bool {
+        a.clip == b.clip && a.pxPerSec == b.pxPerSec && a.height == b.height && a.inset == b.inset
+            && a.selected == b.selected && a.trim == b.trim && a.lifted == b.lifted && a.lead == b.lead
+            && a.trail == b.trail && a.rollLead == b.rollLead && a.rollTrail == b.rollTrail && a.rollEdge == b.rollEdge
+            && a.rollAtLimit == b.rollAtLimit && a.rollDelta == b.rollDelta && a.showFrames == b.showFrames
+    }
+
     enum TrimPhase { case began, changed, ended }
 
     let clip: Clip
@@ -1129,7 +1233,7 @@ struct ClipTile: View {
         }
         .disabledLook(clip.isOff)
         .scaleEffect(lifted ? 1.06 : 1)
-        .shadow(color: .black.opacity(lifted ? 0.7 : 0), radius: 8, y: 4)
+        .shadow(color: .black.opacity(lifted ? 0.7 : 0), radius: lifted ? 8 : 0, y: lifted ? 4 : 0)
     }
 
     /// The filmstrip's frames sit on a grid tied to the footage, not to the clip's left edge: moving the head
@@ -1357,7 +1461,13 @@ struct CaptionLane: View {
         let total = cues.last?.end ?? 0
         ZStack(alignment: .topLeading) {
             Color.clear.frame(width: CGFloat(total) * px, height: Self.height)
-            ForEach(cues) { cue in block(cue, px: px) }
+            // only the lines near the playhead (the strip is always centered on it), unless the captions are
+            // selected for editing: every line of a long video was built again on every playback tick (1.4.1)
+            let reach = Double(2000 / max(px, 0.001))
+            let now = model.currentTime
+            ForEach(selected || dragStart != nil ? cues : cues.filter { $0.end >= now - reach && $0.start <= now + reach }) { cue in
+                block(cue, px: px)
+            }
             // picking where captions go: this track, over the part they will cover
             if model.captionTrackPick?.choice == track, model.captionTrackPick != nil, let r = model.captionTrackPickRange {
                 CaptionPickMark(range: r, px: px)

@@ -4,6 +4,26 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1 hotfix (větev `claude/ios-141-hotfix`, z `v1.4`)
+
+EN
+- The timeline stays smooth during playback, even zoomed in on a long project with many cuts.
+- Play right after deleting or trimming a clip plays from where you edited, not from the start of the project.
+- The editor works the phone less during playback, so it stays cooler.
+- Transition, Apply to, Pick: you now tap the cuts between clips (a dashed box on each), not the clips.
+
+CS
+- Timeline je při přehrávání plynulá, i hodně přiblížená na dlouhém projektu s hodně střihy.
+- Play hned po smazání nebo trimu klipu hraje od místa úpravy, ne od začátku projektu.
+- Střižna při přehrávání míň zatěžuje telefon, takže se tolik nehřeje.
+- Přechod, Použít na, Vybrat: ťukáš na střihy mezi klipy (každý má čárkovaný rámeček), ne na klipy.
+
+NEW IN 1.4.1
+- Smoother timeline during playback when zoomed in
+- Play after an edit continues where you edited
+- Less heat while editing
+- Pick the cuts, not the clips, when applying a transition to several cuts
+
 ## iPhone: Categories and Favorites in Effects and Transitions (větev `ios-14-31-kategorie-oblibene`, půjde do 1.4)
 
 EN
