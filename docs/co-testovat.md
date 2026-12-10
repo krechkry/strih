@@ -1,5 +1,25 @@
 # Co testovat
 
+1.4.1 ČÁST 3 (větev `claude/ios-141-03-zaseky-e4d17e`, z `v1.4`): tři zaseknutí a export anamorphic.
+
+1.4.1: TITULKY, NAČÍTÁM ZVUK
+- Otevři projekt se 4K klipy (ideálně čerstvě importovanými), hned dej Titulky > Vytvořit. "Načítám zvuk..." má projít za pár vteřin i u krátkého klipu, i úplně poprvé.
+- Zkus to několikrát s různými projekty, vždy jako první titulky po otevření projektu.
+- Na kartě titulků je teď tlačítko Zrušit. Ťukni na něj během Načítám zvuk, Zahřívám model i Poslouchám: práce se zastaví a jde hned začít znovu.
+- Titulky jen pro vybrané klipy a Znovu poslechnout jeden řádek fungují jako dřív.
+
+1.4.1: ANAMORPHIC EXPORT
+- Importuj anamorfní video, které se v appce samo ukáže roztažené (natočené v appce, která zapisuje tvar pixelů, třeba Blackmagic Camera s desqueeze). Exportuj: video musí být roztažené stejně jako v náhledu, ne zmáčknuté.
+- Totéž jako overlay (video v horní stopě) a v exportu HDR.
+- Ruční Anamorphic de-squeeze (Transformace) na obyčejném videu funguje dál stejně, v náhledu i exportu.
+- Obyčejná videa z iPhonu se nezměnila (bez roztažení, bez deformace).
+
+1.4.1: AUTOTUNE, PRACUJU NA HLASU
+- Klip s hlasem, Autotune zapni. Karta "Pracuju na hlasu" musí sama zmizet, jak je hlas hotový.
+- Autotune vypni a hned zapni, několikrát rychle po sobě, i s Vocoder a Robo. Karta nikdy nezůstane viset.
+- Když karta přece jen visí, počkej pár vteřin: má se sama rozběhnout znovu a zavřít. Zastavit dál vrací změnu zpět.
+- Pokud zvládneš: vyprázdni Caches appky (Nastavení iPhonu > Obecné > Úložiště, nebo nech iPhone uvolnit místo), otevři projekt s Autotune a změň Vocoder. Karta se zavře, hlas se udělá znovu.
+
 1.4.1 HOTFIX (větev `claude/ios-141-hotfix`, z `v1.4`): tři opravy z tvého testu 1.4. Vyzkoušej hlavně na dlouhém projektu (5 minut, hodně střihů), jako na tvém videu.
 
 1.4.1: TIMELINE PŘI PŘEHRÁVÁNÍ

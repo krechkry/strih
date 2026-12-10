@@ -7,12 +7,18 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 ## iPhone 1.4.1 hotfix (větev `claude/ios-141-hotfix`, z `v1.4`)
 
 EN
+- Captions no longer get stuck on "Reading the audio", and the captions card has a Cancel button.
+- Anamorphic videos that carry their own stretch export as wide as they look in the editor.
+- Autotune: "Working on the voice" no longer stays on screen after the voice is done.
 - The timeline stays smooth during playback, even zoomed in on a long project with many cuts.
 - Play right after deleting or trimming a clip plays from where you edited, not from the start of the project.
 - The editor works the phone less during playback, so it stays cooler.
 - Transition, Apply to, Pick: you now tap the cuts between clips (a dashed box on each), not the clips.
 
 CS
+- Titulky se už nezaseknou na "Načítám zvuk" a karta titulků má tlačítko Zrušit.
+- Anamorfní videa, která mají roztažení zapsané v souboru, se exportují tak široká, jak vypadají v appce.
+- Autotune: "Pracuju na hlasu" už nezůstane na obrazovce, když je hlas hotový.
 - Timeline je při přehrávání plynulá, i hodně přiblížená na dlouhém projektu s hodně střihy.
 - Play hned po smazání nebo trimu klipu hraje od místa úpravy, ne od začátku projektu.
 - Střižna při přehrávání míň zatěžuje telefon, takže se tolik nehřeje.
@@ -23,6 +29,9 @@ NEW IN 1.4.1
 - Play after an edit continues where you edited
 - Less heat while editing
 - Pick the cuts, not the clips, when applying a transition to several cuts
+- Captions start right away and can be cancelled
+- Anamorphic export matches the preview
+- Autotune never gets stuck on "Working on the voice"
 
 ## iPhone: Categories and Favorites in Effects and Transitions (větev `ios-14-31-kategorie-oblibene`, půjde do 1.4)
 
