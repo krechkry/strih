@@ -18,6 +18,7 @@ struct ClipRenderInfo {
     var bare = false                   // just the clips: no Stack layer, overlays or captions (analysing a Stack)
     var off = false                    // disabled: drawn as the background, no effects, no sound
     var steps: FrameSteps? = nil       // held frames (Stop Motion, Slow Shutter): the track holds them already
+    var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -178,6 +179,24 @@ enum CompositionBuilder {
         params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
     }
 
+    /// How much wider than tall one pixel of the file shows (1: square). Anamorphic footage can carry it in the
+    /// file (a pixel aspect ratio, e.g. 4:3 for a 1.33x lens): Photos and the player show it stretched, and the
+    /// frames the compositor gets are the squeezed pixels, so the compositor has to stretch them itself.
+    nonisolated static func pixelAspect(_ formats: [CMFormatDescription]) -> CGFloat {
+        guard let f = formats.first,
+              let d = CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_PixelAspectRatio) as? NSDictionary,
+              let hs = (d[kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing] as? NSNumber)?.doubleValue,
+              let vs = (d[kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing] as? NSNumber)?.doubleValue,
+              hs > 0, vs > 0 else { return 1 }
+        let r = hs / vs
+        return r >= 0.25 && r <= 4 ? CGFloat(r) : 1
+    }
+
+    /// The pixel shape on the upright picture: a video turned a quarter turn has its pixels' width upright.
+    nonisolated static func upright(_ pixelAspect: CGFloat, _ t: CGAffineTransform) -> CGFloat {
+        abs(t.b) > 0.5 ? 1 / pixelAspect : pixelAspect
+    }
+
     static func build(project: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
                       endCard: Bool = false, light: Bool = false, bare: Bool = false,
                       hdr: Bool = false) async throws -> BuiltComposition {
@@ -203,7 +222,11 @@ enum CompositionBuilder {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { AVURLAsset(url: $0) } ?? asset) : asset
             guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
-            let (prefTransform, srcRange, nominalFps) = try await src.load(.preferredTransform, .timeRange, .nominalFrameRate)
+            let (prefTransform, srcRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
+                                                                                     .nominalFrameRate, .formatDescriptions)
+            // anamorphic footage whose file says its pixels are wider than tall: the preview's light copy has square
+            // pixels already, the original doesn't, so this goes by the file that is actually read
+            let pixelAspect = Self.upright(Self.pixelAspect(formats), prefTransform)
             let fps = nominalFps > 1 ? Double(nominalFps) : 30
             rateTime[Int((fps * 100).rounded()), default: 0] += clip.duration
             let ln = lanes[l]
@@ -312,7 +335,7 @@ enum CompositionBuilder {
                                       retime: clip.retime, state: clip.lookState, srcFps: fps,
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
-                                      bare: bare, off: clip.isOff, steps: steps)
+                                      bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
@@ -398,10 +421,11 @@ enum CompositionBuilder {
             let asset = AVURLAsset(url: Paths.mediaURL(file))
             let videoAsset = preview ? (Proxies.ready(file).map { AVURLAsset(url: $0) } ?? asset) : asset
             guard let src = try? await videoAsset.loadTracks(withMediaType: .video).first,
-                  let loaded = try? await src.load(.preferredTransform, .timeRange),
+                  let loaded = try? await src.load(.preferredTransform, .timeRange, .formatDescriptions),
                   let track = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
             else { continue }
-            let (pref, range) = loaded
+            let (pref, range, formats) = loaded
+            let par = Self.pixelAspect(formats)
             if let rt = o.curveRetime {
                 // a speed curve (copied from a clip): the same segments as the clip, from the overlay's in point
                 var audioSrc: AVAssetTrack?
@@ -446,7 +470,7 @@ enum CompositionBuilder {
                     }
                 }
                 if any {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end, pixelAspect: par)
                 } else {
                     comp.removeTrack(track)
                 }
@@ -471,7 +495,7 @@ enum CompositionBuilder {
             let outLen = time(r.duration.seconds / speed)
             if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
-                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
+                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end, pixelAspect: par)
             } else {
                 comp.removeTrack(track)
                 continue

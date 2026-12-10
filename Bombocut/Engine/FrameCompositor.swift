@@ -176,7 +176,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             let frame = CGRect(origin: .zero, size: size)
             let videoFrame: (UUID) -> (CIImage, CGAffineTransform)? = { id in
                 guard let ot = instr.overlayTracks[id], let pb = request.sourceFrame(byTrackID: ot.trackID) else { return nil }
-                return (CIImage(video: pb), ot.prefTransform)
+                // squeezed pixels of anamorphic footage stretched to the shape the file says (before turning upright)
+                let img = CIImage(video: pb)
+                return (abs(ot.pixelAspect - 1) > 0.001 ? img.transformed(by: CGAffineTransform(scaleX: ot.pixelAspect, y: 1)) : img,
+                        ot.prefTransform)
             }
             let bare = clips[0].layer.info.bare
             let hasOverlays = !bare && !OverlayStore.shared.current.overlays.isEmpty
@@ -416,7 +419,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                  crop: upright ? nil : (cropNow ?? (editingCrop ? CropRect() : nil)),
                                  cropEditing: !upright && editingCrop,
                                  flip: cropNow.flipScale,
-                                 desqueeze: state.desqueeze,
+                                 desqueeze: state.desqueeze * info.pixelAspect,
                                  in: size)
             if let a = pose, abs(a.dx) > 1e-4 || abs(a.dy) > 1e-4 || abs(a.scale - 1) > 1e-4 {
                 let cx = size.width / 2, cy = size.height / 2
