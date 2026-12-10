@@ -1,3 +1,4 @@
+import AVFoundation
 import UIKit
 import XCTest
 @testable import Bombocut
@@ -47,7 +48,28 @@ final class CutPickTests: XCTestCase {
         XCTAssertEqual(model.project.clips[3].cut, before3)
         XCTAssertEqual(model.project.clips[0].cut, first)
 
+        // the video the player plays has the transition on the picked cuts (1.4.1: they showed only in the timeline)
+        await assertBuiltCuts(model, at: [2, 4])
+
         model.applyCutToAll()
         for i in 1..<5 { XCTAssertEqual(model.project.clips[i].cut, look) }
+        await assertBuiltCuts(model, at: [1, 2, 3, 4])
+    }
+
+    /// Once the build after the last change is done, the player's video blends two clips with the Flash Mask look
+    /// exactly at the cuts in front of `clips` (where each of them starts on the timeline), and nowhere else.
+    private func assertBuiltCuts(_ model: EditorModel, at clips: [Int], line: UInt = #line) async {
+        await model.pendingBuild?.value
+        let ins = (model.player.currentItem?.videoComposition?.instructions ?? []).compactMap { $0 as? ClipInstruction }
+        XCTAssertFalse(ins.isEmpty, "the video was built", line: line)
+        let starts = ins.compactMap { i -> Double? in
+            guard let c = i.cut, c.cut.style?.kind == .flashMask, i.layers.count == 2 else { return nil }
+            return c.start
+        }
+        XCTAssertEqual(starts.count, clips.count, "one transition per picked cut: \(starts)", line: line)
+        for k in clips {
+            let t = model.project.clipStarts[k]
+            XCTAssertTrue(starts.contains { abs($0 - t) < 0.05 }, "transition into clip \(k) at \(t) is in the video", line: line)
+        }
     }
 }

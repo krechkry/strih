@@ -210,6 +210,8 @@ final class EditorModel: ObservableObject {
     private var timeObserver: Any?
     private var cancellables = Set<AnyCancellable>()
     private var buildTask: Task<Void, Never>?
+    /// The video build in flight (tests wait for it).
+    var pendingBuild: Task<Void, Never>? { buildTask }
     private var seekTarget: Double?
     private var seeking = false
 
@@ -4029,8 +4031,9 @@ final class EditorModel: ObservableObject {
         var picksLayers: Bool { forOverlays || self == .stack || self == .stackLayers }
         /// Only texts take it (from a text).
         var textsOnly: Bool { self == .textFont || self == .textStyle }
-        /// Changes clip lengths (captions and overlays follow, the video rebuilds).
-        var retimes: Bool { self == .speed || self == .speech }
+        /// Changes clip lengths (captions and overlays follow, the video rebuilds). A transition does too: the clips
+        /// overlap at the cut, so the video is built again with it (1.4.1: picked cuts showed it only in the timeline).
+        var retimes: Bool { self == .speed || self == .speech || self == .cut }
     }
 
     struct PickSession: Equatable {
