@@ -82,21 +82,24 @@ final class LayerFXTests: XCTestCase {
                       Overlay(kind: .image(file: "b.png"), start: 0, duration: 2),
                       Overlay(kind: .text("Hi"), start: 0, duration: 2)]
         p.overlays[0].fx = ClipFX.factory(.vhs)
+        let (a, b, text) = (p.overlays[0].id, p.overlays[1].id, p.overlays[2].id)
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
-        model.selectedOverlayID = p.overlays[0].id
+        // the editor keeps its own order of the layers (texts above pictures): look them up by id
+        func fx(_ id: UUID) -> ClipFX? { model.project.overlays.first { $0.id == id }?.fx }
+        model.selectedOverlayID = a
 
         model.applyToAll(.overlayFX)
-        XCTAssertEqual(model.project.overlays[1].fx?.kind, .vhs)
-        XCTAssertNil(model.project.overlays[2].fx)
+        XCTAssertEqual(fx(b)?.kind, .vhs)
+        XCTAssertNil(fx(text))
         XCTAssertNil(model.project.clips[0].fx)
 
         // a shake goes on the text too, and one undo takes it all back
         model.changeFX { $0 = ClipFX.factory(.cameraShake) }
         model.applyToAll(.overlayFX)
-        XCTAssertEqual(model.project.overlays[2].fx?.kind, .cameraShake)
+        XCTAssertEqual(fx(text)?.kind, .cameraShake)
         model.undo()
-        XCTAssertNil(model.project.overlays[2].fx)
+        XCTAssertNil(fx(text))
     }
 
     func testDropShadowAndShakeChangeTheDrawnText() {
