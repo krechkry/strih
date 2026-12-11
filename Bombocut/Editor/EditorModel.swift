@@ -4142,9 +4142,12 @@ final class EditorModel: ObservableObject {
                 for k in o.keys.indices { o.keys[k].transform = now }
             } else {
                 let target = o
+                let ownCrop = target.keys.contains { $0.crop != nil }
                 o.keys = s.keys.map { key in
                     var k = key
                     k.opacity = target.pose(at: target.start + key.t).opacity
+                    // the layer keeps its own crop
+                    k.crop = ownCrop ? target.crop(at: target.start + key.t) : nil
                     return k
                 }
             }
@@ -4504,12 +4507,16 @@ final class EditorModel: ObservableObject {
                 if p.overlays[i].keys.isEmpty {
                     p.overlays[i].transform = removed.transform
                     p.overlays[i].opacity = removed.opacity
+                    // last one gone: keep the crop as it was there
+                    if let c = removed.crop { p.overlays[i].crop = c.isEmpty ? nil : c }
                 }
             }
         } else {
-            let pose = o.pose(at: now)
+            var key = o.cutKey(at: now)
+            // a picture or video: the key keeps the crop showing there, so it can change from here on (iOS 1.4.1)
+            if o.isMedia { key.crop = o.crop(at: now) }
             mutateLook { p in
-                p.overlays[i].keys.append(OverlayKey(t: min(max(now - o.start, 0), o.duration), transform: pose.transform, opacity: pose.opacity))
+                p.overlays[i].keys.append(key)
                 p.overlays[i].keys.sort { $0.t < $1.t }
             }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -5642,8 +5649,16 @@ extension EditorModel {
 
     private func storeCrop(_ v: CropRect?) {
         if let oi = selectedOverlayIndex {
-            guard project.overlays[oi].isMedia, project.overlays[oi].crop != v else { return }
-            mutateLook { $0.overlays[oi].crop = v }
+            guard project.overlays[oi].isMedia else { return }
+            let now = currentTime
+            if project.overlays[oi].keys.isEmpty {
+                guard project.overlays[oi].crop != v else { return }
+                mutateLook { $0.overlays[oi].crop = v }
+            } else {
+                // with keyframes the crop belongs to the keyframe at the playhead (iOS 1.4.1)
+                guard project.overlays[oi].crop(at: now) != v else { return }
+                mutateLook { $0.overlays[oi].editCrop(at: now) { $0 = v ?? CropRect() } }
+            }
             return
         }
         if let k = selectedStackIndex {
@@ -5673,9 +5688,7 @@ extension EditorModel {
     func editCrop(_ change: (inout CropRect) -> Void) {
         if let oi = selectedOverlayIndex {
             guard project.overlays[oi].isMedia else { return }
-            var c = project.overlays[oi].crop ?? CropRect()
-            change(&c)
-            project.overlays[oi].crop = c
+            project.overlays[oi].editCrop(at: currentTime, change)
             publishLook()
             return
         }
@@ -6044,7 +6057,6 @@ extension EditorModel {
     static func overlayHalves(_ o: Overlay, at cut: Double) -> (Overlay, Overlay)? {
         guard cut > o.start + 0.1, cut < o.end - 0.1 else { return nil }
         let local = cut - o.start
-        let pose = o.pose(at: cut)
         var a = o, b = o
         b.id = UUID()
         a.duration = local
@@ -6055,8 +6067,8 @@ extension EditorModel {
         }
         if !o.keys.isEmpty {
             // each half keeps its keyframes, and both get one at the cut so nothing jumps
-            a.keys = o.keys.filter { $0.t < local - 0.001 } + [OverlayKey(t: local, transform: pose.transform, opacity: pose.opacity)]
-            b.keys = [OverlayKey(t: 0, transform: pose.transform, opacity: pose.opacity)]
+            a.keys = o.keys.filter { $0.t < local - 0.001 } + [o.cutKey(at: cut, t: local)]
+            b.keys = [o.cutKey(at: cut, t: 0)]
                 + o.keys.filter { $0.t > local + 0.001 }.map { var k = $0; k.t -= local; return k }
         }
         a.anim.outAnim = .none
@@ -6178,7 +6190,7 @@ extension EditorModel {
             let rt = c.retime
             o.keys = c.keyframes.map { kf in
                 OverlayKey(t: min(max(rt.local(atSource: kf.t), 0), len), transform: placed(kf.look.transform),
-                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir)
+                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir, crop: kf.crop)
             }
         }
         o.volume = c.volume
@@ -6333,7 +6345,7 @@ extension EditorModel {
     }
 
     var editedCrop: CropRect? {
-        if let oi = selectedOverlayIndex { return project.overlays[oi].crop }
+        if let oi = selectedOverlayIndex { return project.overlays[oi].crop(at: currentTime) }
         if let k = selectedStackIndex { return project.stacks[k].crop(at: stackLocal(k)) }
         return selectedIndex.flatMap { project.clips[$0].crop(atSource: sourceTime($0)) }
     }

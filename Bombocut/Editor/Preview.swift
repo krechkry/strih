@@ -195,7 +195,8 @@ struct PreviewArea: View {
             layer(canvas) { cropEditor(canvas, toCanvas: model.sourceToCanvas(i, canvas: canvas),
                                        crop: model.editedCrop ?? CropRect()) }
         } else if let o = croppedOverlay {
-            layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: o.crop ?? CropRect()) }
+            // with keyframes: the crop at the playhead
+            layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: model.editedCrop ?? CropRect()) }
         }
     }
 
@@ -535,7 +536,7 @@ struct PreviewArea: View {
         let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect)
         let t = OverlayStore.shared.shown(o, at: model.currentTime)
         let bw = base.width, bh = base.height
-        let flip = o.crop.flipScale
+        let flip = o.crop(at: model.currentTime).flipScale
         return CGAffineTransform(scaleX: bw, y: bh)
             .concatenating(CGAffineTransform(translationX: -bw / 2, y: -bh / 2))
             .concatenating(CGAffineTransform(scaleX: flip.x, y: flip.y))
