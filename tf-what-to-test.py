@@ -8,7 +8,7 @@ Needs the App Store Connect API key (never in git): ~/.appstoreconnect/bombocut.
 ASC_ISSUER_ID, and ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8. Signs the token with the
 system openssl, so it needs no Python packages. Waits for Apple to process the build (up to 40 minutes).
 """
-import base64, json, os, subprocess, sys, time, urllib.error, urllib.request
+import base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 BUNDLE_ID = "cz.krechler.bombocut"
 API = "https://api.appstoreconnect.apple.com/v1"
@@ -75,7 +75,9 @@ def main():
     # drop a leading markdown title, TestFlight shows plain text
     lines = text.splitlines()
     if lines and lines[0].startswith("# "):
-        text = "\n".join(lines[1:]).strip()
+        lines = lines[1:]
+    # drop internal lines like "1.4.1 ČÁST 8 (větev `claude/...`, z `v1.4`): ...", testers do not need branch names
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(l for l in lines if not re.search(r"\(větev `", l))).strip()
     if len(text) > LIMIT:
         text = text[:LIMIT - 20].rsplit("\n", 1)[0] + "\n(zkráceno)"
 
