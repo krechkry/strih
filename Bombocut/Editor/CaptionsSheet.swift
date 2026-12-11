@@ -1019,16 +1019,22 @@ struct CaptionsSheet: View {
     }
 }
 
-/// The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs.
+/// The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs. The captions
+/// track list uses it too, with the track's first words.
 @MainActor
 enum PresetSample {
-    private static var cache: [CaptionStyle: UIImage] = [:]
+    private struct Key: Hashable {
+        let style: CaptionStyle
+        let text: String
+    }
+    private static var cache: [Key: UIImage] = [:]
 
-    static func image(_ style: CaptionStyle) -> UIImage? {
-        if let img = cache[style] { return img }
-        let img = CaptionRenderer.shared.sample(style, text: "Aa Bb")
+    static func image(_ style: CaptionStyle, text: String = "Aa Bb") -> UIImage? {
+        let key = Key(style: style, text: text)
+        if let img = cache[key] { return img }
+        let img = CaptionRenderer.shared.sample(style, text: text)
         if cache.count > 60 { cache.removeAll() }
-        cache[style] = img
+        cache[key] = img
         return img
     }
 }

@@ -18,6 +18,14 @@ CS
 - Filtry: bez filtru Použít na sundá filtr z ostatních klipů.
 - Vybrat jde jen to, co nastavení umí přijmout (text nebere filtr, malovaná maska patří jen ke svému videu).
 
+## iPhone 1.4.1: Captions track preview (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`)
+
+EN
+- Picking where a clip's captions go: each track shows its first words in its own style, so you see which track is which. The language stays as a small label.
+
+CS
+- Výběr stopy pro titulky klipu: každá stopa ukazuje svých prvních pár slov ve svém stylu, takže hned vidíš, která je která. Jazyk zůstal jako malý popisek.
+
 ## iPhone 1.4.1: Duplicate a project (větev `claude/ios-141-08-duplikace`, z `v1.4`)
 
 EN

@@ -13,6 +13,14 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Testy `Tests/ApplyToTests.swift`: každý panel klipů, vrstev, textů a zvuků s krajními hodnotami (ticho, nejhlasitější, bez filtru, síla 0, vypnuto), počty v hlášce, žádný krok zpět bez změny.
 - Android: potřebuje stejnou kontrolu (zapsáno v roadmap).
 
+## 2026-12-12: 1.4.1 část 7, náhled stylu stop v menu "Titulky pro tento klip" (větev `claude/ios-141-07-titulky-1e559b`)
+
+- Řádek stopy v `CaptionTrackPicker` ukazuje první titulek stopy (zalomení nahrazená mezerou, slova do 22 znaků, aspoň jedno) vykreslený stylem stopy. Kreslí ho stejná cesta jako karty presetů: `PresetSample.image(style, text:)` volá `CaptionRenderer.sample`, takže sedí písmo, barvy, obrys, stín, box, zvýraznění druhého slova i stacked. Cache v `PresetSample` je teď podle stylu a textu.
+- Stopa bez titulků ukazuje "Ride with us" (už přeložené, stejná ukázka jako dlaždice animací). Vypnutá stopa má náhled ztlumený.
+- Jazyk zůstal jako malý šedý popisek vpravo (rozliší dvě stopy ve stejném stylu). Pozadí řádku je tmavě šedý přechod jako u karet presetů (černý box a obrys jsou vidět), vybraný řádek má limetkový rámeček a fajfku místo limetkové výplně, protože na limetce by se styl nedal posoudit. Řádek Nová stopa má stejné značení.
+- Rychlost: seznam je `LazyVStack`, takže se kreslí jen viditelné řádky (nejvýš 5), a obrázky zůstávají v cache, dokud appka běží.
+- Android: potřebuje totéž, zapsáno v roadmap.
+
 ## 2026-12-11: 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`)
 
 - Menu projektu na domovské obrazovce má "Duplikovat" (ikona `plus.square.on.square`) hned za Přejmenovat. `ProjectStore.duplicate` uloží kopii souboru projektu s novým id, názvem "<název> kopie" / "<name> copy" (`%@ copy`, jazyky v xcstrings jsou EN a CS) a novým datem vytvoření i úpravy, takže je při řazení podle úprav nahoře.

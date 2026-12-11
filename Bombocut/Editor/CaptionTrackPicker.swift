@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Where captions go when the project has captions already: a card over the picture (the timeline stays in view)
-/// with a chip per captions track and one for a new track. The picked track's lane lights up on the timeline, a new
+/// with a row per captions track (its first words in its own look, so you see which track is which) and one for a
+/// new track. The picked track's lane lights up on the timeline, a new
 /// track shows as a dashed lane, so you see where the captions will land before anything is made.
 struct CaptionTrackPicker: View {
     @ObservedObject var model: EditorModel
@@ -53,10 +54,10 @@ struct CaptionTrackPicker: View {
             let n = model.project.captionTracks.count
             ScrollViewReader { reader in
                 ScrollView(.vertical) {
-                    VStack(spacing: Self.rowGap) {
+                    // lazy: only the rows in view draw their sample, so a project with many tracks opens as fast
+                    LazyVStack(spacing: Self.rowGap) {
                         ForEach(Array(model.project.captionTracks.indices), id: \.self) { k in
-                            row(trackName(k), icon: "captions.bubble", on: pick?.choice == k) { choose(k) }
-                                .id(k)
+                            trackRow(k).id(k)
                         }
                     }
                 }
@@ -110,21 +111,76 @@ struct CaptionTrackPicker: View {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
+    /// A track: its first words drawn in its look (font, colors, outline, box, highlight) by the caption renderer,
+    /// like the preset cards, on a dim gray like footage; the language small on the right.
+    private func trackRow(_ k: Int) -> some View {
+        let track = model.project.captionTracks[k]
+        let on = pick?.choice == k
+        let name = trackName(k)
+        return Button { choose(k) } label: {
+            HStack(spacing: 10) {
+                Group {
+                    if let img = PresetSample.image(track.style, text: Self.firstWords(track)) {
+                        Image(uiImage: img).resizable().scaledToFit()
+                    } else {
+                        Image(systemName: "captions.bubble").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: Self.rowHeight - 10, alignment: .leading)
+                .opacity(track.isOff ? 0.4 : 1)
+                Text(verbatim: name).font(.caption2.weight(.bold)).foregroundStyle(Theme.muted)
+                    .lineLimit(1).fixedSize()
+                check(on)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight)
+            .background(LinearGradient(colors: [Color(white: 0.3), Color(white: 0.17)], startPoint: .top, endPoint: .bottom),
+                        in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Theme.accent : Theme.line, lineWidth: on ? 2.5 : 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: name))
+    }
+
+    /// The track's first few words (its first line, cut short to fit a row); a sample line when it has none yet.
+    static func firstWords(_ track: Captions) -> String {
+        let line = track.cues.lazy
+            .map { $0.text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
+        guard let words = line?.split(separator: " ").map(String.init), !words.isEmpty else { return loc("Ride with us") }
+        var out = words[0]
+        for w in words.dropFirst() {
+            guard out.count + 1 + w.count <= 22 else { break }
+            out += " " + w
+        }
+        return out
+    }
+
     private func row(_ title: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: icon).font(.system(size: 15, weight: .bold)).frame(width: 20)
                 Text(verbatim: title).font(.subheadline.weight(.bold)).lineLimit(1)
                 Spacer(minLength: 0)
-                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)) }
+                check(on)
             }
-            .foregroundStyle(on ? .black : .white)
-            .padding(.horizontal, 14)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Theme.accent : .clear, lineWidth: 2.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// The picked row's mark: a lime check (room kept when not picked, so rows line up).
+    private func check(_ on: Bool) -> some View {
+        Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy))
+            .foregroundStyle(Theme.accent)
+            .opacity(on ? 1 : 0)
+            .frame(width: 16)
     }
 
     private func circleButton(_ icon: String, fill: Color, ink: Color, label: String, action: @escaping () -> Void) -> some View {
