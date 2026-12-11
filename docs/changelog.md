@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Captions for one clip (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`)
+
+EN
+- Picking where a clip's captions go: the tracks are listed top to bottom, the way they lie on the timeline, with New track always in view below them. The check is lime and Export dims meanwhile.
+- The New captions track page is shorter: fewer notes, less space between them.
+- Captions for a short clip (half a second and up) no longer hang on "Reading the audio". Only that clip's stretch of the video is read, so it is ready in a moment.
+- Captions for one clip keep its first word and end with the clip.
+
+CS
+- Výběr stopy pro titulky klipu: stopy jsou pod sebou ve stejném pořadí jako na timeline a Nová stopa je pod nimi vždy celá vidět. Fajfka je limetková a Export se mezitím ztlumí.
+- List Nová stopa titulků je kratší: méně poznámek a menší mezery.
+- Titulky krátkého klipu (od půl vteřiny) už nevisí na "Načítám zvuk". Čte se jen úsek videa s tím klipem, takže jsou hotové hned.
+- Titulky jednoho klipu už nevynechají první slovo a končí s klipem.
+
 ## iPhone 1.4.1: Crop snapping and keyframes (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`)
 
 EN

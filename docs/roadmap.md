@@ -8,6 +8,14 @@ Poslední aktualizace: 2026-12-11. Tady je vždy aktuální stav a otevřené ú
 
 ## 1.4 (větev `v1.4`)
 
+### 1.4.1 část 7, titulky pro jeden klip (větev `claude/ios-141-07-titulky-1e559b`, 2026-12-11)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Menu "Titulky pro tento klip": stopy pod sebou v pořadí timeline, Nová stopa vždy vidět, limetková fajfka, Export ztlumený; kratší list Nová stopa titulků
+- [x] Krátký klip už nevisí na "Načítám zvuk" (čte se jen úsek klipu, s tichem kolem, čtení jde zastavit)
+- [x] Titulky jednoho klipu nevynechají první slovo a končí s klipem (`CaptionFit`, testy)
+- [x] Limit stop titulků: v kódu žádný, "max 6" byla useknutá Nová stopa ve vodorovné řadě menu
+- [ ] Android: totéž (menu stop svisle, čtení jen úseku klipu, slova a řádky uvnitř klipu)
+
 ### 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Crop se přichytí ke středu a okrajům obrazu (Obdélník, Elipsa, Křivka), vodicí čára a jemná haptika
