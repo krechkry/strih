@@ -1,5 +1,17 @@
 # Co testovat
 
+1.4.1 ČÁST 8 (větev `claude/ios-141-08-duplikace`, z `v1.4`): duplikovat projekt.
+
+1.4.1: DUPLIKOVAT PROJEKT
+- Domovská obrazovka, podrž prst na projektu: v menu je Duplikovat (hned pod Přejmenovat).
+- Ťukni na Duplikovat: nahoře v seznamu se objeví "<název> kopie" s miniaturou.
+- Otevři kopii: klipy, titulky, vrstvy, zvuk a keyframy jsou stejné jako v originálu.
+- Uprav kopii (smaž klip, změň titulek): originál zůstane, jak byl.
+- Smaž originál: kopie se dál otevře a přehraje, nic nechybí.
+- Zkus to i obráceně (smaž kopii, originál funguje).
+- Se zapnutou synchronizací konkrétního projektu: kopie se nesynchronizuje, dokud u ní nedáš Synchronizovat.
+- V angličtině se kopie jmenuje "<name> copy".
+
 1.4.1 ČÁST 6 (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`): crop snapping a keyframy s timeline.
 
 1.4.1: CROP SNAPPING

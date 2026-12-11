@@ -8,6 +8,11 @@ Poslední aktualizace: 2026-12-11. Tady je vždy aktuální stav a otevřené ú
 
 ## 1.4 (větev `v1.4`)
 
+### 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`, 2026-12-11)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Duplikovat v menu projektu na domovské obrazovce (samostatná kopie, média sdílená, smazání jednoho nerozbije druhý)
+- [ ] Android: Duplikovat v menu projektu (parita)
+
 ### 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Crop se přichytí ke středu a okrajům obrazu (Obdélník, Elipsa, Křivka), vodicí čára a jemná haptika

@@ -84,6 +84,9 @@ struct HomeView: View {
                                                 withAnimation(.snappy) { selecting = true; selected = [p.id] }
                                             }
                                             Button("Rename", systemImage: "pencil") { renameText = p.name; renaming = p }
+                                            Button("Duplicate", systemImage: "plus.square.on.square") {
+                                                withAnimation(.snappy) { _ = store.duplicate(p) }
+                                            }
                                             Button("Share project", systemImage: "square.and.arrow.up") { transfer.ask([p]) }
                                             syncButton(p)
                                             Button("Delete", systemImage: "trash", role: .destructive) { deleting = p }

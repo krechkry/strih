@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Duplicate a project (větev `claude/ios-141-08-duplikace`, z `v1.4`)
+
+EN
+- Long press a project on the home screen: Duplicate makes a separate copy ("<name> copy"). Edit or delete either one, the other stays as it was.
+
+CS
+- Podrž projekt na domovské obrazovce: Duplikovat udělá samostatnou kopii ("<název> kopie"). Uprav nebo smaž kterýkoli z nich, druhý zůstane, jak byl.
+
 ## iPhone 1.4.1: Crop snapping and keyframes (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`)
 
 EN
