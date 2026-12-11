@@ -1,5 +1,14 @@
 # Co testovat
 
+1.4.1: NÁHLED STYLU STOP V MENU TITULKY PRO TENTO KLIP
+- Projekt s několika stopami titulků v různých stylech (jiné písmo, barva, box, obrys, zvýraznění). Vyber klip, Titulky. Otevře se karta "Titulky pro tento klip".
+- Každá stopa v seznamu ukazuje svých prvních pár slov ve svém stylu, zmenšené do řádku. Na první pohled poznáš, která stopa je která.
+- Jazyk ("English 2") je malý šedý popisek vpravo. Vybraná stopa má limetkový rámeček a fajfku.
+- Stopa, kterou máš vypnutou: náhled je ztlumený.
+- Stopa, která ještě nemá žádný titulek: místo slov ukázka "Jezdi s námi" (v angličtině "Ride with us") v jejím stylu.
+- Projekt s 10 a víc stopami: karta se otevře stejně rychle jako dřív, seznam jde plynule posouvat.
+- Nová stopa: řádek dole, při výběru má limetkový rámeček a fajfku.
+
 1.4.1 ČÁST 8 (větev `claude/ios-141-08-duplikace`, z `v1.4`): duplikovat projekt.
 
 1.4.1: DUPLIKOVAT PROJEKT

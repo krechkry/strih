@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-11. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-12. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -19,7 +19,8 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Krátký klip už nevisí na "Načítám zvuk" (čte se jen úsek klipu, s tichem kolem, čtení jde zastavit)
 - [x] Titulky jednoho klipu nevynechají první slovo a končí s klipem (`CaptionFit`, testy)
 - [x] Limit stop titulků: v kódu žádný, "max 6" byla useknutá Nová stopa ve vodorovné řadě menu
-- [ ] Android: totéž (menu stop svisle, čtení jen úseku klipu, slova a řádky uvnitř klipu)
+- [x] Řádky stop v menu ukazují první slova stopy v jejím stylu, jazyk jako malý popisek (2026-12-12)
+- [ ] Android: totéž (menu stop svisle s náhledem stylu, čtení jen úseku klipu, slova a řádky uvnitř klipu)
 
 ### 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.

@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Captions track preview (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`)
+
+EN
+- Picking where a clip's captions go: each track shows its first words in its own style, so you see which track is which. The language stays as a small label.
+
+CS
+- Výběr stopy pro titulky klipu: každá stopa ukazuje svých prvních pár slov ve svém stylu, takže hned vidíš, která je která. Jazyk zůstal jako malý popisek.
+
 ## iPhone 1.4.1: Duplicate a project (větev `claude/ios-141-08-duplikace`, z `v1.4`)
 
 EN
