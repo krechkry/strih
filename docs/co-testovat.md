@@ -12,6 +12,24 @@
 - Se zapnutou synchronizací konkrétního projektu: kopie se nesynchronizuje, dokud u ní nedáš Synchronizovat.
 - V angličtině se kopie jmenuje "<name> copy".
 
+1.4.1 ČÁST 7 (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`): titulky pro jeden klip.
+
+1.4.1: MENU TITULKY PRO TENTO KLIP
+- Projekt, který už má titulky. Vyber klip bez titulků, Titulky. Otevře se karta "Titulky pro tento klip".
+- Stopy jsou pod sebou ve stejném pořadí jako na timeline, pod nimi celý řádek "Nová stopa". Nic není useknuté a nic se neposouvá do strany.
+- Fajfka vpravo nahoře je limetková, trochu dál od okraje. Export v horní liště je šedý, dokud je karta otevřená. Po zavření (křížek nebo fajfka) je zase limetkový.
+- Ťukni na Nová stopa: na timeline se objeví čárkovaná stopa pod ostatními. Ťukni na jinou stopu: rozsvítí se ta stopa na timeline.
+- Udělej 7 a víc stop titulků (vždy Nová stopa na jiném klipu): všechny jdou, seznam v kartě se posouvá a Nová stopa je pořád dole vidět.
+- Nová stopa a fajfka: v listu "Nová stopa titulků" není věta "Slova, která má psát po tvém..." ani "Běží přímo v iPhonu, offline.", mezery jsou menší.
+
+1.4.1: TITULKY KRÁTKÉHO KLIPU
+- Klip dlouhý asi půl vteřiny až vteřinu, ve kterém se mluví. Titulky, Nová stopa, Vygenerovat. "Načítám zvuk" má zmizet hned a titulky se vygenerují.
+- Totéž v dlouhém projektu (2 a víc minut z mnoha krátkých klipů): pro jeden klip je to pořád rychlé.
+- Klip, kde nikdo nemluví: slušná hláška, že tam řeč není, nic nevisí.
+- Vygenerované titulky začínají prvním slovem klipu (nic nevynechají) a končí s koncem klipu, nepřetékají na další klip.
+- Generování pro všechny klipy (tlačítko Titulky bez vybraného klipu) funguje jako dřív.
+- Během "Načítám zvuk" ťukni na Zrušit: karta hned zmizí.
+
 1.4.1 ČÁST 6 (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`): crop snapping a keyframy s timeline.
 
 1.4.1: CROP SNAPPING

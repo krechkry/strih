@@ -1183,3 +1183,70 @@ extension Captions {
         return c
     }
 }
+
+/// Captions made for some clips only (a clip's Captions, Selected clips): every word and line stays inside the
+/// clips it was heard in. The speech model stamps a word a little early or late now and then; a word at the very
+/// start of a clip used to land just before it and was dropped, and a line's tail ran past the clip's end.
+enum CaptionFit {
+    /// Ranges sorted, touching or overlapping ones joined (clips next to each other are one stretch).
+    static func merged(_ ranges: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
+        var out: [ClosedRange<Double>] = []
+        for r in ranges.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+            if let last = out.last, r.lowerBound <= last.upperBound + 0.01 {
+                out[out.count - 1] = last.lowerBound...max(last.upperBound, r.upperBound)
+            } else {
+                out.append(r)
+            }
+        }
+        return out
+    }
+
+    /// The stretch a moment belongs to: the one it overlaps most, else the nearest (nil when none is within `reach`).
+    static func home(_ a: Double, _ b: Double, in ranges: [ClosedRange<Double>], reach: Double) -> ClosedRange<Double>? {
+        var best: (r: ClosedRange<Double>, score: Double)?
+        for r in ranges {
+            let overlap = min(b, r.upperBound) - max(a, r.lowerBound)
+            // overlap counts positive, a gap negative: the largest wins
+            let score = overlap >= 0 ? overlap : -min(abs(r.lowerBound - b), abs(a - r.upperBound))
+            if best == nil || score > best!.score { best = (r, score) }
+        }
+        guard let best, best.score >= -reach else { return nil }
+        return best.r
+    }
+
+    /// Words kept inside the stretches: each pulled into the one it belongs to; one far from every stretch goes.
+    static func words(_ words: [CaptionWord], into ranges: [ClosedRange<Double>], reach: Double = 0.5) -> [CaptionWord] {
+        let rs = merged(ranges)
+        guard !rs.isEmpty else { return words }
+        var out: [CaptionWord] = []
+        for w in words {
+            guard let r = home(w.start, w.end, in: rs, reach: reach) else { continue }
+            var q = w
+            let span = r.upperBound - r.lowerBound
+            q.start = min(max(w.start, r.lowerBound), r.upperBound - min(0.02, span))
+            q.end = min(max(w.end, q.start + min(0.02, span)), r.upperBound)
+            if let prev = out.last, q.start < prev.end {
+                // pulled onto the word before: they share the time between them
+                q.start = min(prev.end, q.end)
+            }
+            out.append(q)
+        }
+        return out
+    }
+
+    /// Lines kept inside the stretches: a line starts no earlier than its stretch and ends no later (the readable
+    /// tail and minimum length never run past the clip).
+    static func cues(_ cues: [CaptionCue], into ranges: [ClosedRange<Double>]) -> [CaptionCue] {
+        let rs = merged(ranges)
+        guard !rs.isEmpty else { return cues }
+        return cues.map { c in
+            var q = c
+            let first = c.words.first.map { ($0.start, $0.end) } ?? (c.start, c.start)
+            let last = c.words.last.map { ($0.start, $0.end) } ?? (c.end, c.end)
+            if let r = home(first.0, first.1, in: rs, reach: .infinity) { q.start = max(c.start, r.lowerBound) }
+            if let r = home(last.0, last.1, in: rs, reach: .infinity) { q.end = min(c.end, r.upperBound) }
+            q.end = max(q.end, q.start + 0.05)
+            return q
+        }
+    }
+}

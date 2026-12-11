@@ -626,14 +626,16 @@ struct EditorView: View {
             // first pick of the free room (before the spacer), so the full label shows whenever it fits
             if pro && SafeZone.fits(aspect: model.project.canvas.aspect) { safeZoneMenu.layoutPriority(1) }
             if pro { guidesMenu }
+            // picking a captions track: Export dims, so the lime check on the card is the one thing to tap
+            let dim = model.captionTrackPick != nil
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(.footnote.weight(.bold))
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(.black)
+                    .foregroundStyle(dim ? Theme.muted : .black)
                     .padding(.horizontal, 11).frame(height: 28)
-                    .background(Theme.accent, in: Capsule())
+                    .background(dim ? Theme.panel2 : Theme.accent, in: Capsule())
             }
             .disabled(model.project.clips.isEmpty)
             .padding(.leading, 4)
