@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Crop snapping and keyframes (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`)
+
+EN
+- Crop snaps to the middle and the edges of the picture as you drag it, with a thin guide line and a light tick. The pull is small, so free moves stay smooth. Works for Rectangle, Ellipse and Curve.
+- Adding a crop keyframe folds the Crop panel down to one row, so the timeline shows: see the keyframes and scrub to the next spot. The crop on the preview keeps working. Swipe up on the row (or tap Crop) for the whole panel.
+
+CS
+- Crop se při tažení přichytí ke středu a k okrajům obrazu, s tenkou vodicí čárou a jemným ťuknutím. Vůle je malá, takže volný pohyb zůstává plynulý. Funguje u Obdélníku, Elipsy i Křivky.
+- Po přidání keyframu cropu sjede panel Crop do jednoho řádku a ukáže se timeline: vidíš keyframy a scrubuješ na další místo. Crop v náhledu jde dál upravovat. Tah nahoru na řádku (nebo ťuknutí na Crop) vrátí celý panel.
+
 ## iPhone 1.4.1: Crop (větev `claude/ios-141-05-crop-4c2620`, z `v1.4`)
 
 EN
