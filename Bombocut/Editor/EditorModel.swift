@@ -1898,7 +1898,9 @@ final class EditorModel: ObservableObject {
                 if Task.isCancelled { return }
                 let ranges = only.map { Self.ranges(of: $0, in: snapshot) }
                 if let ranges {
-                    words = words.filter { w in let m = (w.start + w.end) / 2; return ranges.contains { $0.contains(m) } }
+                    // each word inside the clip it was heard in (one stamped a hair before the clip's start used to
+                    // be dropped: the first word went missing)
+                    words = CaptionFit.words(words, into: ranges)
                 }
                 guard !words.isEmpty else {
                     captionJob = CaptionJob(phase: .preparingAudio, error: "No speech found.")
@@ -1906,6 +1908,8 @@ final class EditorModel: ObservableObject {
                 }
                 var caps = Captions(language: language, words: words, cues: [], style: style, templateID: tid)
                 caps.recut()
+                // the lines end with their clips (the readable tail used to run past a short clip's end)
+                if let ranges { caps.cues = CaptionFit.cues(caps.cues, into: ranges) }
                 // picked clips only: the captions on the other clips stay as they were (with your edits)
                 if let ranges, let old {
                     let outside: (Double, Double) -> Bool = { a, b in !ranges.contains { $0.overlaps(a...max(a, b)) } }
