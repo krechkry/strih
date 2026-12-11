@@ -169,7 +169,10 @@ enum Transcriber {
         }
 
         phase(.preparingAudio)
-        let audio = try await exportAudio(project, range: range)
+        // a stretch of the timeline (one clip, one line): silence around it, so a clip of half a second is still
+        // long enough for the model (it needs a second at least) and a word right at the start isn't cut short
+        let pad = range == nil ? 0 : Self.rangePad
+        let audio = try await exportAudio(project, range: range, pad: pad)
         defer { try? FileManager.default.removeItem(at: audio) }
 
         phase(.loadingModel)
@@ -193,7 +196,10 @@ enum Transcriber {
         }
         SpeechMemory.closedLastTime = false
         if let range {
-            words = words.map { w in var q = w; q.start += range.lowerBound; q.end += range.lowerBound; return q }
+            let shift = range.lowerBound - pad
+            words = words.map { w in var q = w; q.start += shift; q.end += shift; return q }
+            // nothing is heard outside the stretch: a word stamped a little early or late is pulled inside it
+            words = CaptionFit.words(words, into: [range])
         }
         if raw { return words }
         let typed = names.split(whereSeparator: { " ,;\n".contains($0) }).map(String.init)
@@ -235,7 +241,10 @@ enum Transcriber {
     /// right after a project opens), so on the first captions of a project "Reading the audio" could sit there
     /// for minutes and looked stuck. The reader starts at once, stops when the captions are cancelled, and gives
     /// up with a message after a time limit.
-    static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil) async throws -> URL {
+    /// Silence before and after a stretch of the timeline read on its own (seconds).
+    nonisolated static let rangePad: Double = 1.0
+
+    static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil, pad: Double = 0) async throws -> URL {
         let built = try await CompositionBuilder.build(project: heard(project), renderSize: CGSize(width: 16, height: 16), fps: 30)
         // nothing to hear (a muted clip, its sound left out): say what is going on instead of an empty file
         let tracks = (try? await built.composition.loadTracks(withMediaType: .audio)) ?? []
@@ -254,19 +263,23 @@ enum Transcriber {
         reader.add(out)
         let length = range.map { $0.upperBound - $0.lowerBound } ?? project.duration
         let read = Task.detached(priority: .userInitiated) { () throws -> URL in
-            try readMono(reader, out, to: url)
+            try readMono(reader, out, to: url, pad: pad)
         }
+        // stopping has to reach the reader itself: a reader waiting inside copyNextSampleBuffer never sees its
+        // task cancelled, so "Reading the audio" could hang for good; cancelReading makes it return at once
+        nonisolated(unsafe) let stopper = reader
+        let stop: @Sendable () -> Void = { stopper.cancelReading(); read.cancel() }
         // the reader runs many times faster than real time; far past that, something is wrong: stop with a message
         let limit = readLimit(seconds: length)
         let watchdog = Task.detached {
             try? await Task.sleep(for: .seconds(limit))
-            if !Task.isCancelled { read.cancel() }
+            if !Task.isCancelled { stop() }
         }
         defer { watchdog.cancel() }
         do {
             return try await withTaskCancellationHandler {
                 try await read.value
-            } onCancel: { read.cancel() }
+            } onCancel: { stop() }
         } catch {
             try? FileManager.default.removeItem(at: url)
             if Task.isCancelled { throw CancellationError() }
@@ -289,8 +302,10 @@ enum Transcriber {
         AVLinearPCMIsNonInterleaved: false,
     ]
 
-    /// Reads all of `out` into a 16-bit wav at `url`. Stops (CancellationError) when its task is cancelled.
-    nonisolated private static func readMono(_ reader: AVAssetReader, _ out: AVAssetReaderOutput, to url: URL) throws -> URL {
+    /// Reads all of `out` into a 16-bit wav at `url`, with `pad` seconds of silence before and after.
+    /// Stops (CancellationError) when its task is cancelled.
+    nonisolated private static func readMono(_ reader: AVAssetReader, _ out: AVAssetReaderOutput, to url: URL,
+                                             pad: Double = 0) throws -> URL {
         guard reader.startReading() else { throw CompositionBuilder.err("Could not read the audio.") }
         guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false) else {
             reader.cancelReading()
@@ -303,6 +318,14 @@ enum Transcriber {
             AVLinearPCMBitDepthKey: 16,
             AVLinearPCMIsFloatKey: false,
         ], commonFormat: .pcmFormatFloat32, interleaved: false)
+        let silence = AVAudioFrameCount(max(0, pad) * 16_000)
+        func writeSilence() throws {
+            guard silence > 0, let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: silence) else { return }
+            buf.frameLength = silence   // a new buffer is all zeros
+            if let dst = buf.floatChannelData?[0] { dst.update(repeating: 0, count: Int(silence)) }
+            try file.write(from: buf)
+        }
+        try writeSilence()
         while let sb = out.copyNextSampleBuffer() {
             if Task.isCancelled { reader.cancelReading(); throw CancellationError() }
             guard let block = CMSampleBufferGetDataBuffer(sb) else { continue }
@@ -313,10 +336,11 @@ enum Transcriber {
             buf.frameLength = AVAudioFrameCount(n)
             try file.write(from: buf)
         }
-        if Task.isCancelled { throw CancellationError() }
+        if Task.isCancelled || reader.status == .cancelled { throw CancellationError() }
         guard reader.status == .completed else {
             throw reader.error ?? CompositionBuilder.err("Could not read the audio.")
         }
+        try writeSilence()
         return url
     }
 

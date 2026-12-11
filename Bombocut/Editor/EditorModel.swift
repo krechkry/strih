@@ -1887,16 +1887,22 @@ final class EditorModel: ObservableObject {
             style.y = max(0.08, a.y - max(0.08, a.size * Double(a.lines) * 1.35))
         }
         let tid = (newTrack ? nil : project.captions?.templateID) ?? fresh.id
+        // some clips only: just the stretch of the timeline they cover is read and heard (not the whole video
+        // with the other clips silent), so a short clip is ready in a moment
+        let ranges = only.map { Self.ranges(of: $0, in: snapshot) }
+        let span: ClosedRange<Double>? = ranges.flatMap { rs in
+            guard let a = rs.map(\.lowerBound).min(), let b = rs.map(\.upperBound).max(), b > a else { return nil }
+            return a...b
+        }
         UIApplication.shared.isIdleTimerDisabled = true
         captionTask = Task {
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
                 var words = try await Transcriber.run(project: heard, language: language, names: names,
-                                                     accurate: accurate) { p in
+                                                     accurate: accurate, range: span) { p in
                     self.captionJob?.phase = p
                 }
                 if Task.isCancelled { return }
-                let ranges = only.map { Self.ranges(of: $0, in: snapshot) }
                 if let ranges {
                     // each word inside the clip it was heard in (one stamped a hair before the clip's start used to
                     // be dropped: the first word went missing)
