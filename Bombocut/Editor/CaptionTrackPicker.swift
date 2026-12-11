@@ -25,10 +25,17 @@ struct CaptionTrackPicker: View {
         .onAppear { withAnimation(.spring(duration: 0.25, bounce: 0.15)) { shown = true } }
     }
 
+    /// One row of the list (a track or the new one).
+    private static let rowHeight: CGFloat = 40
+    private static let rowGap: CGFloat = 6
+    /// Track rows shown at once; more scroll (the new track row below them always stays in view).
+    private static let rowsShown = 5
+
     private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 circleButton("xmark", fill: Theme.panel2, ink: .white, label: "Cancel") { model.captionTrackPick = nil }
+                    .padding(.leading, 6)
                 Spacer()
                 VStack(spacing: 1) {
                     Text(loc(pick?.clip != nil ? "Captions for this clip" : "Captions")).font(.headline.weight(.heavy))
@@ -37,16 +44,29 @@ struct CaptionTrackPicker: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer()
-                circleButton("checkmark", fill: Theme.check, ink: Theme.bg, label: "OK") { model.confirmCaptionTrackPick() }
+                // something is always picked (a track or the new one): the check is lit, a step in from the edge
+                // so it doesn't sit next to Export (dimmed meanwhile)
+                circleButton("checkmark", fill: Theme.accent, ink: .black, label: "OK") { model.confirmCaptionTrackPick() }
+                    .padding(.trailing, 6)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(Array(model.project.captionTracks.indices), id: \.self) { k in
-                        chip(trackName(k), icon: "captions.bubble", on: pick?.choice == k) { choose(k) }
+            // the tracks top to bottom as they lie on the timeline, the new one below them (where its dashed lane is)
+            let n = model.project.captionTracks.count
+            ScrollViewReader { reader in
+                ScrollView(.vertical) {
+                    VStack(spacing: Self.rowGap) {
+                        ForEach(Array(model.project.captionTracks.indices), id: \.self) { k in
+                            row(trackName(k), icon: "captions.bubble", on: pick?.choice == k) { choose(k) }
+                                .id(k)
+                        }
                     }
-                    chip(loc("New track"), icon: "plus", on: pick != nil && pick?.choice == nil) { choose(nil) }
                 }
+                .scrollIndicators(n > Self.rowsShown ? .visible : .hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: CGFloat(min(n, Self.rowsShown)) * (Self.rowHeight + Self.rowGap) - Self.rowGap)
+                .onAppear { if let k = pick?.choice { reader.scrollTo(k, anchor: .center) } }
             }
+            row(loc("New track"), icon: "plus", on: pick != nil && pick?.choice == nil) { choose(nil) }
+                .padding(.top, -6)
             Text(loc(note))
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(model.captionTrackPickReplaces ? .orange : Theme.muted)
@@ -90,14 +110,19 @@ struct CaptionTrackPicker: View {
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
-    private func chip(_ title: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
+    private func row(_ title: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: icon)
-                .font(.subheadline.weight(.bold))
-                .lineLimit(1)
-                .foregroundStyle(on ? .black : .white)
-                .padding(.horizontal, 14).frame(height: 38)
-                .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+            HStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 15, weight: .bold)).frame(width: 20)
+                Text(verbatim: title).font(.subheadline.weight(.bold)).lineLimit(1)
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy)) }
+            }
+            .foregroundStyle(on ? .black : .white)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight)
+            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

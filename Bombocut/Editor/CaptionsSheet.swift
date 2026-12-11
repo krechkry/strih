@@ -75,7 +75,7 @@ struct CaptionsSheet: View {
     // MARK: Generate
 
     private var generator: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 12) {
             if !compact {
             HStack {
                 Text(newTrack ? "New captions track" : model.captionScope != nil ? "Captions for this clip"
@@ -127,10 +127,6 @@ struct CaptionsSheet: View {
                 .padding(.horizontal, 14).frame(height: 46)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                 .disabled(phase != nil)
-            Text("Words it should spell your way, split with commas. Example: Kryštof, BOMBOCUT, PVP")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.muted)
-                .padding(.top, -10)
 
             if model.captionScope != nil {
                 Text("Listens to this clip only. Captions on the other clips stay as they are.")
@@ -143,9 +139,12 @@ struct CaptionsSheet: View {
             if let phase {
                 progress(phase)
             } else {
-                Text(loc(modelNote))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
+                // only when the speech model still has to be downloaded (ready: nothing to say)
+                if let note = modelNote {
+                    Text(note)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                }
                 if newTrack {
                     Text("Goes onto a captions track of its own, with its own style. The other captions stay as they are.")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -226,9 +225,9 @@ struct CaptionsSheet: View {
         Prefs.languages.insert(code)
     }
 
-    private var modelNote: String {
+    private var modelNote: String? {
         let m = SpeechModel.needed(forLanguage: language)
-        if speech.isReady(m) { return "Runs on your iPhone, offline." }
+        if speech.isReady(m) { return nil }
         return String(format: loc("First time downloads the speech model (%@). Wi-Fi recommended."), m.sizeLabel)
     }
 
