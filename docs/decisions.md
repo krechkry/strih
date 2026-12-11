@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-11: 1.4.1 připravená v App Store Connect
+
+Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích a textech). Texty a screenshoty z 1.4 zůstávají, nové je jen What's New (EN + CS). Odeslání ke kontrole dělá Krystof. Podrobně .
+
 ## 2026-12-10
 - 1.4.1 část 4 (větev `claude/ios-141-04-prechody-57c071`): přechody z Krystofova testu.
 - Přechod přes Použít na chyběl v přehrávání: Vybrat střihy šlo přes `apply`, který u druhů bez změny časování dělá `mutateLook` (jen vzhled, video se znovu nesestaví). Přechod ale časování mění (klipy se na střihu překrývají), takže přehrávač dál hrál staré video bez něj. `ApplyKind.cut.retimes` je teď true, jde přes `mutate` (nové sestavení, titulky a vrstvy jdou se záběry). Všechny střihy (`applyCutToAll`) už `mutate` používal. Data přechodu (maska postavy) se počítají při vykreslení podle klipu, takže kopie nic dalšího nepotřebuje. Test `CutPickTests` kontroluje hotové video v přehrávači pro vybrané i všechny střihy.
