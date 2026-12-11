@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Apply to all / picked
+
+EN
+- Apply to All clips / Pick clips now always does what it says. A volume (a full mute too) given to other clips plays right away; before, it could keep the old sound until the next edit.
+- After Apply to, a short note says how many clips, layers or sounds took it, or that they already had it.
+- Filters: with no filter on, Apply to takes the filter off the other clips.
+- Only what can take a setting can be picked (a text takes no filter, a painted cut-out only fits its own footage).
+
+CS
+- Použít na Všechny klipy / Vybrat klipy teď vždy udělá, co slibuje. Hlasitost (i úplné ztlumení) daná ostatním klipům hraje hned, dřív mohla zůstat stará až do další úpravy.
+- Po Použít na krátká hláška řekne, kolika klipů, vrstev nebo zvuků se to týkalo, nebo že už to tak mají.
+- Filtry: bez filtru Použít na sundá filtr z ostatních klipů.
+- Vybrat jde jen to, co nastavení umí přijmout (text nebere filtr, malovaná maska patří jen ke svému videu).
+
 ## iPhone 1.4.1: Duplicate a project (větev `claude/ios-141-08-duplikace`, z `v1.4`)
 
 EN
