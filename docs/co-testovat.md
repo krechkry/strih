@@ -1,5 +1,27 @@
 # Co testovat
 
+1.4.1 ČÁST 6 (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`): crop snapping a keyframy s timeline.
+
+1.4.1: CROP SNAPPING
+- Klip, Crop, Obdélník. Pomalu táhni rámeček (uvnitř) přes střed obrazu: střed rámečku se přichytí ke středu, objeví se tenká limetková přerušovaná čára a jemně to ťukne.
+- Táhni ho k okraji obrazu: hrana se přichytí k okraji (čára na okraji). Hrana se přichytí i ke středu obrazu.
+- Táhni jednu hranu a roh: hrana se přichytí ke středu a k okraji obrazu.
+- Zkus rychlý volný pohyb: přichytávání nesmí cukat ani brzdit, vůle je jen pár bodů.
+- Přibliž náhled dvěma prsty (zoom náhledu) a zkus to znovu: vůle je pořád stejně malá.
+- Elipsa: posun (střed ke středu, okraje k okrajům) a boční úchyty. Křivka: posun celého tvaru.
+- Obrázek nebo video v horní stopě, otočené a zmenšené: přichytává se k jeho vlastnímu středu a okrajům.
+- Po puštění čára zmizí.
+
+1.4.1: CROP KEYFRAMY S TIMELINE
+- Klip, Crop. Ťukni na kosočtverec (keyframe): panel sjede dolů do jednoho řádku (kosočtverec, šipky, Crop se šipkou nahoru, zpět / znovu), náhled se zvětší a je vidět timeline s keyframem.
+- Táhni prstem po timeline: posouvá se playhead, u keyframu se přichytí. Dva prsty zoomují timeline.
+- Na timeline nejde nic vybrat, posunout, oříznout ani rozdělit. Tlačítko + na timeline není vidět.
+- Uprav crop v náhledu na jiném místě: vznikne další keyframe, panel zůstane složený.
+- Ťukni na kosočtverec znovu, šipky předchozí / další: vše funguje a panel zůstane složený.
+- Tah nahoru po řádku (nebo ťuknutí na Crop) vrátí celý panel Crop. Tah dolů panel zavře.
+- Totéž u obrázku nebo videa v horní stopě a u Stacku.
+- Transform (ne Crop) se po přidání keyframu nesloží.
+
 1.4.1 ČÁST 5 (větev `claude/ios-141-05-crop-4c2620`, z `v1.4`): crop.
 
 1.4.1: CROP, KEYFRAMY OBDÉLNÍKU
