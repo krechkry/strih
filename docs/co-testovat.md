@@ -1,5 +1,24 @@
 # Co testovat
 
+1.4.1: POUŽÍT NA VŠECHNY A VYBRANÉ
+Obecně: po každém "Všechny klipy" nebo "Vybrat klipy" se dole ukáže hláška, kolika klipů (vrstev, zvuků) se to týkalo, třeba "Použito na klipy: 3". Když už to všechny mají stejně, hláška řekne "Beze změny, už to tak mají" a nevznikne krok zpět. Jedno Zpět vrátí celé Použít na.
+- Hlasitost, úplné ztlumení: projekt se 3 a víc klipy se zvukem. Vyber klip, Hlasitost, ťukni na reproduktor (ztlumit), Všechny klipy. Pusť video hned, bez další úpravy: žádný klip nehraje. Export: taky ticho.
+- Hlasitost, Vybrat klipy: ztlumený klip, Vybrat klipy, ťukni dva klipy, potvrď. Hraje jen ten nevybraný. Totéž s hlasitostí úplně doprava (+32 dB): vybrané klipy jsou hned hlasité.
+- Hlasitost znovu na všechny: když už jsou ztlumené, Všechny klipy ukáže "Beze změny, už to tak mají".
+- Filtry: vyber klip, dej filtr (třeba BW), Všechny klipy. Všechny klipy jsou hned černobílé, i při přehrávání. Pak Vybrat klipy na jiném filtru: změní se jen vybrané.
+- Filtr vypnutý: vyber klip bez filtru (Reset), dole se ukáže Všechny klipy / Vybrat klipy, když má filtr jiný klip. Všechny klipy: filtr zmizí ze všech.
+- Filtr se sílou 0: dej filtr, v Upravit sílu na 0, Všechny klipy: ostatní mají stejný filtr na 0 (vypadají bez filtru).
+- Filtry na vrstvách: dva obrázky a text. Vyber obrázek s filtrem, Všechny překrytí: hláška "Použito na překrytí: 1" (text filtr nebere). Vybrat překrytí: text nejde vybrat.
+- Upravit (barvy): expozice úplně dolů na jednom klipu, Všechny klipy: všechny stejně tmavé. Pozor, Upravit bere s sebou i filtr klipu.
+- Rozmazání pohybu: vypnuté na jednom klipu, zapnuté na ostatních, Všechny klipy: vypne se všude.
+- Rychlost: 0,1x na jednom klipu, Všechny klipy: všechny pomalé, video se hned přestaví a délky sedí.
+- Maska osoby: vypnutá i zapnutá, Všechny klipy a Vybrat klipy. Vlastní (malovaná) maska jde jen na klipy ze stejného videa, ostatní nejdou vybrat.
+- Přechod (Příchod / Odchod) a přechod na střihu: žádný přechod na všechny, pak Prolnutí na vybrané střihy.
+- AutoZoom vypnutý i zapnutý, Crop (žádný i ořez), Efekty (žádný i VHS): Všechny klipy a Vybrat klipy, výsledek je hned vidět.
+- Texty: Písmo a Styl na Všechny texty (velikost nejmenší). Vrstvy: Úprava, Maska, Vzhled (krytí 0), Crop, Efekty, Transformace na všechny a vybrané.
+- Zvuky na zvukové stopě: Odeznění (náběh i doběh 0) na Všechny zvuky: hned slyšet bez náběhu. Odstranit šum / Vylepšit hlas na vybrané zvuky.
+- Video vrstva: Rychlost na Všechny překrytí: jen videa, hned přehraje novou rychlostí.
+
 1.4.1 ČÁST 8 (větev `claude/ios-141-08-duplikace`, z `v1.4`): duplikovat projekt.
 
 1.4.1: DUPLIKOVAT PROJEKT

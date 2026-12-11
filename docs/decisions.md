@@ -2,6 +2,17 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`)
+
+- Příčina hlášení "hlasitost se neaplikovala": Použít na u hlasitosti ukládal přes `mutateLook` (jen překreslení obrazu), ale zvuk se míchá při stavbě videu (`CompositionBuilder`, audio mix). Hodnota v projektu byla správně a export ji měl, jenže náhled hrál starý zvuk až do další úpravy, která video přestavila. U ztlumení je to nejvíc slyšet. Stejné riziko měla rychlost video vrstvy (ta se už přestavovala zvlášť) a zvuky (fades, hlas).
+- Jedna společná cesta `runApply` pro Všechny i Vybrané u klipů, vrstev i zvuků: změna se spočítá na kopii projektu, porovná se, kolik cílů se opravdu změnilo, jen skutečná změna je krok zpět, commit stejně jako vlastní úprava v panelu (`ApplyKind.rebuilds` nově zahrnuje hlasitost, rychlost video vrstvy a všechny zvuky). Toast hlásí počet ("Použito na klipy: N"), nebo "Beze změny, už to tak mají", nebo "Nic z toho tohle neumí přijmout". Haptika úspěch jen když se něco změnilo, jinak varování.
+- `pickable` vrací jen to, co nastavení opravdu vezme: filtr na vrstvě jen ne-texty, maska vrstvy jen média, rychlost vrstvy jen videa, malovaná (custom) maska jen stejné video (u klipů nově taky, u vrstev to platilo). Takže počet v hlášce sedí a text nejde vybrat pro filtr.
+- Filtry: bez filtru se Použít na ukáže, když má filtr jiný klip / vrstva, a filtr jim sundá (filtr vypnutý jde taky "použít").
+- Ověřeno: filtry, efekty, maska, přechod, AutoZoom, rozmazání pohybu, Upravit, crop a styly vrstev se kreslí živě z `LookStore` / `OverlayStore`, takže u nich přestavba není potřeba a hodnoty se kopírovaly celé. Krajní hodnoty (0, nil, vypnuto) se nikde nepřeskakovaly. Rozbité bylo jen přehrání zvuku (hlasitost) a nepravdivá hláška (haptika úspěch i když se nic nezměnilo nebo cíl nastavení nevzal).
+- Hlasitost klipu dál kopíruje jen hlasitost, ne náběh a doběh zvuku (ty jsou ve stejném panelu, ale přepsaly by ostatním jejich vlastní). Kdyby to Krystof chtěl, je to jeden řádek v `copy(.volume)`.
+- Testy `Tests/ApplyToTests.swift`: každý panel klipů, vrstev, textů a zvuků s krajními hodnotami (ticho, nejhlasitější, bez filtru, síla 0, vypnuto), počty v hlášce, žádný krok zpět bez změny.
+- Android: potřebuje stejnou kontrolu (zapsáno v roadmap).
+
 ## 2026-12-11: 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`)
 
 - Menu projektu na domovské obrazovce má "Duplikovat" (ikona `plus.square.on.square`) hned za Přejmenovat. `ProjectStore.duplicate` uloží kopii souboru projektu s novým id, názvem "<název> kopie" / "<name> copy" (`%@ copy`, jazyky v xcstrings jsou EN a CS) a novým datem vytvoření i úpravy, takže je při řazení podle úprav nahoře.

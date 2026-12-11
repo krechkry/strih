@@ -5,7 +5,7 @@ import SwiftUI
 /// its Adjust menu (strength and its film effects), double tap the one you have to like it (Liked tab).
 /// Top row: Mine, Liked, All, Apple Log, your own categories, then Import (.cube LUTs; a new one asks which
 /// category it goes in, or a new one). Hold a filter and drag it onto a category to move it there.
-/// With a filter on, "Apply to" floats at the bottom.
+/// With a filter on (or off while others have one), "Apply to" floats at the bottom.
 struct FiltersSheet: View {
     @ObservedObject var model: EditorModel
 
@@ -45,8 +45,12 @@ struct FiltersSheet: View {
     private var liked: [String] { likedRaw.split(separator: ",").map(String.init) }
     private var active: LookFilter? { model.editedFilter }
 
-    /// "Apply to" floats over the tiles: a filter is on and there is something else to give it to.
-    private var applyKind: EditorModel.ApplyKind? { active == nil ? nil : model.filterApplyKind }
+    /// "Apply to" floats over the tiles: a filter is on and there is something else to give it to, or no filter is
+    /// on and something else has one (Apply to takes it off there, iOS 1.4.1).
+    private var applyKind: EditorModel.ApplyKind? {
+        guard let k = model.filterApplyKind else { return nil }
+        return active != nil || model.othersHaveFilter(k) ? k : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
