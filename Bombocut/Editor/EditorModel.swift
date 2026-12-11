@@ -4048,7 +4048,12 @@ final class EditorModel: ObservableObject {
         var retimes: Bool { self == .speed || self == .speech || self == .cut }
         /// Built again after it is applied, so the player shows it on every clip at once (a crop makes a clip
         /// see-through outside it; 1.4.1, like the transitions).
-        var rebuilds: Bool { retimes || self == .crop || self == .overlayCrop }
+        /// The sound (a clip's volume, a sound's fades or voice, a video layer's speed) is mixed when the video is
+        /// built: those build again too (1.4.1: a volume, a full mute above all, given to other clips was saved but
+        /// the preview still played the old one).
+        var rebuilds: Bool {
+            retimes || self == .crop || self == .overlayCrop || self == .volume || self == .overlaySpeed || forSounds
+        }
     }
 
     struct PickSession: Equatable {
@@ -4245,7 +4250,8 @@ final class EditorModel: ObservableObject {
     }
 
     /// Who can take settings of this kind: clips, layers (texts only for the font) or sounds.
-    /// What can be picked for it (`source`: the Stack, for Stack layers).
+    /// What can be picked for it (`source`: the Stack, for Stack layers; the item whose settings go out, else).
+    /// Only what really takes it: a text takes no filter, cut-out, crop or speed (iOS 1.4.1, the toast counts these).
     private func pickable(_ kind: ApplyKind, source: UUID? = nil) -> [UUID] {
         if kind.forSounds { return project.audio.map(\.id) }
         if kind == .stackLayers {
@@ -4255,42 +4261,74 @@ final class EditorModel: ObservableObject {
         if kind == .stack { return project.clips.map(\.id) + project.overlays.map(\.id) }
         if kind == .cut { return project.clips.dropFirst().map(\.id) }
         if kind.forOverlays {
+            let src = project.overlays.first { $0.id == source }
             return project.overlays.filter { o in
-                if kind == .overlayFX { return !o.isAdjustment && (project.overlays.first { $0.id == source }?.fx.map { $0.kind.fits(o) } ?? true) }
-                if kind == .overlayCrop { return o.isMedia }
-                return kind.textsOnly ? o.isText : !(kind == .overlayTransform && o.isAdjustment)
+                switch kind {
+                case .overlayFX: return !o.isAdjustment && (src?.fx.map { $0.kind.fits(o) } ?? true)
+                case .overlayCrop: return o.isMedia
+                case .overlayFilter: return o.takesFilter
+                case .overlayMask:
+                    guard o.isMedia else { return false }
+                    // custom picks belong to the picture they were painted on
+                    if let m = src?.mask, m.kind == .custom, m.picks != nil { return o.kind.mediaFile == src?.kind.mediaFile }
+                    return true
+                case .overlaySpeed: return o.kind.isVideo
+                case .overlayTransform: return !o.isAdjustment
+                default: return kind.textsOnly ? o.isText : true
+                }
             }.map(\.id)
+        }
+        if kind == .mask, let s = project.clips.first(where: { $0.id == source }),
+           let m = s.mask, m.kind == .custom, m.picks != nil {
+            // a painted cut-out only fits the same footage
+            return project.clips.filter { $0.mediaFile == s.mediaFile }.map(\.id)
         }
         return project.clips.map(\.id)
     }
 
-    /// One sound's settings to others (Remove noise / Enhance voice: the cleaned sound is made for each, then played).
-    private func applySounds(_ kind: ApplyKind, from id: UUID, to ids: Set<UUID>) {
-        guard let s = project.audio.first(where: { $0.id == id }) else { return }
-        mutate { p in
-            for j in p.audio.indices where ids.contains(p.audio[j].id) && p.audio[j].id != id {
-                switch kind {
-                case .soundFade:
-                    // the same seconds (a short sound gets at most half its length each, as always)
-                    p.audio[j].fadeIn = s.fadeIn
-                    p.audio[j].fadeOut = s.fadeOut
-                default:
-                    p.audio[j].speech = SpeechFX.voiceCopy(s.speech, onto: p.audio[j].speech)
+    /// What one "Apply to" did (iOS 1.4.1): how many of the targets really changed and how many could take it.
+    struct ApplyOutcome: Equatable {
+        var changed: Int
+        var eligible: Int
+    }
+
+    /// The change one "Apply to" makes: the settings of `source` to each of `ids` that takes them.
+    private func applyChange(_ kind: ApplyKind, from source: UUID, to ids: Set<UUID>) -> ((inout Project) -> Void)? {
+        let targets = Set(pickable(kind, source: source)).intersection(ids).subtracting([source])
+        if kind.forSounds {
+            guard let s = project.audio.first(where: { $0.id == source }) else { return nil }
+            return { p in
+                for j in p.audio.indices where targets.contains(p.audio[j].id) {
+                    switch kind {
+                    case .soundFade:
+                        // the same seconds (a short sound gets at most half its length each, as always)
+                        p.audio[j].fadeIn = s.fadeIn
+                        p.audio[j].fadeOut = s.fadeOut
+                    default:
+                        p.audio[j].speech = SpeechFX.voiceCopy(s.speech, onto: p.audio[j].speech)
+                    }
                 }
             }
         }
-    }
-
-    private func applyOverlays(_ kind: ApplyKind, from id: UUID, to ids: Set<UUID>) {
-        guard let s = project.overlays.first(where: { $0.id == id }) else { return }
-        let total = duration
-        let change: (inout Project) -> Void = { p in
-            for j in p.overlays.indices where ids.contains(p.overlays[j].id) && p.overlays[j].id != id {
-                self.copyOverlay(kind, from: s, to: &p.overlays[j], timeline: total)
+        if kind.forOverlays {
+            guard let s = project.overlays.first(where: { $0.id == source }) else { return nil }
+            let total = duration
+            return { p in
+                for j in p.overlays.indices where targets.contains(p.overlays[j].id) {
+                    self.copyOverlay(kind, from: s, to: &p.overlays[j], timeline: total)
+                }
             }
         }
-        // a new speed changes how the video overlays play: rebuild
-        if kind == .overlaySpeed || kind.rebuilds { mutate(change) } else { mutateLook(change) }
+        guard let i = project.clips.firstIndex(where: { $0.id == source }) else { return nil }
+        let s = project.clips[i]
+        let look = sourceLook(i)
+        return { p in
+            for j in p.clips.indices where targets.contains(p.clips[j].id) {
+                // the first clip has no cut in front of it
+                if kind == .cut && j == 0 { continue }
+                self.copy(kind, from: s, look: look, to: &p.clips[j])
+            }
+        }
     }
 
     /// The source clip's look where the playhead is (keyframed looks copy what you see now).
@@ -4301,35 +4339,57 @@ final class EditorModel: ObservableObject {
         return c.look(atSource: c.retime.source(atLocal: local))
     }
 
-    private func apply(_ kind: ApplyKind, from i: Int, to ids: Set<UUID>) {
-        let s = project.clips[i]
-        let look = sourceLook(i)
-        let change: (inout Project) -> Void = { p in
-            for j in p.clips.indices where ids.contains(p.clips[j].id) && p.clips[j].id != s.id {
-                // the first clip has no cut in front of it
-                if kind == .cut && j == 0 { continue }
-                self.copy(kind, from: s, look: look, to: &p.clips[j])
-            }
+    /// How many of `ids` came out different.
+    nonisolated static func changedCount(_ kind: ApplyKind, before: Project, after: Project, ids: Set<UUID>) -> Int {
+        func count<T: Identifiable & Equatable>(_ a: [T], _ b: [T]) -> Int where T.ID == UUID {
+            var old: [UUID: T] = [:]
+            for x in a where ids.contains(x.id) { old[x.id] = x }
+            return b.filter { ids.contains($0.id) && old[$0.id] != $0 }.count
         }
-        if kind.rebuilds { mutate(change) } else { mutateLook(change) }
+        if kind.forSounds { return count(before.audio, after.audio) }
+        if kind.forOverlays { return count(before.overlays, after.overlays) }
+        return count(before.clips, after.clips)
     }
 
-    func applyToAll(_ kind: ApplyKind) {
-        if kind.forSounds {
-            guard let id = selectedAudioID else { return }
-            speechChange(kind == .soundSpeech) { applySounds(kind, from: id, to: Set(pickable(kind))) }
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            return
+    /// "Apply to" (All or the picked ones), one shared way for every panel (iOS 1.4.1, Krystof 2026-12-11: it said
+    /// done when it wasn't, a full mute above all). The change is worked out first; only a real change is an undo
+    /// step, and it is committed the way the panel's own edit is (the sound, the speed, a crop or a transition build
+    /// the video again, the rest only redraw). The toast says how many really took it.
+    @discardableResult
+    private func runApply(_ kind: ApplyKind, from source: UUID, to ids: Set<UUID>) -> ApplyOutcome? {
+        guard let change = applyChange(kind, from: source, to: ids) else { return nil }
+        let targets = Set(pickable(kind, source: source)).intersection(ids).subtracting([source])
+        var after = project
+        change(&after)
+        let out = ApplyOutcome(changed: Self.changedCount(kind, before: project, after: after, ids: targets),
+                               eligible: targets.count)
+        if out.changed > 0 {
+            let done = after
+            speechChange(kind == .speech || kind == .soundSpeech) {
+                if kind.rebuilds { mutate { $0 = done } } else { mutateLook { $0 = done } }
+            }
         }
-        if kind.forOverlays {
-            guard let id = selectedOverlayID else { return }
-            applyOverlays(kind, from: id, to: Set(pickable(kind)))
+        reportApply(kind, out)
+        return out
+    }
+
+    private func reportApply(_ kind: ApplyKind, _ out: ApplyOutcome) {
+        if out.changed > 0 {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
-            return
+            let format = kind.forSounds ? "Applied to %lld sounds" : kind.textsOnly ? "Applied to %lld texts"
+                : kind.forOverlays ? "Applied to %lld overlays" : "Applied to %lld clips"
+            showToast(String(format: loc(format), out.changed), seconds: 2)
+        } else {
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            showToast(loc(out.eligible > 0 ? "Nothing changed, they already have it" : "None of them can take it"), seconds: 2)
         }
-        guard let i = selectedIndex else { return }
-        speechChange(kind == .speech) { apply(kind, from: i, to: Set(project.clips.map(\.id))) }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+
+    @discardableResult
+    func applyToAll(_ kind: ApplyKind) -> ApplyOutcome? {
+        guard let id = kind.forSounds ? selectedAudioID : kind.forOverlays ? selectedOverlayID : selectedIndex.map({ project.clips[$0].id })
+        else { return nil }
+        return runApply(kind, from: id, to: Set(pickable(kind, source: id)))
     }
 
     /// Close the panel and pick clips in the timeline.
@@ -4412,15 +4472,7 @@ final class EditorModel: ObservableObject {
             return
         }
         guard ok, !p.picked.isEmpty else { return }
-        if p.kind.forSounds {
-            speechChange(p.kind == .soundSpeech) { applySounds(p.kind, from: p.source, to: p.picked) }
-        } else if p.kind.forOverlays {
-            applyOverlays(p.kind, from: p.source, to: p.picked)
-        } else {
-            guard let i = project.clips.firstIndex(where: { $0.id == p.source }) else { return }
-            speechChange(p.kind == .speech) { apply(p.kind, from: i, to: p.picked) }
-        }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        runApply(p.kind, from: p.source, to: p.picked)
     }
 
     // MARK: Overlays
@@ -6715,6 +6767,12 @@ extension EditorModel {
             return project.overlays[oi].takesFilter && project.overlays.filter(\.takesFilter).count > 1 ? .overlayFilter : nil
         }
         return selectedIndex != nil && project.clips.count > 1 ? .filter : nil
+    }
+
+    /// With no filter on, another clip (or layer) still has one: "Apply to" then takes theirs off (iOS 1.4.1).
+    func othersHaveFilter(_ kind: ApplyKind) -> Bool {
+        if kind == .overlayFilter { return project.overlays.contains { $0.id != selectedOverlayID && $0.takesFilter && $0.filter != nil } }
+        return project.clips.contains { $0.id != selectedClipID && $0.filter != nil }
     }
 
     /// The picture the filter tiles show: the selected clip's (or the clip under the playhead in a Stack, or the

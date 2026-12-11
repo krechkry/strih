@@ -2,6 +2,66 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Applied to %lld clips" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na klipy: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld overlays" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na překrytí: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld texts" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na texty: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld sounds" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na zvuky: %lld"
+          }
+        }
+      }
+    },
+    "Nothing changed, they already have it" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beze změny, už to tak mají"
+          }
+        }
+      }
+    },
+    "None of them can take it" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nic z toho tohle neumí přijmout"
+          }
+        }
+      }
+    },
     "Show all crop settings" : {
       "localizations" : {
         "cs" : {
