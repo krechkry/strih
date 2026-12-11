@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Show all crop settings" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit všechna nastavení cropu"
+          }
+        }
+      }
+    },
     "Camera" : {
       "localizations" : {
         "cs" : {
