@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-11: 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`)
+
+- Menu projektu na domovské obrazovce má "Duplikovat" (ikona `plus.square.on.square`) hned za Přejmenovat. `ProjectStore.duplicate` uloží kopii souboru projektu s novým id, názvem "<název> kopie" / "<name> copy" (`%@ copy`, jazyky v xcstrings jsou EN a CS) a novým datem vytvoření i úpravy, takže je při řazení podle úprav nahoře.
+- Všechno, co projekt potřebuje (klipy, titulky, vrstvy, zvuk, keyframy, nastavení), je v jeho JSON souboru, takže stačí zkopírovat ten. Žádné soubory vázané na id projektu (miniatury, proxy, titulky) nejsou: miniatury se dělají z médií, proxy jsou podle mediálního souboru.
+- Média (složka Media) se nekopírují, oba projekty je sdílí. Mazání je bezpečné: Smazat maže jen JSON a `cleanupMedia` bere jen soubory, které už žádný projekt nepoužívá. Ověřeno testem `ProjectDuplicateTests` (smazání originálu nechá kopii i médium, smazání posledního médium uklidí).
+- Sync: kopie má nové id, které není v seznamu synchronizovaných, takže začíná nesynchronizovaná. Výjimka: když je v Nastavení zapnutá synchronizace všech projektů, synchronizuje se jako každý nový projekt.
+- Android: potřebuje totéž (Duplikovat v menu projektu), zapsáno v roadmap.
+
 ## 2026-12-11: 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`)
 
 - Snapping cropu: stejný styl jako framingy AutoZoomu (jediné přichytávání s vodicími čarami v náhledu): limetková přerušovaná čára 1,5 bodu a `UISelectionFeedbackGenerator` jen když přibude nová čára. Vůle 8 bodů na obrazovce (stejně jako AutoZoom), přepočítaná na díly obrazu podle toho, jak je obraz velký a otočený na obrazovce (zoom náhledu i měřítko klipu), takže tah je všude stejně citlivý. "Obraz" = obraz klipu nebo vrstvy, ne plátno: crop pracuje v souřadnicích zdroje, u vrstvy by přichytávání k plátnu nedávalo smysl. Přichytává se: hrana k okraji obrazu i k jeho středu, střed cropu ke středu obrazu. Obdélník (posun, hrany, rohy), Elipsa (posun, boční úchyty) a Křivka (posun celé). Jednotlivé body křivky se nepřichytávají (kreslí se volně).

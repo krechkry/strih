@@ -5364,6 +5364,16 @@
         }
       }
     },
+    "%@ copy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kopie"
+          }
+        }
+      }
+    },
     "Duplicate": {
       "localizations": {
         "cs": {
