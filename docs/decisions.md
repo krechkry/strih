@@ -375,3 +375,7 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
 
 ## 2026-12-07: 1.4 připravená v App Store Connect
 - Verze 1.4 s buildem 2612071106 (čistě z `v1.4`), texty pro cs, en-US, en-GB, en-AU. Odeslání a vydání dělá Krystof. Texty v `docs/release-1.4.md`.
+
+## 2026-12-12: What's New pro 1.4.1 vlastní
+- 1.4 už je v App Storu a 1.4.1 přináší i novinky (Duplikovat, efekty na vrstvy, crop Použít na, snapping), takže What's New už není stejné jako 1.4. Rozhodl Krystof.
+- TestFlight "Co otestovat" vynechává interní řádky s názvem větve (tf-what-to-test.py).
