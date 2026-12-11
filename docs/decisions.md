@@ -4,7 +4,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
 ## 2026-12-11: 1.4.1 připravená v App Store Connect
 
-Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích a textech). Texty a screenshoty z 1.4 zůstávají, nové je jen What's New (EN + CS). Odeslání ke kontrole dělá Krystof. Podrobně .
+Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích a textech). Texty a screenshoty z 1.4 zůstávají, nové je jen What's New (EN + CS). Odeslání ke kontrole dělá Krystof. Podrobně `docs/release-1.4.1.md`.
 
 ## 2026-12-10
 - 1.4.1 část 4 (větev `claude/ios-141-04-prechody-57c071`): přechody z Krystofova testu.
