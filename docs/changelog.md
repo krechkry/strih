@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Crop (větev `claude/ios-141-05-crop-4c2620`, z `v1.4`)
+
+EN
+- Crop has Apply to: All clips or Pick clips. The whole crop goes along, shape and keyframes included. Works for pictures and videos in the upper tracks too.
+- The crop of a picture or video in the upper tracks now takes keyframes: each keyframe keeps its own crop and it moves smoothly in between.
+
+CS
+- Crop má Použít na: Všechny klipy nebo Vybrat klipy. Kopíruje se celý crop i s tvarem a keyframy. Jde to i u obrázků a videí v horních stopách.
+- Crop obrázku nebo videa v horních stopách teď jde keyframovat: každý keyframe si pamatuje svůj crop a mezi nimi se plynule mění.
+
 ## iPhone 1.4.1: Transitions (větev `claude/ios-141-04-prechody-57c071`, z `v1.4`)
 
 EN

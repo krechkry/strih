@@ -288,6 +288,8 @@ final class OverlayRenderer: @unchecked Sendable {
                video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage? {
         var o = o
         if preview && LookStore.shared.bypassEffects { o.effects = Effects(); o.filter = nil }
+        // a keyframed crop: the one at this moment (iOS 1.4.1)
+        if o.keys.contains(where: { $0.crop != nil }) { o.crop = o.crop(at: t) }
         var img: CIImage
         var natural = false   // text keeps its rendered pixel size; pictures fit the canvas
         switch o.kind {

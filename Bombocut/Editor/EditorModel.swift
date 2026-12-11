@@ -3989,6 +3989,8 @@ final class EditorModel: ObservableObject {
         case fx
         /// The same for texts, pictures and videos (each layer that takes that effect, iOS 1.4.1).
         case overlayFX
+        /// The crop of a picture or video layer, its keyframes too (iOS 1.4.1).
+        case overlayCrop
 
         var title: String {
             switch self {
@@ -4007,7 +4009,7 @@ final class EditorModel: ObservableObject {
             case .autoZoom: return "AutoZoom"
             case .stack: return "Stack settings"
             case .stackLayers: return "Stack layers"
-            case .crop: return "Crop"
+            case .crop, .overlayCrop: return "Crop"
             case .filter, .overlayFilter: return "Filters"
             case .overlayTransform: return "Transform"
             case .textFont: return "Font"
@@ -4021,7 +4023,7 @@ final class EditorModel: ObservableObject {
         /// Copies between overlays instead of clips.
         var forOverlays: Bool {
             [.overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .overlayTransform, .textFont, .textStyle,
-             .overlayFX].contains(self)
+             .overlayFX, .overlayCrop].contains(self)
         }
         /// Copies between sounds instead of clips.
         var forSounds: Bool { self == .soundSpeech || self == .soundFade }
@@ -4034,6 +4036,9 @@ final class EditorModel: ObservableObject {
         /// Changes clip lengths (captions and overlays follow, the video rebuilds). A transition does too: the clips
         /// overlap at the cut, so the video is built again with it (1.4.1: picked cuts showed it only in the timeline).
         var retimes: Bool { self == .speed || self == .speech || self == .cut }
+        /// Built again after it is applied, so the player shows it on every clip at once (a crop makes a clip
+        /// see-through outside it; 1.4.1, like the transitions).
+        var rebuilds: Bool { retimes || self == .crop || self == .overlayCrop }
     }
 
     struct PickSession: Equatable {
@@ -4075,7 +4080,7 @@ final class EditorModel: ObservableObject {
         case .autoZoom:
             c.autoZoom = s.autoZoom
         case .crop:
-            c.crop = s.crop
+            Self.copyCrop(from: s, to: &c)
         case .filter:
             c.filter = s.filter
         case .cut:
@@ -4083,8 +4088,54 @@ final class EditorModel: ObservableObject {
         case .fx:
             c.fx = s.fx
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
-             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX:
+             .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX, .overlayCrop:
             break
+        }
+    }
+
+    /// Crop > Apply to: the whole crop (shape kind, edges, ellipse, curve, soft edge, mirror). A keyframed crop
+    /// comes with its keyframes, put at the same part of each clip (a keyframe halfway through the source lands
+    /// halfway through the target); the target's own keyframes show the source's crop there, its own crop is gone.
+    static func copyCrop(from s: Clip, to c: inout Clip) {
+        c.crop = s.crop
+        guard s.keyframes.contains(where: { $0.crop != nil }) else {
+            for k in c.keyframes.indices { c.keyframes[k].crop = nil }
+            return
+        }
+        let srt = s.retime, crt = c.retime
+        let sl = max(s.duration, 1e-6), cl = max(c.duration, 1e-6)
+        func sourceCrop(_ f: Double) -> CropRect { s.crop(atSource: srt.source(atLocal: min(max(f, 0), 1) * sl)) ?? CropRect() }
+        for k in c.keyframes.indices { c.keyframes[k].crop = sourceCrop(crt.local(atSource: c.keyframes[k].t) / cl) }
+        for kf in s.keyframes {
+            guard let r = kf.crop else { continue }
+            let ts = crt.source(atLocal: min(max(srt.local(atSource: kf.t) / sl, 0), 1) * cl)
+            let here = crt.local(atSource: ts), look = c.look(atSource: ts)
+            CropRect.edit(&c.keyframes, now: nil, at: ts, look: look,
+                          isHere: { abs(crt.local(atSource: $0.t) - here) < 0.025 }) { $0 = r }
+        }
+    }
+
+    /// The same for picture and video layers (keyframes at the same part of the layer).
+    static func copyCrop(from s: Overlay, to o: inout Overlay) {
+        o.crop = s.crop
+        guard s.keys.contains(where: { $0.crop != nil }) else {
+            for k in o.keys.indices { o.keys[k].crop = nil }
+            return
+        }
+        let sl = max(s.duration, 1e-6), ol = max(o.duration, 1e-6)
+        func sourceCrop(_ f: Double) -> CropRect { s.crop(at: s.start + min(max(f, 0), 1) * sl) ?? CropRect() }
+        for k in o.keys.indices { o.keys[k].crop = sourceCrop(o.keys[k].t / ol) }
+        for key in s.keys {
+            guard let r = key.crop else { continue }
+            let at = o.start + min(max(key.t / sl, 0), 1) * ol
+            if let k = o.key(at: at) {
+                o.keys[k].crop = r
+            } else {
+                var n = o.cutKey(at: at)
+                n.crop = r
+                o.keys.append(n)
+                o.keys.sort { $0.t < $1.t }
+            }
         }
     }
 
@@ -4103,6 +4154,10 @@ final class EditorModel: ObservableObject {
             // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
             guard !o.isAdjustment, s.fx.map({ $0.kind.fits(o) }) ?? true else { return }
             o.fx = s.fx
+            return
+        case .overlayCrop:
+            guard o.isMedia, s.isMedia else { return }
+            Self.copyCrop(from: s, to: &o)
             return
         case .overlayMask:
             guard o.isMedia else { return }
@@ -4142,9 +4197,12 @@ final class EditorModel: ObservableObject {
                 for k in o.keys.indices { o.keys[k].transform = now }
             } else {
                 let target = o
+                let ownCrop = target.keys.contains { $0.crop != nil }
                 o.keys = s.keys.map { key in
                     var k = key
                     k.opacity = target.pose(at: target.start + key.t).opacity
+                    // the layer keeps its own crop
+                    k.crop = ownCrop ? target.crop(at: target.start + key.t) : nil
                     return k
                 }
             }
@@ -4189,6 +4247,7 @@ final class EditorModel: ObservableObject {
         if kind.forOverlays {
             return project.overlays.filter { o in
                 if kind == .overlayFX { return !o.isAdjustment && (project.overlays.first { $0.id == source }?.fx.map { $0.kind.fits(o) } ?? true) }
+                if kind == .overlayCrop { return o.isMedia }
                 return kind.textsOnly ? o.isText : !(kind == .overlayTransform && o.isAdjustment)
             }.map(\.id)
         }
@@ -4221,7 +4280,7 @@ final class EditorModel: ObservableObject {
             }
         }
         // a new speed changes how the video overlays play: rebuild
-        if kind == .overlaySpeed { mutate(change) } else { mutateLook(change) }
+        if kind == .overlaySpeed || kind.rebuilds { mutate(change) } else { mutateLook(change) }
     }
 
     /// The source clip's look where the playhead is (keyframed looks copy what you see now).
@@ -4242,7 +4301,7 @@ final class EditorModel: ObservableObject {
                 self.copy(kind, from: s, look: look, to: &p.clips[j])
             }
         }
-        if kind.retimes { mutate(change) } else { mutateLook(change) }
+        if kind.rebuilds { mutate(change) } else { mutateLook(change) }
     }
 
     func applyToAll(_ kind: ApplyKind) {
@@ -4504,12 +4563,16 @@ final class EditorModel: ObservableObject {
                 if p.overlays[i].keys.isEmpty {
                     p.overlays[i].transform = removed.transform
                     p.overlays[i].opacity = removed.opacity
+                    // last one gone: keep the crop as it was there
+                    if let c = removed.crop { p.overlays[i].crop = c.isEmpty ? nil : c }
                 }
             }
         } else {
-            let pose = o.pose(at: now)
+            var key = o.cutKey(at: now)
+            // a picture or video: the key keeps the crop showing there, so it can change from here on (iOS 1.4.1)
+            if o.isMedia { key.crop = o.crop(at: now) }
             mutateLook { p in
-                p.overlays[i].keys.append(OverlayKey(t: min(max(now - o.start, 0), o.duration), transform: pose.transform, opacity: pose.opacity))
+                p.overlays[i].keys.append(key)
                 p.overlays[i].keys.sort { $0.t < $1.t }
             }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -5642,8 +5705,16 @@ extension EditorModel {
 
     private func storeCrop(_ v: CropRect?) {
         if let oi = selectedOverlayIndex {
-            guard project.overlays[oi].isMedia, project.overlays[oi].crop != v else { return }
-            mutateLook { $0.overlays[oi].crop = v }
+            guard project.overlays[oi].isMedia else { return }
+            let now = currentTime
+            if project.overlays[oi].keys.isEmpty {
+                guard project.overlays[oi].crop != v else { return }
+                mutateLook { $0.overlays[oi].crop = v }
+            } else {
+                // with keyframes the crop belongs to the keyframe at the playhead (iOS 1.4.1)
+                guard project.overlays[oi].crop(at: now) != v else { return }
+                mutateLook { $0.overlays[oi].editCrop(at: now) { $0 = v ?? CropRect() } }
+            }
             return
         }
         if let k = selectedStackIndex {
@@ -5673,9 +5744,7 @@ extension EditorModel {
     func editCrop(_ change: (inout CropRect) -> Void) {
         if let oi = selectedOverlayIndex {
             guard project.overlays[oi].isMedia else { return }
-            var c = project.overlays[oi].crop ?? CropRect()
-            change(&c)
-            project.overlays[oi].crop = c
+            project.overlays[oi].editCrop(at: currentTime, change)
             publishLook()
             return
         }
@@ -6044,7 +6113,6 @@ extension EditorModel {
     static func overlayHalves(_ o: Overlay, at cut: Double) -> (Overlay, Overlay)? {
         guard cut > o.start + 0.1, cut < o.end - 0.1 else { return nil }
         let local = cut - o.start
-        let pose = o.pose(at: cut)
         var a = o, b = o
         b.id = UUID()
         a.duration = local
@@ -6055,8 +6123,8 @@ extension EditorModel {
         }
         if !o.keys.isEmpty {
             // each half keeps its keyframes, and both get one at the cut so nothing jumps
-            a.keys = o.keys.filter { $0.t < local - 0.001 } + [OverlayKey(t: local, transform: pose.transform, opacity: pose.opacity)]
-            b.keys = [OverlayKey(t: 0, transform: pose.transform, opacity: pose.opacity)]
+            a.keys = o.keys.filter { $0.t < local - 0.001 } + [o.cutKey(at: cut, t: local)]
+            b.keys = [o.cutKey(at: cut, t: 0)]
                 + o.keys.filter { $0.t > local + 0.001 }.map { var k = $0; k.t -= local; return k }
         }
         a.anim.outAnim = .none
@@ -6178,7 +6246,7 @@ extension EditorModel {
             let rt = c.retime
             o.keys = c.keyframes.map { kf in
                 OverlayKey(t: min(max(rt.local(atSource: kf.t), 0), len), transform: placed(kf.look.transform),
-                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir)
+                           opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir, crop: kf.crop)
             }
         }
         o.volume = c.volume
@@ -6333,7 +6401,7 @@ extension EditorModel {
     }
 
     var editedCrop: CropRect? {
-        if let oi = selectedOverlayIndex { return project.overlays[oi].crop }
+        if let oi = selectedOverlayIndex { return project.overlays[oi].crop(at: currentTime) }
         if let k = selectedStackIndex { return project.stacks[k].crop(at: stackLocal(k)) }
         return selectedIndex.flatMap { project.clips[$0].crop(atSource: sourceTime($0)) }
     }

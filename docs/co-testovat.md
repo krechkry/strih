@@ -1,5 +1,26 @@
 # Co testovat
 
+1.4.1 ČÁST 5 (větev `claude/ios-141-05-crop-4c2620`, z `v1.4`): crop.
+
+1.4.1: CROP, KEYFRAMY OBDÉLNÍKU
+- Klip v hlavní stopě, Crop, Obdélník. Postav playhead na začátek klipu, ťukni na kosočtverec (keyframe), stáhni okraje a posuň rámeček.
+- Posuň playhead dál, stáhni okraje jinak a posuň rámeček jinam (vznikne druhý keyframe sám).
+- Šipkami přeskakuj mezi keyframy: každý ukazuje svůj obdélník (poloha i všechny okraje). Mezi nimi se crop plynule mění při přehrávání i při scrubování.
+- Vrať se na první keyframe, změň ho: druhý zůstane, jak byl.
+- Totéž s obrázkem a s videem v horní stopě (tohle dřív vůbec nešlo, crop vrstvy keyframy neměl). I zaoblené rohy a měkkost.
+- Rozděl vrstvu s keyframovaným cropem uprostřed: obě půlky navazují bez skoku.
+- Vyexportuj: crop ve videu jede stejně jako v náhledu.
+- Kosočtverec na posledním keyframu ho smaže a crop zůstane, jak byl.
+
+1.4.1: CROP, POUŽÍT NA
+- Klip s cropem (bez keyframů): Crop > Použít na > Všechny klipy. Všechny klipy mají stejný crop hned i v přehrávání.
+- Klip s keyframovaným cropem: Použít na > Vybrat klipy, vyber 2 klipy, potvrď. Crop se na nich hýbe stejně, keyframy jsou na stejném místě délky klipu (keyframe v půlce zdrojového klipu = v půlce cílového).
+- Zkus to s Elipsou a Křivkou: kopíruje se i tvar, měkký okraj, Invert a zrcadlení.
+- Obrázek nebo video v horní stopě: Crop > Použít na > Všechna překrytí / Vybrat překrytí. Texty se vybrat nedají (nemají crop).
+- Zpět vrátí celé Použít na jedním krokem.
+- Export: crop je na všech klipech, kam se zkopíroval.
+
+
 1.4.1 ČÁST 4 (větev `claude/ios-141-04-prechody-57c071`, z `v1.4`): dvě věci s přechody.
 
 1.4.1: PŘECHOD PŘES POUŽÍT NA HRAJE I V PŘEHRÁVÁNÍ

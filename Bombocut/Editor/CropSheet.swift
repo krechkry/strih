@@ -89,7 +89,10 @@ struct CropSheet: View {
             }
             shapeControls(c)
         }
-        if model.selectedStackIndex == nil && model.selectedOverlayIndex == nil { ApplyRow(model: model, kind: .crop) }
+        // Apply to: other clips, or other pictures and videos (a layer's crop, iOS 1.4.1)
+        if model.selectedStackIndex == nil {
+            ApplyRow(model: model, kind: model.selectedOverlayIndex != nil ? .overlayCrop : .crop)
+        }
     }
 
     private func tabs(_ c: CropRect) -> some View {

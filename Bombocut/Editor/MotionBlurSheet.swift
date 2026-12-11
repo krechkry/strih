@@ -83,6 +83,7 @@ struct ApplyRow: View {
     private var count: Int {
         if kind.forSounds { return model.project.audio.count }
         if kind.textsOnly { return model.project.overlays.filter(\.isText).count }
+        if kind == .overlayCrop { return model.project.overlays.filter(\.isMedia).count }
         if kind.forOverlays { return model.project.overlays.count }
         return model.project.clips.count
     }

@@ -2,6 +2,12 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-11: 1.4.1 část 5, crop (větev `claude/ios-141-05-crop-4c2620`)
+
+- Keyframy obdélníkového cropu (inbox 2026-12-11: "nepamatuje si polohu a body"): u klipu a Stacku crop v keyframech už fungoval (od 1.3.3, `Keyframe.crop`), ověřeno testem celého postupu v editoru (`CropRectKeyframeTests`). Rozbitý byl crop obrázku a videa v horní stopě: `OverlayKey` crop vůbec neměl, tažení rámečku vždy přepsalo jediný pevný crop vrstvy, takže keyframy vrstvy si crop nepamatovaly. Teď má `OverlayKey.crop` (jako klip: keyframe bez cropu bere pevný crop vrstvy, mezi keyframy `CropRect.lerp` se stejným easingem jako pohyb), `Overlay.crop(at:)` / `editCrop(at:)`, nový keyframe vrstvy si vezme crop, který je na playheadu vidět, rozdělení a oříznutí vrstvy přidá na střih keyframe i s cropem. Vykresluje `OverlayRenderer.layer` (náhled i export stejně), rámeček na náhledu ukazuje crop na playheadu. Starší projekty se čtou beze změny (keyframy bez cropu).
+- Crop > Použít na: řádek tam byl jen u klipů a kopíroval jen pevný crop (`clip.crop`). Keyframovaný crop je v keyframech, takže se nic nezkopírovalo a cílové keyframy s vlastním cropem ho stejně přebily. Teď `copyCrop` kopíruje pevný crop i keyframy cropu: keyframe jde na stejné místo délky klipu (poměrem, ne v sekundách, aby animace pokryla klip stejně i při jiné délce), cílové keyframy dostanou crop zdroje v tom místě, vlastní crop cíle zmizí. Vrstvy mají `ApplyKind.overlayCrop` (jen obrázky a videa). Po Použít na se video sestaví znovu (`ApplyKind.rebuilds`, jako u přechodů), ať přehrávač ukazuje crop na všech klipech hned.
+- Android: soubor projektu s keyframy cropu vrstvy přečte (neznámé klíče uchová), crop vrstvy ale zatím nekeyframuje. Parita v roadmap.
+
 ## 2026-12-11: 1.4.1 připravená v App Store Connect
 
 Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích a textech). Texty a screenshoty z 1.4 zůstávají, nové je jen What's New (EN + CS). Odeslání ke kontrole dělá Krystof. Podrobně `docs/release-1.4.1.md`.
