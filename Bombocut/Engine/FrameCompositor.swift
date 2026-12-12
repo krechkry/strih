@@ -62,6 +62,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let srcT: Double
         /// Stop Motion / Slow Shutter: the composition time whose keyframes and moves are shown (the held moment)
         var heldT: Double? = nil
+        /// Only for finding the subject in: no captions behind it
+        var forMask = false
     }
 
     func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
@@ -198,7 +200,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                     withStack: shared == nil && !bare)
                 // the look as the Transition panel's sliders have it right now (preview only)
                 let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
-                                  start: cut.start, length: cut.length)
+                                  start: cut.start, length: cut.length, firstTrackID: cut.firstTrackID, frame: cut.frame)
                 let p = min(max((t - cut.start) / max(cut.length, 1e-6), 0), 1)
                 if cut.cut.kind == .smooth {
                     // smooth cut: the frame engine morphs the shot going out into the one coming in
@@ -218,9 +220,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
                 if let style = cut.cut.style {
                     // a transition look (Flash, Shake, Light Leak, Glitch) on the two finished pictures
+                    let source = style.kind.needsMask
+                        ? maskSource(clips[1], cut: cut, size: size, withStack: shared == nil && !bare,
+                                     first: cut.firstTrackID.flatMap { request.sourceFrame(byTrackID: $0) }) : nil
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
                                                   size: size, preview: preview, background: bg,
-                                                  key: "\(clips[1].layer.info.clipID)@\(Int((cut.start * 1000).rounded()))")
+                                                  mask: source, frame: cut.frame)
                 } else {
                     // both clips move together; the one coming in is drawn over the one going out
                     let out = image
@@ -256,6 +261,41 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             complete(request, image, t: t, masked: masked, hasOverlays: hasOverlays, preview: preview, bare: bare,
                      video: videoFrame)
         }
+    }
+
+    /// The clip coming in, for the transitions that cut out its subject: what its mask depends on, and its picture
+    /// in the transition's first moment (from `first`, its first frame), drawn like the clip itself but as in the
+    /// export (no editor helpers) and without color, texts and layers.
+    private func maskSource(_ p: Prepared, cut: CutInfo, size: CGSize, withStack: Bool, first: CVPixelBuffer?) -> CutMaskSource {
+        let live = p.layer.info
+        let stack = withStack ? StackStore.shared.layer(live.clipID) : nil
+        let key = CutMaskKey(live, state: p.state, length: cut.length, stack: stack)
+        let slot = "\(live.clipID)|\(live.preview ? "preview" : "export")"
+        guard let first else { return CutMaskSource(slot: slot, key: key, first: nil) }
+        // (found in another frame while this one was missing: looked for again now)
+        return CutMaskSource(slot: slot, key: [AnyHashable(key), AnyHashable(true)], first: {
+            var info = live
+            info.preview = false
+            let state = p.state.uncolored
+            let held = info.steps?.held(0) ?? 0
+            let srcT = info.retime.source(atLocal: held)
+            let layer = ClipLayer(trackID: p.layer.trackID, info: info, prevTrackID: nil, nextTrackID: nil)
+            let still = Prepared(layer: layer, source: CIImage(video: first), look: state.look(atSource: srcT), state: state,
+                                 srcT: srcT, heldT: info.steps == nil ? nil : info.start + held, forMask: true)
+            var masked = false
+            let none: (UUID) -> (CIImage, CGAffineTransform)? = { _ in nil }
+            var img = self.clipImage(still, t: info.start, size: size, hasOverlays: false, video: none, masked: &masked,
+                                     withStack: false)
+            if var l = stack {
+                l.stack.effects = Effects()
+                for i in l.stack.keyframes.indices { l.stack.keyframes[i].look.effects = Effects() }
+                l.stack.filter = nil
+                l.stack.motionBlurOn = false
+                img = self.stackLayer(img, l, t: info.start, size: size, preview: false, hasOverlays: false, video: none,
+                                      masked: &masked)
+            }
+            return img
+        })
     }
 
     /// Overlays and captions on top, then the frame goes out.
@@ -484,7 +524,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                    alsoUnder: StackStore.shared.layer(info.clipID)?.id, video: video)
             }
             // captions set to go behind the subject: on the background, so the subject covers them
-            for caps in CaptionStore.shared.all where caps.style.behindSubject && !caps.isOff {
+            for caps in CaptionStore.shared.all where !p.forMask && caps.style.behindSubject && !caps.isOff {
                 if let text = CaptionRenderer.shared.overlay(caps, at: t, canvas: size) {
                     back = text.composited(over: back).cropped(to: frame)
                 }

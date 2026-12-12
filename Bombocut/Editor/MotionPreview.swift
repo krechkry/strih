@@ -241,9 +241,15 @@ struct TransitionPreview: View {
                 ctx.fill(Path(r), with: .color(.white.opacity(0.95 * (1 - q) * (1 - q))))
             }
         case .invertFrame:
-            // A, a short look at the negative of B in the middle, then B
+            // A, its last frame red, a short look at the negative of B in the middle, then B
             if p < 0.38 {
                 MiniScene.draw(ctx, r, MiniScene.a)
+                if p >= 0.3 {
+                    // (longer than one frame here, so it can be seen on the small tile)
+                    var red = ctx
+                    red.blendMode = .multiply
+                    red.fill(Path(r), with: .color(Color(red: 1, green: 0, blue: 0)))
+                }
             } else {
                 MiniScene.draw(ctx, r, MiniScene.b)
                 if p < 0.62 {

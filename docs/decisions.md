@@ -16,6 +16,25 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Knihovna zvuků na Macu se schová do 1.5, stejně jako na iPhonu.
 - Mac parita 1.4.1 sloučená do `mac-tracks` hned, test myší bude až potom.
 
+## 2026-12-12: 1.4.1 část 11, Negativ s červeným snímkem (větev `claude/ios-141-11-maska-prechod-26c1a7`)
+
+- Krystof: na posledním snímku prvního videa červená přes Multiply a až pak negativ. Pořadí: odcházející klip, jeden jeho červený snímek, negativ příchozího klipu, příchozí klip. Platí i pro staré projekty, formát souboru se nemění, posuvník nepřibyl.
+- Červená trvá přesně jeden snímek videa podle jeho skutečné rychlosti (přechod ji nově zná z kompozice). Negativ začíná ve stejný okamžik jako dřív. Náhled běží nejvýš ve 30 fps, takže u exportu v 60 fps je červená v náhledu 1/30 s a v exportu 1/60 s, vždy jeden snímek.
+- Když před negativem není místo (negativ 100 %, velmi krátký přechod), červená vezme první snímek přechodu a negativ přijde po ní, nejméně 0,1 s, pokud se do přechodu vejde.
+- Měkkost: rozplynutí odcházejícího klipu do negativu zmizelo, protože by červenou vymylo. Měkký zůstal konec negativu.
+- Multiply se počítá stejně jako režim Multiply u vrstev (obraz tak, jak ho drží vykreslení): čistá červená nechá jen červený kanál. V HDR exportu je to čistá červená širokého barevného prostoru, tedy o něco sytější než v náhledu.
+- `InvertCut.window` a `phase` zůstaly kvůli srovnání s Androidem, iPhone kreslí podle nové `shown`.
+
+## 2026-12-12: 1.4.1 část 11, maska v přechodech (větev `claude/ios-141-11-maska-prechod-26c1a7`)
+
+- Příčina: zmrazená silueta se pamatovala podle klipu a místa střihu. Trim začátku ani Slip nemění ani jedno, takže zůstala stará. Stejně se pamatovala odpověď "nikdo tam není" u Masky osoby i u 4 přechodů Vjezd postavy.
+- Maska se teď pamatuje podle toho, co je v obraze (`CutMaskKey`): soubor, čas záběru na začátku a konci přechodu (tím i trim, Slip, rychlost, křivka, obrácení a délka přechodu), umístění s klíčovými snímky, AutoZoom a Spin, krytí, crop a zrcadlení, stabilizace, sledování, animace, maska, klíčování, efekt klipu a vrstva Stacku. Plátno je v klíči přes velikost obrazu.
+- Barvy (Upravit, filtr) v klíči nejsou a maska se hledá v obraze bez nich, takže posuvník barev nic nehledá a výsledek na barvách nezávisí.
+- Který snímek: dřív první vykreslený, po skoku doprostřed přechodu tedy jiný než v exportu. Teď vždy první snímek příchozího klipu v přechodu. Kompozice má pro maskové přechody jednu stopu navíc, která ten snímek drží po celý přechod (stejný princip jako Stop Motion). Jiné přechody ji nemají. Když by snímek chyběl, použije se právě kreslený jako dřív a při další příležitosti se maska najde správně.
+- Každý přechod má jednu uloženou masku, nová nahradí starou, takže se při trimování nehromadí. Limit 24 zůstal. Náhled a export mají každý svoji, ze stejného snímku.
+- Prošlé ostatní paměti obrazu: Za postavou a maska klipu se hledají v každém snímku (nic se nepamatuje), obrázky ve vrstvách mají klíč podle souboru a všech nastavení, titulky podle textu a stylu, miniatury podle souboru. Stejnou chybu nemá nic z nich.
+- Testy `Tests/CutMaskTests.swift`, i čtení celého videa se dvěma maskovými přechody. Simulátor neumí hledat postavy, test si dává vlastní hledání; skutečné siluety se zkouší na iPhonu.
+
 ## 2026-12-12: 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`)
 
 - Tah vybraného klipu nahoru klip nepřevádí, ale kopíruje (Krystof 2026-12-12). Klip zůstane na místě i ve svém Stacku, nic se nezavírá. Puštění je jeden krok zpět, tah zpátky dolů nic neudělá. Funguje i s jediným klipem. Mění rozhodnutí z 2026-12-02.

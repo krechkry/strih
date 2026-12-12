@@ -8,6 +8,20 @@ Poslední aktualizace: 2026-12-12. Tady je vždy aktuální stav a otevřené ú
 
 ## 1.4 (větev `v1.4`)
 
+### 1.4.1 část 11, Negativ s červeným snímkem (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Poslední snímek prvního klipu je červený (Multiply), pak negativ, při každém fps právě jeden
+- [ ] Android: červený snímek před negativem (parita, `InvertCut.shown` z iOS), nestavět, dokud o to Krystof nepožádá
+- [ ] Mac: červený snímek před negativem (parita), nestavět, dokud o to Krystof nepožádá
+
+### 1.4.1 část 11, maska v přechodech (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Maska osoby a Vjezd postavy najdou masku znovu po trimu, Slipu, změně rychlosti, umístění a cropu
+- [x] Silueta vždy z prvního snímku přechodu, stejně v náhledu i exportu
+- [x] Android (`FlashMask.kt`) prověřen: stejnou chybu nemá, maska se hledá podle souboru a času začátku klipu a siluety se počítají při každé stavbě náhledu. Nic se tam neměnilo.
+- [ ] Android, drobný rozdíl: silueta je ze začátku klipu, iPhone ji bere ze začátku přechodu (když přechod hraje i kus záběru před začátkem klipu, může být o zlomek vteřiny jinde)
+- [ ] Mac: převzít opravu z iOS, až se bude slučovat `v1.4`
+
 ### 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Tah vybraného klipu nahoru udělá ztlumenou kopii jako overlay, klip zůstane na místě (i s jediným klipem)
