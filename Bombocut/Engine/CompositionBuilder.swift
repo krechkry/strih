@@ -63,7 +63,8 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
         self.cut = cut
         // only the video layers on screen in this part: a layer's track has no frames outside its own time, and
         // asking for them anyway could leave the export waiting forever (1.3.1: stuck on a cut where a layer ended)
-        let a = timeRange.start.seconds, b = timeRange.end.seconds
+        // (a millisecond is never a frame: a layer ending with its clip isn't waited for in the next part)
+        let a = timeRange.start.seconds + 0.001, b = timeRange.end.seconds - 0.001
         let overlayTracks = overlayTracks.filter { $0.value.end > a && $0.value.start < b }
         self.overlayTracks = overlayTracks
         var ids: [NSNumber] = []
@@ -508,7 +509,7 @@ enum CompositionBuilder {
                     if steps != nil { any = holdFrames(len) }
                 }
                 if any {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end, pixelAspect: par)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
                 } else {
                     comp.removeTrack(track)
                 }
@@ -533,14 +534,14 @@ enum CompositionBuilder {
             let outLen = time(r.duration.seconds / speed)
             if steps != nil {
                 if holdFrames(min(len, r.duration.seconds / speed)) {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end, pixelAspect: par)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
                 } else {
                     comp.removeTrack(track)
                     continue
                 }
             } else if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
-                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end, pixelAspect: par)
+                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
             } else {
                 comp.removeTrack(track)
                 continue

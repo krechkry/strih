@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Export with the end card
+
+EN
+- Fixed: some exports with the BOMBOCUT end card could get stuck near the end.
+
+CS
+- Opraveno: některé exporty se závěrečnou kartou BOMBOCUT se mohly zaseknout těsně před koncem.
+
 ## iPhone 1.4.1: Mask transitions
 
 EN

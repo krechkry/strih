@@ -198,6 +198,18 @@ struct OverlayTrack {
     var end = Double.infinity
     /// The file's own pixel shape (anamorphic footage that says so itself), before turning upright.
     var pixelAspect: CGFloat = 1
+
+    /// `shown`: the composition track with the layer's picture already in it. Its time is where that picture really is,
+    /// not the layer's own length: a layer may last past the last clip, or its file may end sooner. The end card
+    /// asked for the frames of such a layer, which are never there.
+    init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, pixelAspect: CGFloat = 1) {
+        self.trackID = trackID
+        self.prefTransform = prefTransform
+        self.pixelAspect = pixelAspect
+        let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target)
+        start = there.first?.start.seconds ?? 0
+        end = there.last?.end.seconds ?? 0
+    }
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.

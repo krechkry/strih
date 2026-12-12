@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: 1.4.1, export zaseknutý na závěrečné kartě
+
+- Krystof: jeden projekt (16,1 s) se s kartou zasekne vždy na snímku 502, bez karty projde, jiný projekt s kartou projde. Hláška "0:16.9, waiting for the next frame".
+- Hotové snímky čekaly na zápis (hotovo do 16,9 s, zapsáno do 16,7 s), takže zápis čekal nejspíš na zvuk kolem začátku karty. Export má proto pro zvuk vlastní čtečku (`AVAssetReader`), aby se obraz a zvuk nemohly zablokovat navzájem.
+- Chyba nalezená cestou: karta čekala i na video vrstvu, která měla končit až za posledním klipem. Vrstva teď platí jen tam, kde má v kompozici opravdu obraz.
+- Zaseknutí se nepodařilo zopakovat (29 kombinací ve dvou kvalitách, Mac i simulátor), příčina je odvozená z hlášky. Potvrdí to až Krystofův projekt na iPhonu. Hláška teď říká i to, kam došel zvuk.
+
 ## 2026-12-12: 1.4.1 odeslaná ke kontrole
 
 - Krystof schválil build 2612121154 a požádal o odeslání, tentokrát ho přes API udělal INBOX. Vydání po schválení je automatické, jako u 1.4.

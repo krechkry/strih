@@ -10,6 +10,11 @@ Poslední aktualizace: 2026-12-12. Tady je vždy aktuální stav a otevřené ú
 
 **1.4.1 čeká na kontrolu Applu** (odesláno 2026-12-12, build 2612121154, po schválení se vydá sama). Viz [release-1.4.1.md](release-1.4.1.md).
 
+### 1.4.1 část 12, export zaseknutý na závěrečné kartě (2026-12-12)
+- [x] Zvuk má při exportu vlastní čtečku, karta nečeká na vrstvy, které už skončily (`EndCardOverlayTests`)
+- [ ] Ověřit na iPhonu s projektem, který se zasekával. Odeslaný build 2612121154 opravu NEMÁ
+- [ ] Přenést na `mac-tracks`, `v1.5` a `main`
+
 ### 1.4.1 část 11, Negativ s červeným snímkem (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
 Sloučeno do `v1.4`.
 - [x] Poslední snímek prvního klipu je červený (Multiply), pak negativ, při každém fps právě jeden

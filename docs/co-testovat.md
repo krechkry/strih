@@ -1,5 +1,11 @@
 # Co testovat
 
+1.4.1: EXPORT SE ZÁVĚREČNOU KARTOU
+- Projekt, ve kterém se export se závěrečnou kartou zasekl na 97 %: exportuj ho s kartou znovu. Doběhne do konce a karta má obraz i zvuk.
+- Klip zkopírovaný jako overlay, který končí až za posledním klipem: export s kartou doběhne a vrstva na kartě není vidět.
+- Delší projekt s hudbou a s Auto mixem: zvuk v exportu sedí s obrazem od začátku do konce.
+- Export uprostřed zruš a pusť znovu: zruší se hned a druhý doběhne.
+
 1.4.1: MASKA V PŘECHODECH
 - Dva klipy, na střih dej přechod Maska osoby, druhý klip ať má v obraze člověka. Přehraj: bílá silueta stojí přes první klip, a jakmile se ukáže druhé video, jede přesně s postavou, dokud nedohasne. Postava ji už nepředbíhá.
 - Nejlíp to ukáže rychlý pohyb (jezdec na kole). Krokuj po snímcích přes střih: v prvním snímku druhého videa silueta sedí na postavě, nikde neposkočí a v dalších se hýbe s ní.
