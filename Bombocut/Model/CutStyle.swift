@@ -40,6 +40,9 @@ enum CutStyleKind: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// Cuts the subject out of the clip coming in (Flash Mask, Subject Slide In).
+    var needsMask: Bool { self == .flashMask || slideEdge != nil }
+
     /// The Subject Slide In whose subject comes in from `edge`.
     static func subjectSlide(from edge: SlideEdge) -> CutStyleKind {
         switch edge {

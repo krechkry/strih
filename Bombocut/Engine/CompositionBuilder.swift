@@ -19,6 +19,7 @@ struct ClipRenderInfo {
     var off = false                    // disabled: drawn as the background, no effects, no sound
     var steps: FrameSteps? = nil       // held frames (Stop Motion, Slow Shutter): the track holds them already
     var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
+    var media = ""                     // the clip's file (what its transition's mask was found in)
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -35,6 +36,9 @@ struct CutInfo {
     let cut: CutTransition
     let start: Double                  // composition seconds where the overlap begins
     let length: Double
+    /// A track holding the first frame of the clip coming in for the whole transition (looks that cut out its
+    /// subject: the mask comes from that frame wherever the playhead is).
+    var firstTrackID: CMPersistentTrackID? = nil
 }
 
 /// One instruction per stretch of time: one clip, or two while a transition blends them.
@@ -65,6 +69,7 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
             if let p = l.prevTrackID { ids.append(NSNumber(value: p)) }
             if let n = l.nextTrackID { ids.append(NSNumber(value: n)) }
         }
+        if let f = cut?.firstTrackID { ids.append(NSNumber(value: f)) }
         ids += overlayTracks.values.map { NSNumber(value: $0.trackID) }
         self.requiredSourceTrackIDs = ids
         super.init()
@@ -165,6 +170,7 @@ enum CompositionBuilder {
         let end: CMTime
         let layer: ClipLayer
         let cut: CutTransition?                 // how it comes in over the clip before
+        var firstTrackID: CMPersistentTrackID? = nil   // its first frame held through that transition
         let audio: (AVMutableAudioMixInputParameters, Float)?
         /// The clip's sound fades (seconds), and where a ramp at its start ends (a later ramp starts after it).
         var fade: (in: Double, out: Double) = (0, 0)
@@ -215,10 +221,13 @@ enum CompositionBuilder {
         var placed: [Placed] = []
         /// Preview: seconds of timeline per source frame rate (the preview plays at the footage's own rate).
         var rateTime: [Int: Double] = [:]
+        /// The first frames of clips coming in with a mask transition (transitions never overlap: one track).
+        var firsts: AVMutableCompositionTrack?
 
         /// Puts one clip on the timeline at `at` on lane `l`. Returns where it ended (nil: no video in the file).
+        /// `over`: when the clip before ends (the transition into this one ends there).
         func place(_ clip: Clip, asset: AVURLAsset, at start: CMTime, lane l: Int, cut: CutTransition?,
-                   lead: Double = 0, trail: Double = 0) async throws -> Placed? {
+                   lead: Double = 0, trail: Double = 0, over: CMTime = .zero) async throws -> Placed? {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { AVURLAsset(url: $0) } ?? asset) : asset
             guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
@@ -331,15 +340,37 @@ enum CompositionBuilder {
                     k += 1
                 }
             }
+            // a mask transition: the clip's first frame, held to the transition's end
+            var firstTrackID: CMPersistentTrackID?
+            let held = CMTimeRange(start: start, end: max(start, min(over, cursor)))
+            if !clip.isOff, cut?.style?.kind.needsMask == true, held.duration > .zero {
+                let s0 = min(clip.retime.source(atLocal: steps?.held(0) ?? 0), srcRange.end.seconds - 1 / fps)
+                // a sliver of it, so the frame after never gets in
+                let r = span(max(s0, srcRange.start.seconds), max(s0, srcRange.start.seconds) + 0.001)
+                if firsts == nil {
+                    firsts = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+                }
+                if let track = firsts, track.segments.isEmpty || track.timeRange.end <= held.start {
+                    pad(track, to: held.start)
+                    if (try? track.insertTimeRange(r, of: src, at: held.start)) != nil {
+                        track.scaleTimeRange(CMTimeRange(start: held.start, duration: r.duration), toDuration: held.duration)
+                        firstTrackID = track.trackID
+                    } else if track.segments.isEmpty {
+                        comp.removeTrack(track)
+                        firsts = nil
+                    }
+                }
+            }
             let info = ClipRenderInfo(transform: prefTransform, clipID: clip.id, start: start.seconds,
                                       retime: clip.retime, state: clip.lookState, srcFps: fps,
                                       smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
-                                      bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect)
+                                      bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
+                                      media: clip.mediaFile)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
-            return Placed(start: start, end: cursor, layer: layer, cut: cut,
+            return Placed(start: start, end: cursor, layer: layer, cut: cut, firstTrackID: firstTrackID,
                           audio: hadAudio ? audioOut.map { ($0.1, gain.mix) } : nil)
         }
 
@@ -367,7 +398,7 @@ enum CompositionBuilder {
             }
             let tail = project.cutShape(k + 1).tail
             guard var p = try await place(clip.withHandles(head: head, tail: tail), asset: asset, at: start, lane: lane, cut: cut,
-                                          lead: head, trail: tail) else {
+                                          lead: head, trail: tail, over: placed.last?.end ?? .zero) else {
                 if cut != nil { lane = 1 - lane }
                 continue
             }
@@ -627,7 +658,8 @@ enum CompositionBuilder {
                 if r.duration > .zero {
                     instructions.append(ClipInstruction(timeRange: r, layers: [a.layer, p.layer],
                                                         cut: CutInfo(cut: cut, start: p.start.seconds,
-                                                                     length: (min(a.end, p.end) - p.start).seconds),
+                                                                     length: (min(a.end, p.end) - p.start).seconds,
+                                                                     firstTrackID: p.firstTrackID),
                                                         overlayTracks: overlayTracks))
                     t = r.end
                 }

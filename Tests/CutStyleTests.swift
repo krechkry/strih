@@ -306,18 +306,17 @@ final class CutStyleTests: XCTestCase {
         var st = CutStyle.factory(.subjectSlideLeft)
         st.slideIn?.shutter = 0
         st.slideIn?.snap = 0
-        let key = "test-\(UUID().uuidString)"
         let s = st.slideInSettings
         let local = s.slide / 2
         let o = s.pose(local)
         XCTAssertGreaterThan(o.dx, 0.1)
         XCTAssertLessThan(o.dx, 0.9)
         let img = CutStyleRenderer.draw(st, out: a, into: b, local: local, length: 1, size: size, preview: false,
-                                        background: bg, key: key)
+                                        background: bg)
         XCTAssertEqual(pixel(img, 2, 18).0, 1, accuracy: 0.02, "left: still the clip going out")
         XCTAssertEqual(pixel(img, 62, 18).2, 1, accuracy: 0.02, "right: the clip coming in, sliding in")
         let end = CutStyleRenderer.draw(st, out: a, into: b, local: 1, length: 1, size: size, preview: false,
-                                        background: bg, key: key)
+                                        background: bg)
         XCTAssertEqual(pixel(end, 2, 18).2, 1, accuracy: 0.02)
     }
 }

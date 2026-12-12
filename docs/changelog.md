@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Mask transitions
+
+EN
+- Fixed: after trimming or slipping a clip, Flash Mask kept the silhouette from the old frame. Now it always follows the clip as it is, including its size, crop and speed.
+- The silhouette comes from the first frame of the transition, the same one in the preview and in the export.
+- Subject Slide In looks for the subject again after you move the clip's start.
+
+CS
+- Opraveno: po zkrácení nebo posunutí klipu (trim, Slip) nechávala Maska osoby siluetu ze starého snímku. Teď vždy odpovídá klipu, jaký je, i jeho velikosti, cropu a rychlosti.
+- Silueta je z prvního snímku přechodu, stejná v náhledu i v exportu.
+- Vjezd postavy po posunutí začátku klipu hledá postavu znovu.
+
 ## iPhone 1.4.1: Copy as overlay
 
 EN
