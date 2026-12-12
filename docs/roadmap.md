@@ -8,14 +8,16 @@ Poslední aktualizace: 2026-12-12. Tady je vždy aktuální stav a otevřené ú
 
 ## 1.4 (větev `v1.4`)
 
+**1.4.1 čeká na kontrolu Applu** (odesláno 2026-12-12, build 2612121154, po schválení se vydá sama). Viz [release-1.4.1.md](release-1.4.1.md).
+
 ### 1.4.1 část 11, Negativ s červeným snímkem (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Poslední snímek prvního klipu je červený (Multiply), pak negativ, při každém fps právě jeden
 - [ ] Android: červený snímek před negativem (parita, `InvertCut.shown` z iOS), nestavět, dokud o to Krystof nepožádá
 - [ ] Mac: červený snímek před negativem (parita), nestavět, dokud o to Krystof nepožádá
 
 ### 1.4.1 část 11, maska v přechodech (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Maska osoby a Vjezd postavy najdou masku znovu po trimu, Slipu, změně rychlosti, umístění a cropu
 - [x] Silueta stojí do střihu (z prvního snímku druhého klipu), po střihu sleduje postavu snímek po snímku, stejně v náhledu i exportu
 - [x] Android (`FlashMask.kt`) prověřen: stejnou chybu nemá, maska se hledá podle souboru a času začátku klipu a siluety se počítají při každé stavbě náhledu. Nic se tam neměnilo.
@@ -23,7 +25,7 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [ ] Mac (parita, nestavět, dokud o to Krystof nepožádá): živá maska po střihu z iOS
 
 ### 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`, 2026-12-12)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Tah vybraného klipu nahoru udělá ztlumenou kopii jako overlay, klip zůstane na místě (i s jediným klipem)
 - [x] Tlačítko Kopírovat jako překrytí zpátky v liště klipu a v rychlých akcích
 - [x] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
@@ -35,19 +37,19 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu. Kro
 - [ ] Ověřit na skutečném telefonu (náhled s přechody emulátor neukáže)
 
 ### 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`, 2026-12-12)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Hlasitost (i ztlumení) na všechny / vybrané hraje hned, zvuky a rychlost video vrstvy taky
 - [x] Jedna společná cesta pro Použít na, hláška s počtem, bez falešného "hotovo", jen skutečná změna je krok zpět
 - [x] Filtr vypnutý jde použít na ostatní, vybrat jde jen to, co nastavení vezme
 - [x] Android: projít Použít na všechny / vybrané stejně (hlasitost musí přestavět zvuk, hláška s počtem, filtr vypnutý) (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`, 2026-12-11)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Duplikovat v menu projektu na domovské obrazovce (samostatná kopie, média sdílená, smazání jednoho nerozbije druhý)
 - [x] Android: Duplikovat v menu projektu (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 7, titulky pro jeden klip (větev `claude/ios-141-07-titulky-1e559b`, 2026-12-11)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Menu "Titulky pro tento klip": stopy pod sebou v pořadí timeline, Nová stopa vždy vidět, limetková fajfka, Export ztlumený; kratší list Nová stopa titulků
 - [x] Krátký klip už nevisí na "Načítám zvuk" (čte se jen úsek klipu, s tichem kolem, čtení jde zastavit)
 - [x] Titulky jednoho klipu nevynechají první slovo a končí s klipem (`CaptionFit`, testy)
@@ -56,20 +58,20 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Android: totéž (menu stop svisle s náhledem stylu, čtení jen úseku klipu, slova a řádky uvnitř klipu). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`, 2026-12-11)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Crop se přichytí ke středu a okrajům obrazu (Obdélník, Elipsa, Křivka), vodicí čára a jemná haptika
 - [x] Přidání keyframu cropu složí panel do jednoho řádku a ukáže timeline jen pro scrubování (tah nahoru vrátí celý panel)
 - [x] Android: snapping cropu a složený panel Crop s timeline při keyframech (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 - [ ] Nápad na 1.5: Keyframe editor s easingem (inbox 2026-12-11). Otevře se ťuknutím na "graf". Zjednodušená timeline (jen klipy a keyframy, nic jiného upravovat nejde), keyframy jdou přesouvat. Při pohybu mezi keyframy jde ťuknout na typ easingu a použije se na úsek mezi keyframy, kde stojí playhead. Musí ukázat timeline (klidně menší přehrávač) a zároveň jít upravovat hodnoty ve slide up menu. Nestavět, dokud o to Krystof nepožádá.
 
 ### 1.4.1 část 5, crop (větev `claude/ios-141-05-crop-4c2620`, 2026-12-11)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Crop > Použít na (Všechny klipy / Vybrat klipy) kopíruje celý crop i s keyframy, nově i u obrázků a videí v horních stopách
 - [x] Keyframy cropu u obrázků a videí v horních stopách (dřív crop vrstvy keyframy neměl vůbec)
 - [x] Android: crop v keyframech vrstvy a Použít na pro crop (parita; Android klíč `crop` u keyframu vrstvy zatím jen uchová, nepoužije). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 4, přechody (větev `claude/ios-141-04-prechody-57c071`, 2026-12-10)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Přechod přes Použít na (vybrané střihy) se ukázal na timeline, ale v přehrávání chyběl
 - [x] Vjezd postavy rozdělený na 4 přechody: nahoru, dolů, doleva, doprava (staré projekty a Oblíbené se převedou)
 - [x] Android: Vjezd postavy jako 4 dlaždice (parita, soubory už jsou kompatibilní). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
@@ -82,7 +84,7 @@ Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrává
 - [x] Přechod, Použít na > Vybrat: vybírají se střihy mezi klipy, ne klipy
 
 ### 1.4.1 část 3 (větev `claude/ios-141-03-zaseky-e4d17e`, 2026-12-10)
-Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+Sloučeno do `v1.4`.
 - [x] Titulky: "Načítám zvuk" se zasekne při prvním generování, nejde zrušit
 - [x] Anamorphic: export bez desqueeze (hlášení uživatele)
 - [x] Autotune: "Pracuju na hlasu" visí, i když je hlas hotový (i po vyprázdnění Caches)

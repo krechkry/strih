@@ -1,11 +1,11 @@
 # Release 1.4.1
 
-Stav (2026-12-11):
+Stav (2026-12-12):
 - [x] Verze 1.4.1 založená v App Store Connect (Po schválení automaticky vydat, jako 1.4)
 - [x] Build 2612121154 připojený (šifrování: ne). Vyměněn postupně: 2612111225 (opravy cropu), 2612111426 (titulky pro klip, Duplikovat projekt), 2612120014 (Použít na všechny a vybrané, náhled stylu stop titulků), 2612121044 (Kopírovat jako overlay, maska v přechodech, červený snímek v Negativu, anamorfní export), 2612121154 (Maska osoby se po střihu hýbe s postavou)
 - [x] What's New vlastní pro 1.4.1 (cs, en-US, en-GB, en-AU), 2026-12-12. Popis, klíčová slova, promo text a screenshoty převzaté z 1.4.
 - [x] Doplněno: Použít na (09) a náhled stylu stop titulků (07)
-- [ ] Krystof: zkontrolovat, Add for Review, Submit
+- [x] Krystof otestoval build na iPhonu a schválil, odesláno ke kontrole Applu 2026-12-12 (Waiting for Review). Po schválení se vydá samo.
 
 ## What's New
 

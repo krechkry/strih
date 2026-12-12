@@ -2,6 +2,10 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: 1.4.1 odeslaná ke kontrole
+
+- Krystof schválil build 2612121154 a požádal o odeslání, tentokrát ho přes API udělal INBOX. Vydání po schválení je automatické, jako u 1.4.
+
 ## 2026-12-12: 1.4.1 část 11, po střihu maska sleduje video (větev `claude/ios-141-11-maska-prechod-26c1a7`)
 
 - Krystof po testu na iPhonu: zmrazená maska jen do chvíle, než se objeví druhé video, potom maska ze samotného videa, aby ho video nepředbíhalo. Mění rozhodnutí z téhož dne, že celý přechod drží jednu masku.
