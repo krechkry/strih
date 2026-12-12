@@ -7,8 +7,9 @@ import CoreGraphics
 enum CutStyleRenderer {
     /// `local`: seconds into the transition, `length`: how long it is. `mask`: the clip coming in, for the
     /// looks that cut its subject out (Flash Mask, Subject Slide In).
+    /// `frame`: how far apart the video's frames are, in seconds (Inverted Frame's red lasts one).
     static func draw(_ s: CutStyle, out: CIImage, into: CIImage, local: Double, length: Double, size: CGSize,
-                     preview: Bool, background: CIImage, mask: CutMaskSource? = nil) -> CIImage {
+                     preview: Bool, background: CIImage, mask: CutMaskSource? = nil, frame: Double = 1.0 / 30) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
         guard size.width > 4, size.height > 4 else { return into }
         let len = max(length, 1e-3)
@@ -21,7 +22,8 @@ enum CutStyleRenderer {
         case .lightLeak: img = leak(s.leakSettings, out: out, into: into, p: p, size: size)
         case .glitch: img = glitch(s.glitchSettings, out: out, into: into, p: p, local: local, size: size)
         case .flashMask: img = flashMask(s.flashMaskSettings, out: out, into: into, p: p, size: size, source: mask)
-        case .invertFrame: img = invertFrame(s.invertSettings, out: out, into: into, local: local, length: len, size: size)
+        case .invertFrame: img = invertFrame(s.invertSettings, out: out, into: into, local: local, length: len,
+                                                frame: frame, size: size)
         case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight: img = subjectSlide(s.slideInSettings, out: out, into: into, local: local, length: len,
                                                size: size, preview: preview, background: background, source: mask)
         }
@@ -353,16 +355,27 @@ enum CutStyleRenderer {
         return neg
     }
 
+    /// The picture with pure red over it in Multiply: what a red layer on Multiply gives (only the red channel
+    /// stays), on the picture as the compositor holds it, like the layers' own blend modes.
+    static func red(_ i: CIImage, rect: CGRect) -> CIImage {
+        let none = CIVector(x: 0, y: 0, z: 0, w: 0)
+        return i.applyingFilter("CIColorMatrix", parameters: ["inputGVector": none, "inputBVector": none]).cropped(to: rect)
+    }
+
     private static func invertFrame(_ t: InvertCut, out: CIImage, into: CIImage, local: Double, length: Double,
-                                    size: CGSize) -> CIImage {
+                                    frame: Double, size: CGSize) -> CIImage {
         let rect = CGRect(origin: .zero, size: size)
-        let ph = t.phase(local, length: length)
-        let base = ph.into ? into : out
-        guard ph.negative > 0.001 else { return base }
+        let amount: Double
+        switch t.shown(local, length: length, frame: frame) {
+        case .out: return out
+        case .red: return red(out, rect: rect)
+        case .into(let negative): amount = negative
+        }
+        guard amount > 0.001 else { return into }
         let neg = negative(into, t, rect: rect)
-        guard ph.negative < 0.999 else { return neg }
-        return base.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: neg,
-                                                                       kCIInputTimeKey: ph.negative]).cropped(to: rect)
+        guard amount < 0.999 else { return neg }
+        return into.applyingFilter("CIDissolveTransition", parameters: [kCIInputTargetImageKey: neg,
+                                                                       kCIInputTimeKey: amount]).cropped(to: rect)
     }
 
     // MARK: TRANS-09 Subject Slide In

@@ -236,6 +236,80 @@ final class CutStyleTests: XCTestCase {
         XCTAssertEqual(at(0.98).2, 1, accuracy: 0.02, "the clip coming in at the end")
     }
 
+    // MARK: The red frame before the negative (1.4.1)
+
+    /// The frames of a transition starting `offset` seconds before its first frame: "o" out, "r" red, "n" negative,
+    /// "s" softening into the clip, "i" the clip coming in.
+    private func frames(_ t: InvertCut, length: Double, fps: Double, offset: Double = 0) -> String {
+        let step = CompositionBuilder.frameDuration(fps: fps).seconds
+        var out = ""
+        var k = 0
+        while Double(k) * step + offset < length - 1e-9 {
+            switch t.shown(Double(k) * step + offset, length: length, frame: step) {
+            case .out: out += "o"
+            case .red: out += "r"
+            case .into(let n): out += n >= 0.999 ? "n" : (n > 0.001 ? "s" : "i")
+            }
+            k += 1
+        }
+        return out
+    }
+
+    func testRedIsTheLastFrameBeforeTheNegative() {
+        var t = InvertCut()
+        t.soft = 0
+        // half a second, the negative from 0.125 to 0.375 s
+        XCTAssertEqual(frames(t, length: 0.5, fps: 24), "oo" + "r" + "nnnnnn" + "iii")
+        XCTAssertEqual(frames(t, length: 0.5, fps: 60), String(repeating: "o", count: 7) + "r"
+                       + String(repeating: "n", count: 15) + String(repeating: "i", count: 7))
+        XCTAssertEqual(frames(t, length: 0.4, fps: 30), "oo" + "r" + "nnnnnn" + "iii")
+    }
+
+    /// Exactly one red frame, at any frame rate, length, setting and place of the cut between frames.
+    func testExactlyOneRedFrameAlways() {
+        for fps in [23.976, 24, 25, 29.97, 30, 50, 60] {
+            for length in [0.1, 0.15, 0.2, 0.3, 0.5, 0.8, 1.37, 2] {
+                for hold in [0.15, 0.5, 0.9, 1.0] {
+                    for soft in [0.0, 0.2, 1.0] {
+                        for part in [0.0, 0.2, 0.5, 0.99] {
+                            var t = InvertCut()
+                            t.hold = hold
+                            t.soft = soft
+                            let f = frames(t, length: length, fps: fps, offset: part / fps)
+                            let what = "\(fps) fps, \(length) s, hold \(hold), soft \(soft), offset \(part): \(f)"
+                            XCTAssertEqual(f.filter { $0 == "r" }.count, 1, what)
+                            XCTAssertNotNil(f.range(of: "^o*rn+s*i*$", options: .regularExpression), what)
+                            // the negative keeps its tenth of a second when there is room for it
+                            if length >= 0.1 + 2 / fps {
+                                XCTAssertGreaterThanOrEqual(Double(f.filter { $0 == "n" }.count) / fps, 0.1 - 1 / fps, what)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testRedFrameIsTheOldClipInMultiply() throws {
+        let size = CGSize(width: 32, height: 18)
+        let rect = CGRect(origin: .zero, size: size)
+        let a = CIImage(color: CIColor(red: 0.6, green: 0.7, blue: 0.9)).cropped(to: rect)
+        let b = CIImage(color: CIColor(red: 0.2, green: 0.4, blue: 1)).cropped(to: rect)
+        let bg = CIImage(color: .black).cropped(to: rect)
+        var st = CutStyle.factory(.invertFrame)
+        st.invert?.soft = 1
+        let px = pixel(CutStyleRenderer.draw(st, out: a, into: b, local: 0.24, length: 1, size: size, preview: false,
+                                             background: bg, frame: 1.0 / 30), 16, 9)
+        XCTAssertEqual(px.0, 0.6, accuracy: 0.02)
+        XCTAssertEqual(px.1, 0)
+        XCTAssertEqual(px.2, 0)
+        // the same as a red layer on Multiply
+        let layer = CIImage(color: CIColor(red: 1, green: 0, blue: 0)).cropped(to: rect)
+            .applyingFilter(try XCTUnwrap(BlendMode.multiply.filter), parameters: [kCIInputBackgroundImageKey: a])
+        XCTAssertEqual(pixel(layer, 16, 9).0, px.0, accuracy: 0.01)
+        XCTAssertEqual(pixel(layer, 16, 9).1, px.1, accuracy: 0.01)
+    }
+
     /// Subject Slide In is four transitions, one per direction it moves (1.4.1, Krystof 2026-12-10). 1.4's single
     /// one opens as the direction it had; all four are saved the 1.4 way, so 1.4 and Android still read them.
     func testSubjectSlideIsFourDirections() throws {

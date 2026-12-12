@@ -188,6 +188,32 @@ final class TransitionTests: XCTestCase {
         XCTAssertLessThan(right.r, 90)
     }
 
+    /// Inverted Frame: one red frame at the video's own frame rate, then the negative (CI clips: red, then blue, so
+    /// the old clip is swapped in as the blue one: its red frame is black).
+    func testInvertedFrameHasOneRedFrame() async throws {
+        let m = try media()
+        for fps in [24.0, 30, 60] {
+            var p = Project(name: "negative")
+            p.clips = [clip(2, m.blue), clip(2, m.red)]
+            p.clips[1].cut = CutTransition(kind: .fade, duration: 0.5)
+            p.clips[1].cut?.style = CutStyle.factory(.invertFrame)
+            let built = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 180, height: 320), fps: fps)
+            let cut = try XCTUnwrap(built.videoComposition.instructions.compactMap { ($0 as? ClipInstruction)?.cut }.first)
+            XCTAssertEqual(cut.frame, 1 / fps, accuracy: 1e-9)
+            let gen = AVAssetImageGenerator(asset: built.composition)
+            gen.videoComposition = built.videoComposition
+            gen.requestedTimeToleranceBefore = .zero
+            gen.requestedTimeToleranceAfter = .zero
+            var dark = 0
+            let first = Int((cut.start * fps).rounded(.up))
+            for k in first..<(first + Int(0.3 * fps)) {
+                let c = try await color(gen, at: (Double(k) + 0.02) / fps)
+                if c.r + c.g + c.b < 60 { dark += 1 }
+            }
+            XCTAssertEqual(dark, 1, "\(fps) fps")
+        }
+    }
+
     // MARK: Export
 
     private func durationAndAudio(_ url: URL) async throws -> (Double, Bool) {

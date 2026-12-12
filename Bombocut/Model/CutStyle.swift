@@ -222,10 +222,10 @@ struct FlashMaskCut: Codable, Hashable {
 
 /// TRANS-08: a quick look at the negative of the clip coming in (its colors inverted), then the cut to it. The
 /// negative sits in the middle of the transition and shows once (never a flicker): at least `minSeconds` long,
-/// with soft edges if asked.
+/// fading into the clip if asked. Since 1.4.1 the last frame of the clip going out is red, right before it.
 struct InvertCut: Codable, Hashable {
     var hold = 0.5           // 0.15...1 part of the transition the negative shows
-    var soft = 0.2           // 0...1 how gently the negative comes and goes (0: hard cuts in and out of it)
+    var soft = 0.2           // 0...1 how gently the negative turns into the clip (0: a hard cut)
     var tint = RGBA.cyan     // a color laid over the negative
     var tintAmount = 0.0     // 0...1 how much of that color (0: the plain negative)
 
@@ -253,6 +253,33 @@ struct InvertCut: Codable, Hashable {
         return (start, start + h)
     }
 
+    /// What one frame of the transition shows.
+    enum Shown: Equatable {
+        case out                        // the clip going out
+        case red                        // its last frame, red
+        case into(negative: Double)     // the clip coming in, this far turned into its negative (0...1)
+    }
+
+    /// What shows `local` seconds into the transition when frames are `frame` seconds apart: the clip going out,
+    /// one red frame of it, the negative, the clip coming in. The red lasts exactly one frame's time, so exactly one
+    /// frame falls in it wherever the transition starts. It always fits: with no room before the negative it takes
+    /// the transition's first frame and the negative follows (still `minSeconds` long if the transition allows).
+    /// Hard cuts up to the negative, a softness there would wash the red out; it only softens the negative's end.
+    func shown(_ local: Double, length: Double, frame: Double) -> Shown {
+        let w = window(length: length)
+        let red = max(0, w.start - max(frame, 0))
+        let start = red + max(frame, 0)
+        let end = max(w.end, min(max(length, 0), start + Self.minSeconds))
+        // a hair of slack: a frame right on a border counts as after it, whatever the rounding says
+        let t = local + 1e-6
+        if t < red { return .out }
+        if t < start { return .red }
+        if t < end { return .into(negative: 1) }
+        let ramp = (w.end - w.start) * min(max(soft, 0), 1) * 0.5
+        return .into(negative: ramp > 1e-6 ? max(0, 1 - (t - end) / ramp) : 0)
+    }
+
+    /// 1.4's timing without the red frame (Android still plays it, the parity fixtures compare it).
     /// `local` seconds into the transition: which clip is underneath (false: the one going out) and how far it is
     /// turned into the negative (0...1).
     func phase(_ local: Double, length: Double) -> (into: Bool, negative: Double) {

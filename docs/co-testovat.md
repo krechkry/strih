@@ -12,6 +12,15 @@
 - Dva maskové přechody za sebou v jednom projektu: každý má svoji siluetu, přehrávání je plynulé a export doběhne do konce.
 - Stop Motion na druhém klipu s přechodem Maska osoby: silueta sedí na prvním snímku.
 
+1.4.1: PŘECHOD NEGATIV S ČERVENÝM SNÍMKEM
+- Na střih dej přechod Negativ a přehraj: první klip, na jeden snímek zčervená, hned po něm negativ druhého klipu a pak druhý klip.
+- Krokuj přes střih po snímcích: červený je přesně jeden snímek, pořád je na něm první klip a je to poslední snímek, kde je vidět. Barvy jsou jen odstíny červené až do černé, jako vrstva s červenou v režimu Multiply.
+- Měkkost na 0 i na maximum: červená je vždy ostrá a plná. Měkkost teď změkčuje jen konec negativu, kde se mění v druhý klip.
+- Délka negativu na minimum i na maximum, délka přechodu co nejkratší i dlouhá: červený snímek je tam vždy a negativ je po něm vidět.
+- Export ve 24, 30 a 60 fps: pokaždé právě jeden červený snímek. V 60 fps trvá poloviční dobu než ve 30, tak se podívej, jestli je tam dost vidět.
+- Starý projekt s Negativem: po otevření má červený snímek taky.
+- Panel přechodů: miniatura Negativu krátce zčervená před negativem (schválně déle než jeden snímek, ať jde vidět).
+
 1.4.1: KOPÍROVAT JAKO OVERLAY
 - Vyber klip uprostřed projektu a táhni ho rovně nahoru. Nad stopou se objeví jeho kopie (čárkovaný limetkový rámeček) a jede s prstem. Původní klip zůstane na místě, nic se nezavře ani neposune.
 - Táhni do stran: kopie se přichytává ke střihům a okrajům a zařadí se do volného řádku. Pusť: kopie zůstane a je vybraná. Jedno Zpět ji odebere.

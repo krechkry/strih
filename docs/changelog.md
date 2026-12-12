@@ -16,6 +16,16 @@ CS
 - Silueta je z prvního snímku přechodu, stejná v náhledu i v exportu.
 - Vjezd postavy po posunutí začátku klipu hledá postavu znovu.
 
+## iPhone 1.4.1: Inverted Frame
+
+EN
+- Inverted Frame: the last frame of the first clip turns red, then comes the negative.
+- Softness now softens only the end of the negative, so the red frame stays sharp.
+
+CS
+- Negativ: poslední snímek prvního klipu zčervená a až pak přijde negativ.
+- Měkkost teď změkčuje jen konec negativu, červený snímek zůstane ostrý.
+
 ## iPhone 1.4.1: Copy as overlay
 
 EN

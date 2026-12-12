@@ -39,6 +39,8 @@ struct CutInfo {
     /// A track holding the first frame of the clip coming in for the whole transition (looks that cut out its
     /// subject: the mask comes from that frame wherever the playhead is).
     var firstTrackID: CMPersistentTrackID? = nil
+    /// Seconds between the video's frames (a look that shows something for exactly one of them).
+    var frame: Double = 1.0 / 30
 }
 
 /// One instruction per stretch of time: one clip, or two while a transition blends them.
@@ -649,6 +651,7 @@ enum CompositionBuilder {
         // Instructions must cover the whole composition without gaps: each clip alone, and both clips
         // while one comes in over the other.
         let total = max(cursor, comp.duration)
+        let frameTime = frameDuration(fps: preview ? previewRate(rateTime, fallback: fps) : fps)
         var instructions: [ClipInstruction] = []
         var t = CMTime.zero
         for (i, p) in placed.enumerated() {
@@ -659,7 +662,7 @@ enum CompositionBuilder {
                     instructions.append(ClipInstruction(timeRange: r, layers: [a.layer, p.layer],
                                                         cut: CutInfo(cut: cut, start: p.start.seconds,
                                                                      length: (min(a.end, p.end) - p.start).seconds,
-                                                                     firstTrackID: p.firstTrackID),
+                                                                     firstTrackID: p.firstTrackID, frame: frameTime.seconds),
                                                         overlayTracks: overlayTracks))
                     t = r.end
                 }
@@ -676,7 +679,7 @@ enum CompositionBuilder {
         vc.customVideoCompositorClass = hdr ? HDRFrameCompositor.self : FrameCompositor.self
         vc.instructions = instructions
         vc.renderSize = renderSize
-        vc.frameDuration = frameDuration(fps: preview ? previewRate(rateTime, fallback: fps) : fps)
+        vc.frameDuration = frameTime
         if hdr {
             // HDR export: every source arrives as HLG (BT.2100); SDR clips sit at SDR white inside it
             vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_2020

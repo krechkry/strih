@@ -200,7 +200,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                     withStack: shared == nil && !bare)
                 // the look as the Transition panel's sliders have it right now (preview only)
                 let cut = CutInfo(cut: CutLive.shared.live(cut.cut, into: clips[1].layer.info.clipID, preview: preview),
-                                  start: cut.start, length: cut.length, firstTrackID: cut.firstTrackID)
+                                  start: cut.start, length: cut.length, firstTrackID: cut.firstTrackID, frame: cut.frame)
                 let p = min(max((t - cut.start) / max(cut.length, 1e-6), 0), 1)
                 if cut.cut.kind == .smooth {
                     // smooth cut: the frame engine morphs the shot going out into the one coming in
@@ -225,7 +225,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                      first: cut.firstTrackID.flatMap { request.sourceFrame(byTrackID: $0) }) : nil
                     image = CutStyleRenderer.draw(style, out: image, into: top, local: t - cut.start, length: cut.length,
                                                   size: size, preview: preview, background: bg,
-                                                  mask: source)
+                                                  mask: source, frame: cut.frame)
                 } else {
                     // both clips move together; the one coming in is drawn over the one going out
                     let out = image
