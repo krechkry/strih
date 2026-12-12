@@ -13978,12 +13978,12 @@
         }
       }
     },
-    "Tip: swipe a selected clip up off the track and it becomes an overlay, picture in picture.": {
+    "Tip: swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tip: vybraný klip švihni nahoru z časové osy a stane se z něj překrytí, obraz v obraze."
+            "value": "Tip: vybraný klip švihni nahoru a zkopíruje se jako překrytí, obraz v obraze. Klip sám zůstane na svém místě."
           }
         }
       }

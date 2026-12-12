@@ -13,7 +13,7 @@ final class ToolBarOrderTests: XCTestCase {
                              "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background"],
         "clip": ["Close stack", "Split", "Captions", "Adjust", "Filters", "Effects", "Unstack", "Speed", "Slip", "Crop",
                  "Transform", "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
-                 "Fill", "Reset", "Duplicate", "Sound from video", "Speech", "Volume", "Remove silence", "Disable"],
+                 "Fill", "Reset", "Duplicate", "Copy as overlay", "Sound from video", "Speech", "Volume", "Remove silence", "Disable"],
         "stack": ["Open stack", "Split", "Captions", "Layers", "Adjust", "Filters", "Speed", "Crop", "Transform",
                   "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Fill", "Reset",
                   "Duplicate", "Sound from video", "Speech", "Volume", "Unstack", "Disable"],
@@ -46,7 +46,7 @@ final class ToolBarOrderTests: XCTestCase {
                        ["Split", "Stack", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "Background",
                         "Add sound", "Sound library", "Voiceover", "Auto Mix", "Remove silence"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["clip"]!),
-                       ["Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate",
+                       ["Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate", "Copy as overlay",
                         "Captions",
                         "Crop", "Transform", "AutoZoom", "Track", "Fill", "Reset",
                         "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition",

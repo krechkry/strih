@@ -89,7 +89,7 @@ struct LiveTransform {
 @MainActor
 final class EditorModel: ObservableObject {
     @Published var project: Project
-    /// A selected clip being swiped up into an overlay (see `liftBegin`).
+    /// A selected clip being swiped up: its copy on the way into the layers (see `liftBegin`).
     @Published var clipLift: ClipLift?
     @Published var currentTime: Double = 0
     @Published private(set) var isPlaying = false {
@@ -6200,8 +6200,8 @@ extension EditorModel {
 extension EditorModel {
     /// The selected clip as a video overlay right above it: the same file and the same part of it (not a render),
     /// where it sits, with what an overlay can carry: placement and opacity (with their keyframes), the Adjust
-    /// effects, speed (a curve becomes its average), volume, in / out animation and the subject mask (as a cut-out).
-    /// Not on the iPhone toolbar any more (2026-12-02: Duplicate and drag up does it); kept for the Mac branch.
+    /// effects, speed (with its curve), in / out animation and the subject mask (as a cut-out). It starts muted: the
+    /// clip under it still plays the same sound (Volume on the overlay turns it up).
     func copyClipAsOverlay() {
         guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return }
         mutate { p in
@@ -6213,30 +6213,23 @@ extension EditorModel {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
-    /// A selected clip swiped up: while the finger is up, the clip is out of the clip track (the others
-    /// close the gap) and sits in the layers as the overlay it would become, sliding with the finger, snapping
-    /// and taking a row next to the other overlays. Let go: it stays (one undo step). Back down: undone.
+    /// A selected clip swiped up: the same as Copy as overlay, with the copy under the finger. The clip stays
+    /// where it is; its copy sits in the layers, sliding with the finger, snapping and taking a row next to the
+    /// other overlays. Let go: the copy stays (one undo step). Back down: no copy.
     struct ClipLift {
-        let clipID: UUID
         let overlay: Overlay
-        let base: Project        // before: the clip in the track
-        let shortened: Project   // the clip out, no overlay yet
+        let base: Project        // before: no copy yet
         var overlayID: UUID { overlay.id }
     }
 
     @discardableResult
     func liftBegin(_ clipID: UUID) -> Bool {
-        guard clipLift == nil, project.clips.count > 1,
+        guard clipLift == nil,
               let i = project.clips.firstIndex(where: { $0.id == clipID }),
               let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return false }
         pause()
-        let base = project
-        project.clips.remove(at: i)
-        for k in project.stacks.indices { project.stacks[k].clipIDs.removeAll { $0 == clipID } }
-        project.cleanStacks()
-        followFootage(from: base)
-        clipLift = ClipLift(clipID: clipID, overlay: o, base: base, shortened: project)
-        selectedClipID = nil
+        quickMenuClipID = nil
+        clipLift = ClipLift(overlay: o, base: project)
         placeLift(at: o.start)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         return true
@@ -6261,14 +6254,13 @@ extension EditorModel {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } else {
             project = l.base
-            selectedClipID = l.clipID
         }
     }
 
-    /// Recomputed from the shortened timeline every time, so the other overlays' rows follow it live.
+    /// Recomputed from the project without the copy every time, so the other overlays' rows follow it live.
     private func placeLift(at start: Double) {
         guard let l = clipLift else { return }
-        var p = l.shortened
+        var p = l.base
         var n = l.overlay
         n.start = onFrame(min(max(0, start), max(0, p.duration - 0.2)))
         p.placeNewOverlay(&n)
@@ -6276,7 +6268,7 @@ extension EditorModel {
         project = p
     }
 
-    /// The clip as a video overlay: same file and part (not rendered), placement, look, speed, sound, mask.
+    /// The clip as a video overlay: same file and part (not rendered), placement, look, speed, mask. Muted.
     private func overlay(from c: Clip, at start: Double) -> Overlay? {
         let A = project.canvas.aspect
         let len = c.duration
@@ -6311,7 +6303,7 @@ extension EditorModel {
                            opacity: kf.look.opacity, ease: kf.ease, easeDir: kf.easeDir, crop: kf.crop)
             }
         }
-        o.volume = c.volume
+        o.volume = 0   // the clip stays and plays the same sound: twice would be louder, or an echo once moved
         o.anim = c.anim
         if var m = c.mask {
             m.blur = 0; m.dim = 0; m.desaturate = 0     // an overlay's mask is a cut-out: no background to treat
@@ -6524,6 +6516,7 @@ extension EditorModel {
         case .reverse: reverseSelected()
         case .fill: fitClip(fill: true)
         case .duplicate: duplicateSelected()
+        case .copyAsOverlay: copyClipAsOverlay()
         case .soundFromVideo: pause(); Task { await extractClipAudio() }
         case .speech: panel(.speech)
         case .volume: pause(); openVolumePanel = true

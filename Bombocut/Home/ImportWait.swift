@@ -183,7 +183,7 @@ struct ImportTip: Equatable {
         ImportTip(text: "Tip: flip a clip left to right or upside down with Mirror, at the top of the Crop panel.", icon: "arrow.left.and.right.righttriangle.left.righttriangle.right"),
         ImportTip(text: "Tip: Guides next to Socials overlay show thirds, the center, the golden ratio and frames for other shapes.", icon: "squareshape.split.3x3"),
         ImportTip(text: "Tip: set up your Quick menu by holding and dragging the tools you use most.", icon: "square.grid.2x2"),
-        ImportTip(text: "Tip: swipe a selected clip up off the track and it becomes an overlay, picture in picture.", icon: "rectangle.on.rectangle"),
+        ImportTip(text: "Tip: swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is.", icon: "rectangle.on.rectangle"),
         ImportTip(text: "Tip: copied a picture, a video or some text? The Paste button drops it straight into your project.", icon: "doc.on.clipboard"),
         ImportTip(text: "Tip: the diamond button adds a keyframe at the playhead. Change a value somewhere else and it moves between the two.", icon: "diamond"),
         ImportTip(text: "Tip: Retain size in Track keeps a tracked subject the same size, even when it walks toward the camera.", icon: "scope"),
