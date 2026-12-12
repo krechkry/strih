@@ -28,7 +28,7 @@ enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur,
 
 /** Layer settings that go to other layers (iOS ApplyKind .overlayMask / .overlaySpeed / .overlayTransform / .textFont /
  *  .textStyle / .overlayAdjust / .overlayFilter / .overlayStyle). */
-enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style;
+enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style, crop;
     /** Only texts take it (iOS textsOnly). */
     val textsOnly: Boolean get() = this == font || this == textStyle
 }
@@ -43,12 +43,48 @@ enum class SoundApply { speech, fade;
 }
 
 object ApplyCopy {
+    /**
+     * Crop > Apply to (iOS copyCrop): the whole crop (shape, edges, ellipse, curve, soft edge, mirror). A keyframed crop
+     * comes with its keyframes, put at the same part of each clip (halfway through the source lands halfway through the
+     * target); the target's own keyframes show the source's crop there, its own crop is gone.
+     */
+    fun cropCopy(s: Clip, c: Clip): Clip {
+        if (!s.cropMoves) return c.copy(crop = s.crop, keyframes = c.keyframes.map { it.copy(crop = null) })
+        val srt = s.retime; val crt = c.retime
+        val sl = maxOf(s.duration, 1e-6); val cl = maxOf(c.duration, 1e-6)
+        fun at(f: Double) = s.cropAt(srt.source(f.coerceIn(0.0, 1.0) * sl)) ?: cz.krechler.bombocut.model.CropRect()
+        var keys = c.keyframes.map { it.copy(crop = at(crt.local(it.t) / cl)) }
+        for (kf in s.keyframes) {
+            val r = kf.crop ?: continue
+            val ts = crt.source((srt.local(kf.t) / sl).coerceIn(0.0, 1.0) * cl)
+            val here = crt.local(ts)
+            keys = cz.krechler.bombocut.model.cropEdited(keys, null, ts, c.look(ts), { kotlin.math.abs(crt.local(it.t) - here) < 0.025 }) { r }
+        }
+        return c.copy(crop = s.crop, keyframes = keys)
+    }
+
+    /** The same for picture and video layers (keyframes at the same part of the layer). */
+    fun cropCopy(s: Overlay, o: Overlay): Overlay {
+        if (!s.cropMoves) return o.copy(crop = s.crop, keys = o.keys.map { it.copy(crop = null) })
+        val sl = maxOf(s.duration, 1e-6); val ol = maxOf(o.duration, 1e-6)
+        fun at(f: Double) = s.cropAt(s.start + f.coerceIn(0.0, 1.0) * sl) ?: cz.krechler.bombocut.model.CropRect()
+        var n = o.copy(crop = s.crop, keys = o.keys.map { it.copy(crop = at(it.t / ol)) })
+        for (key in s.keys) {
+            val r = key.crop ?: continue
+            val now = o.start + (key.t / sl).coerceIn(0.0, 1.0) * ol
+            val k = n.keyIndex(now)
+            n = if (k != null) n.copy(keys = n.keys.toMutableList().also { it[k] = it[k].copy(crop = r) })
+                else n.copy(keys = (n.keys + n.cutKey(now).copy(crop = r)).sortedBy { it.t })
+        }
+        return n
+    }
+
     /** What `kind` copies from `s` onto `c` (iOS EditorModel.copy). */
     fun clip(kind: ApplyKind, s: Clip, c: Clip): Clip = when (kind) {
         ApplyKind.speed -> if (c.still) c else c.copy(speed = s.speed, speedCurve = s.speedCurve, pitchCorrect = s.pitchCorrect, smoothSlowMo = s.smoothSlowMo)
         ApplyKind.volume -> c.copy(volume = s.volume)
         ApplyKind.animation -> c.copy(anim = s.anim)
-        ApplyKind.crop -> c.copy(crop = s.crop)
+        ApplyKind.crop -> cropCopy(s, c)
         ApplyKind.filter -> c.copy(filter = s.filter)
         // a picture has no subject to follow and no sound to clean
         ApplyKind.mask -> if (c.still) c else c.copy(mask = s.mask)
@@ -69,6 +105,7 @@ object ApplyCopy {
             else -> o.copy(mask = s.mask)
         }
         LayerApply.speed -> if (o.kind.isVideo) o.withSpeed(s.speed, timeline) else o
+        LayerApply.crop -> if (o.isMedia && s.isMedia) cropCopy(s, o) else o
         LayerApply.font -> if (!o.isText || !s.isText) o else o.copy(style = o.style.copy(
             font = s.style.font, fontName = s.style.fontName, fontWeight = s.style.fontWeight,
             // the Font tab also holds size and spacing
@@ -90,7 +127,9 @@ object ApplyCopy {
             val at = if (now >= s.start && now < s.end) now else s.start
             val pose = s.pose(at).first
             var n = if (s.keys.isEmpty()) o.copy(transform = pose, keys = o.keys.map { it.copy(transform = pose) })
-                    else o.copy(transform = pose, keys = s.keys.map { k -> k.copy(opacity = o.pose(o.start + k.t).second) })
+                    else o.copy(transform = pose, keys = s.keys.map { k ->
+                        // the layer keeps its own opacity and crop
+                        k.copy(opacity = o.pose(o.start + k.t).second, crop = if (o.cropMoves) o.cropAt(o.start + k.t) ?: cz.krechler.bombocut.model.CropRect() else null) })
             if (s.isText && o.isText) n = n.copy(style = n.style.copy(x = s.style.x, y = s.style.y, rotation = s.style.rotation))
             n
         }
@@ -112,7 +151,7 @@ fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) &&
 /** Who takes a layer setting: texts for the font and text style, pictures and videos for the mask, videos for the
  *  speed, everything but texts for Adjust and filters. */
 fun LayerApply.takes(o: Overlay): Boolean = when (this) {
-    LayerApply.mask -> o.isMedia
+    LayerApply.mask, LayerApply.crop -> o.isMedia
     LayerApply.speed -> o.kind.isVideo
     LayerApply.font, LayerApply.textStyle -> o.isText
     LayerApply.transform -> !o.isAdjustment

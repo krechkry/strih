@@ -22,7 +22,7 @@ object AdjustMath {
         val here = rt.local(s)
         val k = c.keyframes.indexOfFirst { abs(rt.local(it.t) - here) < 0.025 }
         if (k >= 0) return c.copy(keyframes = c.keyframes.toMutableList().also { it[k] = it[k].copy(look = change(it[k].look)) })
-        return c.copy(keyframes = (c.keyframes + Keyframe(t = s, look = change(c.look(s)))).sortedBy { it.t })
+        return c.copy(keyframes = (c.keyframes + c.keyAt(s).let { it.copy(look = change(it.look)) }).sortedBy { it.t })
     }
 
     /** A layer's effects (for the whole layer) and opacity (fixed, or its keyframe at `now`) changed like a look. */

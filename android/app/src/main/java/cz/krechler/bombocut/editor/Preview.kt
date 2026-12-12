@@ -125,7 +125,7 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
                     cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
-                    cz.krechler.bombocut.engine.KeyView.framing) {
+                    cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping) {
         // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
         if (live) delay(60)
         // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)

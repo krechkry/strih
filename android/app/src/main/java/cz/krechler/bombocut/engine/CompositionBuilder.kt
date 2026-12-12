@@ -149,7 +149,7 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
-        val stackCrop = stack?.crop?.takeIf { !it.isEmpty }
+        val stackCrop = stack?.let { CropMask.stack(it, stackStart, KeyView.ghost(it.id, live)) }
         // Disable: the clip keeps its time, the background shows instead (iOS FrameCompositor info.off)
         val video = if (c.isOff) listOf(Presentation.createForWidthAndHeight(width, height, layout),
                                         BackgroundFill(background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0), whole = true))
@@ -175,13 +175,13 @@ object CompositionBuilder {
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
-                                  CropMask.effect(c.crop),
+                                  CropMask.clip(c, start, KeyView.ghost(c.id, live)),
                                   Presentation.createForWidthAndHeight(width, height, layout),
                                   // a cropped Stack: the clip placed on the canvas, the Stack's crop on that picture, then
                                   // the Stack's own placement (iOS crops the Stack's picture before placing it)
                                   ClipPlacement.effect(c, start, width, height, stack.takeIf { stackCrop == null }, stackStart, stackLength,
                                                        framing = if (live) KeyView.framing else null),
-                                  stackCrop?.let { CropMask(it) },
+                                  stackCrop,
                                   stackCrop?.let { ClipPlacement.stackEffect(stack!!, stackStart, stackLength, width, height,
                                                                              framing = if (live) KeyView.framing else null) },
                                   // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
@@ -446,7 +446,7 @@ object CompositionBuilder {
                                   // go on that (iOS 21); where the layer sits on the canvas stays its own
                                   look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
-                                  look?.let { CropMask.effect(it.crop) },
+                                  look?.let { CropMask.layer(it, KeyView.ghost(it.id, live)) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
                                   look?.let { o ->
                                       var fx = cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter)
@@ -511,7 +511,7 @@ object CompositionBuilder {
     /** A Stack's crop on its video layer `o` at each moment (null: it isn't in a cropped Stack). */
     fun layerCut(project: Project, o: Overlay, width: Int, height: Int): ((Double) -> StackCutEffect.Cut?)? {
         val st = project.stack(ofLayer = o.id) ?: return null
-        if (st.crop?.keepsAll != false) return null
+        if (!st.crops) return null
         return { t -> project.stackCut(o, t)?.let { (c, s) -> StackCutEffect.Cut(c, s, layerPose(o, t, width.toDouble() / height, project)) } }
     }
 

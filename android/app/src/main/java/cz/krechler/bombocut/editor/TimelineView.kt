@@ -127,7 +127,9 @@ class TimelineState { var pxPerSec by mutableStateOf(60f) }
 
 @Composable
 fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit, modifier: Modifier = Modifier,
-                 pick: (String) -> Unit = {}, island: AddIsland? = null) {
+                 pick: (String) -> Unit = {}, island: AddIsland? = null,
+                 /** The + column keeps its place but hides (the folded Crop panel: the timeline is only to look at). */
+                 islandHidden: Boolean = false) {
     val density = LocalDensity.current
     val p = model.project
     val layerRows = p.overlayRows()
@@ -230,7 +232,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                           selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
                               model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
                               model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
-                          px = px, off = o.isOff,
+                          px = px, off = o.isOff, keys = o.keys.map { it.t },
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -258,7 +260,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
         // the + column (iOS addIsland): it stays put, clips and lanes slide under it
         // picking a subject to follow: only the picture and the clips stay alive, the column hides (iOS trackPick)
-        if (island != null && model.trackPick == null) {
+        if (island != null && model.trackPick == null && !islandHidden) {
             // picking clips, layers, sounds or a captions track: faded and asleep (iOS model.pick)
             val picking = model.applyPick != null || model.stackPick != null || model.stackLayersPick != null || model.captionTrackPick != null
             IslandColumn(model, island, capTracks = p.captionTracks.size, layersY = LaneLayout.top + withGap(capH), layH = layH,
@@ -400,6 +402,8 @@ private fun Ruler(x0: Dp, px: Float, duration: Double) {
 @Composable
 private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, label: String, ink: Color,
                       selected: Boolean = false, px: Float = 60f, drag: LaneDragHandler? = null, off: Boolean = false,
+                      /** The layer's keyframes (seconds from its start), small diamonds along the bottom. */
+                      keys: List<Double> = emptyList(),
                       tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
@@ -420,6 +424,14 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
             fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             modifier = Modifier.offset(x = 5.dp))
+        if (keys.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
+            val y = size.height - 5.dp.toPx(); val r = 3.5.dp.toPx()
+            for (k in keys) {
+                val cx = (k * px).toFloat() * density
+                val path = androidx.compose.ui.graphics.Path().apply { moveTo(cx, y - r); lineTo(cx + r, y); lineTo(cx, y + r); lineTo(cx - r, y); close() }
+                drawPath(path, Color.White)
+            }
+        }
     }
     if (selected && drag != null) {
         // lime ends just outside the block: drag them to trim

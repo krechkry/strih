@@ -53,6 +53,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val chroma: cz.krechler.bombocut.model.ChromaKey? = null, val matte: Boolean = false,
                              /** A picture's own crop (iOS OverlayRenderer), after its look and cut-out. */
                              val crop: cz.krechler.bombocut.model.CropRect? = null,
+                             /** The Crop panel is open on it: what the crop leaves out stays, faint. */
+                             val ghost: Boolean = false,
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
                              val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** Behind subject: hidden where the clip's subject is (iOS draws it under the subject). */
@@ -175,7 +177,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
                           chroma = if (pic != null) KeyView.key(o.key, live) else null, matte = pic != null && KeyView.showMatte(o.id, live),
-                          crop = if (pic != null) o.crop?.takeIf { !it.isEmpty } else null,
+                          crop = if (pic != null) o.cropAt(t)?.takeIf { !it.isEmpty } else null, ghost = pic != null && KeyView.ghost(o.id, live) > 0,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
@@ -269,10 +271,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val cut = if (m == null) looked else cutouts.getOrPut(Triple(f, l to pattern, m)) { cutout(looked, f, m) ?: looked }
             val c = p.crop ?: return cut
             if (crops.size > 8 + PictureFX.grainPatterns) crops.clear()
-            return crops.getOrPut(Triple(f, Triple(l to pattern, m, p.chroma), c)) {
+            return crops.getOrPut(Triple(f, Triple(l to pattern, m, p.chroma to p.ghost), c)) {
                 val w = cut.width; val h = cut.height
                 val px = IntArray(w * h); cut.getPixels(px, 0, w, 0, 0, w, h)
-                Bitmap.createBitmap(cz.krechler.bombocut.model.CropMath.apply(px, w, h, c), w, h, Bitmap.Config.ARGB_8888)
+                Bitmap.createBitmap(cz.krechler.bombocut.model.CropMath.apply(px, w, h, c, if (p.ghost) KeyView.ghost else 0f), w, h, Bitmap.Config.ARGB_8888)
             }
         }
         // typing makes a new block per letter: keep the cache small
@@ -294,7 +296,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
