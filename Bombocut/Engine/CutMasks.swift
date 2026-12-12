@@ -43,9 +43,10 @@ struct CutMaskKey: Hashable {
     }
 
     /// A clip's or a Stack's picture: its settings that don't change in time, and its first and last moment in the
-    /// transition (the last one tells speed, curve, reverse and the transition's length apart).
+    /// transition and the one its still mask comes from (the last one tells speed, curve, reverse and the transition's length apart).
     struct Picture: Hashable {
         var first: Moment
+        var still: Moment
         var last: Moment
         var fill: Bool
         var desqueeze: CGFloat
@@ -53,8 +54,9 @@ struct CutMaskKey: Hashable {
         var key: ChromaKey?
         var fx: ClipFX?
 
-        init(_ s: LookState, first: Moment, last: Moment) {
+        init(_ s: LookState, first: Moment, still: Moment, last: Moment) {
             self.first = first
+            self.still = still
             self.last = last
             fill = s.fill
             desqueeze = s.desqueeze
@@ -69,9 +71,10 @@ struct CutMaskKey: Hashable {
     var clip: Picture
     var stack: Picture?
 
-    /// `info` and `state`: the clip coming in, its transition starts with it and lasts `length` seconds. `stack`:
+    /// `info` and `state`: the clip coming in, its transition starts with it and lasts `length` seconds. `still`:
+    /// how far into it the frame of the still mask is. `stack`:
     /// the Stack's layer drawn on it (nil when it goes on top of the whole transition).
-    init(_ info: ClipRenderInfo, state: LookState, length: Double, stack l: StackStore.Layer? = nil) {
+    init(_ info: ClipRenderInfo, state: LookState, length: Double, still: Double = 0, stack l: StackStore.Layer? = nil) {
         media = info.media
         off = info.off
         let own = max(0.01, info.duration - info.lead - info.trail)
@@ -79,14 +82,14 @@ struct CutMaskKey: Hashable {
             let held = info.steps?.held(u) ?? u
             return Moment(state, source: info.retime.source(atLocal: held), local: held - info.lead, length: own)
         }
-        clip = Picture(state, first: moment(0), last: moment(length))
+        clip = Picture(state, first: moment(0), still: moment(still), last: moment(length))
         if let l {
             let s = LookState(l)
             func at(_ u: Double) -> Moment {
                 let t = info.start + u - l.start
                 return Moment(s, source: t, local: t, length: max(l.duration, 0.01))
             }
-            stack = Picture(s, first: at(0), last: at(length))
+            stack = Picture(s, first: at(0), still: at(still), last: at(length))
         }
     }
 }
@@ -115,9 +118,89 @@ struct CutMaskSource {
     /// The transition (its clip, preview or export): one mask is kept for each.
     var slot: String
     var key: AnyHashable
-    /// The clip's picture at the first moment of the transition, whichever frame is being drawn. Made only when
-    /// the mask has to be found. nil: not available, the frame being drawn is used.
-    var first: (() -> CIImage)?
+    /// The clip's picture in the frame the still mask comes from, whichever frame is being drawn, and where in the
+    /// transition that frame is. Made only when the mask has to be found. nil: not available, the frame being drawn
+    /// is used.
+    var still: (() -> CIImage)?
+    var stillAt = 0.0
+    /// The clip's picture in the frame being drawn (nil: what is drawn).
+    var now: (() -> CIImage)?
+    var frame = 1.0 / 30
+    var preview = false
+}
+
+/// The masks that follow the clip through a transition, frame by frame: the last one found is kept for each, for
+/// frames right next to it where Vision loses the subject, and for a preview that can't keep up.
+final class LiveCutMasks: @unchecked Sendable {
+    private struct Found {
+        var key: AnyHashable
+        var mask: CIImage
+        var at: Double
+        var cost: Double
+    }
+
+    private let lock = NSLock()
+    private var found: [String: Found] = [:]
+    private var order: [String] = []
+    private var playing = false
+    private var lagging = false
+
+    /// How far (seconds) a mask may be from a frame where nobody is found. Farther is another place in the clip.
+    static let near = 0.2
+    /// The most frames in a row a playing preview shows the mask before.
+    static let mostLate = 3
+
+    /// The editor's player started or stopped. True when the picture it stopped on has an older mask: draw it again.
+    func setPlaying(_ on: Bool) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        playing = on
+        defer { lagging = false }
+        return !on && lagging
+    }
+
+    /// The mask `at` seconds into the transition: `make`'s, the one already found for this very frame, or the last
+    /// one when nobody is found here and it is near. nil: nobody. `start`: a mask known before the first frame.
+    /// `frame` (a preview; nil in the export, where every frame gets its own): how long a frame may take. While the
+    /// preview plays and searching takes longer, the frames in between keep the mask before instead of stuttering.
+    func mask(_ slot: String, _ key: AnyHashable, at: Double, start: (mask: CIImage, at: Double)?, frame: Double?,
+              clock: () -> Double = { ProcessInfo.processInfo.systemUptime }, make: () -> CIImage?) -> CIImage? {
+        lock.lock()
+        var had = found[slot].flatMap { $0.key == key ? $0 : nil }
+        let late: Int
+        if let frame, playing, let h = had { late = min(Self.mostLate, Int(h.cost / max(frame * 0.7, 1e-3))) } else { late = 0 }
+        if let h = had, let frame, late > 0, at > h.at, at - h.at < (Double(late) + 0.5) * frame {
+            lagging = true
+            lock.unlock()
+            return h.mask
+        }
+        lock.unlock()
+        if let h = had, abs(h.at - at) < 1e-4 { return h.mask }
+        if let start, abs(start.at - at) < 1e-4 {
+            keep(slot, Found(key: key, mask: start.mask, at: at, cost: had?.cost ?? 0))
+            return start.mask
+        }
+        let t0 = clock()
+        if let m = make() {
+            keep(slot, Found(key: key, mask: m, at: at, cost: clock() - t0))
+            return m
+        }
+        // lost here: the nearest mask known, when it is near
+        if let start, abs(start.at - at) < abs((had?.at ?? .infinity) - at) {
+            had = Found(key: key, mask: start.mask, at: start.at, cost: 0)
+        }
+        guard let h = had, abs(h.at - at) <= Self.near else { return nil }
+        return h.mask
+    }
+
+    private func keep(_ slot: String, _ f: Found) {
+        lock.lock()
+        defer { lock.unlock() }
+        if found[slot] == nil { order.append(slot) }
+        found[slot] = f
+        lagging = false
+        if order.count > CutMasks.limit { found[order.removeFirst()] = nil }
+    }
 }
 
 /// The masks found for transitions: one per transition, replaced when its key changes (so trimming back and forth

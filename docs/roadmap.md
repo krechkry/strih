@@ -17,10 +17,10 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 ### 1.4.1 část 11, maska v přechodech (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Maska osoby a Vjezd postavy najdou masku znovu po trimu, Slipu, změně rychlosti, umístění a cropu
-- [x] Silueta vždy z prvního snímku přechodu, stejně v náhledu i exportu
+- [x] Silueta stojí do střihu (z prvního snímku druhého klipu), po střihu sleduje postavu snímek po snímku, stejně v náhledu i exportu
 - [x] Android (`FlashMask.kt`) prověřen: stejnou chybu nemá, maska se hledá podle souboru a času začátku klipu a siluety se počítají při každé stavbě náhledu. Nic se tam neměnilo.
-- [ ] Android, drobný rozdíl: silueta je ze začátku klipu, iPhone ji bere ze začátku přechodu (když přechod hraje i kus záběru před začátkem klipu, může být o zlomek vteřiny jinde)
-- [ ] Mac: převzít opravu z iOS, až se bude slučovat `v1.4`
+- [ ] Android (parita, nestavět, dokud o to Krystof nepožádá): silueta je ze začátku klipu a stojí celý přechod. Má být z prvního snímku po střihu a pak sledovat video
+- [ ] Mac (parita, nestavět, dokud o to Krystof nepožádá): živá maska po střihu z iOS
 
 ### 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.

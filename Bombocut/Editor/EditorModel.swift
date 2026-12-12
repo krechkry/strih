@@ -98,6 +98,8 @@ final class EditorModel: ObservableObject {
                 updateFraming()
                 ThumbnailCache.shared.playing = isPlaying   // leave the decoders to the player
                 Proxies.shared.playing = isPlaying
+                // a mask transition that couldn't keep up stopped on an older mask: this frame's own now
+                if CutStyleRenderer.live.setPlaying(isPlaying) { refreshFrame() }
                 if !isPlaying { applyDeferredRebuild() }
                 if !isPlaying { voiceoverPlaybackStopped() }
             }
@@ -2367,10 +2369,12 @@ final class EditorModel: ObservableObject {
     func cutStyleChanged(_ change: (inout CutStyle) -> Void) {
         guard let k = transitionCut, k + 1 < project.clips.count, var st = project.clips[k + 1].cut?.style else { return }
         if cutEditBefore == nil { cutEditBefore = project }
+        let hold = st.flashMaskSettings.hold
         change(&st)
         project.clips[k + 1].cut?.style = st
         st.remember()
         showCutLive()
+        if st.kind == .flashMask, st.flashMaskSettings.hold != hold { buildSoon() }
     }
 
     /// A transition slider moved: the preview draws the new look now (the playing loop, or the paused frame).
@@ -2395,8 +2399,13 @@ final class EditorModel: ObservableObject {
         if cutEditBefore == nil { cutEditBefore = project }
         project.clips[k + 1].cut?.duration = d
         project.clips[k + 1].cut?.handles = true
-        // the length moves the clips, so the video has to be built again: when the finger slows down (every
-        // quarter second at most), so the looping preview shows the new length while the slider is still held
+        buildSoon()
+    }
+
+    /// The video has to be built again (the length moves the clips, Flash Mask's hold takes its still mask from
+    /// another frame): when the finger slows down (every quarter second at most), so the looping preview shows it
+    /// while the slider is still held.
+    private func buildSoon() {
         lengthBuild?.cancel()
         lengthBuild = Task {
             try? await Task.sleep(for: .milliseconds(250))
