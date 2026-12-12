@@ -209,8 +209,15 @@ data class PinPath(
     }
 }
 
-/** Where an overlay shows at timeline time t: its own placement (keyframes), moved with its point when pinned. */
+/** Where an overlay shows at timeline time t: its own placement (keyframes), moved with its point when pinned, then its
+ *  AutoZoom (a clip copied as an overlay brings its own). */
 fun Project.shownPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
+    val (tr, op) = pinnedPose(o, t)
+    val z = o.autoZoom?.takeIf { o.duration > 0.01 } ?: return tr to op
+    return z.apply(tr, ((t - o.start) / o.duration).coerceIn(0.0, 1.0)) to op
+}
+
+private fun Project.pinnedPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
     val (tr, op) = o.pose(t)
     if (o.pin == null) return tr to op
     val path = PinPath.cached(o, this, canvas.aspect) ?: return tr to op
