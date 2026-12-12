@@ -120,7 +120,8 @@ struct FXSheet: View {
                         .buttonStyle(.plain)
                         applyRow
                     } else {
-                        Text("Effects").font(.pTitle3.weight(.heavy))
+                        // the Mac's side panel already has the name on top
+                        if !Device.mac { Text("Effects").font(.pTitle3.weight(.heavy)) }
                         // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
                         LibraryShelfView(library: .effects,
                                          categories: LibraryShelf.used(FXKind.categories, itemCategories: offered.map(\.categories)),

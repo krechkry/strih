@@ -655,9 +655,39 @@
     "Key words big on their own rows, the rest small. Tap words in Text to change them.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Důležitá slova velká na vlastních řádcích, ostatní malá. Změníš je klepnutím na slova v Textu."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Důležitá slova velká na vlastních řádcích, ostatní malá. Změníš je kliknutím na slova v Textu."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Důležitá slova velká na vlastních řádcích, ostatní malá. Změníš je klepnutím na slova v Textu."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Key words big on their own rows, the rest small. Click words in Text to change them."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Key words big on their own rows, the rest small. Tap words in Text to change them."
+                }
+              }
+            }
           }
         }
       }
@@ -665,9 +695,39 @@
     "Tap a word to make it big or small": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klepnutím na slovo ho zvětšíš nebo zmenšíš"
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kliknutím na slovo ho zvětšíš nebo zmenšíš"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Klepnutím na slovo ho zvětšíš nebo zmenšíš"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click a word to make it big or small"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap a word to make it big or small"
+                }
+              }
+            }
           }
         }
       }
@@ -915,9 +975,39 @@
     "Works best on a voice on its own. Everything runs on your iPhone: the tuned voice is made once and kept, so playback and export play the same sound.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nejlíp funguje na samotném hlasu. Všechno běží v iPhonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nejlíp funguje na samotném hlasu. Všechno běží v Macu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Nejlíp funguje na samotném hlasu. Všechno běží v iPhonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Works best on a voice on its own. Everything runs on your Mac: the tuned voice is made once and kept, so playback and export play the same sound."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Works best on a voice on its own. Everything runs on your iPhone: the tuned voice is made once and kept, so playback and export play the same sound."
+                }
+              }
+            }
           }
         }
       }

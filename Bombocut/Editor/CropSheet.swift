@@ -21,7 +21,8 @@ struct CropSheet: View {
                 HStack(spacing: 6) {
                     if tab == .crop {
                         // Crop is its own tool (its own toolbar button); Transform is just 2D and 3D
-                        Text("Crop").font(.pTitle3.weight(.heavy))
+                        // (the Mac's side panel has the name on top)
+                        if !Device.mac { Text("Crop").font(.pTitle3.weight(.heavy)) }
                     } else {
                         panelTab("Transform", .transform, shown: tab)
                         panelTab("3D", .threeD, shown: tab)

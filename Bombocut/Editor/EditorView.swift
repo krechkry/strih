@@ -2686,6 +2686,42 @@ struct EditorView: View {
             model.selectedClipID = clips[0].id
             model.startPick(.motionBlur)
             model.togglePick(clips[2].id)
+        // 1.4.1 on the Mac (docs/mac.md block 36): the captions track menu, picking cuts, an effect and a keyframed
+        // crop on a video layer, more clips picked for a volume
+        case "captionpick":
+            guard clips.count > 2 else { break }
+            model.mutateLook { p in p.captionTracks = [1, 4, 2].map { Self.demoCaptions(template: $0) } }
+            model.selectedClipID = clips[2].id
+            model.captionTrackPick = EditorModel.CaptionTrackPick(clip: clips[2].id, choice: 1)
+        case "cutpick":
+            guard clips.count > 2 else { break }
+            model.mutate { p in p.clips[1].cut = CutTransition(kind: .fade, duration: 0.6) }
+            model.openTransition(cut: 0)
+            try? await Task.sleep(for: .seconds(0.6))
+            model.startPick(.cut)
+            sheet = nil
+            model.togglePick(clips[2].id)
+        case "layerfx", "textfx", "layercrop":
+            guard clips.count > 1, let c = clips.last else { break }
+            var o = Overlay(kind: .video(file: c.mediaFile, sourceDuration: c.sourceDuration, inPoint: 0), start: 0.5, duration: 4)
+            o.aspect = c.aspect
+            o.volume = 0
+            model.mutate { $0.overlays.append(o) }
+            model.scrub(to: o.start + 1)
+            if mode == "textfx" { model.addText(); model.editOverlay { $0.kind = .text("BIG UP!") } } else { model.selectOverlay(o.id) }
+            try? await Task.sleep(for: .seconds(0.6))
+            if mode == "layercrop" {
+                model.scrub(to: o.start)
+                model.toggleAnyKeyframe()
+                model.scrub(to: o.start + 2)
+                model.editCrop { $0.left = 0.5; $0.top = 0.2 }
+                model.scrub(to: o.start + 1)
+                model.transformTab = .crop
+                sheet = .crop
+            } else {
+                model.setFX(.dropShadow)
+                sheet = .fx
+            }
         case "fullscreen":
             model.fullscreen = true
         case "export", "exporting", "exportinglate", "done", "tooheavy":

@@ -165,8 +165,12 @@ final class FeatureFinderTests: XCTestCase {
         m.addText("Hi")
         XCTAssertEqual(m.finderSelection, .text)
         var g = groups(m)
-        XCTAssertFalse(g.contains(.effects))
+        XCTAssertTrue(g.contains(.effects), "effects go on texts too (1.4.1)")
         XCTAssertFalse(g.contains(.filters), "a text takes no filter")
+        let fx = FeatureCatalog.editor(m, tools: [], actions: FinderActions(export: {}, settings: {}))
+        XCTAssertNotNil(fx.first { $0.id == "fx:vhs" }?.unavailable, "a text doesn't take the tape look")
+        fx.first { $0.id == "fx:\(FXKind.dropShadow.rawValue)" }?.run()
+        XCTAssertEqual(m.project.overlays.first?.fx?.kind, .dropShadow)
         XCTAssertTrue(g.contains(.animation))
         let anim = FeatureCatalog.editor(m, tools: [], actions: FinderActions(export: {}, settings: {}))
         anim.first { $0.id == "anim:In:\(MotionAnim.pop.rawValue)" }?.run()
@@ -200,7 +204,7 @@ final class FeatureFinderTests: XCTestCase {
         XCTAssertFalse(FeatureSearch.results("", in: list).flatMap(\.items).contains { $0.id == "fx:vhs" })
         let found = FeatureSearch.results("vhs", in: list).flatMap(\.items)
         XCTAssertTrue(found.contains { $0.id == "fx:vhs" })
-        XCTAssertEqual(found.first { $0.id == "fx:vhs" }?.unavailable, loc("Select a clip"))
+        XCTAssertEqual(found.first { $0.id == "fx:vhs" }?.unavailable, loc("Select a clip or a layer"))
     }
 
     func testRecentComeFirstWithoutAQuery() {

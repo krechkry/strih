@@ -293,7 +293,7 @@ struct ClipAnimSheet: View {
                              reset: CutTransition.defaultShutter) { model.cutMotionChanged(shutter: $0.rounded()) }
             }
         } else {
-            if title { Text("Transition").font(.pTitle3.weight(.heavy)) }
+            if title && !Device.mac { Text("Transition").font(.pTitle3.weight(.heavy)) }
             if current != .none { lengthSlider(k, current) }
             // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
             LibraryShelfView(library: .transitions,
