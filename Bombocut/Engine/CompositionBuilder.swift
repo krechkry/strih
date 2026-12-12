@@ -523,7 +523,7 @@ enum CompositionBuilder {
             let outLen = time(r.duration.seconds / speed)
             if steps != nil {
                 if holdFrames(min(len, r.duration.seconds / speed)) {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end, pixelAspect: par)
                 } else {
                     comp.removeTrack(track)
                     continue

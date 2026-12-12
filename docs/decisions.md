@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: Odpovědi Krystofa k 1.4.1 a Macu
+
+- Oprava zmáčknutého anamorfního exportu (video v horní stopě se Stop motion nebo Dlouhou závěrkou) jde ještě do iPhone 1.4.1. Našla se při práci na Macu, chyběl tvar pixelů v `CompositionBuilder`.
+- Kopírovat jako overlay jde i na Android a Mac.
+- Knihovna zvuků na Macu se schová do 1.5, stejně jako na iPhonu.
+- Mac parita 1.4.1 sloučená do `mac-tracks` hned, test myší bude až potom.
+
 ## 2026-12-12: 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`)
 
 - Tah vybraného klipu nahoru klip nepřevádí, ale kopíruje (Krystof 2026-12-12). Klip zůstane na místě i ve svém Stacku, nic se nezavírá. Puštění je jeden krok zpět, tah zpátky dolů nic neudělá. Funguje i s jediným klipem. Mění rozhodnutí z 2026-12-02.

@@ -16,6 +16,14 @@ CS
 - Kopírovat jako překrytí je zpátky v liště klipu vedle Duplikovat a jde přidat i do rychlého menu.
 - Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
 
+## iPhone 1.4.1: Anamorphic export with Stop Motion and Slow Shutter
+
+EN
+- An anamorphic video in an upper track with Stop Motion or Slow Shutter no longer exports squeezed.
+
+CS
+- Anamorfní video v horní stopě s efektem Stop motion nebo Dlouhá závěrka už se neexportuje zmáčknuté.
+
 ## Android 1.4.1 (větev `claude/android-141-01-parita-af5add`, z `v1.4`)
 
 EN
