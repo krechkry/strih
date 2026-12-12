@@ -266,7 +266,10 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         toastShown[0] = android.widget.Toast.makeText(context, t.text, android.widget.Toast.LENGTH_SHORT).also { it.show() }
     }
     // while playing the playhead follows the player
-    LaunchedEffect(preview.time, preview.playing) { if (preview.playing) model.currentTime = preview.time }
+    // (read in flows, not here: the whole editor would be composed again 30 times a second)
+    LaunchedEffect(model, preview) {
+        androidx.compose.runtime.snapshotFlow { preview.time to preview.playing }.collect { (t, on) -> if (on) model.followPlayer(t) }
+    }
 
     // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
     LaunchedEffect(model.draft != null) { if (model.draft != null) preview.player?.pause() }
@@ -276,8 +279,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     LaunchedEffect(model.selectedClipID, model.selectedOverlayID, model.selectedStackID) { model.maskPaint = false }
 
     // the model moved the playhead itself (a new clip, a freeze, Transform's playhead into the clip): the picture follows
-    LaunchedEffect(model.currentTime) {
-        if (!preview.playing && kotlin.math.abs(preview.time - model.currentTime) > 0.02) preview.seek(model.currentTime)
+    // (also while it plays: Play goes on from where the edit landed, not from where the old video was)
+    LaunchedEffect(model, preview) {
+        androidx.compose.runtime.snapshotFlow { model.moves }.collect { n ->
+            if (kotlin.math.abs(preview.time - model.currentTime) > 0.001) preview.seek(model.currentTime)
+            model.movesSeen = n
+        }
     }
 
     fun scrub(t: Double) {
@@ -391,22 +398,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
             val keyed = model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false
-            if (keyed) {
-                val here = model.anyKeyframeHere
-                Box(Modifier.size(40.dp).clickable { preview.player?.pause(); model.toggleKeyframe() }
-                        .semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(15.dp).graphicsLayer { rotationZ = 45f }
-                        .background(if (here) Theme.accent else Color.Transparent)
-                        .border(2.dp, if (here) Theme.accent else Color.White))
-                }
-                Text("∿", color = if (sheet == "easing") Theme.accent else Color.White.copy(alpha = if (model.canEase) 1f else 0.4f),
-                     fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                     modifier = Modifier.size(40.dp).clickable { preview.player?.pause(); sheet = "easing" }
-                         .semantics { contentDescription = loc("Easing") }.padding(top = 2.dp))
-            }
+            if (keyed) KeyButtons(model, easing = sheet == "easing", key = { preview.player?.pause(); model.toggleKeyframe() }) { preview.player?.pause(); sheet = "easing" }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp)
+                TransportTime(model)
             }
             Spacer(Modifier.width(if (keyed) 124.dp else 44.dp))
         }
@@ -595,6 +589,26 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
+}
+
+/** The time under the preview: a piece of its own, so playback composes only it again, not the whole editor. */
+@Composable
+private fun TransportTime(model: EditorModel) =
+    Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp)
+
+/** The keyframe diamond and Easing next to Play (they change with the playhead: a piece of their own, too). */
+@Composable
+private fun KeyButtons(model: EditorModel, easing: Boolean, key: () -> Unit, ease: () -> Unit) {
+    val here = model.anyKeyframeHere
+    Box(Modifier.size(40.dp).clickable(onClick = key).semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(15.dp).graphicsLayer { rotationZ = 45f }
+            .background(if (here) Theme.accent else Color.Transparent)
+            .border(2.dp, if (here) Theme.accent else Color.White))
+    }
+    Text("∿", color = if (easing) Theme.accent else Color.White.copy(alpha = if (model.canEase) 1f else 0.4f),
+         fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+         modifier = Modifier.size(40.dp).clickable(onClick = ease).semantics { contentDescription = loc("Easing") }.padding(top = 2.dp))
 }
 
 @Composable

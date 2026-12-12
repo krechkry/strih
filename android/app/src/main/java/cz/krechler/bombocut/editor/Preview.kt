@@ -41,6 +41,8 @@ class PreviewState {
     var time by mutableStateOf(0.0)
     var playing by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    /** The player was swapped for another while it played (a first transition added): the new one carries on. */
+    internal var resume = false
 
     fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
     /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
@@ -118,12 +120,20 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
             }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) { state.error = error.message }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                // a player being let go (another took over) can still report a slow release: not the preview's error
+                if (state.player === p) state.error = error.message
+            }
         })
         p.setVideoSurfaceView(surface)
         state.player = p
         state.surface = surface
-        onDispose { state.player = null; p.release() }
+        onDispose {
+            // the released player says nothing any more: it isn't playing, and the next one takes over
+            state.resume = p.isPlaying
+            state.playing = false
+            state.player = null; p.release()
+        }
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
@@ -141,8 +151,10 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         state.length = project.duration
+        state.error = null
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()
+        if (state.resume) { state.resume = false; p.play() }
     }
     val shown = remember { arrayOf<Any?>(null) }
     LaunchedEffect(project.overlays, project.captionTracks) {

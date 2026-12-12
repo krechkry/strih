@@ -30,7 +30,19 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         private set
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false
-    var currentTime by mutableStateOf(0.0)
+    private var playhead by mutableStateOf(0.0)
+    /** Where the playhead is. Setting it is a move of its own (a scrub, an edit landing on its cut): the player goes there
+     *  too, also while it plays (iOS resumeTime: a deleted clip's cut wins over where playback was). */
+    var currentTime: Double
+        get() = playhead
+        set(v) { if (v != playhead) { playhead = v; moves++ } }
+    /** How many times the playhead was put somewhere (not by playback). */
+    var moves by mutableStateOf(0)
+        private set
+    /** The move the player already went to: until then its own clock is an old one. */
+    var movesSeen = 0
+    /** Playback's own step: the playhead follows the player, unless it was just put somewhere else. */
+    fun followPlayer(t: Double) { if (moves == movesSeen) playhead = t }
     var selectedClipID by mutableStateOf<UUID?>(null)
     /** A text / layer or a sound picked in its lane (picking one lets go of the others, like iOS). */
     var selectedOverlayID by mutableStateOf<UUID?>(null)

@@ -122,6 +122,22 @@ class AddIsland(
     }
 }
 
+/** Where everything sits on the timeline, worked out once per change of the project (iOS 1.4.1 slotXs: asking for each
+ *  cut walked all the clips before it on every step of playback). */
+class TimelinePlaces(p: cz.krechler.bombocut.model.Project) {
+    val lengths = p.clips.map { it.duration }
+    val starts = p.clipStarts
+    val duration = p.duration
+    /** The middle of each cut's button (k: between clip k and k + 1). */
+    val cuts = (0 until maxOf(0, p.clips.size - 1)).map { p.cutButtonTime(it) }
+
+    companion object {
+        /** The seconds built for the half screen `page` the playhead is in: what is on the screen and a screen's half to spare. */
+        fun seen(page: Int, half: Float, px: Float): ClosedFloatingPointRange<Double> =
+            ((page - 2) * half / px).toDouble()..((page + 3) * half / px).toDouble()
+    }
+}
+
 /** Timeline state that only the strip needs: zoom (points per second of timeline). */
 class TimelineState { var pxPerSec by mutableStateOf(60f) }
 
@@ -132,8 +148,10 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                  islandHidden: Boolean = false) {
     val density = LocalDensity.current
     val p = model.project
-    val layerRows = p.overlayRows()
-    val soundRows = LaneLayout.soundRows(p.audio)
+    // worked out once per change of the project, not on every step of playback (iOS 1.4.1)
+    val layerRows = remember(p) { p.overlayRows() }
+    val soundRows = remember(p.audio) { LaneLayout.soundRows(p.audio) }
+    val place = remember(p) { TimelinePlaces(p) }
     // picking a new captions track: a dashed lane for it under the others (iOS captionGhostLane)
     val capH = LaneLayout.stack(p.captionTracks.size + (if (model.captionGhostLane) 1 else 0), LaneLayout.caption)
     val layH = LaneLayout.layersLane(layerRows.size, island != null)
@@ -161,13 +179,24 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
     ) {
         val center = maxWidth / 2
         val px = tl.pxPerSec
-        val x0 = center - (model.currentTime * px).dp   // where timeline 0 sits
-        Ruler(x0, px, model.duration)
+        // where timeline 0 sits, read only when drawing or placing: during playback the lanes slide as one piece and
+        // nothing on them is built again
+        val zero = { center - (model.currentTime * px).dp }
+        Ruler(zero, px, place.duration)
         // Project BPM: beats and bars as faint lines behind the lanes, a lime notch per bar (iOS TempoGridView)
-        model.project.tempo?.takeIf { it.on }?.let { TempoGrid(it, x0, px, maxOf(model.duration, model.project.duration)) }
-        val starts = model.project.clipStarts
+        model.project.tempo?.takeIf { it.on }?.let { TempoGrid(it, zero, px, place.duration) }
+        // only what is near the screen is built (a screen to spare on either side), in steps of half a screen
+        val half = maxWidth.value / 2
+        val page by remember(px, half) { androidx.compose.runtime.derivedStateOf { kotlin.math.floor(model.currentTime * px / half).toInt() } }
+        val seen = TimelinePlaces.seen(page, half, px)
+        fun shown(a: Double, b: Double) = b >= seen.start && a <= seen.endInclusive
+        Box(Modifier.matchParentSize().offset { IntOffset(zero().roundToPx(), 0) }) {
+        val x0 = 0.dp
+        val starts = place.starts
         model.project.clips.forEachIndexed { i, c ->
-            ClipBlock(model, c, x0 + (starts[i] * px).dp, (c.duration * px).toFloat(), px, stripY)
+            if (shown(starts[i], starts[i] + place.lengths[i])) androidx.compose.runtime.key(c.id) {
+                ClipBlock(model, c, x0 + (starts[i] * px).dp, (place.lengths[i] * px).toFloat(), px, stripY, starts[i], seen)
+            }
         }
         // Stacks: a lime bar over their clips (brighter when the Stack is picked), iOS shows them as one block
         for (st in model.project.stacks) {
@@ -177,16 +206,17 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         }
         // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
         // cut, tap adds a crossfade; white = a transition, tap opens it (iOS cutButtons, CutTransitionButton)
-        if (model.showCutButtons) for (b in model.project.cutButtons(px.toDouble())) {
+        if (model.showCutButtons) for (b in remember(p, px) { p.cutButtons(px.toDouble()) }) {
+            if (!shown(starts[b.cut + 1], starts[b.cut + 1])) continue
             val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
             CutTransitionButton(b.hasTransition,
-                Modifier.offset(x = x0 + (model.project.cutButtonTime(b.cut) * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2)
+                Modifier.offset(x = x0 + (place.cuts[b.cut] * px).dp - hit / 2, y = stripY + (LaneLayout.strip - hit) / 2)
                     .zIndex(3f)) { model.quickTransition(b.cut); pick("transition") }
         }
         // the video's two ends: half a button, the way in from black / out to black (iOS 19)
-        if (model.showCutButtons) for (b in model.project.edgeButtons(px.toDouble())) {
+        if (model.showCutButtons) for (b in remember(p, px) { p.edgeButtons(px.toDouble()) }) {
             val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
-            val end = model.project.duration
+            val end = place.duration
             val x = if (b.start) x0 else x0 + (end * px).dp - hit / 2
             CutTransitionButton(b.hasTransition,
                 Modifier.offset(x = x, y = stripY + (LaneLayout.strip - hit) / 2).zIndex(3f),
@@ -196,6 +226,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // clips, tap it to pick that cut; the cut the panel is on carries a star (iOS 1.4.1 cutPickMarks)
         model.applyPick?.takeIf { it.cuts }?.let { pk ->
             for (k in 1 until model.project.clips.size) {
+                if (!shown(starts[k], starts[k])) continue
                 val id = model.project.clips[k].id
                 CutPickMark(source = pk.source == id, picked = id in pk.picked,
                             Modifier.offset(x = x0 + (starts[k] * px).dp - 22.dp, y = stripY - 4.dp).zIndex(3f)) {
@@ -207,13 +238,13 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         p.captionTracks.forEachIndexed { k, caps ->
             val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
             caps.cues.forEach { cue ->
-                LaneBlock(x0 + (cue.start * px).dp, ((cue.end - cue.start) * px).toFloat(), y, LaneLayout.caption,
+                if (shown(cue.start, cue.end)) androidx.compose.runtime.key(cue.id) { LaneBlock(x0 + (cue.start * px).dp, ((cue.end - cue.start) * px).toFloat(), y, LaneLayout.caption,
                           Theme.accent.copy(alpha = if (p.activeCaption == k) 0.4f else 0.22f), cue.text, Color.White,
                           selected = model.selectedCue == (k to cue.id), off = cue.disabled == true || caps.isOff) {
                     // tap a line: its words in the panel
                     // tap 1 picks the line, tap 2 edits it (iOS tapCaption)
                     if (model.selectedCue == (k to cue.id)) { model.setActiveCaption(k); model.captionsGenerator = false; model.captionFocus = cue.id; pick("captions") } else { model.selectCue(k, cue.id); scrub(cue.start + 0.01) }
-                }
+                } }
             }
         }
         // picking where captions go (CaptionTrackPicker): the part they will cover, dashed, on the picked track or a new lane
@@ -226,7 +257,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // layers: the higher row is drawn on top, the lowest sits right above the clips
         layerRows.forEachIndexed { r, row ->
             val y = LaneLayout.top + withGap(capH) + layRowsTop + (LaneLayout.layer + LaneLayout.rowGap.dp) * r
-            row.forEach { o -> androidx.compose.runtime.key(o.id) {
+            row.forEach { o -> if (model.selectedOverlayID == o.id || shown(o.start, o.end)) androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
                           selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
@@ -242,7 +273,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         // sound below the clips
         soundRows.forEachIndexed { r, row ->
             val y = stripY + LaneLayout.strip + LaneLayout.gap + (LaneLayout.sound + LaneLayout.rowGap.dp) * r
-            row.forEach { a -> androidx.compose.runtime.key(a.id) {
+            row.forEach { a -> if (model.selectedAudioID == a.id || shown(a.start, a.end)) androidx.compose.runtime.key(a.id) {
                 LaneBlock(x0 + (a.start * px).dp, (a.duration * px).toFloat(), y, LaneLayout.sound,
                           Color(0xFF1F6F4A), a.name, Color.White, selected = model.selectedAudioID == a.id ||
                               model.applyPick?.let { it.target == PickTarget.sounds && (it.source == a.id || a.id in it.picked) } == true, px = px, off = a.isOff,
@@ -250,11 +281,12 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                     if (model.selectedAudioID == a.id) model.selectAudio(null) else model.selectAudio(a.id)
                 }
                 // beat ticks on the sound (iOS BeatTicks)
-                for (b in a.timelineBeats) {
+                for (b in a.timelineBeats) if (shown(b, b)) {
                     Box(Modifier.offset(x = x0 + (b * px).dp - 0.5.dp, y = y + LaneLayout.sound - 7.dp).size(1.5.dp, 6.dp)
                         .background(Theme.accent))
                 }
             } }
+        }
         }
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
@@ -354,11 +386,11 @@ private fun CaptionMark(y: Dp, lit: Boolean, dim: Boolean, label: String, open: 
 }
 
 @Composable
-private fun TempoGrid(tempo: cz.krechler.bombocut.model.ProjectTempo, x0: Dp, px: Float, end: Double) {
+private fun TempoGrid(tempo: cz.krechler.bombocut.model.ProjectTempo, zero: () -> Dp, px: Float, end: Double) {
     val least = tempoLeast(tempo, px)
     if (least >= 3) return
     Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
-        val start = x0.toPx()
+        val start = zero().toPx()
         val t0 = maxOf(0.0, (-start / density / px).toDouble())
         val t1 = minOf(end, ((size.width - start) / density / px).toDouble())
         if (t1 <= t0) return@Canvas
@@ -383,15 +415,18 @@ fun tempoLeast(tempo: cz.krechler.bombocut.model.ProjectTempo, pxPerSec: Float, 
 }
 
 @Composable
-private fun Ruler(x0: Dp, px: Float, duration: Double) {
+private fun Ruler(zero: () -> Dp, px: Float, duration: Double) {
     val step = when { px >= 120 -> 0.5; px >= 40 -> 1.0; px >= 15 -> 5.0; else -> 10.0 }
     Canvas(Modifier.fillMaxWidth().height(LaneLayout.top)) {
-        val start = x0.toPx()
-        var t = 0.0
-        while (t <= duration + 0.001) {
+        val start = zero().toPx()
+        // only the ticks on the screen
+        val first = maxOf(0.0, kotlin.math.floor((-10 - start) / density / px / step) * step)
+        val last = minOf(duration + 0.001, (size.width + 10 - start) / density.toDouble() / px)
+        var t = first
+        while (t <= last) {
             val x = start + (t * px).toFloat() * density
             if (x > -10 && x < size.width + 10) {
-                val major = (t % (step * 2)) < 1e-6
+                val major = Math.round(t / step) % 2 == 0L
                 drawLine(Theme.muted, Offset(x, size.height - (if (major) 10f else 5f) * density), Offset(x, size.height), strokeWidth = density)
             }
             t += step
@@ -467,7 +502,9 @@ private fun Modifier.laneDrag(h: LaneDragHandler, mode: LaneDrag, px: Float): Mo
 }
 
 @Composable
-private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp) {
+private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp, start: Double,
+                      /** The part of the timeline (seconds) near the screen: the filmstrip is only there. */
+                      seen: ClosedFloatingPointRange<Double>) {
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
     val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
@@ -514,16 +551,18 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
             .border(if (selected) 2.5.dp else 0.dp, if (selected) Theme.accent else Color.Transparent, shape)
             .pointerInput(c.id) { detectTapGestures { model.tapClip(c.id) } },
     ) {
-        Row {
-            val rt = c.retime
-            for (k in 0 until tiles) {
+        Box {
+            val rt = remember(c) { c.retime }
+            val from = kotlin.math.floor((seen.start - start) * px / tileW).toInt().coerceIn(0, tiles - 1)
+            val to = kotlin.math.ceil((seen.endInclusive - start) * px / tileW).toInt().coerceIn(from, tiles - 1)
+            for (k in from..to) androidx.compose.runtime.key(k) {
                 // the frame shown at the middle of the tile (follows speed curves)
                 val local = ((k + 0.5) * tileW / px).coerceAtMost(rt.outDuration)
                 val src = rt.source(local)
                 val img by produceState<ImageBitmap?>(null, c.mediaFile, (src * 4).roundToInt()) {
                     value = ThumbnailCache.image(c.mediaFile, src, 160)?.asImageBitmap()
                 }
-                Box(Modifier.size(tileW.dp, LaneLayout.strip)) {
+                Box(Modifier.offset(x = (k * tileW).dp).size(tileW.dp, LaneLayout.strip)) {
                     img?.let { Image(it, null, Modifier.size(tileW.dp, LaneLayout.strip), contentScale = ContentScale.Crop) }
                 }
             }

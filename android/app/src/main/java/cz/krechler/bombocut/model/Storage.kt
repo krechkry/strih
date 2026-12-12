@@ -130,10 +130,26 @@ object Media {
             var w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
             var h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
             val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            // anamorphic footage that says its pixels aren't square: as wide as it is shown (the player and the export
+            // stretch it themselves), so the canvas, the crop and layers fit it (iOS naturalSize has it in)
+            if (w > 0 && h > 0) w = shownWidth(w, pixelAspect(file))
             if (rot == 90 || rot == 270) { val t = w; w = h; h = t }
             Probe(ms / 1000.0, w, h)
         } finally { r.release() }
     }.getOrNull()
+
+    /** How wide a picture of `w` pixels shows when each pixel is `par` times wider than tall. */
+    fun shownWidth(w: Int, par: Double): Int = if (par in 0.25..4.0) Math.round(w * par).toInt() else w
+
+    /** The file's own pixel shape (1: square, or it doesn't say). */
+    private fun pixelAspect(file: File): Double = runCatching {
+        val ex = android.media.MediaExtractor()
+        try {
+            ex.setDataSource(file.path)
+            val f = (0 until ex.trackCount).map { ex.getTrackFormat(it) }.firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+            if (f != null && f.containsKey("sar-width") && f.containsKey("sar-height")) f.getInteger("sar-width").toDouble() / f.getInteger("sar-height") else 1.0
+        } finally { ex.release() }
+    }.getOrDefault(1.0)
 
     /** A video already in Media/ as a clip (Swift's `videoClip`). */
     fun videoClip(file: File): Pair<Clip, Probe>? {
