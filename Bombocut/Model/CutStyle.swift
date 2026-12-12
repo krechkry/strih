@@ -204,6 +204,22 @@ struct FlashMaskCut: Codable, Hashable {
     var flashLength = 0.6    // 0.1...1 how long the flash fades (part of the time after the cut)
     var subject = SubjectMask.Kind.subject   // new transitions start on the main subject (Krystof 2026-12-05)
 
+    /// Where the clips switch, as a part of the transition.
+    var cutPart: Double { min(max(hold, 0.2), 0.85) }
+
+    /// Whether the clip coming in shows `local` seconds into a transition `length` long (a hair of slack, so a
+    /// frame right on the cut counts as after it, whatever the rounding says).
+    func showsInto(_ local: Double, length: Double) -> Bool { local >= length * cutPart - 1e-6 }
+
+    /// The first frame the clip coming in shows, in seconds into the transition, when the transition starts at
+    /// `start` and the video's frames are `frame` seconds apart.
+    func firstShown(start: Double, length: Double, frame: Double) -> Double {
+        let cut = length * cutPart
+        guard frame > 1e-6 else { return cut }
+        let t = ((start + cut - 1e-6) / frame).rounded(.up) * frame
+        return min(max(t - start, 0), length)
+    }
+
     init() {}
 
     init(from d: Decoder) throws {

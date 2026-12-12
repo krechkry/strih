@@ -4,7 +4,7 @@ import XCTest
 @testable import Bombocut
 
 /// The masks of Flash Mask and Subject Slide In follow the clip coming in (Krystof 2026-12-12: trimmed the start
-/// of the clip, the old silhouette stayed), and come from the transition's first frame in the preview and export.
+/// of the clip, the old silhouette stayed): a still one before the cut, each frame's own after it.
 final class CutMaskTests: XCTestCase {
     private let size = CGSize(width: 64, height: 36)
     private var rect: CGRect { CGRect(origin: .zero, size: size) }
@@ -78,7 +78,7 @@ final class CutMaskTests: XCTestCase {
         var c = clip()
         func draw() -> CIImage? {
             CutStyleRenderer.flashMaskShape(FlashMaskCut(), into: white, size: size,
-                                            source: CutMaskSource(slot: slot, key: key(c), first: nil))
+                                            source: CutMaskSource(slot: slot, key: key(c)))
         }
         XCTAssertNotNil(draw())
         XCTAssertNotNil(draw())
@@ -106,7 +106,7 @@ final class CutMaskTests: XCTestCase {
         }
         let slot = UUID().uuidString
         var c = clip()
-        func source() -> CutMaskSource { CutMaskSource(slot: slot, key: key(c), first: nil) }
+        func source() -> CutMaskSource { CutMaskSource(slot: slot, key: key(c)) }
         func flash() -> CIImage? { CutStyleRenderer.flashMaskShape(FlashMaskCut(), into: white, size: size, source: source()) }
         func slide() -> CIImage? { CutStyleRenderer.slideInShape(SlideInCut(), into: white, size: size, source: source()) }
         XCTAssertNil(flash())
@@ -169,7 +169,9 @@ final class CutMaskTests: XCTestCase {
         func take() -> [Double] { lock.lock(); defer { grays = []; lock.unlock() }; return grays }
     }
 
-    func testMaskComesFromTheFirstFrameInPreviewAndExport() async throws {
+    /// Before the cut the still silhouette of the first frame the new clip shows, after it each frame's own, the
+    /// same in the preview and the export (Krystof 2026-12-12: the video ran ahead of the still mask).
+    func testStillBeforeTheCutThenEachFramesOwn() async throws {
         let file = try await footage()
         defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
         let seen = Seen()
@@ -188,52 +190,131 @@ final class CutMaskTests: XCTestCase {
         a.fill = true
         b.fill = true
         p.clips = [a, b]
-        p.clips[1].cut = CutTransition(kind: .fade, duration: 0.4)
+        p.clips[1].cut = CutTransition(kind: .fade, duration: 0.6)
         p.clips[1].cut?.style = CutStyle.factory(.flashMask)
 
-        /// The frames the mask was looked for in while drawing the transition's `parts`, one after another.
-        func searched(_ parts: [Double], preview: Bool) async throws -> [Double] {
+        /// The grays the mask was looked for in while drawing frames, counted from the first one after the cut.
+        func searched(_ frames: [Int], preview: Bool) async throws -> [Double] {
             LookStore.shared.update(p.clips)
             let built = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 320, height: 180), fps: 30,
                                                            preview: preview)
             let cut = try XCTUnwrap(built.videoComposition.instructions.compactMap { ($0 as? ClipInstruction)?.cut }.first)
-            XCTAssertNotNil(cut.firstTrackID)
+            XCTAssertNotNil(cut.stillTrackID)
+            let first = ((cut.start + cut.stillAt) * 30).rounded()
+            XCTAssertEqual(first / 30, cut.start + cut.stillAt, accuracy: 1e-6, "on a frame")
             let gen = AVAssetImageGenerator(asset: built.composition)
             gen.videoComposition = built.videoComposition
             gen.requestedTimeToleranceBefore = .zero
             gen.requestedTimeToleranceAfter = .zero
             _ = seen.take()
-            for part in parts {
-                _ = try await gen.image(at: CMTime(seconds: cut.start + cut.length * part, preferredTimescale: 600))
-            }
+            for k in frames { _ = try await gen.image(at: CMTime(value: CMTimeValue(first) + CMTimeValue(k), timescale: 30)) }
             return seen.take()
         }
-        func gray(at source: Double) -> Double { 30 + 3 * (source * 30).rounded(.down) }
-        let start = gray(at: p.clips[1].inPoint - p.cutShape(1).head)
+        /// The gray of the first frame the new clip shows.
+        func still() -> Double {
+            let shape = p.cutShape(1), length = shape.shrink + shape.tail + shape.head
+            let start = p.clips[0].duration + shape.tail - length
+            let at = p.clips[1].cut!.style!.flashMaskSettings.firstShown(start: start, length: length, frame: 1.0 / 30)
+            let source = p.clips[1].inPoint + (at - shape.head) * p.clips[1].speed
+            return 30 + 3 * (source * 30 + 0.01).rounded(.down)
+        }
+        func check(_ got: [Double], _ want: [Double], _ what: String, line: UInt = #line) {
+            XCTAssertEqual(got.count, want.count, "\(what): \(got), not \(want)", line: line)
+            for (g, w) in zip(got, want) { XCTAssertEqual(g, w, accuracy: 1.5, "\(what): \(got), not \(want)", line: line) }
+        }
 
-        // the playhead dropped into the middle first, then elsewhere: one search, in the first frame
-        let middle = try await searched([0.6, 0.1, 0.9], preview: true)
-        XCTAssertEqual(middle.count, 1)
-        XCTAssertEqual(middle.first ?? 0, start, accuracy: 2.9)
-        // the export finds the same one
-        let export = try await searched([0.02, 0.5, 0.95], preview: false)
-        XCTAssertEqual(export.count, 1)
-        XCTAssertEqual(export.first ?? 0, middle.first ?? -1, accuracy: 0.5)
-        // the same again: kept
-        let again = try await searched([0.3], preview: true)
-        XCTAssertEqual(again, [])
-        // the start trimmed: the new first frame
+        // anywhere before the cut: one search, in the first frame the new clip shows. That frame itself uses the
+        // same one, so nothing jumps; the next ones follow the footage frame by frame
+        let s0 = still()
+        check(try await searched([-3, -5, -1, 0], preview: true), [s0], "before the cut")
+        check(try await searched([0, 1, 2], preview: true), [s0 + 3, s0 + 6], "after the cut")
+        check(try await searched([2, 1], preview: true), [s0 + 3], "back and forth: the frame just drawn is kept")
+        check(try await searched([-5, -1, 0, 1, 2], preview: false), [s0, s0 + 3, s0 + 6], "the export the same")
+        // the start trimmed: new masks
         p.clips[1].inPoint = 1
-        let trimmed = try await searched([0.6, 0.2], preview: true)
-        XCTAssertEqual(trimmed.count, 1)
-        XCTAssertEqual(trimmed.first ?? 0, gray(at: 1 - p.cutShape(1).head), accuracy: 2.9)
+        let s1 = still()
+        XCTAssertGreaterThan(s1, s0)
+        check(try await searched([-4, -2, 1], preview: true), [s1, s1 + 3], "trimmed")
         // color doesn't search again, zoom does
         p.clips[1].effects.exposure = 0.3
-        let colored = try await searched([0.6], preview: true)
-        XCTAssertEqual(colored, [])
+        check(try await searched([-4, 0], preview: true), [], "color")
         p.clips[1].transform.scale = 1.5
-        let zoomed = try await searched([0.6], preview: true)
-        XCTAssertEqual(zoomed.count, 1)
+        check(try await searched([-4], preview: true), [s1], "zoom")
+        // the cut moved inside the transition (Mask hold): the still mask comes from its new first frame
+        p.clips[1].cut?.style?.flashMask?.hold = 0.3
+        let s2 = still()
+        XCTAssertLessThan(s2, s1)
+        check(try await searched([-2, 0, 1], preview: true), [s2, s2 + 3], "hold")
+        // twice as fast: each frame two of the footage on
+        p.clips[1].inPoint = 0.8
+        p.clips[1].speed = 2
+        let s3 = still()
+        check(try await searched([-1, 0, 1], preview: false), [s3, s3 + 6], "speed")
+    }
+
+    // MARK: Following the clip
+
+    private func mask(_ live: LiveCutMasks, at: Double, key: String = "a", start: (CIImage, Double)? = nil, frame: Double? = nil,
+                      cost: Double = 0, make: @escaping () -> CIImage?) -> CIImage? {
+        var now = 0.0
+        return live.mask("slot", AnyHashable(key), at: at, start: start.map { (mask: $0.0, at: $0.1) }, frame: frame,
+                         clock: { now += cost; return now }, make: make)
+    }
+
+    /// A mask that tells which one it is by its width.
+    private func shape(_ k: Int) -> CIImage { CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: k, height: 1)) }
+    private func width(_ m: CIImage?) -> Int? { m.map { Int($0.extent.width) } }
+
+    func testLostSubjectKeepsOnlyANearMask() {
+        let live = LiveCutMasks()
+        XCTAssertEqual(width(mask(live, at: 0.5) { self.shape(5) }), 5)
+        XCTAssertEqual(width(mask(live, at: 0.6) { nil }), 5, "lost for a moment")
+        XCTAssertEqual(width(mask(live, at: 0.45) { nil }), 5, "scrubbed back a bit")
+        XCTAssertNil(mask(live, at: 1.2) { nil }, "another place: not the old shape")
+        XCTAssertNil(mask(live, at: 0.6, key: "b") { nil }, "the clip changed")
+        // the still mask counts too, when it is the nearer one
+        XCTAssertEqual(width(mask(live, at: 0.35, start: (shape(3), 0.3)) { nil }), 3)
+        XCTAssertEqual(width(mask(live, at: 0.3, start: (shape(3), 0.3)) { self.shape(9) }), 3, "goes over from it exactly")
+    }
+
+    func testSlowPreviewKeepsThePreviousMaskOnlyWhilePlaying() {
+        let frame = 1.0 / 30
+        var searches = 0
+        func run(_ live: LiveCutMasks, frame f: Double?, cost: Double) -> Int {
+            searches = 0
+            for k in 0..<12 { _ = mask(live, at: Double(k) * frame, frame: f, cost: cost) { searches += 1; return self.shape(1) } }
+            return searches
+        }
+        let paused = LiveCutMasks()
+        XCTAssertEqual(run(paused, frame: frame, cost: 0.05), 12, "paused: every frame its own")
+        XCTAssertFalse(paused.setPlaying(false))
+        let fast = LiveCutMasks()
+        _ = fast.setPlaying(true)
+        XCTAssertEqual(run(fast, frame: frame, cost: 0.01), 12, "keeps up: every frame its own")
+        let slow = LiveCutMasks()
+        _ = slow.setPlaying(true)
+        XCTAssertEqual(run(slow, frame: frame, cost: 0.05), 4, "two frames in three keep the one before")
+        XCTAssertTrue(slow.setPlaying(false), "stopped on an older mask: drawn again")
+        let export = LiveCutMasks()
+        _ = export.setPlaying(true)
+        XCTAssertEqual(run(export, frame: nil, cost: 0.5), 12, "the export never")
+    }
+
+    func testFirstShownFrame() {
+        var f = FlashMaskCut()
+        f.hold = 0.5
+        XCTAssertEqual(f.firstShown(start: 1, length: 0.4, frame: 0.1), 0.2, accuracy: 1e-5)
+        XCTAssertEqual(f.firstShown(start: 1.03, length: 0.4, frame: 0.1), 0.27, accuracy: 1e-5)
+        for fps in [24.0, 25, 29.97, 30, 60] {
+            for start in [0.5, 1.2333, 7.77] {
+                for hold in [0.2, 0.6, 0.85] {
+                    f.hold = hold
+                    let at = f.firstShown(start: start, length: 0.7, frame: 1 / fps)
+                    XCTAssertTrue(f.showsInto(at, length: 0.7))
+                    XCTAssertFalse(f.showsInto(at - 1 / fps, length: 0.7), "the frame before is still the old clip")
+                }
+            }
+        }
     }
 
     /// Read from start to end like the export does: two mask transitions and plain clips around them, every frame
@@ -259,7 +340,7 @@ final class CutMaskTests: XCTestCase {
         LookStore.shared.update(p.clips)
         let built = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 320, height: 180), fps: 30)
         let cuts = built.videoComposition.instructions.compactMap { ($0 as? ClipInstruction)?.cut }
-        XCTAssertEqual(cuts.compactMap(\.firstTrackID).count, 2)
+        XCTAssertEqual(cuts.compactMap(\.stillTrackID).count, 2)
         let reader = try AVAssetReader(asset: built.composition)
         let tracks = try await built.composition.loadTracks(withMediaType: .video)
         let out = AVAssetReaderVideoCompositionOutput(videoTracks: tracks, videoSettings: [
@@ -277,6 +358,13 @@ final class CutMaskTests: XCTestCase {
         }
         XCTAssertEqual(reader.status, .completed, "\(String(describing: reader.error))")
         XCTAssertEqual(Double(frames), built.duration * 30, accuracy: 2)
-        XCTAssertEqual(seen.take().count, 2, "one search per transition")
+        // two still ones, and the frames where the silhouette goes off the new clip
+        let live = cuts.reduce(0) { n, c in
+            let f = c.cut.style!.flashMaskSettings
+            return n + Int((c.length * (1 - f.cutPart) * f.flashLength * 30).rounded(.up))
+        }
+        let count = seen.take().count
+        XCTAssertGreaterThan(count, 2)
+        XCTAssertLessThanOrEqual(count, 2 + live, "not a frame more")
     }
 }

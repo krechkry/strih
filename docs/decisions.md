@@ -2,6 +2,19 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: 1.4.1 část 11, po střihu maska sleduje video (větev `claude/ios-141-11-maska-prechod-26c1a7`)
+
+- Krystof po testu na iPhonu: zmrazená maska jen do chvíle, než se objeví druhé video, potom maska ze samotného videa, aby ho video nepředbíhalo. Mění rozhodnutí z téhož dne, že celý přechod drží jednu masku.
+- Maska osoby: před střihem stojí jedna silueta, po střihu se hledá v každém snímku, dokud silueta svítí. Dál už ne.
+- Zmrazená silueta je nově z prvního snímku, který druhý klip ukáže (dřív z prvního snímku přechodu), takže v něm živá maska přesně navazuje a nic neposkočí. Při jiné snímkové frekvenci náhledu a exportu se ten snímek může lišit nejvýš o jeden, jinak by jeden z nich poskočil.
+- Posuvník délky masky mění okamžik střihu, proto se video během tažení přestaví po čtvrt vteřině klidu (stejně jako u délky přechodu). Do té doby je před střihem předchozí silueta.
+- "Nikdo tam není" se rozhodne jednou, podle zmrazeného snímku, pro celý přechod.
+- Ztracená postava: použije se poslední maska, jen když je nejvýš 0,2 s daleko. Dál silueta zmizí, místo aby zůstala na starém místě.
+- Živá maska se hledá v obraze bez barev, jako zmrazená.
+- Když hledání trvá déle než snímek, náhled při přehrávání nechá předchozí masku, nejvýš 3 snímky. Po zastavení se snímek překreslí s vlastní maskou. Export hledá vždy v každém snímku.
+- Vjezd postavy: masku počítal živě už dřív (celou dobu, v každém snímku). Změnilo se jen to, že při ztracené postavě nepoužije masku z jiného místa.
+- Testy: zmrazená před střihem, navázání na střihu, snímek po snímku po střihu, stejné v exportu, rychlost, posunutý střih, ztracená postava, pomalý náhled.
+
 ## 2026-12-12: Android, Kopírovat jako overlay (větev `claude/android-141-01-parita-af5add`)
 
 - Krystof "Ano" na přenesení z iPhonu. Android tah nahoru ani tlačítko předtím neměl, takže přibylo obojí a rovnou nové chování: klip zůstává (i ve Stacku), kopie je ztlumená, puštění je jedno Zpět, tah dolů nic neudělá, funguje i s jediným klipem.

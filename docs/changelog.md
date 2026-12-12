@@ -8,12 +8,12 @@ Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-d
 
 EN
 - Fixed: after trimming or slipping a clip, Flash Mask kept the silhouette from the old frame. Now it always follows the clip as it is, including its size, crop and speed.
-- The silhouette comes from the first frame of the transition, the same one in the preview and in the export.
+- The silhouette stands still only until the next clip shows. From then on it moves with the person in the video, frame by frame, without a jump at the cut.
 - Subject Slide In looks for the subject again after you move the clip's start.
 
 CS
 - Opraveno: po zkrácení nebo posunutí klipu (trim, Slip) nechávala Maska osoby siluetu ze starého snímku. Teď vždy odpovídá klipu, jaký je, i jeho velikosti, cropu a rychlosti.
-- Silueta je z prvního snímku přechodu, stejná v náhledu i v exportu.
+- Silueta stojí jen do chvíle, než se ukáže další klip. Pak se hýbe s postavou ve videu snímek po snímku a na střihu neposkočí.
 - Vjezd postavy po posunutí začátku klipu hledá postavu znovu.
 
 ## iPhone 1.4.1: Inverted Frame

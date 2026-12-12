@@ -1,16 +1,21 @@
 # Co testovat
 
 1.4.1: MASKA V PŘECHODECH
-- Dva klipy, na střih dej přechod Maska osoby, druhý klip ať má v obraze člověka. Přehraj: bílá silueta sedí na postavě z druhého klipu.
+- Dva klipy, na střih dej přechod Maska osoby, druhý klip ať má v obraze člověka. Přehraj: bílá silueta stojí přes první klip, a jakmile se ukáže druhé video, jede přesně s postavou, dokud nedohasne. Postava ji už nepředbíhá.
+- Nejlíp to ukáže rychlý pohyb (jezdec na kole). Krokuj po snímcích přes střih: v prvním snímku druhého videa silueta sedí na postavě, nikde neposkočí a v dalších se hýbe s ní.
+- Posuvník délky masky v panelu přechodu: táhni a chvilku počkej, silueta před střihem se přepočítá na nový okamžik střihu. Po puštění zase přesně navazuje.
+- Zastav přehrávání uprostřed dohasínání a jeď hlavou tam a zpátky: silueta vždy patří k právě zobrazenému snímku.
+- Postava, kterou na chvilku něco zakryje nebo vyjede z obrazu: silueta buď chvilku vydrží, nebo zmizí, ale neskočí na staré místo.
+- Plynulost: přehraj přechod několikrát dokola. Když telefon nestíhá, silueta se může opozdit nejvýš o 3 snímky, ale obraz se nesmí zaseknout. Export ji má přesně v každém snímku.
 - Posuň začátek druhého klipu (trim), ať je na začátku jiná póza nebo víc postavy. Silueta se hned změní podle nového začátku. Dřív zůstala stará.
 - Slip na druhém klipu: posuň záběr uvnitř klipu. Silueta se změní taky.
-- Změň druhému klipu velikost a pozici, otočení, zrcadlení, Crop, rychlost, AutoZoom: silueta vždy sedí tam, kde je postava na začátku přechodu.
-- Na začátku druhého klipu nikdo není (přechod jen blikne). Posuň začátek tam, kde někdo je: silueta se objeví. A obráceně zmizí.
-- Postav hlavu doprostřed přechodu, pak na začátek, pak na konec: silueta je pořád stejná, ze začátku přechodu. Export ji má stejnou jako náhled.
-- Vjezd postavy (nahoru, dolů, doleva, doprava): po posunutí začátku vjíždí postava z nového místa, a když na začátku dřív nikdo nebyl a teď je, vyřízne se.
+- Změň druhému klipu velikost a pozici, otočení, zrcadlení, Crop, rychlost, AutoZoom: silueta před střihem sedí tam, kde se postava objeví, po střihu jede s ní.
+- V okamžiku střihu na druhém klipu nikdo není (přechod jen blikne, celý). Posuň začátek tam, kde někdo je: silueta se objeví. A obráceně zmizí.
+- Jeď hlavou po první části přechodu (ještě je vidět první klip): silueta je pořád stejná. Export má stejné siluety jako náhled.
+- Vjezd postavy (nahoru, dolů, doleva, doprava): po posunutí začátku vjíždí postava z nového místa a během vjezdu se hýbe, a když na začátku dřív nikdo nebyl a teď je, vyřízne se.
 - Barvy v Upravit a filtr na druhém klipu: posuvník se při přechodu nesmí sekat a silueta se nemění.
 - Dva maskové přechody za sebou v jednom projektu: každý má svoji siluetu, přehrávání je plynulé a export doběhne do konce.
-- Stop Motion na druhém klipu s přechodem Maska osoby: silueta sedí na prvním snímku.
+- Stop Motion na druhém klipu s přechodem Maska osoby: silueta se mění po krocích spolu s postavou.
 
 1.4.1: PŘECHOD NEGATIV S ČERVENÝM SNÍMKEM
 - Na střih dej přechod Negativ a přehraj: první klip, na jeden snímek zčervená, hned po něm negativ druhého klipu a pak druhý klip.
