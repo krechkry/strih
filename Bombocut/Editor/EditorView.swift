@@ -746,6 +746,7 @@ struct EditorView: View {
 
     /// Sound library: on the Mac its own tab in the workspace (block 35), when the workspace is in view; else the panel.
     private func openLibrary() {
+        guard SoundLibraryFeature.on else { return }
         model.pause()
         if Device.mac && workspaceShown {
             UserDefaults.standard.set(Workspace.Tab.sounds.rawValue, forKey: "macWorkspaceTab")
@@ -1775,6 +1776,8 @@ struct EditorView: View {
             }
             ToolButton(icon: "plus.square.on.square", label: "Duplicate") { model.duplicateSelected() }
             if pro {
+                // the clip stays, a muted copy of it goes into the layers (1.4.1)
+                ToolButton(icon: "square.on.square.dashed", label: "Copy as overlay") { model.copyClipAsOverlay() }
                 // Mac (block 28): no "To layer", the timeline is a free canvas: drag the clip up into any track
                 if model.project.clips.count > 1 && !Device.mac {
                     ToolButton(icon: "arrow.up.to.line", label: "To layer") { model.moveClipToLayer() }
@@ -2136,8 +2139,10 @@ struct EditorView: View {
         case .sound:
             return AnyView(Menu {
                 addSoundItems
-                Divider()
-                Button("Sound library", systemImage: "music.note.list") { openLibrary() }
+                if SoundLibraryFeature.on {
+                    Divider()
+                    Button("Sound library", systemImage: "music.note.list") { openLibrary() }
+                }
             } label: { headerPlus("music.note") }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help(loc("Add sound")))
         }

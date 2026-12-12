@@ -4,6 +4,54 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Copy as overlay
+
+EN
+- Swipe a selected clip up and you get a copy of it as an overlay. The clip itself stays where it is.
+- Copy as overlay is back in the clip toolbar, next to Duplicate, and you can add it to the quick menu.
+- The copy starts muted, so the same sound doesn't play twice. Turn it up in Volume.
+
+CS
+- Tah vybraného klipu nahoru udělá jeho kopii jako překrytí. Klip sám zůstane na svém místě.
+- Kopírovat jako překrytí je zpátky v liště klipu vedle Duplikovat a jde přidat i do rychlého menu.
+- Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
+
+## iPhone 1.4.1: Anamorphic export with Stop Motion and Slow Shutter
+
+EN
+- An anamorphic video in an upper track with Stop Motion or Slow Shutter no longer exports squeezed.
+
+CS
+- Anamorfní video v horní stopě s efektem Stop motion nebo Dlouhá závěrka už se neexportuje zmáčknuté.
+
+## Android 1.4.1 (větev `claude/android-141-01-parita-af5add`, z `v1.4`)
+
+EN
+- Apply to (All / Pick) says how many clips, layers or sounds really took it, or that they already had it. No change means no undo step. With no filter on it takes the filter off the others.
+- Transition, Apply to, Pick: you tap the cuts between clips, not the clips.
+- Crop on the picture itself: drag the edges, corners, ellipse or the whole shape. It snaps lightly to the middle and the edges. What the crop leaves out stays faintly visible while you work.
+- Crop keyframes on clips, Stacks, pictures and videos. Adding one folds the panel to one row, so you see the timeline. Apply to copies the whole crop with its keyframes.
+- Effects on texts, pictures and videos above the clips, with Apply to. Texts skip VHS and Dadcam.
+- Captions for one clip: tracks listed top to bottom in their own style, only the clip's sound is read, the first word stays and the lines end with the clip.
+- Duplicate a project from its menu on the home screen.
+- Subject Slide In is four transitions: Up, Down, Left, Right.
+- Smoother timeline during playback. Play after an edit continues where you edited.
+- Autotune no longer waits forever for a voice nobody is making.
+- Fixed: a cropped clip under a transition with a video layer on top could show the wrong picture in the export.
+
+CS
+- Použít na (Všechny / Vybrat) řekne, kolik klipů, vrstev nebo zvuků se opravdu změnilo, nebo že už to tak mají. Beze změny není žádný krok Zpět. Bez filtru sundá filtr ostatním.
+- Přechod, Použít na, Vybrat: ťukáš na střihy mezi klipy, ne na klipy.
+- Crop přímo v obraze: táhneš hrany, rohy, elipsu nebo celý tvar. Lehce se přichytí ke středu a okrajům. Co crop vyřízne, zůstane při úpravě slabě vidět.
+- Klíčové snímky cropu na klipech, Stacku, obrázcích a videích. Po přidání se panel složí do jednoho řádku a vidíš timeline. Použít na kopíruje celý crop i s klíčovými snímky.
+- Efekty na textech, obrázcích a videích nad klipy, i s Použít na. Texty bez VHS a Dadcamu.
+- Titulky pro jeden klip: stopy pod sebou ve svém stylu, čte se jen zvuk klipu, první slovo zůstane a titulky končí s klipem.
+- Duplikovat projekt v jeho menu na domovské obrazovce.
+- Vjezd postavy jsou čtyři přechody: nahoru, dolů, doleva, doprava.
+- Plynulejší timeline při přehrávání. Play po úpravě pokračuje od místa úpravy.
+- Autotune už nečeká donekonečna na hlas, který nikdo nedělá.
+- Opraveno: oříznutý klip pod přechodem s videem v horní stopě mohl mít v exportu špatný obraz.
+
 ## Mac (rozpracováno, větev `mac`, vyjde s 1.4)
 
 - Sound library on the Mac: a Sounds tab next to Media, Effects and Assets. Music, Sound effects and Liked, categories, search (Cmd+F). Click a sound to hear it, click again or press Space to stop, double-click adds it at the playhead, or drag it onto the timeline. Heart the ones you like. Tiles, rows or a list, like Media. Sounds inside the app work offline, the rest download once.

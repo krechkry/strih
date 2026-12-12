@@ -91,6 +91,8 @@ fun AutotuneSheet(model: EditorModel) {
     val at = model.editedAutotune
     // reading the counter: the panel updates when the tuned sound is ready
     SpeechCleanup.made
+    // a look every second as well: a sound nobody is making any more (the phone emptied the cache) is made again (iOS 1.4.1)
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); SpeechCleanup.process(model.project) } }
 
     fun turn(on: Boolean) {
         if (!on) { model.setAutotune(null); return }

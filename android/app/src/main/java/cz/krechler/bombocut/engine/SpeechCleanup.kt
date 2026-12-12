@@ -92,17 +92,33 @@ object SpeechCleanup {
         (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.map { it.speechSource } + p.audio.map { it.speechSource })
             .filterNotNull().distinct().filter { ready(it) == null && key(it) !in failed }
 
-    /** Starts making what this project is missing (one at a time, in the background). */
+    private val jobs = HashMap<String, kotlinx.coroutines.Job>()
+
+    /**
+     * Starts making what this project is missing (one at a time, in the background). What it doesn't want any more (Autotune
+     * off, a slider moved on) stops and makes room, and a sound wanted again starts again: a stopped one never stays
+     * "being made" with nobody making it (iOS 1.4.1). Safe to call every second.
+     */
     fun process(p: Project) {
-        for (src in missing(p)) {
+        val want = missing(p)
+        val keys = want.mapNotNull { key(it) }.toSet()
+        for (k in jobs.keys.filter { it !in keys }) { jobs.remove(k)?.cancel(); progress.remove(k) }
+        for (src in want) {
             val k = key(src) ?: continue
-            if (progress.containsKey(k)) continue
+            if (jobs[k]?.isActive == true) continue
             progress[k] = 0.0
-            scope.launch {
-                val ok = lock.withLock { make(src, k) }
-                progress.remove(k)
-                if (ok) made++ else failed.add(k)
+            lateinit var me: kotlinx.coroutines.Job
+            me = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                try {
+                    val ok = lock.withLock { ready(src) != null || make(src, k) }
+                    if (ok) made++ else failed.add(k)
+                } finally {
+                    // (a run stopped long ago never takes away the one after it)
+                    if (jobs[k] === me) { jobs.remove(k); progress.remove(k) }
+                }
             }
+            jobs[k] = me
+            me.start()
         }
     }
 

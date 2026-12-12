@@ -1,5 +1,16 @@
 # Co testovat
 
+1.4.1: KOPÍROVAT JAKO OVERLAY
+- Vyber klip uprostřed projektu a táhni ho rovně nahoru. Nad stopou se objeví jeho kopie (čárkovaný limetkový rámeček) a jede s prstem. Původní klip zůstane na místě, nic se nezavře ani neposune.
+- Táhni do stran: kopie se přichytává ke střihům a okrajům a zařadí se do volného řádku. Pusť: kopie zůstane a je vybraná. Jedno Zpět ji odebere.
+- Táhni nahoru a ve stejném tahu zpátky dolů: nevznikne nic, klip zůstane vybraný a Zpět nepřibude.
+- Projekt s jediným klipem: tah nahoru funguje taky.
+- Klip v otevřeném Stacku: po tahu nahoru je dál ve Stacku. Titulky, zvuky a ostatní vrstvy se nehnou.
+- Lišta klipu: vedle Duplikovat je zase "Kopírovat jako překrytí". Kopie se objeví přesně nad klipem, stejně velká, se stejným úsekem videa, rychlostí, efekty, filtrem i maskou.
+- Zvuk: kopie je vždy ztlumená, aby stejný zvuk nehrál dvakrát. Vyber ji, Hlasitost, ťukni na reproduktor: zvuk kopie hraje. Původní klip hraje pořád stejně.
+- Nastavení, rychlé menu klipu: v seznamu nástrojů je "Kopírovat jako překrytí". Přidej ho, ťukni dvakrát na klip a zkus ho. Nástroje, které tam máš uložené, zůstaly.
+- Přesunout klip do vrstvy (jako dřív): zkopíruj ho jako překrytí, pak vyber původní klip a Smaž. Kopie zůstane, zvuk si zapni v Hlasitosti. Pozor u posledního klipu v projektu: kopii nejdřív posuň dřív, jinak po smazání leží za koncem videa a zmizí s klipem (Zpět ji vrátí).
+
 1.4.1: POUŽÍT NA VŠECHNY A VYBRANÉ
 Obecně: po každém "Všechny klipy" nebo "Vybrat klipy" se dole ukáže hláška, kolika klipů (vrstev, zvuků) se to týkalo, třeba "Použito na klipy: 3". Když už to všechny mají stejně, hláška řekne "Beze změny, už to tak mají" a nevznikne krok zpět. Jedno Zpět vrátí celé Použít na.
 - Hlasitost, úplné ztlumení: projekt se 3 a víc klipy se zvukem. Vyber klip, Hlasitost, ťukni na reproduktor (ztlumit), Všechny klipy. Pusť video hned, bez další úpravy: žádný klip nehraje. Export: taky ticho.
@@ -260,9 +271,9 @@ MINULÝ BUILD: IKONA TLAČÍTKA PŘECHODU
 
 MINULÝ BUILD: TRACKING MAIN KLIPU A PŘIPNUTÁ VRSTVA
 - Na main klipu udělej Track subjektu (drží ho uprostřed). Přehraj: subjekt zůstává uprostřed.
-- Dej nad ten klip video vrstvu (třeba jiný klip přetažený nahoru, nebo Duplikovat a táhnout nahoru) a na vrstvě dej Track (připnout na něco v klipu pod ní). Přehraj: vrstva jede s tím objektem v už přerámovaném obraze main klipu, main klip pořád drží subjekt uprostřed. Nic neskáče, nic se nepere.
-- Klip, který měl Track subjektu, přetáhni nahoru do vrstev: nahoře se už neposouvá ke středu plátna (subjektový tracking se ve vrstvách nepoužívá). Připni ho na něco: jede s tím.
-- Ještě v tomtéž tažení ho vrať dolů (nebo dej krok zpět): na main stopě zase drží subjekt uprostřed, tracking se neztratil.
+- Dej nad ten klip video vrstvu (třeba kopii jiného klipu: vyber ho a táhni nahoru) a na vrstvě dej Track (připnout na něco v klipu pod ní). Přehraj: vrstva jede s tím objektem v už přerámovaném obraze main klipu, main klip pořád drží subjekt uprostřed. Nic neskáče, nic se nepere.
+- Klip, který měl Track subjektu, zkopíruj tahem nahoru do vrstev: kopie se už neposouvá ke středu plátna (subjektový tracking se ve vrstvách nepoužívá). Připni ho na něco: jede s tím.
+- Původní klip na main stopě dál drží subjekt uprostřed.
 - Export: to samé jako v náhledu (main klip přerámovaný, vrstva jede s objektem).
 - Rámeček výběru vrstvy v náhledu sedí na vrstvě (dřív mohl být jinde než obraz).
 

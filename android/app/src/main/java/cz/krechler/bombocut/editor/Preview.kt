@@ -41,6 +41,8 @@ class PreviewState {
     var time by mutableStateOf(0.0)
     var playing by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    /** The player was swapped for another while it played (a first transition added): the new one carries on. */
+    internal var resume = false
 
     fun toggle() { val p = player ?: return; if (p.isPlaying) p.pause() else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() } }
     /** The time first: a player that is being built again (the project just changed, e.g. a transition added on a
@@ -55,10 +57,12 @@ class PreviewState {
      */
     fun colorAt(fx: Double, fy: Double, done: (cz.krechler.bombocut.model.RGBA?) -> Unit) {
         val v = surface
-        if (v == null || v.width <= 0 || v.height <= 0) { done(null); return }
+        // (the picture's own pixels, not the view's)
+        val frame = v?.holder?.surfaceFrame
+        if (v == null || frame == null || frame.width() <= 0 || frame.height() <= 0) { done(null); return }
         val r = 3
-        val x = (fx * v.width).toInt().coerceIn(r, maxOf(r, v.width - r - 1))
-        val y = (fy * v.height).toInt().coerceIn(r, maxOf(r, v.height - r - 1))
+        val x = (fx * frame.width()).toInt().coerceIn(r, maxOf(r, frame.width() - r - 1))
+        val y = (fy * frame.height()).toInt().coerceIn(r, maxOf(r, frame.height() - r - 1))
         val bmp = android.graphics.Bitmap.createBitmap(2 * r + 1, 2 * r + 1, android.graphics.Bitmap.Config.ARGB_8888)
         runCatching {
             android.view.PixelCopy.request(v, android.graphics.Rect(x - r, y - r, x + r + 1, y + r + 1), bmp, { res ->
@@ -100,6 +104,9 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
+    // the picture always has the canvas' own pixels, the system scales it to the view: a view that changed its size (the
+    // Crop panel makes room for the handles) left the player drawing for the old size, shifted down
+    DisposableEffect(w, h) { surface.holder.setFixedSize(w, h); onDispose {} }
 
     // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
     val blends = CompositionBuilder.blends(project)
@@ -113,19 +120,27 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
                 android.util.Log.i("Bombocut", "preview state $playbackState, player duration ${p.duration} ms, project ${state.length} s, at ${p.currentPosition} ms")
                 if (playbackState == Player.STATE_ENDED) state.time = state.length
             }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) { state.error = error.message }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                // a player being let go (another took over) can still report a slow release: not the preview's error
+                if (state.player === p) state.error = error.message
+            }
         })
         p.setVideoSurfaceView(surface)
         state.player = p
         state.surface = surface
-        onDispose { state.player = null; p.release() }
+        onDispose {
+            // the released player says nothing any more: it isn't playing, and the next one takes over
+            state.resume = p.isPlaying
+            state.playing = false
+            state.player = null; p.release()
+        }
     }
     // rebuilt when the timing or the shape changes (like iOS `rebuild()`)
     // (texts and captions are read live by the text layer: changing them only redraws the frame)
     LaunchedEffect(project.clips, project.canvas, project.audio, project.background, project.stacks, project.autoMix, TextLayer.hasAny(project), blends,
                     cz.krechler.bombocut.engine.SpeechCleanup.made, cz.krechler.bombocut.engine.SubjectMasks.made,
                     cz.krechler.bombocut.engine.KeyView.bypass, cz.krechler.bombocut.engine.KeyView.matte,
-                    cz.krechler.bombocut.engine.KeyView.framing) {
+                    cz.krechler.bombocut.engine.KeyView.framing, cz.krechler.bombocut.engine.KeyView.cropping) {
         // a slider under the finger: the next change cancels this one, so the picture follows at its own pace
         if (live) delay(60)
         // Speech: cleaned sounds still missing are made in the background (each one ready rebuilds this)
@@ -136,21 +151,26 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         LiveLayers.project = project
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         state.length = project.duration
+        state.error = null
         p.setComposition(comp, (state.time * 1000).toLong())
         p.prepare()
+        if (state.resume) { state.resume = false; p.play() }
     }
     val shown = remember { arrayOf<Any?>(null) }
     LaunchedEffect(project.overlays, project.captionTracks) {
         LiveLayers.project = project
         // a video layer's Cut-out still to be worked out
         cz.krechler.bombocut.engine.SubjectMasks.process(project)
-        val key = project.overlays to project.captionTracks
+        val key = project.overlays.filter { it.kind.isVideo }
         // the first time is the editor opening: the rebuild above takes care of it
         if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }
+        val videosChanged = shown[0] != key
         shown[0] = key
         // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
-        if (p.isPlaying) return@LaunchedEffect
+        // playing: texts and pictures are read live, but a video layer's sound, speed and look are baked into the
+        // composition, so a change there (Apply to while it plays) builds it again
+        if (p.isPlaying && !videosChanged) return@LaunchedEffect
         delay(if (live) 80 else 250)
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         p.setComposition(comp, (state.time * 1000).toLong())

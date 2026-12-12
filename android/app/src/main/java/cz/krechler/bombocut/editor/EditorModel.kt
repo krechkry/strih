@@ -30,7 +30,19 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         private set
     /** The free week is over and nothing is bought: the project only exports as it is, every edit is ignored. */
     var locked = false
-    var currentTime by mutableStateOf(0.0)
+    private var playhead by mutableStateOf(0.0)
+    /** Where the playhead is. Setting it is a move of its own (a scrub, an edit landing on its cut): the player goes there
+     *  too, also while it plays (iOS resumeTime: a deleted clip's cut wins over where playback was). */
+    var currentTime: Double
+        get() = playhead
+        set(v) { if (v != playhead) { playhead = v; moves++ } }
+    /** How many times the playhead was put somewhere (not by playback). */
+    var moves by mutableStateOf(0)
+        private set
+    /** The move the player already went to: until then its own clock is an old one. */
+    var movesSeen = 0
+    /** Playback's own step: the playhead follows the player, unless it was just put somewhere else. */
+    fun followPlayer(t: Double) { if (moves == movesSeen) playhead = t }
     var selectedClipID by mutableStateOf<UUID?>(null)
     /** A text / layer or a sound picked in its lane (picking one lets go of the others, like iOS). */
     var selectedOverlayID by mutableStateOf<UUID?>(null)
@@ -116,12 +128,20 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         val old = if (adding) null else snapshot.captions
         val style = old?.style ?: fresh!!.style
         val tid = old?.templateID ?: fresh?.id
+        // some clips only: just the stretch of the timeline they cover is read and heard, so a short clip is ready in a moment
+        val span = ranges?.takeIf { it.isNotEmpty() }?.let { r -> r.minOf { it.start }..r.maxOf { it.endInclusive } }
+        captionRun += 1
+        val run = captionRun
         captionTask = scope.launch {
             try {
-                var words = cz.krechler.bombocut.engine.Transcriber.run(context, heard, language = language, names = names) { captionJob = CaptionJob(it) }
-                if (ranges != null) words = CaptionScope.inside(words, ranges)
+                var words = cz.krechler.bombocut.engine.Transcriber.run(context, heard, span, language = language, names = names) { if (run == captionRun) captionJob = CaptionJob(it) }
+                if (run != captionRun) return@launch
+                // each word inside the clip it was heard in (one stamped a hair before the clip's start used to be dropped)
+                if (ranges != null) words = cz.krechler.bombocut.model.CaptionFit.words(words, ranges)
                 if (words.isEmpty()) { captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio, loc("No speech found.")); return@launch }
                 var caps = Captions(language, words, CaptionCutter.cues(words, style), style, tid)
+                // the lines end with their clips (the readable tail used to run past a short clip's end)
+                if (ranges != null) caps = caps.copy(cues = cz.krechler.bombocut.model.CaptionFit.cues(caps.cues, ranges))
                 // picked clips only: the captions on the other clips stay as they were (with your edits)
                 if (ranges != null && old != null) caps = CaptionScope.merged(old, caps, ranges)
                 // you kept editing meanwhile: the captions go onto the timeline as it is now
@@ -135,8 +155,10 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
                 captionsReady = true
                 hintTranslate = true
             } catch (e: kotlinx.coroutines.CancellationException) {
-                captionJob = null
+                // a run stopped a while ago never touches the card of the one after it
+                if (run == captionRun) captionJob = null
             } catch (e: Exception) {
+                if (run != captionRun) return@launch
                 android.util.Log.w("Bombocut", "captions failed", e)
                 captionJob = CaptionJob(cz.krechler.bombocut.engine.Transcriber.Phase.PreparingAudio,
                     e.message?.takeIf { it.isNotBlank() } ?: loc("Download failed"))
@@ -147,8 +169,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** Stops the run; while it was still downloading the model, the download pauses too (no data used behind your back). */
     fun cancelCaptions() {
         if (captionJob?.phase is cz.krechler.bombocut.engine.Transcriber.Phase.Downloading) cz.krechler.bombocut.engine.SpeechDownload.pause()
+        captionRun += 1
         captionTask?.cancel(); captionTask = null; captionJob = null
     }
+    /** Which caption run the card shows: only that one may change it. */
+    private var captionRun = 0
 
     /** The line being heard again (its Regenerate button spins). */
     var regeneratingCue by mutableStateOf<UUID?>(null)
@@ -202,6 +227,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     /** A message about an analysis that didn't work (iOS showNote). */
     var note by mutableStateOf<String?>(null)
     internal val editorScope get() = scope
+
+    /** A short message over the editor (iOS showToast); `n` goes up with each one, so the same text shows again. */
+    data class ToastNote(val n: Int, val text: String)
+    var toastNote by mutableStateOf<ToastNote?>(null)
+        private set
+    fun toast(text: String) { toastNote = ToastNote((toastNote?.n ?: 0) + 1, text) }
 
     /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
     var cropDraw by mutableStateOf(false)
@@ -395,7 +426,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a -> if (a.target == PickTarget.clips) applyPick = a.tapped(id); return }
+        applyPick?.let { a -> if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null

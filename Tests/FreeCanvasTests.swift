@@ -35,7 +35,7 @@ final class FreeCanvasTests: XCTestCase {
         p.overlays = [text(4.5, track: 0), text(4.5, track: 1)]
         let model = EditorModel(project: p, store: ProjectStore())
         defer { model.tearDown() }
-        XCTAssertTrue(model.liftBegin(mid.id))
+        XCTAssertTrue(model.liftBegin(mid.id, copy: false))
         XCTAssertEqual(model.liftRows, 2)
         // the top row is busy where the clip is: it gets a new row next to it, above the lower text
         model.liftRow(0)

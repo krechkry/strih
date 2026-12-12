@@ -111,6 +111,7 @@ struct ClipContextMenu: View {
         Section {
             quick(.split)
             quick(.duplicate)
+            quick(.copyAsOverlay)
             quick(.speed, clip)
             quick(.freeze, clip)
             quick(.reverse, clip)

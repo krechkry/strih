@@ -3,6 +3,8 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import kotlinx.coroutines.flow.first
 import cz.krechler.bombocut.model.stack
 
@@ -205,6 +207,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         cz.krechler.bombocut.model.Defaults.guidesShown = guides
     }
     var sheet by remember { mutableStateOf<String?>(null) }
+    // a keyframe added in the Crop panel folds it down to one row, so the timeline shows (iOS 1.4.1 cropKeys)
+    var cropKeys by remember { mutableStateOf(false) }
+    LaunchedEffect(sheet) { if (sheet != "crop") cropKeys = false }
+    val cropFolded = sheet == "crop" && cropKeys
+    // the whole Crop panel is taller than what is under the preview: the picture steps up over it, all its handles in reach
+    var previewBottom by remember { mutableStateOf(0f) }
+    var panelTop by remember { mutableStateOf(Float.MAX_VALUE) }
+    val lift = if (sheet == "crop" && !cropFolded && !model.cropDraw && panelTop < previewBottom)
+        with(androidx.compose.ui.platform.LocalDensity.current) { (previewBottom - panelTop).toDp() } else 0.dp
     val soundPicker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             if (SoundImport.add(context, uri, model)) sheet = "sound"
@@ -247,8 +258,18 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (PictureImport.add(context, uri, model)) sheet = "picture"
         }
     }
+    // short messages (what Apply to did): the newest one replaces the one before
+    val toastShown = remember { arrayOfNulls<android.widget.Toast>(1) }
+    LaunchedEffect(model.toastNote?.n) {
+        val t = model.toastNote ?: return@LaunchedEffect
+        toastShown[0]?.cancel()
+        toastShown[0] = android.widget.Toast.makeText(context, t.text, android.widget.Toast.LENGTH_SHORT).also { it.show() }
+    }
     // while playing the playhead follows the player
-    LaunchedEffect(preview.time, preview.playing) { if (preview.playing) model.currentTime = preview.time }
+    // (read in flows, not here: the whole editor would be composed again 30 times a second)
+    LaunchedEffect(model, preview) {
+        androidx.compose.runtime.snapshotFlow { preview.time to preview.playing }.collect { (t, on) -> if (on) model.followPlayer(t) }
+    }
 
     // a finger on an Adjust slider: the preview stops so the change is seen on a still frame (iOS lookEditBegan)
     LaunchedEffect(model.draft != null) { if (model.draft != null) preview.player?.pause() }
@@ -258,8 +279,12 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     LaunchedEffect(model.selectedClipID, model.selectedOverlayID, model.selectedStackID) { model.maskPaint = false }
 
     // the model moved the playhead itself (a new clip, a freeze, Transform's playhead into the clip): the picture follows
-    LaunchedEffect(model.currentTime) {
-        if (!preview.playing && kotlin.math.abs(preview.time - model.currentTime) > 0.02) preview.seek(model.currentTime)
+    // (also while it plays: Play goes on from where the edit landed, not from where the old video was)
+    LaunchedEffect(model, preview) {
+        androidx.compose.runtime.snapshotFlow { model.moves }.collect { n ->
+            if (kotlin.math.abs(preview.time - model.currentTime) > 0.001) preview.seek(model.currentTime)
+            model.movesSeen = n
+        }
     }
 
     fun scrub(t: Double) {
@@ -312,15 +337,18 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (!exportOnly) IconButton({ model.redo() }, enabled = model.canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, loc("Redo"), tint = if (model.canRedo) Color.White else Theme.muted)
             }
-            TextButton({ preview.player?.pause(); exporting = true },
-                Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))) {
-                Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold)
+            // picking a captions track: Export steps back (gray, asleep), so it isn't taken for the card's check (iOS 1.4.1)
+            val asleep = model.captionTrackPick != null
+            TextButton({ preview.player?.pause(); exporting = true }, enabled = !asleep,
+                modifier = Modifier.background(if (asleep) Theme.panel2 else Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50))) {
+                Text(loc("Export"), color = if (asleep) Theme.muted else Color.Black, fontWeight = FontWeight.Bold)
             }
         }
         // while exporting the preview's player is let go: phones have only a few video decoders, and a transition's
         // two rolls plus the preview's own ran out of them (emulator, 5 decoders: "Codec exception")
         if (exporting) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().weight(1f).background(Color.Black))
-        else PreviewView(model.shown, preview, Modifier.fillMaxWidth().weight(1f), safeZone, guides, guideFrame,
+        else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
+          PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
                          dragPicks = model.keyPick,
                          // Track: a box dragged over the subject instead of a tap
@@ -346,8 +374,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                              "mask" -> if (model.maskPaint) { { MaskOutline(model); PaintTools(model) } }
                                        else if (model.editedMask != null) { { MaskOutline(model) } } else null
                              "cliptrack" -> if (model.editedTracking != null) { { TrackedBox(model) } } else null
+                             "crop" -> if (!model.cropDraw) { { CropEditor(model) } } else null
                              else -> null
                          })
+        }
+        // the Crop panel is open: what the crop leaves out stays faintly visible (iOS cropEditClip)
+        androidx.compose.runtime.LaunchedEffect(sheet, model.selectedStackID, model.selectedClipID, model.selectedOverlayID) {
+            cz.krechler.bombocut.engine.KeyView.cropping = if (sheet == "crop") model.selectedStackID ?: model.selectedOverlayID ?: model.selectedClipID else null
+        }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cz.krechler.bombocut.engine.KeyView.cropping = null } }
         // AutoZoom being framed: the picture shows without it while its panel is open and paused (iOS updateFraming)
         androidx.compose.runtime.LaunchedEffect(sheet, preview.playing, model.selectedStackID, model.selectedClipID, model.editedAutoZoom != null) {
             cz.krechler.bombocut.engine.KeyView.framing =
@@ -363,27 +398,15 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             }
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
             val keyed = model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false
-            if (keyed) {
-                val here = model.anyKeyframeHere
-                Box(Modifier.size(40.dp).clickable { preview.player?.pause(); model.toggleKeyframe() }
-                        .semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
-                    contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(15.dp).graphicsLayer { rotationZ = 45f }
-                        .background(if (here) Theme.accent else Color.Transparent)
-                        .border(2.dp, if (here) Theme.accent else Color.White))
-                }
-                Text("∿", color = if (sheet == "easing") Theme.accent else Color.White.copy(alpha = if (model.canEase) 1f else 0.4f),
-                     fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                     modifier = Modifier.size(40.dp).clickable { preview.player?.pause(); sheet = "easing" }
-                         .semantics { contentDescription = loc("Easing") }.padding(top = 2.dp))
-            }
+            if (keyed) KeyButtons(model, easing = sheet == "easing", key = { preview.player?.pause(); model.toggleKeyframe() }) { preview.player?.pause(); sheet = "easing" }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp)
+                TransportTime(model)
             }
             Spacer(Modifier.width(if (keyed) 124.dp else 44.dp))
         }
         // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
-        TimelineView(model, tl, ::scrub, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
+        Box {
+        TimelineView(model, tl, ::scrub, islandHidden = cropFolded, pick = { preview.player?.pause(); sheet = it }, island = if (exportOnly) null else AddIsland(
             text = { preview.player?.pause(); model.addText(); sheet = "text" },
             overlay = { preview.player?.pause(); picturePicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
             clipItems = AddIsland.clipItems(
@@ -394,6 +417,9 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                 { preview.player?.pause(); soundVideoPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly)) },
                 { preview.player?.pause(); showLibrary = true }),
             captionsOpen = sheet == "captions"))
+        // folded Crop panel: the timeline is only to look at and scrub
+        if (cropFolded) TimelineViewOnly(model, tl, ::scrub, Modifier.matchParentSize())
+        }
         // the free week is over: the project can still be exported as it is, the tools wait for the purchase
         if (exportOnly) Text(loc("Your 7 free days are over"), color = Theme.muted, fontWeight = FontWeight.Bold,
                              modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp))
@@ -494,13 +520,17 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
         "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust" -> model.hasAdjustTarget
+        "fx" -> model.canFX
         "filters" -> model.hasFilterTarget
         null -> false
         else -> model.selectedIndex != null
     }
     if (open != null && fits && !model.cropDraw) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            if (cropFolded) {
+                BackHandler { sheet = null }
+                CropKeysRow(model, ::scrub, unfold = { cropKeys = false }) { sheet = null }
+            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) { Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -513,7 +543,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "volume" -> VolumeSheet(model)
                     "canvas" -> CanvasSheet(model) { sheet = null }
                     "transform" -> TransformSheet(model)
-                    "crop" -> CropSheet(model)
+                    "crop" -> CropSheet(model, ::scrub) { cropKeys = true }
                     "easing" -> EasingSheet(model, ::scrub)
                     "transition" -> TransitionSheet(model)
                     "bpm" -> TempoSheet(model)
@@ -547,7 +577,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "guides" -> GuidesSheet(guides, { guides = it }, guideFrame, { guideFrame = it })
                 }
                 }
-            }
+            } }
         }
     }
     // picking the captions track: a card over the picture, the timeline in view (iOS CaptionTrackPicker)
@@ -559,6 +589,26 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
     if (exporting) ExportSheet(model.project) { exporting = false }
     }
+}
+
+/** The time under the preview: a piece of its own, so playback composes only it again, not the whole editor. */
+@Composable
+private fun TransportTime(model: EditorModel) =
+    Text(Fmt.time(model.currentTime) + " / " + Fmt.time(model.duration), color = Color.White, fontSize = 14.sp)
+
+/** The keyframe diamond and Easing next to Play (they change with the playhead: a piece of their own, too). */
+@Composable
+private fun KeyButtons(model: EditorModel, easing: Boolean, key: () -> Unit, ease: () -> Unit) {
+    val here = model.anyKeyframeHere
+    Box(Modifier.size(40.dp).clickable(onClick = key).semantics { contentDescription = loc(if (here) "Delete keyframe" else "Add keyframe") },
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(15.dp).graphicsLayer { rotationZ = 45f }
+            .background(if (here) Theme.accent else Color.Transparent)
+            .border(2.dp, if (here) Theme.accent else Color.White))
+    }
+    Text("∿", color = if (easing) Theme.accent else Color.White.copy(alpha = if (model.canEase) 1f else 0.4f),
+         fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+         modifier = Modifier.size(40.dp).clickable(onClick = ease).semantics { contentDescription = loc("Easing") }.padding(top = 2.dp))
 }
 
 @Composable
@@ -672,7 +722,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.Speed, "Speed", tint = if (kotlin.math.abs(stack.speed - 1) > 1e-6) Theme.accent else Color.White) { open("stackspeed") }
-                ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
+                ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
@@ -725,7 +775,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
                     ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
                 }
-                if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null) Theme.accent else Color.White) { open("crop") }
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFX != null) Theme.accent else Color.White) { open("fx") }
+                if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
@@ -760,7 +811,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fx != null) Theme.accent else Color.White) { open("fx") }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
-                ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
+                ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null || clip.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
                 ToolButton(Icons.Filled.OpenWith, "Transform") { model.playheadIntoSelected(); open("transform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }

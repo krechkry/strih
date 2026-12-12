@@ -105,7 +105,7 @@ final class TimelineZoom: ObservableObject {
 @MainActor
 final class EditorModel: ObservableObject {
     @Published var project: Project
-    /// A selected clip being swiped up into an overlay (see `liftBegin`).
+    /// A selected clip being swiped up: its copy on the way into the layers (see `liftBegin`).
     @Published var clipLift: ClipLift?
     /// Mac (block 28): a video layer being dragged down into V1 (the clips' row shows where it goes in).
     @Published var mainDropID: UUID?
@@ -6659,10 +6659,10 @@ extension EditorModel {
 extension EditorModel {
     /// The selected clip as a video overlay right above it: the same file and the same part of it (not a render),
     /// where it sits, with what an overlay can carry: placement and opacity (with their keyframes), the Adjust
-    /// effects, speed (a curve becomes its average), volume, in / out animation and the subject mask (as a cut-out).
-    /// Not on the iPhone toolbar any more (2026-12-02: Duplicate and drag up does it); kept for the Mac branch.
+    /// effects, speed (with its curve), in / out animation and the subject mask (as a cut-out). It starts muted: the
+    /// clip under it still plays the same sound (Volume on the overlay turns it up).
     func copyClipAsOverlay() {
-        guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return }
+        guard let i = selectedIndex, let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i]), copy: true) else { return }
         mutate { p in
             var n = o
             p.placeNewOverlay(&n)
@@ -6672,14 +6672,15 @@ extension EditorModel {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
-    /// A selected clip swiped up: while the finger is up, the clip is out of the clip track (the others
-    /// close the gap) and sits in the layers as the overlay it would become, sliding with the finger, snapping
-    /// and taking a row next to the other overlays. Let go: it stays (one undo step). Back down: undone.
+    /// A selected clip swiped up: the same as Copy as overlay, with the copy under the finger. The clip stays
+    /// where it is; its copy sits in the layers, sliding with the finger, snapping and taking a row next to the
+    /// other overlays. Let go: the copy stays (one undo step). Back down: no copy.
+    /// Mac (block 28, a free canvas): dragging a clip up moves it into that track, it doesn't copy (`copy: false`).
     struct ClipLift {
         let clipID: UUID
         let overlay: Overlay
-        let base: Project        // before: the clip in the track
-        let shortened: Project   // the clip out, no overlay yet
+        let base: Project        // before: the clip in its place, nothing added
+        let under: Project       // the timeline it lies over: the same when copying, without the clip when moving
         var overlayID: UUID { overlay.id }
         /// Mac (block 28): the layer row the mouse is over (-1: a new row on top), nil: where it fits.
         var row: Int?
@@ -6688,18 +6689,22 @@ extension EditorModel {
     }
 
     @discardableResult
-    func liftBegin(_ clipID: UUID) -> Bool {
-        guard clipLift == nil, project.clips.count > 1,
+    func liftBegin(_ clipID: UUID, copy: Bool = !Device.mac) -> Bool {
+        guard clipLift == nil, copy || project.clips.count > 1,
               let i = project.clips.firstIndex(where: { $0.id == clipID }),
-              let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i])) else { return false }
+              let o = overlay(from: project.clips[i], at: onFrame(project.clipStarts[i]), copy: copy) else { return false }
         pause()
         let base = project
-        project.clips.remove(at: i)
-        for k in project.stacks.indices { project.stacks[k].clipIDs.removeAll { $0 == clipID } }
-        project.cleanStacks()
-        followFootage(from: base)
-        clipLift = ClipLift(clipID: clipID, overlay: o, base: base, shortened: project, start: o.start)
-        selectedClipID = nil
+        if !copy {
+            // Mac: the clip itself goes up (a move), the clips after it close the gap
+            project.clips.remove(at: i)
+            for k in project.stacks.indices { project.stacks[k].clipIDs.removeAll { $0 == clipID } }
+            project.cleanStacks()
+            followFootage(from: base)
+            selectedClipID = nil
+        }
+        quickMenuClipID = nil
+        clipLift = ClipLift(clipID: clipID, overlay: o, base: base, under: project, start: o.start)
         placeLift(at: o.start)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         return true
@@ -6724,12 +6729,12 @@ extension EditorModel {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         } else {
             project = l.base
-            selectedClipID = l.clipID
+            if selectedClipID == nil { selectedClipID = l.clipID }
         }
     }
 
-    /// Mac (block 28): the lifted clip goes into layer row `row` of the timeline without it (-1: a new row on top,
-    /// the number of rows: a new row at the bottom), nil: wherever it fits.
+    /// Mac (block 28): the lifted clip (or its copy) goes into layer row `row` of the timeline under it (-1: a new row
+    /// on top, the number of rows: a new row at the bottom), nil: wherever it fits.
     func liftRow(_ row: Int?) {
         guard var l = clipLift, l.row != row else { return }
         l.row = row
@@ -6737,13 +6742,13 @@ extension EditorModel {
         placeLift(at: l.start)
     }
 
-    /// The layer rows of the timeline while a clip is lifted out of it (where `liftRow` counts from).
-    var liftRows: Int { clipLift.map { $0.shortened.overlayRows().count } ?? project.overlayRows().count }
+    /// The layer rows of the timeline while a clip is lifted (where `liftRow` counts from).
+    var liftRows: Int { clipLift.map { $0.under.overlayRows().count } ?? project.overlayRows().count }
 
-    /// Recomputed from the shortened timeline every time, so the other overlays' rows follow it live.
+    /// Recomputed from the timeline under it every time, so the other overlays' rows follow it live.
     private func placeLift(at start: Double) {
         guard var l = clipLift else { return }
-        var p = l.shortened
+        var p = l.under
         var n = l.overlay
         n.start = onFrame(min(max(0, start), max(0, p.duration - 0.2)))
         l.start = n.start
@@ -6785,10 +6790,10 @@ extension EditorModel {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
-    /// The selected clip goes up into a layer right where it is (the same as swiping it up): the clips after it
-    /// close the gap.
+    /// The selected clip goes up into a layer right where it is, a move (Copy as overlay leaves it in its place): the
+    /// clips after it close the gap.
     func moveClipToLayer() {
-        guard let id = selectedClipID, liftBegin(id) else { return }
+        guard let id = selectedClipID, liftBegin(id, copy: false) else { return }
         liftEnd(keep: true)
     }
 
@@ -6859,8 +6864,9 @@ extension EditorModel {
         return c
     }
 
-    /// The clip as a video overlay: same file and part (not rendered), placement, look, speed, sound, mask.
-    private func overlay(from c: Clip, at start: Double) -> Overlay? {
+    /// The clip as a video overlay: same file and part (not rendered), placement, look, speed, sound, mask. `copy`: the
+    /// clip stays where it is and plays its sound, so its copy starts muted.
+    private func overlay(from c: Clip, at start: Double, copy: Bool = false) -> Overlay? {
         let A = project.canvas.aspect
         let len = c.duration
         guard len > 0.05 else { return nil }
@@ -6896,7 +6902,7 @@ extension EditorModel {
                            effects: kf.look.effects, crop: kf.crop)
             }
         }
-        o.volume = c.volume
+        o.volume = copy ? 0 : c.volume   // a copy: the clip stays and plays the same sound: twice would be louder, or an echo once moved
         o.anim = c.anim
         if var m = c.mask {
             m.blur = 0; m.dim = 0; m.desaturate = 0     // an overlay's mask is a cut-out: no background to treat
@@ -7120,6 +7126,7 @@ extension EditorModel {
         case .reverse: reverseSelected()
         case .fill: fitClip(fill: true)
         case .duplicate: duplicateSelected()
+        case .copyAsOverlay: copyClipAsOverlay()
         case .soundFromVideo: pause(); Task { await extractClipAudio() }
         case .speech: panel(.speech)
         case .volume: pause(); openVolumePanel = true

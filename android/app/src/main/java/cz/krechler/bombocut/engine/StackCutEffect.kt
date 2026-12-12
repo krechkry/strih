@@ -118,6 +118,7 @@ class StackCutEffect(private val at: (Double) -> Cut?) : GlEffect {
             gl.setFloatsUniform("uPose", if (p == null) floatArrayOf(0f, 0f, 1f, 0f) else floatArrayOf(p.dx.toFloat(), p.dy.toFloat(), p.scale.toFloat(), p.rotation.toFloat()))
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }

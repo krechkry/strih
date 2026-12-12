@@ -2,6 +2,34 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: Odpovědi Krystofa k 1.4.1 a Macu
+
+- Oprava zmáčknutého anamorfního exportu (video v horní stopě se Stop motion nebo Dlouhou závěrkou) jde ještě do iPhone 1.4.1. Našla se při práci na Macu, chyběl tvar pixelů v `CompositionBuilder`.
+- Kopírovat jako overlay jde i na Android a Mac.
+- Knihovna zvuků na Macu se schová do 1.5, stejně jako na iPhonu.
+- Mac parita 1.4.1 sloučená do `mac-tracks` hned, test myší bude až potom.
+
+## 2026-12-12: 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`)
+
+- Tah vybraného klipu nahoru klip nepřevádí, ale kopíruje (Krystof 2026-12-12). Klip zůstane na místě i ve svém Stacku, nic se nezavírá. Puštění je jeden krok zpět, tah zpátky dolů nic neudělá. Funguje i s jediným klipem. Mění rozhodnutí z 2026-12-02.
+- Tlačítko "Copy as overlay" / "Kopírovat jako překrytí" je zpátky v liště klipu (vedle Duplikovat, jen Pro) a mezi volitelnými rychlými akcemi. Ve výchozím rychlém menu není. Uložené volby se čtou podle jména, takže starým uživatelům zůstanou. Kdo měl tuhle akci uloženou dřív a menu od té doby neměnil, má ji zpátky. Česky zůstává "překrytí", jako všude v appce.
+- Zvuk: dřív si overlay bral hlasitost klipu. Teď kopie začíná vždy ztlumená (tah i tlačítko), protože přesně nad originálem by stejný zvuk hrál dvakrát, po posunu s ozvěnou. Zapíná se v jejím panelu Hlasitost. Originál se nemění.
+- Přesun do vrstvy = zkopírovat a smazat původní klip, zvuk kopie pak zapnout. U posledního klipu (nebo jediného) kopie po smazání leží za koncem videa a zmizí s ním, proto ji nejdřív posunout dřív. Je to běžné chování vrstev, kterým zmizí jejich záběr, beze změny.
+- Testy `Tests/CopyAsOverlayTests.swift`. Android a Mac: zapsáno v roadmap.
+
+## 2026-12-12: Android 1.4.1, parita s iPhonem (větev `claude/android-141-01-parita-af5add`)
+
+- Krystof: "Zapracuj tyhle změny i do ostatních platforms. Mac a Android." Přenesené všechny části 1.4.1, iOS kód se neměnil. Keyframe editor (1.5) se nestavěl.
+- Crop na Androidu do teď uměl jen posuvníky a neměl klíčové snímky vůbec (ani u klipu a Stacku). Přichytávání bez tažení nedává smysl, takže přibyla úprava cropu přímo v obraze jako na iPhonu, a klíčové snímky i pro klip a Stack. Uložení je stejné jako iOS (`crop` u klíčového snímku).
+- U panelu Crop obraz uhne nad panel, ať jdou chytit i dolní úchyty. Obraz přehrávače má proto pevně velikost plátna a systém ho jen zmenšuje (při změně velikosti přehrávač kreslil posunutě).
+- Efekty na obrázcích a textech se počítají na procesoru (Android je tak kreslí i bez efektů). VHS na obrázku má nejvýš 400 řádků, ať stíhá, Dadcam se spočítá jednou a střídá 6 vzorů šumu. Na videích nahoře běží stejné efekty jako na klipech. Camera Shake na vrstvě je bez rozmazání pohybem, stejně jako u klipů na Androidu.
+- Vjezd postavy se do souboru ukládá postaru (jeden druh a směr), stejně jako iOS 1.4.1.
+- Opravená starší chyba Androidu: u Vjezdu postavy odcházející klip na každém druhém střihu zčernal. Teď jde nový klip přes něj, a kde to pořadí vrstev nedovolí, starý klip vytlačí.
+- Opravená starší chyba Androidu: oříznutý klip, video v horní stopě a přechod dohromady ukázaly v exportu pod přechodem jiný klip. Efekty se dvěma texturami nechávaly druhou připojenou a další video ji převzalo. Všech 11 takových efektů ji teď po kreslení pustí (`GlTidy`).
+- Autotune: co projekt už nechce, se přestane počítat a uvolní místo, a chybějící zvuk se každou vteřinu zkontroluje a případně udělá znovu (i po vyprázdnění mezipaměti).
+- Co Android z 1.4.1 už měl: zvuk po Použít na (každá změna klipu staví náhled znovu), přechod z Použít na v přehrávání, Zrušit na kartě titulků, roztažené anamorfní video v náhledu i exportu. Waveformy Android nemá, takže se nemají co číst dokola; stejné pravidlo (po chybě počkat, po čtyřech pokusech konec) dostaly náhledy snímků.
+- Měření: přehrávání projektu s 60 klipy v emulátoru zatěžuje hlavní vlákno z 11 % místo 27 %.
+
 ## 2026-12-12: 1.4.1 na Macu (blok 36, větev `claude/mac-141-01-parita-483b88`)
 
 - `v1.4` (3e2b3f2c, celá 1.4.1) sloučená do větve z `mac-tracks`. `v1.4` ani `mac-tracks` se nezměnily, sloučení zpět dělá INBOX nebo Krystof. Vykreslení vrstev a panely Efekty a Přechody se vzaly z `v1.4`, Mac k nim dostal svoje posuvníky a písmo. Lišta nástrojů: Mac má dál kategorie, iPhone a iPad řazení podle barev.

@@ -182,7 +182,7 @@ struct EditorCommands: Commands {
                     Label(loc("Add sound"), systemImage: "music.note")
                 }
                 .disabled(!(keys?.enabled ?? false))
-                item("Sound library", "l", [.command, .shift], .soundLibrary, true)
+                if SoundLibraryFeature.on { item("Sound library", "l", [.command, .shift], .soundLibrary, true) }
                 Divider()
                 if let tools = keys?.tools.filter({ !Self.fixed.contains($0.label) }), keys?.enabled == true, !tools.isEmpty {
                     ToolMenuSections(items: tools)

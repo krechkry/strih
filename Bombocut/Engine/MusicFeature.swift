@@ -21,11 +21,7 @@ enum MusicFeature {
 /// the sound + menu and the tool on the Basic / Pro screen are gone. "Add sound" (Files, a video's sound) stays.
 /// A sound that came from the library is a normal sound file in the project, so older projects open and play it.
 /// v1.5: set this to true when merging v1.4 into v1.5 (the library is on there).
-/// The Mac app keeps it (its Sounds tab, block 35, was built and uploaded before that): on there.
+/// The Mac too (Krystof 2026-12-12): its Sounds tab, the buttons, the Clip menu and Find a feature wait for 1.5.
 enum SoundLibraryFeature {
-    #if targetEnvironment(macCatalyst)
-    static let on = true
-    #else
     static let on = false
-    #endif
 }

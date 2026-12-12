@@ -19,15 +19,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.krechler.bombocut.app.Theme
 import cz.krechler.bombocut.app.loc
+import cz.krechler.bombocut.app.locf
 import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Overlay
 
-enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur, autoZoom, speech }
+enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur, autoZoom, speech, fx }
 
 /** Layer settings that go to other layers (iOS ApplyKind .overlayMask / .overlaySpeed / .overlayTransform / .textFont /
  *  .textStyle / .overlayAdjust / .overlayFilter / .overlayStyle). */
-enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style;
+enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style, crop, fx;
     /** Only texts take it (iOS textsOnly). */
     val textsOnly: Boolean get() = this == font || this == textStyle
 }
@@ -42,13 +43,50 @@ enum class SoundApply { speech, fade;
 }
 
 object ApplyCopy {
+    /**
+     * Crop > Apply to (iOS copyCrop): the whole crop (shape, edges, ellipse, curve, soft edge, mirror). A keyframed crop
+     * comes with its keyframes, put at the same part of each clip (halfway through the source lands halfway through the
+     * target); the target's own keyframes show the source's crop there, its own crop is gone.
+     */
+    fun cropCopy(s: Clip, c: Clip): Clip {
+        if (!s.cropMoves) return c.copy(crop = s.crop, keyframes = c.keyframes.map { it.copy(crop = null) })
+        val srt = s.retime; val crt = c.retime
+        val sl = maxOf(s.duration, 1e-6); val cl = maxOf(c.duration, 1e-6)
+        fun at(f: Double) = s.cropAt(srt.source(f.coerceIn(0.0, 1.0) * sl)) ?: cz.krechler.bombocut.model.CropRect()
+        var keys = c.keyframes.map { it.copy(crop = at(crt.local(it.t) / cl)) }
+        for (kf in s.keyframes) {
+            val r = kf.crop ?: continue
+            val ts = crt.source((srt.local(kf.t) / sl).coerceIn(0.0, 1.0) * cl)
+            val here = crt.local(ts)
+            keys = cz.krechler.bombocut.model.cropEdited(keys, null, ts, c.look(ts), { kotlin.math.abs(crt.local(it.t) - here) < 0.025 }) { r }
+        }
+        return c.copy(crop = s.crop, keyframes = keys)
+    }
+
+    /** The same for picture and video layers (keyframes at the same part of the layer). */
+    fun cropCopy(s: Overlay, o: Overlay): Overlay {
+        if (!s.cropMoves) return o.copy(crop = s.crop, keys = o.keys.map { it.copy(crop = null) })
+        val sl = maxOf(s.duration, 1e-6); val ol = maxOf(o.duration, 1e-6)
+        fun at(f: Double) = s.cropAt(s.start + f.coerceIn(0.0, 1.0) * sl) ?: cz.krechler.bombocut.model.CropRect()
+        var n = o.copy(crop = s.crop, keys = o.keys.map { it.copy(crop = at(it.t / ol)) })
+        for (key in s.keys) {
+            val r = key.crop ?: continue
+            val now = o.start + (key.t / sl).coerceIn(0.0, 1.0) * ol
+            val k = n.keyIndex(now)
+            n = if (k != null) n.copy(keys = n.keys.toMutableList().also { it[k] = it[k].copy(crop = r) })
+                else n.copy(keys = (n.keys + n.cutKey(now).copy(crop = r)).sortedBy { it.t })
+        }
+        return n
+    }
+
     /** What `kind` copies from `s` onto `c` (iOS EditorModel.copy). */
     fun clip(kind: ApplyKind, s: Clip, c: Clip): Clip = when (kind) {
         ApplyKind.speed -> if (c.still) c else c.copy(speed = s.speed, speedCurve = s.speedCurve, pitchCorrect = s.pitchCorrect, smoothSlowMo = s.smoothSlowMo)
         ApplyKind.volume -> c.copy(volume = s.volume)
         ApplyKind.animation -> c.copy(anim = s.anim)
-        ApplyKind.crop -> c.copy(crop = s.crop)
+        ApplyKind.crop -> cropCopy(s, c)
         ApplyKind.filter -> c.copy(filter = s.filter)
+        ApplyKind.fx -> c.copy(fx = s.fx)
         // a picture has no subject to follow and no sound to clean
         ApplyKind.mask -> if (c.still) c else c.copy(mask = s.mask)
         ApplyKind.motionBlur -> c.copy(motionBlurOn = s.motionBlurOn, motionBlur = s.motionBlur, blurDirection = s.blurDirection)
@@ -68,6 +106,9 @@ object ApplyCopy {
             else -> o.copy(mask = s.mask)
         }
         LayerApply.speed -> if (o.kind.isVideo) o.withSpeed(s.speed, timeline) else o
+        // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
+        LayerApply.fx -> if (!o.isAdjustment && s.fx?.kind?.fits(o) != false) o.copy(fx = s.fx) else o
+        LayerApply.crop -> if (o.isMedia && s.isMedia) cropCopy(s, o) else o
         LayerApply.font -> if (!o.isText || !s.isText) o else o.copy(style = o.style.copy(
             font = s.style.font, fontName = s.style.fontName, fontWeight = s.style.fontWeight,
             // the Font tab also holds size and spacing
@@ -89,20 +130,34 @@ object ApplyCopy {
             val at = if (now >= s.start && now < s.end) now else s.start
             val pose = s.pose(at).first
             var n = if (s.keys.isEmpty()) o.copy(transform = pose, keys = o.keys.map { it.copy(transform = pose) })
-                    else o.copy(transform = pose, keys = s.keys.map { k -> k.copy(opacity = o.pose(o.start + k.t).second) })
+                    else o.copy(transform = pose, keys = s.keys.map { k ->
+                        // the layer keeps its own opacity and crop
+                        k.copy(opacity = o.pose(o.start + k.t).second, crop = if (o.cropMoves) o.cropAt(o.start + k.t) ?: cz.krechler.bombocut.model.CropRect() else null) })
             if (s.isText && o.isText) n = n.copy(style = n.style.copy(x = s.style.x, y = s.style.y, rotation = s.style.rotation))
             n
         }
     }
 }
 
+/** Whether `c` can take clip setting `kind` from `s` (iOS 1.4.1 pickable): the toast counts and taps pick only these. */
+fun ApplyKind.takes(s: Clip, c: Clip): Boolean = when (this) {
+    ApplyKind.speed, ApplyKind.speech -> !c.still
+    // a painted cut-out only fits the same footage
+    ApplyKind.mask -> !c.still && !(s.mask?.kind == cz.krechler.bombocut.model.SubjectMask.Kind.custom && s.mask.picks != null && s.mediaFile != c.mediaFile)
+    else -> true
+}
+
+/** Whether `o` can take layer setting `kind` from `s` (who takes it at all, and a painted cut-out only its own footage). */
+fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) && !(this == LayerApply.fx && s.fx?.kind?.fits(o) == false) &&
+    !(this == LayerApply.mask && s.mask?.kind == cz.krechler.bombocut.model.SubjectMask.Kind.custom && s.mask.picks != null && s.kind.mediaFile != o.kind.mediaFile)
+
 /** Who takes a layer setting: texts for the font and text style, pictures and videos for the mask, videos for the
  *  speed, everything but texts for Adjust and filters. */
 fun LayerApply.takes(o: Overlay): Boolean = when (this) {
-    LayerApply.mask -> o.isMedia
+    LayerApply.mask, LayerApply.crop -> o.isMedia
     LayerApply.speed -> o.kind.isVideo
     LayerApply.font, LayerApply.textStyle -> o.isText
-    LayerApply.transform -> !o.isAdjustment
+    LayerApply.transform, LayerApply.fx -> !o.isAdjustment
     LayerApply.adjust, LayerApply.filter -> o.takesFilter
     LayerApply.style -> true
 }
@@ -116,35 +171,77 @@ fun EditorModel.layerCopier(kind: LayerApply): ((Overlay) -> Overlay)? {
 }
 
 /** The picked layer's setting on every layer that takes it; one undo step. */
-fun EditorModel.applyLayerAll(kind: LayerApply) {
-    val s = selectedOverlay ?: return
-    val copy = layerCopier(kind) ?: return
-    val n = project.copy(overlays = project.overlays.map { if (it.id == s.id) it else copy(it) })
-    if (n != project) mutate { n }
-}
+fun EditorModel.applyLayerAll(kind: LayerApply): ApplyOutcome? = layerPick(kind)?.let { runApply(everyone(it)) }
 
 /** The picked sound's setting on every sound (iOS ApplyRow .soundSpeech / .soundFade). One undo step. */
-fun EditorModel.applySoundAll(kind: SoundApply) {
-    val s = selectedAudio ?: return
-    val n = project.copy(audio = project.audio.map { if (it.id == s.id) it else kind.copy(s, it) })
-    if (n != project) mutate { n }
-}
+fun EditorModel.applySoundAll(kind: SoundApply): ApplyOutcome? = soundPick(kind)?.let { runApply(everyone(it)) }
 
 /** The picked sound's Remove noise on every sound (iOS ApplyRow .soundSpeech). One undo step. */
 fun EditorModel.applySoundSpeechAll() = applySoundAll(SoundApply.speech)
 
-/** Apply to > Pick overlays / Pick texts: taps on layers choose them, ✓ applies (iOS startPick for forOverlays). */
-fun EditorModel.startLayerPick(kind: LayerApply) {
-    val s = selectedOverlay ?: return
-    val copy = layerCopier(kind) ?: return
-    applyPick = ApplyPick(s.id, emptySet(), target = if (kind.textsOnly) PickTarget.texts else PickTarget.layers,
-                          layer = copy, can = { id -> project.overlays.firstOrNull { it.id == id }?.let(kind::takes) == true })
+private fun EditorModel.layerPick(kind: LayerApply): ApplyPick? {
+    val s = selectedOverlay ?: return null
+    val copy = layerCopier(kind) ?: return null
+    return ApplyPick(s.id, emptySet(), target = if (kind.textsOnly) PickTarget.texts else PickTarget.layers,
+                     layer = copy, can = { id -> project.overlays.firstOrNull { it.id == id }?.let { kind.takes(s, it) } == true })
 }
 
+private fun EditorModel.soundPick(kind: SoundApply): ApplyPick? {
+    val s = selectedAudio ?: return null
+    return ApplyPick(s.id, emptySet(), target = PickTarget.sounds, sound = { a -> kind.copy(s, a) })
+}
+
+/** The picked clip's `kind`, ready to pick clips for. */
+fun EditorModel.clipPick(kind: ApplyKind): ApplyPick? {
+    val s = selectedIndex?.let { project.clips[it] } ?: return null
+    val copy = copier(kind) ?: return null
+    return ApplyPick(s.id, emptySet(), copy, can = { id -> project.clips.firstOrNull { it.id == id }?.let { kind.takes(s, it) } == true })
+}
+
+/** Apply to > Pick overlays / Pick texts: taps on layers choose them, ✓ applies (iOS startPick for forOverlays). */
+fun EditorModel.startLayerPick(kind: LayerApply) { layerPick(kind)?.let { applyPick = it } }
+
 /** Apply to > Pick sounds (iOS startPick for forSounds). */
-fun EditorModel.startSoundPick(kind: SoundApply) {
-    val s = selectedAudio ?: return
-    applyPick = ApplyPick(s.id, emptySet(), target = PickTarget.sounds, sound = { a -> kind.copy(s, a) })
+fun EditorModel.startSoundPick(kind: SoundApply) { soundPick(kind)?.let { applyPick = it } }
+
+/** What one "Apply to" did (iOS 1.4.1): how many of the targets really changed and how many could take it. */
+data class ApplyOutcome(val changed: Int, val eligible: Int) {
+    /** What the toast says (the count only when something changed). */
+    fun message(target: PickTarget): String =
+        if (changed > 0) locf(when (target) {
+            PickTarget.clips -> "Applied to %lld clips"
+            PickTarget.layers -> "Applied to %lld overlays"
+            PickTarget.texts -> "Applied to %lld texts"
+            PickTarget.sounds -> "Applied to %lld sounds"
+        }, changed)
+        else loc(if (eligible > 0) "Nothing changed, they already have it" else "None of them can take it")
+}
+
+/** `a` with everything that can take it picked (the All button). */
+internal fun EditorModel.everyone(a: ApplyPick): ApplyPick {
+    val ids = when (a.target) {
+        PickTarget.clips -> project.clips.map { it.id }
+        PickTarget.layers, PickTarget.texts -> project.overlays.map { it.id }
+        PickTarget.sounds -> project.audio.map { it.id }
+    }
+    return a.copy(picked = ids.filter { it != a.source && a.can(it) }.toSet())
+}
+
+/**
+ * "Apply to" (All or the picked ones), one shared way for every panel (iOS 1.4.1 runApply). The change is worked out
+ * first; only a real change is an undo step, and the toast says how many really took it.
+ */
+fun EditorModel.runApply(a: ApplyPick): ApplyOutcome {
+    val ids = a.picked.filter { it != a.source && a.can(it) }.toSet()
+    var changed = 0
+    fun <T> give(x: T, id: java.util.UUID, f: (T) -> T): T = if (id !in ids) x else f(x).also { if (it != x) changed++ }
+    val n = when (a.target) {
+        PickTarget.clips -> project.copy(clips = project.clips.map { give(it, it.id, a.copy) })
+        PickTarget.layers, PickTarget.texts -> project.copy(overlays = project.overlays.map { give(it, it.id, a.layer) })
+        PickTarget.sounds -> project.copy(audio = project.audio.map { give(it, it.id, a.sound) })
+    }
+    if (changed > 0) mutate { n }
+    return ApplyOutcome(changed, ids.size).also { toast(it.message(a.target)) }
 }
 
 /** The layer Apply to row (iOS ApplyRow for overlays): All overlays / texts and Pick overlays / texts, shown when
@@ -152,7 +249,7 @@ fun EditorModel.startSoundPick(kind: SoundApply) {
 @Composable
 fun LayerApplyRow(model: EditorModel, kind: LayerApply) {
     val o = model.selectedOverlay ?: return
-    if (model.project.overlays.none { it.id != o.id && kind.takes(it) }) return
+    if (model.project.overlays.none { it.id != o.id && kind.takes(o, it) }) return
     PickRow(if (kind.textsOnly) "All texts" else "All overlays", if (kind.textsOnly) "Pick texts" else "Pick overlays",
             { model.applyLayerAll(kind) }) { model.startLayerPick(kind) }
 }
@@ -179,16 +276,15 @@ private fun PickRow(all: String, pick: String, onAll: () -> Unit, onPick: () -> 
 }
 
 /** The picked clip's setting on every clip (a picked layer's filter on every picture and video layer); one undo step. */
-fun EditorModel.applyToAll(kind: ApplyKind) {
-    if (kind == ApplyKind.filter) selectedOverlay?.let { s ->
-        if (s.takesFilter) applyLayerAll(LayerApply.filter)
-        return
-    }
-    val i = selectedIndex ?: return
-    val s = project.clips[i]
-    val n = project.copy(clips = project.clips.map { if (it.id == s.id) it else ApplyCopy.clip(kind, s, it) })
-    if (n != project) mutate { n }
+fun EditorModel.applyToAll(kind: ApplyKind): ApplyOutcome? {
+    if (kind == ApplyKind.filter && selectedOverlay != null) return applyLayerAll(LayerApply.filter)
+    return clipPick(kind)?.let { runApply(everyone(it)) }
 }
+
+/** With no filter on, another clip (or layer) still has one: "Apply to" then takes theirs off (iOS 1.4.1). */
+val EditorModel.othersHaveFilter: Boolean
+    get() = if (selectedOverlay != null) project.overlays.any { it.id != selectedOverlayID && it.takesFilter && it.filter != null }
+            else project.clips.any { it.id != selectedClipID && it.filter != null }
 
 /** What a pick chooses: clips, layers, only texts, or sounds (iOS picksClips / picksLayers / textsOnly / forSounds). */
 enum class PickTarget { clips, layers, texts, sounds;
@@ -206,7 +302,9 @@ data class ApplyPick(val source: java.util.UUID, val picked: Set<java.util.UUID>
                      val target: PickTarget = PickTarget.clips, val layer: (Overlay) -> Overlay = { it },
                      val sound: (AudioItem) -> AudioItem = { it }, val can: (java.util.UUID) -> Boolean = { true },
                      /** A hint of its own (Pick cuts); null: the target's. */
-                     val hintText: String? = null) {
+                     val hintText: String? = null,
+                     /** Picking cuts for a transition: the cuts are tapped, not the clips (iOS 1.4.1). */
+                     val cuts: Boolean = false) {
     val hint: String get() = hintText ?: target.hint
     /** A tap on `id` of this kind: picks it or lets it go (never the source, never one that can't take it). */
     fun tapped(id: java.util.UUID): ApplyPick = when {
@@ -222,16 +320,11 @@ fun EditorModel.startApplyPick(copy: (Clip) -> Clip) {
     applyPick = ApplyPick(id, emptySet(), copy)
 }
 
-/** ✓: the tapped clips take the setting, one undo step. */
+/** ✓: the tapped clips, layers or sounds take the setting, one undo step (nothing tapped: nothing happens). */
 fun EditorModel.finishApplyPick() {
     val a = applyPick ?: return
     applyPick = null
-    val n = when (a.target) {
-        PickTarget.clips -> project.copy(clips = project.clips.map { if (it.id in a.picked) a.copy(it) else it })
-        PickTarget.layers, PickTarget.texts -> project.copy(overlays = project.overlays.map { if (it.id in a.picked) a.layer(it) else it })
-        PickTarget.sounds -> project.copy(audio = project.audio.map { if (it.id in a.picked) a.sound(it) else it })
-    }
-    if (n != project) mutate { n }
+    if (a.picked.isNotEmpty()) runApply(a)
     when (a.target) {
         PickTarget.clips -> selectedClipID = a.source
         PickTarget.layers, PickTarget.texts -> selectedOverlayID = a.source
@@ -258,19 +351,19 @@ fun ApplyAllRow(model: EditorModel, kind: ApplyKind) {
              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
              modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable { model.applyToAll(kind) }
                  .padding(vertical = 10.dp))
-        PickClipsButton(model) { model.copier(kind) }
+        PickClipsButton(model) { model.clipPick(kind)?.let { model.applyPick = it } != null }
     }
 }
 
-/** "Pick clips": the panel steps aside, taps on clips choose them, ✓ in the tool row applies. */
+/** "Pick clips": the panel steps aside, taps on clips choose them, ✓ in the tool row applies. `start` begins the pick
+ *  (false: nothing to pick for). */
 @Composable
-fun androidx.compose.foundation.layout.RowScope.PickClipsButton(model: EditorModel, copy: () -> ((Clip) -> Clip)?) {
+fun androidx.compose.foundation.layout.RowScope.PickClipsButton(model: EditorModel, start: () -> Boolean) {
     val close = LocalClosePanel.current
     Text(loc("Pick clips"), color = Color.White, fontWeight = FontWeight.Bold,
          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-         modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable {
-             copy()?.let { model.startApplyPick(it); close() }
-         }.padding(vertical = 10.dp))
+         modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(50)).clickable { if (start()) close() }
+             .padding(vertical = 10.dp))
 }
 
 /** Closes the open panel (the editor provides it). */
