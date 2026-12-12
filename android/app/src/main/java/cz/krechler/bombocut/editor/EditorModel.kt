@@ -203,6 +203,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var note by mutableStateOf<String?>(null)
     internal val editorScope get() = scope
 
+    /** A short message over the editor (iOS showToast); `n` goes up with each one, so the same text shows again. */
+    data class ToastNote(val n: Int, val text: String)
+    var toastNote by mutableStateOf<ToastNote?>(null)
+        private set
+    fun toast(text: String) { toastNote = ToastNote((toastNote?.n ?: 0) + 1, text) }
+
     /** Crop: drawing a curve on the preview (the Transform panel steps aside meanwhile). */
     var cropDraw by mutableStateOf(false)
 
@@ -395,7 +401,7 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a -> if (a.target == PickTarget.clips) applyPick = a.tapped(id); return }
+        applyPick?.let { a -> if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null

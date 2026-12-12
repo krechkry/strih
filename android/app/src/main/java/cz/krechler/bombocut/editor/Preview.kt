@@ -144,13 +144,16 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
         LiveLayers.project = project
         // a video layer's Cut-out still to be worked out
         cz.krechler.bombocut.engine.SubjectMasks.process(project)
-        val key = project.overlays to project.captionTracks
+        val key = project.overlays.filter { it.kind.isVideo }
         // the first time is the editor opening: the rebuild above takes care of it
         if (shown[0] == null) { shown[0] = key; return@LaunchedEffect }
+        val videosChanged = shown[0] != key
         shown[0] = key
         // paused: a seek doesn't draw the paused frame again, so the composition is set again once typing pauses
         val p = state.player ?: return@LaunchedEffect
-        if (p.isPlaying) return@LaunchedEffect
+        // playing: texts and pictures are read live, but a video layer's sound, speed and look are baked into the
+        // composition, so a change there (Apply to while it plays) builds it again
+        if (p.isPlaying && !videosChanged) return@LaunchedEffect
         delay(if (live) 80 else 250)
         val comp = CompositionBuilder.build(project, w, h, livePreview = true) ?: return@LaunchedEffect
         p.setComposition(comp, (state.time * 1000).toLong())

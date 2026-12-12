@@ -43,7 +43,7 @@ class Ios25bTest {
         m.setCutTransition(0, MotionAnim.slideLeft)
         m.startCutPick(0)
         val pick = m.applyPick!!
-        assertEquals("Tap clips: the cut in front of each gets it", pick.hint)
+        assertEquals("Tap the cuts between clips", pick.hint)
         m.applyPick = pick.tapped(m.project.clips[0].id).tapped(m.project.clips[3].id)
         m.finishApplyPick()
         assertNull(m.project.clips[0].cut)

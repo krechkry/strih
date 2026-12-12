@@ -865,17 +865,19 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
     }
 }
 
-/**
- * Pick cuts (iOS 25b startPick(.cut)): taps on clips choose them, the cut in front of each picked clip gets the
- * transition at cut k (look and length included); the first clip has no cut in front of it. ✓ applies.
- */
-fun EditorModel.startCutPick(k: Int) {
-    val src = project.clips.getOrNull(k + 1) ?: return
-    val c = src.cut ?: return
-    val first = project.clips.first().id
-    applyPick = ApplyPick(src.id, emptySet(), copy = { it.copy(cut = c) }, can = { it != first },
-                          hintText = "Tap clips: the cut in front of each gets it")
+/** The transition at cut k, ready for other cuts: a cut is the clip after it (the first clip has no cut in front). */
+private fun EditorModel.cutPick(k: Int): ApplyPick? {
+    val src = project.clips.getOrNull(k + 1) ?: return null
+    val c = src.cut ?: return null
+    return ApplyPick(src.id, emptySet(), copy = { it.copy(cut = c) }, can = { it != project.clips.firstOrNull()?.id },
+                     hintText = "Tap the cuts between clips", cuts = true)
 }
+
+/**
+ * Pick cuts (iOS 1.4.1): taps on the dashed boxes at the cuts choose them, each gets the transition at cut k (look and
+ * length included). ✓ applies.
+ */
+fun EditorModel.startCutPick(k: Int) { cutPick(k)?.let { applyPick = it } }
 
 /** A Fine-tune slider of a move with its value and a tap on the value to go back to `reset` (iOS motionSlider). */
 @Composable
@@ -899,11 +901,7 @@ fun EditorModel.setCutMotion(k: Int, snap: Double? = null, shutter: Double? = nu
 }
 
 /** The transition at cut k on every cut (iOS applyCutToAll). */
-fun EditorModel.applyCutToAll(k: Int) {
-    val c = project.clips.getOrNull(k + 1)?.cut ?: return
-    if (project.clips.size <= 2) return
-    mutate { p -> p.copy(clips = p.clips.mapIndexed { i, clip -> if (i == 0) clip else clip.copy(cut = c) }) }
-}
+fun EditorModel.applyCutToAll(k: Int): ApplyOutcome? = cutPick(k)?.let { runApply(everyone(it)) }
 
 /** The transition library in order (iOS cutEditor): the plain kinds, then the looks (only those have Fine-tune here). */
 val transitionTiles: List<Any> get() = cz.krechler.bombocut.model.MotionAnim.transitions + cz.krechler.bombocut.model.CutStyleKind.offered
@@ -1094,7 +1092,8 @@ fun FiltersSheet(model: EditorModel) {
     }
     // the filter's own menu (iOS FilterAdjustMenu): strength, your saved filter's sliders or the film effects it comes with
     if (cur != null) FilterAdjust(model, cur)
-    ApplyAllRow(model, ApplyKind.filter)
+    // a filter is on, or none is and something else has one: then Apply to takes it off there (iOS 1.4.1)
+    if (cur != null || model.othersHaveFilter) ApplyAllRow(model, ApplyKind.filter)
 }
 
 // MARK: In / out animation of a text or layer (iOS AnimEditor in OverlaySheet's Transition tab)

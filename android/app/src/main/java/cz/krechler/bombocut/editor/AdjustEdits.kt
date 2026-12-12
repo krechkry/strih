@@ -136,16 +136,16 @@ val EditorModel.adjustApplyCount: Int
 
 /** Apply to all (iOS ApplyRow .adjust / .overlayAdjust): the picked clip's look at the playhead and its filter on
  *  every clip, or the picked layer's effects (and filter) on every picture, video and adjustment layer. */
-fun EditorModel.applyAdjustAll() {
-    selectedOverlay?.let { s ->
-        if (!s.isText) applyLayerAll(LayerApply.adjust)
-        return
-    }
-    val i = selectedIndex ?: return
-    val src = project.clips[i]
+fun EditorModel.applyAdjustAll(): ApplyOutcome? {
+    selectedOverlay?.let { s -> return if (s.isText) null else applyLayerAll(LayerApply.adjust) }
+    return adjustPick()?.let { runApply(everyone(it)) }
+}
+
+/** The picked clip's Adjust (its look at the playhead and its filter), ready to pick clips for. */
+fun EditorModel.adjustPick(): ApplyPick? {
+    val src = selectedIndex?.let { project.clips[it] } ?: return null
     val look = adjustLook(project)
-    val n = project.copy(clips = project.clips.map { if (it.id == src.id) it else AdjustMath.copyAdjust(src, look, it) })
-    if (n != project) mutate { n }
+    return ApplyPick(src.id, emptySet(), { c -> AdjustMath.copyAdjust(src, look, c) })
 }
 
 /** One value of the picked thing's look, one undo step (Adjust without a finger on a slider). */

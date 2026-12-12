@@ -247,6 +247,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (PictureImport.add(context, uri, model)) sheet = "picture"
         }
     }
+    // short messages (what Apply to did): the newest one replaces the one before
+    val toastShown = remember { arrayOfNulls<android.widget.Toast>(1) }
+    LaunchedEffect(model.toastNote?.n) {
+        val t = model.toastNote ?: return@LaunchedEffect
+        toastShown[0]?.cancel()
+        toastShown[0] = android.widget.Toast.makeText(context, t.text, android.widget.Toast.LENGTH_SHORT).also { it.show() }
+    }
     // while playing the playhead follows the player
     LaunchedEffect(preview.time, preview.playing) { if (preview.playing) model.currentTime = preview.time }
 

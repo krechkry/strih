@@ -190,6 +190,17 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 Modifier.offset(x = x, y = stripY + (LaneLayout.strip - hit) / 2).zIndex(3f),
                 half = if (b.start) Half.START else Half.END) { model.quickEdgeTransition(b.start); pick("transition") }
         }
+        // picking where a transition goes (Transition > Apply to > Pick cuts): a dashed box on every cut between two
+        // clips, tap it to pick that cut; the cut the panel is on carries a star (iOS 1.4.1 cutPickMarks)
+        model.applyPick?.takeIf { it.cuts }?.let { pk ->
+            for (k in 1 until model.project.clips.size) {
+                val id = model.project.clips[k].id
+                CutPickMark(source = pk.source == id, picked = id in pk.picked,
+                            Modifier.offset(x = x0 + (starts[k] * px).dp - 22.dp, y = stripY - 4.dp).zIndex(3f)) {
+                    model.applyPick = model.applyPick?.tapped(id)
+                }
+            }
+        }
         // captions on top, one lane per track
         p.captionTracks.forEachIndexed { k, caps ->
             val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
@@ -447,7 +458,7 @@ private fun Modifier.laneDrag(h: LaneDragHandler, mode: LaneDrag, px: Float): Mo
 private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Float, stripY: Dp) {
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
-    val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { it.source == c.id || c.id in it.picked } == true || inStack
+    val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
@@ -518,6 +529,8 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 drawPath(path, Color.Black, style = androidx.compose.ui.graphics.drawscope.Stroke(width = density))
             }
         }
+        // picking cuts: every clip only steps back, the cuts carry the marks
+        if (model.applyPick?.cuts == true) Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.45f)))
         c.speedLabel?.let {
             androidx.compose.material3.Text(it, color = Color.Black, fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
                 modifier = Modifier.align(Alignment.TopStart).background(Theme.accent, RoundedCornerShape(bottomEnd = 4.dp)).offsetPad())
@@ -552,6 +565,26 @@ private fun TrimHandle(model: EditorModel, c: Clip, edgeX: Dp, leading: Boolean,
             },
         contentAlignment = Alignment.Center,
     ) { Box(Modifier.size(3.dp, 22.dp).background(Color.Black, RoundedCornerShape(2.dp))) }
+}
+
+/** One cut while picking where a transition goes: a dashed lime box around the join. Picked: filled, with a tick. The
+ *  cut the transition comes from: a star. */
+@Composable
+private fun CutPickMark(source: Boolean, picked: Boolean, modifier: Modifier, tap: () -> Unit) {
+    val t by rememberUpdatedState(tap)
+    Box(modifier.size(44.dp, LaneLayout.strip + 8.dp).pointerInput(Unit) { detectTapGestures { t() } }
+            .semantics { contentDescription = loc(if (picked) "Selected" else "Tap the cuts between clips") },
+        contentAlignment = Alignment.Center) {
+        Canvas(Modifier.width(22.dp).fillMaxHeight()) {
+            val r = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx())
+            drawRoundRect(if (picked) Theme.accent else Color.Black.copy(alpha = 0.55f), cornerRadius = r)
+            drawRoundRect(Theme.accent.copy(alpha = if (picked || source) 1f else 0.8f), cornerRadius = r,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), pathEffect = if (picked) null
+                    else androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
+        }
+        if (picked || source) androidx.compose.material3.Text(if (picked) "✓" else "★", color = if (picked) Color.Black else Theme.accent,
+            fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = androidx.compose.ui.text.font.FontWeight.Black)
+    }
 }
 
 private enum class Half { START, END }
