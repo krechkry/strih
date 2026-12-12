@@ -507,7 +507,8 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                       seen: ClosedFloatingPointRange<Double>) {
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
-    val selected = model.selectedClipID == c.id || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
+    val cutting = model.applyPick?.cuts == true   // picking cuts: no clip is outlined, they only step back
+    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())
@@ -587,7 +588,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 modifier = Modifier.align(Alignment.TopStart).background(Theme.accent, RoundedCornerShape(bottomEnd = 4.dp)).offsetPad())
         }
     }
-    if (model.selectedClipID == c.id) {
+    if (model.selectedClipID == c.id && !cutting) {
         TrimHandle(model, c, x, leading = true, px, stripY)
         TrimHandle(model, c, x + widthDp.dp, leading = false, px, stripY)
     }

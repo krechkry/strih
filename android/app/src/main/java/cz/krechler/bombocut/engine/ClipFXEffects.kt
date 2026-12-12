@@ -73,6 +73,7 @@ class FrameHold(private val steps: FrameSteps, private val start: Double) : GlEf
             gl.setFloatUniform("uMix", mix.toFloat())
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
             // what was shown is kept for the rest of the step
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, store)
             GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h)

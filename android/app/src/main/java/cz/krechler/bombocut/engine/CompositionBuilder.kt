@@ -318,8 +318,9 @@ object CompositionBuilder {
 
     /**
      * The clips on two rolls like an editor's A and B tracks: a transition always moves to the other roll (iOS
-     * `lane = 1 - lane`). Media3 draws roll A on top and can't change that per frame; only Pop needs the clip
-     * coming in on top, so each chain of transitions starts on the roll that puts most Pops' incoming clip on A.
+     * `lane = 1 - lane`). Media3 draws roll A on top and can't change that per frame; only Pop and
+     * Subject Slide In need the clip coming in on top, so each chain of transitions starts on the roll that puts most of
+     * those on A.
      */
     fun placeRolls(project: Project): List<Placed> {
         val n = project.clips.size
@@ -330,7 +331,7 @@ object CompositionBuilder {
         while (k < n) {
             var e = k
             while (e + 1 < n && blended[e + 1]) e++
-            fun pops(p: Int) = (k + 1..e).count { j -> project.clips[j].cut?.kind == MotionAnim.pop && (p + j - k) % 2 == 0 }
+            fun pops(p: Int) = (k + 1..e).count { j -> project.clips[j].cut.let { it?.kind == MotionAnim.pop || it?.style?.kind?.slideEdge != null } && (p + j - k) % 2 == 0 }
             val p = if (pops(1) > pops(0)) 1 else 0
             for (j in k..e) roll[j] = (p + j - k) % 2
             k = e + 1
@@ -396,6 +397,15 @@ object CompositionBuilder {
             val outRoll = placed[q.k - 1].roll
             val slide = cut.kind in setOf(MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown)
             val incomingOnTop = q.roll == 0 || slide
+            // Subject Slide In with the clip coming in underneath (every other cut of a chain): it pushes the other one
+            // out instead of covering it, so both stay in the picture
+            cut.style?.kind?.slideEdge?.takeIf { !incomingOnTop }?.let { e ->
+                return when (roll) {
+                    q.roll -> RollPose(1.0, i.dx, i.dy)
+                    outRoll -> RollPose(1.0, i.dx - e.dx, i.dy - e.dy)
+                    else -> RollPose(0.0)
+                }
+            }
             return when (roll) {
                 q.roll -> RollPose(if (incomingOnTop) i.opacity else if (i.opacity > 0) 1.0 else 0.0, i.dx, i.dy, i.scale)
                 outRoll -> RollPose(if (incomingOnTop) o.opacity else o.opacity * (1 - i.opacity), o.dx, o.dy, o.scale)

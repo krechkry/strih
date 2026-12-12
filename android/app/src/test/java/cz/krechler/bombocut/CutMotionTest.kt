@@ -89,4 +89,24 @@ class CutMotionTest {
         // 1.4's default came in from the right
         assertEquals(CutStyleKind.subjectSlideLeft, j.decodeFromString(cz.krechler.bombocut.model.CutStyle.serializer(), """{"kind":"subjectSlide"}""").kind)
     }
+
+    /** One transition put on every cut: wherever the rolls lie, the clip going out stays in the picture. */
+    @Test fun subjectSlideNeverHidesTheClipGoingOut() {
+        val m = model(4)
+        m.setCutStyle(0, CutStyleKind.subjectSlideUp)
+        m.applyCutToAll(0)
+        val p = m.project
+        val placed = cz.krechler.bombocut.engine.CompositionBuilder.placeRolls(p)
+        for (q in placed.drop(1)) {
+            val t = q.start + q.window * 0.3
+            val a = (0..1).map { cz.krechler.bombocut.engine.CompositionBuilder.rollPose(placed, p, it, t) }
+            assertEquals(1.0, a[0].alpha, 1e-9); assertEquals(1.0, a[1].alpha, 1e-9)
+            // on top of the one going out, or pushing it: never under it
+            val inc = a[q.roll]; val out = a[1 - q.roll]
+            if (q.roll == 1) assertEquals(1.0, inc.dy - out.dy, 1e-9) else assertEquals(0.0, out.dy, 1e-9)
+        }
+        // a single one goes over the clip under it
+        val one = model(2); one.setCutStyle(0, CutStyleKind.subjectSlideLeft)
+        assertEquals(0, cz.krechler.bombocut.engine.CompositionBuilder.placeRolls(one.project)[1].roll)
+    }
 }

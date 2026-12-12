@@ -173,6 +173,7 @@ class CropMask(private val ghost: Float = 0f, private val at: (Long) -> CropRect
             gl.setSamplerTexIdUniform("uMask", if (maskTex >= 0) maskTex else inputTexId, 1)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }

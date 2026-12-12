@@ -132,6 +132,7 @@ object CutStyles {
             gl.setIntUniform("uMode", mode)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         /** iOS leak: patches of light racing across, soft, plus a warm wash at the peak (screen-blended). */

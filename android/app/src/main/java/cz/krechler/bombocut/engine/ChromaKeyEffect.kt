@@ -229,6 +229,7 @@ class ChromaKeyEffect(private val k: ChromaKey, private val showMatte: Boolean =
             final.setFloatUniform("uCleaned", if (cleaned) 1f else 0f)
             final.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() {
