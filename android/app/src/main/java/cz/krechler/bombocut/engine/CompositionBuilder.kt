@@ -238,7 +238,7 @@ object CompositionBuilder {
     }
 
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
-    fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null): EditedMediaItem {
+    fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null, at: Double = a.start): EditedMediaItem {
         val media = MediaItem.Builder()
             // Speech: the cleaned copy (same timing as the file)
             .setUri(Uri.fromFile(SpeechCleanup.ready(a) ?: Paths.mediaFile(a.file)))
@@ -249,7 +249,7 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = gain(a.volume, a.fades, length, duck, a.start)
+        val audio = gain(a.volume, a.fades, length, duck, at)
         val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
             .setDurationUs(us(a.sourceDuration))
         if (abs(a.speed - 1) > 1e-4) b.setSpeed(SpeedParameters(constantSpeed(a.speed.toFloat()), true))
@@ -260,17 +260,21 @@ object CompositionBuilder {
      * The sounds as audio-only sequences: overlapping sounds go on separate rows (Media3 plays a sequence one item
      * after another), gaps fill the time between them. Nothing plays past the end of the video.
      */
-    fun soundSequences(project: Project): List<EditedMediaItemSequence> {
-        val total = project.duration
+    fun soundSequences(project: Project, range: ClosedFloatingPointRange<Double>? = null): List<EditedMediaItemSequence> {
+        val total = minOf(project.duration, range?.endInclusive ?: Double.MAX_VALUE)
+        val from = range?.start ?: 0.0
         val rows = mutableListOf<MutableList<AudioItem>>()
-        for (a in project.audio.filter { !it.isOff && it.start < total - 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
+        for (a in project.audio.filter { !it.isOff && it.start < total - 0.01 && it.end > from + 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
             val row = rows.firstOrNull { it.last().end <= a.start + 1e-6 }
             if (row != null) row.add(a) else rows.add(mutableListOf(a))
         }
         return rows.map { row ->
             val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-            var t = 0.0
-            for (a in row) {
+            var t = from
+            for (a0 in row) {
+                // a stretch of the timeline only: a sound that began before it starts inside its file
+                val cut = maxOf(0.0, from - a0.start)
+                val a = if (cut < 1e-6) a0 else a0.copy(start = from, inPoint = a0.inPoint + cut * a0.speed, duration = a0.duration - cut, fadeIn = null)
                 if (a.start - t > 0.001) b.addGap(us(a.start - t))
                 val length = minOf(a.duration, total - a.start)
                 b.addItem(soundItem(a, length, project.autoMix?.duck(a.id)))
@@ -284,13 +288,12 @@ object CompositionBuilder {
      * Speech: the cleaned sound of the clips that have one, in a row of its own at the clips' places (a transition is
      * a cut in its middle, like the sound of `buildAudio`), nothing where a clip has none. Null: no clip has one.
      */
-    fun speechSequence(project: Project): EditedMediaItemSequence? {
+    fun speechSequence(project: Project, range: ClosedFloatingPointRange<Double>? = null): EditedMediaItemSequence? {
         val n = project.clips.size
         if (project.clips.none { SpeechCleanup.ready(it) != null }) return null
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         for ((k, c) in project.clips.withIndex()) {
-            val head = project.overlap(k) / 2
-            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            val (head, tail) = audioTrims(project, k, range) ?: continue
             val clean = SpeechCleanup.ready(c)
             if (clean != null) b.addItem(item(c, 16, 16, head = head, tail = tail, audioFile = clean, stack = project.stack(c.id)))
             else {
@@ -562,26 +565,40 @@ object CompositionBuilder {
         videoLayers(project).isNotEmpty())
 
     /**
+     * Seconds of clip k left off its start and end in the sound-only mix: half of each transition it is in, and with a
+     * `range` what lies outside that stretch of the timeline (a clip for captions is read on its own, iOS 1.4.1).
+     * Null: the clip is not in the stretch.
+     */
+    fun audioTrims(project: Project, k: Int, range: ClosedFloatingPointRange<Double>? = null): Pair<Double, Double>? {
+        val c = project.clips[k]
+        val head = project.overlap(k) / 2
+        val tail = if (k + 1 < project.clips.size) project.overlap(k + 1) / 2 else 0.0
+        if (range == null) return head to tail
+        val start = project.clipStarts[k]
+        val h = maxOf(head, range.start - start)
+        val t = maxOf(tail, start + c.duration - range.endInclusive)
+        return if (c.duration - h - t < 0.02) null else h to t
+    }
+
+    /**
      * Only the timeline's sound (Swift Transcriber.exportAudio builds the composition and exports an m4a): clips with
      * trims, speed, volume, fades, transitions as a cut in the middle (the same spot the picture switches halfway),
      * and the sounds; `processors` go over the whole mix (mono and 16 kHz for the speech model).
      */
-    fun buildAudio(project: Project, processors: List<AudioProcessor>): Composition? {
-        if (project.clips.isEmpty()) return null
-        val n = project.clips.size
+    fun buildAudio(project: Project, processors: List<AudioProcessor>, range: ClosedFloatingPointRange<Double>? = null): Composition? {
+        if (project.clips.indices.none { audioTrims(project, it, range) != null }) return null
         // a clip without a sound track (a picture, a frozen frame, a silent video) is a silent gap: with its picture
         // taken away it would have no track at all and the whole read failed ("Could not read the audio.")
         val seq = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         project.clips.forEachIndexed { k, c ->
-            val head = project.overlap(k) / 2
-            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            val (head, tail) = audioTrims(project, k, range) ?: return@forEachIndexed
             if (c.still || !hasAudio(c.mediaFile)) {
                 val d = c.duration - head - tail
                 if (d > 0.001) seq.addGap(us(d))
             } else seq.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true, stack = project.stack(c.id)))
         }
         val clips = seq.build()
-        return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project)) + soundSequences(project))
+        return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project, range)) + soundSequences(project, range))
             .setEffects(Effects(processors, emptyList()))
             .build()
     }

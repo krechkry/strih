@@ -7,7 +7,6 @@ package cz.krechler.bombocut.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,14 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -191,6 +197,54 @@ fun EditorModel.captionTrackName(k: Int): String {
     return "$name ${same.indexOf(k) + 1}"
 }
 
+/** The track's first few words (its first line, cut short to fit a row); a sample line when it has none yet. */
+fun captionFirstWords(track: cz.krechler.bombocut.model.Captions): String {
+    val line = track.cues.asSequence().map { it.text.replace('\n', ' ').trim() }.firstOrNull { it.isNotEmpty() }
+    val words = line?.split(' ')?.filter { it.isNotEmpty() } ?: emptyList()
+    if (words.isEmpty()) return loc("Ride with us")
+    var out = words[0]
+    for (w in words.drop(1)) { if (out.length + 1 + w.length > 22) break; out += " $w" }
+    return out
+}
+
+private val rowHeight = 40.dp
+private val rowGap = 6.dp
+/** Track rows shown at once; more scroll (the new track row below them always stays in view). */
+private const val ROWS_SHOWN = 5
+
+/** A track: its first words drawn in its look by the caption renderer, on a dim gray like footage, the language small on
+ *  the right, a lime check on the picked one (iOS 1.4.1 trackRow). */
+@Composable
+private fun TrackRow(model: EditorModel, k: Int, on: Boolean, tap: () -> Unit) {
+    val track = model.project.captionTracks[k]
+    val words = captionFirstWords(track)
+    val name = model.captionTrackName(k)
+    // drawn off the main thread, so a project with many tracks opens as fast
+    val img by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, track.style, words) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { PresetSample.image(track.style, words) }
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().height(rowHeight)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF4D4D4D), Color(0xFF2B2B2B))), shape)
+            .border(if (on) 2.5.dp else 1.dp, if (on) Theme.accent else Theme.line, shape).clickable(onClick = tap)
+            .semantics { contentDescription = name }.padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.weight(1f).fillMaxHeight().padding(vertical = 5.dp).graphicsLayer { alpha = if (track.isOff) 0.4f else 1f },
+            contentAlignment = Alignment.CenterStart) {
+            img?.let { androidx.compose.foundation.Image(it.asImageBitmap(), null, Modifier.fillMaxHeight(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.CenterStart) }
+        }
+        Text(name, color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
+        RowCheck(on)
+    }
+}
+
+/** The picked row's mark: a lime check (room kept when not picked, so rows line up). */
+@Composable
+private fun RowCheck(on: Boolean) = Box(Modifier.size(16.dp)) {
+    if (on) Icon(Icons.Filled.Check, null, tint = Theme.accent, modifier = Modifier.size(16.dp))
+}
+
 /** The card over the picture while picking the captions track (the timeline stays in view). */
 @Composable
 fun CaptionTrackPicker(model: EditorModel, confirm: () -> Unit) {
@@ -212,11 +266,24 @@ fun CaptionTrackPicker(model: EditorModel, confirm: () -> Unit) {
             }
             CircleIcon(Icons.Filled.Check, Theme.accent, Color.Black, loc("OK"), confirm)
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (k in model.project.captionTracks.indices) PickChip(model.captionTrackName(k), pick.choice == k) {
-                model.captionTrackPick = pick.copy(choice = k)
+        // the tracks top to bottom as they lie on the timeline, the new one below them (where its dashed lane is)
+        val n = model.project.captionTracks.size
+        Column(verticalArrangement = Arrangement.spacedBy(rowGap)) {
+            val list = androidx.compose.foundation.lazy.rememberLazyListState(pick.choice ?: 0)
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = (rowHeight + rowGap) * ROWS_SHOWN - rowGap), list,
+                verticalArrangement = Arrangement.spacedBy(rowGap)) {
+                items(n) { k -> TrackRow(model, k, pick.choice == k) { model.captionTrackPick = model.captionTrackPick?.copy(choice = k) } }
             }
-            PickChip("+ " + loc("New track"), pick.choice == null) { model.captionTrackPick = pick.copy(choice = null) }
+            val on = pick.choice == null
+            val shape = RoundedCornerShape(12.dp)
+            Row(Modifier.fillMaxWidth().height(rowHeight).background(Theme.panel2, shape)
+                    .border(2.5.dp, if (on) Theme.accent else Color.Transparent, shape)
+                    .clickable { model.captionTrackPick = model.captionTrackPick?.copy(choice = null) }.padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("+", color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.padding(end = 10.dp))
+                Text(loc("New track"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                RowCheck(on)
+            }
         }
         val note = when {
             pick.choice == null -> if (pick.clip != null) "Makes a new captions track with its own style, for this clip only."
@@ -228,13 +295,6 @@ fun CaptionTrackPicker(model: EditorModel, confirm: () -> Unit) {
         Text(loc(note), color = if (model.captionTrackPickReplaces) Color(0xFFFF9F0A) else Theme.muted,
              fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
-}
-
-@Composable
-private fun PickChip(title: String, on: Boolean, tap: () -> Unit) {
-    Text(title, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
-         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(50)).clickable(onClick = tap)
-             .padding(horizontal = 14.dp, vertical = 9.dp))
 }
 
 @Composable
