@@ -117,6 +117,8 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | TimelineView slotXs, visibleRow; EditorModel resumeTime | TimelineView TimelinePlaces, EditorModel moves / followPlayer | 42af2d3c, 2ead3cc8 | reworked for Compose |
 | WaveformCache backoff | engine/Thumbnails.kt misses | 1bc4eefc | no waveforms on Android |
 | pixelAspect | Media3 stretches it itself; model/Storage.kt probe reads it | c3c98caf | preview = export |
+| copyClipAsOverlay, ClipLift, liftBegin / liftMove / liftEnd, TimelineView swipeUp, placeNewOverlay | editor/CopyAsOverlay.kt, EditorModel clipLift, TimelineView ClipBlock, model/Project.kt withNewOverlay | cbbdfe15 | 1:1; no quick menu and no Basic / Pro on Android |
+| OverlayRenderer.layer AutoZoom on layers | model/PinPath.kt shownPose | v1.4 | 1:1 |
 | SpeechCleanup revive | engine/SpeechCleanup.kt process | b6e98d8b | reworked |
 
 ## Android 05 (2026-12-02, branch claude/android-05-parita)

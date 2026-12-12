@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: Android, Kopírovat jako overlay (větev `claude/android-141-01-parita-af5add`)
+
+- Krystof "Ano" na přenesení z iPhonu. Android tah nahoru ani tlačítko předtím neměl, takže přibylo obojí a rovnou nové chování: klip zůstává (i ve Stacku), kopie je ztlumená, puštění je jedno Zpět, tah dolů nic neudělá, funguje i s jediným klipem.
+- Rychlé menu a režim Basic / Pro Android nemá, tlačítko je tedy v liště klipu vždy. Žádný text ani tip se starým chováním na Androidu nebyl (tipy při importu Android nemá, společné překlady opravil iOS).
+- AutoZoom na vrstvách Android do teď nekreslil (jen si ho držel v souboru). Kopie klipu s AutoZoomem by proto vypadala jinak než klip, tak se teď kreslí.
+- Ruční roztažení anamorfního záběru z iPhonu (`desqueeze`) Android nezná, kopie udělaná na Androidu ho nepřevezme.
+
 ## 2026-12-12: Odpovědi Krystofa k 1.4.1 a Macu
 
 - Oprava zmáčknutého anamorfního exportu (video v horní stopě se Stop motion nebo Dlouhou závěrkou) jde ještě do iPhone 1.4.1. Našla se při práci na Macu, chyběl tvar pixelů v `CompositionBuilder`.

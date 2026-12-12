@@ -490,7 +490,7 @@ fun EditorModel.snapped(t: Double, reach: Double, skip: UUID, from: cz.krechler.
 }
 
 /** How far `start` / `end` move so the nearer of them snaps (a moved block keeps its length). */
-private fun EditorModel.moveSnap(start: Double, end: Double, reach: Double, skip: UUID): Double {
+internal fun EditorModel.moveSnap(start: Double, end: Double, reach: Double, skip: UUID): Double {
     val a = snapped(start, reach, skip) - start
     val b = snapped(end, reach, skip) - end
     return when {

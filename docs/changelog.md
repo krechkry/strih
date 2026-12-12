@@ -24,6 +24,20 @@ EN
 CS
 - Anamorfní video v horní stopě s efektem Stop motion nebo Dlouhá závěrka už se neexportuje zmáčknuté.
 
+## Android 1.4.1: Copy as overlay (větev `claude/android-141-01-parita-af5add`)
+
+EN
+- Swipe a selected clip up and you get a copy of it as an overlay. The clip itself stays where it is. Back down takes the copy away.
+- Copy as overlay in the clip toolbar, next to Duplicate, does the same with one tap.
+- The copy starts muted, so the same sound doesn't play twice. Turn it up in Volume.
+- AutoZoom plays on video overlays too, also in projects from the iPhone.
+
+CS
+- Tah vybraného klipu nahoru udělá jeho kopii jako překrytí. Klip sám zůstane na svém místě. Tah zpátky dolů kopii zase zruší.
+- Kopírovat jako překrytí v liště klipu vedle Duplikovat udělá to samé jedním ťuknutím.
+- Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
+- AutoZoom hraje i na překrytích, taky v projektech z iPhonu.
+
 ## Android 1.4.1 (větev `claude/android-141-01-parita-af5add`, z `v1.4`)
 
 EN
