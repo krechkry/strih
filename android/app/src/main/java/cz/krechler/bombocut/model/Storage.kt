@@ -81,6 +81,17 @@ class ProjectStore {
 
     fun rename(p: Project, name: String) = save(p.copy(name = name, modified = AppleDate.now()))
 
+    /**
+     * A separate copy of the project ("<name> copy"), on top of the list (iOS 1.4.1). The media files are shared:
+     * cleanupMedia keeps a file as long as any project uses it. What iOS stored that Android doesn't know comes along.
+     */
+    fun duplicate(p: Project): Project {
+        val now = AppleDate.now()
+        val c = p.copy(id = UUID.randomUUID(), name = cz.krechler.bombocut.app.locf("%@ copy", p.name), created = now, modified = now)
+        save(c, original = runCatching { File(Paths.projects, p.id.toString().uppercase() + ".json").readText() }.getOrNull())
+        return c
+    }
+
     /** Removes imported media no project uses any more (files from the last 10 minutes stay). */
     fun cleanupMedia() {
         val used = _projects.value.flatMap { it.mediaFiles }.toSet()
