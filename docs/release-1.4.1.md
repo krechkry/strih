@@ -2,7 +2,7 @@
 
 Stav (2026-12-11):
 - [x] Verze 1.4.1 založená v App Store Connect (Po schválení automaticky vydat, jako 1.4)
-- [x] Build 2612111426 připojený (šifrování: ne). 2026-12-11 vyměněn dvakrát: 2612111225 (opravy cropu), pak 2612111426 (titulky pro klip a krátké klipy, Duplikovat projekt)
+- [x] Build 2612120014 připojený (šifrování: ne). Vyměněn postupně: 2612111225 (opravy cropu), 2612111426 (titulky pro klip, Duplikovat projekt), 2612120014 (Použít na všechny a vybrané, náhled stylu stop titulků)
 - [x] What's New vlastní pro 1.4.1 (cs, en-US, en-GB, en-AU), 2026-12-12. Popis, klíčová slova, promo text a screenshoty převzaté z 1.4.
 - [x] Doplněno: Použít na (09) a náhled stylu stop titulků (07)
 - [ ] Krystof: zkontrolovat, Add for Review, Submit
