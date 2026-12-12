@@ -295,12 +295,15 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
     8. Efekt přetáhni ze záložky Efekty na text, obrázek a video ve V2 (kolem vrstvy se ukáže rámeček). VHS a Dadcam na text nejdou, ukáže se hláška. Zkus i pravé tlačítko > Efekty a Shift+mezerník.
     9. Dlouhý projekt hodně přibliž a přehraj: timeline jede plynule. Smaž klip uprostřed a hned mezerník: hraje od místa úpravy.
     10. Anamorfní klip exportuj a porovnej s náhledem. Autotune na klipu: karta po dokončení sama zmizí, Esc ji zastaví.
+    11. Klip ve V1: pravé tlačítko > Kopírovat jako překrytí (i v liště vedle Duplikovat, v menu Klip a přes Shift+mezerník "kopírovat"). Klip zůstane, kopie je přesně nad ním, hlasitost 0. Jedno Cmd+Z ji odebere. Zkus i v projektu s jediným klipem.
+    12. Klip přetáhni nahoru do V2: přesune se (ve V1 nezůstane) i se zvukem. Cmd+Z ho vrátí.
+    13. Knihovna zvuků nikde není (záložka Zvuky, lišta, menu Klip, + u A1, hledání). Přidat zvuk > Ze Souborů funguje a starší projekt se zvukem z knihovny hraje.
+  - Druhá část (2026-12-12 odpoledne): sloučená `v1.4` 67af5774, Kopírovat jako overlay na Macu a Knihovna zvuků schovaná do 1.5 (co je v bloku 35 o záložce Zvuky, platí zase od 1.5). Ověřeno snímky (lišta vybraného klipu, kategorie Zvuk, zapamatovaná záložka Zvuky otevře Média) a testy v Mac Catalyst: 614 prošlo, 0 chyb, 42 přeskočených. Myší neověřeno.
   - Co z 1.4 na Macu chybí nebo potřebuje vlastní práci (nestavělo se):
     - Záložky Efekty a Přechody vlevo nemají kategorie, Oblíbené ani pohyblivé náhledy (panel vpravo je má).
     - Autotune pro video v horní stopě (neumí ho ani iPhone, tam ale videa v horních stopách nemají panel Řeč).
     - Hlasitost a Řeč u videa v horní stopě nemají řádek Použít na.
     - Vlastnosti (Inspector) nemají sekci Efekty ani Autotune, jde to přes lištu a pravé tlačítko.
-    - Knihovna zvuků je na Macu zapnutá, na iPhonu schovaná do 1.5: rozhodnout, jestli má být v Mac 1.4.1.
     - KRITIK na celé Mac rozhraní po sloučení se nepouštěl.
 
 #### Plán z bloku 18 (research 2026-11-30)

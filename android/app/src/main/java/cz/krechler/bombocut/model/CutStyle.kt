@@ -12,9 +12,25 @@ import kotlin.math.sin
 
 @Serializable enum class CutStyleKind(val title: String) {
     flash("Flash"), shake("Shake"), lightLeak("Light Leak"), glitch("Glitch"), flashMask("Flash Mask"),
-    invertFrame("Inverted Frame"), subjectSlide("Subject Slide In");
+    invertFrame("Inverted Frame"),
+    /** Subject Slide In, one per direction the subject moves (iOS 1.4.1): Up comes in from the bottom, Left from the right. */
+    subjectSlideUp("Subject Slide Up"), subjectSlideDown("Subject Slide Down"),
+    subjectSlideLeft("Subject Slide Left"), subjectSlideRight("Subject Slide Right");
+
+    /** A Subject Slide In: the edge its subject comes in from. Null for the other looks. */
+    val slideEdge: SlideEdge? get() = when (this) {
+        subjectSlideUp -> SlideEdge.bottom
+        subjectSlideDown -> SlideEdge.top
+        subjectSlideLeft -> SlideEdge.right
+        subjectSlideRight -> SlideEdge.left
+        else -> null
+    }
 
     companion object {
+        /** The one Subject Slide In of 1.4 (its direction was a setting), still the name in the project file. */
+        const val legacySubjectSlide = "subjectSlide"
+        fun subjectSlide(from: SlideEdge): CutStyleKind = entries.first { it.slideEdge == from }
+
         /** The looks the Android library offers (all of them, like iOS). */
         val offered: List<CutStyleKind> get() = entries
     }
@@ -127,8 +143,35 @@ data class SlideInCut(
     }
 }
 
+/**
+ * The four Subject Slide In directions are saved the 1.4 way (one kind, the edge in its settings), like iOS 1.4.1, so 1.4
+ * still plays them going the right way; read back, the one kind becomes the one of the four going that way.
+ */
+object CutStyleSerializer : kotlinx.serialization.json.JsonTransformingSerializer<CutStyle>(CutStyle.generatedSerializer()) {
+    private fun str(e: kotlinx.serialization.json.JsonElement?) = (e as? kotlinx.serialization.json.JsonPrimitive)?.content
+
+    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
+        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+        if (str(o["kind"]) != CutStyleKind.legacySubjectSlide) return o
+        val from = str((o["slideIn"] as? kotlinx.serialization.json.JsonObject)?.get("from"))
+        val edge = SlideEdge.entries.firstOrNull { it.name == from } ?: SlideInCut().from
+        return kotlinx.serialization.json.JsonObject(o + ("kind" to kotlinx.serialization.json.JsonPrimitive(CutStyleKind.subjectSlide(edge).name)))
+    }
+
+    override fun transformSerialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
+        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+        val edge = CutStyleKind.entries.firstOrNull { it.name == str(o["kind"]) }?.slideEdge ?: return o
+        val sl = (o["slideIn"] as? kotlinx.serialization.json.JsonObject)
+            ?: BomboJson.encodeToJsonElement(SlideInCut.serializer(), SlideInCut()) as kotlinx.serialization.json.JsonObject
+        return kotlinx.serialization.json.JsonObject(o + mapOf("kind" to kotlinx.serialization.json.JsonPrimitive(CutStyleKind.legacySubjectSlide),
+            "slideIn" to kotlinx.serialization.json.JsonObject(sl + ("from" to kotlinx.serialization.json.JsonPrimitive(edge.name)))))
+    }
+}
+
 /** The look of a transition. Only `kind` plays. */
-@Serializable
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = CutStyleSerializer::class)
 data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val shake: ShakeCut? = null,
                     val leak: LeakCut? = null, val glitch: GlitchCut? = null, val flashMask: FlashMaskCut? = null,
                     val invert: InvertCut? = null, val slideIn: SlideInCut? = null) {
@@ -138,7 +181,8 @@ data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val sha
     val glitchSettings get() = glitch ?: GlitchCut()
     val flashMaskSettings get() = flashMask ?: FlashMaskCut()
     val invertSettings get() = invert ?: InvertCut()
-    val slideInSettings get() = slideIn ?: SlideInCut()
+    /** Always going the look's own way. */
+    val slideInSettings: SlideInCut get() = (slideIn ?: SlideInCut()).let { s -> kind.slideEdge?.let { s.copy(from = it) } ?: s }
 
     companion object {
         fun factory(kind: CutStyleKind) = when (kind) {
@@ -148,7 +192,8 @@ data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val sha
             CutStyleKind.glitch -> CutStyle(kind, glitch = GlitchCut())
             CutStyleKind.flashMask -> CutStyle(kind, flashMask = FlashMaskCut())
             CutStyleKind.invertFrame -> CutStyle(kind, invert = InvertCut())
-            CutStyleKind.subjectSlide -> CutStyle(kind, slideIn = SlideInCut())
+            CutStyleKind.subjectSlideUp, CutStyleKind.subjectSlideDown, CutStyleKind.subjectSlideLeft, CutStyleKind.subjectSlideRight ->
+                CutStyle(kind, slideIn = SlideInCut(from = kind.slideEdge!!))
         }
     }
 }

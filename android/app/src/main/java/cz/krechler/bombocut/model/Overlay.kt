@@ -38,6 +38,8 @@ data class OverlayKey(
     val opacity: Double,
     val ease: Ease = Ease.smooth,
     val easeDir: EaseDir? = null,
+    /** The crop at this keyframe (pictures and videos). null: the layer's fixed crop (keyframes from before 1.4.1). */
+    val crop: CropRect? = null,
 )
 
 /** What an overlay shows. Stored the way Swift stores an enum with values: `{"text": {"_0": "Hi"}}`. */
@@ -116,8 +118,12 @@ data class Overlay(
     val pin: OverlayPin? = null,
     /** Disable: hidden and silent, kept in its row (iOS isOff). */
     val disabled: Boolean? = null,
+    /** The layer's video effect (Effects panel, one at most, like on a clip; iOS 1.4.1). */
+    @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
 ) {
     val isOff: Boolean get() = disabled == true
+    /** The effect as it plays: none when the kind doesn't fit this layer. */
+    val shownFX: ClipFX? get() = fx?.takeIf { it.kind.fits(this) }
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment
@@ -167,6 +173,29 @@ data class Overlay(
         return l.transform to l.opacity
     }
 
+    /** The crop at timeline time `now` (iOS crop(at:)): the fixed one, or the keyframes' blended like the placement. */
+    fun cropAt(now: Double): CropRect? {
+        if (!cropMoves) return crop
+        return CropRect.between(keys.size, { keys[it].t }, { keys[it].crop ?: crop ?: CropRect() }, { keys[it].ease to keys[it].easeDir }, now - start)
+    }
+    val cropMoves: Boolean get() = keys.any { it.crop != null }
+
+    /** A crop change at timeline time `now`: the fixed crop, or with keyframes the one there (a new one if none). */
+    fun editCrop(now: Double, change: (CropRect) -> CropRect): Overlay {
+        if (keys.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        val shown = cropAt(now)
+        keyIndex(now)?.let { k -> return copy(keys = keys.toMutableList().also { it[k] = it[k].copy(crop = change(it[k].crop ?: shown ?: CropRect())) }) }
+        return copy(keys = (keys + cutKey(now).copy(crop = change(shown ?: CropRect()))).sortedBy { it.t })
+    }
+
+    /** A new keyframe at timeline time `now` holding what shows there: placement, opacity and (once the crop has
+     *  keyframes) the crop, so adding it changes nothing. `t`: its time in the layer when it isn't `now`'s. */
+    fun cutKey(now: Double, t: Double? = null): OverlayKey {
+        val (tr, op) = pose(now)
+        return OverlayKey(t = t ?: (now - start).coerceIn(0.0, duration), transform = tr, opacity = op,
+                          crop = if (cropMoves) cropAt(now) ?: CropRect() else null)
+    }
+
     fun keyIndex(now: Double): Int? = keys.indexOfFirst { abs(it.t - (now - start)) < 0.025 }.takeIf { it >= 0 }
 
     /** Changes placement / opacity at `now`: the fixed values, the keyframe there, or a new keyframe. */
@@ -176,9 +205,9 @@ data class Overlay(
             val (t, o) = change(keys[k].transform, keys[k].opacity)
             return copy(keys = keys.toMutableList().also { it[k] = it[k].copy(transform = t, opacity = o) })
         }
-        val (pt, po) = pose(now)
-        val (t, o) = change(pt, po)
-        return copy(keys = (keys + OverlayKey(t = (now - start).coerceIn(0.0, duration), transform = t, opacity = o)).sortedBy { it.t })
+        val k = cutKey(now)
+        val (t, o) = change(k.transform, k.opacity)
+        return copy(keys = (keys + k.copy(transform = t, opacity = o)).sortedBy { it.t })
     }
 
     /** The layer with `head` seconds cut from its start and `tail` from its end (iOS Overlay.trimmed): a video starts
@@ -189,20 +218,19 @@ data class Overlay(
         var m = this
         if (h > 0.0005) {
             val cut = start + h
-            val (pt, po) = pose(cut)
             (kind as? OverlayKind.Video)?.let { v ->
                 m = m.copy(kind = v.copy(inPoint = if (isCurved) sourceTime(cut) else v.inPoint + h * speed))
             }
             if (keys.isNotEmpty())
-                m = m.copy(keys = listOf(OverlayKey(t = 0.0, transform = pt, opacity = po)) +
+                m = m.copy(keys = listOf(cutKey(cut, 0.0)) +
                     keys.filter { it.t > h + 0.001 }.map { it.copy(t = it.t - h) })
             m = m.copy(start = cut, duration = m.duration - h)
         }
         if (t > 0.0005) {
             val local = m.duration - t
             if (m.keys.isNotEmpty()) {
-                val (pt, po) = pose(m.start + local)   // as the uncut layer shows it there
-                m = m.copy(keys = m.keys.filter { it.t < local - 0.001 } + OverlayKey(t = local, transform = pt, opacity = po))
+                // as the uncut layer shows it there
+                m = m.copy(keys = m.keys.filter { it.t < local - 0.001 } + cutKey(m.start + local, local))
             }
             m = m.copy(duration = local)
         }

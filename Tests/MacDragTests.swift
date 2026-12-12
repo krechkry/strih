@@ -31,10 +31,11 @@ final class MacDragTests: XCTestCase {
         XCTAssertFalse(DragItem.bomboSound("abc").forClip)
     }
 
-    /// Block 35: Music off (MusicFeature.robo) = no Music tab, a remembered Music tab opens Media.
-    func testWorkspaceTabsWithoutMusic() {
-        XCTAssertTrue(Workspace.Tab.shown.contains(.sounds))
-        XCTAssertEqual(Workspace.Tab.current("sounds"), .sounds)
+    /// Music off (MusicFeature.robo) = no Music tab, the Sound library off (SoundLibraryFeature, until 1.5) = no
+    /// Sounds tab; a remembered tab that is gone opens Media.
+    func testWorkspaceTabsWithoutMusicAndSoundLibrary() {
+        XCTAssertEqual(Workspace.Tab.shown.contains(.sounds), SoundLibraryFeature.on)
+        XCTAssertEqual(Workspace.Tab.current("sounds"), SoundLibraryFeature.on ? .sounds : .media)
         XCTAssertEqual(Workspace.Tab.current("nonsense"), .media)
         if !MusicFeature.robo {
             XCTAssertFalse(Workspace.Tab.shown.contains(.music))

@@ -42,6 +42,17 @@ data class ClipStack(
     fun look(local: Double): Look = lookAt(look, keyframes, local)
     val blurAmount: Double get() = if (motionBlurOn) motionBlur else 0.0
 
+    /** The crop at Stack time `local` and its changes, like a clip's (iOS ClipStack.crop(at:) / editCrop). */
+    fun cropAt(local: Double): CropRect? = cropAt(crop, keyframes, local)
+    val cropMoves: Boolean get() = keyframes.any { it.crop != null }
+    /** It crops (or mirrors) at some moment. */
+    val crops: Boolean get() = crop?.isEmpty == false || keyframes.any { it.crop?.isEmpty == false }
+    fun editCrop(local: Double, change: (CropRect) -> CropRect): ClipStack {
+        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        return copy(keyframes = cropEdited(keyframes, cropAt(local), local, look(local), { abs(it.t - local) < 0.025 }, change))
+    }
+    fun keyAt(local: Double): Keyframe = Keyframe(t = local, look = look(local), crop = if (cropMoves) cropAt(local) ?: CropRect() else null)
+
     val hasLayer: Boolean
         get() = !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX ||
             !(crop?.isEmpty ?: true) || autoZoom != null || filter != null || keyframes.isNotEmpty() || !anim.isNone ||
@@ -55,7 +66,7 @@ data class ClipStack(
         if (keyframes.isEmpty()) return withLook(change(look))
         val k = keyframes.indexOfFirst { abs(it.t - local) < 0.025 }
         if (k >= 0) return copy(keyframes = keyframes.toMutableList().also { it[k] = it[k].copy(look = change(it[k].look)) })
-        return copy(keyframes = (keyframes + Keyframe(t = local, look = change(look(local)))).sortedBy { it.t })
+        return copy(keyframes = (keyframes + keyAt(local).let { it.copy(look = change(it.look)) }).sortedBy { it.t })
     }
 
     fun shiftTime(dt: Double): ClipStack {
@@ -88,9 +99,9 @@ data class ClipStack(
         var a = copy(clipIDs = firstIDs)
         var b = copy(id = UUID.randomUUID(), clipIDs = secondIDs)
         if (keyframes.isNotEmpty()) {
-            val here = look(local)
-            a = a.copy(keyframes = keyframes.filter { it.t < local - 0.001 } + Keyframe(t = local, look = here))
-            b = b.copy(keyframes = listOf(Keyframe(t = local, look = here)) + keyframes.filter { it.t > local + 0.001 })
+            // both halves get one at the cut (its crop too), so nothing jumps
+            a = a.copy(keyframes = keyframes.filter { it.t < local - 0.001 } + keyAt(local))
+            b = b.copy(keyframes = listOf(keyAt(local)) + keyframes.filter { it.t > local + 0.001 })
         }
         val z = autoZoom
         if (z != null && length > 0.01) {
@@ -205,8 +216,8 @@ fun Project.drawnPose(o: Overlay, t: Double): Pair<ClipTransform, Double> {
  *  draws a Stack's layers on its picture and mirrors that, so they turn round with it (text reads backwards). */
 fun Project.stackFlip(o: Overlay, t: Double): Pair<Boolean, Boolean> {
     val s = stack(ofLayer = o.id) ?: return false to false
-    val c = s.crop?.takeIf { it.mirrored } ?: return false to false
-    if (stackPlacement(s, t) == null) return false to false
+    if (!s.crops || stackPlacement(s, t) == null) return false to false
+    val c = s.cropAt(t - (stackTime(s)?.first ?: 0.0))?.takeIf { it.mirrored } ?: return false to false
     return c.flipX to c.flipY
 }
 
@@ -235,8 +246,9 @@ fun Project.stackPlacement(s: ClipStack, t: Double): Pair<ClipTransform, Double>
 /** A Stack layer's share of the Stack's crop at timeline time t (the crop and where the Stack sits); null: none. */
 fun Project.stackCut(o: Overlay, t: Double): Pair<CropRect, ClipTransform>? {
     val s = stack(ofLayer = o.id) ?: return null
-    val c = s.crop?.takeIf { !it.keepsAll } ?: return null
+    if (!s.crops) return null
     val (st, _) = stackPlacement(s, t) ?: return null
+    val c = s.cropAt(t - (stackTime(s)?.first ?: 0.0))?.takeIf { !it.keepsAll } ?: return null
     return c to st
 }
 

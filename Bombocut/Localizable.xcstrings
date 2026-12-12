@@ -2,6 +2,46 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Tip: swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is.": {
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: klip přetáhni nahoru do jiné stopy a přesune se tam. Když má zůstat na místě, klikni na něj pravým tlačítkem a zvol Kopírovat jako překrytí."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: vybraný klip švihni nahoru a zkopíruje se jako překrytí, obraz v obraze. Klip sám zůstane na svém místě."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: drag a clip up into another track to move it there. To leave it in place, right click it and choose Copy as overlay."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tip: swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Click an effect to put it on the selected clip, text, picture or video, or drag it onto one.": {
       "localizations": {
         "cs": {
@@ -14902,16 +14942,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tip: Rychlé menu si poskládáš podržením a přetažením nástrojů, které používáš nejvíc."
-          }
-        }
-      }
-    },
-    "Tip: swipe a selected clip up off the track and it becomes an overlay, picture in picture.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tip: vybraný klip švihni nahoru z časové osy a stane se z něj překrytí, obraz v obraze."
           }
         }
       }

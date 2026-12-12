@@ -44,7 +44,7 @@ object CutStyles {
         val starts = p.clipStarts
         return p.clips.indices.drop(1).mapNotNull { k ->
             val c = p.clips[k].cut ?: return@mapNotNull null
-            if (!(c.moves || c.style?.kind == CutStyleKind.subjectSlide) || c.blurShutter < 1) return@mapNotNull null
+            if (!(c.moves || c.style?.kind?.slideEdge != null) || c.blurShutter < 1) return@mapNotNull null
             Move(starts[k], maxOf(c.duration, 0.05), c)
         }
     }
@@ -132,6 +132,7 @@ object CutStyles {
             gl.setIntUniform("uMode", mode)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         /** iOS leak: patches of light racing across, soft, plus a warm wash at the peak (screen-blended). */

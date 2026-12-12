@@ -280,16 +280,17 @@ private fun CueRow(model: EditorModel, k: Int, cue: CaptionCue, typing: Boolean,
 
 /** The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs (iOS PresetSample). */
 object PresetSample {
-    private val cache = HashMap<CaptionStyle, android.graphics.Bitmap?>()
+    private val cache = HashMap<Pair<CaptionStyle, String>, android.graphics.Bitmap?>()
 
     /** The second word is the spoken one where the look shows it (highlight, spoken word color, second font). */
     fun active(style: CaptionStyle): Int? = if (TextRenderer.tracksSpoken(style)) 1 else null
 
-    fun image(style: CaptionStyle, fontPixels: Float = 66f): android.graphics.Bitmap? = synchronized(cache) {
-        cache.getOrPut(style) {
+    /** `text`: the captions track list draws a track's first words (iOS 1.4.1). */
+    fun image(style: CaptionStyle, text: String = "Aa Bb", fontPixels: Float = 66f): android.graphics.Bitmap? = synchronized(cache) {
+        cache.getOrPut(style to text) {
             if (cache.size > 60) cache.clear()
             val side = (fontPixels / maxOf(style.size, 0.01).toFloat()).toInt()
-            runCatching { TextRenderer.render("Aa Bb", style.copy(rotation = 0.0), side, side, wrap = false, active = active(style)) }.getOrNull()
+            runCatching { TextRenderer.render(text, style.copy(rotation = 0.0), side, side, wrap = false, active = active(style)) }.getOrNull()
         }
     }
 }

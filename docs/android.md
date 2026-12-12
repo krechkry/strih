@@ -9,6 +9,26 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
+## Co vyzkoušet: Android 1.4.1 (2026-12-12, větev `claude/android-141-01-parita-af5add`)
+1. Použít na: projekt se třemi klipy se zvukem. U jednoho stáhni Hlasitost na nulu, Použít na > Všechny klipy, Play. Všechny mlčí a hláška řekla 2 klipy. Ťukni znovu: "Beze změny". Zpět vrátí všechny najednou.
+2. To samé zkus během přehrávání a u videa v horní stopě (Hlasitost, Rychlost).
+3. Filtr: klip bez filtru, ostatní s filtrem, Filtry > Použít na > Všechny klipy. Filtry zmizí.
+4. Přechod: otevři přechod na střihu, Použít na > Vybrat střihy. Na střizích jsou čárkované rámečky, ťukni na dva, Hotovo, Play: přechody hrají.
+5. Vjezd postavy: čtyři dlaždice (nahoru, dolů, doleva, doprava). Dej jeden na všechny střihy a pusť, starý klip nikde nezčerná.
+6. Crop na klipu: táhni hranu, roh i celý rámeček. U středu a okrajů se lehce přichytí a ukáže čáru. Zkus i Elipsu a Křivku.
+7. Klíčové snímky cropu: v panelu Crop ťukni na kosočtverec. Panel se složí, posuň timeline, změň crop v obraze, zase posuň. Ťuknutí na Crop nebo tah nahoru vrátí celý panel. Play: crop se plynule mění.
+8. Totéž na obrázku a na videu v horní stopě, pak Použít na > Všechna překrytí.
+9. Efekty: vyber obrázek, video nahoře a text, ťukni na Efekty. Text nemá VHS a Dadcam. Zkus Stín, VHS, Stop motion na pohybu a Použít na.
+10. Titulky pro klip: projekt s titulky, vyber krátký klip s řečí, Titulky. Stopy jsou pod sebou ve svém stylu, Export je šedý. Vyber Nová stopa a vygeneruj: první slovo nechybí a titulky končí s klipem. Při generování zkus Zrušit a hned znovu Generovat.
+11. Domovská obrazovka: podrž projekt, Duplikovat. Uprav kopii, smaž původní, kopie se pořád přehraje.
+12. Dlouhý projekt s hodně střihy, přiblížit timeline, Play: plynulé, telefon se nehřeje víc než dřív.
+13. Za přehrávání smaž vybraný klip: hraje dál od střihu. Zastav, smaž klip, hned Play: od střihu, ne od začátku.
+14. Autotune: zapni, hned vypni a zapni. Za chvíli je Hotovo.
+15. Anamorfní video (s roztažením v souboru): náhled, crop i export mají stejný tvar.
+
+Ověřeno v emulátoru 2026-12-12 (build z této větve): body 1, 6, 7, 10, 11, 14, 15, smazání klipu za přehrávání, rámečky střihů a vybraný přechod na timeline, všech 7 efektů na obrázcích, textech a videích v exportu, klíčové snímky cropu na klipu, obrázku a videu v exportu, Vjezd nahoru v exportu. Přepsaný kus zvuku: 6s klip měl titulky za 2 vteřiny.
+Neověřeno: skutečný telefon (zahřívání, plynulost VHS na obrázku v náhledu), zvuk po Použít na sluchem, Zrušit uprostřed generování, náhled s přechodem nebo videem v horní stopě (emulátor u nich stojí na prvním snímku, dělal to i před touto větví) a víc než asi čtyři videa najednou (emulátor má 5 dekodérů).
+
 ## Test v emulátoru 2026-12-02 (v1.4 b0b0c78, debug build)
 Hlavní cesta na emulátoru bombocut-36 (Android 16) s 10s testovacím videem (česká řeč).
 

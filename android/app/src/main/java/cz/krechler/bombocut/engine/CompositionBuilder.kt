@@ -149,7 +149,7 @@ object CompositionBuilder {
         // the look first (on the clip's own picture, like iOS), then placed on the canvas
         // then its own move / zoom / turn (the look where the clip starts; keyframed moves not yet)
         val start0 = c.look(c.inPoint)
-        val stackCrop = stack?.crop?.takeIf { !it.isEmpty }
+        val stackCrop = stack?.let { CropMask.stack(it, stackStart, KeyView.ghost(it.id, live)) }
         // Disable: the clip keeps its time, the background shows instead (iOS FrameCompositor info.off)
         val video = if (c.isOff) listOf(Presentation.createForWidthAndHeight(width, height, layout),
                                         BackgroundFill(background?.takeIf { it.size == 3 } ?: listOf(0.0, 0.0, 0.0), whole = true))
@@ -175,13 +175,13 @@ object CompositionBuilder {
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
-                                  CropMask.effect(c.crop),
+                                  CropMask.clip(c, start, KeyView.ghost(c.id, live)),
                                   Presentation.createForWidthAndHeight(width, height, layout),
                                   // a cropped Stack: the clip placed on the canvas, the Stack's crop on that picture, then
                                   // the Stack's own placement (iOS crops the Stack's picture before placing it)
                                   ClipPlacement.effect(c, start, width, height, stack.takeIf { stackCrop == null }, stackStart, stackLength,
                                                        framing = if (live) KeyView.framing else null),
-                                  stackCrop?.let { CropMask(it) },
+                                  stackCrop,
                                   stackCrop?.let { ClipPlacement.stackEffect(stack!!, stackStart, stackLength, width, height,
                                                                              framing = if (live) KeyView.framing else null) },
                                   // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
@@ -238,7 +238,7 @@ object CompositionBuilder {
     }
 
     /** One sound item (music, a voice-over, sound from a video), its own volume and fades, pitch kept. */
-    fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null): EditedMediaItem {
+    fun soundItem(a: AudioItem, length: Double, duck: cz.krechler.bombocut.model.AutoMixDuck? = null, at: Double = a.start): EditedMediaItem {
         val media = MediaItem.Builder()
             // Speech: the cleaned copy (same timing as the file)
             .setUri(Uri.fromFile(SpeechCleanup.ready(a) ?: Paths.mediaFile(a.file)))
@@ -249,7 +249,7 @@ object CompositionBuilder {
                     .build()
             )
             .build()
-        val audio = gain(a.volume, a.fades, length, duck, a.start)
+        val audio = gain(a.volume, a.fades, length, duck, at)
         val b = EditedMediaItem.Builder(media).setRemoveVideo(true).setEffects(Effects(audio, emptyList()))
             .setDurationUs(us(a.sourceDuration))
         if (abs(a.speed - 1) > 1e-4) b.setSpeed(SpeedParameters(constantSpeed(a.speed.toFloat()), true))
@@ -260,17 +260,21 @@ object CompositionBuilder {
      * The sounds as audio-only sequences: overlapping sounds go on separate rows (Media3 plays a sequence one item
      * after another), gaps fill the time between them. Nothing plays past the end of the video.
      */
-    fun soundSequences(project: Project): List<EditedMediaItemSequence> {
-        val total = project.duration
+    fun soundSequences(project: Project, range: ClosedFloatingPointRange<Double>? = null): List<EditedMediaItemSequence> {
+        val total = minOf(project.duration, range?.endInclusive ?: Double.MAX_VALUE)
+        val from = range?.start ?: 0.0
         val rows = mutableListOf<MutableList<AudioItem>>()
-        for (a in project.audio.filter { !it.isOff && it.start < total - 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
+        for (a in project.audio.filter { !it.isOff && it.start < total - 0.01 && it.end > from + 0.01 && it.duration > 0.01 }.sortedBy { it.start }) {
             val row = rows.firstOrNull { it.last().end <= a.start + 1e-6 }
             if (row != null) row.add(a) else rows.add(mutableListOf(a))
         }
         return rows.map { row ->
             val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
-            var t = 0.0
-            for (a in row) {
+            var t = from
+            for (a0 in row) {
+                // a stretch of the timeline only: a sound that began before it starts inside its file
+                val cut = maxOf(0.0, from - a0.start)
+                val a = if (cut < 1e-6) a0 else a0.copy(start = from, inPoint = a0.inPoint + cut * a0.speed, duration = a0.duration - cut, fadeIn = null)
                 if (a.start - t > 0.001) b.addGap(us(a.start - t))
                 val length = minOf(a.duration, total - a.start)
                 b.addItem(soundItem(a, length, project.autoMix?.duck(a.id)))
@@ -284,13 +288,12 @@ object CompositionBuilder {
      * Speech: the cleaned sound of the clips that have one, in a row of its own at the clips' places (a transition is
      * a cut in its middle, like the sound of `buildAudio`), nothing where a clip has none. Null: no clip has one.
      */
-    fun speechSequence(project: Project): EditedMediaItemSequence? {
+    fun speechSequence(project: Project, range: ClosedFloatingPointRange<Double>? = null): EditedMediaItemSequence? {
         val n = project.clips.size
         if (project.clips.none { SpeechCleanup.ready(it) != null }) return null
         val b = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         for ((k, c) in project.clips.withIndex()) {
-            val head = project.overlap(k) / 2
-            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            val (head, tail) = audioTrims(project, k, range) ?: continue
             val clean = SpeechCleanup.ready(c)
             if (clean != null) b.addItem(item(c, 16, 16, head = head, tail = tail, audioFile = clean, stack = project.stack(c.id)))
             else {
@@ -315,8 +318,9 @@ object CompositionBuilder {
 
     /**
      * The clips on two rolls like an editor's A and B tracks: a transition always moves to the other roll (iOS
-     * `lane = 1 - lane`). Media3 draws roll A on top and can't change that per frame; only Pop needs the clip
-     * coming in on top, so each chain of transitions starts on the roll that puts most Pops' incoming clip on A.
+     * `lane = 1 - lane`). Media3 draws roll A on top and can't change that per frame; only Pop and
+     * Subject Slide In need the clip coming in on top, so each chain of transitions starts on the roll that puts most of
+     * those on A.
      */
     fun placeRolls(project: Project): List<Placed> {
         val n = project.clips.size
@@ -327,7 +331,7 @@ object CompositionBuilder {
         while (k < n) {
             var e = k
             while (e + 1 < n && blended[e + 1]) e++
-            fun pops(p: Int) = (k + 1..e).count { j -> project.clips[j].cut?.kind == MotionAnim.pop && (p + j - k) % 2 == 0 }
+            fun pops(p: Int) = (k + 1..e).count { j -> project.clips[j].cut.let { it?.kind == MotionAnim.pop || it?.style?.kind?.slideEdge != null } && (p + j - k) % 2 == 0 }
             val p = if (pops(1) > pops(0)) 1 else 0
             for (j in k..e) roll[j] = (p + j - k) % 2
             k = e + 1
@@ -393,6 +397,15 @@ object CompositionBuilder {
             val outRoll = placed[q.k - 1].roll
             val slide = cut.kind in setOf(MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown)
             val incomingOnTop = q.roll == 0 || slide
+            // Subject Slide In with the clip coming in underneath (every other cut of a chain): it pushes the other one
+            // out instead of covering it, so both stay in the picture
+            cut.style?.kind?.slideEdge?.takeIf { !incomingOnTop }?.let { e ->
+                return when (roll) {
+                    q.roll -> RollPose(1.0, i.dx, i.dy)
+                    outRoll -> RollPose(1.0, i.dx - e.dx, i.dy - e.dy)
+                    else -> RollPose(0.0)
+                }
+            }
             return when (roll) {
                 q.roll -> RollPose(if (incomingOnTop) i.opacity else if (i.opacity > 0) 1.0 else 0.0, i.dx, i.dy, i.scale)
                 outRoll -> RollPose(if (incomingOnTop) o.opacity else o.opacity * (1 - i.opacity), o.dx, o.dy, o.scale)
@@ -432,7 +445,11 @@ object CompositionBuilder {
             .build()
         val audio = gain(volume, 0.0 to 0.0, length)
         // the layer's own Adjust and filter on its footage, before it is fitted (like a clip's)
-        val video = listOfNotNull(look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
+        val fx = look?.shownFX
+        val video = listOfNotNull<androidx.media3.common.Effect>(
+                                  // Stop Motion / Slow Shutter: its picture held for 1 / fps, from the layer's own start
+                                  fx?.steps?.let { FrameHold(it, look.start) },
+                                  look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
                                   // then, for one of a Stack's layers, the Stack's look and filter (iOS draws the layers on
                                   // the Stack's picture before its look)
                                   // (keyframed Stack colors move on it like on the Stack's clips)
@@ -443,7 +460,8 @@ object CompositionBuilder {
                                   // go on that (iOS 21); where the layer sits on the canvas stays its own
                                   look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
-                                  look?.let { CropMask.effect(it.crop) },
+                                  look?.let { CropMask.layer(it, KeyView.ghost(it.id, live)) },
+                                  *layerLook(look, fx, lw, lh),
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
                                   look?.let { o ->
                                       var fx = cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter)
@@ -451,11 +469,34 @@ object CompositionBuilder {
                                           cz.krechler.bombocut.model.FilterEffects.effects(stack.look(0.0).effects, stack.filter), 1.0)
                                       CanvasFX.effect(fx)
                                   },
+                                  // Drop Shadow: the picture a bit smaller in its frame, so the shadow fits around it
+                                  // (layerBase makes up for it); sized to the layer, falling the way it is set
+                                  *(if (fx?.kind != cz.krechler.bombocut.model.FXKind.dropShadow) emptyArray() else {
+                                      val pad = LayerFX.pad(look); val r = maxOf(look.aspect ?: 1.0, 0.0001) / (lw.toDouble() / lh)
+                                      arrayOf<androidx.media3.common.Effect>(
+                                          ClipPlacement.effect(cz.krechler.bombocut.model.ClipTransform(scale = pad), lw, lh)!!,
+                                          DropShadowEffect(fx.shadowSettings, pad * minOf(minOf(1.0, r) * lw, minOf(1.0, 1 / r) * lh) / minOf(lw, lh)) { us ->
+                                              look.pose(LayerFX.held(look, us / 1e6)).first.rotation })
+                                  }),
                                   // a Stack's crop, worked out where the layer lands on the canvas
                                   cut?.let { StackCutEffect(it) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
+    }
+
+    /** A layer's effect on its own picture before it is placed (iOS 1.4.1): the squares, the tape, the camcorder. */
+    private fun layerLook(o: Overlay?, fx: cz.krechler.bombocut.model.ClipFX?, w: Int, h: Int): Array<androidx.media3.common.Effect> = when (fx?.kind) {
+        cz.krechler.bombocut.model.FXKind.mosaic -> arrayOf(MosaicEffect(fx.mosaicSettings))
+        cz.krechler.bombocut.model.FXKind.dadcam -> arrayOf(DadcamEffect(fx.dadcamSettings))
+        cz.krechler.bombocut.model.FXKind.vhs -> {
+            // at the size it has on the canvas, so the screen text and the lines fit the picture
+            val r = maxOf(o!!.aspect ?: 1.0, 0.0001) / (w.toDouble() / h)
+            val pw = maxOf(2, (minOf(1.0, r) * w).roundToInt() / 2 * 2); val ph = maxOf(2, (minOf(1.0, 1 / r) * h).roundToInt() / 2 * 2)
+            (listOf<androidx.media3.common.Effect>(Presentation.createForWidthAndHeight(pw, ph, Presentation.LAYOUT_STRETCH_TO_FIT)) +
+                Vhs.effects(fx.vhsSettings, o.start, pw, ph, keepAlpha = true)).toTypedArray()
+        }
+        else -> emptyArray()
     }
 
     /**
@@ -508,7 +549,7 @@ object CompositionBuilder {
     /** A Stack's crop on its video layer `o` at each moment (null: it isn't in a cropped Stack). */
     fun layerCut(project: Project, o: Overlay, width: Int, height: Int): ((Double) -> StackCutEffect.Cut?)? {
         val st = project.stack(ofLayer = o.id) ?: return null
-        if (st.crop?.keepsAll != false) return null
+        if (!st.crops) return null
         return { t -> project.stackCut(o, t)?.let { (c, s) -> StackCutEffect.Cut(c, s, layerPose(o, t, width.toDouble() / height, project)) } }
     }
 
@@ -516,10 +557,14 @@ object CompositionBuilder {
     fun layerPose(o: Overlay, t: Double, canvasAspect: Double = 9.0 / 16, project: Project? = null): RollPose {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
         // a pinned (Track) layer moves with its point
-        val (tr, opacity) = project?.drawnPose(o, t) ?: o.pose(t)
-        val a = project?.layerAnim(o, t) ?: o.anim.pose(t - o.start, o.duration)
+        // Stop Motion / Slow Shutter: its moves read at the held moment; Camera Shake on top, where it is
+        val u = LayerFX.held(o, t)
+        val (tr, opacity) = project?.drawnPose(o, u) ?: o.pose(u)
+        val a = project?.layerAnim(o, u) ?: o.anim.pose(u - o.start, o.duration)
+        val sh = LayerFX.shake(o, t)
         val (fx, fy) = project?.stackFlip(o, t) ?: (false to false)
-        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation, fx, fy)
+        return RollPose(opacity * a.opacity, tr.x + a.dx + (sh?.x ?: 0.0), tr.y + a.dy + (sh?.y ?: 0.0), tr.scale * a.scale * layerBase(o, canvasAspect) / LayerFX.pad(o),
+                        tr.rotation + (sh?.rotation ?: 0.0), fx, fy)
     }
 
     /**
@@ -562,26 +607,40 @@ object CompositionBuilder {
         videoLayers(project).isNotEmpty())
 
     /**
+     * Seconds of clip k left off its start and end in the sound-only mix: half of each transition it is in, and with a
+     * `range` what lies outside that stretch of the timeline (a clip for captions is read on its own, iOS 1.4.1).
+     * Null: the clip is not in the stretch.
+     */
+    fun audioTrims(project: Project, k: Int, range: ClosedFloatingPointRange<Double>? = null): Pair<Double, Double>? {
+        val c = project.clips[k]
+        val head = project.overlap(k) / 2
+        val tail = if (k + 1 < project.clips.size) project.overlap(k + 1) / 2 else 0.0
+        if (range == null) return head to tail
+        val start = project.clipStarts[k]
+        val h = maxOf(head, range.start - start)
+        val t = maxOf(tail, start + c.duration - range.endInclusive)
+        return if (c.duration - h - t < 0.02) null else h to t
+    }
+
+    /**
      * Only the timeline's sound (Swift Transcriber.exportAudio builds the composition and exports an m4a): clips with
      * trims, speed, volume, fades, transitions as a cut in the middle (the same spot the picture switches halfway),
      * and the sounds; `processors` go over the whole mix (mono and 16 kHz for the speech model).
      */
-    fun buildAudio(project: Project, processors: List<AudioProcessor>): Composition? {
-        if (project.clips.isEmpty()) return null
-        val n = project.clips.size
+    fun buildAudio(project: Project, processors: List<AudioProcessor>, range: ClosedFloatingPointRange<Double>? = null): Composition? {
+        if (project.clips.indices.none { audioTrims(project, it, range) != null }) return null
         // a clip without a sound track (a picture, a frozen frame, a silent video) is a silent gap: with its picture
         // taken away it would have no track at all and the whole read failed ("Could not read the audio.")
         val seq = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         project.clips.forEachIndexed { k, c ->
-            val head = project.overlap(k) / 2
-            val tail = if (k + 1 < n) project.overlap(k + 1) / 2 else 0.0
+            val (head, tail) = audioTrims(project, k, range) ?: return@forEachIndexed
             if (c.still || !hasAudio(c.mediaFile)) {
                 val d = c.duration - head - tail
                 if (d > 0.001) seq.addGap(us(d))
             } else seq.addItem(item(c, 16, 16, head = head, tail = tail, removeVideo = true, stack = project.stack(c.id)))
         }
         val clips = seq.build()
-        return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project)) + soundSequences(project))
+        return Composition.Builder(listOf(clips) + listOfNotNull(speechSequence(project, range)) + soundSequences(project, range))
             .setEffects(Effects(processors, emptyList()))
             .build()
     }

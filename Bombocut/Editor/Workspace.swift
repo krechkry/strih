@@ -19,10 +19,13 @@ struct Workspace: View {
         case media, clip, effects, transitions, assets, sounds, music
         var id: String { rawValue }
 
-        /// The tabs in the top bar: Music only while robo songs are on (`MusicFeature.robo`).
-        static var shown: [Tab] { allCases.filter { $0 != .music || MusicFeature.robo } }
+        /// The tabs in the top bar: Music only while robo songs are on (`MusicFeature.robo`), Sounds only with the
+        /// Sound library (`SoundLibraryFeature.on`, comes in 1.5).
+        static var shown: [Tab] {
+            allCases.filter { ($0 != .music || MusicFeature.robo) && ($0 != .sounds || SoundLibraryFeature.on) }
+        }
 
-        /// The remembered tab, or Media when it's gone (Music switched off, an old name).
+        /// The remembered tab, or Media when it's gone (Music or Sounds switched off, an old name).
         static func current(_ raw: String) -> Tab {
             guard let t = Tab(rawValue: raw), shown.contains(t) else { return .media }
             return t

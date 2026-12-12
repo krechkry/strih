@@ -16,14 +16,40 @@ import androidx.media3.effect.GlShaderProgram
 import cz.krechler.bombocut.model.CropKind
 import cz.krechler.bombocut.model.CropRect
 
-class CropMask(private val c: CropRect) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, c)
+/** `at`: the crop at a frame's timeline time (microseconds), a fixed one or the keyframes'. `ghost`: how bright what is
+ *  left out stays (the Crop panel keeps the whole picture faintly visible, iOS cropEditing); 0 = see-through. */
+class CropMask(private val ghost: Float = 0f, private val at: (Long) -> CropRect) : GlEffect {
+    constructor(c: CropRect) : this(0f, { c })
+
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, ghost, at)
 
     companion object {
         /** The effect for a clip's crop, null when it keeps the whole picture unmirrored. */
         fun effect(c: CropRect?): CropMask? {
             if (c == null || c.isEmpty) return null
             return CropMask(c)
+        }
+
+        /** A clip's crop, its keyframes followed; `start`: where the clip starts on the timeline. */
+        fun clip(c: cz.krechler.bombocut.model.Clip, start: Double, ghost: Float = 0f): CropMask? {
+            if (!c.cropMoves) return c.crop?.takeIf { !it.isEmpty }?.let { r -> CropMask(ghost) { r } }
+            val rt = c.retime; val length = c.duration; val held = c.fx?.steps
+            return CropMask(ghost) { us ->
+                val local = (us / 1_000_000.0 - start).coerceIn(0.0, length).let { held?.held(it) ?: it }
+                c.cropAt(rt.source(local)) ?: CropRect()
+            }
+        }
+
+        /** A Stack's crop on its clips' picture, in Stack time. */
+        fun stack(s: cz.krechler.bombocut.model.ClipStack, stackStart: Double, ghost: Float = 0f): CropMask? {
+            if (!s.crops) return null
+            return CropMask(ghost) { us -> s.cropAt(maxOf(0.0, us / 1_000_000.0 - stackStart)) ?: CropRect() }
+        }
+
+        /** A video layer's crop on its own picture. */
+        fun layer(o: cz.krechler.bombocut.model.Overlay, ghost: Float = 0f): CropMask? {
+            if (!o.cropMoves) return o.crop?.takeIf { !it.isEmpty }?.let { r -> CropMask(ghost) { r } }
+            return CropMask(ghost) { us -> o.cropAt(us / 1_000_000.0) ?: CropRect() }
         }
 
         private const val VERTEX = """
@@ -48,6 +74,7 @@ class CropMask(private val c: CropRect) : GlEffect {
             uniform float uInvert;
             uniform vec2 uFlip;
             uniform sampler2D uMask;
+            uniform float uGhost;
             varying vec2 vUv;
             void main() {
               // the mirror: this output pixel shows the picture's flipped point
@@ -73,23 +100,37 @@ class CropMask(private val c: CropRect) : GlEffect {
                 keep = 1.0 - smoothstep(1.0 - uBand, 1.0, t);
                 if (uInvert > 0.5) keep = 1.0 - keep;
               }
-              gl_FragColor = col * keep;
+              // editing: the part left out stays, faint
+              gl_FragColor = uGhost > 0.0 ? vec4(col.rgb * mix(uGhost, 1.0, keep), col.a) : col * keep;
             }"""
     }
 
-    private class Program(useHdr: Boolean, private val c: CropRect) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, private val ghost: Float, private val at: (Long) -> CropRect) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         }
 
+        private var w = 1f; private var h = 1f
+        private var shown: CropRect? = null
+        private var changes = 0
+
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
-            val w = inputWidth.toFloat(); val h = inputHeight.toFloat()
+            w = inputWidth.toFloat(); h = inputHeight.toFloat()
+            shown = null
+            gl.setFloatUniform("uGhost", ghost)
+            return Size(inputWidth, inputHeight)
+        }
+
+        private fun show(c: CropRect) {
+            shown = c
+            changes++
             val keepAll = c.keepsAll
             val curve = c.kind == CropKind.curve && !keepAll
             gl.setIntUniform("uKind", if (curve) 2 else if (c.kind == CropKind.ellipse && !keepAll) 1 else 0)
             if (curve) {
                 if (maskTex >= 0) { GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); maskTex = -1 }
-                val k = minOf(1.0, 1024.0 / maxOf(w, h))
+                // a curve that moves is drawn smaller, a new one for each frame
+                val k = minOf(1.0, (if (changes > 2) 384.0 else 1024.0) / maxOf(w, h))
                 maskW = maxOf(2, (w * k).toInt()); maskH = maxOf(2, (h * k).toInt())
                 val m = cz.krechler.bombocut.model.CropCurve.mask(c.points, c.feather, c.invert, maskW, maskH, c.choppy)
                 maskBytes = java.nio.ByteBuffer.allocateDirect(m.size).also { b -> for (v in m) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte()); b.position(0) }
@@ -106,7 +147,6 @@ class CropMask(private val c: CropRect) : GlEffect {
             gl.setFloatUniform("uBand", maxOf(0.006, minOf(c.feather, 1.0) * 0.7).toFloat())
             gl.setFloatUniform("uInvert", if (c.invert) 1f else 0f)
             gl.setFloatsUniform("uFlip", floatArrayOf(if (c.flipX) -1f else 1f, if (c.flipY) -1f else 1f))
-            return Size(inputWidth, inputHeight)
         }
 
         private var maskW = 0; private var maskH = 0
@@ -114,6 +154,8 @@ class CropMask(private val c: CropRect) : GlEffect {
         private var maskTex = -1
 
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            val c = at(presentationTimeUs)
+            if (c != shown) show(c)
             maskBytes?.let { bytes ->
                 if (maskTex < 0) {
                     val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); maskTex = ids[0]
@@ -131,6 +173,7 @@ class CropMask(private val c: CropRect) : GlEffect {
             gl.setSamplerTexIdUniform("uMask", if (maskTex >= 0) maskTex else inputTexId, 1)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }
