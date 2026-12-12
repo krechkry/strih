@@ -154,6 +154,8 @@ EN
 - Transitions: pick the cuts right on the timeline. Subject Slide goes up, down, left or right.
 - Duplicate a project: right click it on the home screen.
 - Autotune in the right click menu of clips and sounds, Esc stops "Working on the voice".
+- Copy as overlay: in the tool bar next to Duplicate, in the Clip menu, on right click and in Find a feature. The clip stays where it is, its copy lands in a track above, muted. Dragging a clip up still moves it, as before.
+- The Sound library comes in 1.5, as on the iPhone. Add sound stays, and sounds you already took from the library keep playing.
 - Fixed: Adjust keyframed on a layer goes to other layers with Apply to, and Transform applied to a layer no longer changes its colors.
 
 CS
@@ -165,6 +167,8 @@ CS
 - Přechody: střihy se vybírají přímo v timeline. Vjezd postavy nahoru, dolů, doleva a doprava.
 - Duplikovat projekt: pravým tlačítkem na domovské obrazovce.
 - Autotune v pravém tlačítku u klipů a zvuků, Esc zastaví "Pracuju na hlasu".
+- Kopírovat jako překrytí: v liště vedle Duplikovat, v menu Klip, pod pravým tlačítkem a v Najít funkci. Klip zůstane na místě, jeho kopie je ve stopě nad ním, ztlumená. Tažení klipu nahoru ho dál přesouvá jako dřív.
+- Knihovna zvuků přijde v 1.5, stejně jako na iPhonu. Přidat zvuk zůstává a zvuky, které už z knihovny máš v projektu, hrají dál.
 - Opraveno: Úpravy s keyframy na vrstvě jdou přes Použít na i na další vrstvy a Transformace daná vrstvě jí už nemění barvy.
 
 ## iPhone 1.4.1: Apply to all / picked

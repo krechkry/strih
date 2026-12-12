@@ -13,7 +13,7 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Tah vybraného klipu nahoru udělá ztlumenou kopii jako overlay, klip zůstane na místě (i s jediným klipem)
 - [x] Tlačítko Kopírovat jako překrytí zpátky v liště klipu a v rychlých akcích
 - [ ] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita)
-- [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
+- [x] Mac: Kopírovat jako overlay ztlumeně (lišta, menu Klip, pravé tlačítko, hledání), tip upravený. Tah nahoru na Macu zůstává přesunem
 
 ### Android 1.4.1 část 1, parita (větev `claude/android-141-01-parita-af5add`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu. Kroky k testu: [android.md](android.md).
@@ -279,7 +279,8 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [x] Blok 34 Hudba na Macu (2026-12-03, `mac-tracks`): sloučená `v1.4` (Hudba, Robo písnička, Beat This!, presety titulků), záložka Hudba ve workspace, Poslouchej mikrofonem Macu (ShazamKit) a přetažením souboru z Finderu, mřížka BPM z robo písničky. Vyzkoušet myší a mikrofonem: seznam v [mac.md](mac.md) blok 34
 - [x] Blok 35 Knihovna zvuků na Macu (2026-12-04, `mac-tracks`): sloučená `v1.4` (Bombo Library, Android 12 a 13), Hudba vypnutá jako na iPhonu (blok 34 odložený, kód zůstává), Přidat zvuk a Knihovna zvuků v liště a v menu Clip, záložka Zvuky (náhled, mezerník, dvojklik, přetažení, oblíbené, offline). Vyzkoušet: seznam v [mac.md](mac.md) blok 35.
 - [x] Blok 36 iOS 1.4.1 na Macu (2026-12-12, větev `claude/mac-141-01-parita-483b88`, čeká na sloučení do `mac-tracks`): sloučená `v1.4` a všechny změny 1.4.1 po macovsku. Vyzkoušet myší: seznam v [mac.md](mac.md) blok 36. Tam je i seznam toho, co z 1.4 na Macu chybí.
-- [ ] FIX pro iPhone (našlo se při Mac 1.4.1, jen ve `v1.4`): anamorfní video v horní stopě s efektem Stop motion nebo Dlouhá závěrka vyjde v exportu zmáčknuté. Na Mac větvi opraveno (`CompositionBuilder`, `pixelAspect` u podržených snímků), do `v1.4` převést s další opravou.
+- [x] FIX pro iPhone (našlo se při Mac 1.4.1): zmáčknutý export anamorfního videa v horní stopě se Stop motion nebo Dlouhou závěrkou, převedeno do `v1.4` (67af5774, 2026-12-12)
+- [x] Mac: Kopírovat jako overlay a Knihovna zvuků schovaná do 1.5 (2026-12-12, větev `claude/mac-141-01-parita-483b88`, čeká na sloučení do `mac-tracks`). Při slučování do 1.5 vrátit `SoundLibraryFeature.on` na true, platí i pro Mac.
 - [x] Blok 30 písmo a úvodní obrazovky (2026-12-02, `mac-tracks`): jedna typografická škála a váha jako na iPhonu, volba velikosti ovládání při prvním otevření projektu (výchozí Normální), presety titulků i na novém Macu (render titulků ověřený proti iPhonu), desktopový domov s mřížkou projektů, úvod jedním stylem, kritik 3 kola. Viz [mac.md](mac.md) blok 30
 - [ ] **MCP pro Clauda v Mac verzi** (původní zadání) (Krystof 2026-11-29, velmi důležité, zatím nestavět): Claude se připojí k běžící appce a ovládá střižnu. Jen Mac (rozhodnuto 2026-11-30). Plán a otázky v [mac.md](mac.md) (2c).
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)

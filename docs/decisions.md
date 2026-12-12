@@ -33,14 +33,15 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 ## 2026-12-12: 1.4.1 na Macu (blok 36, větev `claude/mac-141-01-parita-483b88`)
 
 - `v1.4` (3e2b3f2c, celá 1.4.1) sloučená do větve z `mac-tracks`. `v1.4` ani `mac-tracks` se nezměnily, sloučení zpět dělá INBOX nebo Krystof. Vykreslení vrstev a panely Efekty a Přechody se vzaly z `v1.4`, Mac k nim dostal svoje posuvníky a písmo. Lišta nástrojů: Mac má dál kategorie, iPhone a iPad řazení podle barev.
-- Knihovna zvuků zůstává na Macu zapnutá (`SoundLibraryFeature.on` je na Macu true), na iPhonu je dál schovaná do 1.5. Důvod: Mac ji má hotovou jako záložku Zvuky (blok 35) a úkol byl nic z Mac chování neztratit. Jestli se má schovat i na Macu, rozhodne Krystof, je to jeden řádek.
+- Knihovna zvuků je na Macu schovaná do 1.5 stejným přepínačem jako na iPhonu (Krystof 2026-12-12: "Schovat do 1.5", `SoundLibraryFeature.on = false`). Zmizí záložka Zvuky, tlačítko v liště, položka v menu Klip i se zkratkou Shift+Cmd+L, + u zvukové stopy a Najít funkci. Zapamatovaná záložka Zvuky otevře Média. Kód, přibalené zvuky a testy zůstávají, v 1.5 stačí přepínač vrátit.
+- Kopírovat jako overlay na Macu (Krystof 2026-12-12: ano): výslovný příkaz v liště, v menu Klip, pod pravým tlačítkem a v Najít funkci. Tah klipu nahoru myší na Macu NEkopíruje, dál přesouvá klip do jiné stopy (volný canvas, blok 28), na iPhonu a iPadu kopíruje. V kódu `liftBegin(copy:)`. Při přesunu jde zvuk s klipem, kopie začíná ztlumená. Tlačítko "Do vrstvy" na iPhonu na Mac větvi zůstává přesunem.
 - Skládání panelu Oříznout po přidání keyframu na Macu není: panel je vpravo a timeline je pod ním vidět pořád.
 - Použít na > Vybrat začne s klipy, které už jsou vybrané (Cmd nebo Shift klik). Je to stejný výběr, jaký Mac používá v Najít funkci.
 - Zamčená stopa nic z Použít na nepřijme a do počtu v hlášce se nepočítá (platí i na iPhonu, zámek se ukládá do projektu).
 - Použít na mezi vrstvami počítá s keyframovanými Úpravami, které má jen Mac větev: Úpravy zkopírují to, co je vidět na playheadu, Transformace nechá cíli jeho barvy i ořez.
 - Titulky v timeline: `v1.4` kreslí jen řádky kolem playheadu, protože na iPhonu je playhead vždy uprostřed. Na Macu může být kdekoli, takže Mac kreslí všechny.
 - Přichytávání ořezu se na Macu vypne držením Cmd jako v timeline. Přepínač Přichytávání (N) na ořez nepůsobí, je pro timeline.
-- Oprava navíc proti `v1.4`: anamorfní video v horní stopě se Stop motion nebo Dlouhou závěrkou by export zmáčkl (chyběl tvar pixelů v `CompositionBuilder`). Na iPhone větvi `v1.4` chyba zůstává, zapsáno v roadmap.
+- Oprava navíc proti `v1.4`: anamorfní video v horní stopě se Stop motion nebo Dlouhou závěrkou by export zmáčkl (chyběl tvar pixelů v `CompositionBuilder`). Krystof ji nechal dát i do iPhone 1.4.1 (`v1.4`, 67af5774).
 
 ## 2026-12-12: 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`)
 
