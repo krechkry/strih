@@ -12,7 +12,7 @@ Poslední aktualizace: 2026-12-12. Tady je vždy aktuální stav a otevřené ú
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Tah vybraného klipu nahoru udělá ztlumenou kopii jako overlay, klip zůstane na místě (i s jediným klipem)
 - [x] Tlačítko Kopírovat jako překrytí zpátky v liště klipu a v rychlých akcích
-- [ ] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita)
+- [x] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 - [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
 
 ### Android 1.4.1 část 1, parita (větev `claude/android-141-01-parita-af5add`, 2026-12-12)
