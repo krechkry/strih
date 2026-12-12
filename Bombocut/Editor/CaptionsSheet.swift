@@ -82,7 +82,7 @@ struct CaptionsSheet: View {
     // MARK: Generate
 
     private var generator: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 12) {
             if !compact {
             HStack {
                 Text(newTrack ? "New captions track" : model.captionScope != nil ? "Captions for this clip"
@@ -131,10 +131,6 @@ struct CaptionsSheet: View {
                 .padding(.horizontal, 14).frame(height: 46)
                 .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
                 .disabled(phase != nil)
-            Text("Words it should spell your way, split with commas. Example: Kryštof, BOMBOCUT, PVP")
-                .font(.pFootnote.weight(.semibold))
-                .foregroundStyle(Theme.muted)
-                .padding(.top, -10)
 
             if model.captionScope != nil {
                 Text("Listens to this clip only. Captions on the other clips stay as they are.")
@@ -147,9 +143,12 @@ struct CaptionsSheet: View {
             if let phase {
                 progress(phase)
             } else {
-                Text(loc(modelNote))
-                    .font(.pFootnote.weight(.semibold))
-                    .foregroundStyle(Theme.muted)
+                // only when the speech model still has to be downloaded (ready: nothing to say)
+                if let note = modelNote {
+                    Text(note)
+                        .font(.pFootnote.weight(.semibold))
+                        .foregroundStyle(Theme.muted)
+                }
                 if newTrack {
                     Text("Goes onto a captions track of its own, with its own style. The other captions stay as they are.")
                         .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -230,9 +229,9 @@ struct CaptionsSheet: View {
         Prefs.languages.insert(code)
     }
 
-    private var modelNote: String {
+    private var modelNote: String? {
         let m = SpeechModel.needed(forLanguage: language)
-        if speech.isReady(m) { return "Runs on your iPhone, offline." }
+        if speech.isReady(m) { return nil }
         return String(format: loc("First time downloads the speech model (%@). Wi-Fi recommended."), m.sizeLabel)
     }
 
@@ -254,6 +253,13 @@ struct CaptionsSheet: View {
             }
             Text("You can close this and keep editing. The pill at the top shows when they're ready.")
                 .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
+            // always a way out, whatever step it is on
+            Button { model.cancelCaptions() } label: {
+                Text(loc("Cancel")).font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
         }
         .padding(16)
         .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 16))
@@ -346,7 +352,7 @@ struct CaptionsSheet: View {
         var lo: Double, hi = c.end - 0.15
         switch anim {
         case .none: lo = c.start + 0.01; hi = c.end - 0.01
-        case .words, .typewriter, .popWords: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
+        case .words, .typewriter, .popWords, .popRows: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
         default: lo = c.start + 0.25
         }
         if lo > hi { lo = mid; hi = mid }
@@ -356,7 +362,7 @@ struct CaptionsSheet: View {
     private static func bestFrame(_ c: CaptionCue, _ anim: CaptionAnim) -> Double {
         let w = fullyShown(c, anim)
         switch anim {
-        case .words, .typewriter, .popWords: return w.upperBound
+        case .words, .typewriter, .popWords, .popRows: return w.upperBound
         default: return min(max((c.start + c.end) / 2, w.lowerBound), w.upperBound)
         }
     }
@@ -459,6 +465,7 @@ struct CaptionsSheet: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 cueField(cue)
+                if caps.style.stacked == true, selected, !cue.words.isEmpty { bigWordChips(cue, caps) }
                 if let note = model.cueNote, note.id == cue.id {
                     Text(verbatim: note.text).font(.pFootnote.weight(.semibold)).foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
@@ -489,6 +496,30 @@ struct CaptionsSheet: View {
         focusedCue = nil
         model.seekToCue(cue)
         withAnimation { proxy.scrollTo(cue.id, anchor: .top) }
+    }
+
+    /// Stacked emphasis: the line's words as chips, the big ones lit; a tap makes a word big or small.
+    private func bigWordChips(_ cue: CaptionCue, _ caps: Captions) -> some View {
+        let big = CaptionStyle.bigWords(cue.words.map(\.text), marks: cue.words.map(\.big))
+        return VStack(alignment: .leading, spacing: 4) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Array(cue.words.enumerated()), id: \.offset) { k, w in
+                        Button {
+                            model.setCaptions({ var c = caps; c.toggleBig(cue: cue.id, word: k); return c }())
+                        } label: {
+                            Text(verbatim: w.text)
+                                .font(big[k] ? .footnote.weight(.black) : .caption.weight(.medium))
+                                .foregroundStyle(big[k] ? Color.black : Color.white)
+                                .padding(.horizontal, 9).frame(height: 28)
+                                .background(big[k] ? Theme.accent : Color.white.opacity(0.1), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            Text("Tap a word to make it big or small").font(.pCaption2.weight(.semibold)).foregroundStyle(Theme.muted)
+        }
     }
 
     private func cueField(_ cue: CaptionCue) -> some View {
@@ -693,19 +724,21 @@ struct CaptionsSheet: View {
         }
         OnOffRow(title: "Behind subject", subtitle: "Needs a subject mask on the clip (Mask tool)",
                  isOn: s.behindSubject) { v in setStyle { $0.behindSubject = v } }
+        OnOffRow(title: "Stacked words", subtitle: "Key words big on their own rows, the rest small. Tap words in Text to change them.",
+                 isOn: s.stacked == true) { v in setStyle { $0.stacked = v ? true : nil } }
     }
 
     /// The font and how the letters sit: size, spacing, capitals.
     @ViewBuilder
     private func fontSection(_ s: CaptionStyle) -> some View {
         if s.mixFontName != nil {
-            Text("Font 1").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text("Font 1").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
         }
         FontMenu(style: s, sample: "Aa", pick: { c in setStyle { c.apply(&$0) } },
                  began: { model.liveEditBegan() },
                  live: { c in model.editCaptions { cap in c.apply(&cap.style); cap.templateID = nil } },
                  ended: { model.liveEditEnded() })
-        OnOffRow(title: "Two fonts", subtitle: "The spoken word in a second font",
+        OnOffRow(title: "Two fonts", subtitle: "The longest word of each caption in a second font",
                  isOn: s.mixFontName != nil) { v in
             setStyle { $0.mixFontName = v ? Self.mixDefault.name : nil; $0.mixFontWeight = v ? Self.mixDefault.weight : nil }
         }
@@ -717,7 +750,7 @@ struct CaptionsSheet: View {
                 st.mixFontName = n
                 st.mixFontWeight = c.weight
             }
-            Text("Font 2").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            Text("Font 2").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
             FontMenu(style: second, sample: "Aa", pick: { c in setStyle { apply(c, &$0) } },
                      began: { model.liveEditBegan() },
                      live: { c in model.editCaptions { cap in apply(c, &cap.style); cap.templateID = nil } },
@@ -767,7 +800,7 @@ struct CaptionsSheet: View {
                     }
                 } label: {
                     Label(loc("Add color"), systemImage: "plus")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                        .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
                         .padding(.horizontal, 14).frame(height: 36)
                         .background(Theme.panel2, in: Capsule())
                 }
@@ -815,7 +848,14 @@ struct CaptionsSheet: View {
                  isOn: s.wordBox == true) { v in
             setStyle { $0.wordBox = v ? true : nil; if v { $0.anim = .highlight } }
         }
-        if s.wordBox == true { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
+        if s.wordBox == true {
+            colorRow("Highlight", s.highlight) { c in { $0.highlight = c } }
+            OnOffRow(title: "Box slides to the next word", subtitle: "Off: it pops onto each word",
+                     isOn: s.wordBoxSlide == true) { v in setStyle { $0.wordBoxSlide = v ? true : nil } }
+        }
+        PanelBreak()
+        OnOffRow(title: "Lines above and below", isOn: s.rules != nil) { v in setStyle { $0.rules = v ? .vhsRed : nil } }
+        if let rc = s.rules { colorRow("Line color", rc) { c in { $0.rules = c } } }
     }
 
     @ViewBuilder
@@ -833,6 +873,8 @@ struct CaptionsSheet: View {
         }
         PanelBreak()
         if s.anim == .highlight { colorRow("Highlight", s.highlight) { c in { $0.highlight = c } } }
+        OnOffRow(title: "VHS look", subtitle: "Color fringes, scanlines, noise and a little jitter",
+                 isOn: s.vhs == true) { v in setStyle { $0.vhs = v ? true : nil } }
         Text("Tap one to see it on your video.")
             .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
     }
@@ -1036,16 +1078,22 @@ struct CaptionsSheet: View {
     }
 }
 
-/// The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs.
+/// The preset cards' pictures: two sample words drawn by the caption renderer, kept while the app runs. The captions
+/// track list uses it too, with the track's first words.
 @MainActor
 enum PresetSample {
-    private static var cache: [CaptionStyle: UIImage] = [:]
+    private struct Key: Hashable {
+        let style: CaptionStyle
+        let text: String
+    }
+    private static var cache: [Key: UIImage] = [:]
 
-    static func image(_ style: CaptionStyle) -> UIImage? {
-        if let img = cache[style] { return img }
-        let img = CaptionRenderer.shared.sample(style, text: "Aa Bb")
+    static func image(_ style: CaptionStyle, text: String = "Aa Bb") -> UIImage? {
+        let key = Key(style: style, text: text)
+        if let img = cache[key] { return img }
+        let img = CaptionRenderer.shared.sample(style, text: text)
         if cache.count > 60 { cache.removeAll() }
-        cache[style] = img
+        cache[key] = img
         return img
     }
 }

@@ -1,5 +1,5 @@
 // Ported from Bombocut/Model/CutStyle.swift (iOS 1.4, TRANS-01..04): the transition looks Flash, Camera Shake, Film
-// Light Leak and Glitch, their settings, timing curves and random numbers (same as iOS).
+// Light Leak and Glitch (and TRANS-05 Flash Mask), their settings, timing curves and random numbers (same as iOS).
 @file:Suppress("EnumEntryName")
 package cz.krechler.bombocut.model
 
@@ -10,7 +10,15 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sin
 
-@Serializable enum class CutStyleKind(val title: String) { flash("Flash"), shake("Shake"), lightLeak("Light Leak"), glitch("Glitch") }
+@Serializable enum class CutStyleKind(val title: String) {
+    flash("Flash"), shake("Shake"), lightLeak("Light Leak"), glitch("Glitch"), flashMask("Flash Mask"),
+    invertFrame("Inverted Frame"), subjectSlide("Subject Slide In");
+
+    companion object {
+        /** The looks the Android library offers (all of them, like iOS). */
+        val offered: List<CutStyleKind> get() = entries
+    }
+}
 
 @Serializable
 enum class LeakPalette(val title: String) {
@@ -28,14 +36,109 @@ enum class LeakPalette(val title: String) {
 @Serializable data class LeakCut(val intensity: Double = 0.8, val speed: Double = 0.6, val count: Int = 3, val palette: LeakPalette = LeakPalette.warm, val seed: Int = 1)
 @Serializable data class GlitchCut(val blockSize: Double = 0.4, val randomness: Double = 0.6, val rgbSplit: Double = 0.5, val flash: Boolean = true, val seed: Int = 1)
 
+/**
+ * TRANS-05 (iOS FlashMaskCut): the person (or main subject) of the clip coming in, frozen as it is when the
+ * transition starts, lights up as a glowing silhouette over the clip going out; then a hard cut to the new clip,
+ * which flashes. `hold`: 0.2...0.85 of the transition before the cut, `flashLength`: 0.1...1 of the time after it.
+ */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = FlashMaskCutSerializer::class) data class FlashMaskCut(val color: RGBA = RGBA.white, val glow: Double = 0.6, val hold: Double = 0.6,
+                                      /** 0...1 part of the hold time the silhouette takes to light up (0: it is just there). */
+                                      val fadeIn: Double = 0.6, val pop: Boolean = true,
+                                      val flash: Double = 0.8, val flashLength: Double = 0.6,
+                                      /** New transitions start on the main subject (iOS 25b, Krystof 2026-12-05); older saves: people. */
+                                      val subject: SubjectMask.Kind = SubjectMask.Kind.subject) {
+    /** Where the hard cut is (part of the transition). */
+    val cut: Double get() = hold.coerceIn(0.2, 0.85)
+}
+
+/**
+ * TRANS-08 (iOS InvertCut): a quick look at the negative of the clip coming in, then the cut to it. The negative sits in
+ * the middle of the transition and shows once: at least `minSeconds` long, with soft edges if asked.
+ */
+@Serializable
+data class InvertCut(val hold: Double = 0.5, val soft: Double = 0.2, val tint: RGBA = RGBA.cyan, val tintAmount: Double = 0.0) {
+    /** When the negative shows, seconds into a transition `length` long. */
+    fun window(length: Double): Pair<Double, Double> {
+        val len = maxOf(length, 0.0)
+        val h = minOf(len, maxOf(minSeconds, len * hold.coerceIn(0.15, 1.0)))
+        val start = (len - h) / 2
+        return start to start + h
+    }
+
+    /** `local` seconds in: is the clip coming in underneath, and how far it is turned into the negative (0...1). */
+    fun phase(local: Double, length: Double): Pair<Boolean, Double> {
+        val (ws, we) = window(length)
+        val h = we - ws
+        val ramp = h * soft.coerceIn(0.0, 1.0) * 0.5
+        if (local < ws) {
+            if (ramp <= 1e-6 || local <= ws - ramp) return false to 0.0
+            return false to (local - (ws - ramp)) / ramp
+        }
+        if (local < we) return true to 1.0
+        if (ramp <= 1e-6 || local >= we + ramp) return true to 0.0
+        return true to 1 - (local - we) / ramp
+    }
+
+    companion object { const val minSeconds = 0.1 }
+}
+
+/** Where the subject of a Subject Slide In comes from. */
+@Serializable
+enum class SlideEdge(val title: String, val dx: Double, val dy: Double) {
+    top("Top", 0.0, -1.0), bottom("Bottom", 0.0, 1.0), left("Left", -1.0, 0.0), right("Right", 1.0, 0.0)
+}
+
+/** A mask transition saved before the subject default changed (no `subject` key): people, as before (iOS 25b). */
+object FlashMaskCutSerializer : kotlinx.serialization.json.JsonTransformingSerializer<FlashMaskCut>(FlashMaskCut.generatedSerializer()) {
+    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) = oldSubjectIsPerson(element)
+}
+
+object SlideInCutSerializer : kotlinx.serialization.json.JsonTransformingSerializer<SlideInCut>(SlideInCut.generatedSerializer()) {
+    override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement) = oldSubjectIsPerson(element)
+}
+
+fun oldSubjectIsPerson(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
+    val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+    return if (o.containsKey("subject")) o else kotlinx.serialization.json.JsonObject(o + ("subject" to kotlinx.serialization.json.JsonPrimitive("person")))
+}
+
+/** TRANS-09 (iOS SlideInCut): the subject of the clip coming in slides in from an edge, then the rest fills in. */
+@OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+@kotlinx.serialization.KeepGeneratedSerializer
+@Serializable(with = SlideInCutSerializer::class)
+data class SlideInCut(
+    val from: SlideEdge = SlideEdge.right,
+    val slide: Double = 0.6,
+    val snap: Double = CutTransition.defaultSnap,
+    val shutter: Double = CutTransition.defaultShutter,
+    val subject: SubjectMask.Kind = SubjectMask.Kind.subject,
+) {
+    data class Pose(val dx: Double, val dy: Double, val fill: Double)
+
+    /** `p` (0...1) into the transition: the subject's offset (canvas fractions) and how much of the rest shows. */
+    fun pose(p: Double): Pose {
+        val cut = slide.coerceIn(0.3, 0.9)
+        val x = p.coerceIn(0.0, 1.0)
+        val e = CutTransition.snappy(minOf(1.0, x / cut), snap)
+        val fill = if (x <= cut) 0.0 else CutStyleCurve.snappy((x - cut) / (1 - cut))
+        return Pose(from.dx * (1 - e), from.dy * (1 - e), fill)
+    }
+}
+
 /** The look of a transition. Only `kind` plays. */
 @Serializable
 data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val shake: ShakeCut? = null,
-                    val leak: LeakCut? = null, val glitch: GlitchCut? = null) {
+                    val leak: LeakCut? = null, val glitch: GlitchCut? = null, val flashMask: FlashMaskCut? = null,
+                    val invert: InvertCut? = null, val slideIn: SlideInCut? = null) {
     val flashSettings get() = flash ?: FlashCut()
     val shakeSettings get() = shake ?: ShakeCut()
     val leakSettings get() = leak ?: LeakCut()
     val glitchSettings get() = glitch ?: GlitchCut()
+    val flashMaskSettings get() = flashMask ?: FlashMaskCut()
+    val invertSettings get() = invert ?: InvertCut()
+    val slideInSettings get() = slideIn ?: SlideInCut()
 
     companion object {
         fun factory(kind: CutStyleKind) = when (kind) {
@@ -43,6 +146,9 @@ data class CutStyle(val kind: CutStyleKind, val flash: FlashCut? = null, val sha
             CutStyleKind.shake -> CutStyle(kind, shake = ShakeCut())
             CutStyleKind.lightLeak -> CutStyle(kind, leak = LeakCut())
             CutStyleKind.glitch -> CutStyle(kind, glitch = GlitchCut())
+            CutStyleKind.flashMask -> CutStyle(kind, flashMask = FlashMaskCut())
+            CutStyleKind.invertFrame -> CutStyle(kind, invert = InvertCut())
+            CutStyleKind.subjectSlide -> CutStyle(kind, slideIn = SlideInCut())
         }
     }
 }

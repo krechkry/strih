@@ -36,8 +36,8 @@ import kotlin.coroutines.coroutineContext
 /** One sound to clean: a media file and the settings for it. */
 data class SpeechSource(val file: String, val fx: SpeechFX)
 
-/** What Android renders of the settings: Remove noise (Enhance voice and Audio Mix are iPhone only). */
-val SpeechFX.rendersOnAndroid: Boolean get() = denoise > 0.001
+/** What Android renders of the settings: Remove noise and Autotune (Enhance voice and Audio Mix are iPhone only). */
+val SpeechFX.rendersOnAndroid: Boolean get() = denoise > 0.001 || autotune != null
 
 val Clip.speechSource: SpeechSource?
     get() = speech?.takeIf { it.rendersOnAndroid && !still && reversed == null }?.let { SpeechSource(mediaFile, it) }
@@ -65,10 +65,15 @@ object SpeechCleanup {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val lock = Mutex()
 
-    /** Identifies a cleaned sound: the file and the strength (two decimals, like iOS). */
+    /** Identifies a cleaned sound: the file, the strength (two decimals, like iOS) and Autotune's key, Vocoder and Robo. */
     fun key(src: SpeechSource?): String? {
         src ?: return null
-        val s = "${src.file}|${cz.krechler.bombocut.app.fmt("%.2f", src.fx.denoise)}|gtcrn|v1"
+        var s = "${src.file}|${cz.krechler.bombocut.app.fmt("%.2f", src.fx.denoise)}|gtcrn|v1"
+        src.fx.autotune?.let { at ->
+            // Auto before it found a key: found from the voice while it is made ("v"); always 0 ms and full (iOS 29c)
+            val k = at.used?.let { "${it.tonic}${if (it.minor) "m" else "M"}" } ?: "v"
+            s += "|at|$k|voc${cz.krechler.bombocut.app.fmt("%.2f", at.vocoder)}|robo${cz.krechler.bombocut.app.fmt("%.2f", at.robo)}|${Autotune.version}"
+        }
         val h = MessageDigest.getInstance("SHA-256").digest(s.toByteArray())
         return h.joinToString("") { "%02x".format(it) }.take(24)
     }
@@ -117,11 +122,10 @@ object SpeechCleanup {
         return try {
             withContext(Dispatchers.Default) {
                 val tmp = File(out.path + ".part")
-                Denoiser(ctx).use { d ->
-                    render(Paths.mediaFile(src.file), src.fx.denoise, tmp, d::run) { f ->
-                        scope.launch { if (progress.containsKey(k)) progress[k] = f }
-                    }
-                }
+                val report: (Double) -> Unit = { f -> scope.launch { if (progress.containsKey(k)) progress[k] = f } }
+                if (src.fx.denoise > 0.001) Denoiser(ctx).use { d ->
+                    render(Paths.mediaFile(src.file), src.fx.denoise, tmp, d::run, src.fx.autotune, report)
+                } else render(Paths.mediaFile(src.file), 0.0, tmp, null, src.fx.autotune, report)
                 tmp.renameTo(out)
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -151,19 +155,31 @@ object SpeechCleanup {
 
     /**
      * Decodes the file's sound, cleans it piece by piece and writes a 16-bit stereo WAV at the source's rate with the
-     * source's timing: `strength` of the cleaned voice and the rest of the original on both sides (iOS mixIn).
+     * source's timing: `strength` of the cleaned voice and the rest of the original on both sides (iOS mixIn). With
+     * `autotune` the whole sound is kept and tuned last (iOS: after the cleaning, on the whole sound), then written.
      */
-    suspend fun render(input: File, strength: Double, out: File, clean: (FloatArray, Int) -> Pair<FloatArray, Int>,
-                       progress: (Double) -> Unit) {
+    suspend fun render(input: File, strength: Double, out: File, clean: ((FloatArray, Int) -> Pair<FloatArray, Int>)?,
+                       autotune: cz.krechler.bombocut.model.AutotuneFX? = null, progress: (Double) -> Unit) {
         val wav = WavWriter(out)
+        // Autotune: everything after the leading silence, tuned at the end
+        var allL = FloatArray(0); var allR = FloatArray(0); var all = 0
+        val scale = if (autotune != null) 0.85 else 1.0
         try {
             var rate = 0
             var l = FloatArray(0); var r = FloatArray(0); var n = 0
             var ctx = FloatArray(0)
             fun flush() {
                 if (n == 0) return
-                val mixed = cleanPiece(l.copyOf(n), r.copyOf(n), ctx, rate, strength, clean)
-                wav.write(mixed.first, mixed.second, n)
+                val mixed = if (clean != null && strength > 0.001) cleanPiece(l.copyOf(n), r.copyOf(n), ctx, rate, strength, clean)
+                            else l.copyOf(n) to r.copyOf(n)
+                if (autotune != null) {
+                    if (all + n > allL.size) {
+                        val cap = maxOf(all + n, allL.size * 2)
+                        allL = allL.copyOf(cap); allR = allR.copyOf(cap)
+                    }
+                    mixed.first.copyInto(allL, all, 0, n); mixed.second.copyInto(allR, all, 0, n)
+                    all += n
+                } else wav.write(mixed.first, mixed.second, n)
                 val c = minOf(n, (CONTEXT * rate).toInt())
                 ctx = FloatArray(c) { i -> (l[n - c + i] + r[n - c + i]) / 2 }
                 n = 0
@@ -185,11 +201,18 @@ object SpeechCleanup {
                     n++; i++
                     if (n == l.size) flush()
                 }
-                if (total > 0) progress(minOf(0.99, at / total))
+                if (total > 0) progress(minOf(0.99, at / total * scale))
             }
             coroutineContext.ensureActive()
             flush()
             if (rate == 0) throw IllegalStateException("This video has no sound.")
+            if (autotune != null) {
+                progress(0.9)
+                val (tl, tr) = Autotune.process(allL.copyOf(all), allR.copyOf(all), rate.toDouble(), autotune)
+                allL = FloatArray(0); allR = FloatArray(0)
+                coroutineContext.ensureActive()
+                wav.write(tl, tr, all)
+            }
             wav.finish()
             progress(1.0)
         } catch (e: Throwable) {

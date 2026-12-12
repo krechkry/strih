@@ -135,7 +135,6 @@ fun StackTransformSheet(model: EditorModel) {
     row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0)) { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0) { tr, v -> tr.copy(rotation = Math.toRadians(v)) }
     // the crop of the whole Stack (iOS CropSheet on a Stack)
-    CropControls(model)
 }
 
 // MARK: Clip tools on a whole Stack (iOS StackEdits.swift splitStack / duplicateStack / fitStack, resetStackTransform)

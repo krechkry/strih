@@ -70,6 +70,25 @@ struct EditorView: View {
     /// Typing in a panel: it shrinks to the text field above the keyboard so the preview stays visible.
     private var typing: Bool { keyboard > 60 && sheet != nil && sheet != .export && !model.textMenuOpen }
     private let compactPanel: CGFloat = 150
+    /// Crop keyframes (iOS 1.4.1): a keyframe added in the Crop panel folds it down to one row, so the timeline
+    /// shows (to see the keyframes and scrub). A swipe up on the row brings the whole panel back.
+    @State private var cropKeys = false
+    private var cropKeysShown: Bool { !Device.mac && sheet == .crop && cropKeys && model.cropPanelOpen && !typing }
+    /// The folded Crop panel: its handle row and one row of buttons, just covering the toolbar.
+    private let cropKeysPanel: CGFloat = 34 + 76 + 8
+
+    /// The height an open panel takes now (typing and folded Crop make it smaller).
+    private func shownPanelHeight(_ s: EditorSheet) -> CGFloat {
+        if typing { return compactPanel }
+        if cropKeysShown { return cropKeysPanel }
+        return panelHeight(s) + Panel<EmptyView>.extra
+    }
+
+    private func foldCrop(_ fold: Bool) {
+        guard cropKeys != fold else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        withAnimation(.spring(duration: 0.32, bounce: 0.08)) { cropKeys = fold }
+    }
     @ObservedObject private var speechStatus = SpeechStatus.shared
     @ObservedObject private var clipboard = ClipboardWatch.shared
 
@@ -138,7 +157,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .animation, .speech, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -162,6 +181,7 @@ struct EditorView: View {
         case .guides: return 420
         case .audio: return 450
         case .speech: return 470
+        case .autotune: return 470
         case .easing: return 330
         case .autoZoom: return 470
         case .crop: return 500
@@ -210,11 +230,13 @@ struct EditorView: View {
     private var panelLayer: some View {
         if let s = sheet, s != .export, sideSheet == nil {
             // Remove silence has its own Remove pill in the check's spot
-            Panel(height: typing ? compactPanel : panelHeight(s) + Panel<EmptyView>.extra,
+            Panel(height: shownPanelHeight(s),
                   check: !typing && s != .silence && !Device.mac,
                   grabAbove: ![.crop, .autoZoom, .mask, .trackPick].contains(s),
-                  close: { sheet = nil }) {
-                if scrollsItself(s) || typing {
+                  close: { sheet = nil }, swipeUp: cropKeysShown ? { foldCrop(false) } : nil) {
+                if cropKeysShown {
+                    cropKeysRow
+                } else if scrollsItself(s) || typing {
                     panelContent(s).environment(\.panelCompact, typing)
                 } else {
                     ScrollView(.vertical) {
@@ -229,7 +251,7 @@ struct EditorView: View {
             .overlay(alignment: .topTrailing) {
                 // undo / redo for what was done in this panel (Speed has its own, for the curve). Mac: undo, redo and
                 // the keyframe are in the tool bar (one place for each control, plan of block 18)
-                if s != .speed && s != .trackPick && !typing && !Device.mac {
+                if s != .speed && s != .trackPick && !typing && !cropKeysShown && !Device.mac {
                     PanelUndoBar(model: model).offset(y: -52).padding(.trailing, 14)
                 }
             }
@@ -238,7 +260,7 @@ struct EditorView: View {
             // any color control in a panel can pick a color off the video
             .environment(\.startEyedropper, startEyedropper)
             // menus that open from a panel (color, fonts) stay within its height, so the video stays in view
-            .environment(\.panelHeight, typing ? compactPanel : panelHeight(s) + Panel<EmptyView>.extra)
+            .environment(\.panelHeight, shownPanelHeight(s))
             // iPhone: SwiftUI already lifts the panel above the keyboard (adding our own padding lifted it twice).
             // iPad: its keyboard (with the shortcut bar) covered the text being typed, so the panel sits on the
             // keyboard's measured top instead (Device.pad never changes, so the panel keeps its identity)
@@ -272,8 +294,9 @@ struct EditorView: View {
     /// (left, level with undo / redo).
     @ViewBuilder
     private func panelKeys(_ s: EditorSheet) -> some View {
-        if pro, !typing, !Device.mac, s == .adjust || s == .overlay || s == .crop, model.keysSelection {
-            PanelKeyBar(model: model).offset(y: -52).padding(.leading, 14)
+        if pro, !typing, !Device.mac, !cropKeysShown, s == .adjust || s == .overlay || s == .crop, model.keysSelection {
+            PanelKeyBar(model: model, added: { if s == .crop && model.cropPanelOpen { foldCrop(true) } })
+                .offset(y: -52).padding(.leading, 14)
         }
     }
 
@@ -305,15 +328,46 @@ struct EditorView: View {
         case .guides: return "Guides"
         case .audio: return "Audio"
         case .speech: return "Speech"
+        case .autotune: return "Autotune"
         case .easing: return "Easing"
         case .autoZoom: return "AutoZoom"
-        case .crop: return "Transform"
+        case .crop: return model.transformTab == .crop ? "Crop" : "Transform"
         case .filters: return "Filters"
         case .silence: return "Remove silence"
         case .beats: return "Beats"
         case .autoMix: return "Auto Mix"
         case .fx: return "Effects"
         }
+    }
+
+    /// The folded Crop panel: keyframe and previous / next on the left, Crop (tap or swipe up for the whole panel)
+    /// in the middle, undo / redo on the right. The crop on the preview keeps working.
+    private var cropKeysRow: some View {
+        HStack(spacing: 8) {
+            PanelKeyBar(model: model)
+            Spacer(minLength: 4)
+            Button { foldCrop(false) } label: {
+                VStack(spacing: 0) {
+                    Image(systemName: "chevron.up").font(.system(size: 12, weight: .heavy))
+                    Text(loc("Crop")).font(.pSubheadline.weight(.heavy)).lineLimit(1)
+                }
+                .foregroundStyle(.white)
+                .frame(minWidth: 64, minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("Show all crop settings"))
+            Spacer(minLength: 4)
+            PanelUndoBar(model: model)
+        }
+        .padding(.horizontal, 14)
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 12)
+                .onEnded { v in
+                    if v.translation.height < -30 || v.predictedEndTranslation.height < -100 { foldCrop(false) }
+                }
+        )
     }
 
     @ViewBuilder
@@ -337,6 +391,7 @@ struct EditorView: View {
         case .guides: GuidesSheet()
         case .audio: AudioSheet(model: model)
         case .speech: SpeechSheet(model: model)
+        case .autotune: AutotuneSheet(model: model)
         case .easing: EasingSheet(model: model)
         case .autoZoom: AutoZoomSheet(model: model)
         case .crop: CropSheet(model: model)
@@ -359,6 +414,8 @@ struct EditorView: View {
         guard let s = sheet, s != .export, sideSheet == nil else { return 0 }
         let extra = Panel<EmptyView>.extra
         if typing { return max(0, keyboard + compactPanel - 34 - bottomHeight + 6) }
+        // the folded Crop panel only covers the toolbar: the preview gets its full size back
+        if cropKeysShown { return max(0, cropKeysPanel - 34 - bottomHeight + 6) }
         // iPad: a hardware keyboard's shortcut bar lifts the panel too
         let kb: CGFloat = Device.pad ? keyboard : 0
         return max(0, panelHeight(s) + extra + kb - 34 - bottomHeight + 6)
@@ -588,7 +645,7 @@ struct EditorView: View {
 
     /// A panel opened, closed or changed: what the model needs to know about it.
     private func sheetChanged(_ s: EditorSheet?) {
-        if s != .animation { model.cutDurationEnded(); model.transitionCut = nil }
+        if s != .animation { model.cutDurationEnded(); model.transitionCut = nil; model.transitionEdge = nil }
         model.previewScrubs = s != nil && s != .export
         model.trackPanelOpen = s == .track
         model.pinPanelOpen = s == .overlayTrack
@@ -744,10 +801,12 @@ struct EditorView: View {
                         // Mac: time 0 is at the left edge, the + buttons are in the track headers
                         if !Device.mac {
                             addIsland(lanes)
-                                .opacity(model.trackPick ? 0 : 1)
-                                .allowsHitTesting(!model.trackPick)
+                                .opacity(model.trackPick || cropKeysShown ? 0 : 1)
+                                .allowsHitTesting(!model.trackPick && !cropKeysShown)
                         }
                     }
+                    // folded Crop panel (iPhone, iPad): the timeline is only to look at and scrub
+                    .overlay { if cropKeysShown { TimelineViewOnly(model: model) } }
             }
             // a new Control size: the rows read their heights again
             .id(mm.size)
@@ -936,6 +995,7 @@ struct EditorView: View {
         .logAsk(logAsk)
         .animation(.spring(duration: 0.32, bounce: 0.08), value: sheet)
         .onChange(of: sheet) { _, s in sheetChanged(s) }
+        .onChange(of: model.cropPanelOpen) { _, open in if !open { cropKeys = false } }
         .onChange(of: model.openCaptions) { _, open in
             if open { model.openCaptions = false; sheet = .captions }
         }
@@ -951,7 +1011,7 @@ struct EditorView: View {
         .onChange(of: model.selectedOverlayID) { _, id in
             if id == nil && sheet == .overlay { sheet = nil }
             // the overlay's Adjust / Mask panel closes with it (a clip selected instead keeps its own)
-            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .crop) { sheet = nil }
+            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .crop || sheet == .fx) { sheet = nil }
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
@@ -1025,14 +1085,16 @@ struct EditorView: View {
             if !Device.mac && pro { guidesMenu }
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
             if sideLayout && windowWidth >= 1100 { inspectorButton }
+            // picking a captions track: Export dims, so the lime check on the card is the one thing to tap
+            let dim = model.captionTrackPick != nil
             Button { model.pause(); sheet = .export } label: {
                 Text("Export")
                     .font(pillFont)
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(.black)
+                    .foregroundStyle(dim ? Theme.muted : .black)
                     .padding(.horizontal, Device.mac ? mm.pt(14) : 11).frame(height: pillHeight)
-                    .background(Theme.accent, in: Capsule())
+                    .background(dim ? Theme.panel2 : Theme.accent, in: Capsule())
             }
             .disabled(model.project.clips.isEmpty)
             .padding(.leading, 4)
@@ -1554,8 +1616,9 @@ struct EditorView: View {
 
     private var toolScrollView: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            // voiceover, slip and pick bars (and iPhone, iPad): the plain row, it scrolls
-            ToolRow(grouped: false) { toolContent }
+            // iPhone, iPad: tools sorted into their color groups (Krystof 2026-12-05). The voiceover, slip and
+            // pick bars (Mac too) are their own small rows, as written.
+            ToolRow(grouped: model.voiceover == nil && model.slip == nil && model.pick == nil) { toolContent }
             .padding(.horizontal, 10)
             // Mac: a row shorter than the bar sits in the middle (a longer one still scrolls from the left)
             .frame(minWidth: Device.mac ? toolRowWidth : 0)
@@ -1622,8 +1685,12 @@ struct EditorView: View {
             if o.isMedia {
                 ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
             }
+            // Effects on texts too (iOS 1.4.1)
+            ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fx == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .fx
+            }
             if !o.isAdjustment {
-                ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+                ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
             }
             if pro && o.isMedia {
                 ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
@@ -1679,7 +1746,8 @@ struct EditorView: View {
             if model.canSlip {
                 ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
             }
-            ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+            ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+            ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
             if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
             if pro {
                 ToolButton(icon: "scope", label: "Track") { openTrack() }
@@ -1720,6 +1788,7 @@ struct EditorView: View {
             }
             if !clip.still {
                 ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+                autotuneButton
                 ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
                 ToolButton(icon: "waveform.path.badge.minus", label: "Remove silence") { model.pause(); sheet = .silence }
             }
@@ -1747,7 +1816,9 @@ struct EditorView: View {
             }
             .toolGroup("Add sound")
             .toolItem(ToolItem(label: "Add sound", icon: ToolLabel.addSound, children: addSoundTools))
-            ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { openLibrary() }
+            if SoundLibraryFeature.on {
+                ToolButton(icon: ToolLabel.soundLibrary, label: "Sound library") { openLibrary() }
+            }
             if !model.project.clips.isEmpty {
                 ToolButton(icon: "mic.fill", label: "Voiceover") { sheet = nil; model.openVoiceover() }
                 ToolButton(icon: ToolLabel.autoMix, label: "Auto Mix") { model.pause(); sheet = .autoMix }
@@ -1776,6 +1847,7 @@ struct EditorView: View {
                    tint: (a.fadeIn ?? 0) > 0 || (a.fadeOut ?? 0) > 0 ? Theme.accent : .white) { model.pause(); sheet = .audio }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .audio }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+        autotuneButton
         ToolButton(icon: "metronome", label: "Beats", tint: a.beatsOn == true ? Theme.accent : .white) {
             model.pause(); model.setBeats(true); sheet = .beats
         }
@@ -1806,9 +1878,8 @@ struct EditorView: View {
                 ToolButton(icon: "arrow.left.and.line.vertical.and.arrow.right", label: "Slip") { sheet = nil; model.startSlip() }
             }
         }
-        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") {
-            model.pause(); model.playheadIntoSelected(); sheet = .crop
-        }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
         if pro {
             ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom", tint: o.autoZoom == nil ? .white : Theme.accent) {
                 model.pause(); sheet = .autoZoom
@@ -1874,6 +1945,13 @@ struct EditorView: View {
         disableButton
     }
 
+    /// Autotune (AUD-01): its own icon right after Speech, in the sound group; lime while it is on.
+    @ViewBuilder
+    private var autotuneButton: some View {
+        ToolButton(icon: "music.mic", label: "Autotune",
+                   tint: model.editedAutotune != nil ? Theme.accent : .white) { model.pause(); sheet = .autotune }
+    }
+
     /// Disable / Enable what's selected: it keeps its place on the timeline but shows nothing and plays nothing.
     @ViewBuilder
     private var disableButton: some View {
@@ -1895,6 +1973,14 @@ struct EditorView: View {
         return ([sel] + flags).joined(separator: "|")
     }
 
+    /// Transform (2D and 3D) or Crop: the same panel, Crop on its own.
+    private func openTransform(crop: Bool) {
+        model.pause()
+        model.playheadIntoSelected()
+        if crop { model.transformTab = .crop } else if model.transformTab == .crop { model.transformTab = .transform }
+        sheet = .crop
+    }
+
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
     @ViewBuilder
     private func stackTools(_ st: ClipStack) -> some View {
@@ -1906,7 +1992,8 @@ struct EditorView: View {
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
-        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { model.pause(); model.playheadIntoSelected(); sheet = .crop }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
         if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }
@@ -1933,6 +2020,7 @@ struct EditorView: View {
             }
         }
         ToolButton(icon: "person.wave.2", label: "Speech") { model.pause(); sheet = .speech }
+        autotuneButton
         ToolButton(icon: "speaker.wave.2", label: "Volume") { sheet = .volume }
         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
         disableButton
@@ -1980,8 +2068,10 @@ struct EditorView: View {
                 .accessibilityLabel(loc("Add"))
             Menu {
                 addSoundItems
-                Divider()
-                Button("Sound library", systemImage: "music.note.list") { openLibrary() }
+                if SoundLibraryFeature.on {
+                    Divider()
+                    Button("Sound library", systemImage: "music.note.list") { openLibrary() }
+                }
             } label: {
                 islandTile(height: lanes.music, icon: "music.note")
             }
@@ -2150,7 +2240,8 @@ struct EditorView: View {
                      : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
-                     : pk.kind.forOverlays ? "Tap the overlays to apply it to" : "Tap the clips to apply it to")
+                     : pk.kind.forOverlays ? "Tap the overlays to apply it to"
+                     : pk.kind == .cut ? "Tap the cuts between clips" : "Tap the clips to apply it to")
                     .font(.pCaption.weight(.semibold)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)
@@ -2694,7 +2785,7 @@ extension EditorView {
 
 enum EditorSheet: String, Identifiable {
     case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
-    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx
+    case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
     var id: String { rawValue }
 }
 
@@ -2926,6 +3017,8 @@ private struct Panel<Content: View>: View {
     /// Mac (side): the panel's name in its top row, left of the cross.
     var title = ""
     let close: () -> Void
+    /// A swipe up on the handle row (the folded Crop panel unfolds with it).
+    var swipeUp: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
     @State private var drag: CGFloat = 0
     @Environment(\.mac) private var mac
@@ -3018,6 +3111,7 @@ private struct Panel<Content: View>: View {
         DragGesture(minimumDistance: 4, coordinateSpace: .global)
             .onChanged { v in drag = max(0, v.translation.height) }
             .onEnded { v in
+                if let up = swipeUp, v.translation.height < -30 || v.predictedEndTranslation.height < -100 { up() }
                 if v.translation.height > 60 || v.predictedEndTranslation.height > 150 { close() }
                 withAnimation(.spring(duration: 0.25)) { drag = 0 }
             }
@@ -3161,11 +3255,16 @@ private struct TrackPickPanel: View {
 /// the previous / next keyframe of what is selected.
 private struct PanelKeyBar: View {
     @ObservedObject var model: EditorModel
+    /// A keyframe was added (not removed) with the diamond.
+    var added: () -> Void = {}
 
     var body: some View {
         let here = model.keyHere
         HStack(spacing: 8) {
-            Button { model.toggleAnyKeyframe() } label: {
+            Button {
+                model.toggleAnyKeyframe()
+                if !here { added() }
+            } label: {
                 Image(systemName: here ? "diamond.fill" : "diamond")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(here ? Theme.accent : .white)
@@ -3361,5 +3460,42 @@ extension EditorView {
         let k: CGFloat = dir > 0 ? 1.5 : 1 / 1.5
         let px: CGFloat = model.pxPerSec * k
         model.pxPerSec = min(max(px, 6), 800)
+    }
+}
+
+
+/// Crop keyframes (iOS 1.4.1): over the timeline while the Crop panel is folded. The timeline is only to look at:
+/// a drag moves the playhead (it sticks to keyframes as it passes, like scrubbing), two fingers zoom, and nothing
+/// on it can be picked, moved or trimmed.
+private struct TimelineViewOnly: View {
+    @ObservedObject var model: EditorModel
+    @State private var from: Double?
+    @State private var zoomFrom: CGFloat?
+
+    var body: some View {
+        Color.black.opacity(0.001)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 1)
+                    .onChanged { v in
+                        if from == nil {
+                            if model.isPlaying { model.pause() }
+                            from = model.currentTime
+                        }
+                        guard let t0 = from, zoomFrom == nil else { return }
+                        let t = t0 - Double(v.translation.width / max(model.pxPerSec, 1))
+                        model.scrubFrame(to: min(max(0, t), model.duration))
+                    }
+                    .onEnded { _ in from = nil }
+            )
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .onChanged { v in
+                        if zoomFrom == nil { zoomFrom = model.pxPerSec }
+                        model.pxPerSec = min(max((zoomFrom ?? model.pxPerSec) * v.magnification, 6), 800)
+                    }
+                    .onEnded { _ in zoomFrom = nil }
+            )
+            .accessibilityHidden(true)
     }
 }

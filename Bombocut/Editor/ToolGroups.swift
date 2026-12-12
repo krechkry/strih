@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Mac only: the tool bar between the player and the timeline sorts its tools into groups by what they work on,
-/// with a faint line between groups and (optional) a soft color per group on the icons.
-/// iPhone and iPad keep their own order; every device gets the soft group color on the icons (v1.4).
+/// The tools by what they work on. Every device: a soft color per group on the icons (Krystof 2026-11-30).
+/// The bottom tool bar sorts its tools into these groups on every device (Krystof 2026-12-05: "ať ty barvičky
+/// k něčemu jsou"), so tools of one color always sit together, groups in the same order in every state of the bar.
+/// The Mac makes each group a category button (block 26).
 enum ToolGroup: Int, Comparable {
     // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame).
     // `other` is no category any more (block 29, Krystof 2026-12-02: "Ostatní zrušit"): only Disable / Enable is
@@ -18,6 +19,17 @@ enum ToolGroup: Int, Comparable {
 
     static func < (a: ToolGroup, b: ToolGroup) -> Bool { a.rawValue < b.rawValue }
 
+    /// The bar's order: by group, each group keeps the order the tools are written in (a stable sort).
+    static func sorted<T>(_ xs: [T], group: (T) -> ToolGroup) -> [T] {
+        xs.enumerated().sorted { a, b in
+            let ga = group(a.element), gb = group(b.element)
+            return ga != gb ? ga < gb : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Tool labels in the bar's order.
+    static func sorted(labels: [String]) -> [String] { sorted(labels) { of($0) } }
+
     /// Which group a tool belongs to, by its (English) label.
     static func of(_ label: String) -> ToolGroup {
         switch label {
@@ -27,12 +39,12 @@ enum ToolGroup: Int, Comparable {
         case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "In / Out", "Composite",
              "Opacity", "Adjustment", "Overlay", "Background":
             return .look
-        case "Transform", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
+        case "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame
         case "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
              "Captions":
             return .text
-        case "Volume", "Speech", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
+        case "Volume", "Speech", "Autotune", "Remove silence", "Sound from video", "Fades", "Beats", "Audio", "Add sound", "Sound library", "Voiceover",
              "Auto Mix":
             return .sound
         default:
@@ -207,7 +219,8 @@ struct ToolMenuSections: View {
 /// other group is one category button in its color, and its tools open in a small panel above the bar when the
 /// pointer is over it (or on a click). A group with a single tool shows that tool, a category for one tool is only
 /// a detour. If even that doesn't fit `room` (Largest size on a small screen), cutting folds into a category too.
-/// The full list goes up as `ToolItemsKey` (the Clip menu). Not grouped: the plain row, exactly as before.
+/// The full list goes up as `ToolItemsKey` (the Clip menu). iPhone and iPad grouped: every tool in the row, sorted
+/// by group, each group in its own order. Not grouped: the plain row, as written (the voiceover, slip and pick bars).
 struct ToolRow<Content: View>: View {
     var grouped: Bool
     /// Mac: the width the row may take (code points), nil = as wide as it likes.
@@ -225,14 +238,16 @@ struct ToolRow<Content: View>: View {
         if grouped {
             Group(subviews: content) { subs in
                 let groups = Self.groups(subs)
-                let foldCut = !fits(groups, foldCut: false)
+                // iPhone and iPad: no categories, all the tools in the row (it scrolls)
+                let plain = !Device.mac
+                let foldCut = !plain && !fits(groups, foldCut: false)
                 HStack(spacing: spacing) {
                     ForEach(Array(groups.enumerated()), id: \.element.group) { n, g in
                         // one faint line after cutting, the categories are buttons of their own
-                        if n > 0, groups[n - 1].group == .cut, !foldCut { line }
+                        if !plain, n > 0, groups[n - 1].group == .cut, !foldCut { line }
                         // Disable / Enable (`other`) is always its own button, never a category (block 29)
-                        if n > 0, g.group == .other { line }
-                        if g.tools.count == 1 || g.group == .other || (g.group == .cut && !foldCut) {
+                        if !plain, n > 0, g.group == .other { line }
+                        if plain || g.tools.count == 1 || g.group == .other || (g.group == .cut && !foldCut) {
                             ForEach(g.tools) { $0 }
                         } else {
                             ToolCategory(group: g.group, tools: g.tools, state: cats)

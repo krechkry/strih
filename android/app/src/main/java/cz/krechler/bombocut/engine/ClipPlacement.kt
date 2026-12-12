@@ -40,6 +40,7 @@ object ClipPlacement {
         val stack = if (framing != null && stack0?.id == framing) stack0.copy(autoZoom = null) else stack0
         val moves = c.keyframes.size >= 2 && c.keyframes.map { it.look.transform }.distinct().size > 1 || c.autoZoom != null
         val shake = c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.cameraShake }?.shakeSettings
+        val held = c.fx?.steps
         val stackMoves = stack != null && stack.keyframes.size >= 2 && stack.keyframes.map { it.look.transform }.distinct().size > 1
         // the Stack's own AutoZoom, Stabilize and Track work on its whole picture (the canvas), like iOS StackStore
         val stackStab = stack?.stabilization?.curve(w.toDouble() / maxOf(h, 1))
@@ -63,7 +64,8 @@ object ClipPlacement {
         return MatrixTransformation { us ->
             if (fixed != null) { m.setValues(fixed); return@MatrixTransformation m }
             val now = us / 1_000_000.0
-            val local = (now - start).coerceIn(0.0, c.duration)
+            // Stop Motion / Slow Shutter: the keyframes read at the held moment (iOS Prepared.heldT)
+            val local = (now - start).coerceIn(0.0, c.duration).let { l -> held?.held(l) ?: l }
             var t = if (moves) c.look(c.retime.source(local)).transform else c.look(c.inPoint).transform
             // AutoZoom (iOS FrameCompositor): from the first frame's framing to the last one's
             c.autoZoom?.let { z -> t = z.apply(t, local / maxOf(c.duration, 0.01)) }
@@ -150,6 +152,36 @@ object ClipPlacement {
             m.setValues(stabValues(curve.pose(rt.source(local)), aspect))
             m
         }
+    }
+
+    /**
+     * A video layer's stabilization and subject tracking baked into its own picture (iOS 21 OverlayStore.reframe):
+     * reframed inside a frame of the same size, as a clip would be on a canvas of the footage's own shape. Goes on the
+     * raw footage before the crop, the mask and the layer's placement, so the layer itself stays where it is placed or
+     * pinned (no fight with Track, iOS 19). Null: nothing to reframe.
+     */
+    fun layerReframe(o: cz.krechler.bombocut.model.Overlay): MatrixTransformation? {
+        if (!o.kind.isVideo) return null
+        val aspect = o.aspect ?: (16.0 / 9)
+        val stab = o.stabilization?.curve(aspect)
+        val track = o.tracking?.curve()
+        if (stab == null && track == null) return null
+        val m = android.graphics.Matrix()
+        return MatrixTransformation { us -> m.setValues(layerReframeValues(o, us / 1_000_000.0, aspect, stab, track)); m }
+    }
+
+    /** The reframe at timeline time t (row-major 3 x 3 on the footage's own frame). */
+    fun layerReframeValues(o: cz.krechler.bombocut.model.Overlay, t: Double, aspect: Double, stab: cz.krechler.bombocut.model.StabCurve?,
+                           track: cz.krechler.bombocut.model.TrackCurve?): FloatArray {
+        val src = o.sourceTime(t)
+        val id = doubleArrayOf(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)
+        val stabM = stab?.let { stabValues(it.pose(src), aspect) }
+        var v = stabM ?: floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+        if (track != null) {
+            val corr = cz.krechler.bombocut.model.ClipFollow.correction(track.follow(src), id, id, stabM?.map { it.toDouble() }?.toDoubleArray())
+            v = times(corr.map { it.toFloat() }.toFloatArray(), v)
+        }
+        return v
     }
 
     /** a x b for row-major 3 x 3 matrices (b goes first, then a). */

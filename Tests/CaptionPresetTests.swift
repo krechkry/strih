@@ -10,8 +10,8 @@ final class CaptionPresetTests: XCTestCase {
     func testEightPresetsWithTheirOwnIds() {
         let b = CaptionTemplate.builtIns
         XCTAssertEqual(b.map(\.name), ["Clean", "Brainrot", "Box highlight", "Mixed font", "Cinematic", "Cinematic 2",
-                                       "Write on basic", "Popping"])
-        XCTAssertEqual(Set(b.map(\.id)).count, 8)
+                                       "Write on basic", "Popping", "Yellow Box", "Stacked emphasis", "Box karaoke", "VHS retro"])
+        XCTAssertEqual(Set(b.map(\.id)).count, b.count)
         XCTAssertFalse(b.contains { $0.id == CaptionTemplate.punchID || $0.id == CaptionTemplate.boxID })
         XCTAssertTrue(b.allSatisfy(\.builtIn))
     }
@@ -63,7 +63,7 @@ final class CaptionPresetTests: XCTestCase {
     /// The new style settings stay out of old files, and an animation from a newer version does not break a project.
     func testStyleFilesStayCompatible() throws {
         let json = String(data: try JSONEncoder().encode(CaptionStyle()), encoding: .utf8)!
-        for k in ["wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight", "activeColors"] { XCTAssertFalse(json.contains(k)) }
+        for k in ["wordColors", "shadowColor", "boxRadius", "wordBox", "mixFontName", "mixFontWeight", "boxTight", "activeColors", "boxPadX", "boxPadY"] { XCTAssertFalse(json.contains(k)) }
         let future = #"{"anim":"somethingNew","size":0.05}"#.data(using: .utf8)!
         let s = try JSONDecoder().decode(CaptionStyle.self, from: future)
         XCTAssertEqual(s.anim, .fade)
@@ -94,7 +94,7 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertEqual(out.last?.id, CaptionTemplate.punchID)
         XCTAssertEqual(out.last?.style.size, 0.1)
         XCTAssertFalse(out.contains { $0.id == CaptionTemplate.cleanID })
-        XCTAssertEqual(out.count, 8)
+        XCTAssertEqual(out.count, CaptionTemplate.builtIns.count)
     }
 
     /// Brainrot's spoken word color: from the set, never the same twice in a row, fixed per word, more than one.
@@ -180,6 +180,23 @@ final class CaptionPresetTests: XCTestCase {
         XCTAssertEqual(first.minX, second.minX, accuracy: 15)
         // the caption picture keeps its size and place while the words come
         XCTAssertEqual(Set(extents.map { "\($0)" }).count, 1, "\(extents)")
+    }
+
+    /// Mixed font: the second font sits on a fixed word of the caption (the longest), it does not jump to the
+    /// word being said (Krystof 5. 12.).
+    func testMixedFontStaysOnItsWord() throws {
+        var st = CaptionTemplate.builtIns.first { $0.name == "Mixed font" }!.style
+        st.anim = .none
+        st.shadow = false
+        let words = [("aa", 0.0), ("bbbbbb", 0.5), ("cc", 1.0)].map { CaptionWord(text: $0.0, start: $0.1, end: $0.1 + 0.45) }
+        var caps = Captions(language: "cs", words: words, cues: [], style: st, templateID: nil)
+        caps.cues = [CaptionCue(start: 0, end: 1.5, text: "aa bbbbbb cc", words: words)]
+        func shot(_ t: Double) throws -> Data? {
+            CaptionRenderer.shared.clearCache()
+            let img = try XCTUnwrap(CaptionRenderer.shared.overlay(caps, at: t, canvas: CGSize(width: 1080, height: 1920)))
+            return UIImage(cgImage: try XCTUnwrap(CIContext().createCGImage(img, from: img.extent))).pngData()
+        }
+        XCTAssertEqual(try shot(0.2), try shot(1.2))
     }
 
     /// Both fonts are kept with the captions (project file) and come back the same.
@@ -289,5 +306,146 @@ final class CaptionPresetTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: SUBS-01 Yellow Box
+
+    private var yellowBox: CaptionTemplate { CaptionTemplate.builtIns.first { $0.name == "Yellow Box" }! }
+
+    /// The look: warm yellow regular sans in the transcript's case, a solid black square box per line, no outline,
+    /// no shadow, no animation, lower third.
+    func testYellowBoxLook() {
+        let st = yellowBox.style
+        XCTAssertEqual(yellowBox.id, UUID(uuidString: "00000000-0000-0000-0000-000000001421"))
+        XCTAssertEqual(st.text, .subtitleYellow)
+        XCTAssertEqual(st.fontName, "Inter-Regular")
+        XCTAssertEqual(st.fontWeight, 400)
+        XCTAssertFalse(st.caps)
+        XCTAssertTrue(st.box)
+        XCTAssertEqual(st.boxTight, true)
+        XCTAssertEqual(st.boxColor, .black)
+        XCTAssertEqual(st.boxOpacity, 1)
+        XCTAssertEqual(st.boxRadius, 0)
+        XCTAssertEqual(st.strokeWidth, 0)
+        XCTAssertFalse(st.shadow)
+        XCTAssertEqual(st.anim, .none)
+        XCTAssertNil(st.activeColors)
+        XCTAssertNil(st.wordColors)
+        XCTAssertNil(st.mixFontName)
+        XCTAssertEqual(st.x, 0)
+        XCTAssertGreaterThan(st.y, 0.75)
+        // padding in em: 0.25 to 0.3 sideways, 0.15 to 0.2 above and below
+        XCTAssertTrue((0.25...0.3).contains(try XCTUnwrap(st.boxPadX)))
+        XCTAssertTrue((0.15...0.2).contains(try XCTUnwrap(st.boxPadY)))
+    }
+
+    /// Saved with the project and as a preset, it comes back the same; someone who has the 1.4 set already gets it
+    /// added once, at the end, and the copy is theirs.
+    func testYellowBoxIsSavedAndAdded() throws {
+        let caps = Captions(language: "cs", words: [], cues: [], style: yellowBox.style, templateID: yellowBox.id)
+        let back = try JSONDecoder().decode(Captions.self, from: JSONEncoder().encode(caps))
+        XCTAssertEqual(back.style, yellowBox.style)
+        XCTAssertEqual(back.templateID, yellowBox.id)
+        let list = try JSONDecoder().decode([CaptionTemplate].self, from: JSONEncoder().encode([yellowBox]))
+        XCTAssertEqual(list.first?.style, yellowBox.style)
+
+        let had = CaptionTemplate.builtIns.filter { $0.name != "Yellow Box" }.map { t -> CaptionTemplate in var c = t; c.builtIn = false; return c }
+        let out = TemplateStore.addPreset(had, named: "Yellow Box")
+        XCTAssertEqual(out.map(\.id), had.map(\.id) + [yellowBox.id])
+        XCTAssertFalse(try XCTUnwrap(out.last).builtIn)
+        XCTAssertEqual(TemplateStore.addPreset(out, named: "Yellow Box").count, out.count)
+        XCTAssertTrue(TemplateStore.laterPresets.contains { $0.name == "Yellow Box" })
+    }
+
+    /// The box hugs one line with the room set in em (measured on the drawn picture).
+    func testYellowBoxPaddingInEm() throws {
+        let st = yellowBox.style
+        let px: CGFloat = 100
+        let text = "Aa Bb"
+        let img = try XCTUnwrap(CaptionRenderer.shared.sample(st, text: text, fontPixels: px)?.cgImage)
+        let ink = try XCTUnwrap(Self.inkBounds(img))
+        let font = CaptionRenderer.uiFont(st, size: px)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        let glyphs = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        let up = max(glyphs.maxY, font.capHeight), down = max(-glyphs.minY, 0)
+        XCTAssertEqual(ink.height, up + down + CGFloat(st.boxPadY!) * px * 2, accuracy: 4)
+        XCTAssertEqual(ink.width, glyphs.width + CGFloat(st.boxPadX!) * px * 2, accuracy: 4)
+    }
+
+    /// Two lines: two boxes with clear picture between them, not one block.
+    func testYellowBoxOneBoxPerLine() throws {
+        let img = try XCTUnwrap(CaptionRenderer.shared.sample(yellowBox.style, text: "první řádek\ndruhý řádek",
+                                                                fontPixels: 100)?.cgImage)
+        let rows = Self.inkRows(img)
+        // runs of rows with something drawn, down the picture
+        var runs: [ClosedRange<Int>] = []
+        for y in rows {
+            if let last = runs.last, last.upperBound == y - 1 { runs[runs.count - 1] = last.lowerBound...y }
+            else { runs.append(y...y) }
+        }
+        XCTAssertEqual(runs.count, 2, "\(runs)")
+        if runs.count == 2 { XCTAssertGreaterThan(runs[1].lowerBound - runs[0].upperBound, 3) }
+    }
+
+    /// Czech accents and descenders stay inside the black box: the box reaches past the tallest accent and the
+    /// lowest descender, and the edges of the picture are black box, never yellow letters.
+    func testYellowBoxKeepsCzechAccentsInside() throws {
+        let st = yellowBox.style
+        let px: CGFloat = 100
+        let text = "ŮČŘŽ ůčřž gj"
+        let img = try XCTUnwrap(CaptionRenderer.shared.sample(st, text: text, fontPixels: px)?.cgImage)
+        let ink = try XCTUnwrap(Self.inkBounds(img))
+        let font = CaptionRenderer.uiFont(st, size: px)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
+        let glyphs = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        // the box is the glyphs (accents included) plus the room on both sides
+        XCTAssertGreaterThanOrEqual(ink.height + 2, glyphs.height + CGFloat(st.boxPadY!) * px * 2)
+        // the top and bottom few rows of the box are black: no accent or descender pokes out
+        let colors = Self.rowColors(img, rows: [Int(ink.minY) + 2, Int(ink.maxY) - 2], from: Int(ink.minX), to: Int(ink.maxX))
+        for c in colors { XCTAssertTrue(c.r < 0.05 && c.g < 0.05 && c.b < 0.05, "\(c)") }
+    }
+
+    /// Static: the frame does not change while the line is on screen.
+    func testYellowBoxDoesNotAnimate() throws {
+        let words = [("jedna", 0.0), ("dva", 0.5), ("tři", 1.0)].map { CaptionWord(text: $0.0, start: $0.1, end: $0.1 + 0.45) }
+        var caps = Captions(language: "cs", words: words, cues: [], style: yellowBox.style, templateID: yellowBox.id)
+        caps.cues = [CaptionCue(start: 0, end: 1.5, text: "jedna dva tři", words: words)]
+        let canvas = CGSize(width: 1080, height: 1920)
+        func shot(_ t: Double) throws -> Data? {
+            let img = try XCTUnwrap(CaptionRenderer.shared.overlay(caps, at: t, canvas: canvas))
+            return UIImage(cgImage: try XCTUnwrap(CIContext().createCGImage(img, from: img.extent))).pngData()
+        }
+        let a = try shot(0.02), b = try shot(0.7), c = try shot(1.45)
+        XCTAssertEqual(a, b)
+        XCTAssertEqual(b, c)
+        XCTAssertNil(CaptionRenderer.shared.overlay(caps, at: 1.6, canvas: canvas))
+    }
+
+    /// Rows of a picture with anything drawn.
+    static func inkRows(_ img: CGImage) -> [Int] {
+        let w = img.width, h = img.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return [] }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return (0..<h).filter { y in (0..<w).contains { px[(y * w + $0) * 4 + 3] > 8 } }
+    }
+
+    /// The colors along the given rows (only fully drawn pixels), between two columns.
+    static func rowColors(_ img: CGImage, rows: [Int], from x0: Int, to x1: Int) -> [RGBA] {
+        let w = img.width, h = img.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return [] }
+        ctx.draw(img, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var out: [RGBA] = []
+        for y in rows where y >= 0 && y < h { for x in max(x0 + 2, 0)..<min(x1 - 1, w) {
+            let i = (y * w + x) * 4
+            guard px[i + 3] == 255 else { continue }
+            out.append(RGBA(r: Double(px[i]) / 255, g: Double(px[i + 1]) / 255, b: Double(px[i + 2]) / 255))
+        } }
+        return out
     }
 }

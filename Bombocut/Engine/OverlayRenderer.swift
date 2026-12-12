@@ -10,7 +10,7 @@ final class OverlayStore: @unchecked Sendable {
     private var list: [Overlay] = []
     private var canvasAspect = 9.0 / 16
     private var outline: UUID?
-    /// Stabilization and tracking curves of video overlays copied from clips (worked out once per change).
+    /// Stabilization and subject tracking curves of video overlays copied from clips (worked out once per change).
     private var motion: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
 
     /// The overlay whose cut-out gets a lime outline in the preview (its Mask panel is open). Never in exports.
@@ -123,6 +123,9 @@ final class OverlayStore: @unchecked Sendable {
         let old = list, oldMotion = motion
         lock.unlock()
         var m: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
+        // A clip's subject tracking and stabilization lifted into the layers are baked into the layer's own picture
+        // (see `reframe`): they reframe what is inside the layer, never where the layer is on the canvas, so they
+        // don't fight its pin or placement. Crop and mask then go on that reframed picture.
         for o in overlays where o.stabilization != nil || o.tracking != nil {
             if let prev = old.first(where: { $0.id == o.id }), prev.stabilization == o.stabilization, prev.tracking == o.tracking,
                let kept = oldMotion[o.id] {
@@ -143,10 +146,53 @@ final class OverlayStore: @unchecked Sendable {
         return motion[id]
     }
 
+    /// A video layer's stabilization and subject tracking at timeline time t, baked into its own picture: the
+    /// picture (`source` pixels, Core Image y up) reframed inside a frame of the same size, as the clip's would be
+    /// on a canvas of its own shape. nil: nothing to reframe. Crop, mask and the layer's placement come after it.
+    func reframe(_ o: Overlay, at t: Double, source: CGSize) -> Reframe? {
+        guard o.kind.isVideo, let mo = motion(o.id) else { return nil }
+        let s = o.sourceTime(at: t)
+        let stab = mo.stab?.pose(at: s)
+        let follow = mo.track.map { $0.follow(at: s) }
+        guard stab != nil || (follow.map { $0.mode != .off } ?? false) else { return nil }
+        let p = FrameCompositor.placement(source: source, fill: false, transform: ClipTransform(), stab: stab,
+                                          follow: follow, in: source)
+        return Reframe(stab: p.stab, place: p.place, size: source, stabilized: stab != nil)
+    }
+
+    /// The same, as a map of the layer's picture in 0...1 across and down (y down): raw footage -> reframed picture
+    /// (custom mask strokes are kept on the raw footage, like on a clip).
+    func reframeUnit(_ o: Overlay, at t: Double) -> CGAffineTransform {
+        let a = CGFloat(max(o.aspect ?? 16.0 / 9, 0.01))
+        let src = CGSize(width: 1000 * a, height: 1000)
+        guard let r = reframe(o, at: t, source: src) else { return .identity }
+        let toPx = CGAffineTransform(a: src.width, b: 0, c: 0, d: -src.height, tx: 0, ty: src.height)
+        return toPx.concatenating(r.map).concatenating(toPx.inverted())
+    }
+
     var current: (overlays: [Overlay], canvasAspect: Double) {
         lock.lock()
         defer { lock.unlock() }
         return (list, canvasAspect)
+    }
+}
+
+/// A layer's own picture reframed by its stabilization and subject tracking (see `OverlayStore.reframe`).
+struct Reframe {
+    var stab: CGAffineTransform
+    var place: CGAffineTransform
+    var size: CGSize
+    var stabilized: Bool
+    /// Raw picture pixels -> reframed picture pixels.
+    var map: CGAffineTransform { stab.concatenating(place) }
+
+    /// The picture (or a matte of it) reframed, inside the picture's own frame (see-through where nothing is left).
+    func apply(_ img: CIImage) -> CIImage {
+        let frame = CGRect(origin: .zero, size: size)
+        var out = img
+        // like the clip: the stabilization's zoom hides the moving edges
+        if stabilized { out = out.transformed(by: stab).cropped(to: frame) }
+        return out.transformed(by: place).cropped(to: frame)
     }
 }
 
@@ -157,6 +203,8 @@ struct OverlayTrack {
     /// Timeline seconds the layer shows (a part of the timeline only waits for the layers on it).
     var start = 0.0
     var end = Double.infinity
+    /// The file's own pixel shape (anamorphic footage that says so itself), before turning upright.
+    var pixelAspect: CGFloat = 1
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.
@@ -197,8 +245,10 @@ final class OverlayRenderer: @unchecked Sendable {
                 continue
             }
             guard var img = layer(o, at: t, size: size, canvasAspect: A, preview: preview, video: video) else { continue }
-            let a = o.anim.pose(local: t - o.start, length: o.duration)
-            let opacity = o.pose(at: t).opacity * a.opacity
+            // Stop Motion / Slow Shutter: the fades and opacity keyframes step with the held frames too
+            let th = Self.held(o, at: t, preview: preview)
+            let a = o.anim.pose(local: th - o.start, length: o.duration)
+            let opacity = o.pose(at: th).opacity * a.opacity
             if opacity < 0.999 {
                 img = img.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))])
             }
@@ -230,12 +280,26 @@ final class OverlayRenderer: @unchecked Sendable {
             .cropped(to: frame)
     }
 
+    /// The layer's effect as it plays (nil: none, one that doesn't fit the layer, or off while comparing).
+    static func effect(_ o: Overlay, preview: Bool) -> ClipFX? {
+        preview && LookStore.shared.bypassEffects ? nil : o.shownFX
+    }
+
+    /// The moment the layer's moves are read at: `t`, or the start of its held frame (Stop Motion, Slow Shutter:
+    /// the middle of the open shutter), counted from the layer's own start.
+    static func held(_ o: Overlay, at t: Double, preview: Bool) -> Double {
+        guard let steps = effect(o, preview: preview)?.steps else { return t }
+        return o.start + steps.held(t - o.start)
+    }
+
     /// The overlay as an image placed on the canvas (Core Image, y-up), before blending.
     func layer(_ o: Overlay, at t: Double, size: CGSize, canvasAspect A: Double, preview: Bool = false,
                video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage? {
         var o = o
         o.effects = o.effects(at: t)   // Adjust keyframed like a clip's look
         if preview && LookStore.shared.bypassEffects { o.effects = Effects(); o.filter = nil; o.fx = nil }
+        // a keyframed crop: the one at this moment (iOS 1.4.1)
+        if o.keys.contains(where: { $0.crop != nil }) { o.crop = o.crop(at: t) }
         var img: CIImage
         var natural = false   // text keeps its rendered pixel size; pictures fit the canvas
         switch o.kind {
@@ -264,6 +328,21 @@ final class OverlayRenderer: @unchecked Sendable {
             img = KeyRenderer.apply(img, k, showMatte: showMatte)
             keyTag = "\(k.hashValue)|\(showMatte)"
         }
+        // a video lifted from the main track: its stabilization and subject tracking baked into its picture first,
+        // so the crop and the mask go on the reframed picture (and the layer itself stays where it is placed / pinned)
+        let reframe = OverlayStore.shared.reframe(o, at: t, source: src)
+        var rawMatte: CIImage?
+        if let r = reframe {
+            // the cut-out is found on the raw footage (custom mask strokes are kept there), then reframed with it
+            if o.isMedia, let m = o.mask {
+                let frame = CGRect(origin: .zero, size: src)
+                let black = CIImage(color: .black).cropped(to: frame)
+                if let raw = SubjectMasker.shared.mask(for: img, frame: frame, subject: m, at: o.sourceTime(at: t), detail: 512) {
+                    rawMatte = r.apply(raw.composited(over: black)).composited(over: black)
+                }
+            }
+            img = r.apply(img)
+        }
         // the crop (the Crop panel open on it: the whole picture stays faintly visible around the crop)
         let editingCrop = preview && o.isMedia && LookStore.shared.cropEditClip == o.id
         if o.isMedia, let c = o.crop ?? (editingCrop ? CropRect() : nil), !c.keepsAll || editingCrop {
@@ -277,25 +356,27 @@ final class OverlayRenderer: @unchecked Sendable {
                     "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.3)]))
                 : kept
         }
-        img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag)
-        // its effect, like a clip's: Mosaic and VHS on its own picture, Camera Shake on where it sits
+        img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
+                       matte: reframe == nil ? nil : .some(rawMatte))
+        // the layer's effect (iOS 1.4.1): the squares and the tape / camcorder looks on its own picture, before it
+        // is placed (only where the layer is: its see-through parts stay see-through)
+        let fx = Self.effect(o, preview: preview)
         let local = t - o.start
-        let fx = o.isMedia ? o.fx : nil
-        if let fx, fx.kind == .mosaic { img = FXRenderer.mosaic(img, fx.mosaicSettings) }
-        if let fx, fx.kind == .vhs {
+        if fx?.kind == .mosaic { img = FXRenderer.mosaic(img, fx!.mosaicSettings) }
+        if let fx, fx.kind == .vhs || fx.kind == .dadcam {
             let r = img.extent
             if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
-                img = FXRenderer.vhs(img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY)),
-                                     fx.vhsSettings, at: local, size: r.size)
+                let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
+                let box = CGSize(width: r.width, height: r.height)
+                let looked = fx.kind == .vhs ? FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
+                    : DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
+                img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
+                    kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: CGRect(origin: .zero, size: box)),
+                    kCIInputMaskImageKey: own])
+                    .cropped(to: CGRect(origin: .zero, size: box))
                     .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
             }
         }
-        let shake: CameraShakeFX? = fx?.kind == .cameraShake ? fx?.shakeSettings : nil
-        // a video copied from a clip: its stabilization and tracking, as on the clip
-        let srcT = o.sourceTime(at: t)
-        let mo = o.kind.isVideo ? OverlayStore.shared.motion(o.id) : nil
-        let stab = mo?.stab?.pose(at: srcT)
-        let follow = mo?.track.map { $0.follow(at: srcT) }
         // an anamorphic picture is drawn `desqueeze` times wider than its pixels (its aspect already says so)
         let d: CGFloat = natural ? 1 : CGFloat(max(o.desqueeze ?? 1, 0.01))
         let s: CGFloat
@@ -305,54 +386,81 @@ final class OverlayRenderer: @unchecked Sendable {
             let base = o.baseFraction(canvasAspect: A)
             s = min(base.width * size.width / (w * d), base.height * size.height / h)
         }
-        var tr = OverlayStore.shared.shown(o, at: t)
-        if let z = o.autoZoom, o.duration > 0.01 { tr = z.apply(tr, at: (t - o.start) / o.duration) }
-        let a = o.anim.pose(local: t - o.start, length: o.duration)
-        tr.x += a.dx
-        tr.y += a.dy
-        tr.scale *= a.scale
-        if let trig = o.spinTrigger { tr = SpinPlan(trigger: trig).apply(tr, at: t - o.start) }
         let flip = o.crop.flipScale   // only pictures and videos have a crop
         let bw: CGFloat = w * s * d, bh: CGFloat = h * s
-        let picture = img
-        func placed(_ tr: ClipTransform) -> CIImage {
-            var img = picture
-            var m = CGAffineTransform(scaleX: s * d, y: s)
+        /// Where the layer sits at timeline time `u`: its keyframes (or pin), AutoZoom, in / out animation, spin.
+        func pose(_ u: Double) -> ClipTransform {
+            var tr = OverlayStore.shared.shown(o, at: u)
+            if let z = o.autoZoom, o.duration > 0.01 { tr = z.apply(tr, at: (u - o.start) / o.duration) }
+            let a = o.anim.pose(local: u - o.start, length: o.duration)
+            tr.x += a.dx
+            tr.y += a.dy
+            tr.scale *= a.scale
+            if let trig = o.spinTrigger { tr = SpinPlan(trigger: trig).apply(tr, at: u - o.start) }
+            return tr
+        }
+        func place(_ tr: ClipTransform) -> CIImage {
+            let m = CGAffineTransform(scaleX: s * d, y: s)
                 .concatenating(CGAffineTransform(translationX: -bw / 2, y: -bh / 2))
                 .concatenating(CGAffineTransform(scaleX: flip.x, y: flip.y))   // mirror around the picture's middle
                 .concatenating(tr.picture(bw, bh, yUp: true))                  // stretch, scale, turn around the anchor
                 .concatenating(CGAffineTransform(translationX: size.width / 2 + tr.x * size.width,
                                                  y: size.height / 2 - tr.y * size.height))
-            if stab != nil || follow != nil {
-                let p = FrameCompositor.motion(m, source: src, stab: stab, follow: follow, in: size)
-                if stab != nil {
-                    // like the clip: the zoom hides the moving edges
-                    img = img.transformed(by: p.stab).cropped(to: CGRect(origin: .zero, size: src))
-                }
-                m = p.place
-            }
             // the 3D turn last (not while its crop is being edited: the crop is drawn flat then)
             if tr.has3D && !editingCrop {
                 return FrameCompositor.turned(img, place: m, tr, anchor: FrameCompositor.anchorInSource(src, tr, flip: flip), in: size)
             }
             return img.transformed(by: m)
         }
-        guard let sh = shake, sh.intensity > 0.001 else { return placed(tr) }
-        // Camera Shake: moved like a shaken camera; with a shutter, drawn at moments across it and averaged
-        guard sh.shutter > 1 else { return placed(FXRenderer.shaken(tr, sh, at: local, size: size)) }
-        let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: preview)
-        return FXRenderer.average(times.map { u in placed(FXRenderer.shaken(tr, sh, at: u, size: size)) })
+        let now = pose(Self.held(o, at: t, preview: preview))
+        var placed: CIImage
+        if fx?.kind == .cameraShake, case let sh = fx!.shakeSettings, sh.intensity > 0.001 {
+            // Camera Shake: the layer shakes where it is (no zoom: its edges show anyway), with its own motion blur
+            func shaken(_ u: Double) -> ClipTransform {
+                let k = ShakeMotion.offset(sh, at: u)
+                var tr = now
+                tr.x += k.x
+                tr.y += k.y
+                tr.rotation += k.rotation
+                return tr
+            }
+            if sh.shutter > 1 {
+                let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: preview) { a, b in
+                    let p = ShakeMotion.offset(sh, at: a), q = ShakeMotion.offset(sh, at: b)
+                    return FXRenderer.pixels(dx: q.x - p.x, dy: q.y - p.y, turn: q.rotation - p.rotation, size: size)
+                }
+                placed = FXRenderer.average(times.map { place(shaken($0)) })
+            } else {
+                placed = place(shaken(local))
+            }
+        } else if let steps = fx?.steps, steps.open > 0.0001, !editingCrop {
+            // Slow Shutter: the layer's own moves smeared across the long exposure (only when something moves)
+            let times = steps.shutterTimes(local, count: FrameSteps.samples(preview: preview, saving: PowerSaver.on))
+            let moves = times.map { pose(o.start + $0) }
+            placed = moves.allSatisfy({ $0 == moves[0] }) ? place(moves[0]) : FXRenderer.average(moves.map(place))
+        } else {
+            placed = place(now)
+        }
+        // Drop Shadow: under the placed layer, so it follows its outline (sized to the layer, not the canvas)
+        if fx?.kind == .dropShadow {
+            let side = Double(min(bw, bh) / max(min(size.width, size.height), 1))
+            placed = FXRenderer.dropShadow(placed, fx!.shadowSettings, scale: now.scale * side, size: size)
+        }
+        return placed
     }
 
     /// The layer's own look, before it is placed: its cut-out (pictures and videos) and its Adjust effects.
     /// Glow, halation and the lens effects may spill past the layer's edges (the result can be bigger than `img`,
     /// with the picture still at 0, 0). A picture's result doesn't change from frame to frame, so it is rendered once and kept.
-    private func finished(_ o: Overlay, _ img: CIImage, at t: Double, outline: Bool, keyTag: String = "") -> CIImage {
+    /// `matte`: the cut-out already worked out (a reframed video layer: found on the raw footage, see `layer`);
+    /// `.some(nil)` means there is nothing to keep yet.
+    private func finished(_ o: Overlay, _ img: CIImage, at t: Double, outline: Bool, keyTag: String = "",
+                          matte given: CIImage?? = nil) -> CIImage {
         let filter = o.isMedia ? o.filter : nil
         let fx = FilterRenderer.effects(o.effects, filter)
         let mask = o.isMedia ? o.mask : nil
         guard fx.hasColor || fx.hasCanvasFX || mask != nil || filter != nil else { return img }
-        guard case .image(let file) = o.kind, fx.grain == 0 else { return look(o, img, at: t, outline: outline) }
+        guard case .image(let file) = o.kind, fx.grain == 0 else { return look(o, img, at: t, outline: outline, matte: given) }
         let key = "\(file)|\(fx.hashValue)|\(mask?.hashValue ?? 0)|\(outline)|\(o.crop?.hashValue ?? 0)|\(LookStore.shared.cropEditClip == o.id)|\(filter?.hashValue ?? 0)|\(keyTag)"
         lock.lock()
         if let c = looks[key] { lock.unlock(); return c }
@@ -369,7 +477,7 @@ final class OverlayRenderer: @unchecked Sendable {
         return done
     }
 
-    private func look(_ o: Overlay, _ img: CIImage, at t: Double, outline: Bool) -> CIImage {
+    private func look(_ o: Overlay, _ img: CIImage, at t: Double, outline: Bool, matte given: CIImage?? = nil) -> CIImage {
         let r = img.extent
         let frameNo = Int((t * 30).rounded())
         let clear = CIImage(color: .clear)
@@ -379,8 +487,9 @@ final class OverlayRenderer: @unchecked Sendable {
         var matte: CIImage?
         if o.isMedia, let m = o.mask {
             let s = o.kind.isVideo ? o.sourceTime(at: t) : 0
-            if let raw = SubjectMasker.shared.mask(for: img, frame: r, subject: m, at: s, detail: o.kind.isVideo ? 512 : 1024,
-                                                   accurate: !o.kind.isVideo) {
+            let found: CIImage? = given ?? SubjectMasker.shared.mask(for: img, frame: r, subject: m, at: s,
+                                                                    detail: o.kind.isVideo ? 512 : 1024, accurate: !o.kind.isVideo)
+            if let raw = found {
                 let mt = SubjectMasker.refine(raw, m, frame: r)
                 matte = mt
                 out = out.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: clear.cropped(to: r),

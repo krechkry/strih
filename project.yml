@@ -96,7 +96,7 @@ targets:
         # files the user picks or drops, Photos, the mic for voiceovers; the same iCloud as on iPhone
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": Config/Bombocut-mac.entitlements
         CODE_SIGN_STYLE: Automatic
-        MARKETING_VERSION: "1.4"
+        MARKETING_VERSION: "1.4.1"
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   BombocutTests:

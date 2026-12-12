@@ -89,45 +89,93 @@ data class CutTransition(
     val handles: Boolean? = true,
     /** A transition look (iOS 1.4: Flash, Shake, Light Leak, Glitch) over the crossfade; null = the plain kind. */
     val style: CutStyle? = null,
+    /** Zoom, slide and pop (TRANS-00): how snappy the move is, 0 (soft) ... 1 (very snappy). Null: the default. */
+    val snap: Double? = null,
+    /** Their motion blur as a shutter angle in degrees (0 = none, 180 = a normal camera). Null: the default. */
+    val shutter: Double? = null,
 ) {
+    val snapAmount: Double get() = (snap ?: defaultSnap).coerceIn(0.0, 1.0)
+    val shutterAngle: Double get() = (shutter ?: defaultShutter).coerceIn(0.0, 360.0)
+
+    companion object {
+        const val defaultSnap = 0.65
+        const val defaultShutter = 180.0
+
+        /** The move's progress at p (0...1): a symmetric cubic bezier, from soft (0) to very snappy (1). */
+        fun snappy(p: Double, amount: Double): Double {
+            val x1 = 0.42 + 0.43 * amount.coerceIn(0.0, 1.0)
+            return CutStyleCurve.bezier(p.coerceIn(0.0, 1.0), x1, 0.0, 1 - x1, 1.0)
+        }
+    }
+
+    /** The kinds that move the picture (they get the snappy curve and the motion blur). */
+    val moves: Boolean
+        get() = style == null && kind in listOf(MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp,
+                                                MotionAnim.slideDown, MotionAnim.zoomIn, MotionAnim.zoomOut, MotionAnim.pop)
+
     /** Both clips `t` seconds into an overlap of `length` seconds: going out, coming in (drawn on top). */
     fun poses(t: Double, length: Double): Pair<Pose, Pose> {
         val p = (t / maxOf(length, 1e-6)).coerceIn(0.0, 1.0)
         val e = p * p * (3 - 2 * p)
+        // the moves (iOS TRANS-00): snappy, fastest in the middle where the switch and the most blur are
+        val m = snappy(p, snapAmount)
         var o = Pose()
         var i = Pose()
         val zoom = 1.6
         when (kind) {
             MotionAnim.none -> i = i.copy(opacity = if (p < 0.5) 0.0 else 1.0)
             MotionAnim.fade, MotionAnim.smooth -> i = i.copy(opacity = e)
-            MotionAnim.slideLeft -> { i = i.copy(dx = 1 - e); o = o.copy(dx = -e) }
-            MotionAnim.slideRight -> { i = i.copy(dx = -(1 - e)); o = o.copy(dx = e) }
-            MotionAnim.slideUp -> { i = i.copy(dy = 1 - e); o = o.copy(dy = -e) }
-            MotionAnim.slideDown -> { i = i.copy(dy = -(1 - e)); o = o.copy(dy = e) }
+            MotionAnim.slideLeft -> { i = i.copy(dx = 1 - m); o = o.copy(dx = -m) }
+            MotionAnim.slideRight -> { i = i.copy(dx = -(1 - m)); o = o.copy(dx = m) }
+            MotionAnim.slideUp -> { i = i.copy(dy = 1 - m); o = o.copy(dy = -m) }
+            MotionAnim.slideDown -> { i = i.copy(dy = -(1 - m)); o = o.copy(dy = m) }
             MotionAnim.zoomIn, MotionAnim.zoomOut -> {
                 val dir = if (kind == MotionAnim.zoomIn) 1.0 else -1.0
-                if (p < 0.5) {
-                    val q = p / 0.5
-                    o = o.copy(scale = zoom.pow(dir * q * q))
+                if (m < 0.5) {
+                    o = o.copy(scale = zoom.pow(dir * m / 0.5))
                     i = i.copy(opacity = 0.0)
                 } else {
-                    val left = 1 - (p - 0.5) / 0.5
-                    i = i.copy(scale = zoom.pow(-dir * left * left))
+                    i = i.copy(scale = zoom.pow(-dir * (1 - m) / 0.5))
                     o = o.copy(opacity = 0.0)
                 }
             }
             MotionAnim.pop -> {
-                o = o.copy(scale = 1 - 0.1 * e)
-                i = i.copy(scale = if (p < 0.7) 0.5 + 0.6 * (p / 0.7) else 1.1 - 0.1 * ((p - 0.7) / 0.3),
-                           opacity = minOf(1.0, p * 3))
+                o = o.copy(scale = 1 - 0.12 * m)
+                i = i.copy(scale = 0.55 + 0.45 * m + 0.1 * kotlin.math.sin(kotlin.math.PI * m), opacity = minOf(1.0, m * 4))
             }
+        }
+        // Flash Mask (Android-obdoba): a hard cut at its hold point; CutStyles then draws the silhouette over the clip
+        // going out and the flash over the one coming in (iOS draws both clips' own pictures)
+        when (style?.kind) {
+            CutStyleKind.flashMask -> {
+                o = Pose()
+                i = Pose(opacity = if (p < style.flashMaskSettings.cut) 0.0 else 1.0)
+            }
+            // Inverted Frame: the clip coming in from the start of its negative on (CutStyles turns it negative)
+            CutStyleKind.invertFrame -> {
+                o = Pose()
+                i = Pose(opacity = if (style.invertSettings.phase(t, length).first) 1.0 else 0.0)
+            }
+            // Subject Slide In (Android-obdoba): the whole clip coming in slides in over the one going out, like iOS
+            // does when nobody is in the clip (Android has no per-frame mask of the moving clip)
+            CutStyleKind.subjectSlide -> {
+                val sp = style.slideInSettings.pose(p)
+                o = Pose()
+                i = Pose(dx = sp.dx, dy = sp.dy)
+            }
+            else -> {}
         }
         return o to i
     }
 
+    /** The motion blur's shutter angle: the move's own, or Subject Slide In's. */
+    val blurShutter: Double
+        get() = if (style?.kind == CutStyleKind.subjectSlide) style.slideInSettings.shutter.coerceIn(0.0, 360.0) else shutterAngle
+
     /** How fast the picture moves at time t (for motion blur): dx, dy per second and the zoom speed. */
     fun motion(t: Double, length: Double): Triple<Double, Double, Double> {
-        when (kind) {
+        val sliding = style?.kind == CutStyleKind.subjectSlide
+        if (!sliding) when (kind) {
             MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown,
             MotionAnim.zoomIn, MotionAnim.zoomOut -> {}
             else -> return Triple(0.0, 0.0, 0.0)
@@ -150,7 +198,18 @@ data class CutTransition(
  */
 object CutTransitionSerializer : kotlinx.serialization.json.JsonTransformingSerializer<CutTransition>(CutTransition.generatedSerializer()) {
     override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
-        val o = element as? kotlinx.serialization.json.JsonObject ?: return element
+        var o = element as? kotlinx.serialization.json.JsonObject ?: return element
+        // a transition look from a newer iPhone app this Android does not know: a plain cut of the same kind
+        if (!SafeKinds.known<CutStyleKind>(o["style"])) o = kotlinx.serialization.json.JsonObject(o - "style")
         return if (o.containsKey("handles")) o else kotlinx.serialization.json.JsonObject(o + ("handles" to kotlinx.serialization.json.JsonNull))
+    }
+}
+
+/** Reading looks and effects from a newer iPhone app: an unknown `kind` is left out (never a crash, never a lost project). */
+object SafeKinds {
+    inline fun <reified E : Enum<E>> known(e: kotlinx.serialization.json.JsonElement?): Boolean {
+        val o = e as? kotlinx.serialization.json.JsonObject ?: return true
+        val k = (o["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
+        return enumValues<E>().any { it.name == k }
     }
 }

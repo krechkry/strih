@@ -48,7 +48,7 @@ struct CaptionAnimTile: View {
     private var font: Font { Font(CaptionRenderer.uiFont(style, size: 16) as CTFont) }
     /// Mixed font: the spoken word in the second font, like on the video (the longest one while nothing is said).
     private func mixIndex(_ spoken: Int?) -> Int? {
-        style.mixFontName == nil ? nil : spoken ?? CaptionStyle.mixWord(words)
+        style.mixFontName == nil ? nil : CaptionStyle.mixWord(words)
     }
     private func font(_ i: Int, spoken: Int?) -> Font {
         guard i == mixIndex(spoken), let n = style.mixFontName,
@@ -109,6 +109,11 @@ struct CaptionAnimTile: View {
                      let p = (t - Double(i) * 0.2) / 0.16
                      return p >= 1 ? 1 : 0.5 + 0.5 * backOut(max(0, p))
                  }).opacity(out)
+        case .popRows:
+            // the whole row pops in at once (Stacked emphasis: one row after another)
+            line(spoken: spoken, color: { i in wordColor(i, spoken: spoken) })
+                .scaleEffect(0.5 + 0.5 * backOut(min(1, t / 0.16)))
+                .opacity(min(1, t / 0.06) * out)
         case .typewriter:
             let text = words.joined(separator: " ")
             let n = Int((min(1, t / 0.7)) * Double(text.count))

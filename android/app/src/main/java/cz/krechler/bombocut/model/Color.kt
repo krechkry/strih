@@ -27,6 +27,10 @@ data class RGBA(val r: Double, val g: Double, val b: Double, val a: Double = 1.0
         val warmWhite = RGBA(0.97, 0.93, 0.85)
         val brainrotGreen = RGBA(0.35, 0.95, 0.45)
         val boxPurple = RGBA(0.5, 0.33, 1.0)
+        /** Box karaoke's box: warm brown amber (#7A5530), a little see-through. */
+        val karaokeAmber = RGBA(0.478, 0.333, 0.188, 0.85)
+        val vhsYellow = RGBA(0.95, 0.9, 0.25)
+        val vhsRed = RGBA(0.85, 0.12, 0.14)
         val palette = listOf(white, offWhite, skin, black, offBlack, subtitleYellow, vibrantRed, lime)
     }
 }

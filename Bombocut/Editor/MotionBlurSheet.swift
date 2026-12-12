@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Motion blur for the selected clip: smears what moves, like a slow camera shutter.
 struct MotionBlurSheet: View {
@@ -90,6 +91,7 @@ struct ApplyRow: View {
     private var count: Int {
         if kind.forSounds { return model.project.audio.count }
         if kind.textsOnly { return model.project.overlays.filter(\.isText).count }
+        if kind == .overlayCrop { return model.project.overlays.filter(\.isMedia).count }
         if kind.forOverlays { return model.project.overlays.count }
         return model.project.clips.count
     }
@@ -107,39 +109,42 @@ struct ApplyRow: View {
     }
 }
 
-/// Transitions of the selected clip, at its start or its end. With a clip next to it there: the transition
-/// between the two (they blend). At the start or end of the video: the clip's own way in from black or out to black.
+/// Transitions of the selected clip. With clips on both sides of a cut: the transition between the two (the cut
+/// the panel was opened on; the round button on a cut opens that cut). A single clip: its own way in from black
+/// and out to black. Opened from a half button on the video's start or end: only that edge. Length on top, the library under it, each one with its details behind Adjust.
 struct ClipAnimSheet: View {
     @ObservedObject var model: EditorModel
-    /// Mac: every transition in view, a grid across the panel instead of a sideways strip.
-    @Environment(\.panelSide) private var side
+    @Environment(\.closePanel) private var close
+    /// The details of the picked transition (Adjust) instead of the library.
+    @State private var adjusting = false
 
     var body: some View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
-                Text("Transition").font(.pTitle3.weight(.heavy))
                 if let st = model.selectedStack, let r = model.project.stackRange(st) {
-                    stackEdges(st, r)
+                    let n = model.project.clips.count
+                    if let e = model.transitionEdge, e ? r.lowerBound == 0 : r.upperBound == n - 1 {
+                        let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
+                        edgeEditor(st.anim, start: e, maxLength: length, live: { model.editStackAnim($0) })
+                    } else {
+                        Text("Transition").font(.pTitle3.weight(.heavy))
+                        stackEdges(st, r)
+                    }
                 } else if let i = model.selectedIndex {
                     let n = model.project.clips.count
-                    let start = model.transitionAtStart
-                    HStack(spacing: 8) {
-                        edgeButton(start: true, neighbour: i > 0, on: start)
-                        edgeButton(start: false, neighbour: i + 1 < n, on: !start)
-                    }
-                    if let k = model.transitionCut, k + 1 < n, k == (start ? i - 1 : i) {
+                    if let e = model.transitionEdge, e ? i == 0 : i == n - 1 {
+                        let c = model.project.clips[i]
+                        edgeEditor(c.anim, start: e, maxLength: c.duration, live: { a in model.editClip { $0.anim = a } })
+                    } else if let k = model.transitionCut, k + 1 < n, k == i - 1 || k == i {
                         cutEditor(k)
                     } else {
+                        Text("Transition").font(.pTitle3.weight(.heavy))
                         let c = model.project.clips[i]
                         AnimEditor(anim: c.anim, maxLength: c.duration,
                                    set: { model.setClipAnim($0) },
                                    live: { a in model.editClip { $0.anim = a } },
                                    began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                                   preview: { model.previewClipAnim() }, only: start, picture: true)
-                        PanelBreak()
-                        Text(start ? "The start of the video: the clip comes in from black." : "The end of the video: the clip goes out to black.")
-                            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
+                                   preview: { model.previewClipAnim() }, picture: true)
                         ApplyRow(model: model, kind: .animation)
                     }
                 }
@@ -148,85 +153,98 @@ struct ClipAnimSheet: View {
         }
         .scrollIndicators(.hidden)
         .onDisappear { model.cutDurationEnded() }
+        .onChange(of: model.transitionCut) { _, _ in adjusting = false }
+        .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
     }
 
-    /// A Stack: the cut into it (or out of it) with the clip next to it, and the Stack's own way in or out on top
+    /// A Stack: the cut into it (or out of it) with the clip next to it, and the Stack's own ways in and out
     /// (its whole picture moves, whatever its clips do).
     @ViewBuilder
     private func stackEdges(_ st: ClipStack, _ r: ClosedRange<Int>) -> some View {
         let n = model.project.clips.count
-        let start = model.transitionAtStart
-        HStack(spacing: 8) {
-            edgeButton(start: true, neighbour: r.lowerBound > 0, on: start)
-            edgeButton(start: false, neighbour: r.upperBound + 1 < n, on: !start)
+        if let k = model.transitionCut, k + 1 < n, k == r.lowerBound - 1 || k == r.upperBound {
+            cutEditor(k, title: false)
+            if adjusting { EmptyView() } else { PanelBreak() }
         }
-        if let k = model.transitionCut, k + 1 < n, k == (start ? r.lowerBound - 1 : r.upperBound) {
-            cutEditor(k)
-            PanelBreak()
+        if !adjusting {
+            let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
+            Text(loc("The stack's own way in and out"))
+                .font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+            AnimEditor(anim: st.anim, maxLength: length,
+                       set: { model.setClipAnim($0) },
+                       live: { a in model.editStackAnim(a) },
+                       began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
+                       preview: { model.previewClipAnim() }, picture: true)
         }
-        let length = model.project.stackTime(st).map { $0.end - $0.start } ?? 1
-        Text(loc(start ? "The stack's own way in" : "The stack's own way out"))
-            .font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
-        AnimEditor(anim: st.anim, maxLength: length,
-                   set: { model.setClipAnim($0) },
-                   live: { a in model.editStackAnim(a) },
-                   began: { model.liveEditBegan() }, ended: { model.liveEditEnded() },
-                   preview: { model.previewClipAnim() }, only: start, picture: true)
     }
 
-    /// Start or end of the clip, drawn: the clip with its edge marked, and the clip next to it (or black).
-    private func edgeButton(start: Bool, neighbour: Bool, on: Bool) -> some View {
-        let ink: Color = on ? .black : .white
-        return Button { model.openTransitionEdge(start: start) } label: {
-            HStack(spacing: 10) {
-                HStack(spacing: 2) {
-                    if start { side(neighbour, ink) }
-                    RoundedRectangle(cornerRadius: 3).fill(ink.opacity(0.28))
-                        .frame(width: 30, height: 18)
-                        .overlay(alignment: start ? .leading : .trailing) {
-                            Capsule().fill(on ? Color.black : Theme.accent).frame(width: 3.5, height: 24)
-                                .offset(x: start ? -1.5 : 1.5)
-                        }
-                    if !start { side(neighbour, ink) }
-                }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(loc(start ? "Start" : "End")).font(.pSubheadline.weight(.heavy))
-                    Text(loc(start ? (neighbour ? "From the clip before" : "From black") : (neighbour ? "Into the next clip" : "To black")))
-                        .font(.pCaption2.weight(.semibold)).opacity(0.7)
-                }
-                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(ink)
-            .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 14))
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// The neighbour: a bit of the next clip, or black (the start / end of the video).
+    /// The video's start (the way in from black) or end (the way out to black), opened from the half button on
+    /// that edge: Length on top, then only the ways in / out that work against black (no Smooth cut, no looks
+    /// that need a clip on the other side).
     @ViewBuilder
-    private func side(_ neighbour: Bool, _ ink: Color) -> some View {
-        if neighbour {
-            RoundedRectangle(cornerRadius: 3).fill(ink.opacity(0.12)).frame(width: 12, height: 18)
-        } else {
-            RoundedRectangle(cornerRadius: 3).strokeBorder(ink.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-                .frame(width: 12, height: 18)
+    private func edgeEditor(_ anim: AnimPair, start: Bool, maxLength: Double,
+                            live: @escaping (AnimPair) -> Void) -> some View {
+        let current = start ? anim.inAnim : anim.outAnim
+        let length = start ? anim.inDur : anim.outDur
+        VStack(alignment: .leading, spacing: 2) {
+            Text(loc(start ? "In" : "Out")).font(.pTitle3.weight(.heavy))
+            Text(loc(start ? "From black" : "To black")).font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
+        }
+        if current != .none {
+            let range = 0.1...max(0.2, min(3, maxLength / 2))
+            let setLength: (Double) -> Void = { d in
+                var n = anim
+                if start { n.inDur = d } else { n.outDur = d }
+                live(n)
+            }
+            let moving: (Bool) -> Void = { e in
+                if e { model.liveEditBegan() } else { model.liveEditEnded(); model.previewEdge(start: start) }
+            }
+            let reset = {
+                model.liveEditBegan()
+                setLength(Defaults.transitionLength)
+                model.liveEditEnded()
+                model.previewEdge(start: start)
+            }
+            if Device.mac {
+                MacSliderRow(title: "Length", value: Binding(get: { length }, set: setLength), range: range,
+                             display: { String(format: "%.1f s", $0) }, onEditingChanged: moving, reset: reset, typed: { $0 })
+            } else {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Length").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    Spacer()
+                    Text(String(format: "%.1fs", length)).font(.pSubheadline.weight(.bold).monospacedDigit())
+                }
+                BSlider(value: Binding(get: { length }, set: setLength), in: range, onEditingChanged: moving)
+                    .tint(Theme.accent)
+                    .doubleTapReset(reset)
+            }
+            }
+        }
+        LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+            ForEach(MotionAnim.animations, id: \.self) { m in
+                LibraryTile(title: m.title, selected: current == m,
+                            pick: {
+                                var n = anim
+                                if start { n.inAnim = m } else { n.outAnim = m }
+                                model.setClipAnim(n)
+                                if m != .none { model.previewEdge(start: start) }
+                            }) {
+                    InOutPreview(anim: m, exiting: !start, picture: true)
+                }
+            }
         }
     }
 
-    /// A zoom / slide / pop setting: shows when it's let go (the transition plays again), double tap resets it.
+    /// A zoom / slide / pop setting: the transition loops while it moves and shows every change, double tap resets it.
     @ViewBuilder
     private func motionSlider(_ title: String, value: Double, range: ClosedRange<Double>, text: String, reset: Double,
                               set: @escaping (Double) -> Void) -> some View {
         if Device.mac {
             MacSliderRow(title: title, value: Binding(get: { value }, set: set), range: range,
                          display: { v in v == value ? text : "" }, onEditingChanged: { e in
-                if !e {
-                    model.cutDurationEnded()
-                    model.previewCut()
-                }
+                if e { model.cutSliderBegan() } else { model.cutDurationEnded(); model.previewCut() }
             }, reset: {
                 set(reset)
                 model.cutDurationEnded()
@@ -241,6 +259,7 @@ struct ClipAnimSheet: View {
             }
             BSlider(value: Binding(get: { value }, set: set), in: range,
                     onEditingChanged: { e in
+                        if e { model.cutSliderBegan() }
                         if !e {
                             model.cutDurationEnded()
                             model.previewCut()
@@ -256,124 +275,231 @@ struct ClipAnimSheet: View {
         }
     }
 
-    /// A transition to pick: 76 wide in the iPhone's strip, a grid cell on the Mac.
-    private func cutTile(_ icon: String, _ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 5) {
-                Image(systemName: icon).font(.ms(17, weight: .semibold))
-                Text(loc(title)).font(.pCaption2.weight(.bold)).lineLimit(1).minimumScaleFactor(side ? 0.9 : 1)
-            }
-            .foregroundStyle(on ? .black : .white)
-            .frame(width: side ? nil : 76, height: 58)
-            .frame(maxWidth: side ? .infinity : nil)
-            .background(on ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-        }
-        .buttonStyle(.plain)
-    }
-
     /// The cut between clip k and k + 1: the clip after comes in over the clip before while both play.
+    /// The library (Length on top), or the picked transition's details (Adjust).
     @ViewBuilder
-    private func cutEditor(_ k: Int) -> some View {
+    private func cutEditor(_ k: Int, title: Bool = true) -> some View {
         let cut = model.cutTransition(k)
         let current = cut?.kind ?? .none
         let style = cut?.style
-        let maxLen = model.maxCutDuration(k)
-        let length = min(cut?.duration ?? 0.5, maxLen)
-        let tiles = Group {
-            ForEach(MotionAnim.transitions, id: \.self) { m in
-                Button {
-                    model.setCutTransition(m)
-                    if m != .none { model.previewCut() }
-                } label: {
-                    PreviewTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil,
-                                width: side ? nil : 84) {
-                        TransitionPreview(kind: m)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-            // the transition looks (1.4): Flash, Shake, Light Leak, Glitch
-            ForEach(CutStyleKind.allCases) { s in
-                Button {
-                    model.setCutStyle(s)
-                    model.previewCut()
-                } label: {
-                    PreviewTile(title: s.title, selected: style?.kind == s, width: side ? nil : 84) {
-                        TransitionPreview(kind: .fade, style: s)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        if side {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) { tiles }
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) { tiles }
-            }
-        }
-        PanelBreak()
-        if current != .none {
-            if Device.mac {
-                MacSliderRow(title: "Length", value: Binding(get: { length }, set: { model.cutDurationChanged($0) }),
-                             range: current == .smooth ? 0.04...max(0.08, min(0.6, maxLen)) : 0.1...max(0.2, min(3, maxLen)),
-                             display: { String(format: current == .smooth ? "%.2f s" : "%.1f s", $0) },
-                             onEditingChanged: { e in
-                    if !e {
-                        model.cutDurationEnded()
-                        model.previewCut()
-                    }
-                }, reset: {
-                    model.cutDurationChanged(current == .smooth ? 0.2 : Defaults.transitionLength)
-                    model.cutDurationEnded()
-                    model.previewCut()
-                }, typed: { $0 })
-            } else {
-                HStack {
-                    Text("Length").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                    Spacer()
-                    Text(String(format: current == .smooth ? "%.2fs" : "%.1fs", length)).font(.pSubheadline.weight(.bold).monospacedDigit())
-                }
-                BSlider(value: Binding(get: { length }, set: { model.cutDurationChanged($0) }),
-                       in: current == .smooth ? 0.04...max(0.08, min(0.6, maxLen)) : 0.1...max(0.2, min(3, maxLen)),
-                       onEditingChanged: { e in
-                           if !e {
-                               model.cutDurationEnded()
-                               model.previewCut()
-                           }
-                       })
-                    .tint(Theme.accent)
-                    .doubleTapReset {
-                        model.cutDurationChanged(current == .smooth ? 0.2 : Defaults.transitionLength)
-                        model.cutDurationEnded()
-                        model.previewCut()
-                    }
-            }
+        if adjusting, let cut, cut.moves || style != nil {
+            AdjustHeader(title: style.map { $0.kind.title } ?? current.title) { adjusting = false }
             if let style {
                 CutStyleControls(model: model, style: style)
-            }
-            if let cut, cut.moves {
+            } else {
                 motionSlider("Snappiness", value: cut.snapAmount, range: 0...1, text: "\(Int((cut.snapAmount * 100).rounded()))",
                              reset: CutTransition.defaultSnap) { model.cutMotionChanged(snap: $0) }
                 motionSlider("Motion blur", value: cut.shutterAngle, range: 0...360, text: "\(Int(cut.shutterAngle.rounded()))°",
                              reset: CutTransition.defaultShutter) { model.cutMotionChanged(shutter: $0.rounded()) }
             }
-            if model.project.clips.count > 2 {
-                Button { model.applyCutToAll() } label: {
-                    Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")
-                        .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Theme.panel2, in: Capsule())
+        } else {
+            if title { Text("Transition").font(.pTitle3.weight(.heavy)) }
+            if current != .none { lengthSlider(k, current) }
+            // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
+            LibraryShelfView(library: .transitions,
+                             categories: LibraryShelf.used(TransitionItem.categories, itemCategories: TransitionItem.library.map(\.categories)),
+                             emptyHint: "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                let items = LibraryShelf.filter(TransitionItem.library, shelf: shelf, favorites: favorites,
+                                                id: \.id, categories: \.categories)
+                LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                    LibraryTile(title: MotionAnim.none.title, selected: current == .none && style == nil,
+                                pick: { model.setCutTransition(.none) }) {
+                        TransitionPreview(kind: .none)
+                    }
+                    ForEach(items) { item in
+                        let liked = favorites.contains(item.id)
+                        switch item {
+                        case .anim(let m):
+                            let moves = CutTransition(kind: m).moves
+                            LibraryTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil,
+                                        pick: {
+                                            model.setCutTransition(m)
+                                            model.previewCut()
+                                        },
+                                        adjust: moves ? {
+                                            if current != m || style != nil { model.setCutTransition(m) }
+                                            adjusting = true
+                                            model.previewCut()
+                                        } : nil,
+                                        liked: liked, toggleLike: { toggle(item.id) }) {
+                                TransitionPreview(kind: m)
+                            }
+                        case .style(let s):
+                            // the transition looks (1.4): Flash, Shake, Light Leak, Glitch, Flash Mask...
+                            LibraryTile(title: s.title, selected: style?.kind == s,
+                                        pick: {
+                                            model.setCutStyle(s)
+                                            model.previewCut()
+                                        },
+                                        adjust: {
+                                            model.setCutStyle(s)
+                                            adjusting = true
+                                            model.previewCut()
+                                        },
+                                        liked: liked, toggleLike: { toggle(item.id) }) {
+                                TransitionPreview(kind: .fade, style: s)
+                            }
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
+            }
+            if current != .none, model.project.clips.count > 2 {
+                // the same transition on every cut, or on the cuts picked in the timeline (Krystof 2026-12-05)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Apply to").font(.pFootnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                    HStack(spacing: 8) {
+                        applyButton("All cuts", "square.stack.3d.up.fill") { model.applyCutToAll() }
+                        applyButton("Pick cuts", "hand.tap.fill") {
+                            model.startPick(.cut)
+                            close()
+                        }
+                    }
+                }
             }
         }
-        Text(current == .smooth
-             ? "Smooth cut morphs one shot into the next, so a jump cut in similar footage (someone talking, the same spot) does not jump. Keep it short."
-             : "It plays over the footage past the cut where the clips have some, so nothing is cut away. Where they don't, the clips overlap and the video gets a little shorter.")
-            .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
-            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func applyButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(loc(title), systemImage: icon)
+                .font(.pSubheadline.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 38)
+                .background(Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func lengthSlider(_ k: Int, _ current: MotionAnim) -> some View {
+        let maxLen = model.maxCutDuration(k)
+        let length = min(model.cutTransition(k)?.duration ?? 0.5, maxLen)
+        let range = current == .smooth ? 0.04...max(0.08, min(0.6, maxLen)) : 0.1...max(0.2, min(3, maxLen))
+        let moving: (Bool) -> Void = { e in
+            if e { model.cutSliderBegan() } else { model.cutDurationEnded(); model.previewCut() }
+        }
+        let reset = {
+            model.cutDurationChanged(current == .smooth ? 0.2 : Defaults.transitionLength)
+            model.cutDurationEnded()
+            model.previewCut()
+        }
+        if Device.mac {
+            MacSliderRow(title: "Length", value: Binding(get: { length }, set: { model.cutDurationChanged($0) }), range: range,
+                         display: { String(format: current == .smooth ? "%.2f s" : "%.1f s", $0) },
+                         onEditingChanged: moving, reset: reset, typed: { $0 })
+        } else {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Length").font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(String(format: current == .smooth ? "%.2fs" : "%.1fs", length)).font(.pSubheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { length }, set: { model.cutDurationChanged($0) }), in: range, onEditingChanged: moving)
+                .tint(Theme.accent)
+                .doubleTapReset(reset)
+        }
+        }
+    }
+}
+
+/// A library tile (transitions, effects): the little picture playing and the name; tap picks it. With details:
+/// an Adjust button under it that picks it and opens them.
+struct LibraryTile<Picture: View>: View {
+    let title: String
+    let selected: Bool
+    let pick: () -> Void
+    var adjust: (() -> Void)? = nil
+    /// In Favorites (nil: the tile can't be kept, like None).
+    var liked: Bool? = nil
+    var toggleLike: () -> Void = {}
+    @ViewBuilder let picture: () -> Picture
+
+    var body: some View {
+        tile
+            .overlay(alignment: .topTrailing) { heart }
+            .contextMenu {
+                if let liked {
+                    Button(action: toggleLike) {
+                        Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
+                    }
+                }
+            }
+    }
+
+    /// The heart in the picture's corner: tap keeps it in Favorites (lime when it is there).
+    @ViewBuilder
+    private var heart: some View {
+        if let liked {
+            Button(action: {
+                toggleLike()
+                UISelectionFeedbackGenerator().selectionChanged()
+            }) {
+                Image(systemName: liked ? "heart.fill" : "heart")
+                    .font(.system(size: 11, weight: .heavy))
+                    .foregroundStyle(liked ? Theme.accent : .white.opacity(0.8))
+                    .frame(width: 22, height: 22)
+                    .background(Color.black.opacity(0.45), in: Circle())
+                    .frame(width: 34, height: 34)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(4)
+            .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
+        }
+    }
+
+    private var tile: some View {
+        VStack(spacing: 4) {
+            Button(action: pick) {
+                VStack(spacing: 4) {
+                    picture()
+                        .frame(height: 52)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                    Text(loc(title)).font(.pCaption.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(selected ? Theme.accent : .white)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if let adjust {
+                Button(action: adjust) {
+                    Label(loc("Fine-tune"), systemImage: "slider.horizontal.3")
+                        .font(.pCaption2.weight(.bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        .foregroundStyle(selected ? .black : .white)
+                        .frame(maxWidth: .infinity).frame(height: 26)
+                        .background(selected ? Theme.accent : Color.white.opacity(0.08), in: Capsule())
+                }
+                .buttonStyle(.plain)
+            } else {
+                Color.clear.frame(height: 26)
+            }
+        }
+        .padding(6)
+        .frame(maxWidth: .infinity)
+        .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Theme.accent : .clear, lineWidth: 2.5))
+    }
+}
+
+/// The top of a details page (Adjust): back to the library and the name of what is being adjusted.
+struct AdjustHeader: View {
+    let title: String
+    let back: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: back) {
+                Image(systemName: "chevron.left").font(.pHeadline.weight(.bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.panel2, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("Back"))
+            Text(loc(title)).font(.pTitle3.weight(.heavy)).lineLimit(1)
+            Spacer(minLength: 0)
+        }
     }
 }
 

@@ -26,27 +26,40 @@ import java.security.MessageDigest
 import java.util.zip.Deflater
 import java.util.zip.Inflater
 
-/** What a mask is made from: a file's frames between two source times, found by one kind of model. */
-data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Double, val t1: Double, val still: Boolean = false)
+/**
+ * What a mask is made from: a file's frames between two source times, found by one kind of model. Custom: the
+ * painted objects (`picks`); before they are followed through moving footage only the painted frame is worked out
+ * (t0 = t1 = its time) and stands for the whole clip.
+ */
+data class MaskSource(val file: String, val kind: SubjectMask.Kind, val t0: Double, val t1: Double, val still: Boolean = false,
+                      val picks: cz.krechler.bombocut.model.MaskPicks? = null)
 
-/** What a mask is made from, for a still picture (a picture layer). */
-private fun stillKind(k: SubjectMask.Kind) = if (k == SubjectMask.Kind.person) k else SubjectMask.Kind.subject
+/** The mask source of `file` between `t0` and `t1` for mask `m` (`moves`: video, else a still picture). */
+internal fun maskSourceOf(file: String, m: SubjectMask, t0: Double, t1: Double, moves: Boolean): MaskSource? {
+    if (m.kind != SubjectMask.Kind.custom) return MaskSource(file, m.kind, if (moves) t0 else 0.0, if (moves) t1 else 0.0, still = !moves)
+    // custom without anything painted to keep: nothing is masked yet (iOS: no mask)
+    val p = m.picks?.takeIf { !it.isEmpty } ?: return null
+    if (!moves) return MaskSource(file, m.kind, 0.0, 0.0, still = true, picks = p)
+    if (p.followed) return MaskSource(file, m.kind, t0, t1, picks = p)
+    val a = p.anchor.coerceIn(t0, t1)
+    return MaskSource(file, m.kind, a, a, picks = p)
+}
 
 /** A clip's mask source: its picture between its in and out points (none for a still or a disabled clip). */
-val Clip.maskSource: MaskSource? get() = mask?.let { maskSource(it) }
+val Clip.maskSource: MaskSource? get() = mask?.let { if (still) null else maskSourceOf(mediaFile, it, inPoint, outPoint, true) }
 
-/** The clip's picture found with mask `m` (its own, or its Stack's: a Stack's mask is worked out shot by shot). */
+/** The clip's picture found with its Stack's mask `m` (worked out shot by shot). A Stack has no custom mask (iOS). */
 fun Clip.maskSource(m: SubjectMask): MaskSource? =
-    if (still) null else MaskSource(mediaFile, if (m.kind == SubjectMask.Kind.person) m.kind else SubjectMask.Kind.subject, inPoint, outPoint)
+    if (still || m.kind == SubjectMask.Kind.custom) null else MaskSource(mediaFile, m.kind, inPoint, outPoint)
 
 /** A video layer's mask source: its footage over the time it shows (Cut-out). */
 val cz.krechler.bombocut.model.Overlay.maskSource: MaskSource?
     get() {
         val m = mask ?: return null
-        (kind as? cz.krechler.bombocut.model.OverlayKind.Image)?.let { return SubjectMasks.pictureSource(it.file, m.kind) }
+        (kind as? cz.krechler.bombocut.model.OverlayKind.Image)?.let { return SubjectMasks.pictureSource(it.file, m) }
         val v = kind as? cz.krechler.bombocut.model.OverlayKind.Video ?: return null
         val a = sourceTime(start); val b = sourceTime(end)
-        return MaskSource(v.file, if (m.kind == SubjectMask.Kind.person) m.kind else SubjectMask.Kind.subject, minOf(a, b), maxOf(a, b))
+        return maskSourceOf(v.file, m, minOf(a, b), maxOf(a, b), true)
     }
 
 /**
@@ -120,6 +133,8 @@ object SubjectMasks {
     /** Where the masks live (set by the app on start). */
     var folder: File? = null
     private var context: Context? = null
+    /** The app, for work started from the editor (following custom picks). */
+    val appContext: Context? get() = context
 
     fun init(c: Context) {
         context = c.applicationContext
@@ -139,9 +154,10 @@ object SubjectMasks {
     private val lock = Mutex()
     private val loaded = HashMap<String, MaskTrack>()
 
-    /** One stored file per source file and model. */
+    /** One stored file per source file and model (custom: and per painting, followed or the painted frame only). */
     fun key(src: MaskSource): String {
-        val h = MessageDigest.getInstance("SHA-256").digest("${src.file}|${src.kind}|v1".toByteArray())
+        val picks = src.picks?.let { p -> "|${p.anchor}|${p.strokes}|${p.samples}|${src.t0 == src.t1 && !src.still}" } ?: ""
+        val h = MessageDigest.getInstance("SHA-256").digest("${src.file}|${src.kind}|v1$picks".toByteArray())
         return h.joinToString("") { "%02x".format(it) }.take(24)
     }
 
@@ -170,27 +186,42 @@ object SubjectMasks {
         // its own mask, or its Stack's (found on its own footage)
         val m = c.mask ?: p.stack(c.id)?.mask ?: return null
         if (c.isOff) return null
-        val track = track(c.maskSource(m)) ?: return null
+        val track = track(if (c.mask != null) c.maskSource else c.maskSource(m)) ?: return null
         val s = c.retime.source((t - start).coerceIn(0.0, c.duration))
         val mask = cz.krechler.bombocut.model.MaskMath.refine(track.at(s), track.w, track.h, m)
-        val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, p.canvas.aspect)) ?: return null
+        return (placed(c, s, p.canvas.aspect, mask, track.w, track.h, mw, mh) ?: return null) to s
+    }
+
+    /** A source-frame mask (`w` x `h`) of clip `c` at source time `s`, laid where its picture lands on the canvas. */
+    fun placed(c: Clip, s: Double, aspect: Double, mask: FloatArray, w: Int, h: Int, mw: Int, mh: Int): FloatArray? {
+        val inv = cz.krechler.bombocut.model.ClipMap.inverse(cz.krechler.bombocut.model.ClipMap.map(c, s, aspect)) ?: return null
         val out = FloatArray(mw * mh)
         for (y in 0 until mh) for (x in 0 until mw) {
             val (u, v) = cz.krechler.bombocut.model.ClipMap.apply(inv, (x + 0.5) / mw - 0.5, (y + 0.5) / mh - 0.5)
             if (u < 0 || u > 1 || v < 0 || v > 1) continue
-            val fx = (u * track.w - 0.5).coerceIn(0.0, track.w - 1.0); val fy = (v * track.h - 0.5).coerceIn(0.0, track.h - 1.0)
+            val fx = (u * w - 0.5).coerceIn(0.0, w - 1.0); val fy = (v * h - 0.5).coerceIn(0.0, h - 1.0)
             val x0 = fx.toInt(); val y0 = fy.toInt()
-            val x1 = minOf(track.w - 1, x0 + 1); val y1 = minOf(track.h - 1, y0 + 1)
+            val x1 = minOf(w - 1, x0 + 1); val y1 = minOf(h - 1, y0 + 1)
             val ax = (fx - x0).toFloat(); val ay = (fy - y0).toFloat()
-            val top = mask[y0 * track.w + x0] * (1 - ax) + mask[y0 * track.w + x1] * ax
-            val bot = mask[y1 * track.w + x0] * (1 - ax) + mask[y1 * track.w + x1] * ax
+            val top = mask[y0 * w + x0] * (1 - ax) + mask[y0 * w + x1] * ax
+            val bot = mask[y1 * w + x0] * (1 - ax) + mask[y1 * w + x1] * ax
             out[y * mw + x] = top * (1 - ay) + bot * ay
         }
-        return out to s
+        return out
     }
 
     /** A picture's mask source (one frame). */
-    fun pictureSource(file: String, kind: SubjectMask.Kind) = MaskSource(file, stillKind(kind), 0.0, 0.0, still = true)
+    fun pictureSource(file: String, m: SubjectMask): MaskSource? = maskSourceOf(file, m, 0.0, 0.0, false)
+
+    /** A followed custom mask worked out while following (the samples and the masks come out of one run). */
+    fun store(src: MaskSource, track: MaskTrack) {
+        val out = file(key(src)) ?: return
+        val tmp = File(out.path + ".part")
+        track.write(tmp)
+        tmp.renameTo(out)
+        synchronized(loaded) { loaded[key(src)] = track }
+        made++
+    }
 
     fun working(src: MaskSource?): Double? = src?.let { progress[key(it)] }
     fun failed(src: MaskSource?): Boolean = src?.let { key(it) in failed } == true
@@ -199,7 +230,9 @@ object SubjectMasks {
     fun missing(p: Project): List<MaskSource> =
         (p.clips.flatMap { listOf(it) + (it.stack ?: emptyList()) }.mapNotNull { it.maskSource } +
             p.stacks.flatMap { st -> st.mask?.let { m -> p.clips.filter { it.id in st.clipIDs }.mapNotNull { it.maskSource(m) } } ?: emptyList() } +
-            p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource })
+            p.overlays.filter { !it.isOff }.mapNotNull { it.maskSource } +
+            // a Flash Mask transition: the subject of the clip coming in, in its first frame
+            p.clips.indices.mapNotNull { FlashMask.source(p, it) })
             .distinct().filter { track(it) == null && key(it) !in failed }
 
     /** Starts the missing masks (one at a time, in the background). */
@@ -250,7 +283,27 @@ object SubjectMasks {
             withContext(Dispatchers.Default) {
                 val times = ArrayList<Double>(); val packed = ArrayList<ByteArray>()
                 var w = 0; var h = 0
-                Matter.open(ctx, src.kind).use { m ->
+                val picks = src.picks
+                if (picks != null) {
+                    PickMatter(ctx).use { pm ->
+                        // the painted frame only (a picture, or footage not followed yet): its points as painted
+                        if (src.still || t1 - t0 < 0.01) {
+                            val img = (if (src.still) still(Paths.mediaFile(src.file)) else FrameReader.firstRgb(Paths.mediaFile(src.file), t0, Matter.SIDE))
+                                ?: return@withContext false
+                            val (kp, dp) = picks.points(picks.anchor)
+                            w = img.w; h = img.h
+                            times.add(t0); packed.add(MaskTrack.pack(pm.mask(img, kp, dp)))
+                            return@use
+                        }
+                        FrameReader.readRgb(Paths.mediaFile(src.file), t0, t1, Matter.SIDE, PickMatter.RATE) { t, img ->
+                            val (kp, dp) = picks.points(t)
+                            w = img.w; h = img.h
+                            times.add(t); packed.add(MaskTrack.pack(pm.mask(img, kp, dp)))
+                            val f = ((t - t0) / maxOf(0.01, t1 - t0)).coerceIn(0.0, 1.0)
+                            scope.launch { if (progress.containsKey(k)) progress[k] = f }
+                        }
+                    }
+                } else Matter.open(ctx, src.kind).use { m ->
                     if (src.still) {
                         val img = still(Paths.mediaFile(src.file)) ?: return@withContext false
                         w = img.w; h = img.h

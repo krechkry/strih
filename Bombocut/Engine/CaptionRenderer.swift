@@ -52,18 +52,33 @@ final class CaptionRenderer: @unchecked Sendable {
         case .words: visibleWords = max(1, spoken + 1)
         case .typewriter: visibleFraction = min(1, local / max(min(dur * 0.7, 1.6), 0.2))
         case .popWords: visibleWords = max(1, spoken + 1)
+        case .popRows:
+            // the row of the spoken word and the ones before it (Stacked emphasis: its rows, else the lines)
+            let starts = Self.rowStarts(cue, style)
+            let r = starts.lastIndex { $0 <= max(0, spoken) } ?? 0
+            visibleWords = r + 1 < starts.count ? starts[r + 1] : Int.max
         default: break
         }
         // the spoken word counts for more than Highlight: its own color (Brainrot) and the second font (Mixed font)
-        if active == nil, style.activeColors?.isEmpty == false || style.mixFontName != nil { active = max(0, spoken) }
+        // (Mixed font keeps its second font on fixed words, it does not follow the spoken word: Krystof 5. 12.)
+        if active == nil, style.activeColors?.isEmpty == false { active = max(0, spoken) }
         let typeStep = visibleFraction.map { Int(($0 * 40).rounded()) }
 
         // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
         // Highlight with a word box (box and word pop onto the spoken word)
         var fxWord: Int? = nil
         var fxStep = -1
-        let boxPop = style.anim == .highlight && style.wordBox == true
-        if style.anim == .bounce || style.anim == .popWords || boxPop {
+        let boxPop = style.anim == .highlight && style.wordBox == true && style.wordBoxSlide != true
+        if style.anim == .popRows, style.stacked == true {
+            // Stacked emphasis: the newest row pops in (fx counts rows here, not words)
+            let starts = Self.rowStarts(cue, style)
+            let r = starts.lastIndex { $0 <= max(0, spoken) } ?? 0
+            let since = t - (starts.indices.contains(r) && cue.words.indices.contains(starts[r]) ? cue.words[starts[r]].start : cue.start)
+            if since >= 0, since < Self.popTime {
+                fxWord = r
+                fxStep = min(Self.fxSteps - 1, Int(since / Self.popTime * Double(Self.fxSteps)))
+            }
+        } else if style.anim == .bounce || style.anim == .popWords || boxPop {
             let k = max(0, spoken)
             let since = t - (spoken >= 0 && spoken < cue.words.count ? cue.words[spoken].start : cue.start)
             let length = style.anim == .bounce ? Self.bounceTime : boxPop ? Self.boxPopTime : Self.popTime
@@ -73,7 +88,16 @@ final class CaptionRenderer: @unchecked Sendable {
             }
         }
 
-        let key = "\(cue.id)|\(style.hashValue)|\(Int(size.width))x\(Int(size.height))|\(active ?? -1)|\(visibleWords ?? -1)|\(typeStep ?? -1)|\(fxWord ?? -1)|\(fxStep)"
+        // Box karaoke: the word box slides over from the word before
+        var slideStep = -1
+        if style.anim == .highlight, style.wordBox == true, style.wordBoxSlide == true, spoken >= 1, spoken < cue.words.count {
+            let since = t - cue.words[spoken].start
+            if since >= 0, since < Self.slideTime {
+                slideStep = min(Self.fxSteps - 1, Int(since / Self.slideTime * Double(Self.fxSteps)))
+            }
+        }
+
+        let key = "\(cue.id)|\(style.hashValue)|\(Int(size.width))x\(Int(size.height))|\(active ?? -1)|\(visibleWords ?? -1)|\(typeStep ?? -1)|\(fxWord ?? -1)|\(fxStep)|\(slideStep)"
         lock.lock()
         var img = cache[key]
         lock.unlock()
@@ -85,7 +109,8 @@ final class CaptionRenderer: @unchecked Sendable {
             }
             img = render(cue, style: style, canvas: size, active: active, visibleWords: visibleWords,
                          visibleFraction: typeStep.map { Double($0) / 40 },
-                         fx: fxWord.map { ($0, (Double(fxStep) + 0.5) / Double(Self.fxSteps)) }, wordOffset: offset)
+                         fx: fxWord.map { ($0, (Double(fxStep) + 0.5) / Double(Self.fxSteps)) }, wordOffset: offset,
+                         slide: slideStep >= 0 ? (spoken - 1, Double(slideStep + 1) / Double(Self.fxSteps)) : nil)
             if let img {
                 lock.lock()
                 if cache.count > 300 { cache.removeAll() }
@@ -94,11 +119,14 @@ final class CaptionRenderer: @unchecked Sendable {
             }
         }
         guard var out = img else { return nil }
+        let fontPixels = CGFloat(style.size) * min(size.width, size.height)
+        if style.vhs == true { out = Self.vhsLook(out, t: t, fontSize: fontPixels) }
 
         // place: style.x from the center, style.y from the top
         let e = out.extent
         let cx = size.width / 2 + style.x * size.width, cy = size.height * (1 - style.y)
-        out = out.transformed(by: CGAffineTransform(translationX: cx - e.width / 2 - e.minX, y: cy - e.height / 2 - e.minY))
+        let jitter = style.vhs == true ? Self.vhsJitter(t, fontSize: fontPixels) : 0
+        out = out.transformed(by: CGAffineTransform(translationX: cx - e.width / 2 - e.minX + jitter, y: cy - e.height / 2 - e.minY))
 
         // entrance / exit animation
         let inT = min(1, local / 0.18), outT = min(1, (cue.end - t) / 0.12)
@@ -114,7 +142,7 @@ final class CaptionRenderer: @unchecked Sendable {
             let p = 1 - pow(1 - inT, 3)
             dy = Double(size.height) * 0.035 * (1 - p)
             alpha = min(p, outT)
-        case .words, .popWords, .none:
+        case .words, .popWords, .popRows, .none:
             break
         }
         if abs(scale - 1) > 0.001 || dy != 0 {
@@ -137,6 +165,85 @@ final class CaptionRenderer: @unchecked Sendable {
     private static let bounceTime = 0.3
     private static let popTime = 0.24
     private static let boxPopTime = 0.26
+    /// How long the Box karaoke box takes to slide to the next word.
+    private static let slideTime = 0.16
+    /// Stacked emphasis: the small words' size (of the big ones) and weight.
+    static let stackSmallScale: CGFloat = 0.38
+    static let stackSmallWeight = 500.0
+    /// Stacked emphasis: how far the rows step sideways, fraction of the big letter size.
+    static let stackStagger: CGFloat = 0.45
+    private static let ciContext = CIContext()
+
+    /// The first word of every row: Stacked emphasis rows, else the caption's lines.
+    static func rowStarts(_ cue: CaptionCue, _ style: CaptionStyle) -> [Int] {
+        if style.stacked == true {
+            let words = cue.text.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
+            let marks: [Bool?] = cue.words.count == words.count ? cue.words.map(\.big) : []
+            return CaptionStyle.stackRows(CaptionStyle.bigWords(words, marks: marks)).compactMap(\.first)
+        }
+        var out: [Int] = []
+        var n = 0
+        for line in cue.text.components(separatedBy: "\n") {
+            let c = line.split(separator: " ").count
+            if c > 0 { out.append(n); n += c }
+        }
+        return out.isEmpty ? [0] : out
+    }
+
+    /// VHS retro's tape damage on a caption picture: a soft blur, red and blue fringes pulled apart sideways,
+    /// scanlines and a little noise that changes 15 times a second (fixed by the time, so export matches preview).
+    static func vhsLook(_ img: CIImage, t: Double, fontSize: CGFloat) -> CIImage {
+        let e = img.extent
+        let soft = img.clampedToExtent().applyingGaussianBlur(sigma: Double(fontSize) * 0.012).cropped(to: e)
+        let zero = CIVector(x: 0, y: 0, z: 0, w: 0)
+        func only(_ r: Bool, _ g: Bool, _ b: Bool) -> CIImage {
+            soft.applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": r ? CIVector(x: 1, y: 0, z: 0, w: 0) : zero,
+                "inputGVector": g ? CIVector(x: 0, y: 1, z: 0, w: 0) : zero,
+                "inputBVector": b ? CIVector(x: 0, y: 0, z: 1, w: 0) : zero,
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
+            ])
+        }
+        let shift = max(1, fontSize * 0.04)
+        let red = only(true, false, false).transformed(by: CGAffineTransform(translationX: shift, y: 0))
+        let blue = only(false, false, true).transformed(by: CGAffineTransform(translationX: -shift, y: 0))
+        var out = red.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: only(false, true, false)])
+        out = blue.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: out])
+        let area = out.extent
+        // scanlines: thin darker rows across the letters only
+        if let stripes = CIFilter(name: "CIStripesGenerator", parameters: [
+            "inputColor0": CIColor(red: 1, green: 1, blue: 1), "inputColor1": CIColor(red: 0.7, green: 0.7, blue: 0.7),
+            "inputWidth": max(1, fontSize * 0.045), "inputSharpness": 0.6,
+        ])?.outputImage {
+            let rows = stripes.transformed(by: CGAffineTransform(rotationAngle: .pi / 2)).cropped(to: area)
+            out = rows.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: out])
+                .applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: out])
+        }
+        // noise, a new grain 15 times a second
+        if let grain = CIFilter(name: "CIRandomGenerator")?.outputImage {
+            let b = Int((t * 15).rounded(.down))
+            let one = CIVector(x: 1, y: 0, z: 0, w: 0)
+            let noise = grain
+                .transformed(by: CGAffineTransform(translationX: CGFloat((b &* 97) % 997), y: CGFloat((b &* 61) % 991)))
+                .applyingFilter("CIColorMatrix", parameters: ["inputRVector": one, "inputGVector": one, "inputBVector": one,
+                                                              "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0.12)])
+                .cropped(to: area)
+            out = noise.applyingFilter("CISourceAtopCompositing", parameters: [kCIInputBackgroundImageKey: out])
+        }
+        return out.cropped(to: area)
+    }
+
+    /// VHS retro's sideways jitter at time t in pixels: a tiny wobble, now and then a bigger kick (fixed by the time).
+    static func vhsJitter(_ t: Double, fontSize: CGFloat) -> CGFloat {
+        let b = Int((t * 15).rounded(.down))
+        var z = UInt64(bitPattern: Int64(b)) &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        z ^= z >> 31
+        let u = Double(z % 2001) / 1000 - 1            // -1 ... 1
+        let kick = z % 9 == 0 ? 0.045 : 0.01
+        return CGFloat(u * kick) * fontSize
+    }
     private static let fxSteps = 12
     /// The second font (Mixed font) is drawn a little bigger: serif italics look small next to a sans.
     static let mixScale: CGFloat = 1.18
@@ -170,10 +277,19 @@ final class CaptionRenderer: @unchecked Sendable {
         var s = style
         s.rotation = 0
         let side = fontPixels / CGFloat(max(style.size, 0.01))
-        let cue = CaptionCue(start: 0, end: 1, text: text, words: [])
-        let active: Int? = style.anim == .highlight || style.activeColors?.isEmpty == false || style.mixFontName != nil ? 1 : nil
-        return image(cue, style: s, canvas: CGSize(width: side, height: side), active: active, visibleWords: nil,
-                     visibleFraction: nil, fx: nil, wordOffset: 0)
+        var cue = CaptionCue(start: 0, end: 1, text: text, words: [])
+        if style.stacked == true {
+            // the card shows one big and one small word
+            let parts = text.split(separator: " ").map(String.init)
+            cue.words = parts.enumerated().map { i, w in CaptionWord(text: w, start: 0, end: 1, big: i == 0) }
+        }
+        let active: Int? = style.anim == .highlight || style.activeColors?.isEmpty == false ? 1 : nil
+        let img = image(cue, style: s, canvas: CGSize(width: side, height: side), active: active, visibleWords: nil,
+                        visibleFraction: nil, fx: nil, wordOffset: 0)
+        guard style.vhs == true, let cg = img?.cgImage else { return img }
+        let look = Self.vhsLook(CIImage(cgImage: cg), t: 0, fontSize: fontPixels)
+        guard let out = Self.ciContext.createCGImage(look, from: look.extent) else { return img }
+        return UIImage(cgImage: out)
     }
 
     /// A text overlay: the same drawing as captions, any text, no animation.
@@ -271,12 +387,19 @@ final class CaptionRenderer: @unchecked Sendable {
     /// Room a tight box (Cinematic 2) leaves around the letters, fractions of the font size.
     static let tightPad = (x: CGFloat(0.18), y: CGFloat(0.1))
 
+    /// The room a tight box leaves around the letters for this style.
+    static func boxPad(_ style: CaptionStyle) -> (x: CGFloat, y: CGFloat) {
+        (style.boxPadX.map { CGFloat($0) } ?? tightPad.x, style.boxPadY.map { CGFloat($0) } ?? tightPad.y)
+    }
+
     /// A tight box around one line: from the top of its capitals (or its tallest letter, accents included) to the
     /// baseline (or its lowest descender), plus a little room. UIKit coordinates, line starting at x on the baseline.
-    static func tightBox(_ line: CTLine, x: CGFloat, baseline: CGFloat, font: UIFont, fontSize: CGFloat) -> CGRect {
+    /// `pad`: the room around the letters (Yellow Box sets its own), else `tightPad`.
+    static func tightBox(_ line: CTLine, x: CGFloat, baseline: CGFloat, font: UIFont, fontSize: CGFloat,
+                         pad: (x: CGFloat, y: CGFloat) = tightPad) -> CGRect {
         let b = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         let up = max(b.maxY, font.capHeight), down = max(-b.minY, 0)
-        let px = tightPad.x * fontSize, py = tightPad.y * fontSize
+        let px = pad.x * fontSize, py = pad.y * fontSize
         let left = b.isEmpty ? 0 : b.minX, right = b.isEmpty ? 0 : b.maxX
         return CGRect(x: x + left - px, y: baseline - up - py, width: right - left + px * 2, height: up + down + py * 2)
     }
@@ -287,16 +410,21 @@ final class CaptionRenderer: @unchecked Sendable {
     /// (captions, cut into lines already) a line too wide shrinks the whole text.
     private func render(_ cue: CaptionCue, style: CaptionStyle, canvas: CGSize, active: Int?, visibleWords: Int?,
                         visibleFraction: Double?, fx: (word: Int, phase: Double)?, wordOffset: Int,
-                        wrap: Bool = false) -> CIImage? {
+                        wrap: Bool = false, slide: (from: Int, phase: Double)? = nil) -> CIImage? {
         guard let cgImage = image(cue, style: style, canvas: canvas, active: active, visibleWords: visibleWords,
-                                  visibleFraction: visibleFraction, fx: fx, wordOffset: wordOffset, wrap: wrap)?.cgImage
+                                  visibleFraction: visibleFraction, fx: fx, wordOffset: wordOffset, wrap: wrap,
+                                  slide: slide)?.cgImage
         else { return nil }
         return CIImage(cgImage: cgImage)
     }
 
     private func image(_ cue: CaptionCue, style: CaptionStyle, canvas: CGSize, active: Int?, visibleWords: Int?,
                        visibleFraction: Double?, fx: (word: Int, phase: Double)?, wordOffset: Int,
-                       wrap: Bool = false) -> UIImage? {
+                       wrap: Bool = false, slide: (from: Int, phase: Double)? = nil) -> UIImage? {
+        if style.stacked == true, !wrap {
+            return stackedImage(cue, style: style, canvas: canvas, visibleWords: visibleWords,
+                                rowFx: style.anim == .popRows ? fx : nil)
+        }
         let short = min(canvas.width, canvas.height)
         var fontSize = CGFloat(style.size) * short
         let maxWidth = canvas.width * 0.88
@@ -314,7 +442,7 @@ final class CaptionRenderer: @unchecked Sendable {
         }
         // Mixed font: one word of the caption (counted over all its lines) in the second font: the spoken one, else
         // (text layers) the longest
-        let mixAt = mixFont == nil ? nil : active ?? CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
+        let mixAt = mixFont == nil ? nil : CaptionStyle.mixWord(lines.flatMap { $0.split(separator: " ").map(String.init) })
         /// How much wider a word gets in the second font (0 without one).
         func mixGrowth(_ word: String) -> CGFloat {
             guard let mf = mixFont else { return 0 }
@@ -352,8 +480,10 @@ final class CaptionRenderer: @unchecked Sendable {
         // a tight box (Cinematic 2) hugs each line's letters; the usual one is roomier
         let tight = style.box && style.boxTight == true
         let roomy = style.box && !tight
-        let padX = roomy ? fontSize * 0.35 : tight ? Self.tightPad.x * fontSize : fontSize * 0.15
-        let padY = roomy ? fontSize * 0.12 : fontSize * 0.05
+        let boxPad = Self.boxPad(style)
+        let padX = roomy ? fontSize * 0.35 : tight ? boxPad.x * fontSize : fontSize * 0.15
+        // a tight box with its own room (Yellow Box) gets taller rows, so the boxes of two lines stay apart
+        let padY = roomy ? fontSize * 0.12 : tight && style.boxPadY != nil ? (boxPad.y + 0.04) * fontSize : fontSize * 0.05
         let rowH = font.lineHeight + padY * 2                    // one line (and its box)
         let gap = roomy ? fontSize * 0.08 : 0
         let step = rowH + gap + CGFloat(style.lineSpacing - 1) * font.lineHeight
@@ -371,6 +501,7 @@ final class CaptionRenderer: @unchecked Sendable {
         // where the spoken word (its box) and the moving word sit: line, and range in that line (UTF-16)
         var activeSpot: (line: Int, range: NSRange)? = nil
         var fxSpot: (line: Int, range: NSRange)? = nil
+        var fromSpot: (line: Int, range: NSRange)? = nil
         let wordBox = style.wordBox == true && style.anim == .highlight
         let spaceExtra = spaceRoom * fontSize
         let palette = style.wordColors ?? []
@@ -413,6 +544,7 @@ final class CaptionRenderer: @unchecked Sendable {
                 if !w.isEmpty {
                     let r = NSRange(location: wordStart, length: m.length - wordStart)
                     if wordBox, active == wordIndex { activeSpot = (li, r) }
+                    if wordBox, slide?.from == wordIndex { fromSpot = (li, r) }
                     if fx?.word == wordIndex { fxSpot = (li, r) }
                     wordIndex += 1
                 }
@@ -447,6 +579,7 @@ final class CaptionRenderer: @unchecked Sendable {
         let shadowReach = shadowOn ? max(abs(shadowOffset.width), abs(shadowOffset.height)) + shadowBlur * 1.5 : 0
         let moves = style.anim == .bounce || style.anim == .popWords
         let margin = fontSize * (moves ? 0.35 : wordBox ? 0.45 : 0.1) + outlineReach + shadowReach
+            + (style.rules != nil ? fontSize * 0.45 : 0)
         let corner = fontSize * CGFloat(style.boxRadius ?? 0.22)
         let shadowInk = style.shadowColor.map(color) ?? .black
 
@@ -499,6 +632,18 @@ final class CaptionRenderer: @unchecked Sendable {
                 if shadowOn { cg.endTransparencyLayer() }
                 cg.restoreGState()
             }
+            if let rc = style.rules {
+                // VHS retro: thin lines above and below the whole caption
+                let reach = (widths.max() ?? 0) / 2 + fontSize * 0.4
+                let thick = max(1, fontSize * 0.055)
+                let firstBase = margin + padY + font.ascender
+                let lastBase = margin + CGFloat(lines.count - 1) * max(step, 0) + padY + font.ascender
+                let top = firstBase - (style.caps ? font.capHeight : font.ascender) - fontSize * 0.3 - thick
+                let bottom = lastBase + (style.caps ? fontSize * 0.3 : -font.descender + fontSize * 0.15)
+                color(rc).setFill()
+                cg.fill(CGRect(x: blockW / 2 - reach, y: top, width: reach * 2, height: thick))
+                cg.fill(CGRect(x: blockW / 2 - reach, y: bottom, width: reach * 2, height: thick))
+            }
             for (i, line) in ctLines.enumerated() {
                 let w = widths[i]
                 let y = margin + CGFloat(i) * max(step, 0)
@@ -507,7 +652,7 @@ final class CaptionRenderer: @unchecked Sendable {
                 let x = (blockW - (w - mixGrowthOf[i])) / 2
                 let baseline = y + padY + font.ascender
                 if style.box {
-                    let r = tight ? Self.tightBox(line, x: x, baseline: baseline, font: font, fontSize: fontSize)
+                    let r = tight ? Self.tightBox(line, x: x, baseline: baseline, font: font, fontSize: fontSize, pad: boxPad)
                         : CGRect(x: x - padX, y: y, width: w + padX * 2, height: rowH)
                     color(RGBA(r: style.boxColor.r, g: style.boxColor.g, b: style.boxColor.b, a: style.boxOpacity)).setFill()
                     UIBezierPath(roundedRect: r, cornerRadius: corner).fill()
@@ -515,8 +660,16 @@ final class CaptionRenderer: @unchecked Sendable {
                 if let spot = activeSpot, spot.line == i {
                     // the spoken word's own box, around the letters (capitals sit on the baseline), with a soft
                     // shadow so it reads on any picture; it pops with its word
-                    let x0 = x + Self.glyphX(line, spot.range.location)
-                    let x1 = x + Self.glyphX(line, spot.range.location + spot.range.length) - max(kern, 0)
+                    var x0 = x + Self.glyphX(line, spot.range.location)
+                    var x1 = x + Self.glyphX(line, spot.range.location + spot.range.length) - max(kern, 0)
+                    if let sl = slide, let from = fromSpot, from.line == i {
+                        // Box karaoke: on its way over from the word before (a snappy ease out)
+                        let f0 = x + Self.glyphX(line, from.range.location)
+                        let f1 = x + Self.glyphX(line, from.range.location + from.range.length) - max(kern, 0)
+                        let e = CGFloat(1 - pow(1 - min(max(sl.phase, 0), 1), 3))
+                        x0 = f0 + (x0 - f0) * e
+                        x1 = f1 + (x1 - f1) * e
+                    }
                     let pad = fontSize * 0.14
                     let top = baseline - (style.caps ? font.capHeight : font.ascender) - fontSize * 0.1
                     let bottom = baseline + (style.caps ? fontSize * 0.1 : -font.descender + fontSize * 0.02)
@@ -546,6 +699,120 @@ final class CaptionRenderer: @unchecked Sendable {
                     drawLetters(word, x: x0, baseline: baseline)
                     cg.restoreGState()
                 }
+            }
+        }
+    }
+
+    /// Stacked emphasis: key words big and heavy on rows of their own, the small words between them on rows of
+    /// their own, the rows stepping from left to right; a row shows once its first word is said (`visibleWords`),
+    /// the newest one pops (`rowFx`). Too wide for the frame: everything shrinks together.
+    private func stackedImage(_ cue: CaptionCue, style: CaptionStyle, canvas: CGSize, visibleWords: Int?,
+                              rowFx: (word: Int, phase: Double)?) -> UIImage? {
+        let raw = style.caps ? cue.text.uppercased() : cue.text
+        let words = raw.split(whereSeparator: { $0 == " " || $0 == "\n" }).map(String.init)
+        guard !words.isEmpty else { return nil }
+        let marks: [Bool?] = cue.words.count == words.count ? cue.words.map(\.big) : []
+        let big = CaptionStyle.bigWords(words, marks: marks)
+        let rows = CaptionStyle.stackRows(big)
+        let short = min(canvas.width, canvas.height)
+        var bigSize = CGFloat(style.size) * short
+        let maxWidth = max(canvas.width * 0.4, canvas.width * (0.88 - 2 * CGFloat(abs(style.x))))
+        var light = style
+        light.fontWeight = min(style.fontWeight ?? 900, Self.stackSmallWeight)
+        var bigFont = Self.uiFont(style, size: bigSize)
+        var smallFont = Self.uiFont(light, size: bigSize * Self.stackSmallScale)
+        func size(_ r: [Int]) -> CGFloat { big[r[0]] ? bigSize : bigSize * Self.stackSmallScale }
+        func font(_ r: [Int]) -> UIFont { big[r[0]] ? bigFont : smallFont }
+        func text(_ r: [Int]) -> String { r.map { words[$0] }.joined(separator: " ") }
+        func width(_ r: [Int]) -> CGFloat {
+            (text(r) as NSString).size(withAttributes: [.font: font(r), .kern: CGFloat(style.tracking) * size(r)]).width
+        }
+        let stagger = rows.count > 1 ? Self.stackStagger : 0
+        let need = (rows.map(width).max() ?? 0) + stagger * bigSize
+        if need > maxWidth {
+            bigSize *= maxWidth / need
+            bigFont = Self.uiFont(style, size: bigSize)
+            smallFont = Self.uiFont(light, size: bigSize * Self.stackSmallScale)
+        }
+        let widths = rows.map(width)
+        let textW = (widths.max() ?? 0) + stagger * bigSize
+
+        let shadowOn = style.shadow && style.shadowOpacity > 0
+        let shadowReach = shadowOn ? CGFloat(style.shadowDistance + style.shadowBlur * 1.5) * bigSize : 0
+        let margin = bigSize * 0.2 + CGFloat(style.strokeWidth) * bigSize * 0.09 + shadowReach
+
+        // rows from the top: capitals (or the tallest letters) above each baseline, a gap with room for accents
+        var baselines: [CGFloat] = []
+        var cursor = margin + size(rows[0]) * 0.2
+        for (i, r) in rows.enumerated() {
+            let f = font(r)
+            if i > 0 { cursor += size(r) * 0.2 * CGFloat(style.lineSpacing) }
+            let base = cursor + (style.caps ? f.capHeight : f.ascender)
+            baselines.append(base)
+            cursor = base + (style.caps ? size(r) * 0.04 : -f.descender)
+        }
+        let blockW = textW + margin * 2
+        let blockH = cursor + bigSize * 0.12 + margin
+        func rowX(_ i: Int) -> CGFloat {
+            let room = textW - widths[i]
+            guard rows.count > 1 else { return margin + room / 2 }
+            if i == 0 { return margin }
+            if i == rows.count - 1 { return margin + room }
+            return margin + min(room, room / 2 + textW * 0.08)
+        }
+
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        fmt.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: ceil(blockW), height: ceil(blockH)), format: fmt)
+        return renderer.image { ctx in
+            let cg = ctx.cgContext
+            for (i, r) in rows.enumerated() {
+                if let vw = visibleWords, r[0] >= vw { continue }
+                let fs = size(r)
+                let ink = color(style.text)
+                var attrs: [NSAttributedString.Key: Any] = [
+                    .font: font(r), .foregroundColor: ink,
+                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink.cgColor,
+                ]
+                if style.tracking != 0 { attrs[.kern] = CGFloat(style.tracking) * fs }
+                let line = CTLineCreateWithAttributedString(NSAttributedString(string: text(r), attributes: attrs) as CFAttributedString)
+                let x = rowX(i), base = baselines[i]
+                cg.saveGState()
+                if let p = rowFx, p.word == i {
+                    let s = CGFloat(Self.wordFx(.popWords, p.phase).scale)
+                    let cx = x + widths[i] / 2, cy = base - font(r).capHeight / 2
+                    cg.translateBy(x: cx, y: cy)
+                    cg.scaleBy(x: s, y: s)
+                    cg.translateBy(x: -cx, y: -cy)
+                }
+                if shadowOn {
+                    let a = style.shadowAngle * .pi / 180
+                    cg.setShadow(offset: CGSize(width: cos(a) * style.shadowDistance * Double(fs),
+                                                height: sin(a) * style.shadowDistance * Double(fs)),
+                                 blur: CGFloat(style.shadowBlur) * fs,
+                                 color: (style.shadowColor.map(color) ?? .black).withAlphaComponent(style.shadowOpacity).cgColor)
+                    cg.beginTransparencyLayer(auxiliaryInfo: nil)
+                }
+                let outline = CGFloat(style.strokeWidth) * fs * 0.09
+                if outline > 0, let path = Self.glyphPath(line, x: x, baseline: base) {
+                    cg.saveGState()
+                    cg.addPath(path)
+                    cg.setLineWidth(outline * 2)
+                    cg.setLineJoin(.round)
+                    cg.setStrokeColor(color(style.stroke).cgColor)
+                    cg.strokePath()
+                    cg.restoreGState()
+                }
+                cg.saveGState()
+                cg.translateBy(x: x, y: base)
+                cg.scaleBy(x: 1, y: -1)
+                cg.textMatrix = .identity
+                cg.textPosition = .zero
+                CTLineDraw(line, cg)
+                cg.restoreGState()
+                if shadowOn { cg.endTransparencyLayer() }
+                cg.restoreGState()
             }
         }
     }

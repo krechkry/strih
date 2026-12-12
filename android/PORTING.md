@@ -141,7 +141,7 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | Stack.pinStackLayers, Overlay.trimmed | model/Stack.kt, model/Overlay.kt, EditorModel.trimEnded | v1.4 | applied when the trim ends (iOS also while dragging) |
 | FrameCompositor.stackLayer crop | CompositionBuilder: clip placement, CropMask(stack.crop), ClipPlacement.stackEffect | v1.4 | the Stack's layers are not cropped |
 | stackLayer look on its layers | TextLayer Piece.outer, LookLut.picture outer, layerItem stack | v1.4 | per layer; video layers take the Stack's colors at its start |
-| EffectsRenderer.canvas on picture layers | engine/PictureFX.kt | v1.4 | CPU, still grain |
+| EffectsRenderer.canvas on picture layers | engine/PictureFX.kt | v1.4 | CPU, grain moves (6 patterns) since Android 14 |
 | clip / Stack opacity and anim (FrameCompositor) | engine/ClipAlpha.kt, ClipPlacement.animValues | v1.4 | was not drawn at all before |
 | ClipAnimSheet edges, stackEdges, setClipAnim | SpeedSheet TransitionSheet, transitionAtStart, openTransitionForSelection | v1.4 | |
 | StackSpeedView / setStackSpeed, extractStackAudio, openClipCaptions on a Stack, freezeFrame in a Stack | editor/StackEdits.kt, EditorModel.insertFreeze | v1.4 | Sound from video uses the clips' files (no extraction) |
@@ -158,13 +158,68 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | ApplyRow .mask / .motionBlur / .autoZoom / .speech (Pick clips) | editor/ApplyAll.kt ApplyKind, MaskEdits / MotionBlurEdits / AutoZoomEdits / SpeechEdits | v1.4 | All + Pick clips |
 | ApplyRow .overlayMask / .overlaySpeed / .overlayTransform / .textFont, copyOverlay | ApplyAll.kt LayerApply, ApplyCopy.overlay, LayerApplyRow | v1.4 | All only (iOS can pick layers) |
 | ApplyRow .soundSpeech | ApplyAll.kt applySoundSpeechAll | v1.4 | All only |
-| FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers not cut; no mirroring |
+| FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
+
+## Android 18 (2026-12-06, branch android-18-autotune, from origin/v1.4 13485004)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| Autotune (pitch YIN, clean, downsample, snap, corrections, synthesisPlan, render, process), KeyDetect, AutotuneLayers Vocoder / Robo | engine/Autotune.kt (Autotune, Vocoder, Robo, KeyDetect, Fft) | 85bdad12, 6ae4c255, 7bc224b0, d96a8b4e | 1:1 math; vDSP as plain loops and a radix-2 FFT; AutotuneTest = the cases of Tests/AutotuneTests.swift (real speech file and the whole WAV not in JVM tests) |
+| AutotuneFX vocoder / robo / used, MusicKey notes / title / all, SpeechFX.isActive with autotune, voiceCopy | model/Speech.kt, ApplyAll (clip and sound speech keep each one's Autotune) | 7bc224b0 | 1:1 |
+| SpeechCleanup key (at, voc, robo, version 3), process with Autotune last | engine/SpeechCleanup.kt (rendersOnAndroid, key, render(autotune)) | 7bc224b0 | the whole sound kept in memory when Autotune is on, tuned at the end; without Remove noise the denoiser model is not loaded |
+| AutotuneSheet, EditorSheet.autotune, autotuneButton, autotuneKeySource | editor/AutotuneEdits.kt, EditorView "autotune" panel + Autotune button after Speech (clip, Stack, sound) | 85bdad12, 7bc224b0 | 1:1; key menu is a DropdownMenu; the footer says phone |
+| DadcamFX defaults, DadcamLook.clip, DadcamRenderer grade / glow / stars / dirt / noise | model/ClipFX.kt, engine/ClipFXEffects.kt DadcamEffect | 4c208898 | Android-obdoba in one shader: blur and sharpening before glow and stars |
+
+## Android 17 (2026-12-05, branch android-17-parita, from origin/v1.4 370f7bf7)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CropRect.choppy (decoder: missing = points.count < 3), CropCurve.path(choppy:), CropSheet lineTab | model/Look.kt CropRectSerializer, CropCurve.outline / mask(choppy), SpeedSheet CropSheet pills | iOS 26 | 1:1 |
+| FXKind dropShadow / stopMotion / slowShutter / dadcam, DropShadowFX, StopMotionFX, SlowShutterFX, FrameSteps, DadcamFX (resolution as Int), DadcamLook | model/ClipFX.kt (DadcamResolutionSerializer) | iOS 22, 24 | 1:1 model; unknown kind = no effect (ClipSerializer + SafeKinds) |
+| CompositionBuilder.place holds frames, Prepared.heldT | engine/ClipFXEffects.kt FrameHold (+ HoldMath), ClipPlacement local = steps.held | iOS 24 | Android-obdoba: a GL pass keeps each step's first frame; Slow Shutter averages the frames while the shutter is open (iOS: Apple motion blur + 8 / 32 samples) |
+| FrameCompositor drop shadow from placed alpha | ClipFXEffects DropShadowEffect before ClipAlpha | iOS 24 | 25-tap blur of the alpha |
+| DadcamRenderer (Core Image chain at camcorder resolution) | ClipFXEffects DadcamEffect, one pass, on the clip's own picture after the look | iOS 22 | Android-obdoba; after the placement it went black under a caption layer on the emulator |
+| CutStyleKind invertFrame / subjectSlide, InvertCut (window, phase), SlideInCut (pose), SlideEdge | model/CutStyle.kt, CutTransition.poses, CutStyles mode 6 (negative + tint) | iOS 25 | timing checked against shared/parity/transitions.json; Subject Slide In slides the whole clip in (iOS without a person) |
+| CutTransition snap / shutter, snappy(), moves, cutEditor motion sliders, applyCutToAll | model/Anim.kt, SpeedSheet CutEditor / CutMotionSlider / setCutMotion / applyCutToAll, CutStyles moves + blurOf, mode 7 | TRANS-00 | poses 1:1; motion blur = one pass along the move for one frame's exposure |
+| FlashMaskCut.fadeIn | model + slider "Mask fade in" | iOS 18 | kept and settable (Android's silhouette frame does not use it yet) |
+| ToolGroup.sorted, ToolRow grouped, SoundLibraryFeature.on | editor/ToolGroups.kt GroupedToolRow (layoutId per ToolButton), SoundLibraryFeature | iOS 28 | 1:1 order; no lines between groups (iPhone has none) |
+| EdgeButton, edgeOwner, edgeAnim, edgeButtons, addDefaultEdgeTransition, quickEdgeTransition, edgeEditor, CutBallFace, CutTransitionButton(half:) | model/CutButtons.kt, SpeedSheet quickEdgeTransition / TransitionSheet edge part, TimelineView CutTransitionButton(half) | iOS 19 | 1:1 |
+| OverlayStore.reframe / Reframe (stab + subject tracking in the layer's own frame) | engine/ClipPlacement layerReframe / layerReframeValues, CompositionBuilder.layerItem before the crop | iOS 19, 21 | before this Android ignored a layer's stabilization and tracking |
+| CaptionStyle boxPadX / boxPadY / stacked / wordBoxSlide / vhs / rules, CaptionWord.big, CaptionAnim.popRows, bigWords, stackRows, toggleBig, presets 0x21 / 0x10..0x12, TemplateStore laterPresets / addMissing | model/Captions.kt, CaptionTemplates.kt, CaptionEditor chips, LayerSheets style switches | iOS 23, 27 | 1:1 model |
+| CaptionRenderer stackedImage, rowStarts, slide, rules, vhsLook, vhsJitter, boxPad, mixAt fixed | engine/TextRenderer.kt stacked / vhsLook / lines, TextLayer state (marks, slide, vhsFrame, jitter) | iOS 23, 27 | VHS look without the soft blur |
+| FlashMaskCut / SlideInCut subject default .subject (missing key = .person), CutStyleRenderer.dimmed (flashMaskDim 0.65), Transition panel Apply to All cuts / Pick cuts (PickKind.cut) | CutStyle.kt FlashMaskCutSerializer / SlideInCutSerializer, FlashMask.dim + CutStyles uFm.z multiply, SpeedSheet startCutPick (ApplyPick.hintText) | iOS 25b | 1:1 |
+| SpeechFX.autotune, AutotuneFX (retuneMs, 29b), MusicKey | model/Speech.kt (kept only) | iOS 29, 29b | tuning ported in Android 18 |
+
+## Android 16 (2026-12-04, branch android-16-parita, from origin/v1.4 3bbc3be8)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CutStyleKind.flashMask, FlashMaskCut, CutStyleRenderer.flashMask / flashMaskShape, CutStyleControls.flashMask | model/CutStyle.kt FlashMaskCut, engine/FlashMask.kt (source, shape, oval, blur, frame), CutStyles mode 5, CutTransition.poses hard cut, SpeedSheet CutStyleControls | a5f08b91 | same settings and timing; the rolls cut hard at the hold point so the frame is the clip going out before it and the one coming in after it; the frozen silhouette comes from the stored subject masks (a short span at the incoming clip's first frame), nobody found or not ready: the oval |
+| MotionPreview TransitionPreview .flashMask | (no little animated pictures on Android tiles) | a5f08b91 | tiles show the name |
+| ClipAnimSheet library (Length on top, LibraryTile with Fine-tune, AdjustHeader, no Start / End, no footer text), FXSheet library | editor/SpeedSheet.kt TransitionSheet, CutEditor, LibraryTile, LibraryGrid, AdjustHeader, transitionTiles, transitionTileOn, FXSheet | f80f1f9c | Fine-tune only on the looks and effects (Android has no snappiness / motion blur for moving transitions yet); no "Same on every cut" (not on Android before either) |
+| EditorView openTransform(crop:), Crop toolbar buttons, CropSheet crop-only, ToolGroups "Crop" | EditorView "crop" panel, SpeedSheet CropSheet, ToolGroups | 3d01d79b | Crop before Transform on clip, Stack and media layer; Transform panels hold only the placement (Android has no 3D tab) |
+| (Android only) | model/PickMath PickPace | | following a custom mask skips every other frame on a still shot (mask overlap 98 %) |
+
+## Android 15 (2026-12-04, branch claude/android-15-parita, from origin/v1.4 c3f1381c)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| SubjectMasker mask(for:frame:subject:at:), InstanceMap.pick (VNGenerateForegroundInstanceMask) | engine/PickMatter (EfficientSAM-Ti encoder + point decoder, ONNX), model/PickMath objects / choose / dropped | v1.4 | each keep point not inside a found object asks for one (remove points as "not this"); the model's whole-object guess is taken (Vision's objects are whole); masks worked out once per clip at 10 fps into the cache (SubjectMasks, key per painting) |
+| Analyzer.followPicks + PickFollower (points of each object, middle and quarters, on a 64 grid) | PickMatter.follow + model/PickTrail, PickMath.points | v1.4 | same: forward from the painted frame, backward a second at a time, last places kept when lost; samples stored in MaskPicks like iOS, the masks of that run go straight into the cache. Picks followed on the iPhone are read (no new following) |
+| EditorModel maskPaint / paintAdds / startPaint / addStroke / clearStrokes / finishPaint / followPicks / maskMoves, MaskSheet customRow, Preview paintOverlay | editor/MaskPaint.kt (+ Preview brush drawing, EditorView), MaskEdits CustomRow | v1.4 | 1:1; Custom offered only for a mask that is Custom already (SubjectMask.Kind.offered); brush and Done under the hint at the top (the open panel covers the bottom of the picture); following shows its progress in the panel; a Stack has no custom mask (iOS skips it) |
+| (unfollowed custom on moving footage: Vision finds the strokes' objects every frame) | the painted frame's mask stands for the clip | | finishPaint follows right away, so only after Cancel |
+| FrameCompositor stackLayer: a layer's anim drawn on the Stack's picture, then mirrored | model/Stack.kt Project.layerAnim (TextLayer, CompositionBuilder.layerPose) | v1.4 | the slide in / out mirrored with the Stack |
+
+## Android 14 (2026-12-04, branch claude/android-14-parita, from origin/v1.4 07ecb49d)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorView addIsland (captionTile, islandTile, addMenuItems, addSoundItems), LaneLayout.layers / showOverlay, EditorModel openCaptionTrack / newCaptionTrack | TimelineView AddIsland / IslandColumn / CaptionMark / IslandMenuTile, LaneLayout.layersLane, CaptionTrackPicker openCaptionTrackFromLane / newCaptionTrackFromLane, EditorView clipFilesPicker | b33f26f7, v1.4 | 1:1 (always Pro: + Overlay always there); the + after the last clip removed; hold on a captions mark shows the menu (iOS Menu primaryAction) |
+| FrameCompositor.stackLayer place(flip: crop.flipScale) on the Stack's picture with its layers | model/Stack.kt stackFlip, StackLayers.mirror, cutMask mirrored; TextLayer Piece flipX / flipY; CompositionBuilder RollPose flip (negative Media3 scale); StackCutEffect uFlip | v1.4 | each layer mirrored on its own; its in / out slide mirrored since Android 15 |
+| EffectsRenderer.canvas grain (new every frame) on picture layers | engine/PictureFX grainPattern / split, TextLayer grains cache | v1.4 | 6 patterns taking turns per frame, the rest of the look once |
+| SmoothSlowMo reordering for B-frame decoders | (not done) | | only the emulator's goldfish decoder outputs in decode order; holding frames would show a stale frame after pause / seek |
+| SubjectMasker custom (VNGenerateForegroundInstanceMask, MaskPicks) | done in Android 15 | | EfficientSAM-Ti |
 
 ## Android 13 (2026-12-04, branch claude/android-13-parita, from origin/v1.4 e519cb6c)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
-| EditorView addIsland sound tile (addSoundItems + Sound library), TimelineView LaneLayout.music / empty | TimelineView SoundLaneTile, LaneLayout.empty / soundLane, SoundBar.laneItems | b33f26f7 | sound tile only (no Text / Overlay / clips column); sound lane always there |
+| EditorView addIsland sound tile (addSoundItems + Sound library), TimelineView LaneLayout.music / empty | TimelineView SoundLaneTile, LaneLayout.empty / soundLane, SoundBar.laneItems | b33f26f7 | sound tile only; the whole column came in Android 14 (SoundLaneTile replaced by IslandColumn) |
 | ExportSheet hdrGroup (export.hdr), Exporter hdr (HEVC Main 10 HLG), HDRFrameCompositor | ExportSheet HDR row (export.hdr), ExportSettings.hdr, HdrExport (Media3 HDR_MODE_KEEP_HDR / TONE_MAP_HDR_TO_SDR_USING_OPEN_GL), CompositionBuilder.build hdrMode | v1.4 | HDR footage stays HLG / HDR10 when the phone encodes HDR, else SDR with a note; SDR footage stays SDR (iOS wraps it in HLG); not testable in the emulator (no 10-bit HEVC) |
 | SmoothSlowMo preview | engine/SmoothSlowMo.kt | v1.4 | preview checked: ~30 fps, pause and seek fine with 3 textures; the emulator's goldfish decoder outputs in decode order (B-frames), phones don't |
 

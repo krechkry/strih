@@ -10,6 +10,8 @@ package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
+import cz.krechler.bombocut.model.stackFlip
+import cz.krechler.bombocut.model.layerAnim
 import cz.krechler.bombocut.model.stack
 
 import android.net.Uri
@@ -157,6 +159,8 @@ object CompositionBuilder {
                                   stack?.let { st -> KeyView.key(st.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(st.id, live)) } },
                                   // Smooth slow motion: new frames between the slowed source frames (iOS FrameCompositor smoothSlowMo)
                                   if (SmoothSlowMo.wanted(c)) SmoothSlowMo(SmoothSlowMo.step(c, SmoothSlowMo.sourceFps(c))) else null,
+                                  // Stop Motion / Slow Shutter: the footage held for 1 / fps (iOS FrameSteps)
+                                  c.fx?.steps?.let { FrameHold(it, start) },
                                   // Motion blur on the clip's own footage, before anything moves it on the canvas
                                   c.blurAmount.takeIf { it > 0.001 }?.let { MotionBlur(it) },
                                   // Stabilize: the shake undone on the upright footage, zoomed to hide the edges
@@ -165,6 +169,9 @@ object CompositionBuilder {
                                   AnimatedLook.effect(c, start, stack, stackStart)
                                       ?: LookLut.effect(start0.effects, c.filter, stack?.look(0.0)?.effects, stack?.filter),
                                   c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.mosaic }?.let { MosaicEffect(it.mosaicSettings) },
+                                  // Dadcam: on the clip's own picture after its look (iOS: on the finished picture; Android-obdoba,
+                                  // after the placement it went black under a caption layer on the emulator)
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dadcam }?.let { DadcamEffect(it.dadcamSettings) },
                                   // Mask: the subject found by the bundled model, the background blurred / darkened / drained
                                   SubjectMaskEffect.effect(c, start, maskOut),
                                   stack?.let { SubjectMaskEffect.stack(c, it, start) },
@@ -181,6 +188,10 @@ object CompositionBuilder {
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
                                   stack?.let { CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(it.look(0.0).effects, it.filter)) },
+                                  // Drop Shadow: from the placed picture's shape, before the clip's opacity (iOS 24)
+                                  c.fx?.takeIf { it.kind == cz.krechler.bombocut.model.FXKind.dropShadow }?.let {
+                                      DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
+                                  },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
@@ -364,7 +375,9 @@ object CompositionBuilder {
     }
 
     /** How one roll shows at one moment: opacity, offset (canvas fractions, + = right / down) and scale. */
-    data class RollPose(val alpha: Double, val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val rotation: Double = 0.0)
+    data class RollPose(val alpha: Double, val dx: Double = 0.0, val dy: Double = 0.0, val scale: Double = 1.0, val rotation: Double = 0.0,
+                        /** A video layer in a Stack whose crop mirrors: the frame flipped across / up and down. */
+                        val flipX: Boolean = false, val flipY: Boolean = false)
 
     /**
      * Roll `roll` at timeline time t. In a transition: the iOS poses (CutTransition.poses) of the clip going out
@@ -424,8 +437,11 @@ object CompositionBuilder {
                                   // the Stack's picture before its look)
                                   // (keyframed Stack colors move on it like on the Stack's clips)
                                   look?.let { AnimatedLook.layer(it, stack, stackStart) ?: LookLut.effect(it.effects, it.filter, stack?.look(0.0)?.effects, stack?.filter) },
-                                  // Cut-out: only the subject of the layer stays
+                                  // Cut-out: only the subject of the layer stays (found on the raw footage, iOS 21)
                                   look?.let { SubjectMaskEffect.layer(it) },
+                                  // its stabilization and subject tracking reframe its own picture, then crop and mask
+                                  // go on that (iOS 21); where the layer sits on the canvas stays its own
+                                  look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
                                   look?.let { CropMask.effect(it.crop) },
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
@@ -501,8 +517,9 @@ object CompositionBuilder {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
         // a pinned (Track) layer moves with its point
         val (tr, opacity) = project?.drawnPose(o, t) ?: o.pose(t)
-        val a = o.anim.pose(t - o.start, o.duration)
-        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation)
+        val a = project?.layerAnim(o, t) ?: o.anim.pose(t - o.start, o.duration)
+        val (fx, fy) = project?.stackFlip(o, t) ?: (false to false)
+        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation, fx, fy)
     }
 
     /**
@@ -526,9 +543,12 @@ object CompositionBuilder {
                 override fun getAlphaScale(): Float = p.alpha.toFloat().coerceAtLeast(0f)
                 override fun getBackgroundFrameAnchor(): android.util.Pair<Float, Float> =
                     android.util.Pair((2 * p.dx).toFloat(), (-2 * p.dy).toFloat())
-                override fun getScale(): android.util.Pair<Float, Float> = android.util.Pair(p.scale.toFloat(), p.scale.toFloat())
+                // a mirrored Stack's layer: a negative scale; Media3 scales after it turns, so the turn goes back to
+                // the layer's own (StackLayers.mirror turned it the other way for a picture flipped first)
+                override fun getScale(): android.util.Pair<Float, Float> =
+                    android.util.Pair((p.scale * (if (p.flipX) -1 else 1)).toFloat(), (p.scale * (if (p.flipY) -1 else 1)).toFloat())
                 // ours turns clockwise in radians, Media3's counter-clockwise in degrees
-                override fun getRotationDegrees(): Float = (-Math.toDegrees(p.rotation)).toFloat()
+                override fun getRotationDegrees(): Float = ((if (p.flipX != p.flipY) 1 else -1) * Math.toDegrees(p.rotation)).toFloat()
             }
         }
     }

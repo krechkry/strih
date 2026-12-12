@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The Transform panel of the selected clip, Stack or picture / video layer, in three tabs:
+/// The Transform panel of the selected clip, Stack or picture / video layer. Transform opens it on two tabs
+/// (Transform and 3D), Crop (its own toolbar button) opens it on the crop alone. The parts:
 /// Transform (position, scale, stretch, rotation, anchor point, mirror; the same values the fingers on the preview
 /// change), Crop (Rectangle: drag the lime edges on the preview, softness, rounded corners; Ellipse: drag it, its
 /// handles or pinch; Curve: tap the video to add points, drag them; Ellipse and Curve have a soft edge and can keep
@@ -18,9 +19,13 @@ struct CropSheet: View {
                 let crops = model.editsCrop
                 let tab: TransformTab = !crops && model.transformTab == .crop ? .transform : model.transformTab
                 HStack(spacing: 6) {
-                    panelTab("Transform", .transform, shown: tab)
-                    if crops { panelTab("Crop", .crop, shown: tab) }
-                    panelTab("3D", .threeD, shown: tab)
+                    if tab == .crop {
+                        // Crop is its own tool (its own toolbar button); Transform is just 2D and 3D
+                        Text("Crop").font(.pTitle3.weight(.heavy))
+                    } else {
+                        panelTab("Transform", .transform, shown: tab)
+                        panelTab("3D", .threeD, shown: tab)
+                    }
                     Spacer(minLength: 4)
                     if Device.mac {
                         MacResetButton { reset(c, tab) }
@@ -82,9 +87,16 @@ struct CropSheet: View {
         case .curve:
             hint(c.points.count < 3 ? "Tap the video to add points around what you want to keep."
                                     : "Tap to add points, drag them to adjust, double tap one to remove it. Drag inside to move it all.")
+            HStack(spacing: 6) {
+                lineTab("Choppy", "pentagon", choppy: true, c)
+                lineTab("Smooth", "scribble", choppy: false, c)
+            }
             shapeControls(c)
         }
-        if model.selectedStackIndex == nil && model.selectedOverlayIndex == nil { ApplyRow(model: model, kind: .crop) }
+        // Apply to: other clips, or other pictures and videos (a layer's crop, iOS 1.4.1)
+        if model.selectedStackIndex == nil {
+            ApplyRow(model: model, kind: model.selectedOverlayIndex != nil ? .overlayCrop : .crop)
+        }
     }
 
     private func tabs(_ c: CropRect) -> some View {
@@ -93,6 +105,27 @@ struct CropSheet: View {
             tab("Ellipse", "circle", .ellipse, c)
             tab("Curve", "scribble", .curve, c)
         }
+    }
+
+    /// Curve: straight lines with sharp corners (Choppy) or a rounded line through the points (Smooth).
+    private func lineTab(_ title: String, _ icon: String, choppy: Bool, _ c: CropRect) -> some View {
+        let on = c.choppy == choppy
+        return Button {
+            guard !on else { return }
+            var n = c
+            n.choppy = choppy
+            model.setCropShape(n)
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 12, weight: .bold))
+                Text(loc(title)).font(.pSubheadline.weight(.bold))
+            }
+            .foregroundStyle(on ? .black : .white)
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity, minHeight: 32)
+            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func tab(_ title: String, _ icon: String, _ kind: CropKind, _ c: CropRect) -> some View {

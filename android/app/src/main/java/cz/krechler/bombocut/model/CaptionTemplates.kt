@@ -28,7 +28,29 @@ object TemplateStore {
             save(list, store)
             store.set(looksKey, looksVersion)
         }
+        // presets that came after the first 1.4 set, added once to a list seeded before them (a deleted one stays gone)
+        for ((k, names) in laterPresets) if (store.bool(k) != true) {
+            list = addMissing(list, CaptionTemplate.builtIns.filter { it.name in names }.map { it.id })
+            save(list, store)
+            store.set(k, true)
+        }
         return list
+    }
+
+    /** iOS laterPresets and presetsSubs02to04: Yellow Box (SUBS-01), Stacked emphasis, Box karaoke, VHS retro. */
+    val laterPresets: List<Pair<String, List<String>>> = listOf(
+        "presetsYellowBox" to listOf("Yellow Box"),
+        "presetsSubs02to04" to listOf("Stacked emphasis", "Box karaoke", "VHS retro"),
+    )
+
+    /** Presets that came later, put in after the last starting preset you still have (at the end without one). */
+    fun addMissing(list: List<CaptionTemplate>, ids: List<java.util.UUID>): List<CaptionTemplate> {
+        val adds = ids.filter { id -> list.none { it.id == id } }.mapNotNull { id -> CaptionTemplate.builtIns.firstOrNull { it.id == id }?.copy(builtIn = false) }
+        if (adds.isEmpty()) return list
+        val starting = CaptionTemplate.builtIns.map { it.id }.toSet()
+        val at = list.indexOfLast { it.id in starting } + 1
+        val pos = if (at <= 0) list.size else at
+        return list.subList(0, pos) + adds + list.subList(pos, list.size)
     }
 
     fun save(list: List<CaptionTemplate>, store: SettingsStore = Defaults.store) =

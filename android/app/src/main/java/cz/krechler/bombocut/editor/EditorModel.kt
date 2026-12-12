@@ -220,8 +220,15 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var applyPick by mutableStateOf<ApplyPick?>(null)
     /** Transition panel: the picked clip's (or Stack's) start is shown, else its end (iOS transitionAtStart). */
     var transitionAtStart by mutableStateOf(false)
+    /** The Transition panel opened from a half button on the video's start (true) or end (false): only that way in /
+     *  out, against black (iOS 19 transitionEdge). */
+    var transitionEdge by mutableStateOf<Boolean?>(null)
     /** Chroma key: the eyedropper is picking the key color (a tap on the preview). */
     var keyPick by mutableStateOf(false)
+    /** Mask > Custom: fingers paint over the objects on the preview instead of scrubbing (iOS maskPaint). */
+    var maskPaint by mutableStateOf(false)
+    /** Painting keeps (true) or removes what it touches (iOS paintAdds). */
+    var paintAdds by mutableStateOf(true)
 
     fun cancelAnalysis() {
         analysisJob?.cancel(); analysisJob = null; analysis = null

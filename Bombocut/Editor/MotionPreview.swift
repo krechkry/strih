@@ -219,6 +219,61 @@ struct TransitionPreview: View {
                 Gradient(colors: [Color(red: 1, green: 0.62, blue: 0.2).opacity(0.95 * peak + 0.15 * (1 - peak) * (p > 0 && p < 1 ? 1 : 0)),
                                   Color(red: 1, green: 0.25, blue: 0.1).opacity(0.5 * peak), .clear]),
                 center: CGPoint(x: x, y: r.midY * 0.8), startRadius: 0, endRadius: r.width * 0.7))
+        case .flashMask:
+            // a glowing figure of the next clip over the darkened first one, then a flash into it
+            let cut = 0.6
+            if p < cut {
+                let a = pow(min(1, p / 0.4), 2)
+                MiniScene.draw(ctx, r, MiniScene.a)
+                ctx.fill(Path(r), with: .color(.black.opacity(0.55 * a)))
+                let s = r.height * (0.86 + 0.14 * a)
+                let head = CGRect(x: r.midX - s * 0.1, y: r.maxY - s * 0.92, width: s * 0.2, height: s * 0.2)
+                let body = CGRect(x: r.midX - s * 0.2, y: r.maxY - s * 0.68, width: s * 0.4, height: s * 0.7)
+                var figure = Path(ellipseIn: head)
+                figure.addRoundedRect(in: body, cornerSize: CGSize(width: s * 0.16, height: s * 0.16))
+                var glow = ctx
+                glow.addFilter(.blur(radius: r.width * 0.05))
+                glow.fill(figure, with: .color(.white.opacity(0.9 * a)))
+                ctx.fill(figure, with: .color(.white.opacity(a)))
+            } else {
+                MiniScene.draw(ctx, r, MiniScene.b)
+                let q = min(1, (p - cut) / 0.25)
+                ctx.fill(Path(r), with: .color(.white.opacity(0.95 * (1 - q) * (1 - q))))
+            }
+        case .invertFrame:
+            // A, a short look at the negative of B in the middle, then B
+            if p < 0.38 {
+                MiniScene.draw(ctx, r, MiniScene.a)
+            } else {
+                MiniScene.draw(ctx, r, MiniScene.b)
+                if p < 0.62 {
+                    var neg = ctx
+                    neg.blendMode = .difference
+                    neg.fill(Path(r), with: .color(.white))
+                }
+            }
+        case .subjectSlideUp, .subjectSlideDown, .subjectSlideLeft, .subjectSlideRight:
+            // a figure from B slides in from its edge over A (motion blur: a few faded copies), then B fills in
+            let e = CutTransition.snappy(min(1, p / 0.6), CutTransition.defaultSnap)
+            let fill = p <= 0.6 ? 0 : smoothstep((p - 0.6) / 0.4)
+            MiniScene.draw(ctx, r, MiniScene.a)
+            MiniScene.draw(ctx, r, MiniScene.b, opacity: fill)
+            let edge = (s.slideEdge ?? .right).start
+            let s = r.height
+            func figure(_ k: Double) -> Path {
+                let x = r.midX + edge.dx * k * r.width, y = edge.dy * k * r.height
+                let head = CGRect(x: x - s * 0.1, y: y + r.maxY - s * 0.92, width: s * 0.2, height: s * 0.2)
+                let body = CGRect(x: x - s * 0.2, y: y + r.maxY - s * 0.68, width: s * 0.4, height: s * 0.7)
+                var f = Path(ellipseIn: head)
+                f.addRoundedRect(in: body, cornerSize: CGSize(width: s * 0.16, height: s * 0.16))
+                return f
+            }
+            let c = MiniScene.color(MiniScene.b.sun)
+            let dx = 1 - e
+            let speed = p < 0.6 ? abs(CutTransition.snappy(min(1, (p + 0.02) / 0.6), CutTransition.defaultSnap) - e) : 0
+            for k in 0..<4 {
+                ctx.fill(figure(dx + Double(k) * speed * 1.5), with: .color(c.opacity(k == 0 ? 1 : 0.25)))
+            }
         case .glitch:
             // slices jump sideways, the picture flickers between the clips, magenta / cyan bars
             let step = Int(p * 22)
@@ -273,6 +328,8 @@ struct FXPreview: View {
                                      with: .color(MiniScene.color(c)))
                         }
                     }
+                case .dadcam:
+                    DadcamPreview.draw(ctx, r, t: t)
                 case .vhs:
                     // color fringes, scan lines, a tracking band rolling down, a little jitter
                     let jitter = sin(t * 97) > 0.85 ? 0.02 : 0
@@ -290,6 +347,29 @@ struct FXPreview: View {
                     ctx.fill(Path(CGRect(x: r.minX, y: bandY, width: r.width, height: r.height * 0.1)), with: .color(.white.opacity(0.22)))
                     ctx.draw(Text("PLAY").font(.system(size: 7, weight: .heavy, design: .monospaced)).foregroundStyle(.white.opacity(0.85)),
                              at: CGPoint(x: r.minX + 4, y: r.minY + 3), anchor: .topLeading)
+                case .dropShadow:
+                    // a smaller picture floating over a plain background, its shadow falling down right
+                    ctx.fill(Path(r), with: .color(Color(white: 0.82)))
+                    let inner = r.insetBy(dx: r.width * 0.2, dy: r.height * 0.2)
+                    let lift = 0.5 + 0.5 * sin(t * .pi * 2)
+                    var sh = ctx
+                    sh.addFilter(.blur(radius: 2 + 2 * lift))
+                    sh.fill(Path(inner.offsetBy(dx: 3 + 3 * lift, dy: 3 + 3 * lift)), with: .color(.black.opacity(0.55)))
+                    var pic = ctx
+                    pic.clip(to: Path(inner))
+                    MiniScene.draw(pic, inner, MiniScene.a)
+                case .stopMotion, .slowShutter:
+                    // the scene moving in steps (8 a second); Slow Shutter smears each step
+                    let fps = 8.0
+                    let held = (t * 1.6 * fps).rounded(.down) / (1.6 * fps)
+                    let x = { (u: Double) in -0.2 + 0.4 * (0.5 - 0.5 * cos(u * .pi * 2)) }
+                    if kind == .slowShutter {
+                        for k in 0..<6 {
+                            MiniScene.draw(ctx, r, MiniScene.a, dx: x(held + Double(k) * 0.012), scale: 1.4, opacity: k == 0 ? 1 : 0.3)
+                        }
+                    } else {
+                        MiniScene.draw(ctx, r, MiniScene.a, dx: x(held), scale: 1.4)
+                    }
                 }
             }
         }

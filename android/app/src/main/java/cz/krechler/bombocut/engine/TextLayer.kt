@@ -10,6 +10,8 @@ import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stack
 import cz.krechler.bombocut.model.stackCut
+import cz.krechler.bombocut.model.stackFlip
+import cz.krechler.bombocut.model.layerAnim
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -61,6 +63,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val active: Int? = null, val visibleWords: Int? = null, val typed: Double? = null,
                              /** Bounce / Pop words: the word moving on its own and its phase (0..1, in steps). */
                              val fx: Pair<Int, Double>? = null,
+                             /** Stacked emphasis marks, Box karaoke's slide, VHS retro's noise frame (iOS 27). */
+                             val marks: List<Boolean?> = emptyList(), val slide: Pair<Int, Double>? = null, val vhsFrame: Int? = null,
                              /** Word colors run on along the whole track: words in the lines before this one. */
                              val wordOffset: Int = 0,
                              /** One of a Stack's layers: the Stack's look and filter on top of its own (iOS draws a
@@ -68,8 +72,13 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val outer: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** One of a Stack's layers: the Stack's crop and where the Stack sits (iOS crops the
                               *  Stack's picture with its layers on it). */
-                             val cut: Pair<cz.krechler.bombocut.model.CropRect, cz.krechler.bombocut.model.ClipTransform>? = null) {
-        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset"
+                             val cut: Pair<cz.krechler.bombocut.model.CropRect, cz.krechler.bombocut.model.ClipTransform>? = null,
+                             /** In a Stack whose crop mirrors: drawn flipped across / up and down (iOS mirrors the
+                              *  Stack's picture with its layers on it). */
+                             val flipX: Boolean = false, val flipY: Boolean = false,
+                             /** A picture with grain: which of the grain patterns shows now (-1: no grain). */
+                             val grain: Int = -1) {
+        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset|${marks.hashCode()}|${slide?.first}|${slide?.second}|$vhsFrame"
     }
 
     /** What shows at timeline time t, top layer last. */
@@ -96,7 +105,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                     dy = h * 0.035 * (1 - p)
                     alpha = minOf(p, outT)
                 }
-                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.none -> {}
+                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.popRows, CaptionAnim.none -> {}
             }
             if (alpha <= 0.004) return@forEachIndexed
             val spoken = cue.words.indexOfLast { it.start <= t }
@@ -106,8 +115,18 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             // one word moving on its own: Bounce (the spoken word jumps), Pop words (the newest word pops in),
             // Highlight with a word box (box and word pop onto the spoken word)
             var fx: Pair<Int, Double>? = null
-            val boxPop = st.anim == CaptionAnim.highlight && st.wordBox == true
-            if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords || boxPop) {
+            val boxPop = st.anim == CaptionAnim.highlight && st.wordBox == true && st.wordBoxSlide != true
+            val marks = cue.words.map { it.big }
+            // Pop rows: the row of the spoken word and the ones before it (Stacked emphasis: its rows, else the lines)
+            val starts = if (st.anim == CaptionAnim.popRows) TextRenderer.rowStarts(cue.text, marks, st) else emptyList()
+            val row = starts.indexOfLast { it <= maxOf(0, spoken) }.coerceAtLeast(0)
+            if (st.anim == CaptionAnim.popRows && st.stacked == true) {
+                // Stacked emphasis: the newest row pops in (fx counts rows here, not words)
+                val since = t - (cue.words.getOrNull(starts.getOrElse(row) { 0 })?.start ?: cue.start)
+                if (since >= 0 && since < TextRenderer.popTime) {
+                    fx = row to (minOf(TextRenderer.fxSteps - 1, (since / TextRenderer.popTime * TextRenderer.fxSteps).toInt()) + 0.5) / TextRenderer.fxSteps
+                }
+            } else if (st.anim == CaptionAnim.bounce || st.anim == CaptionAnim.popWords || boxPop) {
                 val since = t - (if (spoken >= 0 && spoken < cue.words.size) cue.words[spoken].start else cue.start)
                 val length = if (st.anim == CaptionAnim.bounce) TextRenderer.bounceTime else if (boxPop) TextRenderer.boxPopTime else TextRenderer.popTime
                 if (since >= 0 && since < length) {
@@ -115,17 +134,28 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                     fx = maxOf(0, spoken) to (step + 0.5) / TextRenderer.fxSteps
                 }
             }
+            // Box karaoke: the word box slides over from the word before
+            var slide: Pair<Int, Double>? = null
+            if (st.anim == CaptionAnim.highlight && st.wordBox == true && st.wordBoxSlide == true && spoken >= 1 && spoken < cue.words.size) {
+                val since = t - cue.words[spoken].start
+                if (since >= 0 && since < TextRenderer.slideTime)
+                    slide = (spoken - 1) to (minOf(TextRenderer.fxSteps - 1, (since / TextRenderer.slideTime * TextRenderer.fxSteps).toInt()) + 1.0) / TextRenderer.fxSteps
+            }
+            val vhs = st.vhs == true
+            val jitter = if (vhs) TextRenderer.vhsJitter(t, st.size * minOf(w, h)) else 0.0
             // word colors and spoken word colors run on along the whole track
             var offset = 0
             if (st.wordColors != null || st.activeColors != null) {
                 val ci = caps.cues.indexOfFirst { it.id == cue.id }
                 for (j in 0 until maxOf(ci, 0)) offset += caps.cues[j].words.size
             }
-            out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w).toFloat(), (h * st.y + dy).toFloat(),
+            out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w + jitter).toFloat(), (h * st.y + dy).toFloat(),
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
                           active = if (TextRenderer.tracksSpoken(st)) maxOf(0, spoken) else null,
-                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1) else null,
-                          typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject))
+                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1)
+                                         else if (st.anim == CaptionAnim.popRows) starts.getOrElse(row + 1) { Int.MAX_VALUE } else null,
+                          typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject,
+                          marks = marks, slide = slide, vhsFrame = if (vhs) kotlin.math.floor(t * 15).toInt() else null))
         }
         for (o in project.overlays) {
             val pic = o.kind as? OverlayKind.Image
@@ -135,7 +165,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
             val (tr, opacity) = project.drawnPose(o, t)
-            val a = o.anim.pose(t - o.start, o.duration)
+            val a = project.layerAnim(o, t)
             val alpha = opacity * a.opacity
             if (alpha <= 0.004) continue
             // a Stack's layer: the Stack's colors, filter and (pictures) film effects too
@@ -149,7 +179,13 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
                           base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
-                          cut = project.stackCut(o, t)))
+                          cut = project.stackCut(o, t)).let { pc ->
+                val (fx, fy) = project.stackFlip(o, t)
+                // its grain moves (iOS draws a new grain every frame)
+                val grainy = pic != null && (cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter).grain > 0 ||
+                    st?.let { (e, f) -> cz.krechler.bombocut.model.FilterEffects.effects(e, f).grain > 0 } == true)
+                pc.copy(flipX = fx, flipY = fy, grain = if (grainy) PictureFX.grainPattern(t) else -1)
+            })
         }
         return out
     }
@@ -172,6 +208,9 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
 
     private val stackTexts = HashMap<Triple<String, cz.krechler.bombocut.model.CaptionStyle, String>, Bitmap>()
 
+    /** A picture's look with one of its grain patterns on top. */
+    private val grains = HashMap<Pair<Any, Int>, Bitmap>()
+
     private val crops = HashMap<Triple<String, Any?, cz.krechler.bombocut.model.CropRect>, Bitmap>()
     private val keys = HashMap<Triple<String, cz.krechler.bombocut.model.ChromaKey, Boolean>, Bitmap>()
 
@@ -189,7 +228,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
 
     /** The picture with only its subject left: the stored mask refined and stretched over it as its alpha. */
     private fun cutout(src: Bitmap, file: String, m: cz.krechler.bombocut.model.SubjectMask): Bitmap? {
-        val t = SubjectMasks.track(SubjectMasks.pictureSource(file, m.kind)) ?: return null
+        val t = SubjectMasks.track(SubjectMasks.pictureSource(file, m)) ?: return null
         val mask = cz.krechler.bombocut.model.MaskMath.refine(t.frame(0), t.w, t.h, m)
         val w = src.width; val h = src.height
         val full = cz.krechler.bombocut.model.MaskMath.resize(mask, t.w, t.h, w, h)
@@ -208,19 +247,29 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
             val l = p.look
             val ou = p.outer
-            val looked = if (l == null) raw else looks.getOrPut(Triple(f + "|" + p.chroma.hashCode() + p.matte + "|" + ou.hashCode(), l.first, l.second)) {
-                val colored = LookLut.picture(raw, l.first, l.second, ou?.first, ou?.second) ?: raw
-                // its lens and film effects (its filter's, then its Stack's on top), worked out on the CPU
-                var fx = cz.krechler.bombocut.model.FilterEffects.effects(l.first, l.second)
-                if (ou != null) fx = cz.krechler.bombocut.model.FilterEffects.merged(fx, cz.krechler.bombocut.model.FilterEffects.effects(ou.first, ou.second), 1.0)
-                if (fx.hasCanvasFX) PictureFX.picture(colored, fx) else colored
+            // its lens and film effects (its filter's, then its Stack's on top), worked out on the CPU: all but the
+            // grain once per look, the grain once per pattern on top
+            val fx = l?.let {
+                var e = cz.krechler.bombocut.model.FilterEffects.effects(it.first, it.second)
+                if (ou != null) e = cz.krechler.bombocut.model.FilterEffects.merged(e, cz.krechler.bombocut.model.FilterEffects.effects(ou.first, ou.second), 1.0)
+                e
             }
+            val (rest, grainOnly) = fx?.let { PictureFX.split(it) } ?: (null to null)
+            val lookKey = l?.let { Triple(f + "|" + p.chroma.hashCode() + p.matte + "|" + ou.hashCode(), it.first, it.second) }
+            val base = if (l == null || lookKey == null) raw else looks.getOrPut(lookKey) {
+                val colored = LookLut.picture(raw, l.first, l.second, ou?.first, ou?.second) ?: raw
+                if (rest?.hasCanvasFX == true) PictureFX.picture(colored, rest) else colored
+            }
+            val pattern = if (grainOnly != null) maxOf(0, p.grain) else -1
+            if (grains.size > 2 * PictureFX.grainPatterns) grains.clear()
+            val looked = if (grainOnly == null || lookKey == null) base
+                         else grains.getOrPut(lookKey to pattern) { PictureFX.picture(base, grainOnly, seed = pattern) }
             val m = p.mask
             if (cutouts.size > 12) cutouts.clear()
-            val cut = if (m == null) looked else cutouts.getOrPut(Triple(f, l, m)) { cutout(looked, f, m) ?: looked }
+            val cut = if (m == null) looked else cutouts.getOrPut(Triple(f, l to pattern, m)) { cutout(looked, f, m) ?: looked }
             val c = p.crop ?: return cut
-            if (crops.size > 8) crops.clear()
-            return crops.getOrPut(Triple(f, Triple(l, m, p.chroma), c)) {
+            if (crops.size > 8 + PictureFX.grainPatterns) crops.clear()
+            return crops.getOrPut(Triple(f, Triple(l to pattern, m, p.chroma), c)) {
                 val w = cut.width; val h = cut.height
                 val px = IntArray(w * h); cut.getPixels(px, 0, w, 0, 0, w, h)
                 Bitmap.createBitmap(cz.krechler.bombocut.model.CropMath.apply(px, w, h, c), w, h, Bitmap.Config.ARGB_8888)
@@ -229,7 +278,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
         val text = blocks.getOrPut(Triple(p.text, p.style, p.state)) {
-            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset)
+            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset, p.marks, p.slide, p.vhsFrame)
         } ?: return null
         // a Stack's text: the Stack's colors and filter on it too
         val ou = p.outer ?: return text
@@ -245,7 +294,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}|${cutKey(it.cut)}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
@@ -315,7 +364,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             c.save()
             c.translate(p.cx, p.cy)
             c.rotate(p.rotation)
-            c.scale(p.scale * fit, p.scale * fit)
+            c.scale(p.scale * fit * (if (p.flipX) -1 else 1), p.scale * fit * (if (p.flipY) -1 else 1))
             c.drawBitmap(b, -b.width / 2f, -b.height / 2f, paint)
             c.restore()
         }

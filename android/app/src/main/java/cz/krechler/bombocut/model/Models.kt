@@ -411,6 +411,8 @@ object ClipSerializer : kotlinx.serialization.json.JsonTransformingSerializer<Cl
     override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
         val o = element as? kotlinx.serialization.json.JsonObject ?: return element
         val m = o.toMutableMap()
+        // an effect from a newer iPhone app this Android does not know: the clip plays without it
+        if (!SafeKinds.known<FXKind>(m["fx"])) m.remove("fx")
         fun num(e: kotlinx.serialization.json.JsonElement?): Double? =
             (e as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
         fun effectsBlur(e: kotlinx.serialization.json.JsonElement?): Double =

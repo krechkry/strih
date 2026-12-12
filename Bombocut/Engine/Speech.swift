@@ -169,7 +169,10 @@ enum Transcriber {
         }
 
         phase(.preparingAudio)
-        let audio = try await exportAudio(project, range: range)
+        // a stretch of the timeline (one clip, one line): silence around it, so a clip of half a second is still
+        // long enough for the model (it needs a second at least) and a word right at the start isn't cut short
+        let pad = range == nil ? 0 : Self.rangePad
+        let audio = try await exportAudio(project, range: range, pad: pad)
         defer { try? FileManager.default.removeItem(at: audio) }
 
         phase(.loadingModel)
@@ -193,7 +196,10 @@ enum Transcriber {
         }
         SpeechMemory.closedLastTime = false
         if let range {
-            words = words.map { w in var q = w; q.start += range.lowerBound; q.end += range.lowerBound; return q }
+            let shift = range.lowerBound - pad
+            words = words.map { w in var q = w; q.start += shift; q.end += shift; return q }
+            // nothing is heard outside the stretch: a word stamped a little early or late is pulled inside it
+            words = CaptionFit.words(words, into: [range])
         }
         if raw { return words }
         let typed = names.split(whereSeparator: { " ,;\n".contains($0) }).map(String.init)
@@ -229,23 +235,112 @@ enum Transcriber {
         return p
     }
 
-    /// Mixes the timeline's audio (trims, speed, volume included) into a temporary m4a.
-    private static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil) async throws -> URL {
+    /// Mixes the timeline's audio (trims, speed, volume included) into a temporary 16 kHz mono wav, the way the
+    /// speech model hears it. Read with AVAssetReader, not AVAssetExportSession: an export session waits in a
+    /// queue behind any other export the app runs (the playback copies of 4K clips are made in the background
+    /// right after a project opens), so on the first captions of a project "Reading the audio" could sit there
+    /// for minutes and looked stuck. The reader starts at once, stops when the captions are cancelled, and gives
+    /// up with a message after a time limit.
+    /// Silence before and after a stretch of the timeline read on its own (seconds).
+    nonisolated static let rangePad: Double = 1.0
+
+    static func exportAudio(_ project: Project, range: ClosedRange<Double>? = nil, pad: Double = 0) async throws -> URL {
         let built = try await CompositionBuilder.build(project: heard(project), renderSize: CGSize(width: 16, height: 16), fps: 30, tracks: false)
-        // nothing to hear (a muted clip, its sound left out): the export would stop with Apple's bare
-        // "Operation Stopped", so say what is going on instead
+        // nothing to hear (a muted clip, its sound left out): say what is going on instead of an empty file
         let tracks = (try? await built.composition.loadTracks(withMediaType: .audio)) ?? []
         guard !tracks.isEmpty else { throw CompositionBuilder.err("There is no sound to listen to: the clips here are muted.") }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("captions-\(UUID().uuidString).m4a")
-        guard let session = AVAssetExportSession(asset: built.composition, presetName: AVAssetExportPresetAppleM4A) else {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("captions-\(UUID().uuidString).wav")
+        let reader: AVAssetReader
+        do { reader = try AVAssetReader(asset: built.composition) } catch { throw CompositionBuilder.err("Could not read the audio.") }
+        if let range {
+            reader.timeRange = CMTimeRange(start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
+                                           end: CMTime(seconds: range.upperBound, preferredTimescale: 600))
+        }
+        let out = AVAssetReaderAudioMixOutput(audioTracks: tracks, audioSettings: monoSettings)
+        out.audioMix = built.audioMix
+        out.audioTimePitchAlgorithm = .spectral
+        guard reader.canAdd(out) else { throw CompositionBuilder.err("Could not read the audio.") }
+        reader.add(out)
+        let length = range.map { $0.upperBound - $0.lowerBound } ?? project.duration
+        let read = Task.detached(priority: .userInitiated) { () throws -> URL in
+            try readMono(reader, out, to: url, pad: pad)
+        }
+        // stopping has to reach the reader itself: a reader waiting inside copyNextSampleBuffer never sees its
+        // task cancelled, so "Reading the audio" could hang for good; cancelReading makes it return at once
+        nonisolated(unsafe) let stopper = reader
+        let stop: @Sendable () -> Void = { stopper.cancelReading(); read.cancel() }
+        // the reader runs many times faster than real time; far past that, something is wrong: stop with a message
+        let limit = readLimit(seconds: length)
+        let watchdog = Task.detached {
+            try? await Task.sleep(for: .seconds(limit))
+            if !Task.isCancelled { stop() }
+        }
+        defer { watchdog.cancel() }
+        do {
+            return try await withTaskCancellationHandler {
+                try await read.value
+            } onCancel: { stop() }
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            if Task.isCancelled { throw CancellationError() }
+            if error is CancellationError { throw CompositionBuilder.err("Reading the audio took too long. Try again.") }
+            throw error
+        }
+    }
+
+    /// How long reading the audio may take before it counts as stuck: half a minute plus half the length.
+    nonisolated static func readLimit(seconds: Double) -> Double { 30 + max(0, seconds) * 0.5 }
+
+    /// 16 kHz mono float, what the speech model listens to.
+    nonisolated static let monoSettings: [String: Any] = [
+        AVFormatIDKey: kAudioFormatLinearPCM,
+        AVSampleRateKey: 16_000,
+        AVNumberOfChannelsKey: 1,
+        AVLinearPCMBitDepthKey: 32,
+        AVLinearPCMIsFloatKey: true,
+        AVLinearPCMIsBigEndianKey: false,
+        AVLinearPCMIsNonInterleaved: false,
+    ]
+
+    /// Reads all of `out` into a 16-bit wav at `url`, with `pad` seconds of silence before and after.
+    /// Stops (CancellationError) when its task is cancelled.
+    nonisolated private static func readMono(_ reader: AVAssetReader, _ out: AVAssetReaderOutput, to url: URL,
+                                             pad: Double = 0) throws -> URL {
+        guard reader.startReading() else { throw CompositionBuilder.err("Could not read the audio.") }
+        guard let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false) else {
+            reader.cancelReading()
             throw CompositionBuilder.err("Could not read the audio.")
         }
-        session.audioMix = built.audioMix
-        if let range {
-            session.timeRange = CMTimeRange(start: CMTime(seconds: range.lowerBound, preferredTimescale: 600),
-                                            end: CMTime(seconds: range.upperBound, preferredTimescale: 600))
+        let file = try AVAudioFile(forWriting: url, settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: 16_000,
+            AVNumberOfChannelsKey: 1,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+        ], commonFormat: .pcmFormatFloat32, interleaved: false)
+        let silence = AVAudioFrameCount(max(0, pad) * 16_000)
+        func writeSilence() throws {
+            guard silence > 0, let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: silence) else { return }
+            buf.frameLength = silence   // a new buffer is all zeros
+            if let dst = buf.floatChannelData?[0] { dst.update(repeating: 0, count: Int(silence)) }
+            try file.write(from: buf)
         }
-        try await session.export(to: url, as: .m4a)
+        try writeSilence()
+        while let sb = out.copyNextSampleBuffer() {
+            if Task.isCancelled { reader.cancelReading(); throw CancellationError() }
+            guard let block = CMSampleBufferGetDataBuffer(sb) else { continue }
+            let n = CMBlockBufferGetDataLength(block) / MemoryLayout<Float>.size
+            guard n > 0, let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n)),
+                  let dst = buf.floatChannelData?[0] else { continue }
+            CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: n * MemoryLayout<Float>.size, destination: dst)
+            buf.frameLength = AVAudioFrameCount(n)
+            try file.write(from: buf)
+        }
+        if Task.isCancelled || reader.status == .cancelled { throw CancellationError() }
+        guard reader.status == .completed else {
+            throw reader.error ?? CompositionBuilder.err("Could not read the audio.")
+        }
+        try writeSilence()
         return url
     }
 

@@ -1,7 +1,9 @@
 // The transition looks of iOS 1.4 (CutStyleRenderer: Flash, Camera Shake, Film Light Leak, Glitch) as one GL pass
 // over the whole picture before the texts, during each styled transition. iOS draws them from the two clips' own
 // pictures; Android's compositor only gives the crossfaded frame, so the look goes over the crossfade (Android-obdoba).
-// Timing curves, random numbers and the shake's motion are the same as iOS (CutStyleCurve).
+// Timing curves, random numbers and the shake's motion are the same as iOS (CutStyleCurve). Flash Mask: the rolls
+// cut hard at its hold point (CutTransition.poses), so the frame here is the clip going out before it and the one
+// coming in after it, like the two pictures iOS draws from; the silhouette is a still mask (FlashMask).
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
@@ -24,24 +26,54 @@ import kotlin.math.roundToInt
 
 object CutStyles {
     /** A styled transition on the timeline: from `start` for `length` seconds. */
-    data class Window(val start: Double, val length: Double, val style: CutStyle)
+    data class Window(val start: Double, val length: Double, val style: CutStyle, val k: Int = 0)
 
     fun windows(p: Project): List<Window> {
         val starts = p.clipStarts
         return p.clips.indices.drop(1).mapNotNull { k ->
             val c = p.clips[k].cut ?: return@mapNotNull null
             val s = c.style ?: return@mapNotNull null
-            Window(starts[k], maxOf(c.duration, 0.05), s)
+            Window(starts[k], maxOf(c.duration, 0.05), s, k)
         }
+    }
+
+    /** A moving transition (slide, zoom, pop, Subject Slide In) on the timeline, for its motion blur. */
+    data class Move(val start: Double, val length: Double, val cut: cz.krechler.bombocut.model.CutTransition)
+
+    fun moves(p: Project): List<Move> {
+        val starts = p.clipStarts
+        return p.clips.indices.drop(1).mapNotNull { k ->
+            val c = p.clips[k].cut ?: return@mapNotNull null
+            if (!(c.moves || c.style?.kind == CutStyleKind.subjectSlide) || c.blurShutter < 1) return@mapNotNull null
+            Move(starts[k], maxOf(c.duration, 0.05), c)
+        }
+    }
+
+    /** The blur of a move `local` seconds in, as one frame's exposure: sideways / down (canvas fractions) and zoom (log scale). */
+    fun blurOf(c: cz.krechler.bombocut.model.CutTransition, local: Double, length: Double, fps: Double = 30.0): Triple<Double, Double, Double> {
+        val (dx, dy, dz) = c.motion(local, length)
+        val open = c.blurShutter / 360.0 / fps
+        return Triple(dx * open, dy * open, dz * open)
     }
 
     fun effect(p: Project): GlEffect? {
         val ws = windows(p)
-        if (ws.isEmpty()) return null
-        return GlEffect { _, useHdr -> Program(useHdr, ws) }
+        val mv = moves(p)
+        if (ws.isEmpty() && mv.isEmpty()) return null
+        // the Flash Mask silhouettes, worked out once (a still picture), long side MASK pixels
+        val a = p.canvas.aspect
+        val mw = if (a >= 1) MASK else maxOf(8, (MASK * a).toInt())
+        val mh = if (a >= 1) maxOf(8, (MASK / a).toInt()) else MASK
+        val shapes = ws.filter { it.style.kind == CutStyleKind.flashMask }.associate { it.k to FlashMask.shape(p, it.k, mw, mh) }
+        return GlEffect { _, useHdr -> Program(useHdr, ws, shapes, mw, mh, mv) }
     }
 
-    private class Program(useHdr: Boolean, val windows: List<Window>) : BaseGlShaderProgram(useHdr, 1) {
+    private const val MASK = 256
+
+    private class Program(useHdr: Boolean, val windows: List<Window>, val shapes: Map<Int, Pair<FloatArray, FloatArray>> = emptyMap(),
+                          val mw: Int = 1, val mh: Int = 1, val moves: List<Move> = emptyList()) : BaseGlShaderProgram(useHdr, 1) {
+        private var maskTex = -1
+        private var maskOf = -1
         private var w = 1f; private var h = 1f
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
@@ -75,8 +107,28 @@ object CutStyles {
                     }
                     CutStyleKind.lightLeak -> { mode = 3; leak(s, p) }
                     CutStyleKind.glitch -> { mode = 4; glitch(s, p, local) }
+                    CutStyleKind.flashMask -> { mode = 5; flashMask(win, p) }
+                    CutStyleKind.invertFrame -> {
+                        // the clip coming in (CutTransition.poses switches to it) turned into its negative, tinted
+                        mode = 6
+                        val iv = s.invertSettings
+                        gl.setFloatUniform("uAmount", iv.phase(local, win.length).second.toFloat())
+                        gl.setFloatUniform("uGlow", iv.tintAmount.coerceIn(0.0, 1.0).toFloat())
+                        gl.setFloatsUniform("uColor", floatArrayOf(iv.tint.r.toFloat(), iv.tint.g.toFloat(), iv.tint.b.toFloat()))
+                    }
+                    else -> {}
                 }
             }
+            // the moves' motion blur (iOS: Apple's frame engine / shutter samples; Android-obdoba: the whole frame
+            // smeared along the move for one frame's exposure)
+            if (mode == 0) moves.firstOrNull { t >= it.start && t <= it.start + it.length }?.let { m ->
+                val (bx, by, bz) = blurOf(m.cut, t - m.start, m.length)
+                if (kotlin.math.abs(bx) + kotlin.math.abs(by) + kotlin.math.abs(bz) > 1e-4) {
+                    mode = 7
+                    gl.setFloatsUniform("uPose", floatArrayOf(bx.toFloat(), (-by).toFloat(), bz.toFloat(), 0f))
+                }
+            }
+            if (maskTex >= 0) gl.setSamplerTexIdUniform("uMask", maskTex, 1) else gl.setSamplerTexIdUniform("uMask", inputTexId, 1)
             gl.setIntUniform("uMode", mode)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -129,7 +181,39 @@ object CutStyles {
             gl.setFloatUniform("uWhite", if (g.flash) (maxOf(0.0, 1 - kotlin.math.abs(p - 0.5) / 0.09) * 0.85).toFloat() else 0f)
         }
 
-        override fun release() { super.release(); gl.delete() }
+        /** iOS flashMask: the glowing still silhouette over the darkened clip going out, then the flash into the next. */
+        private fun flashMask(win: Window, p: Double) {
+            val f = win.style.flashMaskSettings
+            val shape = shapes[win.k]
+            if (shape != null && maskOf != win.k) {
+                if (maskTex < 0) {
+                    val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); maskTex = ids[0]
+                    GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, maskTex)
+                    for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+                    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+                    GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+                }
+                val (m, g) = shape
+                val b = java.nio.ByteBuffer.allocateDirect(mw * mh * 2)
+                for (i in 0 until mw * mh) {
+                    b.put((m[i].coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
+                    b.put((g[i].coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
+                }
+                b.position(0)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, maskTex)
+                GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE_ALPHA, mw, mh, 0, GLES20.GL_LUMINANCE_ALPHA, GLES20.GL_UNSIGNED_BYTE, b)
+                maskOf = win.k
+            }
+            val fr = FlashMask.frame(f, p)
+            gl.setFloatsUniform("uFm", floatArrayOf(fr.lit.toFloat(), fr.scale.toFloat(), fr.dark.toFloat(), fr.flash.toFloat()))
+            val g = f.glow.coerceIn(0.0, 1.0)
+            gl.setFloatUniform("uGlowK", if (g > 0.01) (0.6 + 0.9 * g).toFloat() else 0f)
+            gl.setFloatsUniform("uColor", floatArrayOf(f.color.r.toFloat(), f.color.g.toFloat(), f.color.b.toFloat()))
+            gl.setFloatUniform("uHasMask", if (maskOf == win.k) 1f else 0f)
+        }
+
+        override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }
     }
 
     private const val VERTEX = """
@@ -150,6 +234,9 @@ object CutStyles {
         uniform float uSoft;
         uniform float uBlock, uSplit, uWhite;
         uniform vec4 uR0, uR1, uR2, uR3, uR4, uR5;
+        uniform sampler2D uMask;
+        uniform vec4 uFm;
+        uniform float uGlowK, uHasMask;
         varying vec2 vUv;
         vec3 at(vec2 px) { return texture2D(uTex, clamp(px / uSize, 0.0, 1.0)).rgb; }
         float leakPatch(vec4 r, vec2 px) {
@@ -188,6 +275,31 @@ object CutStyles {
             c = at(g);
             if (uSplit > 0.5) { c.r = max(c.r, at(g - vec2(uSplit, 0.0)).r); c.b = max(c.b, at(g + vec2(uSplit, 0.0)).b); }
             c = mix(c, vec3(1.0), uWhite);
+          } else if (uMode == 5) {
+            // flash mask: the still silhouette (rows from the top) scaled from the middle, its glow added, over the
+            // picture made darker; after the cut the silhouette fades off the new clip and it flashes
+            vec2 mu = (vUv - 0.5) / uFm.y + 0.5;
+            float inside = (mu.x >= 0.0 && mu.x <= 1.0 && mu.y >= 0.0 && mu.y <= 1.0 && uHasMask > 0.5) ? 1.0 : 0.0;
+            vec4 t = texture2D(uMask, vec2(mu.x, 1.0 - mu.y));
+            float m = t.r * inside, gb = t.a * inside;
+            vec3 base = c * uFm.z;
+            vec3 lit = mix(base + uColor * gb * uGlowK, uColor, m);
+            c = mix(base, min(lit, vec3(1.0)), uFm.x);
+            if (uFm.w > 0.001) { c = min(c * pow(2.0, uFm.w * 2.0), vec3(1.0)); c = mix(c, uColor, min(1.0, uFm.w * 0.9)); }
+          } else if (uMode == 6) {
+            // inverted frame: the negative, with some of the tint multiplied in
+            vec3 neg = 1.0 - c;
+            neg = mix(neg, neg * uColor, uGlow);
+            c = mix(c, neg, uAmount);
+          } else if (uMode == 7) {
+            // motion blur of a move: samples along the move and the zoom over one exposure (uv, y up)
+            vec3 sum = vec3(0.0);
+            for (int k = 0; k < 16; k++) {
+              float f = float(k) / 15.0 - 0.5;
+              vec2 uv = (vUv - 0.5) * exp(-uPose.z * f) + 0.5 - uPose.xy * f;
+              sum += texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb;
+            }
+            c = sum / 16.0;
           }
           gl_FragColor = vec4(c, 1.0);
         }"""

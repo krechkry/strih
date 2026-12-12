@@ -4,86 +4,113 @@ import UIKit
 // MARK: Model actions
 
 extension EditorModel {
-    /// Where the effect being edited lives: the selected clip's, or the selected picture / video in an upper
-    /// track (video is video wherever it lies).
-    private var fxPath: WritableKeyPath<Project, ClipFX?>? {
-        if let oi = selectedOverlayIndex {
-            return project.overlays[oi].isMedia ? \Project.overlays[oi].fx : nil
+    /// What the Effects panel works on: the selected text, picture or video layer (iOS 1.4.1), else the selected clip.
+    enum FXTarget: Equatable {
+        case clip(Int), layer(Int)
+    }
+
+    var fxTarget: FXTarget? {
+        if let oi = selectedOverlayIndex { return project.overlays[oi].isAdjustment ? nil : .layer(oi) }
+        return selectedIndex.map { .clip($0) }
+    }
+
+    /// The panel is on a layer (text, picture, video), not a clip.
+    var fxOnLayer: Bool { if case .layer = fxTarget { return true }; return false }
+
+    /// The effects the selected clip or layer can take (a text doesn't take VHS or Dadcam, see `FXKind.fits`).
+    func fxFits(_ kind: FXKind) -> Bool {
+        if case .layer(let oi) = fxTarget { return kind.fits(project.overlays[oi]) }
+        return true
+    }
+
+    private func fxValue(in p: Project, _ t: FXTarget) -> ClipFX? {
+        switch t {
+        case .clip(let i): return p.clips[i].fx
+        case .layer(let oi): return p.overlays[oi].fx
         }
-        return selectedIndex.map { \Project.clips[$0].fx }
+    }
+
+    private func storeFX(in p: inout Project, _ t: FXTarget, _ fx: ClipFX?) {
+        switch t {
+        case .clip(let i): p.clips[i].fx = fx
+        case .layer(let oi): p.overlays[oi].fx = fx
+        }
     }
 
     /// Something that takes an effect is selected.
-    var editsFX: Bool { fxPath != nil }
+    var editsFX: Bool { fxTarget != nil }
 
     /// The selected clip's (or layer's) effect.
-    var selectedFX: ClipFX? { fxPath.flatMap { project[keyPath: $0] } }
+    var selectedFX: ClipFX? { fxTarget.flatMap { fxValue(in: project, $0) } }
 
-    /// Puts an effect on the selected clip (nil: none). One per clip: another one replaces it, with a short note.
+    /// Puts an effect on the selected clip or layer (nil: none). One each: another one replaces it, with a short note.
     func setFX(_ kind: FXKind?) {
-        guard let path = fxPath else { return }
-        let old = project[keyPath: path]
+        guard let t = fxTarget else { return }
+        let old = fxValue(in: project, t)
         guard old?.kind != kind else { return }
         if let kind {
-            if old != nil { showToast(loc("Only one effect per clip, replacing the previous one")) }
-            mutateLook { $0[keyPath: path] = ClipFX.remembered(kind) }
+            guard fxFits(kind) else { return }
+            if old != nil {
+                showToast(fxOnLayer ? loc("Only one effect per layer, replacing the previous one")
+                          : loc("Only one effect per clip, replacing the previous one"))
+            }
+            mutateLook { self.storeFX(in: &$0, t, ClipFX.remembered(kind)) }
         } else {
-            mutateLook { $0[keyPath: path] = nil }
+            mutateLook { self.storeFX(in: &$0, t, nil) }
         }
         UISelectionFeedbackGenerator().selectionChanged()
     }
 
     /// A slider moving (wrap in liveEditBegan / liveEditEnded): seen right away, remembered for next time.
     func editFX(_ change: (inout ClipFX) -> Void) {
-        guard let path = fxPath, var fx = project[keyPath: path] else { return }
+        guard let t = fxTarget, var fx = fxValue(in: project, t) else { return }
         change(&fx)
-        project[keyPath: path] = fx
+        storeFX(in: &project, t, fx)
         publishLook()
         fx.remember()
     }
 
     /// A tap (a style, a switch, a new seed): one undo step, remembered for next time.
     func changeFX(_ change: (inout ClipFX) -> Void) {
-        guard let path = fxPath, var fx = project[keyPath: path] else { return }
+        guard let t = fxTarget, var fx = fxValue(in: project, t) else { return }
         change(&fx)
-        guard fx != project[keyPath: path] else { return }
-        mutateLook { $0[keyPath: path] = fx }
+        guard fx != fxValue(in: project, t) else { return }
+        mutateLook { self.storeFX(in: &$0, t, fx) }
         fx.remember()
     }
 
     /// The effect's factory settings (also what it starts with next time).
     func resetFX() {
-        guard let path = fxPath, let fx = project[keyPath: path] else { return }
+        guard let t = fxTarget, let fx = fxValue(in: project, t) else { return }
         let fresh = ClipFX.factory(fx.kind)
-        mutateLook { $0[keyPath: path] = fresh }
+        mutateLook { self.storeFX(in: &$0, t, fresh) }
         fresh.remember()
     }
 }
 
 // MARK: Panel
 
-/// Effects: pick one for the clip (or none), then its settings.
+/// Effects: pick one for the clip (or none) from the library; its settings are behind Adjust.
 struct FXSheet: View {
     @ObservedObject var model: EditorModel
+    /// The picked effect's details (Adjust) instead of the library.
+    @State private var adjusting = false
 
     var body: some View {
         ScrollView {
             PanelStack(spacing: 16, span: 1) {
-                Text("Effects").font(.pTitle3.weight(.heavy))
-                if model.editsFX {
+                if model.fxTarget != nil {
                     let fx = model.selectedFX
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8),
-                                        GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                        tile(nil, title: "None", on: fx == nil) { model.setFX(nil) }
-                        ForEach(FXKind.allCases) { k in
-                            tile(k, title: k.title, on: fx?.kind == k) { model.setFX(k) }
-                        }
-                    }
-                    if let fx {
+                    if adjusting, let fx {
+                        AdjustHeader(title: fx.kind.title) { adjusting = false }
                         switch fx.kind {
                         case .cameraShake: shakeControls(fx.shakeSettings)
                         case .mosaic: mosaicControls(fx.mosaicSettings)
                         case .vhs: vhsControls(fx.vhsSettings)
+                        case .dropShadow: shadowControls(fx.shadowSettings)
+                        case .stopMotion: stopMotionControls(fx.stopMotionSettings)
+                        case .slowShutter: slowShutterControls(fx.slowShutterSettings)
+                        case .dadcam: DadcamControls(model: model, d: fx.dadcamSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.pSubheadline.weight(.semibold))
@@ -91,23 +118,48 @@ struct FXSheet: View {
                                 .background(Theme.panel2, in: Capsule())
                         }
                         .buttonStyle(.plain)
+                        applyRow
+                    } else {
+                        Text("Effects").font(.pTitle3.weight(.heavy))
+                        // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
+                        LibraryShelfView(library: .effects,
+                                         categories: LibraryShelf.used(FXKind.categories, itemCategories: offered.map(\.categories)),
+                                         emptyHint: "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                            let kinds = LibraryShelf.filter(offered, shelf: shelf, favorites: favorites,
+                                                            id: \.favoriteID, categories: \.categories)
+                            LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                                LibraryTile(title: "None", selected: fx == nil, pick: { model.setFX(nil) }) { FXPreview(kind: nil) }
+                                ForEach(kinds) { k in
+                                    LibraryTile(title: k.title, selected: fx?.kind == k, pick: { model.setFX(k) },
+                                                adjust: {
+                                                    model.setFX(k)
+                                                    adjusting = true
+                                                },
+                                                liked: favorites.contains(k.favoriteID),
+                                                toggleLike: { toggle(k.favoriteID) }) {
+                                        FXPreview(kind: k)
+                                    }
+                                }
+                            }
+                        }
+                        if fx != nil { applyRow }
                     }
-                    Text("One effect per clip. It starts with the settings you used last.")
-                        .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Effects").font(.pTitle3.weight(.heavy))
                 }
             }
             .padding(20)
         }
+        .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
+        .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
     }
 
-    /// An effect as a little picture playing it on a loop, its name under it.
-    private func tile(_ kind: FXKind?, title: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            PreviewTile(title: title, selected: on, width: nil) { FXPreview(kind: kind) }
-        }
-        .buttonStyle(.plain)
-    }
+    /// The effects on offer for what is selected (a text: no VHS or Dadcam).
+    private var offered: [FXKind] { FXKind.library.filter(model.fxFits) }
+
+    /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
+    /// On a layer: on every layer that takes it, or the picked ones.
+    private var applyRow: some View { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
 
     // MARK: Camera Shake
 
@@ -129,8 +181,10 @@ struct FXSheet: View {
         slider("Speed", s.frequency, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.frequency = v; return n }() } }
         slider("Rotation", s.rotation, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.rotation = v; return n }() } }
         slider("Motion blur", s.shutter, 0...360, percent: false) { v in model.editFX { $0.shake = { var n = s; n.shutter = v.rounded(); return n }() } }
-        OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
-            model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
+        if !model.fxOnLayer {   // a layer's edges show anyway: it shakes without zooming
+            OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
+                model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
+            }
         }
         Button { model.changeFX { $0.shake = { var n = s; n.seed += 1; return n }() } } label: {
             Label(loc("Shuffle"), systemImage: "dice").font(.pSubheadline.weight(.semibold))
@@ -180,6 +234,63 @@ struct FXSheet: View {
         OnOffRow(title: "Date stamp", subtitle: "Today's date in the corner, like a camcorder", isOn: v.date) { on in
             model.changeFX { $0.vhs = { var n = v; n.date = on; return n }() }
         }
+    }
+
+    // MARK: Drop Shadow
+
+    @ViewBuilder
+    private func shadowControls(_ s: DropShadowFX) -> some View {
+        Text(loc("Shows where the picture doesn't fill the frame: cropped, zoomed out or moving.")).font(.pFootnote)
+            .foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Shadow color")).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            ColorControl(current: s.color, set: { c in model.changeFX { $0.shadow = { var n = s; n.color = c; return n }() } },
+                         began: { model.liveEditBegan() },
+                         live: { c in model.editFX { $0.shadow = { var n = s; n.color = c; return n }() } },
+                         ended: { model.liveEditEnded() })
+        }
+        slider("Shadow opacity", s.opacity, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.opacity = v; return n }() } }
+        slider("Shadow blur", s.blur, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.blur = v; return n }() } }
+        slider("Shadow distance", s.distance, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.distance = v; return n }() } }
+        slider("Shadow angle", s.angle, 0...360, percent: false) { v in model.editFX { $0.shadow = { var n = s; n.angle = v.rounded(); return n }() } }
+    }
+
+    // MARK: Stop Motion / Slow Shutter
+
+    /// The frame rates as buttons (a new rate builds the video again, so no slider).
+    @ViewBuilder
+    private func rateButtons(_ fps: Double, set: @escaping (Double) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Frame rate")).font(.pSubheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                ForEach(StopMotionFX.rates, id: \.self) { r in
+                    let on = abs(fps - r) < 0.01
+                    Button { set(r) } label: {
+                        Text(verbatim: "\(Int(r)) fps").font(.pSubheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(on ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stopMotionControls(_ m: StopMotionFX) -> some View {
+        Text(loc("Each picture is held, the keyframes step with it. Nothing slows down.")).font(.pFootnote)
+            .foregroundStyle(Theme.muted)
+        rateButtons(m.fps) { r in model.changeFX { $0.stopMotion = { var n = m; n.fps = r; return n }() } }
+    }
+
+    @ViewBuilder
+    private func slowShutterControls(_ m: SlowShutterFX) -> some View {
+        Text(loc("A long exposure for every picture, then held like stop motion.")).font(.pFootnote)
+            .foregroundStyle(Theme.muted)
+        rateButtons(m.fps) { r in model.changeFX { $0.slowShutter = { var n = m; n.fps = r; return n }() } }
+        slider("Exposure", m.shutter, 0.1...1, percent: true) { v in model.editFX { $0.slowShutter = { var n = m; n.shutter = v; return n }() } }
     }
 
     @ViewBuilder

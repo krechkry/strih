@@ -2,6 +2,826 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Applied to %lld clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použito na klipy: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld overlays": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použito na překrytí: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld texts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použito na texty: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld sounds": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použito na zvuky: %lld"
+          }
+        }
+      }
+    },
+    "Nothing changed, they already have it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beze změny, už to tak mají"
+          }
+        }
+      }
+    },
+    "None of them can take it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nic z toho tohle neumí přijmout"
+          }
+        }
+      }
+    },
+    "Show all crop settings": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit všechna nastavení cropu"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čas"
+          }
+        }
+      }
+    },
+    "Stylize": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stylizace"
+          }
+        }
+      }
+    },
+    "Motion": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pohyb"
+          }
+        }
+      }
+    },
+    "Light & glow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Světlo"
+          }
+        }
+      }
+    },
+    "Stylized": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stylizované"
+          }
+        }
+      }
+    },
+    "Add to Favorites": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat do oblíbených"
+          }
+        }
+      }
+    },
+    "Remove from Favorites": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrat z oblíbených"
+          }
+        }
+      }
+    },
+    "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádný oblíbený. Ťukni na srdíčko u efektu (nebo ho podrž) a bude tady, v každým projektu."
+          }
+        }
+      }
+    },
+    "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím žádný oblíbený. Ťukni na srdíčko u přechodu (nebo ho podrž) a bude tady, v každým projektu."
+          }
+        }
+      }
+    },
+    "All cuts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny střihy"
+          }
+        }
+      }
+    },
+    "Pick cuts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrat střihy"
+          }
+        }
+      }
+    },
+    "Tap clips: the cut in front of each gets it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na klipy, přechod dostane střih před každým"
+          }
+        }
+      }
+    },
+    "Tap the cuts between clips": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni na střihy mezi klipy"
+          }
+        }
+      }
+    },
+    "Inverted Frame": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negativ"
+          }
+        }
+      }
+    },
+    "Subject Slide Up": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vjezd postavy nahoru"
+          }
+        }
+      }
+    },
+    "Subject Slide Down": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vjezd postavy dolů"
+          }
+        }
+      }
+    },
+    "Subject Slide Left": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vjezd postavy doleva"
+          }
+        }
+      }
+    },
+    "Subject Slide Right": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vjezd postavy doprava"
+          }
+        }
+      }
+    },
+    "Subject Slide In": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vjezd postavy"
+          }
+        }
+      }
+    },
+    "Negative length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho je negativ"
+          }
+        }
+      }
+    },
+    "Tint amount": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Síla nádechu"
+          }
+        }
+      }
+    },
+    "Comes from": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odkud vjede"
+          }
+        }
+      }
+    },
+    "Slide time": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho vjíždí"
+          }
+        }
+      }
+    },
+    "Choppy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sekaně"
+          }
+        }
+      }
+    },
+    "The longest word of each caption in a second font": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejdelší slovo každého titulku druhým písmem"
+          }
+        }
+      }
+    },
+    "%@ copy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kopie"
+          }
+        }
+      }
+    },
+    "Reading the audio took too long. Try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítání zvuku trvalo moc dlouho. Zkus to znovu."
+          }
+        }
+      }
+    },
+    "Only one effect per layer, replacing the previous one": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na vrstvě může být jen jeden efekt, předchozí bude nahrazen"
+          }
+        }
+      }
+    },
+    "Drop Shadow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stín"
+          }
+        }
+      }
+    },
+    "Stop Motion": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop motion"
+          }
+        }
+      }
+    },
+    "Slow Shutter": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlouhá závěrka"
+          }
+        }
+      }
+    },
+    "Shadow color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva stínu"
+          }
+        }
+      }
+    },
+    "Shows where the picture doesn't fill the frame: cropped, zoomed out or moving.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je vidět tam, kde obraz nevyplňuje celý snímek: po ořezu, zmenšení nebo v pohybu."
+          }
+        }
+      }
+    },
+    "Each picture is held, the keyframes step with it. Nothing slows down.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každý obrázek se podrží, keyframy skáčou s ním. Nic se nezpomalí."
+          }
+        }
+      }
+    },
+    "A long exposure for every picture, then held like stop motion.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dlouhá expozice pro každý obrázek, pak podržený jako stop motion."
+          }
+        }
+      }
+    },
+    "Dadcam": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadcam"
+          }
+        }
+      }
+    },
+    "Stars": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hvězdice"
+          }
+        }
+      }
+    },
+    "Lens dirt": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Špinavý objektiv"
+          }
+        }
+      }
+    },
+    "Sharpening": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doostření"
+          }
+        }
+      }
+    },
+    "Neutral": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutrální"
+          }
+        }
+      }
+    },
+    "Pop rows": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyskakující řádky"
+          }
+        }
+      }
+    },
+    "Stacked words": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slova nad sebou"
+          }
+        }
+      }
+    },
+    "Key words big on their own rows, the rest small. Tap words in Text to change them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Důležitá slova velká na vlastních řádcích, ostatní malá. Změníš je klepnutím na slova v Textu."
+          }
+        }
+      }
+    },
+    "Tap a word to make it big or small": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klepnutím na slovo ho zvětšíš nebo zmenšíš"
+          }
+        }
+      }
+    },
+    "Box slides to the next word": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozadí se posouvá na další slovo"
+          }
+        }
+      }
+    },
+    "Off: it pops onto each word": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuto: na každé slovo vyskočí"
+          }
+        }
+      }
+    },
+    "Lines above and below": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linky nad a pod textem"
+          }
+        }
+      }
+    },
+    "Line color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva linek"
+          }
+        }
+      }
+    },
+    "VHS look": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzhled VHS"
+          }
+        }
+      }
+    },
+    "Color fringes, scanlines, noise and a little jitter": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barevné okraje, řádky obrazu, šum a lehké chvění"
+          }
+        }
+      }
+    },
+    "Flash Mask": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maska osoby"
+          }
+        }
+      }
+    },
+    "Mask hold": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jak dlouho svítí maska"
+          }
+        }
+      }
+    },
+    "Pop in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naskočit"
+          }
+        }
+      }
+    },
+    "Flash length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka záblesku"
+          }
+        }
+      }
+    },
+    "Fine-tune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit"
+          }
+        }
+      }
+    },
+    "The stack's own way in and out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Příchod a odchod celé skupiny"
+          }
+        }
+      }
+    },
+    "Edit the way in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit příchod"
+          }
+        }
+      }
+    },
+    "Edit the way out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upravit odchod"
+          }
+        }
+      }
+    },
+    "Add a fade from black": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat příchod z černé"
+          }
+        }
+      }
+    },
+    "Add a fade to black": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přidat odchod do černé"
+          }
+        }
+      }
+    },
+    "Mask fade in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozsvícení masky"
+          }
+        }
+      }
+    },
+    "Autotune": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autotune"
+          }
+        }
+      }
+    },
+    "Every note of the voice snaps onto the key at once: the typical autotune sound. Add Vocoder or Robo for more.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Každý tón hlasu okamžitě skočí do tóniny: typický autotune zvuk. Pro víc přidej Vocoder nebo Robo."
+          }
+        }
+      }
+    },
+    "Vocoder": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vocoder"
+          }
+        }
+      }
+    },
+    "Robo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Robo"
+          }
+        }
+      }
+    },
+    "A synth plays your tuned notes, shaped by your voice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syntezátor hraje tvoje naladěné tóny a tvaruje ho tvůj hlas."
+          }
+        }
+      }
+    },
+    "Metallic robot voice.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kovový robotí hlas."
+          }
+        }
+      }
+    },
+    "Finding the key…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám tóninu…"
+          }
+        }
+      }
+    },
+    "Works best on a voice on its own. Everything runs on your iPhone: the tuned voice is made once and kept, so playback and export play the same sound.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nejlíp funguje na samotném hlasu. Všechno běží v iPhonu: naladěný hlas se udělá jednou a zůstane, takže přehrávání i export hrají stejný zvuk."
+          }
+        }
+      }
+    },
+    "Song key": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tónina"
+          }
+        }
+      }
+    },
+    "Auto · %@": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto · %@"
+          }
+        }
+      }
+    },
+    "Auto: found in the project's music.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: podle hudby v projektu."
+          }
+        }
+      }
+    },
+    "Auto: found in the voice. Pick the key by hand if it sounds off.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto: podle hlasu. Když to zní divně, vyber tóninu ručně."
+          }
+        }
+      }
+    },
+    "Could not make it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovedlo se"
+          }
+        }
+      }
+    },
     "Beats grid": {
       "localizations": {
         "cs": {
@@ -17938,16 +18758,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dvě písma"
-          }
-        }
-      }
-    },
-    "The spoken word in a second font": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mluvené slovo druhým písmem"
           }
         }
       }

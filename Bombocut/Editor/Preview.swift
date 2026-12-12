@@ -38,6 +38,7 @@ struct PreviewArea: View {
     @State private var zoomGrab: CGPoint?           // AutoZoom: the focus point when the drag began
     @State private var zoomCorner: CGPoint?         // AutoZoom: the tight frame's corner when the drag began
     @State private var zoomGuides: Set<Guide> = []  // AutoZoom: the canvas lines the framing snapped to
+    @State private var cropGuides: [CropSnapLine] = []  // Crop: the picture's edges and middle the crop snapped to
     @State private var dropAt: CGPoint?             // Eyedropper: where the finger is
 
     var body: some View {
@@ -195,7 +196,8 @@ struct PreviewArea: View {
             layer(canvas) { cropEditor(canvas, toCanvas: model.sourceToCanvas(i, canvas: canvas),
                                        crop: model.editedCrop ?? CropRect()) }
         } else if let o = croppedOverlay {
-            layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: o.crop ?? CropRect()) }
+            // with keyframes: the crop at the playhead
+            layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: model.editedCrop ?? CropRect()) }
         }
     }
 
@@ -535,7 +537,7 @@ struct PreviewArea: View {
         let base = OverlayRenderer.shared.baseSize(o, canvas: canvas, canvasAspect: model.project.canvas.aspect)
         let t = OverlayStore.shared.shown(o, at: model.currentTime)
         let bw = base.width, bh = base.height
-        let flip = o.crop.flipScale
+        let flip = o.crop(at: model.currentTime).flipScale
         return CGAffineTransform(scaleX: bw, y: bh)
             .concatenating(CGAffineTransform(translationX: -bw / 2, y: -bh / 2))
             .concatenating(CGAffineTransform(scaleX: flip.x, y: flip.y))
@@ -798,21 +800,49 @@ struct PreviewArea: View {
                     // by how much the finger moved (the handle may sit away from its edge, see `inside`)
                     let dx = Double(q.x - a.x), dy = Double(q.y - a.y)
                     let gap = 0.05
-                    model.editCrop { n in
-                        switch part {
-                        case .move:
-                            let mx = min(max(dx, -g.left), g.right), my = min(max(dy, -g.top), g.bottom)
-                            n.left = g.left + mx; n.right = g.right - mx
-                            n.top = g.top + my; n.bottom = g.bottom - my
-                        default:
-                            if [.left, .topLeft, .bottomLeft].contains(part) { n.left = min(max(g.left + dx, 0), 1 - n.right - gap) }
-                            if [.right, .topRight, .bottomRight].contains(part) { n.right = min(max(g.right - dx, 0), 1 - n.left - gap) }
-                            if [.top, .topLeft, .topRight].contains(part) { n.top = min(max(g.top + dy, 0), 1 - n.bottom - gap) }
-                            if [.bottom, .bottomLeft, .bottomRight].contains(part) { n.bottom = min(max(g.bottom - dy, 0), 1 - n.top - gap) }
+                    // snapping (iOS 1.4.1): edges and middle of the crop to the picture's edges and middle
+                    let reach = Self.cropReach(toScreen)
+                    var lines: [CropSnapLine] = []
+                    var n = g
+                    switch part {
+                    case .move:
+                        var mx = min(max(dx, -g.left), g.right), my = min(max(dy, -g.top), g.bottom)
+                        let x0 = g.left + mx, x1 = 1 - (g.right - mx)
+                        let sx = Self.cropSnap([(x0, 0), (x0, 0.5), (x1, 0.5), (x1, 1), ((x0 + x1) / 2, 0.5)], reach: reach.x)
+                        if let at = sx.line, (-g.left...g.right).contains(mx + sx.shift) { mx += sx.shift; lines.append(CropSnapLine(vertical: true, at: at)) }
+                        let y0 = g.top + my, y1 = 1 - (g.bottom - my)
+                        let sy = Self.cropSnap([(y0, 0), (y0, 0.5), (y1, 0.5), (y1, 1), ((y0 + y1) / 2, 0.5)], reach: reach.y)
+                        if let at = sy.line, (-g.top...g.bottom).contains(my + sy.shift) { my += sy.shift; lines.append(CropSnapLine(vertical: false, at: at)) }
+                        n.left = g.left + mx; n.right = g.right - mx
+                        n.top = g.top + my; n.bottom = g.bottom - my
+                    default:
+                        /// One dragged edge (a value on its axis): to the picture's edges or middle, within reach.
+                        func snapped(_ v: Double, _ r: Double, vertical: Bool) -> Double {
+                            let s = Self.cropSnap([(v, 0), (v, 0.5), (v, 1)], reach: r)
+                            guard let at = s.line else { return v }
+                            lines.append(CropSnapLine(vertical: vertical, at: at))
+                            return at
+                        }
+                        if [.left, .topLeft, .bottomLeft].contains(part) {
+                            n.left = min(max(snapped(g.left + dx, reach.x, vertical: true), 0), 1 - n.right - gap)
+                        }
+                        if [.right, .topRight, .bottomRight].contains(part) {
+                            n.right = min(max(1 - snapped(1 - g.right + dx, reach.x, vertical: true), 0), 1 - n.left - gap)
+                        }
+                        if [.top, .topLeft, .topRight].contains(part) {
+                            n.top = min(max(snapped(g.top + dy, reach.y, vertical: false), 0), 1 - n.bottom - gap)
+                        }
+                        if [.bottom, .bottomLeft, .bottomRight].contains(part) {
+                            n.bottom = min(max(1 - snapped(1 - g.bottom + dy, reach.y, vertical: false), 0), 1 - n.top - gap)
                         }
                     }
+                    showCropGuides(lines)
+                    let done = n
+                    model.editCrop { m in
+                        m.left = done.left; m.right = done.right; m.top = done.top; m.bottom = done.bottom
+                    }
                 }
-                .onEnded { _ in cropGrab = nil; model.liveEditEnded() }
+                .onEnded { _ in cropGrab = nil; cropGuides = []; model.liveEditEnded() }
         }
 
         return ZStack(alignment: .topLeading) {
@@ -839,6 +869,8 @@ struct PreviewArea: View {
                 .stroke(Theme.accent, lineWidth: 2.5)
                 .allowsHitTesting(false)
                 .mask(Rectangle().frame(width: area.width + 4, height: area.height + 4).position(x: area.midX, y: area.midY))
+            cropGuideLines(toScreen)
+                .mask(Rectangle().frame(width: area.width, height: area.height).position(x: area.midX, y: area.midY))
             ForEach(handles, id: \.0) { part, p in
                 let corner = [.topLeft, .topRight, .bottomLeft, .bottomRight].contains(part)
                 Group {
@@ -899,7 +931,8 @@ struct PreviewArea: View {
             model.liveEditBegan()
             return e
         }
-        func end() { cropGrab = nil; model.liveEditEnded() }
+        func end() { cropGrab = nil; cropGuides = []; model.liveEditEnded() }
+        let reach = Self.cropReach(toScreen)
 
         let move = DragGesture(minimumDistance: 0)
             .onChanged { v in
@@ -908,6 +941,13 @@ struct PreviewArea: View {
                 var n = g
                 n.cx = min(max(g.cx + Double(q.x - a.x), 0), 1)
                 n.cy = min(max(g.cy + Double(q.y - a.y), 0), 1)
+                // snapping (iOS 1.4.1): the middle to the picture's middle, the sides to its edges
+                var lines: [CropSnapLine] = []
+                let sx = Self.cropSnap([(n.cx, 0.5), (n.cx - n.rx, 0), (n.cx + n.rx, 1)], reach: reach.x)
+                if let at = sx.line { n.cx += sx.shift; lines.append(CropSnapLine(vertical: true, at: at)) }
+                let sy = Self.cropSnap([(n.cy, 0.5), (n.cy - n.ry, 0), (n.cy + n.ry, 1)], reach: reach.y)
+                if let at = sy.line { n.cy += sy.shift; lines.append(CropSnapLine(vertical: false, at: at)) }
+                showCropGuides(lines)
                 model.editCrop { $0.ellipse = n }
             }
             .onEnded { _ in end() }
@@ -934,6 +974,18 @@ struct PreviewArea: View {
                     case 1: n.ry = max(0.02, g.ry + dy)
                     default: n.ry = max(0.02, g.ry - dy)
                     }
+                    // snapping (iOS 1.4.1): the dragged side to the picture's edges or middle
+                    let side = k == 0 ? n.cx + n.rx : k == 2 ? n.cx - n.rx : k == 1 ? n.cy + n.ry : n.cy - n.ry
+                    let s = Self.cropSnap([(side, 0), (side, 0.5), (side, 1)], reach: k % 2 == 0 ? reach.x : reach.y)
+                    var lines: [CropSnapLine] = []
+                    if let at = s.line {
+                        let r = k == 0 || k == 1 ? side + s.shift - (k == 0 ? n.cx : n.cy) : (k == 2 ? n.cx : n.cy) - (side + s.shift)
+                        if r >= 0.02 {
+                            if k % 2 == 0 { n.rx = r } else { n.ry = r }
+                            lines.append(CropSnapLine(vertical: k % 2 == 0, at: at))
+                        }
+                    }
+                    showCropGuides(lines)
                     model.editCrop { $0.ellipse = n }
                 }
                 .onEnded { _ in end() }
@@ -947,6 +999,7 @@ struct PreviewArea: View {
             Path { q in q.addLines(ring); q.closeSubpath() }
                 .stroke(Theme.accent, lineWidth: 2.5)
                 .allowsHitTesting(false)
+            cropGuideLines(toScreen)
             ForEach(handles, id: \.0) { k, p in
                 Circle().fill(Theme.accent).frame(width: 18, height: 18)
                     .overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1))
@@ -965,7 +1018,7 @@ struct PreviewArea: View {
         let toScreen = cropScreen(toCanvas, canvas)
         let toSource = toCanvas.inverted()
         let pts: [CGPoint] = c.points.map { CGPoint(x: $0.x, y: $0.y).applying(toScreen) }
-        let line = CropCurve.path(pts)
+        let line = CropCurve.path(pts, choppy: c.choppy)
         func source(_ p: CGPoint) -> CropPoint {
             let q = contentPoint(p, canvas).applying(toSource)
             return CropPoint(x: min(max(Double(q.x), -0.5), 1.5), y: min(max(Double(q.y), -0.5), 1.5))
@@ -988,13 +1041,23 @@ struct PreviewArea: View {
                     cropGrab = c
                     model.liveEditBegan()
                 }
-                guard let g = cropGrab else { return }
+                guard let g = cropGrab, !g.points.isEmpty else { return }
                 let q = source(v.location), a = source(v.startLocation)
-                let dx = q.x - a.x, dy = q.y - a.y
+                var dx = q.x - a.x, dy = q.y - a.y
+                // snapping (iOS 1.4.1): the shape's sides and middle to the picture's edges and middle
+                let xs = g.points.map(\.x), ys = g.points.map(\.y)
+                let x0 = xs.min()! + dx, x1 = xs.max()! + dx, y0 = ys.min()! + dy, y1 = ys.max()! + dy
+                let reach = Self.cropReach(toScreen)
+                var lines: [CropSnapLine] = []
+                let sx = Self.cropSnap([(x0, 0), (x1, 1), ((x0 + x1) / 2, 0.5)], reach: reach.x)
+                if let at = sx.line { dx += sx.shift; lines.append(CropSnapLine(vertical: true, at: at)) }
+                let sy = Self.cropSnap([(y0, 0), (y1, 1), ((y0 + y1) / 2, 0.5)], reach: reach.y)
+                if let at = sy.line { dy += sy.shift; lines.append(CropSnapLine(vertical: false, at: at)) }
+                showCropGuides(lines)
                 model.editCrop { n in n.points = g.points.map { CropPoint(x: $0.x + dx, y: $0.y + dy) } }
             }
             .onEnded { _ in
-                if cropGrab != nil { cropGrab = nil; model.liveEditEnded() }
+                if cropGrab != nil { cropGrab = nil; cropGuides = []; model.liveEditEnded() }
             }
         func movePoint(_ k: Int) -> _EndedGesture<_ChangedGesture<DragGesture>> {
             DragGesture(minimumDistance: 2)
@@ -1017,6 +1080,7 @@ struct PreviewArea: View {
                     .stroke(Theme.accent, style: StrokeStyle(lineWidth: 2.5, dash: pts.count < 3 ? [6, 4] : []))
                     .allowsHitTesting(false)
             }
+            cropGuideLines(toScreen)
             ForEach(Array(pts.enumerated()), id: \.offset) { k, p in
                 Circle().fill(k == 0 ? Theme.accent : Color.white).frame(width: 16, height: 16)
                     .overlay(Circle().strokeBorder(.black.opacity(0.45), lineWidth: 1.5))
@@ -1032,6 +1096,45 @@ struct PreviewArea: View {
             }
         }
         .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
+    }
+
+    /// Crop snapping (iOS 1.4.1): how far, in parts of the picture, a few screen points are along each of its sides
+    /// (the view's zoom and the clip's own scale and turn included), so the pull feels the same at any size.
+    private static func cropReach(_ toScreen: CGAffineTransform) -> (x: Double, y: Double) {
+        let o = CGPoint.zero.applying(toScreen)
+        let px = CGPoint(x: 1, y: 0).applying(toScreen), py = CGPoint(x: 0, y: 1).applying(toScreen)
+        let w = Double(hypot(px.x - o.x, px.y - o.y)), h = Double(hypot(py.x - o.x, py.y - o.y))
+        let points = 8.0
+        return (points / max(w, 1), points / max(h, 1))
+    }
+
+    /// The smallest shift (within reach) that puts one of the values on its target, and that target.
+    static func cropSnap(_ pairs: [(Double, Double)], reach: Double) -> (shift: Double, line: Double?) {
+        var best: (shift: Double, line: Double?) = (0, nil)
+        for (v, t) in pairs {
+            let d = t - v
+            if abs(d) < reach && (best.line == nil || abs(d) < abs(best.shift)) { best = (d, t) }
+        }
+        return best
+    }
+
+    /// New snap lines get a light tick (the same as AutoZoom's framings).
+    private func showCropGuides(_ lines: [CropSnapLine]) {
+        if !Set(lines).subtracting(cropGuides).isEmpty { UISelectionFeedbackGenerator().selectionChanged() }
+        if lines != cropGuides { cropGuides = lines }
+    }
+
+    /// The picture's edges and middle the crop snapped to: thin dashed lime lines across the picture.
+    private func cropGuideLines(_ toScreen: CGAffineTransform) -> some View {
+        Path { p in
+            for l in cropGuides {
+                let a = l.vertical ? CGPoint(x: l.at, y: 0) : CGPoint(x: 0, y: l.at)
+                let b = l.vertical ? CGPoint(x: l.at, y: 1) : CGPoint(x: 1, y: l.at)
+                p.move(to: a.applying(toScreen)); p.addLine(to: b.applying(toScreen))
+            }
+        }
+        .stroke(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+        .allowsHitTesting(false)
     }
 
     /// Where a new curve point goes: after the others while there are fewer than three, otherwise into the side
@@ -1745,4 +1848,11 @@ struct PlayerLayerView: UIViewRepresentable {
     func updateUIView(_ v: LayerView, context: Context) {
         if v.playerLayer.player !== player { v.playerLayer.player = player }
     }
+}
+
+
+/// A line of the picture the crop snapped to (iOS 1.4.1): an edge (0 or 1) or the middle (0.5), across or down.
+struct CropSnapLine: Hashable {
+    var vertical: Bool
+    var at: Double
 }

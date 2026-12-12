@@ -1,7 +1,8 @@
 // Lens and film effects on a picture layer drawn on the CPU (iOS OverlayRenderer runs EffectsRenderer.canvas on a
 // picture layer too): the same steps as CanvasFX's shader (texture, clarity, chroma, vignette, halation, bloom,
-// grain) on the picture's own pixels, worked out once per look. Blurs are three box passes (close to a Gaussian);
-// the grain is one still pattern (the GPU one changes every frame).
+// grain) on the picture's own pixels, worked out once per look. Blurs are three box passes (close to a Gaussian).
+// The grain moves: TextLayer puts one of `grainPatterns` patterns on the finished picture per frame (the GPU one is
+// new every frame), each made once.
 package cz.krechler.bombocut.engine
 
 import cz.krechler.bombocut.model.Effects
@@ -11,7 +12,7 @@ import kotlin.math.sqrt
 
 object PictureFX {
     /** Straight (not premultiplied) ARGB pixels of a w x h picture with the effects; alpha stays. */
-    fun apply(px: IntArray, w: Int, h: Int, e: Effects): IntArray {
+    fun apply(px: IntArray, w: Int, h: Int, e: Effects, seed: Int = 0): IntArray {
         if (!e.hasCanvasFX) return px
         val n = w * h
         val r = FloatArray(n); val g = FloatArray(n); val b = FloatArray(n)
@@ -76,7 +77,7 @@ object PictureFX {
             val cell = CanvasFX.grainCell(e.grainSize, sh)
             val k = min(1.0, e.grain * 0.7).toFloat()
             for (y in 0 until h) for (x in 0 until w) {
-                val nz = 0.7f * hash((x / cell).toInt(), (y / cell).toInt()) + 0.15f
+                val nz = 0.7f * hash((x / cell).toInt() + seed * 7919, (y / cell).toInt() + seed * 104729) + 0.15f
                 val i = y * w + x
                 fun ov(c: Float) = if (c < 0.5f) 2 * c * nz else 1 - 2 * (1 - c) * (1 - nz)
                 r[i] += (ov(r[i]) - r[i]) * k; g[i] += (ov(g[i]) - g[i]) * k; b[i] += (ov(b[i]) - b[i]) * k
@@ -89,13 +90,24 @@ object PictureFX {
     }
 
     /** A picture layer with its film effects (a copy), worked on at most 1200 px on its long side. */
-    fun picture(src: android.graphics.Bitmap, e: Effects): android.graphics.Bitmap {
+    fun picture(src: android.graphics.Bitmap, e: Effects, seed: Int = 0): android.graphics.Bitmap {
         val f = min(1.0, 1200.0 / max(src.width, src.height))
         val bmp = if (f < 1) android.graphics.Bitmap.createScaledBitmap(src, max(1, (src.width * f).toInt()), max(1, (src.height * f).toInt()), true) else src
         val w = bmp.width; val h = bmp.height
         val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h)
-        return android.graphics.Bitmap.createBitmap(apply(px, w, h, e), w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        return android.graphics.Bitmap.createBitmap(apply(px, w, h, e, seed), w, h, android.graphics.Bitmap.Config.ARGB_8888)
     }
+
+    /** How many grain patterns take turns on a picture layer, one per frame (30 a second). */
+    const val grainPatterns = 6
+
+    /** Which grain pattern shows at timeline time t (iOS: a new one every frame at 30 a second). */
+    fun grainPattern(t: Double): Int = Math.floorMod(Math.round(t * 30).toInt(), grainPatterns)
+
+    /** The effects without their grain (the rest is worked out once), and the grain alone. */
+    fun split(e: Effects): Pair<Effects, Effects?> =
+        if (e.grain <= 0) e to null
+        else e.copy(grain = 0.0) to Effects(grain = e.grain, grainSize = e.grainSize)
 
     fun luma(r: Float, g: Float, b: Float) = 0.2126f * r + 0.7152f * g + 0.0722f * b
     private fun screen(a: Float, b: Float) = 1 - (1 - a) * (1 - b.coerceIn(0f, 1f))

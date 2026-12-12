@@ -124,11 +124,13 @@ struct EditorMock: View, Animatable {
         set { pro = newValue }
     }
 
-    static let basicTools: [(String, String)] = [
+    static var basicTools: [(String, String)] { Self.basicToolsAll.filter { SoundLibraryFeature.on || $0.1 != "Sound library" } }
+    private static let basicToolsAll: [(String, String)] = [
         ("plus", "Add"), ("scissors", "Split"), ("textformat", "Text"),
         ("music.note", "Add sound"), ("music.note.list", "Sound library"), ("captions.bubble", "Captions"), ("aspectratio", "Aspect"),
     ]
-    static let proTools: [(String, String)] = [
+    static var proTools: [(String, String)] { Self.proToolsAll.filter { SoundLibraryFeature.on || $0.1 != "Sound library" } }
+    private static let proToolsAll: [(String, String)] = [
         ("plus", "Add"), ("scissors", "Split"), ("textformat", "Text"), ("square.on.square", "Overlay"),
         ("music.note", "Add sound"), ("music.note.list", "Sound library"), ("captions.bubble", "Captions"), ("slider.horizontal.3", "Adjust"),
         ("speedometer", "Speed"), ("arrow.left.and.right.square", "Transition"), ("scope", "Track"),

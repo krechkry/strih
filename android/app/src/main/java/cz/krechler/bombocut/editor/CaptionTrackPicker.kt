@@ -134,6 +134,26 @@ fun EditorModel.openClipCaptions(id: UUID): String? {
     return "captions"
 }
 
+/** Tap on a captions track's mark beside the timeline (iOS openCaptionTrack): that track in the Captions panel. */
+fun EditorModel.openCaptionTrackFromLane(k: Int): String {
+    closeClipCaptions()
+    captionTrackPick = null
+    return openCaptionTrack(k)
+}
+
+/** Hold > New captions track on a captions mark (iOS newCaptionTrack): the generate page for a new track. */
+fun EditorModel.newCaptionTrackFromLane(): String {
+    closeClipCaptions()
+    captionTrackPick = null
+    selectedCue = null
+    captionScope = null
+    captionClips = null
+    captionsNewTrack = true
+    captionsGenerator = true
+    captionTab = 0
+    return "captions"
+}
+
 /** ✓ on the track picker: opens the picked track, or the generate page (for the clip, onto that track or a new one). */
 fun EditorModel.confirmCaptionTrackPick(): String? {
     val p = captionTrackPick ?: return null
