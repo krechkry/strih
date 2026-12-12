@@ -32,10 +32,9 @@ FIXES
 - Play right after an edit plays from where you edited.
 - Captions start right away, can be cancelled and work on very short clips. Captions for one clip keep the first word and end with the clip.
 - A transition applied to picked cuts plays in the video too, and you pick the cuts, not the clips.
-- Flash Mask and Subject Slide follow your clip: trim or move it and the mask is found again.
+- Flash Mask moves with the person once the next clip shows. Trim or move the clip and the mask is found again, in Subject Slide too.
 - Anamorphic export matches the preview.
 - Autotune never gets stuck on "Working on the voice".
-
 
 CS:
 Díky za všechnu zpětnou vazbu na 1.4! Tady jsou první opravy a pár novinek.
@@ -58,7 +57,6 @@ OPRAVY
 - Play hned po úpravě hraje od místa úpravy.
 - Titulky se rozjedou hned, jdou zrušit a fungují i na hodně krátkých klipech. Titulky jednoho klipu nevynechají první slovo a končí s klipem.
 - Přechod daný na vybrané střihy hraje i ve videu a vybíráš střihy, ne klipy.
-- Maska osoby a Vjezd postavy se řídí klipem: po zkrácení nebo posunutí klipu se maska najde znovu.
+- Maska osoby se hýbe s postavou, jakmile se ukáže další klip. Po zkrácení nebo posunutí klipu se maska najde znovu, i u Vjezdu postavy.
 - Anamorfní export vypadá stejně jako náhled.
 - Autotune se už nezasekne na "Pracuju na hlasu".
-
