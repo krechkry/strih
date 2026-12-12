@@ -118,8 +118,12 @@ data class Overlay(
     val pin: OverlayPin? = null,
     /** Disable: hidden and silent, kept in its row (iOS isOff). */
     val disabled: Boolean? = null,
+    /** The layer's video effect (Effects panel, one at most, like on a clip; iOS 1.4.1). */
+    @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
 ) {
     val isOff: Boolean get() = disabled == true
+    /** The effect as it plays: none when the kind doesn't fit this layer. */
+    val shownFX: ClipFX? get() = fx?.takeIf { it.kind.fits(this) }
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment

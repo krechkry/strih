@@ -96,22 +96,31 @@ class FrameHold(private val steps: FrameSteps, private val start: Double) : GlEf
 }
 
 /** EFF-06: the shadow behind the placed picture (premultiplied colors, see-through where the clip leaves the canvas free). */
-class DropShadowEffect(private val s: DropShadowFX, private val scale: Double) : GlEffect {
-    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, s, scale)
+class DropShadowEffect(private val s: DropShadowFX, private val scale: Double,
+                       /** A layer is turned after this pass: its turn at a frame's time (radians, clockwise), so the shadow
+                        *  still falls the way it is set. */
+                       private val turn: ((Long) -> Double)? = null) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, s, scale, turn)
 
-    private class Program(useHdr: Boolean, val s: DropShadowFX, val scale: Double) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, val s: DropShadowFX, val scale: Double, val turn: ((Long) -> Double)?) : BaseGlShaderProgram(useHdr, 1) {
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
         }
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
             val (dx, dy, r) = s.geometry(inputWidth.toDouble(), inputHeight.toDouble(), scale)
+            w = inputWidth; h = inputHeight
             // uv, y up: the shadow at p shows the picture's alpha at p - offset
             gl.setFloatsUniform("uOff", floatArrayOf((dx / inputWidth).toFloat(), (-dy / inputHeight).toFloat()))
             gl.setFloatsUniform("uRad", floatArrayOf((r / inputWidth).toFloat(), (r / inputHeight).toFloat()))
             gl.setFloatsUniform("uColor", floatArrayOf(s.color.r.toFloat(), s.color.g.toFloat(), s.color.b.toFloat(), s.opacity.coerceIn(0.0, 1.0).toFloat()))
             return Size(inputWidth, inputHeight)
         }
+        private var w = 1; private var h = 1
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            turn?.let { at ->
+                val (dx, dy, _) = s.copy(angle = s.angle - Math.toDegrees(at(presentationTimeUs))).geometry(w.toDouble(), h.toDouble(), scale)
+                gl.setFloatsUniform("uOff", floatArrayOf((dx / w).toFloat(), (-dy / h).toFloat()))
+            }
             gl.use()
             gl.setSamplerTexIdUniform("uTex", inputTexId, 0)
             gl.bindAttributesAndUniforms()

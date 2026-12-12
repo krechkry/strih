@@ -18,6 +18,13 @@ import kotlin.math.sin
         /** The effects the Android library offers (all of them, like iOS). */
         val offered: List<FXKind> get() = entries
     }
+
+    /**
+     * Whether the effect works on this layer (iOS 1.4.1). Pictures and videos take all of them. Texts take the ones that
+     * move or hold them, the squares and the shadow; VHS and Dadcam are whole picture looks that would only make a box
+     * around the letters. Adjustment layers have no picture of their own: none.
+     */
+    fun fits(o: Overlay): Boolean = !o.isAdjustment && (!o.isText || this != vhs && this != dadcam)
 }
 @Serializable enum class ShakeStyle(val title: String) { handheld("Handheld"), impact("Impact"), earthquake("Earthquake") }
 @Serializable enum class VHSText(val title: String) { off("Off"), play("PLAY"), rec("REC") }
@@ -167,6 +174,21 @@ data class ClipFX(
             FXKind.slowShutter -> ClipFX(kind, slowShutter = SlowShutterFX())
             FXKind.dadcam -> ClipFX(kind, dadcam = DadcamFX())
         }
+    }
+}
+
+/** A layer's effect as read from a project: a kind from a newer app this one doesn't know is left out (iOS `try?`). */
+object LayerFXSerializer : kotlinx.serialization.KSerializer<ClipFX?> {
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    override val descriptor = kotlinx.serialization.descriptors.SerialDescriptor("LayerFX", ClipFX.serializer().descriptor)
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): ClipFX? {
+        val json = decoder as kotlinx.serialization.json.JsonDecoder
+        val e = json.decodeJsonElement()
+        if (e !is kotlinx.serialization.json.JsonObject || !SafeKinds.known<FXKind>(e)) return null
+        return runCatching { json.json.decodeFromJsonElement(ClipFX.serializer(), e) }.getOrNull()
+    }
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: ClipFX?) {
+        if (value != null) encoder.encodeSerializableValue(ClipFX.serializer(), value) else @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) encoder.encodeNull()
     }
 }
 

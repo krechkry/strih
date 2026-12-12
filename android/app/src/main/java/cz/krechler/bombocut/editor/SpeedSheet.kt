@@ -1304,7 +1304,17 @@ fun CropControls(model: EditorModel) {
 
 // MARK: Effects (iOS FXSheet, EFF): one video effect per clip, replacing the one before
 
+/** What the Effects panel works on: the picked text, picture or video layer (iOS 1.4.1), else the picked clip. */
+val EditorModel.fxLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { !it.isAdjustment }
+val EditorModel.canFX: Boolean get() = if (selectedOverlay != null) fxLayer != null else selectedIndex != null
+val EditorModel.editedFX: cz.krechler.bombocut.model.ClipFX? get() = if (selectedOverlay != null) fxLayer?.fx else selectedIndex?.let { project.clips[it].fx }
+
 fun EditorModel.setFX(fx: cz.krechler.bombocut.model.ClipFX?) {
+    selectedOverlay?.let { o ->
+        // not on offer for a text: nothing happens
+        if (fx == null || fx.kind.fits(o)) changeOverlay(o.id) { it.copy(fx = fx) }
+        return
+    }
     val i = selectedIndex ?: return
     if (project.clips[i].fx == fx) return
     mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(fx = fx) }) }
@@ -1312,8 +1322,9 @@ fun EditorModel.setFX(fx: cz.krechler.bombocut.model.ClipFX?) {
 
 @Composable
 fun FXSheet(model: EditorModel) {
-    val i = model.selectedIndex ?: return
-    val fx = model.project.clips[i].fx
+    if (!model.canFX) return
+    val fx = model.editedFX
+    val layer = model.fxLayer
     @Composable
     fun pill(label: String, on: Boolean, tap: () -> Unit) {
         Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
@@ -1339,14 +1350,15 @@ fun FXSheet(model: EditorModel) {
         }
     }
     // iOS 1.4 FXSheet: the library (None and the effects), each effect's settings behind Fine-tune
-    var adjusting by remember(model.selectedClipID) { mutableStateOf(false) }
+    var adjusting by remember(model.selectedClipID, model.selectedOverlayID) { mutableStateOf(false) }
     fun pick(k: cz.krechler.bombocut.model.FXKind) { if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k)) }
     if (!adjusting || fx == null) {
         Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black)
-        LibraryGrid(listOf<cz.krechler.bombocut.model.FXKind?>(null) + cz.krechler.bombocut.model.FXKind.offered) { k, mod ->
+        LibraryGrid(listOf<cz.krechler.bombocut.model.FXKind?>(null) + cz.krechler.bombocut.model.FXKind.offered.filter { layer == null || it.fits(layer) }) { k, mod ->
             if (k == null) LibraryTile("None", fx == null, mod, pick = { model.setFX(null) })
             else LibraryTile(k.title, fx?.kind == k, mod, pick = { pick(k) }, adjust = { pick(k); adjusting = true })
         }
+        FXApplyRow(model)
         return
     }
     AdjustHeader(fx.kind.title) { adjusting = false }
@@ -1361,7 +1373,8 @@ fun FXSheet(model: EditorModel) {
             slider("Rotation", s.rotation) { model.setFX(fx.copy(shake = s.copy(rotation = it))) }
             Row(horizontalArrangement = gap) {
                 pill("Shuffle", false) { model.setFX(fx.copy(shake = s.copy(seed = s.seed + 1))) }
-                pill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }
+                // a layer's edges show anyway: it shakes without zooming
+                if (layer == null) pill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }
             }
         }
         cz.krechler.bombocut.model.FXKind.mosaic -> {
@@ -1419,6 +1432,14 @@ fun FXSheet(model: EditorModel) {
         }
     }
     Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
+    FXApplyRow(model)
+}
+
+/** Apply to (iOS ApplyRow .fx / .overlayFX): the effect with its settings on other clips, or the layers that take it. */
+@Composable
+private fun FXApplyRow(model: EditorModel) {
+    if (model.editedFX == null) return
+    if (model.fxLayer != null) LayerApplyRow(model, LayerApply.fx) else ApplyAllRow(model, ApplyKind.fx)
 }
 
 // MARK: Slip (iOS startSlip / slipDrag): the footage slides inside the clip or sound, same place, same length.

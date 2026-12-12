@@ -24,11 +24,11 @@ import cz.krechler.bombocut.model.AudioItem
 import cz.krechler.bombocut.model.Clip
 import cz.krechler.bombocut.model.Overlay
 
-enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur, autoZoom, speech }
+enum class ApplyKind { speed, volume, animation, crop, filter, mask, motionBlur, autoZoom, speech, fx }
 
 /** Layer settings that go to other layers (iOS ApplyKind .overlayMask / .overlaySpeed / .overlayTransform / .textFont /
  *  .textStyle / .overlayAdjust / .overlayFilter / .overlayStyle). */
-enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style, crop;
+enum class LayerApply { mask, speed, transform, font, textStyle, adjust, filter, style, crop, fx;
     /** Only texts take it (iOS textsOnly). */
     val textsOnly: Boolean get() = this == font || this == textStyle
 }
@@ -86,6 +86,7 @@ object ApplyCopy {
         ApplyKind.animation -> c.copy(anim = s.anim)
         ApplyKind.crop -> cropCopy(s, c)
         ApplyKind.filter -> c.copy(filter = s.filter)
+        ApplyKind.fx -> c.copy(fx = s.fx)
         // a picture has no subject to follow and no sound to clean
         ApplyKind.mask -> if (c.still) c else c.copy(mask = s.mask)
         ApplyKind.motionBlur -> c.copy(motionBlurOn = s.motionBlurOn, motionBlur = s.motionBlur, blurDirection = s.blurDirection)
@@ -105,6 +106,8 @@ object ApplyCopy {
             else -> o.copy(mask = s.mask)
         }
         LayerApply.speed -> if (o.kind.isVideo) o.withSpeed(s.speed, timeline) else o
+        // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
+        LayerApply.fx -> if (!o.isAdjustment && s.fx?.kind?.fits(o) != false) o.copy(fx = s.fx) else o
         LayerApply.crop -> if (o.isMedia && s.isMedia) cropCopy(s, o) else o
         LayerApply.font -> if (!o.isText || !s.isText) o else o.copy(style = o.style.copy(
             font = s.style.font, fontName = s.style.fontName, fontWeight = s.style.fontWeight,
@@ -145,7 +148,7 @@ fun ApplyKind.takes(s: Clip, c: Clip): Boolean = when (this) {
 }
 
 /** Whether `o` can take layer setting `kind` from `s` (who takes it at all, and a painted cut-out only its own footage). */
-fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) &&
+fun LayerApply.takes(s: Overlay, o: Overlay): Boolean = takes(o) && !(this == LayerApply.fx && s.fx?.kind?.fits(o) == false) &&
     !(this == LayerApply.mask && s.mask?.kind == cz.krechler.bombocut.model.SubjectMask.Kind.custom && s.mask.picks != null && s.kind.mediaFile != o.kind.mediaFile)
 
 /** Who takes a layer setting: texts for the font and text style, pictures and videos for the mask, videos for the
@@ -154,7 +157,7 @@ fun LayerApply.takes(o: Overlay): Boolean = when (this) {
     LayerApply.mask, LayerApply.crop -> o.isMedia
     LayerApply.speed -> o.kind.isVideo
     LayerApply.font, LayerApply.textStyle -> o.isText
-    LayerApply.transform -> !o.isAdjustment
+    LayerApply.transform, LayerApply.fx -> !o.isAdjustment
     LayerApply.adjust, LayerApply.filter -> o.takesFilter
     LayerApply.style -> true
 }
@@ -246,7 +249,7 @@ fun EditorModel.runApply(a: ApplyPick): ApplyOutcome {
 @Composable
 fun LayerApplyRow(model: EditorModel, kind: LayerApply) {
     val o = model.selectedOverlay ?: return
-    if (model.project.overlays.none { it.id != o.id && kind.takes(it) }) return
+    if (model.project.overlays.none { it.id != o.id && kind.takes(o, it) }) return
     PickRow(if (kind.textsOnly) "All texts" else "All overlays", if (kind.textsOnly) "Pick texts" else "Pick overlays",
             { model.applyLayerAll(kind) }) { model.startLayerPick(kind) }
 }

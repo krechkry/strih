@@ -435,7 +435,11 @@ object CompositionBuilder {
             .build()
         val audio = gain(volume, 0.0 to 0.0, length)
         // the layer's own Adjust and filter on its footage, before it is fitted (like a clip's)
-        val video = listOfNotNull(look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
+        val fx = look?.shownFX
+        val video = listOfNotNull<androidx.media3.common.Effect>(
+                                  // Stop Motion / Slow Shutter: its picture held for 1 / fps, from the layer's own start
+                                  fx?.steps?.let { FrameHold(it, look.start) },
+                                  look?.let { o -> KeyView.key(o.key, live)?.let { ChromaKeyEffect(it, KeyView.showMatte(o.id, live)) } },
                                   // then, for one of a Stack's layers, the Stack's look and filter (iOS draws the layers on
                                   // the Stack's picture before its look)
                                   // (keyframed Stack colors move on it like on the Stack's clips)
@@ -447,6 +451,7 @@ object CompositionBuilder {
                                   look?.let { ClipPlacement.layerReframe(it) },
                                   // its own crop on its own picture (iOS OverlayRenderer)
                                   look?.let { CropMask.layer(it, KeyView.ghost(it.id, live)) },
+                                  *layerLook(look, fx, lw, lh),
                                   Presentation.createForWidthAndHeight(lw, lh, Presentation.LAYOUT_SCALE_TO_FIT),
                                   look?.let { o ->
                                       var fx = cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter)
@@ -454,11 +459,34 @@ object CompositionBuilder {
                                           cz.krechler.bombocut.model.FilterEffects.effects(stack.look(0.0).effects, stack.filter), 1.0)
                                       CanvasFX.effect(fx)
                                   },
+                                  // Drop Shadow: the picture a bit smaller in its frame, so the shadow fits around it
+                                  // (layerBase makes up for it); sized to the layer, falling the way it is set
+                                  *(if (fx?.kind != cz.krechler.bombocut.model.FXKind.dropShadow) emptyArray() else {
+                                      val pad = LayerFX.pad(look); val r = maxOf(look.aspect ?: 1.0, 0.0001) / (lw.toDouble() / lh)
+                                      arrayOf<androidx.media3.common.Effect>(
+                                          ClipPlacement.effect(cz.krechler.bombocut.model.ClipTransform(scale = pad), lw, lh)!!,
+                                          DropShadowEffect(fx.shadowSettings, pad * minOf(minOf(1.0, r) * lw, minOf(1.0, 1 / r) * lh) / minOf(lw, lh)) { us ->
+                                              look.pose(LayerFX.held(look, us / 1e6)).first.rotation })
+                                  }),
                                   // a Stack's crop, worked out where the layer lands on the canvas
                                   cut?.let { StackCutEffect(it) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))
         speed?.let { b.setSpeed(SpeedParameters(it, true)) }
         return b.build()
+    }
+
+    /** A layer's effect on its own picture before it is placed (iOS 1.4.1): the squares, the tape, the camcorder. */
+    private fun layerLook(o: Overlay?, fx: cz.krechler.bombocut.model.ClipFX?, w: Int, h: Int): Array<androidx.media3.common.Effect> = when (fx?.kind) {
+        cz.krechler.bombocut.model.FXKind.mosaic -> arrayOf(MosaicEffect(fx.mosaicSettings))
+        cz.krechler.bombocut.model.FXKind.dadcam -> arrayOf(DadcamEffect(fx.dadcamSettings))
+        cz.krechler.bombocut.model.FXKind.vhs -> {
+            // at the size it has on the canvas, so the screen text and the lines fit the picture
+            val r = maxOf(o!!.aspect ?: 1.0, 0.0001) / (w.toDouble() / h)
+            val pw = maxOf(2, (minOf(1.0, r) * w).roundToInt() / 2 * 2); val ph = maxOf(2, (minOf(1.0, 1 / r) * h).roundToInt() / 2 * 2)
+            (listOf<androidx.media3.common.Effect>(Presentation.createForWidthAndHeight(pw, ph, Presentation.LAYOUT_STRETCH_TO_FIT)) +
+                Vhs.effects(fx.vhsSettings, o.start, pw, ph, keepAlpha = true)).toTypedArray()
+        }
+        else -> emptyArray()
     }
 
     /**
@@ -519,10 +547,14 @@ object CompositionBuilder {
     fun layerPose(o: Overlay, t: Double, canvasAspect: Double = 9.0 / 16, project: Project? = null): RollPose {
         if (t < o.start - 1e-4 || t >= o.end) return RollPose(0.0)
         // a pinned (Track) layer moves with its point
-        val (tr, opacity) = project?.drawnPose(o, t) ?: o.pose(t)
-        val a = project?.layerAnim(o, t) ?: o.anim.pose(t - o.start, o.duration)
+        // Stop Motion / Slow Shutter: its moves read at the held moment; Camera Shake on top, where it is
+        val u = LayerFX.held(o, t)
+        val (tr, opacity) = project?.drawnPose(o, u) ?: o.pose(u)
+        val a = project?.layerAnim(o, u) ?: o.anim.pose(u - o.start, o.duration)
+        val sh = LayerFX.shake(o, t)
         val (fx, fy) = project?.stackFlip(o, t) ?: (false to false)
-        return RollPose(opacity * a.opacity, tr.x + a.dx, tr.y + a.dy, tr.scale * a.scale * layerBase(o, canvasAspect), tr.rotation, fx, fy)
+        return RollPose(opacity * a.opacity, tr.x + a.dx + (sh?.x ?: 0.0), tr.y + a.dy + (sh?.y ?: 0.0), tr.scale * a.scale * layerBase(o, canvasAspect) / LayerFX.pad(o),
+                        tr.rotation + (sh?.rotation ?: 0.0), fx, fy)
     }
 
     /**

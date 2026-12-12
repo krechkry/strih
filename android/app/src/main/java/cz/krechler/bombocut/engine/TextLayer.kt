@@ -55,6 +55,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val crop: cz.krechler.bombocut.model.CropRect? = null,
                              /** The Crop panel is open on it: what the crop leaves out stays, faint. */
                              val ghost: Boolean = false,
+                             /** The layer's effect, which of its frames, and where it is across a long exposure (LayerFX). */
+                             val effect: cz.krechler.bombocut.model.ClipFX? = null, val effectFrame: Int = 0, val smear: List<Piece> = emptyList(),
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
                              val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** Behind subject: hidden where the clip's subject is (iOS draws it under the subject). */
@@ -166,15 +168,19 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             if (text == null && pic == null || o.isOff) continue
             if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
-            val (tr, opacity) = project.drawnPose(o, t)
-            val a = project.layerAnim(o, t)
+            // Stop Motion / Slow Shutter: its moves read at the held moment; Camera Shake on top, where it is
+            val u = LayerFX.held(o, t)
+            val (tr, opacity) = project.drawnPose(o, u)
+            val a = project.layerAnim(o, u)
+            val shake = LayerFX.shake(o, t)
             val alpha = opacity * a.opacity
             if (alpha <= 0.004) continue
             // a Stack's layer: the Stack's colors, filter and (pictures) film effects too
             val st = project.stack(ofLayer = o.id)?.let { s -> project.stackTime(s)?.let { (a, _) -> s.look(maxOf(0.0, t - a)).effects to s.filter } }
                 ?.takeIf { (e, f) -> e.hasColor || e.hasCanvasFX || f != null }
-            out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx) * w).toFloat(), (h / 2 + (tr.y + a.dy) * h).toFloat(),
-                          (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation).toFloat(), alpha.toFloat(),
+            out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx + (shake?.x ?: 0.0)) * w).toFloat(), (h / 2 + (tr.y + a.dy + (shake?.y ?: 0.0)) * h).toFloat(),
+                          (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation + (shake?.rotation ?: 0.0)).toFloat(), alpha.toFloat(),
+                          effect = o.shownFX, effectFrame = LayerFX.frame(o, t),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
                           chroma = if (pic != null) KeyView.key(o.key, live) else null, matte = pic != null && KeyView.showMatte(o.id, live),
                           crop = if (pic != null) o.cropAt(t)?.takeIf { !it.isEmpty } else null, ghost = pic != null && KeyView.ghost(o.id, live) > 0,
@@ -186,7 +192,14 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                 // its grain moves (iOS draws a new grain every frame)
                 val grainy = pic != null && (cz.krechler.bombocut.model.FilterEffects.effects(o.effects, o.filter).grain > 0 ||
                     st?.let { (e, f) -> cz.krechler.bombocut.model.FilterEffects.effects(e, f).grain > 0 } == true)
-                pc.copy(flipX = fx, flipY = fy, grain = if (grainy) PictureFX.grainPattern(t) else -1)
+                val placed = pc.copy(flipX = fx, flipY = fy, grain = if (grainy) PictureFX.grainPattern(t) else -1)
+                // Slow Shutter: its own moves smeared across the long exposure (only when something moves)
+                val times = LayerFX.shutter(o, t, live) { v -> project.drawnPose(o, v).first.let { p -> val q = project.layerAnim(o, v); p.copy(x = p.x + q.dx, y = p.y + q.dy, scale = p.scale * q.scale) } }
+                if (times.size < 2) placed else placed.copy(smear = times.map { v ->
+                    val (p, op) = project.drawnPose(o, v); val q = project.layerAnim(o, v)
+                    placed.copy(cx = (w / 2 + (p.x + q.dx) * w).toFloat(), cy = (h / 2 + (p.y + q.dy) * h).toFloat(), scale = (p.scale * q.scale).toFloat(),
+                                rotation = Math.toDegrees(p.rotation).toFloat(), alpha = (op * q.opacity).toFloat())
+                })
             })
         }
         return out
@@ -243,7 +256,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
 
-    private fun block(p: Piece): Bitmap? {
+    /** The piece's picture with its effect on its own picture (the squares, the tape, the camcorder). */
+    private fun block(p: Piece): Bitmap? = plain(p)?.let { b -> p.effect?.let { LayerFX.picture(b, it, p.effectFrame, text = p.file == null) } ?: b }
+
+    private fun plain(p: Piece): Bitmap? {
         p.file?.let { f ->
             val src = picture(f) ?: return null
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
@@ -296,7 +312,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effect.hashCode()}${it.effectFrame}|${it.smear.hashCode()}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
@@ -357,12 +373,31 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         paint.alpha = a
     }
 
+    private var smearSheet: Bitmap? = null
+
     private fun draw(c: Canvas, p: Piece, paint: Paint) {
+        if (p.smear.isNotEmpty()) {
+            // Slow Shutter: the moments of the exposure added up, each its share
+            val sheet = smearSheet ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { smearSheet = it }
+            val sc = Canvas(sheet)
+            sc.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            val add = Paint(paint).apply { xfermode = android.graphics.PorterDuffXfermode(PorterDuff.Mode.ADD) }
+            for (q in p.smear) draw(sc, q.copy(alpha = q.alpha / p.smear.size, smear = emptyList()), add)
+            paint.alpha = 255
+            c.drawBitmap(sheet, 0f, 0f, paint)
+            return
+        }
         run {
+            val raw = plain(p) ?: return
             val b = block(p) ?: return
             paint.alpha = (p.alpha * 255).toInt().coerceIn(0, 255)
             // a picture fits its share of the canvas (Overlay.baseFraction); text is drawn at the canvas' own size
-            val fit = p.base?.let { (bw, bh) -> minOf(bw * w / b.width, bh * h / b.height).toFloat() } ?: 1f
+            val fit0 = p.base?.let { (bw, bh) -> minOf(bw * w / raw.width, bh * h / raw.height).toFloat() } ?: 1f
+            // an effect may hand back fewer pixels: the same size on the canvas
+            val grow = raw.width.toFloat() / b.width
+            val fit = fit0 * grow
+            if (p.effect?.kind == cz.krechler.bombocut.model.FXKind.dropShadow)
+                LayerFX.shadow(c, b, p.effect.shadowSettings, p.cx, p.cy, p.scale * fit, p.rotation, p.flipX, p.flipY, w, h, p.alpha)
             c.save()
             c.translate(p.cx, p.cy)
             c.rotate(p.rotation)
