@@ -80,16 +80,17 @@ struct Workspace: View {
     private var effects: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                hint("Click an effect to put it on the selected clip, or drag it onto a clip.")
+                hint("Click an effect to put it on the selected clip, text, picture or video, or drag it onto one.")
                 LazyVGrid(columns: grid, spacing: 8) {
                     ForEach(FXKind.allCases) { k in
-                        tile(k.title, k.icon, on: model.pickedClip?.fx?.kind == k) { model.putEffect(k) }
+                        tile(k.title, k.icon, on: model.selectedFX?.kind == k) { model.putEffect(k) }
                             .contextMenu {
                                 Button { model.putEffect(k) } label: {
-                                    Label(loc(model.pickedClip?.fx?.kind == k ? "Take off the selected clip" : "Put on the selected clip"),
+                                    Label(loc(model.fxOnLayer ? (model.selectedFX?.kind == k ? "Take off the selected layer" : "Put on the selected layer")
+                                              : (model.selectedFX?.kind == k ? "Take off the selected clip" : "Put on the selected clip")),
                                           systemImage: "sparkles")
                                 }
-                                .disabled(model.selectedIndex == nil)
+                                .disabled(model.fxTarget == nil || !model.fxFits(k))
                                 Button { model.putEffectEverywhere(k) } label: { Label(loc("Put on every clip"), systemImage: "square.stack") }
                             }
                             .draggable(DragItem.effect(k.rawValue).text)
@@ -715,10 +716,11 @@ extension EditorModel {
     /// The selected clip, if a clip is selected.
     var pickedClip: Clip? { selectedIndex.map { project.clips[$0] } }
 
-    /// Workspace click: the effect goes on the selected clip (a second click takes it off).
+    /// Workspace click: the effect goes on the selected clip, text, picture or video (a second click takes it off).
     func putEffect(_ k: FXKind) {
-        guard selectedIndex != nil else { showToast(loc("Select a clip first")); return }
-        setFX(pickedClip?.fx?.kind == k ? nil : k)
+        guard fxTarget != nil else { showToast(loc("Select a clip first")); return }
+        guard fxFits(k) else { showToast(loc("This effect doesn't go on texts")); return }
+        setFX(selectedFX?.kind == k ? nil : k)
     }
 
     /// Right click on an effect: the same effect on every clip (photos too), one undo step.

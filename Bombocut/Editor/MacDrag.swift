@@ -122,6 +122,38 @@ extension EditorModel {
         return done
     }
 
+    /// Something dropped on layer `id` (a text, picture or video in an upper row), `x` seconds into it: effects and
+    /// filters go on the layer itself, everything else lands on the timeline at that time, as beside the layer.
+    @discardableResult
+    func macDrop(_ texts: [String], onLayer id: UUID, at x: Double) -> Bool {
+        if MacDropBridge.pass(texts) { return true }
+        guard let o = project.overlays.first(where: { $0.id == id }) else { return false }
+        var done = false
+        for t in texts {
+            switch DragItem(t) {
+            case .effect(let raw):
+                guard let k = FXKind(rawValue: raw) else { continue }
+                pause()
+                macSelectOverlay(id)
+                guard k.fits(o) else {
+                    showToast(loc(o.isAdjustment ? "Drop it on a clip" : "This effect doesn't go on texts"))
+                    continue
+                }
+                if o.fx?.kind != k { setFX(k) }
+                done = true
+            case .filter(let fid):
+                guard o.takesFilter else { showToast(loc("Drop it on a clip")); continue }
+                pause()
+                macSelectOverlay(id)
+                setFilter(FilterLibrary.pick(fid))
+                done = true
+            default:
+                done = macDrop([t], at: o.start + x) || done
+            }
+        }
+        return done
+    }
+
     /// Something dropped on the timeline at time `t` (not on a clip).
     @discardableResult
     func macDrop(_ texts: [String], at t: Double) -> Bool {

@@ -3345,7 +3345,8 @@ extension EditorView {
             || confirmRemoveCaptions || droppedSRT != nil || model.audioError != nil
         let covered = sheet == .export || showAddClips || pickOverlay || renaming || adding || systemAddClips || systemOverlay
             || dialog || finding != nil
-        let editing = model.pick == nil && model.slip == nil
+        // (the captions track menu and the voice card wait for an answer: nothing on the timeline changes behind them)
+        let editing = model.pick == nil && model.slip == nil && model.captionTrackPick == nil && model.speechWait == nil
         let clip = model.selectedIndex != nil
         let overlay = model.selectedOverlayIndex != nil
         let nothing = !clip && !overlay && model.selectedAudioIndex == nil && model.selectedStackIndex == nil
@@ -3357,7 +3358,7 @@ extension EditorView {
             canRedo: model.canRedo,
             canSplit: editing && (clip || overlay || nothing || model.selectedAudioIndex != nil) && !model.project.clips.isEmpty,
             canDuplicate: editing && (clip || overlay || model.selectedAudioIndex != nil),
-            canDelete: pinnedDelete != nil || model.animHasSelection,
+            canDelete: (pinnedDelete != nil || model.animHasSelection) && model.captionTrackPick == nil && model.speechWait == nil,
             canKeyframe: pro && (clip || overlay || model.selectedStackIndex != nil),
             canAnimation: Device.mac && pro,
             tools: editing ? macTools : [],
@@ -3371,7 +3372,7 @@ extension EditorView {
         case .shuttle(let d): model.shuttle(d)
         case .frame(let d): if !model.animNudge(d) { stepTime(Double(d) / EditorModel.fps) }
         case .second(let d): stepTime(Double(d))
-        case .cut(let d): jumpToCut(d)
+        case .cut(let d): if model.captionTrackPick != nil { model.stepCaptionTrackPick(d) } else { jumpToCut(d) }
         case .start: model.pause(); model.scrub(to: 0)
         case .end: model.pause(); model.scrub(to: model.lastFrameTime)
         case .undo: model.undo()
@@ -3433,6 +3434,7 @@ extension EditorView {
 
     /// Return: keep what is open (slipping, picking), close the panel, or finish the selection.
     private func doneKey() {
+        if model.captionTrackPick != nil { model.confirmCaptionTrackPick(); return }
         if model.slip != nil { model.finishSlip(apply: true); return }
         if let pk = model.pick {
             if model.pickIsEnough(pk) { model.finishPick(apply: true) }
@@ -3445,6 +3447,8 @@ extension EditorView {
 
     /// Escape: back out of what is open, one step at a time.
     private func closeKey() {
+        if model.speechWait != nil { model.stopSpeechWait(); return }
+        if model.captionTrackPick != nil { model.captionTrackPick = nil; return }
         if model.slip != nil { model.finishSlip(apply: false); return }
         if model.pick != nil { model.finishPick(apply: false); return }
         if model.fullscreen { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = false }; return }

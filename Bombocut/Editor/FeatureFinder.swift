@@ -340,14 +340,18 @@ enum FeatureCatalog {
         let sel = m.finderSelection
         var out: [Feature] = []
 
-        // Effects: on the selected clip(s); otherwise shown grey while searching (block 29)
+        // Effects: on the selected clip(s), or the selected text, picture or video (1.4.1); otherwise shown grey
+        // while searching (block 29)
         do {
+            let layer = m.fxOnLayer && m.selectedIndex == nil
             let idx = m.finderClipIDs.compactMap { id in m.project.clips.first { $0.id == id } }
             for k in FXKind.allCases {
                 out.append(Feature(id: "fx:\(k.rawValue)", name: loc(k.title), english: k.title, group: .effects,
                                    preview: .symbol(k.icon), detail: k == .vhs ? loc("Effect: noise, lines and wobble") : nil,
-                                   on: sel.isClips && !idx.isEmpty && idx.allSatisfy { $0.fx?.kind == k },
-                                   unavailable: sel.isClips ? nil : loc("Select a clip")) { m.finderEffect(k) })
+                                   on: layer ? m.selectedFX?.kind == k
+                                       : sel.isClips && !idx.isEmpty && idx.allSatisfy { $0.fx?.kind == k },
+                                   unavailable: layer ? (m.fxFits(k) ? nil : loc("This effect doesn't go on texts"))
+                                       : sel.isClips ? nil : loc("Select a clip or a layer")) { m.finderEffect(k) })
             }
         }
 

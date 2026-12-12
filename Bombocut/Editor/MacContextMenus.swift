@@ -126,6 +126,7 @@ struct ClipContextMenu: View {
                 quick(.transition)
             } label: { Label(loc(ToolGroup.look.title), systemImage: ToolGroup.look.icon) }
             Menu {
+                entry("Crop", "crop") { model.transformTab = .crop; model.macPanel(.crop) }
                 quick(.crop)
                 quick(.autoZoom, clip)
                 quick(.track, clip)
@@ -135,6 +136,7 @@ struct ClipContextMenu: View {
                 Menu {
                     quick(.volume)
                     quick(.speech)
+                    entry("Autotune", "music.mic") { model.macPanel(.autotune) }
                     quick(.silence)
                     quick(.soundFromVideo)
                 } label: { Label(loc(ToolGroup.sound.title), systemImage: ToolGroup.sound.icon) }
@@ -168,6 +170,7 @@ struct ClipContextMenu: View {
         Section {
             entry("Adjust", "slider.horizontal.3") { model.macPanel(.adjust) }
             entry("Filters", "camera.filters") { model.macPanel(.filters) }
+            entry("Crop", "crop") { model.transformTab = .crop; model.macPanel(.crop) }
             entry("Transform", "arrow.up.and.down.and.arrow.left.and.right") { model.transformTab = .transform; model.macPanel(.crop) }
             entry("Speed", "speedometer") { model.macPanel(.speed) }
             entry("Volume", "speaker.wave.2") { model.macPanel(.volume) }
@@ -258,6 +261,9 @@ struct OverlayContextMenu: View {
                 }
             }
             Section {
+                // effects on texts, pictures and videos (1.4.1)
+                if !o.isAdjustment { entry("Effects", "wand.and.rays") { model.macPanel(.fx) } }
+                if o.isMedia { entry("Crop", "crop") { model.transformTab = .crop; model.macPanel(.crop) } }
                 if !o.isAdjustment {
                     entry("Transform", "arrow.up.and.down.and.arrow.left.and.right") { model.transformTab = .transform; model.macPanel(.crop) }
                 }
@@ -307,6 +313,7 @@ struct AudioContextMenu: View {
         if let a = model.project.audio.first(where: { $0.id == id }) {
             Section {
                 entry("Audio", "music.note") { model.macPanel(.audio) }
+                entry("Autotune", "music.mic") { model.macPanel(.autotune) }
                 entry("Split", "scissors") { model.splitAudio() }
                 entry("Duplicate", "plus.square.on.square") { model.duplicateAudio() }
             }

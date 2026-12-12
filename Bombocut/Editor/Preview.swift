@@ -1104,7 +1104,8 @@ struct PreviewArea: View {
         let o = CGPoint.zero.applying(toScreen)
         let px = CGPoint(x: 1, y: 0).applying(toScreen), py = CGPoint(x: 0, y: 1).applying(toScreen)
         let w = Double(hypot(px.x - o.x, px.y - o.y)), h = Double(hypot(py.x - o.x, py.y - o.y))
-        let points = 8.0
+        // Mac: ⌘ held switches it off for that moment, like snapping on the timeline
+        let points = Device.mac && MacKeys.held.contains(.command) ? 0 : 8.0
         return (points / max(w, 1), points / max(h, 1))
     }
 

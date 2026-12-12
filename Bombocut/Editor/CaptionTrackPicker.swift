@@ -65,6 +65,8 @@ struct CaptionTrackPicker: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: CGFloat(min(n, Self.rowsShown)) * (Self.rowHeight + Self.rowGap) - Self.rowGap)
                 .onAppear { if let k = pick?.choice { reader.scrollTo(k, anchor: .center) } }
+                // Mac: picked with the arrow keys
+                .onChange(of: pick?.choice) { _, k in if Device.mac, let k { withAnimation { reader.scrollTo(k) } } }
             }
             row(loc("New track"), icon: "plus", on: pick != nil && pick?.choice == nil) { choose(nil) }
                 .padding(.top, -6)

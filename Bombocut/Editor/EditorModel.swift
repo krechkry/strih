@@ -1943,6 +1943,15 @@ final class EditorModel: ObservableObject {
         return project.captionTracks[k].cues.contains { r.contains(($0.start + $0.end) / 2) }
     }
 
+    /// Mac: the arrow keys in the captions track menu (the tracks top to bottom, then New track).
+    func stepCaptionTrackPick(_ d: Int) {
+        guard var p = captionTrackPick else { return }
+        let n = project.captionTracks.count
+        let to = min(max((p.choice ?? n) + d, 0), n)
+        p.choice = to == n ? nil : to
+        withAnimation(.easeOut(duration: 0.18)) { captionTrackPick = p }
+    }
+
     func confirmCaptionTrackPick() {
         guard let p = captionTrackPick else { return }
         captionTrackPick = nil
@@ -4545,7 +4554,10 @@ final class EditorModel: ObservableObject {
     private func copyOverlay(_ kind: ApplyKind, from s: Overlay, to o: inout Overlay, timeline: Double) {
         switch kind {
         case .overlayAdjust:
-            o.effects = s.effects
+            // keyframed Adjust: what shows at the playhead, on every keyframe of the target (like between clips)
+            let fx = s.effects(at: overlaySourceTime(s))
+            o.effects = fx
+            for k in o.keys.indices where o.keys[k].effects != nil { o.keys[k].effects = fx }
             if o.takesFilter { o.filter = s.filter }
             return
         case .overlayFilter:
@@ -4599,11 +4611,14 @@ final class EditorModel: ObservableObject {
             } else {
                 let target = o
                 let ownCrop = target.keys.contains { $0.crop != nil }
+                let ownFX = target.keysHaveEffects
                 o.keys = s.keys.map { key in
                     var k = key
                     k.opacity = target.pose(at: target.start + key.t).opacity
                     // the layer keeps its own crop
                     k.crop = ownCrop ? target.crop(at: target.start + key.t) : nil
+                    // and its own Adjust
+                    k.effects = ownFX ? target.effects(at: target.start + key.t) : nil
                     return k
                 }
             }
@@ -4638,7 +4653,20 @@ final class EditorModel: ObservableObject {
     /// Who can take settings of this kind: clips, layers (texts only for the font) or sounds.
     /// What can be picked for it (`source`: the Stack, for Stack layers; the item whose settings go out, else).
     /// Only what really takes it: a text takes no filter, cut-out, crop or speed (iOS 1.4.1, the toast counts these).
+    /// Nothing in a locked row (track headers) takes them: a lock keeps its clips as they are.
     private func pickable(_ kind: ApplyKind, source: UUID? = nil) -> [UUID] {
+        let ids = fitting(kind, source: source)
+        guard let states = project.trackStates, states.values.contains(where: \.isLocked),
+              kind != .stack, kind != .stackLayers, kind != .captions else { return ids }
+        let rows = project.rowOfItems()
+        let mainLocked = project.trackState(TrackKey.main).isLocked
+        return ids.filter { id in
+            if let row = rows[id] { return !project.trackState(row).isLocked }
+            return !(mainLocked && project.clips.contains { $0.id == id })
+        }
+    }
+
+    private func fitting(_ kind: ApplyKind, source: UUID?) -> [UUID] {
         if kind.forSounds { return project.audio.map(\.id) }
         if kind == .stackLayers {
             guard let st = project.stacks.first(where: { $0.id == source }) else { return [] }
@@ -4784,12 +4812,18 @@ final class EditorModel: ObservableObject {
             // the clip after the cut the panel is on carries its transition
             guard let k = transitionCut, k + 1 < project.clips.count else { return }
             pause()
-            pick = PickSession(kind: kind, source: project.clips[k + 1].id, picked: [])
+            let source = project.clips[k + 1].id
+            // Mac: more clips selected (Cmd or Shift-click): the cuts in front of them are picked already
+            let more = moreClipIDs.union(selectedClipID.map { [$0] } ?? [])
+            pick = PickSession(kind: kind, source: source,
+                               picked: moreClipIDs.isEmpty ? [] : more.intersection(pickable(.cut)).subtracting([source]))
             return
         }
         guard let id = kind.forSounds ? selectedAudioID : kind.forOverlays ? selectedOverlayID : selectedClipID else { return }
         pause()
-        pick = PickSession(kind: kind, source: id, picked: [])
+        // Mac: the clips selected with Cmd or Shift-click are picked already
+        pick = PickSession(kind: kind, source: id,
+                           picked: kind.picksClips ? moreClipIDs.intersection(pickable(kind, source: id)).subtracting([id]) : [])
     }
 
     func togglePick(_ id: UUID) {
@@ -6079,6 +6113,15 @@ extension EditorModel {
     /// The playhead is on a keyframe and `p` is animated by the keyframes: its value changes from one keyframe to
     /// another (with a single keyframe, when that keyframe holds it away from neutral, ready for the next one).
     /// Shown as a lime value and slider handle. A layer keys its opacity, and its Adjust once a keyframe holds it.
+    /// The playhead is on a keyframe of what is selected that carries its own crop (then the crop's values change
+    /// there: lime in the Mac's Inspector).
+    var cropKeyed: Bool {
+        if let s = selectedStackIndex { return stackKeyAtPlayhead(s).map { project.stacks[s].keyframes[$0].crop != nil } ?? false }
+        if let oi = selectedOverlayIndex { return overlayKeyAtPlayhead.map { project.overlays[oi].keys[$0].crop != nil } ?? false }
+        guard let i = selectedIndex, let k = keyframeAtPlayhead(i) else { return false }
+        return project.clips[i].keyframes[k].crop != nil
+    }
+
     func isKeyed(_ p: LookParam) -> Bool {
         if let s = selectedStackIndex {
             guard let k = stackKeyAtPlayhead(s) else { return false }

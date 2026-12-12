@@ -324,6 +324,7 @@ struct MacInspector: View {
     private var cropSection: some View {
         if model.editsCrop {
             let c = model.editedCrop ?? CropRect()
+            let keyed = model.cropKeyed
             section("Crop", reset: {
                 var n = c
                 n.left = 0; n.right = 0; n.top = 0; n.bottom = 0
@@ -332,20 +333,20 @@ struct MacInspector: View {
                panel: ("Crop", .crop, { model.transformTab = .crop }))
             if isOpen("Crop") {
             if c.kind == .rect {
-                cropRow("Left", c.left, other: c.right) { v in model.editCrop { $0.left = v } }
-                cropRow("Right", c.right, other: c.left) { v in model.editCrop { $0.right = v } }
-                cropRow("Top", c.top, other: c.bottom) { v in model.editCrop { $0.top = v } }
-                cropRow("Bottom", c.bottom, other: c.top) { v in model.editCrop { $0.bottom = v } }
+                cropRow("Left", c.left, other: c.right, keyed) { v in model.editCrop { $0.left = v } }
+                cropRow("Right", c.right, other: c.left, keyed) { v in model.editCrop { $0.right = v } }
+                cropRow("Top", c.top, other: c.bottom, keyed) { v in model.editCrop { $0.top = v } }
+                cropRow("Bottom", c.bottom, other: c.top, keyed) { v in model.editCrop { $0.bottom = v } }
             } else {
-                note(c.kind == .ellipse ? "Cropped to an ellipse. Change it in the Transform panel."
-                                        : "Cropped to a drawn shape. Change it in the Transform panel.")
+                note(c.kind == .ellipse ? "Cropped to an ellipse. Change it in the Crop panel."
+                                        : "Cropped to a drawn shape. Change it in the Crop panel.")
             }
             }
         }
     }
 
     /// One edge cut off, 0 ... 95 % of the picture (never so far that the opposite edge is passed).
-    private func cropRow(_ title: String, _ value: Double, other: Double, set: @escaping (Double) -> Void) -> some View {
+    private func cropRow(_ title: String, _ value: Double, other: Double, _ keyed: Bool, set: @escaping (Double) -> Void) -> some View {
         let most = max(0, 0.95 - other)
         return MacSliderRow(title: title,
                             value: Binding(get: { value }, set: { set(min(max($0, 0), most)) }),
@@ -353,7 +354,7 @@ struct MacInspector: View {
                             display: { "\(Int(($0 * 100).rounded())) %" },
                             onEditingChanged: liveEdit,
                             reset: { model.liveEditBegan(); set(0); model.liveEditEnded() },
-                            changed: value > 0.0005)
+                            keyed: keyed, changed: value > 0.0005)
     }
 
     // MARK: Composite

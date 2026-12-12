@@ -1309,6 +1309,24 @@ struct ClipMenuAndDrop: ViewModifier {
     }
 }
 
+/// Mac: things dragged from the workspace onto a layer. iPhone and iPad: nothing.
+struct LayerDrop: ViewModifier {
+    let model: EditorModel
+    let id: UUID
+    let px: CGFloat
+    @Binding var target: UUID?
+
+    func body(content: Content) -> some View {
+        if Device.mac {
+            content.dropDestination(for: String.self) { items, p in
+                model.macDrop(items, onLayer: id, at: Double(p.x / max(px, 0.001)))
+            } isTargeted: { on in target = on ? id : (target == id ? nil : target) }
+        } else {
+            content
+        }
+    }
+}
+
 /// Mac: the playhead line, drawn from `PlayClock` so it moves on every frame while playing without redrawing the
 /// timeline (block 28). `x0`: where time 0 is across the view.
 struct DeskPlayhead: View {
@@ -2308,6 +2326,8 @@ struct OverlayLane: View {
     @GestureState private var edgeDown = false
     /// The precise trim popup took over the held edge: it does nothing until the finger lifts.
     @State private var handedOver: UUID?
+    /// Mac: the layer something is dragged over.
+    @State private var dropLayer: UUID?
 
     /// Mac: 44 points on the screen (taller with the rows' zoom), so a text reads like a row of its own.
     static var rowHeight: CGFloat { Device.mac ? TimelineRows.row(44) : 22 }
@@ -2503,6 +2523,9 @@ struct OverlayLane: View {
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
         .macMenu { OverlayContextMenu(model: model, id: o.id) }
+        // Mac: an effect or filter dragged from the workspace goes on the layer it is dropped on (1.4.1)
+        .modifier(LayerDrop(model: model, id: o.id, px: px, target: $dropLayer))
+        .overlay { if dropLayer == o.id { DropMark(inset: 0) } }
         .onTapGesture {
             if model.pick != nil { model.togglePick(o.id); return }
             // tap 1 selects, tap 2 deselects

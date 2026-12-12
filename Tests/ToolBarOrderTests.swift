@@ -66,9 +66,14 @@ final class ToolBarOrderTests: XCTestCase {
 
     /// Sound library (Bombo Library) waits for 1.5: off in 1.4, gone from the Basic / Pro screen too.
     func testSoundLibraryIsOffIn14() {
+        #if targetEnvironment(macCatalyst)
+        // the Mac keeps its Sounds tab (block 35)
+        XCTAssertTrue(SoundLibraryFeature.on)
+        #else
         XCTAssertFalse(SoundLibraryFeature.on)
         XCTAssertFalse(EditorMock.basicTools.contains { $0.1 == "Sound library" })
         XCTAssertFalse(EditorMock.proTools.contains { $0.1 == "Sound library" })
+        #endif
         XCTAssertTrue(EditorMock.basicTools.contains { $0.1 == "Add sound" })
     }
 }

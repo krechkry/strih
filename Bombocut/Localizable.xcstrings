@@ -2,6 +2,66 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Click an effect to put it on the selected clip, text, picture or video, or drag it onto one.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klikni na efekt a dá se na vybraný klip, text, obrázek nebo video, nebo ho na něj přetáhni."
+          }
+        }
+      }
+    },
+    "This effect doesn't go on texts": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle efekt na texty nejde"
+          }
+        }
+      }
+    },
+    "Put on the selected layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dát na vybranou vrstvu"
+          }
+        }
+      }
+    },
+    "Take off the selected layer": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundat z vybrané vrstvy"
+          }
+        }
+      }
+    },
+    "Cropped to an ellipse. Change it in the Crop panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznuté do elipsy. Změníš to v panelu Oříznout."
+          }
+        }
+      }
+    },
+    "Cropped to a drawn shape. Change it in the Crop panel.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznuté do nakresleného tvaru. Změníš to v panelu Oříznout."
+          }
+        }
+      }
+    },
     "Applied to %lld clips": {
       "localizations": {
         "cs": {
@@ -155,9 +215,39 @@
     "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zatím žádný oblíbený. Ťukni na srdíčko u efektu (nebo ho podrž) a bude tady, v každým projektu."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zatím tu nic není. Klikni na srdíčko u efektu a zůstane tady ve všech projektech."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zatím žádný oblíbený. Ťukni na srdíčko u efektu (nebo ho podrž) a bude tady, v každým projektu."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No favorites yet. Click the heart on an effect to keep it here, in every project."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project."
+                }
+              }
+            }
           }
         }
       }
@@ -165,9 +255,39 @@
     "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zatím žádný oblíbený. Ťukni na srdíčko u přechodu (nebo ho podrž) a bude tady, v každým projektu."
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zatím tu nic není. Klikni na srdíčko u přechodu a zůstane tady ve všech projektech."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zatím žádný oblíbený. Ťukni na srdíčko u přechodu (nebo ho podrž) a bude tady, v každým projektu."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No favorites yet. Click the heart on a transition to keep it here, in every project."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project."
+                }
+              }
+            }
           }
         }
       }
@@ -205,9 +325,39 @@
     "Tap the cuts between clips": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ťukni na střihy mezi klipy"
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Klikni na střihy mezi klipy"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ťukni na střihy mezi klipy"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click the cuts between clips"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap the cuts between clips"
+                }
+              }
+            }
           }
         }
       }
@@ -12021,9 +12171,39 @@
     "Tap the clips to apply it to": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vyber klipy, na které to chceš dát"
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber klipy, na které to chceš dát"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber klipy, na které to chceš dát"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click the clips to apply it to"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap the clips to apply it to"
+                }
+              }
+            }
           }
         }
       }
@@ -12061,9 +12241,39 @@
     "Tap the overlays to apply it to": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vyber překrytí, na která to chceš dát"
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber překrytí, na která to chceš dát"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber překrytí, na která to chceš dát"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click the overlays to apply it to"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap the overlays to apply it to"
+                }
+              }
+            }
           }
         }
       }
@@ -12071,9 +12281,39 @@
     "Tap the sounds to apply it to": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vyber zvuky, na které to chceš dát"
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber zvuky, na které to chceš dát"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber zvuky, na které to chceš dát"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click the sounds to apply it to"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap the sounds to apply it to"
+                }
+              }
+            }
           }
         }
       }
@@ -12081,9 +12321,39 @@
     "Tap the texts to apply it to": {
       "localizations": {
         "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vyber texty, na které to chceš dát"
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber texty, na které to chceš dát"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Vyber texty, na které to chceš dát"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "device": {
+              "mac": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Click the texts to apply it to"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Tap the texts to apply it to"
+                }
+              }
+            }
           }
         }
       }
@@ -16218,36 +16488,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klikni na přechod a dáš ho na střih nejblíž playheadu, nebo ho přetáhni na střih."
-          }
-        }
-      }
-    },
-    "Click an effect to put it on the selected clip, or drag it onto a clip.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klikni na efekt a dáš ho na vybraný klip, nebo ho přetáhni na klip."
-          }
-        }
-      }
-    },
-    "Cropped to a drawn shape. Change it in the Transform panel.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oříznuté do nakresleného tvaru. Změníš to v panelu Transformace."
-          }
-        }
-      }
-    },
-    "Cropped to an ellipse. Change it in the Transform panel.": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oříznuté do elipsy. Změníš to v panelu Transformace."
           }
         }
       }
