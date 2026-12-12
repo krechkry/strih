@@ -116,7 +116,7 @@ final class OverlayStore: @unchecked Sendable {
         let old = list, oldMotion = motion
         lock.unlock()
         var m: [UUID: (stab: StabCurve?, track: TrackCurve?)] = [:]
-        // A clip's subject tracking and stabilization lifted into the layers are baked into the layer's own picture
+        // A clip's subject tracking and stabilization copied into the layers are baked into the layer's own picture
         // (see `reframe`): they reframe what is inside the layer, never where the layer is on the canvas, so they
         // don't fight its pin or placement. Crop and mask then go on that reframed picture.
         for o in overlays where o.stabilization != nil || o.tracking != nil {
@@ -318,7 +318,7 @@ final class OverlayRenderer: @unchecked Sendable {
             img = KeyRenderer.apply(img, k, showMatte: showMatte)
             keyTag = "\(k.hashValue)|\(showMatte)"
         }
-        // a video lifted from the main track: its stabilization and subject tracking baked into its picture first,
+        // a video copied from a clip: its stabilization and subject tracking baked into its picture first,
         // so the crop and the mask go on the reframed picture (and the layer itself stays where it is placed / pinned)
         let reframe = OverlayStore.shared.reframe(o, at: t, source: src)
         var rawMatte: CIImage?

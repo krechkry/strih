@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## iPhone 1.4.1: Copy as overlay
+
+EN
+- Swipe a selected clip up and you get a copy of it as an overlay. The clip itself stays where it is.
+- Copy as overlay is back in the clip toolbar, next to Duplicate, and you can add it to the quick menu.
+- The copy starts muted, so the same sound doesn't play twice. Turn it up in Volume.
+
+CS
+- Tah vybraného klipu nahoru udělá jeho kopii jako překrytí. Klip sám zůstane na svém místě.
+- Kopírovat jako překrytí je zpátky v liště klipu vedle Duplikovat a jde přidat i do rychlého menu.
+- Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
+
 ## iPhone 1.4.1: Apply to all / picked
 
 EN

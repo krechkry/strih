@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-12: 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`)
+
+- Tah vybraného klipu nahoru klip nepřevádí, ale kopíruje (Krystof 2026-12-12). Klip zůstane na místě i ve svém Stacku, nic se nezavírá. Puštění je jeden krok zpět, tah zpátky dolů nic neudělá. Funguje i s jediným klipem. Mění rozhodnutí z 2026-12-02.
+- Tlačítko "Copy as overlay" / "Kopírovat jako překrytí" je zpátky v liště klipu (vedle Duplikovat, jen Pro) a mezi volitelnými rychlými akcemi. Ve výchozím rychlém menu není. Uložené volby se čtou podle jména, takže starým uživatelům zůstanou. Kdo měl tuhle akci uloženou dřív a menu od té doby neměnil, má ji zpátky. Česky zůstává "překrytí", jako všude v appce.
+- Zvuk: dřív si overlay bral hlasitost klipu. Teď kopie začíná vždy ztlumená (tah i tlačítko), protože přesně nad originálem by stejný zvuk hrál dvakrát, po posunu s ozvěnou. Zapíná se v jejím panelu Hlasitost. Originál se nemění.
+- Přesun do vrstvy = zkopírovat a smazat původní klip, zvuk kopie pak zapnout. U posledního klipu (nebo jediného) kopie po smazání leží za koncem videa a zmizí s ním, proto ji nejdřív posunout dřív. Je to běžné chování vrstev, kterým zmizí jejich záběr, beze změny.
+- Testy `Tests/CopyAsOverlayTests.swift`. Android a Mac: zapsáno v roadmap.
+
 ## 2026-12-12: 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`)
 
 - Příčina hlášení "hlasitost se neaplikovala": Použít na u hlasitosti ukládal přes `mutateLook` (jen překreslení obrazu), ale zvuk se míchá při stavbě videu (`CompositionBuilder`, audio mix). Hodnota v projektu byla správně a export ji měl, jenže náhled hrál starý zvuk až do další úpravy, která video přestavila. U ztlumení je to nejvíc slyšet. Stejné riziko měla rychlost video vrstvy (ta se už přestavovala zvlášť) a zvuky (fades, hlas).

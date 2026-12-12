@@ -2,7 +2,7 @@ import CoreImage
 import XCTest
 @testable import Bombocut
 
-/// A clip lifted from the main track into the layers keeps its subject tracking, baked into the layer's own
+/// A clip copied into the layers keeps its subject tracking, baked into the layer's own
 /// picture: it reframes what is inside the layer (never where the layer is, so it doesn't fight a pin), and the
 /// crop and the mask go on that reframed picture.
 final class OverlayTrackingTests: XCTestCase {

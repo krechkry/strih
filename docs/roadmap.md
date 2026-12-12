@@ -8,6 +8,13 @@ Poslední aktualizace: 2026-12-12. Tady je vždy aktuální stav a otevřené ú
 
 ## 1.4 (větev `v1.4`)
 
+### 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`, 2026-12-12)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [x] Tah vybraného klipu nahoru udělá ztlumenou kopii jako overlay, klip zůstane na místě (i s jediným klipem)
+- [x] Tlačítko Kopírovat jako překrytí zpátky v liště klipu a v rychlých akcích
+- [ ] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita)
+- [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
+
 ### 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Hlasitost (i ztlumení) na všechny / vybrané hraje hned, zvuky a rychlost video vrstvy taky

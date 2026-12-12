@@ -54,7 +54,7 @@ enum Defaults {
 enum QuickAction: String, CaseIterable, Identifiable {
     // the order of the list in Settings (saved choices go by name, so moving one is safe)
     case split, captions, adjust, filters, speed, slip, crop, autoZoom, track, mask, stabilize, motionBlur
-    case transition, freeze, reverse, fill, duplicate, soundFromVideo, speech, volume, delete, silence, disable
+    case transition, freeze, reverse, fill, duplicate, copyAsOverlay, soundFromVideo, speech, volume, delete, silence, disable
 
     var id: String { rawValue }
     static let standard: [QuickAction] = [.transition, .volume, .duplicate, .disable, .delete]
@@ -79,6 +79,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
         case .reverse: return "backward"
         case .fill: return "arrow.up.left.and.arrow.down.right"
         case .duplicate: return "plus.square.on.square"
+        case .copyAsOverlay: return "square.on.square.dashed"
         case .soundFromVideo: return "waveform.badge.plus"
         case .speech: return "person.wave.2"
         case .volume: return "speaker.wave.2"
@@ -107,6 +108,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
         case .reverse: return "Reverse"
         case .fill: return "Fill"
         case .duplicate: return "Duplicate"
+        case .copyAsOverlay: return "Copy as overlay"
         case .soundFromVideo: return "Sound from video"
         case .speech: return "Speech"
         case .volume: return "Volume"
@@ -119,7 +121,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
     /// Only in the full (Pro) interface, like on the toolbar.
     var pro: Bool {
         switch self {
-        case .adjust, .autoZoom, .track, .mask, .stabilize, .motionBlur, .transition, .soundFromVideo: return true
+        case .adjust, .autoZoom, .track, .mask, .stabilize, .motionBlur, .transition, .copyAsOverlay, .soundFromVideo: return true
         default: return false
         }
     }

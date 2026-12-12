@@ -681,14 +681,14 @@ struct TimelineView: View {
         return slotX(original, r.from) + r.dragX + r.scrolled - slotX(shown, r.to)
     }
 
-    /// A straight swipe up on the selected clip turns it into an overlay (see `EditorModel.liftBegin`): up a
-    /// little and it is out of the track, sideways moves it, back down puts it back, let go keeps it.
+    /// A straight swipe up on the selected clip copies it as an overlay (see `EditorModel.liftBegin`): up a
+    /// little and the copy is there, sideways moves it, back down takes it away, let go keeps it.
     private func swipeUp(_ phase: ClipTile.TrimPhase, start: CGPoint, moved: CGSize) {
         switch phase {
         case .began:
             swipeFrom = nil
             guard reorder == nil, model.slip == nil, model.trim == nil, model.pick == nil,
-                  let id = model.selectedClipID, model.project.clips.count > 1,
+                  let id = model.selectedClipID,
                   let i = model.project.clips.firstIndex(where: { $0.id == id }) else { return }
             let clips = model.project.clips
             let x0: CGFloat = slotX(clips, i)
@@ -1951,7 +1951,7 @@ struct OverlayLane: View {
             }
         }
         .overlay {
-            // a clip being swiped up: the overlay it will become, dashed until the finger lets go
+            // a clip being swiped up: its copy, dashed until the finger lets go
             if model.clipLift?.overlayID == o.id {
                 RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
