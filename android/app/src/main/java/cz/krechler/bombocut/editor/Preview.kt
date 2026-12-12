@@ -55,10 +55,12 @@ class PreviewState {
      */
     fun colorAt(fx: Double, fy: Double, done: (cz.krechler.bombocut.model.RGBA?) -> Unit) {
         val v = surface
-        if (v == null || v.width <= 0 || v.height <= 0) { done(null); return }
+        // (the picture's own pixels, not the view's)
+        val frame = v?.holder?.surfaceFrame
+        if (v == null || frame == null || frame.width() <= 0 || frame.height() <= 0) { done(null); return }
         val r = 3
-        val x = (fx * v.width).toInt().coerceIn(r, maxOf(r, v.width - r - 1))
-        val y = (fy * v.height).toInt().coerceIn(r, maxOf(r, v.height - r - 1))
+        val x = (fx * frame.width()).toInt().coerceIn(r, maxOf(r, frame.width() - r - 1))
+        val y = (fy * frame.height()).toInt().coerceIn(r, maxOf(r, frame.height() - r - 1))
         val bmp = android.graphics.Bitmap.createBitmap(2 * r + 1, 2 * r + 1, android.graphics.Bitmap.Config.ARGB_8888)
         runCatching {
             android.view.PixelCopy.request(v, android.graphics.Rect(x - r, y - r, x + r + 1, y + r + 1), bmp, { res ->
@@ -100,6 +102,9 @@ fun PreviewView(project: Project, state: PreviewState, modifier: Modifier = Modi
     val context = LocalContext.current
     val surface = remember { SurfaceView(context) }
     val (w, h) = project.canvas.size(720)
+    // the picture always has the canvas' own pixels, the system scales it to the view: a view that changed its size (the
+    // Crop panel makes room for the handles) left the player drawing for the old size, shifted down
+    DisposableEffect(w, h) { surface.holder.setFixedSize(w, h); onDispose {} }
 
     // transitions are two rolls blended by the compositor: that player needs the multiple-input video graph
     val blends = CompositionBuilder.blends(project)

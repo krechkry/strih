@@ -65,7 +65,7 @@ class NewKindsTest {
         assertEquals(DadcamResolution.r240, fx.dadcamSettings.resolution)
         assertEquals(0.5, fx.dadcamSettings.strength, 1e-9)
         val cut = proj.clips[1].cut!!
-        assertEquals(CutStyleKind.subjectSlide, cut.style!!.kind)
+        assertEquals(CutStyleKind.subjectSlideDown, cut.style!!.kind)
         assertEquals(cz.krechler.bombocut.model.SlideEdge.top, cut.style!!.slideInSettings.from)
         assertEquals(0.9, cut.snapAmount, 1e-9)
         assertEquals(90.0, cut.shutterAngle, 1e-9)

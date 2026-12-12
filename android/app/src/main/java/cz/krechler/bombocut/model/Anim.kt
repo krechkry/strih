@@ -158,7 +158,7 @@ data class CutTransition(
             }
             // Subject Slide In (Android-obdoba): the whole clip coming in slides in over the one going out, like iOS
             // does when nobody is in the clip (Android has no per-frame mask of the moving clip)
-            CutStyleKind.subjectSlide -> {
+            CutStyleKind.subjectSlideUp, CutStyleKind.subjectSlideDown, CutStyleKind.subjectSlideLeft, CutStyleKind.subjectSlideRight -> {
                 val sp = style.slideInSettings.pose(p)
                 o = Pose()
                 i = Pose(dx = sp.dx, dy = sp.dy)
@@ -170,11 +170,11 @@ data class CutTransition(
 
     /** The motion blur's shutter angle: the move's own, or Subject Slide In's. */
     val blurShutter: Double
-        get() = if (style?.kind == CutStyleKind.subjectSlide) style.slideInSettings.shutter.coerceIn(0.0, 360.0) else shutterAngle
+        get() = if (style?.kind?.slideEdge != null) style.slideInSettings.shutter.coerceIn(0.0, 360.0) else shutterAngle
 
     /** How fast the picture moves at time t (for motion blur): dx, dy per second and the zoom speed. */
     fun motion(t: Double, length: Double): Triple<Double, Double, Double> {
-        val sliding = style?.kind == CutStyleKind.subjectSlide
+        val sliding = style?.kind?.slideEdge != null
         if (!sliding) when (kind) {
             MotionAnim.slideLeft, MotionAnim.slideRight, MotionAnim.slideUp, MotionAnim.slideDown,
             MotionAnim.zoomIn, MotionAnim.zoomOut -> {}
@@ -200,16 +200,16 @@ object CutTransitionSerializer : kotlinx.serialization.json.JsonTransformingSeri
     override fun transformDeserialize(element: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
         var o = element as? kotlinx.serialization.json.JsonObject ?: return element
         // a transition look from a newer iPhone app this Android does not know: a plain cut of the same kind
-        if (!SafeKinds.known<CutStyleKind>(o["style"])) o = kotlinx.serialization.json.JsonObject(o - "style")
+        if (!SafeKinds.known<CutStyleKind>(o["style"], CutStyleKind.legacySubjectSlide)) o = kotlinx.serialization.json.JsonObject(o - "style")
         return if (o.containsKey("handles")) o else kotlinx.serialization.json.JsonObject(o + ("handles" to kotlinx.serialization.json.JsonNull))
     }
 }
 
 /** Reading looks and effects from a newer iPhone app: an unknown `kind` is left out (never a crash, never a lost project). */
 object SafeKinds {
-    inline fun <reified E : Enum<E>> known(e: kotlinx.serialization.json.JsonElement?): Boolean {
+    inline fun <reified E : Enum<E>> known(e: kotlinx.serialization.json.JsonElement?, vararg old: String): Boolean {
         val o = e as? kotlinx.serialization.json.JsonObject ?: return true
         val k = (o["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
-        return enumValues<E>().any { it.name == k }
+        return k in old || enumValues<E>().any { it.name == k }
     }
 }

@@ -24,7 +24,7 @@ import org.junit.Test
 class Ios25bTest {
     @Test fun maskTransitionsStartOnMainSubjectOldOnesStayPeople() {
         assertEquals(SubjectMask.Kind.subject, CutStyle.factory(CutStyleKind.flashMask).flashMaskSettings.subject)
-        assertEquals(SubjectMask.Kind.subject, CutStyle.factory(CutStyleKind.subjectSlide).slideInSettings.subject)
+        assertEquals(SubjectMask.Kind.subject, CutStyle.factory(CutStyleKind.subjectSlideLeft).slideInSettings.subject)
         assertEquals(SubjectMask.Kind.person, BomboJson.decodeFromString(FlashMaskCut.serializer(), """{"hold":0.5}""").subject)
         assertEquals(SubjectMask.Kind.person, BomboJson.decodeFromString(SlideInCut.serializer(), """{"from":"top"}""").subject)
         assertEquals(SubjectMask.Kind.subject, BomboJson.decodeFromString(FlashMaskCut.serializer(), """{"subject":"subject"}""").subject)

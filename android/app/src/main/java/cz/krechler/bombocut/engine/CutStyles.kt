@@ -44,7 +44,7 @@ object CutStyles {
         val starts = p.clipStarts
         return p.clips.indices.drop(1).mapNotNull { k ->
             val c = p.clips[k].cut ?: return@mapNotNull null
-            if (!(c.moves || c.style?.kind == CutStyleKind.subjectSlide) || c.blurShutter < 1) return@mapNotNull null
+            if (!(c.moves || c.style?.kind?.slideEdge != null) || c.blurShutter < 1) return@mapNotNull null
             Move(starts[k], maxOf(c.duration, 0.05), c)
         }
     }

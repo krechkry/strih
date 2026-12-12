@@ -1245,7 +1245,7 @@ fun CropSheet(model: EditorModel, seek: (Double) -> Unit = {}, keyAdded: () -> U
 @Composable
 fun CropControls(model: EditorModel) {
     if (model.selectedIndex == null && model.cropLayer == null && model.selectedStack == null) return
-    val c = model.editedCrop ?: cz.krechler.bombocut.model.CropRect()
+    val c = model.editedCrop(model.shown) ?: cz.krechler.bombocut.model.CropRect()
     @Composable
     fun pill(label: String, on: Boolean, tap: () -> Unit) {
         Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
@@ -1567,15 +1567,12 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
             Swatches(t.tint) { c -> set(st.copy(invert = t.copy(tint = c, tintAmount = if (t.tintAmount < 0.05) 0.5 else t.tintAmount))) }
             slider("Tint amount", t.tintAmount) { set(st.copy(invert = t.copy(tintAmount = it))) }
         }
-        cz.krechler.bombocut.model.CutStyleKind.subjectSlide -> {
-            // iOS CutStyleControls.slideIn: whose shape, the edge it comes from, timing, snappiness, motion blur
+        cz.krechler.bombocut.model.CutStyleKind.subjectSlideUp, cz.krechler.bombocut.model.CutStyleKind.subjectSlideDown,
+        cz.krechler.bombocut.model.CutStyleKind.subjectSlideLeft, cz.krechler.bombocut.model.CutStyleKind.subjectSlideRight -> {
+            // iOS CutStyleControls.slideIn: whose shape, timing, snappiness, motion blur (each direction is a transition of its own)
             val sl = st.slideInSettings
             Row(horizontalArrangement = gap) {
                 for (kk in cz.krechler.bombocut.model.SubjectMask.Kind.offered) pill(kk.title, sl.subject == kk) { set(st.copy(slideIn = sl.copy(subject = kk))) }
-            }
-            Text(loc("Comes from"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = gap) {
-                for (e in cz.krechler.bombocut.model.SlideEdge.entries) pill(e.title, sl.from == e) { set(st.copy(slideIn = sl.copy(from = e))) }
             }
             slider("Slide time", sl.slide, 0.3..0.9) { set(st.copy(slideIn = sl.copy(slide = it))) }
             slider("Snappiness", sl.snap) { set(st.copy(slideIn = sl.copy(snap = it))) }
