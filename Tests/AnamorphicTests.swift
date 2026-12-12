@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 import CoreMedia
 import CoreImage
 @testable import Bombocut
@@ -59,5 +60,52 @@ final class AnamorphicTests: XCTestCase {
         let rc = CGRect(x: 0, y: 0, width: 1920, height: 1080).applying(copy)
         XCTAssertEqual(r.minX, rc.minX, accuracy: 0.5)
         XCTAssertEqual(r.maxX, rc.maxX, accuracy: 0.5)
+    }
+
+    /// A layer whose picture is held (Stop Motion, Slow Shutter) keeps the file's pixel shape too: without it the
+    /// export of an anamorphic video in an upper track came out squeezed as soon as it had one of these effects.
+    @MainActor
+    func testHeldFramesOfALayerKeepThePixelShape() async throws {
+        let file = try await anamorphicFile()
+        defer { try? FileManager.default.removeItem(at: Paths.mediaURL(file)) }
+        var p = Project(name: "Anamorphic layer")
+        p.clips = [Clip(mediaFile: file, sourceDuration: 1)]
+        for kind in [nil, FXKind.stopMotion, .slowShutter] {
+            var o = Overlay(kind: .video(file: file, sourceDuration: 1, inPoint: 0), start: 0, duration: 0.9)
+            o.fx = kind.map { ClipFX.factory($0) }
+            p.overlays = [o]
+            let built = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 320, height: 180), fps: 30)
+            let tracks = built.videoComposition.instructions.compactMap { $0 as? ClipInstruction }
+                .flatMap { $0.overlayTracks.values }
+            XCTAssertFalse(tracks.isEmpty)
+            for t in tracks { XCTAssertEqual(t.pixelAspect, 4.0 / 3, accuracy: 0.001, "\(String(describing: kind))") }
+        }
+    }
+
+    /// A one second 240 x 180 video whose file says 4:3 pixels, in the app's Media folder.
+    private func anamorphicFile() async throws -> String {
+        let name = "anamorphic-\(UUID().uuidString).mov"
+        let w = try AVAssetWriter(outputURL: Paths.mediaURL(name), fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 240, AVVideoHeightKey: 180,
+            AVVideoPixelAspectRatioKey: [AVVideoPixelAspectRatioHorizontalSpacingKey: 4, AVVideoPixelAspectRatioVerticalSpacingKey: 3],
+        ])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+            kCVPixelBufferWidthKey as String: 240, kCVPixelBufferHeightKey as String: 180,
+        ])
+        w.add(input)
+        XCTAssertTrue(w.startWriting())
+        w.startSession(atSourceTime: .zero)
+        for k in 0...30 {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var b: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, try XCTUnwrap(adaptor.pixelBufferPool), &b)
+            XCTAssertTrue(adaptor.append(try XCTUnwrap(b), withPresentationTime: CMTime(value: CMTimeValue(k), timescale: 30)))
+        }
+        input.markAsFinished()
+        await w.finishWriting()
+        XCTAssertEqual(w.status, .completed)
+        return name
     }
 }

@@ -95,6 +95,30 @@ NOVĚ (návrh, CS)
 - Úklid hlasu, náběh a doznění zvuku, Zachovat výšku tónu, Odstranit ticho a Zvuk z videa pro videa v horních stopách.
 - Video jedním klepnutím dolů do hlavní stopy, klip nahoru do vrstvy.
 
+## Mac 1.4.1 (větev `claude/mac-141-01-parita-483b88`, do `mac-tracks` zatím nesloučeno)
+
+EN
+- Everything from iPhone 1.4.1 is on the Mac, worked with the mouse and keys. The whole 1.4 comes with it: Autotune, Dadcam, Drop Shadow, Stop Motion and Slow Shutter, Flash Mask, Inverted Frame and Subject Slide, new caption presets.
+- Apply to All / Pick: volume and mute play right away and a note says how many took it. Clips selected with Cmd or Shift-click are already picked, a locked track keeps its own settings.
+- Effects on texts, pictures and videos in the upper tracks: click one in the Effects tab, drag it onto the layer, right click > Effects, or find it with Shift+Space.
+- Crop in the right click menu of clips, Stacks, pictures and videos. It snaps to the middle and edges of the picture, hold Cmd to move freely. The Inspector's crop values turn lime on a crop keyframe.
+- Captions for this clip: each track shows its first words in its own style. Arrow keys choose, Return confirms, Esc cancels.
+- Transitions: pick the cuts right on the timeline. Subject Slide goes up, down, left or right.
+- Duplicate a project: right click it on the home screen.
+- Autotune in the right click menu of clips and sounds, Esc stops "Working on the voice".
+- Fixed: Adjust keyframed on a layer goes to other layers with Apply to, and Transform applied to a layer no longer changes its colors.
+
+CS
+- Všechno z iPhonu 1.4.1 je i na Macu, ovládané myší a klávesami. S ním přišla celá 1.4: Autotune, Dadcam, Stín, Stop motion a Dlouhá závěrka, Maska osoby, Negativ a Vjezd postavy, nové presety titulků.
+- Použít na Všechny / Vybrat: hlasitost i ztlumení hrají hned a hláška řekne, kolika se to týkalo. Klipy vybrané s Cmd nebo Shift jsou rovnou označené, zamčená stopa si nechá svoje.
+- Efekty na texty, obrázky a videa v horních stopách: klik v záložce Efekty, přetažení na vrstvu, pravé tlačítko > Efekty, nebo hledání Shift+mezerník.
+- Oříznout v pravém tlačítku u klipů, Stacků, obrázků a videí. Přichytává se ke středu a okrajům obrazu, s Cmd jde volně. Ve Vlastnostech hodnoty ořezu na keyframu zlimetkoví.
+- Titulky pro tento klip: každá stopa ukáže první slova ve svém stylu. Šipky vybírají, Enter potvrdí, Esc zruší.
+- Přechody: střihy se vybírají přímo v timeline. Vjezd postavy nahoru, dolů, doleva a doprava.
+- Duplikovat projekt: pravým tlačítkem na domovské obrazovce.
+- Autotune v pravém tlačítku u klipů a zvuků, Esc zastaví "Pracuju na hlasu".
+- Opraveno: Úpravy s keyframy na vrstvě jdou přes Použít na i na další vrstvy a Transformace daná vrstvě jí už nemění barvy.
+
 ## iPhone 1.4.1: Apply to all / picked
 
 EN

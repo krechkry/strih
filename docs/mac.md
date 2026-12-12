@@ -277,6 +277,32 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
   - Ověřeno na Mac Studiu: Mac build, iPhone build, testy v Mac Catalyst z kopie mimo Plochu. Nové testy `MacDragTests.testSoundLibraryDrag` a `testWorkspaceTabsWithoutMusic`. Neověřeno: klikání myší, přetažení a zvuk náhledu (potřeba člověk u Macu).
   - Vyzkoušet na Macu myší: 1) Nic nevybrané, kategorie Zvuk v liště: Přidat zvuk (menu Ze Souborů, Z videa ve Fotkách) a Knihovna zvuků. Knihovna zvuků otevře záložku Zvuky vlevo. Záložka Hudba nikde. 2) Ve Zvucích přepnout Hudba / Zvukové efekty / Oblíbené, kliknout na kategorii, Cmd+F a napsat "whoosh", Esc. 3) Kliknout na zvuk: hraje, klik znovu stop, jiný zvuk a mezerník: stop (timeline se nerozjede). Hlasitost náhledu dole. 4) Dvojklik na zvuk: je na zvukové stopě od playheadu. 5) Přetáhnout zvuk na timeline doprostřed: začne tam, kde se pustil. 6) Srdíčko, pak Oblíbené. 7) Přepnout zobrazení dlaždice / řádky / seznam. 8) Vypnout Wi-Fi: oranžový řádek Offline, přibalené zvuky hrají, nestažený zvuk napíše, že není stažený. 9) Menu Clip > Přidat zvuk > Ze Souborů a Shift+Cmd+A, Shift+Cmd+L otevře Zvuky. 10) Pravé tlačítko na zvuku > Licence. 11) + v hlavičce zvukové stopy: Ze Souborů, Z videa, Knihovna zvuků. 12) Starý projekt s robo písničkou se otevře bez ní.
 
+- [x] **36 iOS 1.4.1 na Macu** (2026-12-12, větev `claude/mac-141-01-parita-483b88`, čeká na sloučení do `mac-tracks`)
+  - Sloučená `v1.4` (3e2b3f2c, 173 commitů od 2026-12-04). Nic z `v1.4`, `mac-tracks`, `mac` ani `main` se nezměnilo, do App Store Connect se nic nenahrávalo.
+  - Přišlo samo sloučením: hlasitost přes Použít na hraje hned a hláška s počtem, vypnutý filtr, náhled stylu stop titulků, krátké klipy a první slovo, keyframy ořezu na vrstvách, přichytávání ořezu, přechody na vybrané střihy ve videu, Vjezd postavy ve 4 směrech, Play od místa úpravy, waveforma, anamorfní export, Autotune karta, půlky tlačítek přechodu na krajích videa.
+  - Doděláno pro Mac: Duplikovat v pravém tlačítku na Mac domovské obrazovce, Efekty na vrstvách (záložka Efekty, přetažení na vrstvu, pravé tlačítko, Najít funkci, kategorie Vzhled), Oříznout zvlášť v kategorii Rámeček a v pravém tlačítku, limetkové hodnoty ořezu na keyframu ve Vlastnostech, šipky / Enter / Esc v menu stop titulků, Esc zastaví "Pracuju na hlasu", klipy vybrané s Cmd nebo Shift jsou v Použít na > Vybrat už označené, zamčené stopy se vynechají, Autotune v pravém tlačítku, posuvníky `MacSliderRow` v panelu Přechod, "Klikni" místo "Ťukni".
+  - Ověřeno v běžící Mac appce snímky (`-demo captionpick`, `cutpick`, `layerfx`, `textfx`, `layercrop`, `transition`, `pro`, `home`): menu stop titulků, výběr střihů, stín na videu ve V2 a na textu, ořez s keyframy na V2, knihovna přechodů, Rámeček s Oříznout. Celá sada testů v Mac Catalyst z kopie mimo Plochu: 606 prošlo, 0 chyb, 42 přeskočených (chtějí zkušební videa nebo stažený model). Nové testy `MacApplyTests` a `AnamorphicTests.testHeldFramesOfALayerKeepThePixelShape`.
+  - Plynulost (`scripts/zoom-bench.sh`, 5 měření před a po sloučení, střídavě): zoom bez přehrávání 23 až 31 → 41 až 45 fps, přehrávání + zoom 21 až 26 → 28 až 33 fps, samotné přehrávání beze změny (asi 47 až 56 před, 44 až 54 po, kolísá podle zátěže Macu).
+  - Neověřeno: klikání a tažení skutečnou myší, pravé tlačítko, poslech hlasitosti a Autotune uchem (u Macu nikdo nebyl, povolení ovládání myší vypršelo).
+  - Vyzkoušet na Macu myší:
+    1. Domovská obrazovka: pravé tlačítko na projekt > Duplikovat. Kopie je první, otevře se a originál se úpravou kopie nezmění.
+    2. Vyber klip, ztlum ho ve Vlastnostech, panel Hlasitost > Použít na > Všechny klipy. Hláška řekne počet a hned po Play je ticho. Cmd+Z vrátí zvuk.
+    3. Klikni na klip, s Cmd na dva další, Hlasitost > Vybrat klipy: ty dva jsou už označené. Použít. Zkus totéž se zamčenou V1.
+    4. Klip bez filtru, ostatní s filtrem: Filtry > Použít na > Všechny klipy filtr sundá.
+    5. Projekt s titulky: vyber krátký klip (půl vteřiny až vteřina) bez titulků > Titulky. Stopy mají náhled ve svém stylu, šipky vybírají, Enter potvrdí, Esc zavře. Vygeneruj: první slovo nechybí a konec sedí s klipem. Během načítání zkus Zrušit.
+    6. Obrázek nebo video ve V2: pravé tlačítko > Oříznout. Táhni okraj a celý rámeček: u středu a krajů se přichytí s limetkovou čarou, s Cmd ne. Přidej keyframe, posuň playhead, změň ořez, přehraj. Pak Použít na > Všechna překrytí.
+    7. Přechod na střihu: panel Přechod > Použít na > Vybrat střihy, klikni na čárkované střihy v timeline, Použít, přehraj každý. Vyzkoušej Vjezd postavy nahoru, dolů, doleva, doprava.
+    8. Efekt přetáhni ze záložky Efekty na text, obrázek a video ve V2 (kolem vrstvy se ukáže rámeček). VHS a Dadcam na text nejdou, ukáže se hláška. Zkus i pravé tlačítko > Efekty a Shift+mezerník.
+    9. Dlouhý projekt hodně přibliž a přehraj: timeline jede plynule. Smaž klip uprostřed a hned mezerník: hraje od místa úpravy.
+    10. Anamorfní klip exportuj a porovnej s náhledem. Autotune na klipu: karta po dokončení sama zmizí, Esc ji zastaví.
+  - Co z 1.4 na Macu chybí nebo potřebuje vlastní práci (nestavělo se):
+    - Záložky Efekty a Přechody vlevo nemají kategorie, Oblíbené ani pohyblivé náhledy (panel vpravo je má).
+    - Autotune pro video v horní stopě (neumí ho ani iPhone, tam ale videa v horních stopách nemají panel Řeč).
+    - Hlasitost a Řeč u videa v horní stopě nemají řádek Použít na.
+    - Vlastnosti (Inspector) nemají sekci Efekty ani Autotune, jde to přes lištu a pravé tlačítko.
+    - Knihovna zvuků je na Macu zapnutá, na iPhonu schovaná do 1.5: rozhodnout, jestli má být v Mac 1.4.1.
+    - KRITIK na celé Mac rozhraní po sloučení se nepouštěl.
+
 #### Plán z bloku 18 (research 2026-11-30)
 
 Podklady: Krystofovy screenshoty v `../inbox/` (mac-editor-titerne-poznamky, mac-onboarding-1 až 4, header art, scrub), snímky Mac buildu přes DebugSnap (okno 2540 x 1380 a 1300 x 860, Úpravy, úvod), kód (`EditorView`, `TimelineView`, `Workspace`, `ToolGroups`, `MacStatusBar`, `Home/Onboarding`), dokumentace a recenze Final Cut Pro, iMovie, CapCut desktop, DaVinci Resolve a LumaFusion.
