@@ -53,6 +53,7 @@ class BlendLayer(private val project: Project, private val id: java.util.UUID, p
             gl.setIntUniform("uMode", mode.ordinal)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
         override fun release() {
             super.release(); gl.delete()

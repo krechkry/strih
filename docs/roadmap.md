@@ -15,17 +15,22 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [ ] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita)
 - [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
 
+### Android 1.4.1 část 1, parita (větev `claude/android-141-01-parita-af5add`, 2026-12-12)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu. Kroky k testu: [android.md](android.md).
+- [x] Použít na, titulky klipu, Duplikovat projekt, crop, přechody, efekty na vrstvách a hotfixy z iOS 1.4.1
+- [ ] Ověřit na skutečném telefonu (náhled s přechody emulátor neukáže)
+
 ### 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Hlasitost (i ztlumení) na všechny / vybrané hraje hned, zvuky a rychlost video vrstvy taky
 - [x] Jedna společná cesta pro Použít na, hláška s počtem, bez falešného "hotovo", jen skutečná změna je krok zpět
 - [x] Filtr vypnutý jde použít na ostatní, vybrat jde jen to, co nastavení vezme
-- [ ] Android: projít Použít na všechny / vybrané stejně (hlasitost musí přestavět zvuk, hláška s počtem, filtr vypnutý) (parita, nestavět)
+- [x] Android: projít Použít na všechny / vybrané stejně (hlasitost musí přestavět zvuk, hláška s počtem, filtr vypnutý) (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Duplikovat v menu projektu na domovské obrazovce (samostatná kopie, média sdílená, smazání jednoho nerozbije druhý)
-- [ ] Android: Duplikovat v menu projektu (parita)
+- [x] Android: Duplikovat v menu projektu (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 7, titulky pro jeden klip (větev `claude/ios-141-07-titulky-1e559b`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
@@ -34,26 +39,26 @@ Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Titulky jednoho klipu nevynechají první slovo a končí s klipem (`CaptionFit`, testy)
 - [x] Limit stop titulků: v kódu žádný, "max 6" byla useknutá Nová stopa ve vodorovné řadě menu
 - [x] Řádky stop v menu ukazují první slova stopy v jejím stylu, jazyk jako malý popisek (2026-12-12)
-- [ ] Android: totéž (menu stop svisle s náhledem stylu, čtení jen úseku klipu, slova a řádky uvnitř klipu)
+- [x] Android: totéž (menu stop svisle s náhledem stylu, čtení jen úseku klipu, slova a řádky uvnitř klipu). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Crop se přichytí ke středu a okrajům obrazu (Obdélník, Elipsa, Křivka), vodicí čára a jemná haptika
 - [x] Přidání keyframu cropu složí panel do jednoho řádku a ukáže timeline jen pro scrubování (tah nahoru vrátí celý panel)
-- [ ] Android: snapping cropu a složený panel Crop s timeline při keyframech (parita)
+- [x] Android: snapping cropu a složený panel Crop s timeline při keyframech (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 - [ ] Nápad na 1.5: Keyframe editor s easingem (inbox 2026-12-11). Otevře se ťuknutím na "graf". Zjednodušená timeline (jen klipy a keyframy, nic jiného upravovat nejde), keyframy jdou přesouvat. Při pohybu mezi keyframy jde ťuknout na typ easingu a použije se na úsek mezi keyframy, kde stojí playhead. Musí ukázat timeline (klidně menší přehrávač) a zároveň jít upravovat hodnoty ve slide up menu. Nestavět, dokud o to Krystof nepožádá.
 
 ### 1.4.1 část 5, crop (větev `claude/ios-141-05-crop-4c2620`, 2026-12-11)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Crop > Použít na (Všechny klipy / Vybrat klipy) kopíruje celý crop i s keyframy, nově i u obrázků a videí v horních stopách
 - [x] Keyframy cropu u obrázků a videí v horních stopách (dřív crop vrstvy keyframy neměl vůbec)
-- [ ] Android: crop v keyframech vrstvy a Použít na pro crop (parita; Android klíč `crop` u keyframu vrstvy zatím jen uchová, nepoužije)
+- [x] Android: crop v keyframech vrstvy a Použít na pro crop (parita; Android klíč `crop` u keyframu vrstvy zatím jen uchová, nepoužije). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 část 4, přechody (větev `claude/ios-141-04-prechody-57c071`, 2026-12-10)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
 - [x] Přechod přes Použít na (vybrané střihy) se ukázal na timeline, ale v přehrávání chyběl
 - [x] Vjezd postavy rozdělený na 4 přechody: nahoru, dolů, doleva, doprava (staré projekty a Oblíbené se převedou)
-- [ ] Android: Vjezd postavy jako 4 dlaždice (parita, soubory už jsou kompatibilní)
+- [x] Android: Vjezd postavy jako 4 dlaždice (parita, soubory už jsou kompatibilní). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
 
 ### 1.4.1 hotfix (větev `claude/ios-141-hotfix`, 2026-12-10)
 Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrávání, Play po úpravě skákal na začátek, zahřívání telefonu. Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu. Jak 1.4.1 vyjde, rozhodne Krystof.

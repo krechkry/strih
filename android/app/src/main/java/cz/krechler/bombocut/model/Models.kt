@@ -302,6 +302,21 @@ data class Clip(
     /** Look at a source time (keyframes / static only; cheap, for the UI). */
     fun look(atSource: Double): Look = lookAt(staticLook, keyframes, atSource)
 
+    /** The crop at a source time (iOS crop(atSource:)), and whether a keyframe has its own. */
+    fun cropAt(source: Double): CropRect? = cropAt(crop, keyframes, source)
+    val cropMoves: Boolean get() = keyframes.any { it.crop != null }
+
+    /** A crop change at source time `s`: the fixed crop, or with keyframes the one there (a new one if none). A crop
+     *  that keeps the whole picture stays on a keyframe, and is null as the fixed one (iOS editCrop). */
+    fun editCrop(s: Double, change: (CropRect) -> CropRect): Clip {
+        if (keyframes.isEmpty()) return copy(crop = change(crop ?: CropRect()).takeIf { !it.isEmpty })
+        val rt = retime; val here = rt.local(s)
+        return copy(keyframes = cropEdited(keyframes, cropAt(s), s, look(s), { abs(rt.local(it.t) - here) < 0.025 }, change))
+    }
+
+    /** A keyframe at source time `s` with what shows there, its crop too once the crop has keyframes. */
+    fun keyAt(s: Double): Keyframe = Keyframe(t = s, look = look(s), crop = if (cropMoves) cropAt(s) ?: CropRect() else null)
+
     val allMediaFiles: List<String>
         get() = listOf(mediaFile) + (reversed?.let { listOf(it.mediaFile) } ?: emptyList()) + (stack ?: emptyList()).flatMap { it.allMediaFiles }
 

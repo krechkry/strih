@@ -130,6 +130,7 @@ class AnimatedLook(private val look: (Long) -> Pair<Effects, Effects?>, private 
             gl.setSamplerTexIdUniform("uLut", tex, 1)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() { super.release(); if (tex >= 0) GLES20.glDeleteTextures(1, intArrayOf(tex), 0); gl.delete() }

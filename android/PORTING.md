@@ -103,6 +103,22 @@ leaves out on purpose stay out. A .bbc opened or shared on Android keeps them to
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
 
+## Android 1.4.1 / 01 (2026-12-12, branch claude/android-141-01-parita-af5add, from origin/v1.4 3e2b3f2c)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorModel runApply, ApplyOutcome, pickable, othersHaveFilter | editor/ApplyAll.kt runApply, ApplyOutcome, takes, everyone; EditorModel toast | 0ae37dff | 1:1 |
+| TimelineView cutPickMarks, CutPickMark | editor/TimelineView.kt CutPickMark, ApplyPick.cuts | 59e8a9f7 | 1:1, no painting across cuts |
+| CaptionTrackPicker, CaptionFit, Transcriber range + pad | editor/CaptionTrackPicker.kt TrackRow, model/CaptionScope.kt CaptionFit, CompositionBuilder.audioTrims, Transcriber | fb78bc04, a146f749, 9fb89e0a, 5539c461 | 1:1 |
+| ProjectStore.duplicate | model/Storage.kt duplicate, HomeView | 437d6043 | 1:1 |
+| Keyframe.crop, OverlayKey.crop, CropRect.lerp / edit, copyCrop | model/Look.kt, Models.kt, Stack.kt, Overlay.kt, ApplyAll.kt cropCopy, engine/CropMask.kt | a027dac8, de029a86 | 1:1 |
+| Preview cropEditor, cropSnap; EditorView cropKeysRow, TimelineViewOnly | editor/CropTools.kt | 95b95591, d9dbdc16 | 1:1 snapping; a curve shows at most 12 of its points as handles |
+| CutStyleKind subjectSlideUp / Down / Left / Right | model/CutStyle.kt CutStyleSerializer | 43319cd7 | 1:1 file format |
+| Overlay.fx, FXKind.fits, OverlayRenderer.layer effects | model/Overlay.kt, ClipFX.kt, engine/LayerFX.kt, CompositionBuilder.layerItem | def2e28b | pictures and texts on the CPU, videos as GL passes; no shake motion blur |
+| TimelineView slotXs, visibleRow; EditorModel resumeTime | TimelineView TimelinePlaces, EditorModel moves / followPlayer | 42af2d3c, 2ead3cc8 | reworked for Compose |
+| WaveformCache backoff | engine/Thumbnails.kt misses | 1bc4eefc | no waveforms on Android |
+| pixelAspect | Media3 stretches it itself; model/Storage.kt probe reads it | c3c98caf | preview = export |
+| SpeechCleanup revive | engine/SpeechCleanup.kt process | b6e98d8b | reworked |
+
 ## Android 05 (2026-12-02, branch claude/android-05-parita)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|

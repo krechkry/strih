@@ -106,7 +106,7 @@ fun EditorModel.setStackTransform(change: (ClipTransform) -> ClipTransform) = ch
         val s = stackLocal ?: return@changeStack st
         val here = st.keyframes.firstOrNull { kotlin.math.abs(it.t - s) < 1.0 / 30 }
         val look = here?.look ?: st.look(s)
-        val k = (here ?: cz.krechler.bombocut.model.Keyframe(t = s, look = look)).copy(look = look.copy(transform = change(look.transform)))
+        val k = (here ?: st.keyAt(s)).copy(look = look.copy(transform = change(look.transform)))
         st.copy(keyframes = (st.keyframes.filter { it.id != k.id } + k).sortedBy { it.t })
     }
 }

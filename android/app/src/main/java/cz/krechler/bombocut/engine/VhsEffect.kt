@@ -38,14 +38,15 @@ object Vhs {
     }
 
     /** The effects for a clip whose local time 0 is at timeline second `start`. */
-    fun effects(v: VHSFX, start: Double, w: Int, h: Int): List<androidx.media3.common.Effect> =
-        listOf(Picture(v, start), OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(Osd(v, start, w, h))))
+    /** `keepAlpha`: on a layer, its see-through parts stay see-through. */
+    fun effects(v: VHSFX, start: Double, w: Int, h: Int, keepAlpha: Boolean = false): List<androidx.media3.common.Effect> =
+        listOf(Picture(v, start, keepAlpha), OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(Osd(v, start, w, h))))
 
-    private class Picture(val v: VHSFX, val start: Double) : GlEffect {
-        override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, v, start)
+    private class Picture(val v: VHSFX, val start: Double, val keepAlpha: Boolean) : GlEffect {
+        override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, v, start, keepAlpha)
     }
 
-    private class Program(useHdr: Boolean, val v: VHSFX, val start: Double) : BaseGlShaderProgram(useHdr, 1) {
+    private class Program(useHdr: Boolean, val v: VHSFX, val start: Double, val keepAlpha: Boolean) : BaseGlShaderProgram(useHdr, 1) {
         private var w = 1f; private var h = 1f
         private val gl = GlProgram(VERTEX, FRAGMENT).apply {
             setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
@@ -70,6 +71,7 @@ object Vhs {
             gl.setSamplerTexIdUniform("uTex", inputTexId, 0)
             gl.setFloatsUniform("uSize", floatArrayOf(w, h))
             gl.setFloatUniform("uK", k.toFloat())
+            gl.setFloatUniform("uKeep", if (keepAlpha) 1f else 0f)
             gl.setFloatUniform("uBleed", (v.bleed.coerceIn(0.0, 1.0) * k).toFloat())
             gl.setFloatUniform("uWobble", ((rand(frame, 1) - 0.5) * 0.004 * jit).toFloat())
             gl.setFloatsUniform("uTear0", floatArrayOf(tears[0], tears[1], tears[2]))
@@ -92,29 +94,37 @@ object Vhs {
     private class Osd(val v: VHSFX, val start: Double, val w: Int, val h: Int) : BitmapOverlay() {
         private val frame = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         private var drawn: String? = null
-        private val date = java.text.SimpleDateFormat("MMM. d yyyy", java.util.Locale.US).format(java.util.Date()).uppercase()
         override fun getBitmap(presentationTimeUs: Long): Bitmap {
             val t = maxOf(0.0, presentationTimeUs / 1e6 - start)
-            val label = when (v.text) {
-                VHSText.off -> null
-                VHSText.play -> "PLAY ▶"
-                VHSText.rec -> if ((t * 2).toInt() % 2 == 0) "● REC" else "  REC"
-            }
+            val label = label(v, t)
             val key = "$label|${v.date}"
             if (key == drawn) return frame
             drawn = key
             val c = Canvas(frame)
             c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            screenText(c, w, h, v, t)
+            return frame
+        }
+    }
+
+    private val date = java.text.SimpleDateFormat("MMM. d yyyy", java.util.Locale.US).format(java.util.Date()).uppercase()
+
+    private fun label(v: VHSFX, t: Double): String? = when (v.text) {
+        VHSText.off -> null
+        VHSText.play -> "PLAY ▶"
+        VHSText.rec -> if ((t * 2).toInt() % 2 == 0) "● REC" else "  REC"
+    }
+
+    /** The VCR's screen text on a w x h picture, `t` seconds in (a picture layer draws it too, LayerFX). */
+    fun screenText(c: Canvas, w: Int, h: Int, v: VHSFX, t: Double) {
             val textH = h * 0.05f
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE; textSize = textH; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
                 letterSpacing = 0.06f; setShadowLayer(textH * 0.06f, textH * 0.06f, textH * 0.06f, Color.argb(204, 0, 0, 0))
             }
             val padX = w * 0.07f; val padY = h * 0.07f
-            label?.let { c.drawText(it, padX, padY + textH, p) }
+            label(v, t)?.let { c.drawText(it, padX, padY + textH, p) }
             if (v.date) c.drawText(date, w - padX - p.measureText(date), h - padY, p)
-            return frame
-        }
     }
 
     private const val VERTEX = """
@@ -126,7 +136,7 @@ object Vhs {
         precision highp float;
         uniform sampler2D uTex;
         uniform vec2 uSize;
-        uniform float uK, uBleed, uWobble, uTrack, uBandY, uNoise, uScan, uSeed;
+        uniform float uK, uBleed, uWobble, uTrack, uBandY, uNoise, uScan, uSeed, uKeep;
         uniform vec3 uTear0, uTear1, uTear2;
         uniform vec4 uRowsA;
         uniform float uRow4;
@@ -182,6 +192,7 @@ object Vhs {
             float dark = 1.0 - 0.45 * uScan;
             c *= mix(dark, 1.0, smoothstep(0.3, 0.7, abs(phase * 2.0 - 1.0)));
           }
-          gl_FragColor = vec4(c, 1.0);
+          float a = uKeep > 0.5 ? texture2D(uTex, vUv).a : 1.0;
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0) * a, a);
         }"""
 }

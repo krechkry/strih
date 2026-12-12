@@ -168,15 +168,14 @@ fun EditorModel.splitAudio(): Boolean {
 fun overlayHalves(o: Overlay, cut: Double): Pair<Overlay, Overlay>? {
     if (cut <= o.start + 0.1 || cut >= o.end - 0.1) return null
     val local = cut - o.start
-    val (tr, op) = o.pose(cut)
     var a = o.copy(duration = local)
     var b = o.copy(id = UUID.randomUUID(), start = cut, duration = o.duration - local)
     (o.kind as? OverlayKind.Video)?.let { v ->
         b = b.copy(kind = v.copy(inPoint = if (o.isCurved) o.sourceTime(cut) else v.inPoint + local * o.speed))
     }
     if (o.keys.isNotEmpty()) {
-        a = a.copy(keys = o.keys.filter { it.t < local - 0.001 } + cz.krechler.bombocut.model.OverlayKey(t = local, transform = tr, opacity = op))
-        b = b.copy(keys = listOf(cz.krechler.bombocut.model.OverlayKey(t = 0.0, transform = tr, opacity = op)) +
+        a = a.copy(keys = o.keys.filter { it.t < local - 0.001 } + o.cutKey(cut, local))
+        b = b.copy(keys = listOf(o.cutKey(cut, 0.0)) +
             o.keys.filter { it.t > local + 0.001 }.map { it.copy(t = it.t - local) })
     }
     a = a.copy(anim = a.anim.copy(outAnim = cz.krechler.bombocut.model.MotionAnim.none))

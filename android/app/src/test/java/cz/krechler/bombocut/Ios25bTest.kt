@@ -24,7 +24,7 @@ import org.junit.Test
 class Ios25bTest {
     @Test fun maskTransitionsStartOnMainSubjectOldOnesStayPeople() {
         assertEquals(SubjectMask.Kind.subject, CutStyle.factory(CutStyleKind.flashMask).flashMaskSettings.subject)
-        assertEquals(SubjectMask.Kind.subject, CutStyle.factory(CutStyleKind.subjectSlide).slideInSettings.subject)
+        assertEquals(SubjectMask.Kind.subject, CutStyle.factory(CutStyleKind.subjectSlideLeft).slideInSettings.subject)
         assertEquals(SubjectMask.Kind.person, BomboJson.decodeFromString(FlashMaskCut.serializer(), """{"hold":0.5}""").subject)
         assertEquals(SubjectMask.Kind.person, BomboJson.decodeFromString(SlideInCut.serializer(), """{"from":"top"}""").subject)
         assertEquals(SubjectMask.Kind.subject, BomboJson.decodeFromString(FlashMaskCut.serializer(), """{"subject":"subject"}""").subject)
@@ -43,7 +43,7 @@ class Ios25bTest {
         m.setCutTransition(0, MotionAnim.slideLeft)
         m.startCutPick(0)
         val pick = m.applyPick!!
-        assertEquals("Tap clips: the cut in front of each gets it", pick.hint)
+        assertEquals("Tap the cuts between clips", pick.hint)
         m.applyPick = pick.tapped(m.project.clips[0].id).tapped(m.project.clips[3].id)
         m.finishApplyPick()
         assertNull(m.project.clips[0].cut)

@@ -61,11 +61,52 @@ class CutMotionTest {
 
     @Test fun subjectSlideComesInFromItsEdge() {
         val m = model(2)
-        m.setCutStyle(0, CutStyleKind.subjectSlide)
+        m.setCutStyle(0, CutStyleKind.subjectSlideLeft)
         val c = m.project.clips[1].cut!!
         val start = c.poses(0.0, c.duration).second
         assertEquals(1.0, start.dx, 1e-9)    // from the right, a whole canvas away
         assertEquals(0.0, c.poses(c.duration, c.duration).second.dx, 1e-6)
         assertTrue(abs(c.motion(c.duration * 0.3, c.duration).first) > 0.1)
+    }
+
+    /** iOS testSubjectSlideIsFourDirections: four tiles, saved the 1.4 way, old projects open as the way they went. */
+    @Test fun subjectSlideIsFourDirections() {
+        val j = cz.krechler.bombocut.model.BomboJson
+        val four = mapOf(CutStyleKind.subjectSlideUp to "bottom", CutStyleKind.subjectSlideDown to "top",
+                         CutStyleKind.subjectSlideLeft to "right", CutStyleKind.subjectSlideRight to "left")
+        assertEquals(four.keys, CutStyleKind.offered.filter { it.slideEdge != null }.toSet())
+        for ((kind, edge) in four) {
+            val st = cz.krechler.bombocut.model.CutStyle.factory(kind)
+            assertEquals(edge, st.slideInSettings.from.name)
+            val json = j.encodeToString(cz.krechler.bombocut.model.CutStyle.serializer(), st)
+            assertTrue(json, json.contains("\"kind\":\"subjectSlide\"") && json.contains("\"from\":\"$edge\""))
+            assertEquals(st, j.decodeFromString(cz.krechler.bombocut.model.CutStyle.serializer(), json))
+            // inside a transition too (an unknown look is left out there, this one isn't unknown)
+            val cut = j.decodeFromString(cz.krechler.bombocut.model.CutTransition.serializer(),
+                """{"kind":"fade","duration":0.5,"style":{"kind":"subjectSlide","slideIn":{"from":"$edge"}}}""")
+            assertEquals(kind, cut.style?.kind)
+        }
+        // 1.4's default came in from the right
+        assertEquals(CutStyleKind.subjectSlideLeft, j.decodeFromString(cz.krechler.bombocut.model.CutStyle.serializer(), """{"kind":"subjectSlide"}""").kind)
+    }
+
+    /** One transition put on every cut: wherever the rolls lie, the clip going out stays in the picture. */
+    @Test fun subjectSlideNeverHidesTheClipGoingOut() {
+        val m = model(4)
+        m.setCutStyle(0, CutStyleKind.subjectSlideUp)
+        m.applyCutToAll(0)
+        val p = m.project
+        val placed = cz.krechler.bombocut.engine.CompositionBuilder.placeRolls(p)
+        for (q in placed.drop(1)) {
+            val t = q.start + q.window * 0.3
+            val a = (0..1).map { cz.krechler.bombocut.engine.CompositionBuilder.rollPose(placed, p, it, t) }
+            assertEquals(1.0, a[0].alpha, 1e-9); assertEquals(1.0, a[1].alpha, 1e-9)
+            // on top of the one going out, or pushing it: never under it
+            val inc = a[q.roll]; val out = a[1 - q.roll]
+            if (q.roll == 1) assertEquals(1.0, inc.dy - out.dy, 1e-9) else assertEquals(0.0, out.dy, 1e-9)
+        }
+        // a single one goes over the clip under it
+        val one = model(2); one.setCutStyle(0, CutStyleKind.subjectSlideLeft)
+        assertEquals(0, cz.krechler.bombocut.engine.CompositionBuilder.placeRolls(one.project)[1].roll)
     }
 }
