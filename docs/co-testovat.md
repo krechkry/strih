@@ -1,6 +1,17 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: STÍN NA ZEMI (efekt)
+- Klip s člověkem > Maska > Maska osoby (nebo Magická maska). Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
+- Upravit: Směr Dozadu (stín leží za člověkem, nahoru), Úhel doleva a doprava, Délka (krátký až dlouhý večerní stín, kolem 66 % je to přesné zrcadlo), Krytí, Rozmazání (u paty ostrý, na konci měkký), Mizení. Reset vrátí výchozí.
+- Samolepka Bombo (Nástroje > Samolepky) nebo průhledný GIF jako vrstva > Efekty > Stín na zemi: stín začíná u spodní hrany kresby, ne u spodku obrázku. Posuň a otoč vrstvu: stín jde s ní.
+- Text > Efekty > Stín na zemi: písmena stojí na zemi.
+- Tančící samolepka (Deadpan dřep) > Efekty > Stín na zemi: stín jde s nohama a s dřepem.
+- Zmenšený nebo oříznutý klip (Elipsa): stín od spodku elipsy.
+- Exportuj: stín stejný jako v náhledu. Zkus i na 4K videu, jestli se náhled nezpomalí.
+- Dlaždice v knihovně efektů: pohyblivý náhled (obrázek na zemi, stín se kývá).
+- Oko před / po: projekt jen s efektem z knihovny (třeba VHS nebo Stín na zemi, bez Upravit a filtru): vpravo na náhledu je oko. Podrž ho: video bez efektu. Pusť: efekt zpátky. Export má efekt vždy.
 
 NOVÉ: TANČÍCÍ SAMOLEPKY
 - Ťukni do prázdného místa v timeline (nic vybrané), nástroj Samolepky. Nahoře je sekce Tančící: Deadpan mává, Dřep, Kývání a Mexická vlna, všechny tančí přímo na dlaždici. Ťukni na jeden: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
