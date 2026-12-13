@@ -233,6 +233,30 @@
    "pro": false
   },
   {
+   "id": "tool.Effects",
+   "kind": "tool",
+   "title": {
+    "en": "Effects",
+    "cs": "Efekty"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Crop",
    "kind": "tool",
    "title": {
@@ -571,29 +595,6 @@
    "pro": false
   },
   {
-   "id": "tool.Effects",
-   "kind": "tool",
-   "title": {
-    "en": "Effects",
-    "cs": "Efekty"
-   },
-   "text": {
-    "en": "",
-    "cs": ""
-   },
-   "where": {
-    "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
-    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole."
-   },
-   "anchor": "tool.Effects",
-   "context": "clip",
-   "until": "tool.Filters",
-   "contexts": [
-    "clip"
-   ],
-   "pro": false
-  },
-  {
    "id": "tool.Unstack",
    "kind": "tool",
    "title": {
@@ -784,6 +785,29 @@
     "stack"
    ],
    "pro": false
+  },
+  {
+   "id": "tool.Copy as overlay",
+   "kind": "tool",
+   "title": {
+    "en": "Copy as overlay",
+    "cs": "Kopírovat jako překrytí"
+   },
+   "text": {
+    "en": "",
+    "cs": ""
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Copy as overlay",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": true
   },
   {
    "id": "tool.Sound from video",
@@ -1677,12 +1701,12 @@
    "pro": false
   },
   {
-   "id": "tip.swipe-a-selected-clip-up-off-the-track-and-it-be",
+   "id": "tip.swipe-a-selected-clip-up-to-copy-it-as-an-overla",
    "kind": "tip",
    "title": null,
    "text": {
-    "en": "Swipe a selected clip up off the track and it becomes an overlay, picture in picture.",
-    "cs": "Vybraný klip švihni nahoru z časové osy a stane se z něj překrytí, obraz v obraze."
+    "en": "Swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is.",
+    "cs": "Vybraný klip švihni nahoru a zkopíruje se jako překrytí, obraz v obraze. Klip sám zůstane na svém místě."
    },
    "where": null,
    "anchor": null,
@@ -2037,6 +2061,24 @@
    "pro": false
   },
   {
+   "id": "switch.autotune",
+   "kind": "switch",
+   "title": {
+    "en": "Autotune",
+    "cs": "Autotune"
+   },
+   "text": {
+    "en": "Every note of the voice snaps onto the key at once: the typical autotune sound. Add Vocoder or Robo for more.",
+    "cs": "Každý tón hlasu okamžitě skočí do tóniny: typický autotune zvuk. Pro víc přidej Vocoder nebo Robo."
+   },
+   "where": null,
+   "anchor": null,
+   "context": null,
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
    "id": "switch.natural-line-breaks",
    "kind": "switch",
    "title": {
@@ -2083,6 +2125,29 @@
    "pro": false
   },
   {
+   "id": "switch.stacked-words",
+   "kind": "switch",
+   "title": {
+    "en": "Stacked words",
+    "cs": "Slova nad sebou"
+   },
+   "text": {
+    "en": "Key words big on their own rows, the rest small. Tap words in Text to change them.",
+    "cs": "Důležitá slova velká na vlastních řádcích, ostatní malá. Změníš je klepnutím na slova v Textu."
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "switch.two-fonts",
    "kind": "switch",
    "title": {
@@ -2090,8 +2155,8 @@
     "cs": "Dvě písma"
    },
    "text": {
-    "en": "The spoken word in a second font",
-    "cs": "Mluvené slovo druhým písmem"
+    "en": "The longest word of each caption in a second font",
+    "cs": "Nejdelší slovo každého titulku druhým písmem"
    },
    "where": {
     "en": "In the Captions panel",
@@ -2161,6 +2226,52 @@
    "text": {
     "en": "In the highlight color, with the Highlight animation",
     "cs": "V barvě zvýraznění, s animací Zvýraznění"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.box-slides-to-the-next-word",
+   "kind": "switch",
+   "title": {
+    "en": "Box slides to the next word",
+    "cs": "Pozadí se posouvá na další slovo"
+   },
+   "text": {
+    "en": "Off: it pops onto each word",
+    "cs": "Vypnuto: na každé slovo vyskočí"
+   },
+   "where": {
+    "en": "In the Captions panel",
+    "cs": "V panelu Titulky"
+   },
+   "anchor": "tool.Captions",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.vhs-look",
+   "kind": "switch",
+   "title": {
+    "en": "VHS look",
+    "cs": "Vzhled VHS"
+   },
+   "text": {
+    "en": "Color fringes, scanlines, noise and a little jitter",
+    "cs": "Barevné okraje, řádky obrazu, šum a lehké chvění"
    },
    "where": {
     "en": "In the Captions panel",
