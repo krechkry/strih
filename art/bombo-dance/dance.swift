@@ -266,6 +266,16 @@ func draw(_ c: Character, _ pose: Pose, size: Int) -> CGImage {
 /// Down and up at half speed: one squat every 2 beats, the bottom on beats 1 and 3 of the bar (p = 0, 2).
 func squat(_ p: Double) -> CGFloat { CGFloat((cos(.pi * p) + 1) / 2) }
 
+/// 1 down for beats 1 and 2, 0 up for beats 3 and 4, moving in the half beat before each change.
+func downDownUpUp(_ p: Double) -> CGFloat {
+    let q = p.truncatingRemainder(dividingBy: 4)
+    func ease(_ t: Double) -> CGFloat { CGFloat(t * t * (3 - 2 * t)) }
+    if q < 1.5 { return 1 }
+    if q < 2 { return 1 - ease((q - 1.5) / 0.5) }
+    if q < 3.5 { return 0 }
+    return ease((q - 3.5) / 0.5)
+}
+
 struct Dance {
     let character: String
     let name: String
@@ -273,11 +283,14 @@ struct Dance {
 }
 
 let dances: [Dance] = [
-    // End card guy: squats with the elbows out to the sides and the hands turned out, then stands up straight
+    // End card guy: down-down-up-up. Two beats in the squat (elbows out to the sides, hands turned out), two beats
+    // standing straight, a small spring on every beat; he moves in the half beat before beats 1 and 3
     Dance(character: "endcard", name: "bombo-endcard-squat") { p in
-        let d = squat(p)
+        let d = downDownUpUp(p)
+        let u = p - p.rounded(.down)
+        let spring = u < 0.5 ? CGFloat(pow(1 - u * 2, 2)) : 0      // a dip on the beat, back up in half a beat
         var s = Pose()
-        s.drop = 34 * d
+        s.drop = 34 * d + 7 * spring
         let rest = Pose()
         s.elbowL = mixP(rest.elbowL, P(x: 62, y: 262), d); s.handL = mixP(rest.handL, P(x: 84, y: 330), d)
         s.elbowR = mixP(rest.elbowR, P(x: 418, y: 262), d); s.handR = mixP(rest.handR, P(x: 396, y: 330), d)
