@@ -55,6 +55,29 @@
    "pro": false
   },
   {
+   "id": "tool.Color",
+   "kind": "tool",
+   "title": {
+    "en": "Color",
+    "cs": "Barva"
+   },
+   "text": {
+    "en": "The sticker's color: lime, or any color you pick.",
+    "cs": "Barva samolepky: limetková nebo jakákoli, kterou vybereš."
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Color",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Transition",
    "kind": "tool",
    "title": {
@@ -1002,6 +1025,29 @@
     "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
    },
    "anchor": "tool.Text",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
+   "id": "tool.Stickers",
+   "kind": "tool",
+   "title": {
+    "en": "Stickers",
+    "cs": "Samolepky"
+   },
+   "text": {
+    "en": "Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color.",
+    "cs": "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit."
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Stickers",
    "context": "none",
    "until": "tool.Text",
    "contexts": [

@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Absolute Cinema": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absolute Cinema"
+          }
+        }
+      }
+    },
     "Add at the playhead": {
       "localizations": {
         "cs": {
@@ -22,12 +32,32 @@
         }
       }
     },
+    "Bombo bubble": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bombo v bublině"
+          }
+        }
+      }
+    },
     "CC0 and public domain: free to use in your videos, also commercially, no credits needed.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "CC0 a volné dílo: smíš to použít ve videích, i komerčně, bez uvádění autora."
+          }
+        }
+      }
+    },
+    "Camera grin": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úsměv do kamery"
           }
         }
       }
@@ -48,6 +78,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiptune"
+          }
+        }
+      }
+    },
+    "Cinema hands": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruce Cinema"
           }
         }
       }
@@ -78,6 +118,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Všechny zvuky tady jsou CC0 nebo volné dílo: můžou zůstat ve videu, bez uvádění autora."
+          }
+        }
+      }
+    },
+    "Explosion cat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kočka a výbuch"
           }
         }
       }
@@ -122,6 +172,16 @@
         }
       }
     },
+    "Investigating": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyšetřuje"
+          }
+        }
+      }
+    },
     "Jingles": {
       "localizations": {
         "cs": {
@@ -148,6 +208,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Přidat do oblíbených"
+          }
+        }
+      }
+    },
+    "Nerd cat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kočka šprt"
+          }
+        }
+      }
+    },
+    "Photo or video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotka nebo video"
+          }
+        }
+      }
+    },
+    "Shocked": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šok"
+          }
+        }
+      }
+    },
+    "Smug cat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samolibá kočka"
+          }
+        }
+      }
+    },
+    "Sticker": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samolepka"
+          }
+        }
+      }
+    },
+    "Stickers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samolepky"
+          }
+        }
+      }
+    },
+    "Suspicious": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podezíravej"
+          }
+        }
+      }
+    },
+    "The green guy": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zelenej týpek"
+          }
+        }
+      }
+    },
+    "Thumbs up cat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kočka palec nahoru"
+          }
+        }
+      }
+    },
+    "Train duo": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duo ve vlaku"
           }
         }
       }
@@ -1288,6 +1448,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ BPM"
+          }
+        }
+      }
+    },
+    "iPod float": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPod ve vzduchu"
           }
         }
       }

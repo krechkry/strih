@@ -4604,6 +4604,20 @@ final class EditorModel: ObservableObject {
         openOverlayPanel = text == nil
     }
 
+    /// A Bombo sticker at the playhead (3 s), lime, a bit smaller than the canvas, selected (1.5).
+    func addSticker(_ sticker: Sticker) {
+        let start = onFrame(min(currentTime, max(0, duration - 0.5)))
+        var o = Overlay(kind: .sticker(sticker.id, color: .lime), start: start, duration: min(3, max(0.5, duration - start)))
+        o.aspect = 1
+        o.transform.scale = 0.5
+        mutateLook { p in
+            var n = o
+            p.placeNewOverlay(&n)
+            p.overlays.append(n)
+        }
+        selectOverlay(o.id)
+    }
+
     /// Adjustment layer at the playhead (Defaults.layerLength), on top of whatever it covers, panel open on Adjust.
     func addAdjustment() {
         let start = onFrame(min(currentTime, max(0, duration - 0.5)))
@@ -6874,6 +6888,8 @@ extension EditorModel {
             case .image(let f): file = f; still = true
             case .video(let f, _, _): file = f; time = o.sourceTime(at: currentTime)
             case .text: return nil
+            case .sticker(let id, let color):
+                return Sticker(id: id).flatMap { StickerRenderer.cgImage($0, color: color, t: max(0, currentTime - o.start), side: 360) }
             case .adjustment:
                 // what it changes: the clip under the playhead
                 guard let i = project.clipIndex(at: currentTime)?.index else { return nil }

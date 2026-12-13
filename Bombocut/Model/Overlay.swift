@@ -55,13 +55,17 @@ enum OverlayKind: Codable, Hashable {
     /// Shows nothing itself: its Adjust and filter change everything drawn under it (the clips and the lower rows)
     /// while it runs. Builds from before it can't open a project that has one (the case doesn't decode there).
     case adjustment
+    /// A Bombo sticker (1.5): our own drawing (`Sticker` id), moving, in `color`. Builds from before can't open a
+    /// project that has one (the case doesn't decode there), like adjustment layers.
+    case sticker(String, color: RGBA)
 
     var isVideo: Bool { if case .video = self { return true }; return false }
+    var isSticker: Bool { if case .sticker = self { return true }; return false }
     var isAdjustment: Bool { if case .adjustment = self { return true }; return false }
 
     var mediaFile: String? {
         switch self {
-        case .text, .adjustment: return nil
+        case .text, .adjustment, .sticker: return nil
         case .image(let f): return f
         case .video(let f, _, _): return f
         }
@@ -169,6 +173,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case .image: return "Picture"
         case .video: return loop != nil ? "GIF" : "Video"
         case .adjustment: return "Adjustment"
+        case .sticker(let id, _): return Sticker(id: id)?.name ?? "Sticker"
         }
     }
 
@@ -183,6 +188,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         case .image: return "photo"
         case .video: return loop != nil ? "repeat" : "film"
         case .adjustment: return "camera.aperture"
+        case .sticker: return "face.smiling"
         }
     }
 
