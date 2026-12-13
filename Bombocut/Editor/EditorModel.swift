@@ -3376,7 +3376,10 @@ final class EditorModel: ObservableObject {
         var delta = rawDelta
         let edge0 = project.clipStarts[i] + (leading ? 0 : o.duration)
         // the dragged edge snaps to the playhead and to the edges of texts, pictures, videos, sounds and captions
-        let hit = clipEdgeSnap(edge0 + rawDelta)
+        var hit = clipEdgeSnap(edge0 + rawDelta)
+        // a GIF: the edge lands on the end of a whole loop first (in between still works, away from the marks)
+        if let l = o.gifLoop, let e = GifLoop.snap(edge0 + rawDelta, origin: project.clipStarts[i] - o.inPoint / o.rate,
+                                                   loop: l, rate: o.rate, reach: loopReach) { hit = e }
         if let e = hit { delta = e - edge0 }
         setSnap(hit)
         trim?.snapped = hit != nil
@@ -4578,6 +4581,21 @@ final class EditorModel: ObservableObject {
             o.asset = asset
             let new = o
             mutate { p in var n = new; p.placeNewOverlay(&n); p.overlays.append(n) }     // video needs its own track: rebuild
+        } else if GifVideo.isAnimated(url) {
+            // an animated GIF: a video layer repeating it (whole loops, see GifVideo)
+            showNote(loc("Turning the GIF into a clip…"))
+            let made = try? await GifVideo.make(from: url)
+            hideNote()
+            guard let gif = made, let info = try? await Media.probe(gif.url), info.duration > 0.05 else { return }
+            let room = max(0.5, duration - start)
+            o = Overlay(kind: .video(file: gif.url.lastPathComponent, sourceDuration: info.duration, inPoint: 0), start: start,
+                        duration: GifLoop.startLength(loop: gif.loop, atLeast: min(Defaults.layerLength, room), most: room))
+            o.loop = gif.loop
+            o.volume = 0
+            if gif.size.height > 0 { o.aspect = gif.size.width / gif.size.height }
+            o.blend = blend
+            let new = o
+            mutate { p in var n = new; p.placeNewOverlay(&n); p.overlays.append(n) }
         } else {
             guard let img = UIImage(contentsOfFile: url.path) else { return }
             o = Overlay(kind: .image(file: url.lastPathComponent), start: start, duration: min(Defaults.layerLength, max(0.5, duration - start)))
@@ -5409,6 +5427,8 @@ extension EditorModel {
     }
 
     private var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
+    /// A GIF's loop ends pull a little harder than other edges.
+    private var loopReach: Double { 14 / Double(max(pxPerSec, 1)) }
 
     /// What snaps to the beat: the project's own BPM grid when it's on (it wins over the beats found in music, see
     /// decisions 2026-12-02), otherwise the beats of every sound with Beats on (a sound being moved doesn't snap
@@ -5494,6 +5514,13 @@ extension EditorModel {
 
     /// One edge being trimmed to `t`: onto the nearest edge within reach.
     func snapEdge(_ t: Double, _ kind: SnapKind, id: UUID) -> Double {
+        // a GIF layer: its own loop ends come first (where they were when the drag began)
+        if kind == .overlay, let o = (overlayTimingSnapshot ?? project).overlays.first(where: { $0.id == id }),
+           let l = o.gifLoop,
+           let e = GifLoop.snap(t, origin: o.footageOrigin, loop: l, rate: o.speed, reach: loopReach) {
+            setSnap(e)
+            return e
+        }
         let e = snapEdges(kind, excluding: id).min { abs($0 - t) < abs($1 - t) }
         if let e, abs(e - t) < snapReach { setSnap(e); return e }
         setSnap(nil)
@@ -6292,6 +6319,7 @@ extension EditorModel {
                         start: start, duration: len)
         o.aspect = c.aspect ?? A
         o.desqueeze = c.desqueeze
+        o.loop = c.reversed == nil ? c.loop : nil   // a GIF stays a GIF (its loop ends still snap)
         // the same file as the Photos item (not a reversed copy, not a held picture made into video)
         o.asset = c.reversed == nil && !c.still ? c.asset : nil
         o.speed = min(max((c.outPoint - c.inPoint) / len, 0.1), 10)

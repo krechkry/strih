@@ -1169,6 +1169,13 @@ struct ClipTile: View, Equatable {
             }
         }
         .overlay { clipFades(w) }
+        .overlay(alignment: .leading) {
+            // a GIF: a faint line where each loop ends
+            if let l = clip.gifLoop {
+                LoopMarks(origin: -clip.inPoint / clip.rate, loop: l, rate: clip.rate, length: clip.duration,
+                          pxPerSec: pxPerSec, height: height)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // tap and hold-to-move belong to the clip itself; the trim handles below sit outside it and keep
         // their own (bigger) touch area, which a touch shape on the whole tile would cut off
@@ -1739,6 +1746,34 @@ struct LaneEdge: View {
     }
 }
 
+/// An animated GIF's loop ends: faint lines across the clip or layer (its edges snap to them).
+struct LoopMarks: View {
+    /// Where its footage's first frame would be, from the block's start (timeline seconds, usually <= 0).
+    let origin: Double
+    let loop: Double
+    let rate: Double
+    let length: Double
+    let pxPerSec: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        let step = CGFloat(loop / max(rate, 0.01)) * pxPerSec
+        // zoomed far out the lines would only blur into each other
+        let ends = step < 5 ? [] : GifLoop.ends(origin: origin, loop: loop, rate: rate, from: 0, to: length)
+        ZStack(alignment: .leading) {
+            ForEach(Array(ends.enumerated()), id: \.offset) { _, t in
+                Rectangle()
+                    .fill(.white.opacity(0.55))
+                    .frame(width: 1, height: height)
+                    .shadow(color: .black.opacity(0.5), radius: 0.5)
+                    .offset(x: CGFloat(t) * pxPerSec - 0.5)
+            }
+        }
+        .frame(height: height, alignment: .leading)
+        .allowsHitTesting(false)
+    }
+}
+
 /// What a finger does to a block in a lane.
 enum LaneDragMode { case move, head, tail }
 
@@ -1938,6 +1973,12 @@ struct OverlayLane: View {
                 }
             }
             .allowsHitTesting(false)
+        }
+        .overlay(alignment: .leading) {
+            if let l = o.gifLoop {
+                LoopMarks(origin: o.footageOrigin - o.start, loop: l, rate: o.speed, length: o.duration,
+                          pxPerSec: px, height: Self.rowHeight)
+            }
         }
         .overlay(alignment: .leading) { trimGhost(o, px: px) }
         .overlay(alignment: .leading) {

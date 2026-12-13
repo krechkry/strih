@@ -109,6 +109,16 @@ struct Overlay: Codable, Hashable, Identifiable {
     var curveSpan: Double?
     /// Track: stuck to a point of the clip under it (texts, pictures and videos).
     var pin: OverlayPin?
+    /// An animated GIF (1.5): seconds of footage per loop (a video layer repeating the GIF, see GifVideo); its
+    /// edges snap to the loop ends. nil for everything else.
+    var loop: Double?
+    /// The GIF loop its edges snap to (a video at a constant speed).
+    var gifLoop: Double? { kind.isVideo && !isCurved ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
+    /// Timeline moment its footage's first frame would be at (where the loops count from).
+    var footageOrigin: Double {
+        guard case .video(_, _, let inPoint) = kind else { return start }
+        return start - inPoint / max(speed, 0.05)
+    }
     /// The layer's video effect (Effects panel, one at most, like on a clip; see ClipFX.swift and `FXKind.fits`).
     var fx: ClipFX?
 
@@ -157,7 +167,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         switch kind {
         case .text(let t): return t.isEmpty ? "Text" : t
         case .image: return "Picture"
-        case .video: return "Video"
+        case .video: return loop != nil ? "GIF" : "Video"
         case .adjustment: return "Adjustment"
         }
     }
@@ -171,7 +181,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         switch kind {
         case .text: return "textformat"
         case .image: return "photo"
-        case .video: return "film"
+        case .video: return loop != nil ? "repeat" : "film"
         case .adjustment: return "camera.aperture"
         }
     }
@@ -179,7 +189,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx
+        case asset, key, spinTrigger, desqueeze, disabled, fx, loop
     }
 
     var isOff: Bool { disabled == true }
@@ -224,6 +234,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
     }
 
     /// The speed curve as timing (nil at a constant speed).

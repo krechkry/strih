@@ -372,6 +372,11 @@ struct Clip: Identifiable, Codable, Hashable {
     var cut: CutTransition?        // how this clip comes in over the one before it (the two overlap)
     var speech: SpeechFX?          // noise removal, voice enhancer, Apple Audio Mix
     var still = false              // a photo or a freeze frame (a held picture, see StillVideo)
+    /// An animated GIF (1.5): seconds of footage per loop. The footage repeats the GIF (see GifVideo); the clip's
+    /// edges snap to the loop ends. nil for everything else.
+    var loop: Double?
+    /// The GIF loop its edges snap to (not for a reversed copy, a Stack or a speed curve).
+    var gifLoop: Double? { reversed == nil && stack == nil && !hasCurve ? loop.flatMap { $0 > 0.02 ? $0 : nil } : nil }
     var reversed: ReverseOrigin?   // playing backwards: a reversed copy stands in for the original part
     var asset: String?             // the Photos item it came from (marks it as used in the gallery)
     var autoZoom: AutoZoom?        // a slow zoom from the first frame to the last
@@ -482,7 +487,7 @@ struct Clip: Identifiable, Codable, Hashable {
         case curveSticks
         case speedCurve, pitchCorrect, transform, aspect, opacity, effects, keyframes, stabilization, tracking, smoothSlowMo, mask
         case motionBlur, motionBlurOn, blurDirection, anim, cut, speech, still, reversed, asset, autoZoom, stack, crop
-        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx
+        case fadeIn, fadeOut, filter, key, spinTrigger, desqueeze, disabled, fx, loop
     }
 
     var isOff: Bool { disabled == true }
@@ -527,6 +532,7 @@ struct Clip: Identifiable, Codable, Hashable {
         spinTrigger = try? c.decodeIfPresent(SpinTrigger.self, forKey: .spinTrigger)
         desqueeze = try? c.decodeIfPresent(Double.self, forKey: .desqueeze)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
         // older projects kept motion blur among the Adjust effects
