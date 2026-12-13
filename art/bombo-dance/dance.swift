@@ -266,12 +266,16 @@ func draw(_ c: Character, _ pose: Pose, size: Int) -> CGImage {
 /// Down and up at half speed: one squat every 2 beats, the bottom on beats 1 and 3 of the bar (p = 0, 2).
 func squat(_ p: Double) -> CGFloat { CGFloat((cos(.pi * p) + 1) / 2) }
 
-/// 1 down for beats 1 and 2, 0 up for beats 3 and 4, moving in the half beat before each change.
+/// 1 down for beats 1 and 2, 0 up for beats 3 and 4. Down in the half beat before beat 1; up quick, in the
+/// third of a beat before beat 3, a little past standing on the beat and settling back (Krystof: "napne kolena
+/// rychleji směrem nahoru a má trochu bounceback").
 func downDownUpUp(_ p: Double) -> CGFloat {
     let q = p.truncatingRemainder(dividingBy: 4)
     func ease(_ t: Double) -> CGFloat { CGFloat(t * t * (3 - 2 * t)) }
-    if q < 1.5 { return 1 }
-    if q < 2 { return 1 - ease((q - 1.5) / 0.5) }
+    let over: CGFloat = -0.2                          // how far past standing (up) on beat 3
+    if q < 2 - 1.0 / 3 - 1e-9 { return 1 }
+    if q < 2 - 1e-9 { return 1 + (over - 1) * CGFloat((q - (2 - 1.0 / 3)) * 3) }   // straight and fast
+    if q < 2.5 { return over * CGFloat(pow(1 - (q - 2) / 0.5, 2)) }               // settling back
     if q < 3.5 { return 0 }
     return ease((q - 3.5) / 0.5)
 }
@@ -288,13 +292,16 @@ let dances: [Dance] = [
     Dance(character: "endcard", name: "bombo-endcard-squat") { p in
         let d = downDownUpUp(p)
         let u = p - p.rounded(.down)
-        let spring = u < 0.5 ? CGFloat(pow(1 - u * 2, 2)) : 0      // a dip on the beat, back up in half a beat
+        // a dip on the beat, back up in half a beat (not on beat 3: he springs up past standing there instead)
+        let beat3 = abs(p.truncatingRemainder(dividingBy: 4) - 2) < 0.5
+        let spring = u < 0.5 && !beat3 ? CGFloat(pow(1 - u * 2, 2)) : 0
         var s = Pose()
         s.drop = 34 * d + 7 * spring
         let rest = Pose()
-        s.elbowL = mixP(rest.elbowL, P(x: 62, y: 262), d); s.handL = mixP(rest.handL, P(x: 84, y: 330), d)
-        s.elbowR = mixP(rest.elbowR, P(x: 418, y: 262), d); s.handR = mixP(rest.handR, P(x: 396, y: 330), d)
-        s.turnL = 1.0 * d; s.turnR = 1.0 * d
+        let a = max(0, d)                                           // the arms don't go past straight
+        s.elbowL = mixP(rest.elbowL, P(x: 62, y: 262), a); s.handL = mixP(rest.handL, P(x: 84, y: 330), a)
+        s.elbowR = mixP(rest.elbowR, P(x: 418, y: 262), a); s.handR = mixP(rest.handR, P(x: 396, y: 330), a)
+        s.turnL = 1.0 * a; s.turnR = 1.0 * a
         return s
     },
     // Deadpan: arms up, waving to one side for 2 beats and to the other for 2, bouncing at half speed
