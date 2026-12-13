@@ -48,6 +48,7 @@ class MotionBlur(private val amount: Double) : GlEffect {
             gl.setFloatUniform("uMix", if (carry) weight(amount).toFloat() else 0f)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
             // what was just drawn becomes the trail for the next frame
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, history)
             GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h)

@@ -146,6 +146,7 @@ class SubjectMaskEffect(private val track: MaskTrack, private val m: SubjectMask
             gl.setSamplerTexIdUniform("uMask", maskTex, 1)
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() { super.release(); if (maskTex >= 0) GLES20.glDeleteTextures(1, intArrayOf(maskTex), 0); gl.delete() }

@@ -8,6 +8,287 @@ NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
 - Zkus Masku osoby nebo Custom masku a vrstvu připni na něco. Export vypadá stejně jako náhled.
 - Hlavní stopa se nemění.
 
+1.4.1: EXPORT SE ZÁVĚREČNOU KARTOU
+- Projekt, ve kterém se export se závěrečnou kartou zasekl na 97 %: exportuj ho s kartou znovu. Doběhne do konce a karta má obraz i zvuk.
+- Klip zkopírovaný jako overlay, který končí až za posledním klipem: export s kartou doběhne a vrstva na kartě není vidět.
+- Delší projekt s hudbou a s Auto mixem: zvuk v exportu sedí s obrazem od začátku do konce.
+- Export uprostřed zruš a pusť znovu: zruší se hned a druhý doběhne.
+
+1.4.1: MASKA V PŘECHODECH
+- Dva klipy, na střih dej přechod Maska osoby, druhý klip ať má v obraze člověka. Přehraj: bílá silueta stojí přes první klip, a jakmile se ukáže druhé video, jede přesně s postavou, dokud nedohasne. Postava ji už nepředbíhá.
+- Nejlíp to ukáže rychlý pohyb (jezdec na kole). Krokuj po snímcích přes střih: v prvním snímku druhého videa silueta sedí na postavě, nikde neposkočí a v dalších se hýbe s ní.
+- Posuvník délky masky v panelu přechodu: táhni a chvilku počkej, silueta před střihem se přepočítá na nový okamžik střihu. Po puštění zase přesně navazuje.
+- Zastav přehrávání uprostřed dohasínání a jeď hlavou tam a zpátky: silueta vždy patří k právě zobrazenému snímku.
+- Postava, kterou na chvilku něco zakryje nebo vyjede z obrazu: silueta buď chvilku vydrží, nebo zmizí, ale neskočí na staré místo.
+- Plynulost: přehraj přechod několikrát dokola. Když telefon nestíhá, silueta se může opozdit nejvýš o 3 snímky, ale obraz se nesmí zaseknout. Export ji má přesně v každém snímku.
+- Posuň začátek druhého klipu (trim), ať je na začátku jiná póza nebo víc postavy. Silueta se hned změní podle nového začátku. Dřív zůstala stará.
+- Slip na druhém klipu: posuň záběr uvnitř klipu. Silueta se změní taky.
+- Změň druhému klipu velikost a pozici, otočení, zrcadlení, Crop, rychlost, AutoZoom: silueta před střihem sedí tam, kde se postava objeví, po střihu jede s ní.
+- V okamžiku střihu na druhém klipu nikdo není (přechod jen blikne, celý). Posuň začátek tam, kde někdo je: silueta se objeví. A obráceně zmizí.
+- Jeď hlavou po první části přechodu (ještě je vidět první klip): silueta je pořád stejná. Export má stejné siluety jako náhled.
+- Vjezd postavy (nahoru, dolů, doleva, doprava): po posunutí začátku vjíždí postava z nového místa a během vjezdu se hýbe, a když na začátku dřív nikdo nebyl a teď je, vyřízne se.
+- Barvy v Upravit a filtr na druhém klipu: posuvník se při přechodu nesmí sekat a silueta se nemění.
+- Dva maskové přechody za sebou v jednom projektu: každý má svoji siluetu, přehrávání je plynulé a export doběhne do konce.
+- Stop Motion na druhém klipu s přechodem Maska osoby: silueta se mění po krocích spolu s postavou.
+
+1.4.1: PŘECHOD NEGATIV S ČERVENÝM SNÍMKEM
+- Na střih dej přechod Negativ a přehraj: první klip, na jeden snímek zčervená, hned po něm negativ druhého klipu a pak druhý klip.
+- Krokuj přes střih po snímcích: červený je přesně jeden snímek, pořád je na něm první klip a je to poslední snímek, kde je vidět. Barvy jsou jen odstíny červené až do černé, jako vrstva s červenou v režimu Multiply.
+- Měkkost na 0 i na maximum: červená je vždy ostrá a plná. Měkkost teď změkčuje jen konec negativu, kde se mění v druhý klip.
+- Délka negativu na minimum i na maximum, délka přechodu co nejkratší i dlouhá: červený snímek je tam vždy a negativ je po něm vidět.
+- Export ve 24, 30 a 60 fps: pokaždé právě jeden červený snímek. V 60 fps trvá poloviční dobu než ve 30, tak se podívej, jestli je tam dost vidět.
+- Starý projekt s Negativem: po otevření má červený snímek taky.
+- Panel přechodů: miniatura Negativu krátce zčervená před negativem (schválně déle než jeden snímek, ať jde vidět).
+
+1.4.1: KOPÍROVAT JAKO OVERLAY
+- Vyber klip uprostřed projektu a táhni ho rovně nahoru. Nad stopou se objeví jeho kopie (čárkovaný limetkový rámeček) a jede s prstem. Původní klip zůstane na místě, nic se nezavře ani neposune.
+- Táhni do stran: kopie se přichytává ke střihům a okrajům a zařadí se do volného řádku. Pusť: kopie zůstane a je vybraná. Jedno Zpět ji odebere.
+- Táhni nahoru a ve stejném tahu zpátky dolů: nevznikne nic, klip zůstane vybraný a Zpět nepřibude.
+- Projekt s jediným klipem: tah nahoru funguje taky.
+- Klip v otevřeném Stacku: po tahu nahoru je dál ve Stacku. Titulky, zvuky a ostatní vrstvy se nehnou.
+- Lišta klipu: vedle Duplikovat je zase "Kopírovat jako překrytí". Kopie se objeví přesně nad klipem, stejně velká, se stejným úsekem videa, rychlostí, efekty, filtrem i maskou.
+- Zvuk: kopie je vždy ztlumená, aby stejný zvuk nehrál dvakrát. Vyber ji, Hlasitost, ťukni na reproduktor: zvuk kopie hraje. Původní klip hraje pořád stejně.
+- Nastavení, rychlé menu klipu: v seznamu nástrojů je "Kopírovat jako překrytí". Přidej ho, ťukni dvakrát na klip a zkus ho. Nástroje, které tam máš uložené, zůstaly.
+- Přesunout klip do vrstvy (jako dřív): zkopíruj ho jako překrytí, pak vyber původní klip a Smaž. Kopie zůstane, zvuk si zapni v Hlasitosti. Pozor u posledního klipu v projektu: kopii nejdřív posuň dřív, jinak po smazání leží za koncem videa a zmizí s klipem (Zpět ji vrátí).
+
+1.4.1: POUŽÍT NA VŠECHNY A VYBRANÉ
+Obecně: po každém "Všechny klipy" nebo "Vybrat klipy" se dole ukáže hláška, kolika klipů (vrstev, zvuků) se to týkalo, třeba "Použito na klipy: 3". Když už to všechny mají stejně, hláška řekne "Beze změny, už to tak mají" a nevznikne krok zpět. Jedno Zpět vrátí celé Použít na.
+- Hlasitost, úplné ztlumení: projekt se 3 a víc klipy se zvukem. Vyber klip, Hlasitost, ťukni na reproduktor (ztlumit), Všechny klipy. Pusť video hned, bez další úpravy: žádný klip nehraje. Export: taky ticho.
+- Hlasitost, Vybrat klipy: ztlumený klip, Vybrat klipy, ťukni dva klipy, potvrď. Hraje jen ten nevybraný. Totéž s hlasitostí úplně doprava (+32 dB): vybrané klipy jsou hned hlasité.
+- Hlasitost znovu na všechny: když už jsou ztlumené, Všechny klipy ukáže "Beze změny, už to tak mají".
+- Filtry: vyber klip, dej filtr (třeba BW), Všechny klipy. Všechny klipy jsou hned černobílé, i při přehrávání. Pak Vybrat klipy na jiném filtru: změní se jen vybrané.
+- Filtr vypnutý: vyber klip bez filtru (Reset), dole se ukáže Všechny klipy / Vybrat klipy, když má filtr jiný klip. Všechny klipy: filtr zmizí ze všech.
+- Filtr se sílou 0: dej filtr, v Upravit sílu na 0, Všechny klipy: ostatní mají stejný filtr na 0 (vypadají bez filtru).
+- Filtry na vrstvách: dva obrázky a text. Vyber obrázek s filtrem, Všechny překrytí: hláška "Použito na překrytí: 1" (text filtr nebere). Vybrat překrytí: text nejde vybrat.
+- Upravit (barvy): expozice úplně dolů na jednom klipu, Všechny klipy: všechny stejně tmavé. Pozor, Upravit bere s sebou i filtr klipu.
+- Rozmazání pohybu: vypnuté na jednom klipu, zapnuté na ostatních, Všechny klipy: vypne se všude.
+- Rychlost: 0,1x na jednom klipu, Všechny klipy: všechny pomalé, video se hned přestaví a délky sedí.
+- Maska osoby: vypnutá i zapnutá, Všechny klipy a Vybrat klipy. Vlastní (malovaná) maska jde jen na klipy ze stejného videa, ostatní nejdou vybrat.
+- Přechod (Příchod / Odchod) a přechod na střihu: žádný přechod na všechny, pak Prolnutí na vybrané střihy.
+- AutoZoom vypnutý i zapnutý, Crop (žádný i ořez), Efekty (žádný i VHS): Všechny klipy a Vybrat klipy, výsledek je hned vidět.
+- Texty: Písmo a Styl na Všechny texty (velikost nejmenší). Vrstvy: Úprava, Maska, Vzhled (krytí 0), Crop, Efekty, Transformace na všechny a vybrané.
+- Zvuky na zvukové stopě: Odeznění (náběh i doběh 0) na Všechny zvuky: hned slyšet bez náběhu. Odstranit šum / Vylepšit hlas na vybrané zvuky.
+- Video vrstva: Rychlost na Všechny překrytí: jen videa, hned přehraje novou rychlostí.
+
+1.4.1: NÁHLED STYLU STOP V MENU TITULKY PRO TENTO KLIP
+- Projekt s několika stopami titulků v různých stylech (jiné písmo, barva, box, obrys, zvýraznění). Vyber klip, Titulky. Otevře se karta "Titulky pro tento klip".
+- Každá stopa v seznamu ukazuje svých prvních pár slov ve svém stylu, zmenšené do řádku. Na první pohled poznáš, která stopa je která.
+- Jazyk ("English 2") je malý šedý popisek vpravo. Vybraná stopa má limetkový rámeček a fajfku.
+- Stopa, kterou máš vypnutou: náhled je ztlumený.
+- Stopa, která ještě nemá žádný titulek: místo slov ukázka "Jezdi s námi" (v angličtině "Ride with us") v jejím stylu.
+- Projekt s 10 a víc stopami: karta se otevře stejně rychle jako dřív, seznam jde plynule posouvat.
+- Nová stopa: řádek dole, při výběru má limetkový rámeček a fajfku.
+
+1.4.1 ČÁST 8 (větev `claude/ios-141-08-duplikace`, z `v1.4`): duplikovat projekt.
+
+1.4.1: DUPLIKOVAT PROJEKT
+- Domovská obrazovka, podrž prst na projektu: v menu je Duplikovat (hned pod Přejmenovat).
+- Ťukni na Duplikovat: nahoře v seznamu se objeví "<název> kopie" s miniaturou.
+- Otevři kopii: klipy, titulky, vrstvy, zvuk a keyframy jsou stejné jako v originálu.
+- Uprav kopii (smaž klip, změň titulek): originál zůstane, jak byl.
+- Smaž originál: kopie se dál otevře a přehraje, nic nechybí.
+- Zkus to i obráceně (smaž kopii, originál funguje).
+- Se zapnutou synchronizací konkrétního projektu: kopie se nesynchronizuje, dokud u ní nedáš Synchronizovat.
+- V angličtině se kopie jmenuje "<name> copy".
+
+1.4.1 ČÁST 7 (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`): titulky pro jeden klip.
+
+1.4.1: MENU TITULKY PRO TENTO KLIP
+- Projekt, který už má titulky. Vyber klip bez titulků, Titulky. Otevře se karta "Titulky pro tento klip".
+- Stopy jsou pod sebou ve stejném pořadí jako na timeline, pod nimi celý řádek "Nová stopa". Nic není useknuté a nic se neposouvá do strany.
+- Fajfka vpravo nahoře je limetková, trochu dál od okraje. Export v horní liště je šedý, dokud je karta otevřená. Po zavření (křížek nebo fajfka) je zase limetkový.
+- Ťukni na Nová stopa: na timeline se objeví čárkovaná stopa pod ostatními. Ťukni na jinou stopu: rozsvítí se ta stopa na timeline.
+- Udělej 7 a víc stop titulků (vždy Nová stopa na jiném klipu): všechny jdou, seznam v kartě se posouvá a Nová stopa je pořád dole vidět.
+- Nová stopa a fajfka: v listu "Nová stopa titulků" není věta "Slova, která má psát po tvém..." ani "Běží přímo v iPhonu, offline.", mezery jsou menší.
+
+1.4.1: TITULKY KRÁTKÉHO KLIPU
+- Klip dlouhý asi půl vteřiny až vteřinu, ve kterém se mluví. Titulky, Nová stopa, Vygenerovat. "Načítám zvuk" má zmizet hned a titulky se vygenerují.
+- Totéž v dlouhém projektu (2 a víc minut z mnoha krátkých klipů): pro jeden klip je to pořád rychlé.
+- Klip, kde nikdo nemluví: slušná hláška, že tam řeč není, nic nevisí.
+- Vygenerované titulky začínají prvním slovem klipu (nic nevynechají) a končí s koncem klipu, nepřetékají na další klip.
+- Generování pro všechny klipy (tlačítko Titulky bez vybraného klipu) funguje jako dřív.
+- Během "Načítám zvuk" ťukni na Zrušit: karta hned zmizí.
+
+1.4.1 ČÁST 6 (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`): crop snapping a keyframy s timeline.
+
+1.4.1: CROP SNAPPING
+- Klip, Crop, Obdélník. Pomalu táhni rámeček (uvnitř) přes střed obrazu: střed rámečku se přichytí ke středu, objeví se tenká limetková přerušovaná čára a jemně to ťukne.
+- Táhni ho k okraji obrazu: hrana se přichytí k okraji (čára na okraji). Hrana se přichytí i ke středu obrazu.
+- Táhni jednu hranu a roh: hrana se přichytí ke středu a k okraji obrazu.
+- Zkus rychlý volný pohyb: přichytávání nesmí cukat ani brzdit, vůle je jen pár bodů.
+- Přibliž náhled dvěma prsty (zoom náhledu) a zkus to znovu: vůle je pořád stejně malá.
+- Elipsa: posun (střed ke středu, okraje k okrajům) a boční úchyty. Křivka: posun celého tvaru.
+- Obrázek nebo video v horní stopě, otočené a zmenšené: přichytává se k jeho vlastnímu středu a okrajům.
+- Po puštění čára zmizí.
+
+1.4.1: CROP KEYFRAMY S TIMELINE
+- Klip, Crop. Ťukni na kosočtverec (keyframe): panel sjede dolů do jednoho řádku (kosočtverec, šipky, Crop se šipkou nahoru, zpět / znovu), náhled se zvětší a je vidět timeline s keyframem.
+- Táhni prstem po timeline: posouvá se playhead, u keyframu se přichytí. Dva prsty zoomují timeline.
+- Na timeline nejde nic vybrat, posunout, oříznout ani rozdělit. Tlačítko + na timeline není vidět.
+- Uprav crop v náhledu na jiném místě: vznikne další keyframe, panel zůstane složený.
+- Ťukni na kosočtverec znovu, šipky předchozí / další: vše funguje a panel zůstane složený.
+- Tah nahoru po řádku (nebo ťuknutí na Crop) vrátí celý panel Crop. Tah dolů panel zavře.
+- Totéž u obrázku nebo videa v horní stopě a u Stacku.
+- Transform (ne Crop) se po přidání keyframu nesloží.
+
+1.4.1 ČÁST 5 (větev `claude/ios-141-05-crop-4c2620`, z `v1.4`): crop.
+
+1.4.1: CROP, KEYFRAMY OBDÉLNÍKU
+- Klip v hlavní stopě, Crop, Obdélník. Postav playhead na začátek klipu, ťukni na kosočtverec (keyframe), stáhni okraje a posuň rámeček.
+- Posuň playhead dál, stáhni okraje jinak a posuň rámeček jinam (vznikne druhý keyframe sám).
+- Šipkami přeskakuj mezi keyframy: každý ukazuje svůj obdélník (poloha i všechny okraje). Mezi nimi se crop plynule mění při přehrávání i při scrubování.
+- Vrať se na první keyframe, změň ho: druhý zůstane, jak byl.
+- Totéž s obrázkem a s videem v horní stopě (tohle dřív vůbec nešlo, crop vrstvy keyframy neměl). I zaoblené rohy a měkkost.
+- Rozděl vrstvu s keyframovaným cropem uprostřed: obě půlky navazují bez skoku.
+- Vyexportuj: crop ve videu jede stejně jako v náhledu.
+- Kosočtverec na posledním keyframu ho smaže a crop zůstane, jak byl.
+
+1.4.1: CROP, POUŽÍT NA
+- Klip s cropem (bez keyframů): Crop > Použít na > Všechny klipy. Všechny klipy mají stejný crop hned i v přehrávání.
+- Klip s keyframovaným cropem: Použít na > Vybrat klipy, vyber 2 klipy, potvrď. Crop se na nich hýbe stejně, keyframy jsou na stejném místě délky klipu (keyframe v půlce zdrojového klipu = v půlce cílového).
+- Zkus to s Elipsou a Křivkou: kopíruje se i tvar, měkký okraj, Invert a zrcadlení.
+- Obrázek nebo video v horní stopě: Crop > Použít na > Všechna překrytí / Vybrat překrytí. Texty se vybrat nedají (nemají crop).
+- Zpět vrátí celé Použít na jedním krokem.
+- Export: crop je na všech klipech, kam se zkopíroval.
+
+
+1.4.1 ČÁST 4 (větev `claude/ios-141-04-prechody-57c071`, z `v1.4`): dvě věci s přechody.
+
+1.4.1: PŘECHOD PŘES POUŽÍT NA HRAJE I V PŘEHRÁVÁNÍ
+- Projekt s aspoň 5 klipy. Na jeden střih dej přechod Maska osoby (nebo jakýkoli jiný), v panelu Použít na > Vybrat střihy, ťukni na 2 až 3 jiné střihy, potvrď.
+- Pusť přehrávání přes ty střihy: přechod tam opravdu je, stejně jako na tom ručně daném (dřív byl jen na timeline).
+- Totéž s Použít na > Všechny střihy, a s jiným přechodem (Flash, Prolínačka, Slide, Vjezd postavy).
+- Vyexportuj: ve videu jsou přechody na všech vybraných střizích.
+- Zpět vrátí celé Použít na jedním krokem a přehrávání je zase bez nich.
+
+1.4.1: VJEZD POSTAVY VE 4 SMĚRECH
+- Panel Přechody: místo jednoho Vjezd postavy jsou 4 dlaždice: Vjezd postavy nahoru, dolů, doleva, doprava. Každý náhled jede svým směrem.
+- Jsou v kategoriích Maska i Pohyb, každý jde dát do Oblíbených zvlášť.
+- Dej každý na střih se člověkem v záběru: postava vjede tím směrem, jak říká název (nahoru = zespodu nahoru, doleva = zprava doleva). V Upravit už není "Odkud vjede", ostatní jezdce fungují.
+- Otevři starší projekt, kde už Vjezd postavy byl: hraje stejně jako dřív a v panelu je vybraná ta dlaždice se správným směrem.
+- Pokud jsi měl starý Vjezd postavy v Oblíbených, teď tam jsou všechny 4.
+- Export: směr ve videu sedí s náhledem.
+
+1.4.1 ČÁST 3 (větev `claude/ios-141-03-zaseky-e4d17e`, z `v1.4`): tři zaseknutí a export anamorphic.
+
+1.4.1: TITULKY, NAČÍTÁM ZVUK
+- Otevři projekt se 4K klipy (ideálně čerstvě importovanými), hned dej Titulky > Vytvořit. "Načítám zvuk..." má projít za pár vteřin i u krátkého klipu, i úplně poprvé.
+- Zkus to několikrát s různými projekty, vždy jako první titulky po otevření projektu.
+- Na kartě titulků je teď tlačítko Zrušit. Ťukni na něj během Načítám zvuk, Zahřívám model i Poslouchám: práce se zastaví a jde hned začít znovu.
+- Titulky jen pro vybrané klipy a Znovu poslechnout jeden řádek fungují jako dřív.
+
+1.4.1: ANAMORPHIC EXPORT
+- Importuj anamorfní video, které se v appce samo ukáže roztažené (natočené v appce, která zapisuje tvar pixelů, třeba Blackmagic Camera s desqueeze). Exportuj: video musí být roztažené stejně jako v náhledu, ne zmáčknuté.
+- Totéž jako overlay (video v horní stopě) a v exportu HDR.
+- Ruční Anamorphic de-squeeze (Transformace) na obyčejném videu funguje dál stejně, v náhledu i exportu.
+- Obyčejná videa z iPhonu se nezměnila (bez roztažení, bez deformace).
+
+1.4.1: AUTOTUNE, PRACUJU NA HLASU
+- Klip s hlasem, Autotune zapni. Karta "Pracuju na hlasu" musí sama zmizet, jak je hlas hotový.
+- Autotune vypni a hned zapni, několikrát rychle po sobě, i s Vocoder a Robo. Karta nikdy nezůstane viset.
+- Když karta přece jen visí, počkej pár vteřin: má se sama rozběhnout znovu a zavřít. Zastavit dál vrací změnu zpět.
+- Pokud zvládneš: vyprázdni Caches appky (Nastavení iPhonu > Obecné > Úložiště, nebo nech iPhone uvolnit místo), otevři projekt s Autotune a změň Vocoder. Karta se zavře, hlas se udělá znovu.
+
+1.4.1: EFEKTY NA OVERLAYÍCH A TEXTECH (větev `claude/ios-141-efekty-overlay-9f0629`, z `v1.4`)
+- Přidej text (Text) a vyber ho. V liště je nové tlačítko Efekty. Otevři ho: jsou tam Camera Shake, Mosaic Blur, Drop Shadow, Stop Motion, Slow Shutter. VHS a Dadcam u textu nejsou (to je schválně).
+- Na text dej Camera Shake: text se v náhledu třese na svém místě, video pod ním ne. Upravit: chybí přepínač "Schovat okraje" (u vrstvy nemá smysl), ostatní jezdce fungují.
+- Drop Shadow na text: stín pod písmeny, posuvníky barvy, průhlednosti, rozmazání, vzdálenosti a úhlu ho mění.
+- Mosaic Blur na text: písmena jsou ve čtverečkách (cenzura).
+- Text s klíčovými snímky pohybu (nebo animací příchodu) a Stop Motion: pohyb jde trhaně po snímcích. Slow Shutter: pohyb je rozmazaný a trhaný.
+- Přidej obrázek a video jako překrytí (Overlay). U obou jsou v Efektech všechny efekty, i VHS a Dadcam. VHS a Dadcam jsou jen na tom obrázku / videu, ne na celém záběru.
+- Video overlay se Stop Motion: video samo hraje trhaně (drží snímky), zvuk hraje normálně. Vypni efekt (Žádný): zase plynule.
+- Export: vyexportuj projekt s efekty na textu, obrázku a videu. Ve výsledném videu jsou stejně jako v náhledu.
+- Zpět / Znovu: přidání efektu, změna nastavení (Upravit) i Reset jdou vrátit jedním Zpět.
+- Použít na > Všechna překrytí (u vrstvy): efekt i s nastavením dostanou ostatní vrstvy. Text nedostane VHS ani Dadcam (přeskočí se). Použít na > Vybrat překrytí: jen ťuknuté vrstvy. Jedno Zpět vrátí všechno.
+- U klipu v hlavní stopě funguje Efekty a Použít na přesně jako dřív.
+- Zkopíruj klip s efektem jako overlay (Kopírovat jako překrytí): efekt jde s ním.
+
+1.4.1 HOTFIX (větev `claude/ios-141-hotfix`, z `v1.4`): tři opravy z tvého testu 1.4. Vyzkoušej hlavně na dlouhém projektu (5 minut, hodně střihů), jako na tvém videu.
+
+1.4.1: TIMELINE PŘI PŘEHRÁVÁNÍ
+- Otevři dlouhý projekt s hodně střihy, nic nevybírej (ať jsou vidět kulatá tlačítka přechodů na střizích).
+- Přibliž timeline co nejvíc (dvěma prsty) a pusť Play. Timeline má jet plynule spolu s videem, bez cukání a zasekávání.
+- Totéž oddálené a uprostřed. Tlačítka přechodů na střizích jsou dál vidět a fungují (ťukni na jedno).
+- Projekt s titulky: řádek titulků se při přehrávání posouvá plynule, slova se dál rozsvěcují.
+- Vyber klip, trimuj, přesuň podržením: všechno jako dřív (náhledy a waveforma v klipu se ukazují).
+
+1.4.1: PLAY PO ÚPRAVĚ
+- Posuň playhead doprostřed projektu, vyber klip a Smaž. Hned ťukni na Play: musí hrát od místa střihu, ne od začátku projektu.
+- Totéž s trimem: utáhni konec klipu, pusť prst a hned Play. Hraje od trimovaného okraje.
+- Totéž několikrát rychle po sobě (smazat, Play, Pauza, Zpět, Play). Nikdy neskočí na 0:00.
+- Play a hned Pauza po úpravě: zůstane stát tam, kde je.
+
+1.4.1: PŘECHOD, POUŽÍT NA > VYBRAT STŘIHY
+- Ťukni na kulaté tlačítko na střihu, dej přechod, pak Použít na > Vybrat. Panel se zavře.
+- Klipy jsou ztmavené, bez rámečku. Na každém střihu mezi klipy je čárkovaný limetkový rámeček, na střihu, ze kterého přechod bereš, je hvězdička.
+- Ťukni na pár rámečků: vyplní se limetkou s fajfkou, Použít ukazuje počet. Druhé ťuknutí výběr zruší.
+- Ťuknutí na klip samotný nic nevybere. Táhnutí prstem nahoru nebo dolů přes timeline a pak do strany vybírá střihy za sebou.
+- Vše vybere všechny střihy. Použít: přechod je přesně na vybraných střizích, jedno Zpět ho vrátí.
+- Efekty > Použít na > Vybrat: dál se vybírají klipy, jako dřív.
+
+1.4.1: TELEFON SE ZAHŘÍVÁ
+- Stříhej 10 až 15 minut jako obvykle (přehrávání, střihy, trim). Telefon má být znatelně chladnější než v 1.4.
+- Klip, jehož zvuk se nedá přečíst (třeba chybějící soubor), už nenutí appku číst zvuk pořád dokola.
+- Dej vědět, jestli se pořád hřeje a při čem nejvíc (přehrávání, nečinnost s otevřeným projektem, titulky...).
+
+1.4 (beta), build čistě z v1.4 (nový Autotune): BEZ Bomba (Helper je až v 1.5) a BEZ Knihovny zvuků (taky 1.5). Nové jsou sekce NOVÉ, pak minulé buildy.
+
+NOVÉ: KATEGORIE A OBLÍBENÉ (Efekty a Přechody)
+- Otevři Efekty: nahoře řádek Oblíbené, Vše, Retro, Kamera, Čas, Stylizace. Projdi kategorie, Žádný je vždy první.
+- Ťukni na srdíčko v rohu karty (třeba VHS): zezelená. Druhý efekt přidej podržením > Přidat do oblíbených. V Oblíbených jsou oba.
+- Srdíčko znovu (nebo podržení > Odebrat z oblíbených): zmizí z Oblíbených. Prázdné Oblíbené ukážou nápovědu.
+- Zavři a otevři Efekty: otevře se kategorie, kde jsi skončil. Otevři jiný projekt: Oblíbené tam jsou taky.
+- Totéž v Přechodech (ťukni na kulaté tlačítko mezi klipy): Základní, Pohyb, Světlo, Stylizované, Maska. Výběr přechodu, Doladit a Použít na fungují jako dřív.
+- Česky i anglicky: názvy čipů a nápověda.
+- Dadcam je v Efektech > Vše hned druhý (první řada: Žádný, Camera Shake, Dadcam).
+
+NOVÉ: EFEKTY, POUŽÍT NA
+- Dej klipu efekt (třeba VHS) a změň mu nastavení. Pod knihovnou i v Upravit je Použít na.
+- Všechny klipy: všechny klipy dostanou stejný efekt se stejným nastavením. Jedno Zpět to vrátí.
+- Vybrat klipy: panel se zavře, ťukni na pár klipů (i v Stacku), Použít: efekt mají jen ty vybrané.
+- Klip bez efektu (Žádný): Použít na se neukáže.
+
+NOVÉ: DADCAM (jemnější podle tvého feedbacku)
+- Výchozí 360p, Záře 35, Hvězdice 30, Špinavý objektiv 0, Doostření 40.
+- Světlý klip (bílé stěny, obloha): nic nového se nepřepálí, bílá se ořízne jen tam, kde je přepálená už v originále.
+- Světlé hrany jen jemná záře. Hvězdice malé a jen na úplně přepálených světlech.
+- Špinavý objektiv zapni v protisvětle: má zůstat jemný. Export = náhled.
+
+NOVÉ: PŘECHODY S MASKOU, POUŽÍT NA
+- Maska osoby a Vjezd postavy začínají na Hlavní objekt.
+- Maska osoby: pod rozsvícenou siluetou zůstane odcházející klip vidět, žádný černý snímek.
+- Panel přechodu: Použít na > Vybrat střihy, ťukni na pár klipů, Použít: střih před každým dostane stejný přechod. Všechny střihy dá přechod všude.
+
+NOVÉ: EFEKTY STÍN, STOP MOTION, DLOUHÁ ZÁVĚRKA (jen klip v hlavní stopě)
+- Stín na zmenšeném klipu s ořezem Elipsa jde po elipse. Barva, rozostření, vzdálenost, úhel.
+- Stop motion 6 fps na klipu s keyframy pozice: obraz i pohyb skáčou, zvuk hraje dál. Po odebrání zase plynulé.
+- Dlouhá závěrka na pohybu: silná šmouha, pak držený snímek. Export = náhled.
+
+NOVÉ: PŘECHODY NEGATIV A VJEZD POSTAVY (jen mezi klipy)
+- Negativ: uprostřed se jednou ukáže negativ dalšího klipu. Délka, Měkkost, Odstín.
+- Vjezd postavy na střih do klipu s člověkem: shora, zdola, zleva, zprava, motion blur 0 a 360. Bez člověka vjede celý obraz.
+
+NOVÉ: TITULKY YELLOW BOX, STACKED EMPHASIS, BOX KARAOKE, VHS RETRO, MIXED FONT
+- Yellow Box: žlutý text na černém boxu, každý řádek svůj box, háčky nevyčuhují.
+- Stacked emphasis: schodovité řádky, v Titulky > Text ťuk na slovo = velké / malé.
+- Box karaoke: box klouže za mluveným slovem. VHS retro: žluté verzálky, červené linky, chvění.
+- Mixed font: slova naskakují po jednom, druhé písmo má pořád stejné (nejdelší) slovo.
+
+NOVÉ: AUTOTUNE (předělaný podle videa, s Vocoder a Robo)
+- Klip se zpěvem nebo řečí, v liště Autotune (hned za Řečí), zapnout. Hlas skáče z tónu na tón (klasický autotune, pevně 0 ms, posuvník ms už není).
+- Posuvníky Vocoder a Robo 0 až 100 %: přidají syntetický a robotický zvuk. Na 0 / 0 zní stejně jako minulý build. Tónina Auto nebo ručně. Taky na zvuku a Stacku. Export = náhled.
+
+NOVÉ: OŘÍZNOUT > KŘIVKA SEKANĚ / PLYNULE
+- Nová křivka má rovné čáry a ostré rohy (Sekaně). Plynule = oblá. Starý projekt s křivkou zůstane oblý.
+
+NOVÉ: LIŠTA PODLE BAREV
+- Nic, klip, Stack, text, vrstva, titulky, zvuk: ikony stejné barvy u sebe (bílé, růžové, modré, fialové, oranžové, Vypnout na konci).
+- Knihovna zvuků v liště ani v + u zvukové stopy není. Přidat zvuk funguje. Projekt se zvukem z knihovny se otevře a hraje.
+
+NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
+- Klip se sledováním přetáhni do vrstev, ořízni (Obdélník / Elipsa / Křivka): rámeček sedí na výřezu, nic se nezdvojuje.
+
+
 MINULÝ BUILD: PŮLKA TLAČÍTKA PŘECHODU NA ZAČÁTKU A KONCI VIDEA
 - Projekt se třemi klipy, nic nevybrané. Na začátku prvního klipu (úplně vlevo) je půlka kulatého tlačítka, plochou stranou na kraji videa. Na konci posledního klipu (úplně vpravo) taky.
 - Půlky jsou šedé, když video nemá příchod z černé / odchod do černé.
@@ -30,9 +311,9 @@ MINULÝ BUILD: IKONA TLAČÍTKA PŘECHODU
 
 MINULÝ BUILD: TRACKING MAIN KLIPU A PŘIPNUTÁ VRSTVA
 - Na main klipu udělej Track subjektu (drží ho uprostřed). Přehraj: subjekt zůstává uprostřed.
-- Dej nad ten klip video vrstvu (třeba jiný klip přetažený nahoru, nebo Duplikovat a táhnout nahoru) a na vrstvě dej Track (připnout na něco v klipu pod ní). Přehraj: vrstva jede s tím objektem v už přerámovaném obraze main klipu, main klip pořád drží subjekt uprostřed. Nic neskáče, nic se nepere.
-- Klip, který měl Track subjektu, přetáhni nahoru do vrstev: nahoře se už neposouvá ke středu plátna (subjektový tracking se ve vrstvách nepoužívá). Připni ho na něco: jede s tím.
-- Ještě v tomtéž tažení ho vrať dolů (nebo dej krok zpět): na main stopě zase drží subjekt uprostřed, tracking se neztratil.
+- Dej nad ten klip video vrstvu (třeba kopii jiného klipu: vyber ho a táhni nahoru) a na vrstvě dej Track (připnout na něco v klipu pod ní). Přehraj: vrstva jede s tím objektem v už přerámovaném obraze main klipu, main klip pořád drží subjekt uprostřed. Nic neskáče, nic se nepere.
+- Klip, který měl Track subjektu, zkopíruj tahem nahoru do vrstev: kopie se už neposouvá ke středu plátna (subjektový tracking se ve vrstvách nepoužívá). Připni ho na něco: jede s tím.
+- Původní klip na main stopě dál drží subjekt uprostřed.
 - Export: to samé jako v náhledu (main klip přerámovaný, vrstva jede s objektem).
 - Rámeček výběru vrstvy v náhledu sedí na vrstvě (dřív mohl být jinde než obraz).
 

@@ -542,7 +542,8 @@ struct Clip: Identifiable, Codable, Hashable {
 
     /// Needs the neighbouring source frames while rendering (motion blur or smooth slow motion).
     var needsNeighbours: Bool {
-        let blur = blurAmount > 0.001
+        // (Slow Shutter's long exposure is a motion blur from the frames at the shutter's opening and closing)
+        let blur = blurAmount > 0.001 || fx?.kind == .slowShutter
         let slow = smoothSlowMo && retime.segs.contains { $0.outLen > $0.srcLen * 1.05 }
         return blur || slow
     }

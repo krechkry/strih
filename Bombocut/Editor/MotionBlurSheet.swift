@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Motion blur for the selected clip: smears what moves, like a slow camera shutter.
 struct MotionBlurSheet: View {
@@ -82,6 +83,7 @@ struct ApplyRow: View {
     private var count: Int {
         if kind.forSounds { return model.project.audio.count }
         if kind.textsOnly { return model.project.overlays.filter(\.isText).count }
+        if kind == .overlayCrop { return model.project.overlays.filter(\.isMedia).count }
         if kind.forOverlays { return model.project.overlays.count }
         return model.project.clips.count
     }
@@ -104,6 +106,7 @@ struct ApplyRow: View {
 /// and out to black. Opened from a half button on the video's start or end: only that edge. Length on top, the library under it, each one with its details behind Adjust.
 struct ClipAnimSheet: View {
     @ObservedObject var model: EditorModel
+    @Environment(\.closePanel) private var close
     /// The details of the picked transition (Adjust) instead of the library.
     @State private var adjusting = false
 
@@ -266,48 +269,79 @@ struct ClipAnimSheet: View {
         } else {
             if title { Text("Transition").font(.title3.weight(.heavy)) }
             if current != .none { lengthSlider(k, current) }
-            LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
-                ForEach(MotionAnim.transitions, id: \.self) { m in
-                    let moves = CutTransition(kind: m).moves
-                    LibraryTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil,
-                                pick: {
-                                    model.setCutTransition(m)
-                                    if m != .none { model.previewCut() }
-                                },
-                                adjust: moves ? {
-                                    if current != m || style != nil { model.setCutTransition(m) }
-                                    adjusting = true
-                                    model.previewCut()
-                                } : nil) {
-                        TransitionPreview(kind: m)
+            // Favorites, All and the categories on top (iOS 1.4 31, Krystof 2026-12-07)
+            LibraryShelfView(library: .transitions,
+                             categories: LibraryShelf.used(TransitionItem.categories, itemCategories: TransitionItem.library.map(\.categories)),
+                             emptyHint: "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle in
+                let items = LibraryShelf.filter(TransitionItem.library, shelf: shelf, favorites: favorites,
+                                                id: \.id, categories: \.categories)
+                LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
+                    LibraryTile(title: MotionAnim.none.title, selected: current == .none && style == nil,
+                                pick: { model.setCutTransition(.none) }) {
+                        TransitionPreview(kind: .none)
                     }
-                }
-                // the transition looks (1.4): Flash, Shake, Light Leak, Glitch, Flash Mask
-                ForEach(CutStyleKind.allCases) { s in
-                    LibraryTile(title: s.title, selected: style?.kind == s,
-                                pick: {
-                                    model.setCutStyle(s)
-                                    model.previewCut()
-                                },
-                                adjust: {
-                                    model.setCutStyle(s)
-                                    adjusting = true
-                                    model.previewCut()
-                                }) {
-                        TransitionPreview(kind: .fade, style: s)
+                    ForEach(items) { item in
+                        let liked = favorites.contains(item.id)
+                        switch item {
+                        case .anim(let m):
+                            let moves = CutTransition(kind: m).moves
+                            LibraryTile(title: m == .fade ? "Crossfade" : m.title, selected: current == m && style == nil,
+                                        pick: {
+                                            model.setCutTransition(m)
+                                            model.previewCut()
+                                        },
+                                        adjust: moves ? {
+                                            if current != m || style != nil { model.setCutTransition(m) }
+                                            adjusting = true
+                                            model.previewCut()
+                                        } : nil,
+                                        liked: liked, toggleLike: { toggle(item.id) }) {
+                                TransitionPreview(kind: m)
+                            }
+                        case .style(let s):
+                            // the transition looks (1.4): Flash, Shake, Light Leak, Glitch, Flash Mask...
+                            LibraryTile(title: s.title, selected: style?.kind == s,
+                                        pick: {
+                                            model.setCutStyle(s)
+                                            model.previewCut()
+                                        },
+                                        adjust: {
+                                            model.setCutStyle(s)
+                                            adjusting = true
+                                            model.previewCut()
+                                        },
+                                        liked: liked, toggleLike: { toggle(item.id) }) {
+                                TransitionPreview(kind: .fade, style: s)
+                            }
+                        }
                     }
                 }
             }
             if current != .none, model.project.clips.count > 2 {
-                Button { model.applyCutToAll() } label: {
-                    Label(loc("Same on every cut"), systemImage: "square.stack.3d.up.fill")
-                        .font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .background(Theme.panel2, in: Capsule())
+                // the same transition on every cut, or on the cuts picked in the timeline (Krystof 2026-12-05)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Apply to").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
+                    HStack(spacing: 8) {
+                        applyButton("All cuts", "square.stack.3d.up.fill") { model.applyCutToAll() }
+                        applyButton("Pick cuts", "hand.tap.fill") {
+                            model.startPick(.cut)
+                            close()
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    private func applyButton(_ title: String, _ icon: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(loc(title), systemImage: icon)
+                .font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, minHeight: 38)
+                .background(Theme.panel2, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -346,9 +380,46 @@ struct LibraryTile<Picture: View>: View {
     let selected: Bool
     let pick: () -> Void
     var adjust: (() -> Void)? = nil
+    /// In Favorites (nil: the tile can't be kept, like None).
+    var liked: Bool? = nil
+    var toggleLike: () -> Void = {}
     @ViewBuilder let picture: () -> Picture
 
     var body: some View {
+        tile
+            .overlay(alignment: .topTrailing) { heart }
+            .contextMenu {
+                if let liked {
+                    Button(action: toggleLike) {
+                        Label(loc(liked ? "Remove from Favorites" : "Add to Favorites"), systemImage: liked ? "heart.slash" : "heart")
+                    }
+                }
+            }
+    }
+
+    /// The heart in the picture's corner: tap keeps it in Favorites (lime when it is there).
+    @ViewBuilder
+    private var heart: some View {
+        if let liked {
+            Button(action: {
+                toggleLike()
+                UISelectionFeedbackGenerator().selectionChanged()
+            }) {
+                Image(systemName: liked ? "heart.fill" : "heart")
+                    .font(.system(size: 11, weight: .heavy))
+                    .foregroundStyle(liked ? Theme.accent : .white.opacity(0.8))
+                    .frame(width: 22, height: 22)
+                    .background(Color.black.opacity(0.45), in: Circle())
+                    .frame(width: 34, height: 34)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(4)
+            .accessibilityLabel(loc(liked ? "Remove from Favorites" : "Add to Favorites"))
+        }
+    }
+
+    private var tile: some View {
         VStack(spacing: 4) {
             Button(action: pick) {
                 VStack(spacing: 4) {

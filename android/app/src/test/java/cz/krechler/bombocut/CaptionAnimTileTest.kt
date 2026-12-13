@@ -53,7 +53,7 @@ class CaptionAnimTileTest {
         assertEquals(br.activeInk(1), l.words[1].ink)
         assertEquals(RGBA.white, l.words[0].ink)
         val mix = preset["Mixed font"]!!
-        assertEquals(2, CaptionAnimPose.mixIndex(mix, listOf("Ride", "with", "us"), 2))
+        assertEquals(1, CaptionAnimPose.mixIndex(mix, listOf("Ride", "with", "us"), 2))
         assertEquals(1, CaptionAnimPose.mixIndex(mix, listOf("Ride", "with", "us"), null))
         assertNull(CaptionAnimPose.mixIndex(plain, listOf("Ride"), 0))
     }

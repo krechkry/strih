@@ -52,6 +52,16 @@ struct SpeechWaitCard: View {
         .onAppear(perform: closeIfDone)
         .onChange(of: cleanup.progress) { _, _ in closeIfDone() }
         .onChange(of: cleanup.failed) { _, _ in closeIfDone() }
+        // a look every second as well: the sound can be ready (or gone from Caches) without the progress changing,
+        // and a sound nobody is making any more is started again
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { break }
+                model.reviveSpeechWait()
+                closeIfDone()
+            }
+        }
     }
 
     private func closeIfDone() {

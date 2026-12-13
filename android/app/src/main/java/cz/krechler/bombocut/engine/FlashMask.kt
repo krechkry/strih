@@ -86,17 +86,21 @@ object FlashMask {
     }
 
     /** How the silhouette shows `p` into the transition (iOS flashMask): before the cut and after it. */
+    /** `dark`: how much of the clip going out stays under the silhouette (a plain multiply, iOS 25b flashMaskDim). */
     data class Frame(val beforeCut: Boolean, val lit: Double, val scale: Double, val dark: Double, val flash: Double)
+
+    /** How dark the clip going out gets under the lit silhouette at full light (iOS flashMaskDim): no more black frame. */
+    const val dim = 0.65
 
     fun frame(f: FlashMaskCut, p: Double): Frame {
         val cut = f.cut
         if (p < cut) {
             val a = if (f.pop) cz.krechler.bombocut.model.CutStyleCurve.snappy(min(1.0, p / max(cut * 0.3, 0.01))) else 1.0
             val scale = if (f.pop) 0.86 + 0.14 * a + 0.04 * kotlin.math.sin(Math.PI * a) else 1.0
-            return Frame(true, a, scale, -1.6 * a, 0.0)
+            return Frame(true, a, scale, 1 - (1 - dim) * a.coerceIn(0.0, 1.0), 0.0)
         }
         val q = min(1.0, (p - cut) / max((1 - cut) * f.flashLength.coerceIn(0.1, 1.0), 1e-3))
         val fade = (1 - q) * (1 - q)
-        return Frame(false, fade, 1.0, 0.0, f.flash.coerceIn(0.0, 1.0) * fade)
+        return Frame(false, fade, 1.0, 1.0, f.flash.coerceIn(0.0, 1.0) * fade)
     }
 }

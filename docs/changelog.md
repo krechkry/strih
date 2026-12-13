@@ -16,6 +16,400 @@ CS
 - Nové tlačítko: bublina s Bombovým limetkovým úsměvem místo otazníku. Na domovské obrazovce je první vpravo nahoře, před Úložištěm.
 - Když krok uděláš správně, Bombo pořád radostně poskočí, ale další krok přijde za necelou půlvteřinu.
 
+## iPhone 1.4.1: Export with the end card
+
+EN
+- Fixed: some exports with the BOMBOCUT end card could get stuck near the end.
+
+CS
+- Opraveno: některé exporty se závěrečnou kartou BOMBOCUT se mohly zaseknout těsně před koncem.
+
+## iPhone 1.4.1: Mask transitions
+
+EN
+- Fixed: after trimming or slipping a clip, Flash Mask kept the silhouette from the old frame. Now it always follows the clip as it is, including its size, crop and speed.
+- The silhouette stands still only until the next clip shows. From then on it moves with the person in the video, frame by frame, without a jump at the cut.
+- Subject Slide In looks for the subject again after you move the clip's start.
+
+CS
+- Opraveno: po zkrácení nebo posunutí klipu (trim, Slip) nechávala Maska osoby siluetu ze starého snímku. Teď vždy odpovídá klipu, jaký je, i jeho velikosti, cropu a rychlosti.
+- Silueta stojí jen do chvíle, než se ukáže další klip. Pak se hýbe s postavou ve videu snímek po snímku a na střihu neposkočí.
+- Vjezd postavy po posunutí začátku klipu hledá postavu znovu.
+
+## iPhone 1.4.1: Inverted Frame
+
+EN
+- Inverted Frame: the last frame of the first clip turns red, then comes the negative.
+- Softness now softens only the end of the negative, so the red frame stays sharp.
+
+CS
+- Negativ: poslední snímek prvního klipu zčervená a až pak přijde negativ.
+- Měkkost teď změkčuje jen konec negativu, červený snímek zůstane ostrý.
+
+## iPhone 1.4.1: Copy as overlay
+
+EN
+- Swipe a selected clip up and you get a copy of it as an overlay. The clip itself stays where it is.
+- Copy as overlay is back in the clip toolbar, next to Duplicate, and you can add it to the quick menu.
+- The copy starts muted, so the same sound doesn't play twice. Turn it up in Volume.
+
+CS
+- Tah vybraného klipu nahoru udělá jeho kopii jako překrytí. Klip sám zůstane na svém místě.
+- Kopírovat jako překrytí je zpátky v liště klipu vedle Duplikovat a jde přidat i do rychlého menu.
+- Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
+
+## iPhone 1.4.1: Anamorphic export with Stop Motion and Slow Shutter
+
+EN
+- An anamorphic video in an upper track with Stop Motion or Slow Shutter no longer exports squeezed.
+
+CS
+- Anamorfní video v horní stopě s efektem Stop motion nebo Dlouhá závěrka už se neexportuje zmáčknuté.
+
+## Android 1.4.1: Copy as overlay (větev `claude/android-141-01-parita-af5add`)
+
+EN
+- Swipe a selected clip up and you get a copy of it as an overlay. The clip itself stays where it is. Back down takes the copy away.
+- Copy as overlay in the clip toolbar, next to Duplicate, does the same with one tap.
+- The copy starts muted, so the same sound doesn't play twice. Turn it up in Volume.
+- AutoZoom plays on video overlays too, also in projects from the iPhone.
+
+CS
+- Tah vybraného klipu nahoru udělá jeho kopii jako překrytí. Klip sám zůstane na svém místě. Tah zpátky dolů kopii zase zruší.
+- Kopírovat jako překrytí v liště klipu vedle Duplikovat udělá to samé jedním ťuknutím.
+- Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
+- AutoZoom hraje i na překrytích, taky v projektech z iPhonu.
+
+## Android 1.4.1 (větev `claude/android-141-01-parita-af5add`, z `v1.4`)
+
+EN
+- Apply to (All / Pick) says how many clips, layers or sounds really took it, or that they already had it. No change means no undo step. With no filter on it takes the filter off the others.
+- Transition, Apply to, Pick: you tap the cuts between clips, not the clips.
+- Crop on the picture itself: drag the edges, corners, ellipse or the whole shape. It snaps lightly to the middle and the edges. What the crop leaves out stays faintly visible while you work.
+- Crop keyframes on clips, Stacks, pictures and videos. Adding one folds the panel to one row, so you see the timeline. Apply to copies the whole crop with its keyframes.
+- Effects on texts, pictures and videos above the clips, with Apply to. Texts skip VHS and Dadcam.
+- Captions for one clip: tracks listed top to bottom in their own style, only the clip's sound is read, the first word stays and the lines end with the clip.
+- Duplicate a project from its menu on the home screen.
+- Subject Slide In is four transitions: Up, Down, Left, Right.
+- Smoother timeline during playback. Play after an edit continues where you edited.
+- Autotune no longer waits forever for a voice nobody is making.
+- Fixed: a cropped clip under a transition with a video layer on top could show the wrong picture in the export.
+
+CS
+- Použít na (Všechny / Vybrat) řekne, kolik klipů, vrstev nebo zvuků se opravdu změnilo, nebo že už to tak mají. Beze změny není žádný krok Zpět. Bez filtru sundá filtr ostatním.
+- Přechod, Použít na, Vybrat: ťukáš na střihy mezi klipy, ne na klipy.
+- Crop přímo v obraze: táhneš hrany, rohy, elipsu nebo celý tvar. Lehce se přichytí ke středu a okrajům. Co crop vyřízne, zůstane při úpravě slabě vidět.
+- Klíčové snímky cropu na klipech, Stacku, obrázcích a videích. Po přidání se panel složí do jednoho řádku a vidíš timeline. Použít na kopíruje celý crop i s klíčovými snímky.
+- Efekty na textech, obrázcích a videích nad klipy, i s Použít na. Texty bez VHS a Dadcamu.
+- Titulky pro jeden klip: stopy pod sebou ve svém stylu, čte se jen zvuk klipu, první slovo zůstane a titulky končí s klipem.
+- Duplikovat projekt v jeho menu na domovské obrazovce.
+- Vjezd postavy jsou čtyři přechody: nahoru, dolů, doleva, doprava.
+- Plynulejší timeline při přehrávání. Play po úpravě pokračuje od místa úpravy.
+- Autotune už nečeká donekonečna na hlas, který nikdo nedělá.
+- Opraveno: oříznutý klip pod přechodem s videem v horní stopě mohl mít v exportu špatný obraz.
+
+## iPhone 1.4.1: Apply to all / picked
+
+EN
+- Apply to All clips / Pick clips now always does what it says. A volume (a full mute too) given to other clips plays right away; before, it could keep the old sound until the next edit.
+- After Apply to, a short note says how many clips, layers or sounds took it, or that they already had it.
+- Filters: with no filter on, Apply to takes the filter off the other clips.
+- Only what can take a setting can be picked (a text takes no filter, a painted cut-out only fits its own footage).
+
+CS
+- Použít na Všechny klipy / Vybrat klipy teď vždy udělá, co slibuje. Hlasitost (i úplné ztlumení) daná ostatním klipům hraje hned, dřív mohla zůstat stará až do další úpravy.
+- Po Použít na krátká hláška řekne, kolika klipů, vrstev nebo zvuků se to týkalo, nebo že už to tak mají.
+- Filtry: bez filtru Použít na sundá filtr z ostatních klipů.
+- Vybrat jde jen to, co nastavení umí přijmout (text nebere filtr, malovaná maska patří jen ke svému videu).
+
+## iPhone 1.4.1: Captions track preview (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`)
+
+EN
+- Picking where a clip's captions go: each track shows its first words in its own style, so you see which track is which. The language stays as a small label.
+
+CS
+- Výběr stopy pro titulky klipu: každá stopa ukazuje svých prvních pár slov ve svém stylu, takže hned vidíš, která je která. Jazyk zůstal jako malý popisek.
+
+## iPhone 1.4.1: Duplicate a project (větev `claude/ios-141-08-duplikace`, z `v1.4`)
+
+EN
+- Long press a project on the home screen: Duplicate makes a separate copy ("<name> copy"). Edit or delete either one, the other stays as it was.
+
+CS
+- Podrž projekt na domovské obrazovce: Duplikovat udělá samostatnou kopii ("<název> kopie"). Uprav nebo smaž kterýkoli z nich, druhý zůstane, jak byl.
+
+## iPhone 1.4.1: Captions for one clip (větev `claude/ios-141-07-titulky-1e559b`, z `v1.4`)
+
+EN
+- Picking where a clip's captions go: the tracks are listed top to bottom, the way they lie on the timeline, with New track always in view below them. The check is lime and Export dims meanwhile.
+- The New captions track page is shorter: fewer notes, less space between them.
+- Captions for a short clip (half a second and up) no longer hang on "Reading the audio". Only that clip's stretch of the video is read, so it is ready in a moment.
+- Captions for one clip keep its first word and end with the clip.
+
+CS
+- Výběr stopy pro titulky klipu: stopy jsou pod sebou ve stejném pořadí jako na timeline a Nová stopa je pod nimi vždy celá vidět. Fajfka je limetková a Export se mezitím ztlumí.
+- List Nová stopa titulků je kratší: méně poznámek a menší mezery.
+- Titulky krátkého klipu (od půl vteřiny) už nevisí na "Načítám zvuk". Čte se jen úsek videa s tím klipem, takže jsou hotové hned.
+- Titulky jednoho klipu už nevynechají první slovo a končí s klipem.
+
+## iPhone 1.4.1: Crop snapping and keyframes (větev `claude/ios-141-06-crop-snap-d6ca2b`, z `v1.4`)
+
+EN
+- Crop snaps to the middle and the edges of the picture as you drag it, with a thin guide line and a light tick. The pull is small, so free moves stay smooth. Works for Rectangle, Ellipse and Curve.
+- Adding a crop keyframe folds the Crop panel down to one row, so the timeline shows: see the keyframes and scrub to the next spot. The crop on the preview keeps working. Swipe up on the row (or tap Crop) for the whole panel.
+
+CS
+- Crop se při tažení přichytí ke středu a k okrajům obrazu, s tenkou vodicí čárou a jemným ťuknutím. Vůle je malá, takže volný pohyb zůstává plynulý. Funguje u Obdélníku, Elipsy i Křivky.
+- Po přidání keyframu cropu sjede panel Crop do jednoho řádku a ukáže se timeline: vidíš keyframy a scrubuješ na další místo. Crop v náhledu jde dál upravovat. Tah nahoru na řádku (nebo ťuknutí na Crop) vrátí celý panel.
+
+## iPhone 1.4.1: Crop (větev `claude/ios-141-05-crop-4c2620`, z `v1.4`)
+
+EN
+- Crop has Apply to: All clips or Pick clips. The whole crop goes along, shape and keyframes included. Works for pictures and videos in the upper tracks too.
+- The crop of a picture or video in the upper tracks now takes keyframes: each keyframe keeps its own crop and it moves smoothly in between.
+
+CS
+- Crop má Použít na: Všechny klipy nebo Vybrat klipy. Kopíruje se celý crop i s tvarem a keyframy. Jde to i u obrázků a videí v horních stopách.
+- Crop obrázku nebo videa v horních stopách teď jde keyframovat: každý keyframe si pamatuje svůj crop a mezi nimi se plynule mění.
+
+## iPhone 1.4.1: Transitions (větev `claude/ios-141-04-prechody-57c071`, z `v1.4`)
+
+EN
+- A transition given to picked cuts with Apply to now plays in the video too, not only on the timeline.
+- Subject Slide In is now four transitions: Subject Slide Up, Down, Left and Right, each with its own tile and preview.
+
+CS
+- Přechod daný přes Použít na na vybrané střihy teď hraje i ve videu, ne jen na timeline.
+- Vjezd postavy jsou teď čtyři přechody: nahoru, dolů, doleva a doprava, každý s vlastní dlaždicí a náhledem.
+
+NEW IN 1.4.1
+- Subject Slide in four directions
+
+## iPhone 1.4.1: Effects on overlays and texts (větev `claude/ios-141-efekty-overlay-9f0629`, z `v1.4`)
+
+EN
+- Effects now work on texts, pictures and videos in the upper tracks, not only on clips. Select a layer and tap Effects.
+- Texts get Camera Shake, Mosaic Blur, Drop Shadow, Stop Motion and Slow Shutter. Pictures and videos get every effect, VHS and Dadcam included.
+- Apply to works for layers too: All overlays or Pick overlays.
+
+CS
+- Efekty jdou dát i na texty, obrázky a videa v horních stopách, ne jen na klipy. Vyber vrstvu a ťukni na Efekty.
+- Texty mají Camera Shake, Mosaic Blur, Drop Shadow, Stop Motion a Slow Shutter. Obrázky a videa mají všechny efekty, i VHS a Dadcam.
+- Použít na funguje i u vrstev: Všechna překrytí nebo Vybrat překrytí.
+
+NEW IN 1.4.1
+- Effects on texts, pictures and videos
+
+## iPhone 1.4.1 hotfix (větev `claude/ios-141-hotfix`, z `v1.4`)
+
+EN
+- Captions no longer get stuck on "Reading the audio", and the captions card has a Cancel button.
+- Anamorphic videos that carry their own stretch export as wide as they look in the editor.
+- Autotune: "Working on the voice" no longer stays on screen after the voice is done.
+- The timeline stays smooth during playback, even zoomed in on a long project with many cuts.
+- Play right after deleting or trimming a clip plays from where you edited, not from the start of the project.
+- The editor works the phone less during playback, so it stays cooler.
+- Transition, Apply to, Pick: you now tap the cuts between clips (a dashed box on each), not the clips.
+
+CS
+- Titulky se už nezaseknou na "Načítám zvuk" a karta titulků má tlačítko Zrušit.
+- Anamorfní videa, která mají roztažení zapsané v souboru, se exportují tak široká, jak vypadají v appce.
+- Autotune: "Pracuju na hlasu" už nezůstane na obrazovce, když je hlas hotový.
+- Timeline je při přehrávání plynulá, i hodně přiblížená na dlouhém projektu s hodně střihy.
+- Play hned po smazání nebo trimu klipu hraje od místa úpravy, ne od začátku projektu.
+- Střižna při přehrávání míň zatěžuje telefon, takže se tolik nehřeje.
+- Přechod, Použít na, Vybrat: ťukáš na střihy mezi klipy (každý má čárkovaný rámeček), ne na klipy.
+
+NEW IN 1.4.1
+- Smoother timeline during playback when zoomed in
+- Play after an edit continues where you edited
+- Less heat while editing
+- Pick the cuts, not the clips, when applying a transition to several cuts
+- Captions start right away and can be cancelled
+- Anamorphic export matches the preview
+- Autotune never gets stuck on "Working on the voice"
+
+## iPhone: Categories and Favorites in Effects and Transitions (větev `ios-14-31-kategorie-oblibene`, půjde do 1.4)
+
+EN
+- Effects and Transitions have a row on top: Favorites, All and categories (Effects: Retro, Camera, Time, Stylize. Transitions: Basic, Motion, Light & glow, Stylized, Mask).
+- Tap the heart on an effect or a transition (or hold it) to keep it in Favorites. Favorites stay on your iPhone and work in every project.
+- The library opens where you left it, or on Favorites when you have some.
+- Dadcam moved up: it is the second effect in the library.
+
+CS
+- Efekty a Přechody mají nahoře řádek: Oblíbené, Vše a kategorie (Efekty: Retro, Kamera, Čas, Stylizace. Přechody: Základní, Pohyb, Světlo, Stylizované, Maska).
+- Ťukni na srdíčko u efektu nebo přechodu (nebo ho podrž) a máš ho v Oblíbených. Oblíbené zůstávají v iPhonu a platí v každým projektu.
+- Knihovna se otevře tam, kde jsi skončil, nebo na Oblíbených, když nějaké máš.
+- Dadcam je výš: v knihovně je druhý efekt.
+
+## iPhone: Effects, Apply to (větev `ios-14-30-efekty-pouzit-na`, půjde do 1.4)
+
+EN
+- Effects panel: Apply to All clips or Pick clips (tap the clips in the timeline), like transitions. The effect comes with all its settings, one Undo takes it back.
+
+CS
+- Panel Efekty: Použít na Všechny klipy nebo Vybrat klipy (ťukni na klipy na timeline), stejně jako u přechodů. Efekt jde i se všemi nastaveními, jedno Zpět ho vrátí.
+
+## Android: Autotune and a gentler Dadcam (větev `android-18-autotune`, půjde do 1.4)
+
+EN
+- Autotune on Android: its own button right after Speech on a clip, a Stack and a sound. Every note of the voice snaps onto the key at once, the key is found in the project's music or in the voice (or pick it by hand). Vocoder and Robo add more, 0 to 100 %. Made once on the phone, so playback and export play the same sound. Autotune from the iPhone plays the same on Android.
+- Dadcam is gentler, like on the iPhone: 360p, soft glow, small stars only from fully blown out lights, no dirty lens at first, nothing gets blown out that was not already.
+
+CS
+- Autotune na Androidu: vlastní tlačítko hned za Řečí u klipu, Stacku i zvuku. Každý tón hlasu skočí hned na tóninu, tónina se najde v hudbě projektu nebo v hlase (nebo ji vyber ručně). Vocoder a Robo přidají víc, 0 až 100 %. Udělá se jednou v telefonu, takže přehrávání i export hrají stejný zvuk. Autotune z iPhonu hraje na Androidu stejně.
+- Dadcam je jemnější, jako na iPhonu: 360p, jemná záře, malé hvězdice jen z úplně přepálených světel, špinavý objektiv na začátku vypnutý, nic se nepřepálí, co nebylo přepálené už v originále.
+
+## Android: iPhone 1.4 novelties (větev `android-17-parita`, půjde do 1.4)
+
+EN
+- Projects from the iPhone with the newest effects, transitions and caption looks always open on Android. Something Android does not know yet is left out, the project never fails to open.
+- New effects: Drop Shadow, Stop Motion, Slow Shutter and Dadcam, with the same settings as on the iPhone.
+- New transitions: Inverted Frame and Subject Slide In. Zoom, slide and pop get Fine-tune for snappiness and motion blur.
+- Half a transition button on the start and the end of the video: a fade from black or to black in one tap.
+- Crop > Curve: Choppy (straight lines, sharp corners) or Smooth.
+- The tool bar is sorted by the color groups. The Sound library waits for the next version, Add sound stays.
+- Flash Mask and Subject Slide In start on the main subject when you add them (older ones keep People). Flash Mask no longer flashes a black frame: the clip going out stays visible under the silhouette.
+- Transition panel: Apply to All cuts or Pick cuts (tap clips, the cut in front of each gets the transition).
+- Caption presets Yellow Box, Stacked emphasis (tap a word to make it big or small), Box karaoke and VHS retro. Mixed font keeps its second font on the longest word.
+- A video layer with stabilization or tracking keeps its crop on its picture.
+
+CS
+- Projekty z iPhonu s nejnovějšími efekty, přechody a titulky se na Androidu vždy otevřou. Co Android ještě nezná, vynechá, projekt se otevře vždy.
+- Nové efekty: Stín, Stop motion, Dlouhá závěrka a Dadcam, se stejným nastavením jako na iPhonu.
+- Nové přechody: Negativ a Vjezd postavy. Přiblížení, posun a vyskočení mají Upravit s ostrostí pohybu a rozmazáním.
+- Půlka tlačítka přechodu na začátku a konci videa: jedním ťukem prolnutí z černé nebo do černé.
+- Ořez > Křivka: Sekaně (rovné čáry, ostré rohy) nebo Plynule.
+- Lišta nástrojů je seřazená podle barevných skupin. Knihovna zvuků počká na další verzi, Přidat zvuk zůstává.
+- Maska osoby a Vjezd postavy začínají u nově přidaných na Hlavním objektu (starší si nechají Lidi). Maska osoby už neblikne černým snímkem: odcházející klip zůstane pod siluetou vidět.
+- Panel přechodu: Použít na Všechny střihy nebo Vybrat střihy (ťuk na klipy, přechod dostane střih před každým).
+- Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
+- Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
+## Mask transitions: Main subject, no black frame, pick cuts (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
+
+EN
+- Flash Mask and Subject Slide In now start on Main subject instead of People, so they also pick up pets, cars and objects. People is still one tap away.
+- Transitions already in your projects keep what they had.
+- Flash Mask no longer drops to a black frame with only the white cutout: the clip going out stays visible, just a little darker, while the silhouette lights up.
+- Transition panel: Apply to All cuts, or Pick cuts. Pick cuts lets you tap clips in the timeline, and the cut in front of each one gets the same transition, look and length.
+
+CS
+- Maska osoby a Vjezd postavy teď začínají na volbě Hlavní objekt místo Lidé, takže chytí i zvíře, auto nebo věc. Lidé jsou dál o jedno ťuknutí vedle.
+- Přechody, které už v projektech máš, si nechají svoje nastavení.
+- Maska osoby už neukáže černý snímek jen s bílým výřezem: odcházející klip zůstane vidět, jen trochu ztmavne, zatímco se silueta rozsvěcí.
+- Panel přechodů: Použít na Všechny střihy, nebo Vybrat střihy. U Vybrat střihy ťukáš na klipy na časové ose a střih před každým dostane stejný přechod i se vzhledem a délkou.
+
+## Yellow Box captions (větev `ios-14-23-yellow-box`, půjde do 1.4)
+
+EN
+- New caption preset Yellow Box: classic TV subtitles. Warm yellow letters in a plain regular font on a solid black box, square corners, one box per line.
+- The box hugs each line with a little room around it, accents and letters like g or j stay inside. No outline, no shadow, no animation: the line just appears and goes with its timing.
+- The words keep their case from the transcript. Text color, box color and font can still be changed in the usual tabs, the box stays one per line.
+- Already have the 1.4 presets? Yellow Box is added to the end of your list once.
+
+CS
+- Nový preset titulků Yellow Box: klasické televizní titulky. Teple žluté písmo, obyčejný řez, na plném černém boxu s ostrými rohy, každý řádek má svůj box.
+- Box sedí těsně kolem řádku s trochou místa okolo, háčky, čárky, kroužky i písmena jako g nebo j zůstanou uvnitř. Bez obrysu, stínu i animace: řádek se jen objeví a zmizí podle času.
+- Slova si nechají velikost písmen z přepisu. Barvu textu, boxu i písmo jde dál měnit v běžných záložkách, box zůstane po řádcích.
+- Kdo už má presety 1.4, dostane Yellow Box jednou na konec svého seznamu.
+
+## Drop Shadow, Stop Motion and Slow Shutter (větev `ios-14-24-efekty`, půjde do 1.4)
+
+EN
+- Three new effects in Effects. Drop Shadow: a shadow behind the clip's picture, like the one under text (color, opacity, blur, distance, angle). It follows the picture's shape, so a cropped, zoomed out or moving picture casts its own outline.
+- Stop Motion: the clip plays at 4, 6, 8, 12 or 15 frames a second, and its keyframes (position, scale, rotation, crop, color) step with it. Nothing slows down and the sound plays on. Take the effect off and it is smooth again.
+- Slow Shutter: a long exposure for every frame, so whatever moves smears into a strong motion blur, the clip's own keyframed moves too, then held like stop motion. Set the frame rate and how long the shutter stays open.
+- Preview and export match. The export uses more sub-frames for the smoothest smear.
+
+CS
+- Tři nové efekty v Efektech. Stín: stín za obrazem klipu, jako pod textem (barva, průhlednost, rozostření, vzdálenost, úhel). Jde po tvaru obrazu, takže oříznutý, zmenšený nebo pohybující se obraz vrhá svůj vlastní obrys.
+- Stop motion: klip běží na 4, 6, 8, 12 nebo 15 snímků za sekundu a jeho keyframy (pozice, velikost, rotace, ořez, barva) skáčou s ním. Nic se nezpomalí a zvuk hraje dál. Když efekt vypneš, je zase plynulý.
+- Dlouhá závěrka: dlouhá expozice pro každý snímek, takže co se hýbe, se rozmaže do silného motion bluru, i vlastní pohyby klipu z keyframů, a pak se snímek podrží jako stop motion. Nastavíš snímkovou frekvenci a jak dlouho je závěrka otevřená.
+- Náhled i export jsou stejné. Export počítá víc mezisnímků, aby byla šmouha co nejhladší.
+
+## Tool bar sorted by color, Sound library in 1.5 (větev `ios-14-28-lista-barvy`, půjde do 1.4)
+
+EN
+- The tool bar at the bottom keeps tools of one color together: cutting (white) first, then text and captions (pink), framing (sky), the look (lavender) and sound (amber). Same order whatever is selected, so you find each tool in the same spot.
+- Sound library comes in 1.5. Add sound (from Files or from a video) stays. A sound you already added from the library stays in your project and plays.
+
+CS
+- Lišta nástrojů dole drží ikony stejné barvy u sebe: nejdřív stříhání (bílé), pak text a titulky (růžové), rámování (modré), vzhled (fialové) a zvuk (oranžové). Pořadí je stejné, ať máš vybrané cokoli, takže každý nástroj najdeš na stejném místě.
+- Knihovna zvuků přijde v 1.5. Přidat zvuk (ze Souborů nebo z videa) zůstává. Zvuk, který už máš z knihovny v projektu, tam zůstane a hraje.
+
+## Crop Curve: Choppy or Smooth (větev `ios-14-26-custom-maska`, půjde do 1.4)
+
+EN
+- Crop > Curve has a new choice: Choppy joins your points with straight lines and sharp corners, Smooth keeps the rounded line through them. New curves start Choppy.
+- Curves in your older projects stay Smooth, so nothing you already made changes. Preview and export match.
+
+CS
+- Oříznout > Křivka má novou volbu: Sekaně spojí body rovnými čarami s ostrými rohy, Plynule nechá oblou čáru přes ně. Nové křivky začínají Sekaně.
+- Křivky ve starších projektech zůstanou Plynule, takže se nic hotového nezmění. Náhled i export jsou stejné.
+
+## Inverted Frame and Subject Slide In (větev `ios-14-25-prechody-2`, půjde do 1.4)
+
+EN
+- New transition Inverted Frame: a quick look at the negative of the next clip, then the cut to it. Set how long the negative shows, how soft it comes and goes, and an optional color tint. It always shows once, never a flicker.
+- New transition Subject Slide In: the person (or main subject) of the next clip slides into the picture from the top, bottom, left or right over the clip going out, then the rest of the next clip fills in. Snappy ease and real motion blur like the slides. With nobody in the shot, the whole picture slides in.
+- Both are in the Transition library between clips, with live previews; Adjust shows their settings.
+
+CS
+- Nový přechod Negativ: krátce se ukáže negativ dalšího klipu, pak střih na něj. Nastavíš, jak dlouho negativ svítí, jak měkce přijde a odejde, a případně barevný nádech. Ukáže se vždy jen jednou, žádné blikání.
+- Nový přechod Vjezd postavy: člověk (nebo hlavní objekt) z dalšího klipu vjede do obrazu shora, zdola, zleva nebo zprava přes odcházející klip, pak se doplní zbytek dalšího klipu. Rychlá křivka a skutečný motion blur jako u posunů. Když v záběru nikdo není, vjede celý obraz.
+- Oba jsou v knihovně přechodů mezi klipy s živým náhledem, v Upravit jejich nastavení.
+
+## Autotune (větev `ios-14-29-autotune`, půjde do 1.4)
+
+EN
+- New Autotune button in the sound tools (right after Speech) on clips with sound, Stacks and sounds.
+- The typical autotune sound: every note snaps onto the key at once (0 ms), the slide between notes is gone.
+- Vocoder (0 to 100 %): a synth plays your tuned notes, shaped by your voice, mixed in.
+- Robo (0 to 100 %): a metallic robot voice on top.
+- The key is found by itself: from the project's music when there is some, otherwise from the voice. It shows (e.g. "Auto · A minor") and can be picked by hand.
+- Runs on your iPhone, no internet. The tuned voice is made once, so playback and export sound exactly the same.
+
+CS
+- Nové tlačítko Autotune ve zvukových nástrojích (hned za Řečí) u klipů se zvukem, Stacků a zvuků.
+- Typický autotune zvuk: každý tón okamžitě skočí do tóniny (0 ms), sklouznutí mezi tóny zmizí.
+- Vocoder (0 až 100 %): syntezátor hraje tvoje naladěné tóny, tvaruje ho tvůj hlas, přimíchá se.
+- Robo (0 až 100 %): navrch kovový robotí hlas.
+- Tónina se pozná sama: podle hudby v projektu, když tam nějaká je, jinak podle hlasu. Je vidět (třeba "Auto · a moll") a dá se vybrat ručně.
+- Běží v iPhonu, bez internetu. Naladěný hlas se udělá jednou, takže přehrávání i export zní úplně stejně.
+
+## Three new caption presets: Stacked emphasis, Box karaoke, VHS retro (větev `ios-14-27-subs-02-04`, půjde do 1.4)
+
+EN
+- Stacked emphasis: podcast style kinetic type. The key words of a line are huge and black on rows of their own, the little words between them small, the rows stepping from left to right beside the speaker. Each row pops in as it is said.
+- Tap a word under the selected line (Captions > Text) to make it big or small. Style > Layout > Stacked words turns the look on for any preset.
+- Box karaoke: white bold capitals, a rounded amber box slides behind the spoken word. Pick the box color in Box > Highlight, turn off "Box slides to the next word" to make it pop onto each word instead.
+- VHS retro: an 80s tape title card. Heavy yellow serif capitals with a hard black shadow, thin red lines above and below, color fringes, scanlines, a little noise and jitter.
+- New Style options for any captions: Lines above and below (Box) and VHS look (Animation). New animation: Pop rows.
+- Mixed font: the words still write on one by one, but the second font now stays on one word of each caption (its longest) instead of jumping to whichever word is being said.
+
+CS
+- Stacked emphasis: kinetická typografie jako z podcastů. Důležitá slova řádku jsou obří a černá na vlastních řádcích, malá slova mezi nimi drobná, řádky schodovitě zleva doprava vedle mluvčího. Každý řádek vyskočí, když zazní.
+- Klepnutím na slovo pod vybraným řádkem (Titulky > Text) ho zvětšíš nebo zmenšíš. Styl > Rozložení > Slova nad sebou zapne tenhle vzhled u jakéhokoli presetu.
+- Box karaoke: bílá tučná velká písmena, za mluveným slovem se posouvá zaoblené jantarové pozadí. Barvu vybereš v Pozadí > Zvýraznění, vypnutím "Pozadí se posouvá na další slovo" na každé slovo jen vyskočí.
+- VHS retro: titulek jako z videokazety z 80. let. Tučné žluté patkové verzálky s ostrým černým stínem, tenké červené linky nad a pod textem, barevné okraje, řádky obrazu, trochu šumu a chvění.
+- Nové volby ve Stylu pro všechny titulky: Linky nad a pod textem (Pozadí) a Vzhled VHS (Animace). Nová animace: Vyskakující řádky.
+- Mixed font: slova dál naskakují jedno po druhém, ale druhé písmo teď zůstává na jednom slově každého titulku (nejdelším), místo aby skákalo na právě vyslovované slovo.
+
+## Dadcam effect (větev `ios-14-22-dadcam`, půjde do 1.4)
+
+EN
+- New effect Dadcam: your clip as if shot on an early 2000s home camcorder. Low resolution (360p by default, 240p to 480p), crushed deep shadows, a warm cheap color, soft edges with sharpening halos, fine noise.
+- Gentle by default: whites clip only where your clip is already blown out, bright edges get a soft glow without getting brighter, and small star streaks come only from fully blown out lights.
+- Lens dirt (off by default): the smudges light up around bright spots and against the light, and almost disappear in the dark.
+- Fine-tune: Strength, Resolution (240p / 360p / 480p), Glow, Stars, Lens dirt, Sharpening and Color (Warm / Neutral).
+
+CS
+- Nový efekt Dadcam: klip jako natočený na domácí kameru z doby kolem roku 2000. Nízké rozlišení (výchozí 360p, 240p až 480p), stažené nejhlubší stíny, teplá levná barva, měkké hrany s doostřením, jemný šum.
+- Jemný už ve výchozím nastavení: bílá se ořízne jen tam, kde je klip přepálený už sám, světlé hrany dostanou jemnou záři, která nic nezesvětlí, a malé hvězdice dělají jen úplně přepálená světla.
+- Špinavý objektiv (ve výchozím vypnutý): šmouhy se rozsvítí kolem jasných míst a v protisvětle, ve tmě skoro zmizí.
+- Upravit: Síla, Rozlišení (240p / 360p / 480p), Záře, Hvězdice, Špinavý objektiv, Doostření a Barva (Teplý / Neutrální).
+
 ## Crop and mask on a tracked layer (větev `ios-14-21-tracking-overlay-orez`, půjde do 1.4)
 
 EN
@@ -351,7 +745,7 @@ Android (větev `claude/android-05-parita`, 2026-12-02, zatím ne v `v1.4`)
 - Project files (.bbc) take your imported fonts and LUTs along.
 - Fixed: a rectangle or ellipse crop stopped the preview; a video layer without sound stopped the export.
 
-## 1.3.3 (rozpracováno, z commitů na `main`)
+## 1.3.3 (vydaná 2026-12-05, build 2612030839)
 
 Drobné opravy po vydání 1.3.2. Novinky jdou do 1.4.
 

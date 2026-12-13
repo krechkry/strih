@@ -69,6 +69,8 @@ fun SpeechSheet(model: EditorModel) {
     var strength by remember(audio?.id, clip?.id) { mutableStateOf<Double?>(null) }
     // reading the counter: the panel updates when a cleaned sound is ready
     SpeechCleanup.made
+    // a look every second as well: a sound nobody is making any more (the phone emptied the cache) is made again (iOS 1.4.1)
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); SpeechCleanup.process(model.project) } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(loc("Speech"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 18.sp, modifier = Modifier.weight(1f))
         val working = SpeechCleanup.working(src)

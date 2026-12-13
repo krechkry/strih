@@ -30,6 +30,11 @@ object KeyView {
     /** The clip or Stack whose AutoZoom is being framed: shown without it (iOS LookStore.framingClip). */
     var framing by mutableStateOf<UUID?>(null)
 
+    /** The clip, Stack or layer whose Crop panel is open: what its crop leaves out stays faintly visible (iOS cropEditClip). */
+    var cropping by mutableStateOf<UUID?>(null)
+    fun ghost(id: UUID, live: Boolean): Float = if (live && cropping == id) ghost else 0f
+    const val ghost = 0.3f
+
     /** The key to draw for `id` in the preview (`live`) or the export. */
     fun key(k: ChromaKey?, live: Boolean): ChromaKey? = if (live && bypass) null else k
     fun showMatte(id: UUID, live: Boolean) = live && matte == id
@@ -224,6 +229,7 @@ class ChromaKeyEffect(private val k: ChromaKey, private val showMatte: Boolean =
             final.setFloatUniform("uCleaned", if (cleaned) 1f else 0f)
             final.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() {

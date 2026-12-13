@@ -17,6 +17,9 @@ struct ClipRenderInfo {
     var light = false                  // simple frame blending instead of Apple's frame engine (less memory)
     var bare = false                   // just the clips: no Stack layer, overlays or captions (analysing a Stack)
     var off = false                    // disabled: drawn as the background, no effects, no sound
+    var steps: FrameSteps? = nil       // held frames (Stop Motion, Slow Shutter): the track holds them already
+    var pixelAspect: CGFloat = 1       // the file's own pixel shape, upright (anamorphic footage that says so itself)
+    var media = ""                     // the clip's file (what its transition's mask was found in)
 }
 
 /// One clip drawn in a frame: its footage track and, for motion blur / smooth slow motion, the same
@@ -33,6 +36,12 @@ struct CutInfo {
     let cut: CutTransition
     let start: Double                  // composition seconds where the overlap begins
     let length: Double
+    /// A track holding one frame of the clip coming in for the whole transition (looks that cut out its subject:
+    /// the still mask comes from that frame wherever the playhead is), and how far into the transition it plays.
+    var stillTrackID: CMPersistentTrackID? = nil
+    var stillAt: Double = 0
+    /// Seconds between the video's frames (a look that shows something for exactly one of them).
+    var frame: Double = 1.0 / 30
 }
 
 /// One instruction per stretch of time: one clip, or two while a transition blends them.
@@ -54,7 +63,8 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
         self.cut = cut
         // only the video layers on screen in this part: a layer's track has no frames outside its own time, and
         // asking for them anyway could leave the export waiting forever (1.3.1: stuck on a cut where a layer ended)
-        let a = timeRange.start.seconds, b = timeRange.end.seconds
+        // (a millisecond is never a frame: a layer ending with its clip isn't waited for in the next part)
+        let a = timeRange.start.seconds + 0.001, b = timeRange.end.seconds - 0.001
         let overlayTracks = overlayTracks.filter { $0.value.end > a && $0.value.start < b }
         self.overlayTracks = overlayTracks
         var ids: [NSNumber] = []
@@ -63,6 +73,7 @@ final class ClipInstruction: NSObject, AVVideoCompositionInstructionProtocol, @u
             if let p = l.prevTrackID { ids.append(NSNumber(value: p)) }
             if let n = l.nextTrackID { ids.append(NSNumber(value: n)) }
         }
+        if let f = cut?.stillTrackID { ids.append(NSNumber(value: f)) }
         ids += overlayTracks.values.map { NSNumber(value: $0.trackID) }
         self.requiredSourceTrackIDs = ids
         super.init()
@@ -163,6 +174,7 @@ enum CompositionBuilder {
         let end: CMTime
         let layer: ClipLayer
         let cut: CutTransition?                 // how it comes in over the clip before
+        let footage: (asset: AVAsset, track: AVAssetTrack, range: CMTimeRange)
         let audio: (AVMutableAudioMixInputParameters, Float)?
         /// The clip's sound fades (seconds), and where a ramp at its start ends (a later ramp starts after it).
         var fade: (in: Double, out: Double) = (0, 0)
@@ -175,6 +187,24 @@ enum CompositionBuilder {
         let from = max(q.end - time(q.fade.out), q.rampedUntil, q.start)
         guard q.end > from else { return }
         params.setVolumeRamp(fromStartVolume: vol, toEndVolume: 0, timeRange: CMTimeRange(start: from, end: q.end))
+    }
+
+    /// How much wider than tall one pixel of the file shows (1: square). Anamorphic footage can carry it in the
+    /// file (a pixel aspect ratio, e.g. 4:3 for a 1.33x lens): Photos and the player show it stretched, and the
+    /// frames the compositor gets are the squeezed pixels, so the compositor has to stretch them itself.
+    nonisolated static func pixelAspect(_ formats: [CMFormatDescription]) -> CGFloat {
+        guard let f = formats.first,
+              let d = CMFormatDescriptionGetExtension(f, extensionKey: kCMFormatDescriptionExtension_PixelAspectRatio) as? NSDictionary,
+              let hs = (d[kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing] as? NSNumber)?.doubleValue,
+              let vs = (d[kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing] as? NSNumber)?.doubleValue,
+              hs > 0, vs > 0 else { return 1 }
+        let r = hs / vs
+        return r >= 0.25 && r <= 4 ? CGFloat(r) : 1
+    }
+
+    /// The pixel shape on the upright picture: a video turned a quarter turn has its pixels' width upright.
+    nonisolated static func upright(_ pixelAspect: CGFloat, _ t: CGAffineTransform) -> CGFloat {
+        abs(t.b) > 0.5 ? 1 / pixelAspect : pixelAspect
     }
 
     static func build(project: Project, renderSize: CGSize, fps: Double, preview: Bool = false,
@@ -202,7 +232,11 @@ enum CompositionBuilder {
             // the preview plays a heavy clip's light copy (Proxies), when it's made; its sound stays the original's
             let videoAsset = preview ? (Proxies.ready(clip.mediaFile).map { AVURLAsset(url: $0) } ?? asset) : asset
             guard let src = try await videoAsset.loadTracks(withMediaType: .video).first else { return nil }
-            let (prefTransform, srcRange, nominalFps) = try await src.load(.preferredTransform, .timeRange, .nominalFrameRate)
+            let (prefTransform, srcRange, nominalFps, formats) = try await src.load(.preferredTransform, .timeRange,
+                                                                                     .nominalFrameRate, .formatDescriptions)
+            // anamorphic footage whose file says its pixels are wider than tall: the preview's light copy has square
+            // pixels already, the original doesn't, so this goes by the file that is actually read
+            let pixelAspect = Self.upright(Self.pixelAspect(formats), prefTransform)
             let fps = nominalFps > 1 ? Double(nominalFps) : 30
             rateTime[Int((fps * 100).rounded()), default: 0] += clip.duration
             let ln = lanes[l]
@@ -224,6 +258,8 @@ enum CompositionBuilder {
             var cursor = start
             var hadAudio = false
             pad(vTrack, to: start)
+            // Stop Motion / Slow Shutter: the picture is put in as held frames below (the sound plays on as usual)
+            let steps = clip.isOff ? nil : clip.fx?.steps
 
             for seg in clip.retime.segs {
                 // start and end rounded on their own, so one piece ends on the very tick the next starts
@@ -235,11 +271,13 @@ enum CompositionBuilder {
                 guard outEnd > cursor else { continue }
                 let outDur = outEnd - cursor
 
-                try vTrack.insertTimeRange(r, of: src, at: cursor)
-                if outDur != r.duration {
-                    vTrack.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur)
+                if steps == nil {
+                    try vTrack.insertTimeRange(r, of: src, at: cursor)
+                    if outDur != r.duration {
+                        vTrack.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur)
+                    }
                 }
-                if aux {
+                if aux, steps == nil {
                     for (track, shift) in [(neighbours.next, 1.0), (neighbours.prev, -1.0)] {
                         guard let track else { continue }
                         let sr = CMTimeRange(start: r.start + time(shift / fps), duration: r.duration).intersection(srcRange)
@@ -273,15 +311,46 @@ enum CompositionBuilder {
                 cursor = cursor + outDur
             }
             guard cursor > start else { return nil }
+            if let steps {
+                // one source frame per step, held for the whole step: true holds (seeking lands on them too), and
+                // the decoder only reads forward. With a long shutter the neighbour tracks hold the frames at the
+                // shutter's opening and closing, so the motion blur spans the whole exposure.
+                let total = (cursor - start).seconds
+                let frameLen = 1 / fps
+                let first = srcRange.start.seconds, last = max(first, srcRange.end.seconds - frameLen)
+                func hold(_ track: AVMutableCompositionTrack, _ src0: Double, from a: CMTime, to b: CMTime) {
+                    let s0 = min(max(src0, first), last)
+                    let r = span(s0, s0 + frameLen).intersection(srcRange)
+                    guard r.duration.seconds > 0.0005, b > a else { return }
+                    pad(track, to: a)
+                    if (try? track.insertTimeRange(r, of: src, at: a)) != nil, b - a != r.duration {
+                        track.scaleTimeRange(CMTimeRange(start: a, duration: r.duration), toDuration: b - a)
+                    }
+                }
+                var k = 0
+                while steps.start(k) < total - 0.0005 {
+                    let l0 = steps.start(k), l1 = min(steps.start(k + 1), total)
+                    let a = start + time(l0), b = start + time(l1)
+                    let mid = clip.retime.source(atLocal: steps.held(l0))
+                    hold(vTrack, mid, from: a, to: b)
+                    if aux {
+                        let open0 = clip.retime.source(atLocal: l0), open1 = clip.retime.source(atLocal: l0 + steps.open)
+                        if let p = neighbours.prev { hold(p, min(open0, mid - frameLen), from: a, to: b) }
+                        if let n = neighbours.next { hold(n, max(open1, mid + frameLen), from: a, to: b) }
+                    }
+                    k += 1
+                }
+            }
             let info = ClipRenderInfo(transform: prefTransform, clipID: clip.id, start: start.seconds,
                                       retime: clip.retime, state: clip.lookState, srcFps: fps,
-                                      smoothSlowMo: clip.smoothSlowMo, preview: preview,
+                                      smoothSlowMo: clip.smoothSlowMo && steps == nil, preview: preview,
                                       duration: (cursor - start).seconds, lead: lead, trail: trail, light: light,
-                                      bare: bare, off: clip.isOff)
+                                      bare: bare, off: clip.isOff, steps: steps, pixelAspect: pixelAspect,
+                                      media: clip.mediaFile)
             let layer = ClipLayer(trackID: vTrack.trackID, info: info,
                                   prevTrackID: aux ? neighbours.prev?.trackID : nil,
                                   nextTrackID: aux ? neighbours.next?.trackID : nil)
-            return Placed(start: start, end: cursor, layer: layer, cut: cut,
+            return Placed(start: start, end: cursor, layer: layer, cut: cut, footage: (videoAsset, src, srcRange),
                           audio: hadAudio ? audioOut.map { ($0.1, gain.mix) } : nil)
         }
 
@@ -363,10 +432,36 @@ enum CompositionBuilder {
             let asset = AVURLAsset(url: Paths.mediaURL(file))
             let videoAsset = preview ? (Proxies.ready(file).map { AVURLAsset(url: $0) } ?? asset) : asset
             guard let src = try? await videoAsset.loadTracks(withMediaType: .video).first,
-                  let loaded = try? await src.load(.preferredTransform, .timeRange),
+                  let loaded = try? await src.load(.preferredTransform, .timeRange, .formatDescriptions),
                   let track = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
             else { continue }
-            let (pref, range) = loaded
+            let (pref, range, formats) = loaded
+            let par = Self.pixelAspect(formats)
+            // Stop Motion / Slow Shutter on the layer (iOS 1.4.1): its picture put in as held frames, like a clip's
+            let steps = o.shownFX?.steps
+            /// One source frame per step, held for the whole step, over the layer's first `len` seconds.
+            func holdFrames(_ len: Double) -> Bool {
+                guard let steps else { return false }
+                let frameLen = 1.0 / 30
+                let first = range.start.seconds, last = max(first, range.end.seconds - frameLen)
+                var any = false
+                var k = 0
+                while steps.start(k) < len - 0.0005 {
+                    let l0 = steps.start(k), l1 = min(steps.start(k + 1), len)
+                    let s0 = min(max(o.sourceTime(at: o.start + steps.held(l0)), first), last)
+                    let r = span(s0, s0 + frameLen).intersection(range)
+                    let a = time(o.start + l0), b = time(o.start + l1)
+                    if r.duration.seconds > 0.0005, b > a {
+                        pad(track, to: a)
+                        if (try? track.insertTimeRange(r, of: src, at: a)) != nil {
+                            any = true
+                            if b - a != r.duration { track.scaleTimeRange(CMTimeRange(start: a, duration: r.duration), toDuration: b - a) }
+                        }
+                    }
+                    k += 1
+                }
+                return any
+            }
             if let rt = o.curveRetime {
                 // a speed curve (copied from a clip): the same segments as the clip, from the overlay's in point
                 var audioSrc: AVAssetTrack?
@@ -390,10 +485,12 @@ enum CompositionBuilder {
                         let outEnd = time(o.start + (b - off))
                         guard outEnd > cursor else { continue }
                         let outDur = outEnd - cursor
-                        pad(track, to: cursor)
-                        guard (try? track.insertTimeRange(r, of: src, at: cursor)) != nil else { continue }
-                        if outDur != r.duration { track.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur) }
-                        any = true
+                        if steps == nil {
+                            pad(track, to: cursor)
+                            guard (try? track.insertTimeRange(r, of: src, at: cursor)) != nil else { continue }
+                            if outDur != r.duration { track.scaleTimeRange(CMTimeRange(start: cursor, duration: r.duration), toDuration: outDur) }
+                            any = true
+                        }
                         if let aTrack, let audioSrc, let audioRange {
                             let ar = r.intersection(audioRange)
                             if ar.duration.seconds > 0.0005 {
@@ -409,9 +506,10 @@ enum CompositionBuilder {
                         }
                         cursor = cursor + outDur
                     }
+                    if steps != nil { any = holdFrames(len) }
                 }
                 if any {
-                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
                 } else {
                     comp.removeTrack(track)
                 }
@@ -434,9 +532,16 @@ enum CompositionBuilder {
             guard len > 0.04 else { comp.removeTrack(track); continue }
             let r = CMTimeRange(start: time(inPoint), duration: time(len * speed)).intersection(range)
             let outLen = time(r.duration.seconds / speed)
-            if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
+            if steps != nil {
+                if holdFrames(min(len, r.duration.seconds / speed)) {
+                    overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
+                } else {
+                    comp.removeTrack(track)
+                    continue
+                }
+            } else if (try? track.insertTimeRange(r, of: src, at: time(o.start))) != nil {
                 if abs(speed - 1) > 0.001 { track.scaleTimeRange(CMTimeRange(start: time(o.start), duration: r.duration), toDuration: outLen) }
-                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, start: o.start, end: o.end)
+                overlayTracks[o.id] = OverlayTrack(trackID: track.trackID, prefTransform: pref, shown: track, pixelAspect: par)
             } else {
                 comp.removeTrack(track)
                 continue
@@ -524,6 +629,29 @@ enum CompositionBuilder {
         // Instructions must cover the whole composition without gaps: each clip alone, and both clips
         // while one comes in over the other.
         let total = max(cursor, comp.duration)
+        let frameTime = frameDuration(fps: preview ? previewRate(rateTime, fallback: fps) : fps)
+        // mask transitions: the frame their still mask comes from, held through the transition (transitions never
+        // overlap: one track for all)
+        var stills: AVMutableCompositionTrack?
+        func holdStill(_ p: Placed, until end: CMTime) -> (id: CMPersistentTrackID, at: Double)? {
+            let info = p.layer.info, window = CMTimeRange(start: p.start, end: max(p.start, end))
+            guard let style = p.cut?.style, style.kind.needsMask, !info.off, window.duration > .zero else { return nil }
+            // Flash Mask: the first frame the new clip shows, so the silhouette goes over into it without a jump.
+            // Subject Slide In shows it from the start.
+            let at = style.kind == .flashMask
+                ? style.flashMaskSettings.firstShown(start: p.start.seconds, length: window.duration.seconds, frame: frameTime.seconds) : 0
+            let range = p.footage.range
+            let last = range.end.seconds - 1 / info.srcFps
+            let s0 = max(min(info.retime.source(atLocal: info.steps?.held(at) ?? at), last), range.start.seconds)
+            if stills == nil { stills = comp.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) }
+            guard let track = stills, track.segments.isEmpty || track.timeRange.end <= window.start else { return nil }
+            // a sliver of the frame, so the one after never gets in
+            let r = span(s0, s0 + 0.001)
+            pad(track, to: window.start)
+            guard (try? track.insertTimeRange(r, of: p.footage.track, at: window.start)) != nil else { return nil }
+            track.scaleTimeRange(CMTimeRange(start: window.start, duration: r.duration), toDuration: window.duration)
+            return (track.trackID, at)
+        }
         var instructions: [ClipInstruction] = []
         var t = CMTime.zero
         for (i, p) in placed.enumerated() {
@@ -531,9 +659,12 @@ enum CompositionBuilder {
                 let a = placed[i - 1]
                 let r = CMTimeRange(start: t, end: min(a.end, p.end))
                 if r.duration > .zero {
+                    let still = holdStill(p, until: r.end)
                     instructions.append(ClipInstruction(timeRange: r, layers: [a.layer, p.layer],
                                                         cut: CutInfo(cut: cut, start: p.start.seconds,
-                                                                     length: (min(a.end, p.end) - p.start).seconds),
+                                                                     length: (min(a.end, p.end) - p.start).seconds,
+                                                                     stillTrackID: still?.id, stillAt: still?.at ?? 0,
+                                                                     frame: frameTime.seconds),
                                                         overlayTracks: overlayTracks))
                     t = r.end
                 }
@@ -546,11 +677,13 @@ enum CompositionBuilder {
             }
         }
 
+        if let stills, stills.segments.allSatisfy(\.isEmpty) { comp.removeTrack(stills) }
+
         let vc = AVMutableVideoComposition()
         vc.customVideoCompositorClass = hdr ? HDRFrameCompositor.self : FrameCompositor.self
         vc.instructions = instructions
         vc.renderSize = renderSize
-        vc.frameDuration = frameDuration(fps: preview ? previewRate(rateTime, fallback: fps) : fps)
+        vc.frameDuration = frameTime
         if hdr {
             // HDR export: every source arrives as HLG (BT.2100); SDR clips sit at SDR white inside it
             vc.colorPrimaries = AVVideoColorPrimaries_ITU_R_2020

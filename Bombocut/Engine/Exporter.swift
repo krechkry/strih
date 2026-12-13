@@ -10,6 +10,7 @@ final class Exporter: @unchecked Sendable {
     private let lock = NSLock()
     private var _cancelled = false
     private var reader: AVAssetReader?
+    private var audioReader: AVAssetReader?
     private var writer: AVAssetWriter?
 
     private var _lowMemory = false
@@ -17,6 +18,7 @@ final class Exporter: @unchecked Sendable {
     /// When the last video frame came out (CACurrentMediaTime), and where the export got stuck if it did.
     private var _lastFrame = 0.0
     private var _stuck: String?
+    private var _sound = 0.0
     /// Ends the wait for the frame pumps; cancel calls it too, because a cancelled writer stops asking for
     /// frames and the pumps would never report back (the export screen stayed stuck after Cancel).
     private var finishWait: (() -> Void)?
@@ -59,12 +61,16 @@ final class Exporter: @unchecked Sendable {
         return CACurrentMediaTime() - _lastFrame
     }
 
+    /// How far the sound got (seconds): a stuck export says it too, so it's clear which of the two stopped.
+    private func soundCame(_ t: Double) { lock.lock(); _sound = t; lock.unlock() }
+
     /// Stops a stuck export and remembers where: the timeline time and what the renderer was doing.
     private func stopForStall() {
         let probe = RenderProbe.shared.last
         let m = Int(probe.time) / 60, sec = probe.time - Double(m * 60)
-        let at = String(format: "%d:%04.1f, %@", m, sec, probe.step)
-        lock.lock(); _stuck = at; lock.unlock()
+        lock.lock()
+        _stuck = String(format: "%d:%04.1f, %@, sound %.1f", m, sec, probe.step, _sound)
+        lock.unlock()
         cancel()
     }
 
@@ -130,6 +136,7 @@ final class Exporter: @unchecked Sendable {
         let finish = finishWait
         lock.unlock()
         reader?.cancelReading()
+        audioReader?.cancelReading()
         // a writer that already failed or finished throws an exception on cancel (that ends the app)
         if let writer, writer.status == .writing { writer.cancelWriting() }
         finish?()
@@ -210,6 +217,7 @@ final class Exporter: @unchecked Sendable {
         reader.add(vOut)
 
         var aOut: AVAssetReaderAudioMixOutput?
+        var aReader: AVAssetReader?
         let aTracks = try await built.composition.loadTracks(withMediaType: .audio)
         // Auto Mix's master stage: the finished mix measured first, then turned to the platform's loudness
         // and kept under its peak ceiling while it's written (float samples, so nothing clips on the way)
@@ -231,8 +239,13 @@ final class Exporter: @unchecked Sendable {
             ])
             o.audioMix = built.audioMix
             o.audioTimePitchAlgorithm = .spectral
-            reader.add(o)
+            // the sound has a reader of its own, so neither can hold the other back: with one reader for both, sound
+            // that waits for finished frames to be taken, and a writer that takes no more frames until it gets that
+            // sound, wait for each other for good (1.4.1: exports stopped at the end card with frames ready to go)
+            let r = try AVAssetReader(asset: built.composition)
+            r.add(o)
             aOut = o
+            aReader = r
         }
 
         // Writer
@@ -283,11 +296,16 @@ final class Exporter: @unchecked Sendable {
         // cancelled while the composition was being built
         if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
         self.reader = reader
+        self.audioReader = aReader
         self.writer = writer
         RenderProbe.shared.reset()
-        lock.lock(); _stuck = nil; lock.unlock()
+        lock.lock(); _stuck = nil; _sound = 0; lock.unlock()
         frameCame()
         guard reader.startReading() else { throw reader.error ?? CompositionBuilder.err("Could not read.") }
+        if let aReader, !aReader.startReading() {
+            reader.cancelReading()
+            throw aReader.error ?? CompositionBuilder.err("Could not read.")
+        }
         guard writer.startWriting() else {
             if Self.isDiskFull(writer.error) { throw NoSpace(need: need) }
             throw writer.error ?? CompositionBuilder.err("Could not write.")
@@ -329,9 +347,10 @@ final class Exporter: @unchecked Sendable {
                 self?.frameCame()
                 progress(min(1, t / duration))
             }
-            if let aIn, let aOut {
-                pump(input: aIn, output: aOut, reader: reader, writer: writer, group: group,
-                     queue: DispatchQueue(label: "bombocut.export.audio"), onTime: nil, transform: masterStage)
+            if let aIn, let aOut, let aReader {
+                pump(input: aIn, output: aOut, reader: aReader, writer: writer, group: group,
+                     queue: DispatchQueue(label: "bombocut.export.audio"), onTime: { [weak self] t in self?.soundCame(t) },
+                     transform: masterStage)
             }
             group.notify(queue: .global()) { once.fire() }
         }
@@ -341,7 +360,7 @@ final class Exporter: @unchecked Sendable {
 
         // a writer that failed (full disk above all) can't be finished or cancelled: AVFoundation throws an
         // Objective-C exception for that, which ends the app
-        if writer.status == .writing && (cancelled || reader.status == .failed) { writer.cancelWriting() }
+        if writer.status == .writing && (cancelled || reader.status == .failed || aReader?.status == .failed) { writer.cancelWriting() }
         if cancelled || writer.status != .writing {
             let failed = writer.status == .failed ? writer.error : nil
             try? FileManager.default.removeItem(at: out)
@@ -349,12 +368,10 @@ final class Exporter: @unchecked Sendable {
             if stoppedForMemory { throw LowMemory() }
             if let at = stuckAt { throw Stuck(at: at) }
             if cancelled { throw CancellationError() }
+            if let r = [reader, aReader].compactMap({ $0 }).first(where: { $0.status == .failed }) {
+                throw r.error ?? CompositionBuilder.err("Reading failed.")
+            }
             throw failed ?? CompositionBuilder.err("Writing failed.")
-        }
-        if reader.status == .failed {
-            writer.cancelWriting()
-            try? FileManager.default.removeItem(at: out)
-            throw reader.error ?? CompositionBuilder.err("Reading failed.")
         }
         await writer.finishWriting()
         guard writer.status == .completed else {

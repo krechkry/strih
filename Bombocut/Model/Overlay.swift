@@ -43,6 +43,8 @@ struct OverlayKey: Codable, Hashable, Identifiable {
     var opacity: Double
     var ease: Ease = .smooth
     var easeDir: EaseDir?      // nil = both
+    /// The crop at this keyframe (pictures and videos). nil: the layer's fixed crop (keyframes from before 1.4.1).
+    var crop: CropRect?
 }
 
 /// What an overlay shows.
@@ -92,7 +94,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     var mask: SubjectMask?             // pictures and videos: cut-out (only the subject stays, see-through around it)
     // carried over from a clip copied as an overlay (Copy as overlay); work like on the clip
     var stabilization: Stabilization? // video: camera shake removed
-    var tracking: Tracking?            // video lifted from the main track: its subject tracking, baked into its own picture
+    var tracking: Tracking?            // video copied from a clip: its subject tracking, baked into its own picture
     var crop: CropRect?                // its own picture cropped (soft edge, rounded corners)
     var filter: LookFilter?            // pictures and videos: a look from the Filters gallery, after Adjust
     var key: ChromaKey?                // pictures and videos: chroma key (a green / blue screen made see-through)
@@ -107,6 +109,11 @@ struct Overlay: Codable, Hashable, Identifiable {
     var curveSpan: Double?
     /// Track: stuck to a point of the clip under it (texts, pictures and videos).
     var pin: OverlayPin?
+    /// The layer's video effect (Effects panel, one at most, like on a clip; see ClipFX.swift and `FXKind.fits`).
+    var fx: ClipFX?
+
+    /// The effect as it plays: nil when off or when the kind doesn't fit this layer.
+    var shownFX: ClipFX? { fx.flatMap { $0.kind.fits(self) ? $0 : nil } }
 
     var end: Double { start + duration }
 
@@ -172,7 +179,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled
+        case asset, key, spinTrigger, desqueeze, disabled, fx
     }
 
     var isOff: Bool { disabled == true }
@@ -216,6 +223,7 @@ struct Overlay: Codable, Hashable, Identifiable {
         curveSpan = try? c.decodeIfPresent(Double.self, forKey: .curveSpan)
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
+        fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
     }
 
     /// The speed curve as timing (nil at a constant speed).
@@ -245,6 +253,61 @@ struct Overlay: Codable, Hashable, Identifiable {
         return (l.transform, l.opacity)
     }
 
+    /// The crop at timeline time `now`: the fixed one, or, once a keyframe has its own crop, the keyframes' crops
+    /// (a keyframe without one uses the fixed crop) blended with the same easing as the placement (iOS 1.4.1).
+    func crop(at now: Double) -> CropRect? {
+        guard keys.contains(where: { $0.crop != nil }) else { return crop }
+        func value(_ k: OverlayKey) -> CropRect { k.crop ?? crop ?? CropRect() }
+        let s = now - start
+        let first = keys[0], last = keys[keys.count - 1]
+        let out: CropRect
+        if keys.count == 1 || s <= first.t {
+            out = value(first)
+        } else if s >= last.t {
+            out = value(last)
+        } else {
+            var i = 0
+            while i < keys.count - 2 && s > keys[i + 1].t { i += 1 }
+            let a = keys[i], b = keys[i + 1]
+            var f = min(max((s - a.t) / max(b.t - a.t, 1e-9), 0), 1)
+            f = a.ease.apply(f, a.easeDir ?? .both)
+            out = CropRect.lerp(value(a), value(b), f)
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    /// A crop change at timeline time `now`: the fixed crop, or with keyframes the keyframe there (a new one if none).
+    mutating func editCrop(at now: Double, _ change: (inout CropRect) -> Void) {
+        guard !keys.isEmpty else {
+            var r = crop ?? CropRect()
+            change(&r)
+            crop = r
+            return
+        }
+        let shown = crop(at: now)
+        if let k = key(at: now) {
+            var r = keys[k].crop ?? shown ?? CropRect()
+            change(&r)
+            keys[k].crop = r
+        } else {
+            var k = cutKey(at: now)
+            var r = shown ?? CropRect()
+            change(&r)
+            k.crop = r
+            keys.append(k)
+            keys.sort { $0.t < $1.t }
+        }
+    }
+
+    /// A new keyframe at timeline time `now` holding what shows there: placement, opacity and (once the crop has
+    /// keyframes) the crop, so adding it changes nothing.
+    func cutKey(at now: Double, t: Double? = nil) -> OverlayKey {
+        let p = pose(at: now)
+        var k = OverlayKey(t: t ?? min(max(now - start, 0), duration), transform: p.transform, opacity: p.opacity)
+        if keys.contains(where: { $0.crop != nil }) { k.crop = crop(at: now) }
+        return k
+    }
+
     /// Index of the keyframe at timeline time `now` (within about a frame).
     func key(at now: Double) -> Int? {
         keys.firstIndex { abs($0.t - (now - start)) < 0.025 }
@@ -264,8 +327,7 @@ struct Overlay: Codable, Hashable, Identifiable {
             change(&kk.transform, &kk.opacity)
             keys[k] = kk
         } else {
-            let p = pose(at: now)
-            var k = OverlayKey(t: min(max(now - start, 0), duration), transform: p.transform, opacity: p.opacity)
+            var k = cutKey(at: now)
             change(&k.transform, &k.opacity)
             keys.append(k)
             keys.sort { $0.t < $1.t }
@@ -426,12 +488,11 @@ extension Overlay {
         var m = self
         if h > 0.0005 {
             let cut = start + h
-            let pose = pose(at: cut)
             if case .video(let file, let srcDur, let inPoint) = kind {
                 m.kind = .video(file: file, sourceDuration: srcDur, inPoint: isCurved ? sourceTime(at: cut) : inPoint + h * speed)
             }
             if !keys.isEmpty {
-                m.keys = [OverlayKey(t: 0, transform: pose.transform, opacity: pose.opacity)]
+                m.keys = [cutKey(at: cut, t: 0)]
                     + keys.filter { $0.t > h + 0.001 }.map { var k = $0; k.t -= h; return k }
             }
             m.start = cut
@@ -440,8 +501,8 @@ extension Overlay {
         if t > 0.0005 {
             let local = m.duration - t
             if !m.keys.isEmpty {
-                let pose = self.pose(at: m.start + local)   // as the uncut layer shows it there
-                m.keys = m.keys.filter { $0.t < local - 0.001 } + [OverlayKey(t: local, transform: pose.transform, opacity: pose.opacity)]
+                // as the uncut layer shows it there
+                m.keys = m.keys.filter { $0.t < local - 0.001 } + [cutKey(at: m.start + local, t: local)]
             }
             m.duration = local
         }

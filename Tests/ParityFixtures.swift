@@ -457,4 +457,36 @@ final class ParityFixtures: XCTestCase {
         }
         try write(cases, "beats.json")
     }
+
+    // MARK: Transitions: Inverted Frame window and Subject Slide In poses (1.4, TRANS-08 and 09)
+
+    struct InvertCase: Codable { var settings: InvertCut; var length: Double; var window: [Double]; var locals: [Double]
+                                 var into: [Bool]; var negative: [Double] }
+    struct SlideCase: Codable { var settings: SlideInCut; var ps: [Double]; var dx: [Double]; var dy: [Double]; var fill: [Double] }
+    struct TransitionFixture: Codable { var minNegativeSeconds: Double; var inverts: [InvertCase]; var slides: [SlideCase] }
+
+    func testWriteTransitions() throws {
+        var inverts: [InvertCase] = []
+        for (hold, soft, length) in [(0.5, 0.2, 1.0), (0.15, 0.0, 0.3), (1.0, 1.0, 0.8), (0.3, 0.5, 0.05)] {
+            var t = InvertCut()
+            t.hold = hold
+            t.soft = soft
+            let w = t.window(length: length)
+            let locals = (0...40).map { Double($0) / 40 * length }
+            let ph = locals.map { t.phase($0, length: length) }
+            inverts.append(InvertCase(settings: t, length: length, window: [w.start, w.end], locals: locals,
+                                      into: ph.map(\.into), negative: ph.map(\.negative)))
+        }
+        var slides: [SlideCase] = []
+        for (edge, slide, snap) in [(SlideEdge.right, 0.6, 0.65), (.left, 0.3, 0.0), (.top, 0.9, 1.0), (.bottom, 0.5, 0.4)] {
+            var s = SlideInCut()
+            s.from = edge
+            s.slide = slide
+            s.snap = snap
+            let ps = (0...40).map { Double($0) / 40 }
+            let poses = ps.map { s.pose($0) }
+            slides.append(SlideCase(settings: s, ps: ps, dx: poses.map(\.dx), dy: poses.map(\.dy), fill: poses.map(\.fill)))
+        }
+        try write(TransitionFixture(minNegativeSeconds: InvertCut.minSeconds, inverts: inverts, slides: slides), "transitions.json")
+    }
 }

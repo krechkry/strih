@@ -1,26 +1,121 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-03. Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
-1.3.2 je venku v App Store (2026-11-30, build 2611290909). Na `main` jdou teď jen drobné opravy do podverze 1.3.3, novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
-Poslední aktualizace: 2026-12-02 (větev `claude/ios-15-08-helper-obrazovka` z `v1.5`, Helper blok 08). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
-
-## 1.3.3 (větev `main`)
-
-1.3.2 je venku v App Store (2026-11-30). Na `main` jdou teď jen drobné opravy do podverze 1.3.3 (zatím: malé iPhony SE a mini, pády na 4 GB iPhonech), novinky do 1.4. Stav 1.3.3 je v roadmapě na `main`.
+1.3.3 je venku v App Store (vydaná 2026-12-05, build 2612030839). 1.3.2 vyšla 2026-11-30 (build 2611290909). Na `main` jdou dál jen drobné opravy, novinky do 1.4. Stav je v roadmapě na `main`. Opravy 1.3.3 (malé iPhony SE a mini, pády na 4 GB iPhonech, ťuknutí do timeline a náhledu, keyframy masek) jsou sloučené do `v1.4` (2026-12-01).
 
 ## 1.4 (větev `v1.4`)
 
+**1.4.1 čeká na kontrolu Applu** (odesláno 2026-12-12, build 2612121154, po schválení se vydá sama). Viz [release-1.4.1.md](release-1.4.1.md).
+
+### 1.4.1 část 12, export zaseknutý na závěrečné kartě (2026-12-12)
+- [x] Zvuk má při exportu vlastní čtečku, karta nečeká na vrstvy, které už skončily (`EndCardOverlayTests`)
+- [ ] Ověřit na iPhonu s projektem, který se zasekával. Odeslaný build 2612121154 opravu NEMÁ
+- [ ] Přenést na `mac-tracks` a `main` (`v1.5` už ji má, sloučeno 2026-12-13)
+
+### 1.4.1 část 11, Negativ s červeným snímkem (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
+Sloučeno do `v1.4`.
+- [x] Poslední snímek prvního klipu je červený (Multiply), pak negativ, při každém fps právě jeden
+- [ ] Android: červený snímek před negativem (parita, `InvertCut.shown` z iOS), nestavět, dokud o to Krystof nepožádá
+- [ ] Mac: červený snímek před negativem (parita), nestavět, dokud o to Krystof nepožádá
+
+### 1.4.1 část 11, maska v přechodech (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
+Sloučeno do `v1.4`.
+- [x] Maska osoby a Vjezd postavy najdou masku znovu po trimu, Slipu, změně rychlosti, umístění a cropu
+- [x] Silueta stojí do střihu (z prvního snímku druhého klipu), po střihu sleduje postavu snímek po snímku, stejně v náhledu i exportu
+- [x] Android (`FlashMask.kt`) prověřen: stejnou chybu nemá, maska se hledá podle souboru a času začátku klipu a siluety se počítají při každé stavbě náhledu. Nic se tam neměnilo.
+- [ ] Android (parita, nestavět, dokud o to Krystof nepožádá): silueta je ze začátku klipu a stojí celý přechod. Má být z prvního snímku po střihu a pak sledovat video
+- [ ] Mac (parita, nestavět, dokud o to Krystof nepožádá): živá maska po střihu z iOS
+
+### 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`, 2026-12-12)
+Sloučeno do `v1.4`.
+- [x] Tah vybraného klipu nahoru udělá ztlumenou kopii jako overlay, klip zůstane na místě (i s jediným klipem)
+- [x] Tlačítko Kopírovat jako překrytí zpátky v liště klipu a v rychlých akcích
+- [x] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+- [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
+
+### Android 1.4.1 část 1, parita (větev `claude/android-141-01-parita-af5add`, 2026-12-12)
+Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu. Kroky k testu: [android.md](android.md).
+- [x] Použít na, titulky klipu, Duplikovat projekt, crop, přechody, efekty na vrstvách a hotfixy z iOS 1.4.1
+- [ ] Ověřit na skutečném telefonu (náhled s přechody emulátor neukáže)
+
+### 1.4.1 část 9, Použít na všechny / vybrané (větev `claude/ios-141-09-pouzit-na-4c672a`, 2026-12-12)
+Sloučeno do `v1.4`.
+- [x] Hlasitost (i ztlumení) na všechny / vybrané hraje hned, zvuky a rychlost video vrstvy taky
+- [x] Jedna společná cesta pro Použít na, hláška s počtem, bez falešného "hotovo", jen skutečná změna je krok zpět
+- [x] Filtr vypnutý jde použít na ostatní, vybrat jde jen to, co nastavení vezme
+- [x] Android: projít Použít na všechny / vybrané stejně (hlasitost musí přestavět zvuk, hláška s počtem, filtr vypnutý) (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+
+### 1.4.1 část 8, Duplikovat projekt (větev `claude/ios-141-08-duplikace`, 2026-12-11)
+Sloučeno do `v1.4`.
+- [x] Duplikovat v menu projektu na domovské obrazovce (samostatná kopie, média sdílená, smazání jednoho nerozbije druhý)
+- [x] Android: Duplikovat v menu projektu (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+
+### 1.4.1 část 7, titulky pro jeden klip (větev `claude/ios-141-07-titulky-1e559b`, 2026-12-11)
+Sloučeno do `v1.4`.
+- [x] Menu "Titulky pro tento klip": stopy pod sebou v pořadí timeline, Nová stopa vždy vidět, limetková fajfka, Export ztlumený; kratší list Nová stopa titulků
+- [x] Krátký klip už nevisí na "Načítám zvuk" (čte se jen úsek klipu, s tichem kolem, čtení jde zastavit)
+- [x] Titulky jednoho klipu nevynechají první slovo a končí s klipem (`CaptionFit`, testy)
+- [x] Limit stop titulků: v kódu žádný, "max 6" byla useknutá Nová stopa ve vodorovné řadě menu
+- [x] Řádky stop v menu ukazují první slova stopy v jejím stylu, jazyk jako malý popisek (2026-12-12)
+- [x] Android: totéž (menu stop svisle s náhledem stylu, čtení jen úseku klipu, slova a řádky uvnitř klipu). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+
+### 1.4.1 část 6, crop snapping a keyframy s timeline (větev `claude/ios-141-06-crop-snap-d6ca2b`, 2026-12-11)
+Sloučeno do `v1.4`.
+- [x] Crop se přichytí ke středu a okrajům obrazu (Obdélník, Elipsa, Křivka), vodicí čára a jemná haptika
+- [x] Přidání keyframu cropu složí panel do jednoho řádku a ukáže timeline jen pro scrubování (tah nahoru vrátí celý panel)
+- [x] Android: snapping cropu a složený panel Crop s timeline při keyframech (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+- [ ] Nápad na 1.5: Keyframe editor s easingem (inbox 2026-12-11). Otevře se ťuknutím na "graf". Zjednodušená timeline (jen klipy a keyframy, nic jiného upravovat nejde), keyframy jdou přesouvat. Při pohybu mezi keyframy jde ťuknout na typ easingu a použije se na úsek mezi keyframy, kde stojí playhead. Musí ukázat timeline (klidně menší přehrávač) a zároveň jít upravovat hodnoty ve slide up menu. Nestavět, dokud o to Krystof nepožádá.
+
+### 1.4.1 část 5, crop (větev `claude/ios-141-05-crop-4c2620`, 2026-12-11)
+Sloučeno do `v1.4`.
+- [x] Crop > Použít na (Všechny klipy / Vybrat klipy) kopíruje celý crop i s keyframy, nově i u obrázků a videí v horních stopách
+- [x] Keyframy cropu u obrázků a videí v horních stopách (dřív crop vrstvy keyframy neměl vůbec)
+- [x] Android: crop v keyframech vrstvy a Použít na pro crop (parita; Android klíč `crop` u keyframu vrstvy zatím jen uchová, nepoužije). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+
+### 1.4.1 část 4, přechody (větev `claude/ios-141-04-prechody-57c071`, 2026-12-10)
+Sloučeno do `v1.4`.
+- [x] Přechod přes Použít na (vybrané střihy) se ukázal na timeline, ale v přehrávání chyběl
+- [x] Vjezd postavy rozdělený na 4 přechody: nahoru, dolů, doleva, doprava (staré projekty a Oblíbené se převedou)
+- [x] Android: Vjezd postavy jako 4 dlaždice (parita, soubory už jsou kompatibilní). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
+
+### 1.4.1 hotfix (větev `claude/ios-141-hotfix`, 2026-12-10)
+Tři opravy z Krystofova testu 1.4: lag přiblížené timeline při přehrávání, Play po úpravě skákal na začátek, zahřívání telefonu. Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na iPhonu. Jak 1.4.1 vyjde, rozhodne Krystof.
+- [x] Lag timeline při zoomu
+- [x] Play po úpravě skočí na začátek
+- [x] Zahřívání: waveforma se při chybě četla dokola (opraveno), menší práce timeline při přehrávání
+- [x] Přechod, Použít na > Vybrat: vybírají se střihy mezi klipy, ne klipy
+
+### 1.4.1 část 3 (větev `claude/ios-141-03-zaseky-e4d17e`, 2026-12-10)
+Sloučeno do `v1.4`.
+- [x] Titulky: "Načítám zvuk" se zasekne při prvním generování, nejde zrušit
+- [x] Anamorphic: export bez desqueeze (hlášení uživatele)
+- [x] Autotune: "Pracuju na hlasu" visí, i když je hlas hotový (i po vyprázdnění Caches)
+- [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
+
+### 1.4.1 efekty na overlayích a textech (větev `claude/ios-141-efekty-overlay-9f0629`, 2026-12-10)
+- [x] Efekty (panel s kategoriemi, Oblíbené, Použít na) na textech, obrázcích a videích v horních stopách, náhled i export. Text bez VHS a Dadcam. Čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
+- [ ] Na později (1.5): efekty na adjustment vrstvách a Stacku
+
+
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
 Podrobné zadání každé položky a technické poznámky: [1.4-backlog.md](1.4-backlog.md). Kódy (CAP-01 a další) odpovídají backlogu.
-Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (1.3.2 už je venku, takže `v1.4` jde sloučit do `main`, až bude 1.4 otestovaná; opravy 1.3.3 z `main` se slučují do `v1.4`).
+Plán: Krystof nejdřív otestuje novinky na iPhonu, pak se 1.4 vydá z `main` (1.3.3 už je venku, takže `v1.4` jde sloučit do `main`, až bude 1.4 otestovaná; opravy 1.3.3 z `main` se slučují do `v1.4`).
+Helper (průvodce) v 1.4 není, jde až v 1.5 (Krystof 2026-12-05). Všechny dosavadní TestFlight buildy 1.4 s Helperem byly z `v1.5`, takže před vydáním 1.4 je potřeba TestFlight build čistě z `v1.4` a otestovat ho.
+- [ ] TestFlight build čistě z `v1.4` (bez Helpera) a test před vydáním 1.4
+
+Plán verzí (Krystof 2026-12-05):
+- 1.4: Dadcam (22), SUBS-01 Yellow Box (23), SUBS-02 až 04 (27, i Mixed font slovo po slově), efekty Drop shadow, Stop motion, Slow shutter (24), přechody Inverted frame a Subject slide in (25), Ořez > Křivka Smooth / Choppy (26), lišta seřazená podle barev skupin a Knihovna zvuků v 1.4 schovaná (28), Autotune jako samostatná ikona v liště (29). Pak TestFlight build čistě z `v1.4`.
+- 1.5: Bombo (Helper), Knihovna zvuků (Bombo Library, ještě se doladí), Magic Mask a zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2).
+- Pozor při slučování `v1.4` do `v1.5`: Knihovna zvuků musí ve `v1.5` zůstat zapnutá (přepínač popíše iOS 1.4 28).
 
 Hotovo na větvi (CI zelené):
 - [x] CAP-01 Export titulků (SRT soubor nebo text)
 - [x] Import SRT do titulků: iOS, Android, Mac přetažení z Finderu (2026-11-30, inbox)
 - [x] Jemné barvy skupin u ikon v liště akcí na iPhonu a iPadu, stejné jako na Macu (2026-11-30, inbox). Android hotovo 2026-12-01
+- [x] Lišta akcí na iPhonu a iPadu seřazená podle barev skupin, stejné pořadí ve všech stavech (2026-12-05, iOS 1.4 28, větev `ios-14-28-lista-barvy`, čeká na sloučení). Android a Mac: Mac už řadí; Android hotovo 2026-12-05 (Android 17)
 - [x] AUD-02 Živý voiceover, nahrávání hlasu za běhu videa
 - [x] AUD-05 Auto Mix, zvukový mix jedním klepnutím
 - [x] STK-01 Stacky se všemi stopami (texty, obrázky, videa)
@@ -43,23 +138,27 @@ Hotovo na větvi (CI zelené):
 
 Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] LOG záběry: rozpoznání Apple Log při importu, otázka s "A už se mě neptej", volba v Nastavení, Výchozí hodnoty (2026-11-29)
-  - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva
-- [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk".
+  - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk". **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [ ] Krystof: projít `https://krechkry.github.io/bombo-library/` (seznam a report), co vyhodit nebo přidat, říct v `sources.json`
   - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
+  - [x] V 1.4 schovaná přepínačem `SoundLibraryFeature.on = false`, přijde v 1.5 (Krystof 2026-12-05, iOS 1.4 28, větev `ios-14-28-lista-barvy`). Při slučování do `v1.5` přepnout na `true`.
   - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
   - [x] Android: Knihovna zvuků a Přidat zvuk hotové 2026-12-04 (Android 12, větev `claude/android-12-parita`)
 - [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
-  - [ ] Efekty na adjustment vrstvách a na Stacku
-  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS)
-  - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?)
+  - [ ] Efekty na adjustment vrstvách a na Stacku **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)
   - [x] EFF-04 Mosaic Blur (2026-11-29, zatím na celý obraz, oblast podle masky / ořezu později)
   - TestFlight build 2611291712 (2026-11-29): inbox opravy + efekty
-  - [ ] EFF-05 Dadcam (před stavbou potřeba referenční záběry od Krystofa)
+  - [x] EFF-05 Dadcam (2026-12-05, větev `ios-14-22-dadcam`, sloučeno do `v1.4`; Mac zatím ne, Android hotovo 2026-12-05 v Android 17, jemnější výchozí podle iOS 22b 2026-12-06 v Android 18)
+    - [x] Jemnější podle feedbacku z TestFlightu (2026-12-05, větev `ios-14-22b-dadcam-jemnejsi`, čeká na sloučení do `v1.4` a test): výchozí 360p, bez špinavého objektivu, bez přidaného přepalování, záře jen jemně na hranách, malé hvězdice jen z přepálených světel. Android má ještě starý vzhled, do parity.
+  - [x] EFF-06 Drop shadow, EFF-07 Stop motion, EFF-08 Slow shutter (2026-12-05, iOS 1.4 24, větev `ios-14-24-efekty`, sloučeno do `v1.4` 2026-12-05). Jen na klipu v hlavní stopě; na vrstvě a Stacku až s efekty na vrstvách. Mac zatím ne, Android hotovo 2026-12-05 (Android 17).
+  - [ ] Otestovat na iPhonu: Stín na zmenšeném a oříznutém (Elipsa) klipu, Stop motion s keyframy pozice a posouvání po časové ose, Slow shutter na záběru s pohybem, náhled i export
 - [ ] Přechody (pravidla: rychlá bezier křivka, skutečný motion blur 180°, žádný zoom blur, pamatují si nastavení)
   - [x] TRANS-00 Předělat Zoom, Pop in a Swipe (2026-11-29)
   - [x] TRANS-01 Flash (2026-11-29)
@@ -67,8 +166,17 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [x] TRANS-03 Film Light Leak (2026-11-29, 4 palety barev)
   - [x] TRANS-04 Glitch Flash (2026-11-29)
   - [ ] TRANS-05 Flash Mask
-  - [ ] TRANS-06 Paper Cutout
-  - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?)
+  - [ ] TRANS-06 Paper Cutout **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [ ] TRANS-07 Depth Pass (otázka: vadí model na hloubku navíc ve velikosti appky?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [x] TRANS-08 Inverted Frame (Negativ) a TRANS-09 Subject Slide In (Vjezd postavy) (2026-12-05, iOS 1.4 25, větev `ios-14-25-prechody-2`, sloučeno do `v1.4` 2026-12-05)
+    - [ ] Otestovat na iPhonu: oba přechody mezi klipy, Negativ krátký i dlouhý s nádechem, Vjezd postavy ze všech 4 stran s člověkem i bez, motion blur, náhled i export
+    - [ ] Mac: zatím ne. Android hotovo 2026-12-05 (Android 17, celý klip vjíždí místo postavy)
+  - [x] Přechody s maskou začínají na Hlavní objekt, Maska osoby bez černého snímku, Použít na Všechny / Vybrat střihy (2026-12-05, iOS 1.4 25b, větev `ios-14-25b-maska-hlavni-objekt`, čeká na sloučení do `v1.4`)
+    - [x] Android: ztmavení 0,65, výchozí Hlavní objekt, Použít na Všechny / Vybrat střihy (2026-12-05, Android 17)
+    - [ ] Mac: zatím ne
+  - [x] Efekty: Použít na Všechny klipy / Vybrat klipy (2026-12-06, iOS 1.4 30, větev `ios-14-30-efekty-pouzit-na`, čeká na sloučení do `v1.4`)
+  - [x] Kategorie a Oblíbené v knihovnách Efekty a Přechody (2026-12-07, iOS 1.4 31, větev `ios-14-31-kategorie-oblibene`, čeká na sloučení do `v1.4`). Android a Mac zatím ne.
+    - [ ] Otestovat na iPhonu. Android a Mac: zatím ne
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
@@ -83,13 +191,14 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] BPM projektu na Mac: zatím ne. Android: model, nástroj BPM, mřížka a přichytávání hotové 2026-12-02 (větev `claude/android-02-screens-v14`, sloučeno do v1.4)
 - [x] Hlasitost v dB (2026-12-02, Krystof): -32 až +32 dB, výchozí 0 dB, přes 0 dB zesílení (fried audio), dvojklik vrátí 0 dB. Větev `ios-1.4-08-hlasitost-db`.
 - [x] Motion blur a Maska bez osoby (2026-12-04, iOS 1.4 20, větev `ios-14-20-blur-maska`, čeká na sloučení): víc mezisnímků motion blur podle rychlosti pohybu (náhled do 16, export do 64), Maska osoby bez člověka jen záblesk, silueta se rozsvítí postupně (posuvník Rozsvícení masky), živé posuvníky přechodů (smyčka při tažení), Play v panelu přechodu jen smyčka přechodu.
+- [x] Ořez > Křivka Smooth / Choppy (2026-12-05, iOS 1.4 26, Krystof, větev `ios-14-26-custom-maska`, čeká na sloučení): Choppy rovné čáry a ostré rohy (výchozí u nových), Smooth oblá čára (staré nakreslené křivky). Mac: zatím ne. Android hotovo 2026-12-05 (Android 17).
 - [x] Ořez a maska na vrstvě s trackingem (2026-12-05, iOS 1.4 21, Krystof, větev `ios-14-21-tracking-overlay-orez`, čeká na sloučení): tracking a stabilizace vrstvy zapečené do jejího obrazu, ořez a maska až na přerámovaný obraz, rámeček sedí na výřezu, poloha vrstvy a připnutí beze změny.
   - [ ] Otestovat na iPhonu: klip s trackingem přetáhnout do vrstvy, Oříznout Obdélník / Elipsa / Křivka, Maska osoby a Custom, připnutí, export
-  - [ ] Zeptat se Krystofa: v hlavní stopě je ořez pořád na surovém záběru (tracking pak posouvá obraz i s výřezem). Sjednotit na "nejdřív tracking, pak ořez" i tam? Posune ořezy ve starých projektech.
-  - [ ] Mac a Android: ověřit, jestli vrstva s trackingem / stabilizací nemá stejnou chybu (ořez před stabilizací, rámeček bez ní), a sjednotit pořadí tracking, ořez a maska, transformace vrstvy.
+  - [x] Hlavní stopa: ořez zůstává na surovém záběru (tracking pak posouvá obraz i s výřezem), "nejdřív tracking, pak ořez" platí jen ve vrstvách. Krystof 2026-12-05: "Tak nechat."
+  - [ ] Mac: ověřit, jestli vrstva s trackingem / stabilizací nemá stejnou chybu (ořez před stabilizací, rámeček bez ní), a sjednotit pořadí tracking, ořez a maska, transformace vrstvy. Android hotovo 2026-12-05 (Android 17: stabilizace a tracking přerámují vlastní obraz vrstvy před ořezem).
 - [x] Půl kuličky přechodu a tracking (2026-12-04, iOS 1.4 19, Krystof, větev `ios-14-19-kulicka-tracking`, čeká na sloučení): půlka tlačítka přechodu na začátku a konci videa (příchod z černé / odchod do černé, panel Příchod / Odchod), nová ikona (kolečko napůl vyplněné), subjektový tracking se ve vrstvách nepoužije (už nepřetahuje připnutou vrstvu), po návratu do main platí.
   - [ ] Otestovat na iPhonu: půlky na krajích, panel Příchod / Odchod, ikona, tracking main klipu + připnutá video vrstva v náhledu i exportu
-  - [ ] Mac a Android: půlky na krajích a nová ikona zatím ne
+  - [ ] Mac: půlky na krajích a nová ikona zatím ne. Android hotovo 2026-12-05 (Android 17)
 - [x] Přechody, Crop a Helper trim (2026-12-04, iOS 1.4 18, Krystofův feedback k TF 2612032257, větev `ios-14-18-prechody`, čeká na sloučení): přechod Maska osoby (TRANS-05), menu přechodů a efektů jako knihovna s Upravit, Délka nahoře, bez Začátek / Konec a popisků, Oříznout zase samostatně. Helper (oprava cyklení prohlídek, Slide v trimování) na větvi `ios-15-18-helper-trim` z `v1.5`.
 - [x] Tlačítko přechodu na střihu (2026-12-03, iOS 1.4 13, Krystof, větev `claude/ios-14-13-tlacitko-prechodu`, čeká na sloučení): bez výběru kulaté tlačítko na každém střihu hlavní stopy, šedé = přidá prolínačku a otevře panel, bílé = otevře přechod.
   - [ ] Otestovat na iPhonu: přidání, úprava, zoom ven (tlačítka mizí u úzkých klipů), Stack, trim a tažení klipů kolem tlačítka
@@ -99,19 +208,25 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Stejné na Macu (zatím nestavět)
   - [x] Android: dB posuvník -32 až +32 a zesílení nad 0 dB v náhledu i exportu (2026-12-02, větev `claude/android-02-screens-v14`)
 - [ ] Další presety titulků (otázka pro všechny: "Animate by" Row / Word / Character?)
-  - [ ] SUBS-01 Yellow Box
-  - [ ] SUBS-02 Stacked Emphasis
-  - [ ] SUBS-03 Box Karaoke
-  - [ ] SUBS-04 VHS Retro
-- [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat)
-- [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu)
-- [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?)
-- [ ] AUD-00 Záložka Effects v audio nástrojích
-- [ ] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama)
+  - [x] SUBS-01 Yellow Box (2026-12-05, iOS 1.4 23, větev `ios-14-23-yellow-box`, sloučeno do `v1.4` 2026-12-05)
+    - [ ] Otestovat na iPhonu: preset v knihovně (živý náhled dlaždice), dva řádky s háčky a čárkami, změna barvy textu / boxu a písma, export
+    - [ ] Mac: zatím ne. Android hotovo 2026-12-05 (Android 17)
+  - [x] SUBS-02 Stacked Emphasis (2026-12-05, iOS 1.4 27, větev `ios-14-27-subs-02-04`, sloučeno do `v1.4` 2026-12-05)
+  - [x] SUBS-03 Box Karaoke (2026-12-05, iOS 1.4 27, stejná větev)
+  - [x] SUBS-04 VHS Retro (2026-12-05, iOS 1.4 27, stejná větev)
+  - [x] Mixed font: druhé písmo pevně na nejdelším slově, ne na mluveném (2026-12-05, iOS 1.4 27, stejná větev). Android hotovo 2026-12-05 (Android 17).
+  - [ ] SUBS-02 až 04 na Mac. Android hotovo 2026-12-05 (Android 17)
+  - [ ] Otázka pro Krystofa: obecný přepínač "Animate by" Řádek / Slovo / Znak pro všechny presety, nebo stačí, co má který preset?
+- [ ] Běží od 2026-12-05 (Krystof "pusť"): iOS 1.4 22 Dadcam (EFF-05), 24 efekty Drop shadow, Stop motion, Slow shutter, 25 přechody Inverted frame a Subject slide in, 26 Ořez > Křivka Smooth / Choppy
+- [ ] TEXT-01 Snap Bar (v appce nesmí být jméno Snapchat) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] TXT-01 Styl jednotlivých písmen v textu (otázka: které vlastnosti jdou po písmenech, návrh je v backlogu) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] TXT-02 Animace textu Write on (otázka: nová volba "In" ve stávající záložce Animation, nebo vlastní sekce?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [ ] AUD-00 Záložka Effects v audio nástrojích **Přesunuto do 1.5 (Krystof 2026-12-05).**
+- [x] AUD-01 Autotune (tvrdý, robotický, tónina se pozná sama), hotovo 2026-12-05 ve větvi `ios-14-29-autotune` (iOS 1.4 29), sloučeno do `v1.4` 2026-12-05 a test na iPhonu. Po testu (TF 2612052243) 2026-12-06: pevně 0 ms, k tomu posuvníky Vocoder a Robo (větev `ios-14-29c-autotune-vocoder-robo`, čeká na sloučení a test na iPhonu). Android hotovo 2026-12-06 (Android 18, větev `android-18-autotune`, čeká na sloučení), Mac zatím ne.
 
 Průběžně:
 - [ ] Do `v1.4` slučovat opravy z `main`
-- [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. 2026-12-02 noc 2 (větev `claude/android-05-parita`, z android-04, čeká na sloučení): maska objektu (offline modely), Behind subject, video vrstvy a jejich výřez, překlad titulků offline, Track u klipu, písma a LUTy v .bbc. 2026-12-02 noc 3 (větev `claude/android-06-parita`, z v1.4, čeká na sloučení): Chroma key, Stack (maska, Stabilize, AutoZoom, Track, vrstvy, Open stack), tažení v náhledu, export výřezu a matte, filmové efekty a zrno / vinětace filtrů, Adjust Effects, vlastní filtry, ořez vrstev, keyframované barvy, plynulost pro Stacky a vrstvy, písmo na celou obrazovku, oprava času efektů u dalších klipů. 2026-12-03 (větev `claude/android-07-parita`, z v1.4, čeká na sloučení): Adjust Advanced (křivky, HSL), živý náhled posuvníků, Adjust pro Stack a s keyframy, menu filtru s posuvníky, ořez Stacku, pinStackLayers, look Stacku na jeho vrstvách, filmové efekty obrázkových vrstev, průhlednost a příchod / odchod klipu a Stacku, Stack Speed / Captions / Sound from video / Transition / Freeze, Slip vrstvy, Apply to (All + Pick clips) v dalších panelech, předvolby textu, délka klipu v Speed. Zbytek (malovaná maska, Smooth slow motion, prolnutí video vrstev a Enhance voice odložené) viz android.md. 2026-12-03 (větev `claude/android-08-parita`, z v1.4, čeká na sloučení): oprava titulků se Zvukem z videa, Pick clips u Mask / Motion blur / AutoZoom / Speech, Apply to u vrstev a zvuků, ořez Stacku na textech a obrázcích, barvy Stacku s keyframy na video vrstvách. 2026-12-03 (větev `claude/android-09-parita`, z v1.4, čeká na sloučení): Apply to výběrem vrstev a zvuků, Apply to u vzhledu vrstvy, ořez Stacku na video vrstvách, Export s vlastním nastavením, záložky v panelu textu. 2026-12-03 (větev `claude/android-10-parita`, z v1.4, čeká na sloučení): titulky jednoho klipu s výběrem stopy, styl titulků v sekcích, oprava křivek a HSL (nekreslily se), stabilizace Stacku u vrstev, export podle prvního klipu. 2026-12-03 (větev `claude/android-11-parita`, z v1.4, čeká na sloučení): panel titulků se záložkami a vlastními presety, presety titulků podruhé (Brainrot, Box highlight, Mixed font, Cinematic 2, Popping), Mluvené slovo barevně, Dvě písma, dlaždice animací, tlačítko přechodu na střihu, Titulky za Rozdělit, závěrečná karta, opravy pádu náhledu a titulků u klipu bez zvuku. 2026-12-04 (větev `claude/android-12-parita`, z v1.4, čeká na sloučení): Smooth slow motion, záře záložky Translate, Koupit a mít kartu vypnutou, Přidat zvuk, Knihovna zvuků (Bombo Library), v emulátoru ověřené titulky jednoho klipu s řečí a presety v náhledu. 2026-12-04 (větev `claude/android-13-parita`, z v1.4, čeká na sloučení): plus u řádku zvuku, HDR export, Smooth slow motion v náhledu ověřen. 2026-12-04 (větev `claude/android-14-parita`, z v1.4, čeká na sloučení): sloupec plusů vlevo od časové osy jako iOS, zrcadlení Stacku na vrstvách, pohyblivé zrno na obrázkových vrstvách. 2026-12-04 (větev `claude/android-15-parita`, z v1.4, čeká na sloučení): malovaná maska (Custom) přes EfficientSAM-Ti se sledováním po klipu, příchod / odchod vrstvy ve zrcadleném Stacku zrcadlený, zrcadlený Stack ověřen v emulátoru i v exportu. Zbytek viz android.md (prolnutí video vrstev a Enhance voice odložené) 2026-12-04 (Android 16, větev `android-16-parita`, čeká na sloučení): přechod Maska osoby, menu přechodů a efektů jako knihovna, Oříznout samostatně, rychlejší sledování Custom masky na statickém záběru. Další: iOS 19 a 20 (až budou ve v1.4), karta importu s tipy, Track u Stacku po střihu.
+- [ ] Android: novinky 1.4 portované jen zčásti. 2026-12-02 večer (větev `claude/android-03-parita`): Speech, nástroje Stacku, rychlost a reverse zvuku, Composite, Disable, Motion blur. 2026-12-02 noc (větev `claude/android-04-parita`, čeká na sloučení): Stabilize, Track na vrstvách, AutoZoom, Adjust a Filters pro vrstvy, adjustment layer, titulky pro vybrané klipy, importovaná a oblíbená písma, kreslený ořez. 2026-12-02 noc 2 (větev `claude/android-05-parita`, z android-04, čeká na sloučení): maska objektu (offline modely), Behind subject, video vrstvy a jejich výřez, překlad titulků offline, Track u klipu, písma a LUTy v .bbc. 2026-12-02 noc 3 (větev `claude/android-06-parita`, z v1.4, čeká na sloučení): Chroma key, Stack (maska, Stabilize, AutoZoom, Track, vrstvy, Open stack), tažení v náhledu, export výřezu a matte, filmové efekty a zrno / vinětace filtrů, Adjust Effects, vlastní filtry, ořez vrstev, keyframované barvy, plynulost pro Stacky a vrstvy, písmo na celou obrazovku, oprava času efektů u dalších klipů. 2026-12-03 (větev `claude/android-07-parita`, z v1.4, čeká na sloučení): Adjust Advanced (křivky, HSL), živý náhled posuvníků, Adjust pro Stack a s keyframy, menu filtru s posuvníky, ořez Stacku, pinStackLayers, look Stacku na jeho vrstvách, filmové efekty obrázkových vrstev, průhlednost a příchod / odchod klipu a Stacku, Stack Speed / Captions / Sound from video / Transition / Freeze, Slip vrstvy, Apply to (All + Pick clips) v dalších panelech, předvolby textu, délka klipu v Speed. Zbytek (malovaná maska, Smooth slow motion, prolnutí video vrstev a Enhance voice odložené) viz android.md. 2026-12-03 (větev `claude/android-08-parita`, z v1.4, čeká na sloučení): oprava titulků se Zvukem z videa, Pick clips u Mask / Motion blur / AutoZoom / Speech, Apply to u vrstev a zvuků, ořez Stacku na textech a obrázcích, barvy Stacku s keyframy na video vrstvách. 2026-12-03 (větev `claude/android-09-parita`, z v1.4, čeká na sloučení): Apply to výběrem vrstev a zvuků, Apply to u vzhledu vrstvy, ořez Stacku na video vrstvách, Export s vlastním nastavením, záložky v panelu textu. 2026-12-03 (větev `claude/android-10-parita`, z v1.4, čeká na sloučení): titulky jednoho klipu s výběrem stopy, styl titulků v sekcích, oprava křivek a HSL (nekreslily se), stabilizace Stacku u vrstev, export podle prvního klipu. 2026-12-03 (větev `claude/android-11-parita`, z v1.4, čeká na sloučení): panel titulků se záložkami a vlastními presety, presety titulků podruhé (Brainrot, Box highlight, Mixed font, Cinematic 2, Popping), Mluvené slovo barevně, Dvě písma, dlaždice animací, tlačítko přechodu na střihu, Titulky za Rozdělit, závěrečná karta, opravy pádu náhledu a titulků u klipu bez zvuku. 2026-12-04 (větev `claude/android-12-parita`, z v1.4, čeká na sloučení): Smooth slow motion, záře záložky Translate, Koupit a mít kartu vypnutou, Přidat zvuk, Knihovna zvuků (Bombo Library), v emulátoru ověřené titulky jednoho klipu s řečí a presety v náhledu. 2026-12-04 (větev `claude/android-13-parita`, z v1.4, čeká na sloučení): plus u řádku zvuku, HDR export, Smooth slow motion v náhledu ověřen. 2026-12-04 (větev `claude/android-14-parita`, z v1.4, čeká na sloučení): sloupec plusů vlevo od časové osy jako iOS, zrcadlení Stacku na vrstvách, pohyblivé zrno na obrázkových vrstvách. 2026-12-04 (větev `claude/android-15-parita`, z v1.4, čeká na sloučení): malovaná maska (Custom) přes EfficientSAM-Ti se sledováním po klipu, příchod / odchod vrstvy ve zrcadleném Stacku zrcadlený, zrcadlený Stack ověřen v emulátoru i v exportu. Zbytek viz android.md (prolnutí video vrstev a Enhance voice odložené) 2026-12-04 (Android 16, větev `android-16-parita`, čeká na sloučení): přechod Maska osoby, menu přechodů a efektů jako knihovna, Oříznout samostatně, rychlejší sledování Custom masky na statickém záběru. 2026-12-05 (Android 17, větev `android-17-parita`, z v1.4 370f7bf7, čeká na sloučení): CI v1.4 zase zelené (čtení projektů iOS 21 až 29), parita s iOS 19 až 29 kromě Autotune (nastavení se jen zachová): nové efekty a přechody, Fine-tune pohybu, půlky tlačítka přechodu, lišta podle barev, Křivka Sekaně / Plynule, vrstva s trackingem, presety titulků SUBS-01 až 04, Mixed font. Další: Autotune na Androidu, iOS 20 (až bude ve v1.4), karta importu s tipy, Track u Stacku po střihu.
 
 ## Robo Proxy Music (ODLOŽENO 2026-12-03, kód je ve `v1.4` vypnutý přepínačem `MusicFeature.robo`)
 
@@ -160,7 +275,15 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Helper je Bombo (iOS 1.5 09, 2026-12-05): jméno Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí", nová ikona usměvavá bublina s limetkovým Bombem (vlastní kresba), tlačítko první vpravo nahoře před Úložištěm, prodleva po správném kroku 0,4 s. Ve větvi `ios-15-09-bombo`, do `v1.5` až po Krystofově ano. Mac a Android: zatím ne
 - [ ] Místa, kde se průvodce zasekává: Krystof posílá postupně (inbox), opravy v `HelperFlow` / `HelperGuides`
 
-Plán 1.5 (Krystof 2026-12-05): Bombo (Helper), Knihovna zvuků (Bombo Library, přesunutá z 1.4, ještě se doladí; ve `v1.5` musí zůstat zapnutá i po slučování `v1.4`, ve `v1.4` ji schovává iOS 1.4 28), Magic Mask a zbytek backlogu 1.4: EFF-01 Tracker HUD, TRANS-06 Paper Cutout, TRANS-07 Depth Pass, TEXT-01 Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky pro těžké efekty, Apple Log 2. Zadání v `docs/1.4-backlog.md`.
+Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
+1. Bombo (Helper)
+2. Knihovna zvuků (Bombo Library, přesunutá z 1.4, ještě se doladí; ve `v1.5` musí zůstat zapnutá i po slučování `v1.4`, ve `v1.4` ji schovává iOS 1.4 28)
+3. Magic Mask
+4. Hudba (robo hudba, nejvíc změn, v rámci 1.5 odložená na později)
+
+Pořadí: nejdřív sloučení `v1.4` do `v1.5` (hotovo 2026-12-13, iOS 1.5 01). Souběžně měření Magic Mask v session "iOS / 1.5 / 02 / Magic Mask měření" (jen bench, kód appky nemění). Bombo a Knihovna zvuků začnou po sloučení.
+
+Zbytek backlogu 1.4 (pro 1.5 teď nejmenovaný, zůstává v seznamu pod hlavními čtyřmi): EFF-01 Tracker HUD, TRANS-06 Paper Cutout, TRANS-07 Depth Pass, TEXT-01 Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky pro těžké efekty, Apple Log 2. Zadání v `docs/1.4-backlog.md`. Dřívější plán z 2026-12-05 je v `docs/decisions.md`.
 
 Další nápady pro 1.5 (nestavět, dokud Krystof neřekne):
 - [ ] Magic Mask (Krystof, 2026-12-04): maska jako v DaVinci Resolve. Ťuk nebo tah na libovolný objekt a sledování přes celé video s pamětí mezi snímky. Model si stáhne jen pokročilý uživatel, když chce (desítky až 100 MB), nic se neposílá ven. Kandidáti: EdgeTAM (Meta, Apache 2.0, realtime na iPhonu 15 Pro) nebo SAM 2.1 (Meta, Apache 2.0, Apple má převod do Core ML). Bez stažení zůstává dnešní Custom maska přes Vision. Před stavbou: změřit rychlost a paměť na iPhonu, rozhodnout hosting modelu (stejně jako Bombo Library), zapsat licenci do kreditů.
@@ -169,7 +292,8 @@ Další nápady pro 1.5 (nestavět, dokud Krystof neřekne):
 - [ ] Otestovat Helper 01 až 04 na iPhonu: TestFlight build 2611302157 (2026-11-30, v TestFlightu vedený jako 1.4, protože `v1.5` ještě nezvedla číslo verze). Seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md)
 
 Průběžně:
-- [ ] Do `v1.5` slučovat `v1.4` (a opravy z `main`)
+- [x] `v1.4` (1.4.1, včetně opravy exportu se závěrečnou kartou) sloučená do `v1.5` (2026-12-13, iOS 1.5 01). Knihovna zvuků je ve `v1.5` zapnutá, verze appky 1.5
+- [ ] Do `v1.5` dál slučovat `v1.4` (a opravy z `main`)
 
 ## Android
 
@@ -186,6 +310,13 @@ Viz [android.md](android.md).
 ## Nápady od uživatelů (nerozhodnuté)
 
 - [x] LOG záznam (2026-11-29, uživatel, verze 1.4): hotové na `v1.4` (viz Další na řadě).
+
+## AI střih podle textového zadání (nápad, 1.5 nebo 1.6, rozhodnuto 2026-12-10 zapsat)
+
+- [ ] Uživatel napíše zadání ("30s verze na TikTok, bez ticha a přeřeknutí, střihy do beatu") a appka navrhne střih z vlastních nástrojů (střih, smazat, přechod, titulky, Auto Mix, BPM). Vše offline v iPhonu, výsledek jsou normální úpravy na timeline, jedno Zpět.
+- Postup: přepis řeči (už máme kvůli titulkům) + detekce ticha, přeřeknutí, opakovaných pokusů a střihů záběrů + popis záběrů malým modelem v telefonu + jazykový model v telefonu (Apple Foundation Models, iOS 26+) naplánuje kroky. AI sama nic negeneruje, jen ovládá vestavěné nástroje (stejný princip jako zaparkovaný AI asistent z 1.3).
+- Rychlé kroky i bez jazykového modelu: střih podle textu (smažu slovo v přepisu, zmizí z videa), vyhodit ticha a přeřeknutí jedním ťuknutím, automatický střih do beatu.
+- Před stavbou: deep research (2026-12-10, `BOMBOCUT/reports/`), co reálně jde offline v iPhonu, které modely, výkon, konkurence.
 
 ## Firemní verze (BOMBOCUT pro firmy)
 

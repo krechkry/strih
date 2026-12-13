@@ -66,9 +66,40 @@ object TextRenderer {
     const val tightPadX = 0.18f
     const val tightPadY = 0.1f
 
-    /** The spoken word counts for more than Highlight: its own color (Brainrot) and the second font (Mixed font). */
-    fun tracksSpoken(style: CaptionStyle) = style.anim == CaptionAnim.highlight ||
-        style.activeColors?.isNotEmpty() == true || style.mixFontName != null
+    /** How long the Box karaoke box takes to slide to the next word. */
+    const val slideTime = 0.16
+    /** Stacked emphasis: the small words' size (of the big ones) and weight, how far the rows step sideways. */
+    const val stackSmallScale = 0.38f
+    const val stackSmallWeight = 500.0
+    const val stackStagger = 0.45f
+
+    /** The spoken word counts for more than Highlight: its own color (Brainrot). Mixed font keeps its second font on a
+     *  fixed word (iOS 27). */
+    fun tracksSpoken(style: CaptionStyle) = style.anim == CaptionAnim.highlight || style.activeColors?.isNotEmpty() == true
+
+    /** The first word of every row: Stacked emphasis rows, else the caption's lines (iOS rowStarts). */
+    fun rowStarts(text: String, marks: List<Boolean?>, style: CaptionStyle): List<Int> {
+        if (style.stacked == true) {
+            val words = text.split(' ', '\n').filter { it.isNotEmpty() }
+            val m = if (marks.size == words.size) marks else emptyList()
+            return CaptionStyle.stackRows(CaptionStyle.bigWords(words, m)).map { it.first() }
+        }
+        val out = mutableListOf<Int>(); var n = 0
+        for (line in text.split("\n")) { val c = line.split(" ").count { it.isNotEmpty() }; if (c > 0) { out += n; n += c } }
+        return out.ifEmpty { listOf(0) }
+    }
+
+    /** VHS retro's sideways jitter at time t, in pixels: a tiny wobble, now and then a bigger kick (iOS vhsJitter). */
+    fun vhsJitter(t: Double, fontSize: Double): Double {
+        val b = kotlin.math.floor(t * 15).toLong()
+        var z = b.toULong() + 0x9E3779B97F4A7C15uL
+        z = (z xor (z shr 30)) * 0xBF58476D1CE4E5B9uL
+        z = (z xor (z shr 27)) * 0x94D049BB133111EBuL
+        z = z xor (z shr 31)
+        val u = (z % 2001uL).toDouble() / 1000 - 1
+        val kick = if (z % 9uL == 0uL) 0.045 else 0.01
+        return u * kick * fontSize
+    }
 
     /** Words never break: a line longer than `maxWidth` goes on the next row at a space (Swift: wrapped). */
     fun wrapped(line: String, maxWidth: Float, width: (String) -> Float): List<String> {
@@ -93,7 +124,22 @@ object TextRenderer {
      */
     fun render(text: String, style: CaptionStyle, cw: Int, ch: Int, wrap: Boolean,
                active: Int? = null, visibleWords: Int? = null, visibleFraction: Double? = null,
-               fx: Pair<Int, Double>? = null, wordOffset: Int = 0): Bitmap? {
+               fx: Pair<Int, Double>? = null, wordOffset: Int = 0,
+               /** Stacked emphasis: the words you made big / small. */
+               marks: List<Boolean?> = emptyList(),
+               /** Box karaoke: the box on its way from word `first`, `second` of the way (0..1). */
+               slide: Pair<Int, Double>? = null,
+               /** VHS retro: which of its noise frames (15 a second); null: none drawn. */
+               vhsFrame: Int? = null): Bitmap? {
+        val out = if (style.stacked == true && !wrap) stacked(text, style, cw, ch, marks, visibleWords, if (style.anim == CaptionAnim.popRows) fx else null)
+                  else lines(text, style, cw, ch, wrap, active, visibleWords, visibleFraction, fx, wordOffset, slide)
+        if (out == null || style.vhs != true) return out
+        return vhsLook(out, vhsFrame ?: 0, style.size * minOf(cw, ch))
+    }
+
+    private fun lines(text: String, style: CaptionStyle, cw: Int, ch: Int, wrap: Boolean,
+                      active: Int?, visibleWords: Int?, visibleFraction: Double?,
+                      fx: Pair<Int, Double>?, wordOffset: Int, slide: Pair<Int, Double>?): Bitmap? {
         val short = minOf(cw, ch).toFloat()
         var fontSize = style.size.toFloat() * short
         val maxWidth = cw * 0.88f
@@ -132,7 +178,7 @@ object TextRenderer {
             if (widest > maxWidth) setSize(fontSize * maxWidth / widest)
         }
         if (lines.isEmpty()) return null
-        val mixAt = if (mixPaint == null) null else active ?: CaptionStyle.mixWord(lines.flatMap { words(it) })
+        val mixAt = if (mixPaint == null) null else CaptionStyle.mixWord(lines.flatMap { words(it) })
 
         val fm = paint.fontMetrics
         val lineHeight = fm.descent - fm.ascent
@@ -141,8 +187,11 @@ object TextRenderer {
         // a tight box (Cinematic 2) hugs each line's letters; the usual one is roomier
         val tight = style.box && style.boxTight == true
         val roomy = style.box && !tight
-        val padX = if (roomy) fontSize * 0.35f else if (tight) fontSize * tightPadX else fontSize * 0.15f
-        val padY = if (roomy) fontSize * 0.12f else fontSize * 0.05f
+        // a tight box with its own room (Yellow Box) gets taller rows, so the boxes of two lines stay apart
+        val boxPadX = style.boxPadX?.toFloat() ?: tightPadX
+        val boxPadY = style.boxPadY?.toFloat() ?: tightPadY
+        val padX = if (roomy) fontSize * 0.35f else if (tight) fontSize * boxPadX else fontSize * 0.15f
+        val padY = if (roomy) fontSize * 0.12f else if (tight && style.boxPadY != null) (boxPadY + 0.04f) * fontSize else fontSize * 0.05f
         val rowH = lineHeight + padY * 2
         val gap = if (roomy) fontSize * 0.08f else 0f
         val step = max(rowH + gap + (style.lineSpacing.toFloat() - 1) * lineHeight, 0f)
@@ -184,7 +233,8 @@ object TextRenderer {
         val moves = style.anim == CaptionAnim.bounce || style.anim == CaptionAnim.popWords
         val palette = style.wordColors ?: emptyList()
         val spokenInk = active?.let { style.activeInk(wordOffset + it) }
-        val margin = fontSize * (if (moves) 0.35f else if (wordBox) 0.45f else 0.1f) + outlineReach + shadowReach
+        val margin = fontSize * (if (moves) 0.35f else if (wordBox) 0.45f else 0.1f) + outlineReach + shadowReach +
+            (if (style.rules != null) fontSize * 0.45f else 0f)
         val corner = fontSize * (style.boxRadius ?: 0.22).toFloat()
         val motion = fx?.let { wordFx(style.anim, it.second) } ?: (0.0 to 1.0)
 
@@ -219,7 +269,7 @@ object TextRenderer {
                 val r = if (tight) {
                     val b = android.graphics.Rect().also { paint.getTextBounds(line, 0, line.length, it) }
                     val up = max((-b.top).toFloat(), capHeight); val down = max(b.bottom.toFloat(), 0f)
-                    val px = tightPadX * fontSize; val py = tightPadY * fontSize
+                    val px = boxPadX * fontSize; val py = boxPadY * fontSize
                     RectF(x + b.left - px, baseline - up - py, x + max(b.right.toFloat(), plainW[i]) + px, baseline + down + py)
                 } else RectF(x - padX, y, x + plainW[i] + padX, y + rowH)
                 bc.drawRoundRect(r, corner, corner, box)
@@ -243,6 +293,14 @@ object TextRenderer {
                 val moving = fx?.first == word.index
                 val cx = wx + ww / 2; val cy = baseline - capHeight / 2
                 if (wordBox && active == word.index) {
+                    // Box karaoke: on its way over from the word before (a snappy ease out)
+                    val from = slide?.let { sl -> placed[i].firstOrNull { it.index == sl.first } }
+                    var bx0 = wx; var bx1 = wx + ww
+                    if (slide != null && from != null) {
+                        val e = (1 - Math.pow(1 - slide.second.coerceIn(0.0, 1.0), 3.0)).toFloat()
+                        val f0 = x + from.x; val f1 = x + from.x + from.w - if (kern > 0) kern else 0f
+                        bx0 = f0 + (bx0 - f0) * e; bx1 = f1 + (bx1 - f1) * e
+                    }
                     // the spoken word's own box, around the letters (capitals sit on the baseline), with a soft
                     // shadow so it reads on any picture; it pops with its word
                     val pad = fontSize * 0.14f
@@ -256,7 +314,7 @@ object TextRenderer {
                         // Core Graphics' blur reads as about twice a Gaussian radius
                         setShadowLayer(fontSize * 0.125f, 0f, fontSize * 0.05f, Color.argb(115, 0, 0, 0))
                     }
-                    bc.drawRoundRect(RectF(wx - pad, top, wx + ww + pad, bottom), corner, corner, lit)
+                    bc.drawRoundRect(RectF(bx0 - pad, top, bx1 + pad, bottom), corner, corner, lit)
                     bc.restore()
                 }
                 if (moving) {
@@ -273,6 +331,18 @@ object TextRenderer {
             }
         }
 
+        style.rules?.let { rc ->
+            // VHS retro: thin lines above and below the whole caption (they cast the letters' shadow too)
+            val reach = (plainW.maxOrNull() ?: 0f) / 2 + fontSize * 0.4f
+            val thick = max(1f, fontSize * 0.055f)
+            val firstBase = margin + padY - fm.ascent
+            val lastBase = margin + (lines.size - 1) * step + padY - fm.ascent
+            val top = firstBase - (if (style.caps) capHeight else -fm.ascent) - fontSize * 0.3f - thick
+            val bottom = lastBase + (if (style.caps) fontSize * 0.3f else fm.descent + fontSize * 0.15f)
+            val rp = Paint().apply { color = argb(rc) }
+            c.drawRect(bw / 2f - reach, top, bw / 2f + reach, top + thick, rp)
+            c.drawRect(bw / 2f - reach, bottom, bw / 2f + reach, bottom + thick, rp)
+        }
         val oc = Canvas(boxes)
         if (shadowOn) {
             val alpha = letters.extractAlpha()
@@ -287,5 +357,123 @@ object TextRenderer {
         oc.drawBitmap(letters, 0f, 0f, null)
         letters.recycle()
         return boxes
+    }
+
+    /**
+     * Stacked emphasis (iOS stackedImage): key words big and heavy on rows of their own, the small words between them
+     * on rows of their own, the rows stepping from left to right; a row shows once its first word is said
+     * (`visibleWords`), the newest one pops (`rowFx`). Too wide for the frame: everything shrinks together.
+     */
+    private fun stacked(text: String, style: CaptionStyle, cw: Int, ch: Int, marks: List<Boolean?>, visibleWords: Int?,
+                        rowFx: Pair<Int, Double>?): Bitmap? {
+        val raw = if (style.caps) text.uppercase() else text
+        val words = raw.split(' ', '\n').filter { it.isNotEmpty() }
+        if (words.isEmpty()) return null
+        val big = CaptionStyle.bigWords(words, if (marks.size == words.size) marks else emptyList())
+        val rows = CaptionStyle.stackRows(big)
+        val short = minOf(cw, ch).toFloat()
+        var bigSize = style.size.toFloat() * short
+        val maxWidth = max(cw * 0.4f, cw * (0.88f - 2 * abs(style.x).toFloat()))
+        val bigFace = typeface(style)
+        val smallFace = Fonts.typeface(style.fontName, minOf(style.fontWeight ?: 900.0, stackSmallWeight)) ?: bigFace
+        fun isBig(r: List<Int>) = big[r[0]]
+        fun paintOf(r: List<Int>) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = if (isBig(r)) bigFace else smallFace
+            textSize = if (isBig(r)) bigSize else bigSize * stackSmallScale
+            letterSpacing = style.tracking.toFloat()
+        }
+        fun rowText(r: List<Int>) = r.joinToString(" ") { words[it] }
+        fun width(r: List<Int>) = paintOf(r).measureText(rowText(r))
+        val stagger = if (rows.size > 1) stackStagger else 0f
+        val need = (rows.maxOf { width(it) }) + stagger * bigSize
+        if (need > maxWidth) bigSize *= maxWidth / need
+        val widths = rows.map { width(it) }
+        val textW = (widths.maxOrNull() ?: 0f) + stagger * bigSize
+        val shadowOn = style.shadow && style.shadowOpacity > 0
+        val shadowReach = if (shadowOn) ((style.shadowDistance + style.shadowBlur * 1.5) * bigSize).toFloat() else 0f
+        val margin = bigSize * 0.2f + style.strokeWidth.toFloat() * bigSize * 0.09f + shadowReach + bigSize * 0.15f
+        // rows from the top: capitals (or the tallest letters) above each baseline, a gap with room for accents
+        val baselines = ArrayList<Float>()
+        var cursor = margin + (if (isBig(rows[0])) bigSize else bigSize * stackSmallScale) * 0.2f
+        rows.forEachIndexed { i, r ->
+            val p = paintOf(r); val fm = p.fontMetrics
+            val size = p.textSize
+            if (i > 0) cursor += size * 0.2f * style.lineSpacing.toFloat()
+            val cap = android.graphics.Rect().also { p.getTextBounds("H", 0, 1, it) }.let { (-it.top).toFloat() }
+            val base = cursor + if (style.caps) cap else -fm.ascent
+            baselines += base
+            cursor = base + if (style.caps) size * 0.04f else fm.descent
+        }
+        val bw = ceil(textW + margin * 2).toInt().coerceAtLeast(1)
+        val bh = ceil(cursor + bigSize * 0.12f + margin).toInt().coerceAtLeast(1)
+        fun rowX(i: Int): Float {
+            val room = textW - widths[i]
+            if (rows.size <= 1) return margin + room / 2
+            if (i == 0) return margin
+            if (i == rows.size - 1) return margin + room
+            return margin + minOf(room, room / 2 + textW * 0.08f)
+        }
+        val letters = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        val c = Canvas(letters)
+        rows.forEachIndexed { i, r ->
+            if (visibleWords != null && r[0] >= visibleWords) return@forEachIndexed
+            val p = paintOf(r).apply { color = argb(style.text) }
+            val x = rowX(i); val base = baselines[i]
+            c.save()
+            if (rowFx != null && rowFx.first == i) {
+                val sc = wordFx(CaptionAnim.popWords, rowFx.second).second.toFloat()
+                val cap = android.graphics.Rect().also { p.getTextBounds("H", 0, 1, it) }.let { (-it.top).toFloat() }
+                val cx = x + widths[i] / 2; val cy = base - cap / 2
+                c.translate(cx, cy); c.scale(sc, sc); c.translate(-cx, -cy)
+            }
+            val outline = style.strokeWidth.toFloat() * p.textSize * 0.09f
+            if (outline > 0) c.drawText(rowText(r), x, base, Paint(p).apply {
+                this.style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeWidth = outline * 2; color = argb(style.stroke)
+            })
+            c.drawText(rowText(r), x, base, p)
+            c.restore()
+        }
+        if (!shadowOn) return letters
+        val out = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        val oc = Canvas(out)
+        val a = Math.toRadians(style.shadowAngle)
+        val alpha = letters.extractAlpha()
+        val blur = style.shadowBlur.toFloat() * bigSize
+        oc.drawBitmap(alpha, (cos(a) * style.shadowDistance * bigSize).toFloat(), (sin(a) * style.shadowDistance * bigSize).toFloat(),
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = argb(style.shadowColor ?: RGBA.black, style.shadowOpacity)
+                if (blur > 0.5f) maskFilter = BlurMaskFilter(blur * 0.5f, BlurMaskFilter.Blur.NORMAL)
+            })
+        alpha.recycle()
+        oc.drawBitmap(letters, 0f, 0f, null)
+        letters.recycle()
+        return out
+    }
+
+    /** VHS retro's tape damage on a caption picture (iOS vhsLook): red and blue pulled apart sideways, scanlines across
+     *  the letters and a little noise, new 15 times a second (fixed by the frame, so export matches preview). */
+    fun vhsLook(src: Bitmap, frame: Int, fontSize: Double): Bitmap {
+        val w = src.width; val h = src.height
+        val px = IntArray(w * h); src.getPixels(px, 0, w, 0, 0, w, h)
+        val out = IntArray(w * h)
+        val shift = max(1, (fontSize * 0.04).toInt())
+        val stripe = max(2.0, fontSize * 0.045)
+        var seed = (frame.toLong() * 2654435761L) xor 0x5DEECE66DL
+        for (y in 0 until h) {
+            val rowDark = if (((y / stripe).toInt() and 1) == 1) 0.7 else 1.0
+            for (x in 0 until w) {
+                val r = px[y * w + (x - shift).coerceIn(0, w - 1)]
+                val g = px[y * w + x]
+                val b = px[y * w + (x + shift).coerceIn(0, w - 1)]
+                // each channel from its shifted place (Android's pixels are not premultiplied), the alpha the most of the three
+                val a = max(max(r ushr 24, g ushr 24), b ushr 24)
+                if (a == 0) { out[y * w + x] = 0; continue }
+                seed = seed * 6364136223846793005L + 1442695040888963407L
+                val grain = ((seed ushr 33).toInt() and 0xFF) / 255.0
+                fun ch(v: Int) = ((v * rowDark) * (1 - 0.12) + grain * 255 * 0.12).toInt().coerceIn(0, 255)
+                out[y * w + x] = (a shl 24) or (ch((r shr 16) and 0xFF) shl 16) or (ch((g shr 8) and 0xFF) shl 8) or ch(b and 0xFF)
+            }
+        }
+        return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
     }
 }

@@ -75,6 +75,30 @@ enum FXRenderer {
         return level[0]
     }
 
+    /// EFF-06 Drop Shadow: the placed picture (its alpha: crop, zoomed out, moving) cast as a soft shadow in the
+    /// shadow's color, moved the way it falls, under the picture. `scale`: how big the picture is drawn, so the
+    /// shadow grows and shrinks with it like the one under a text.
+    static func dropShadow(_ img: CIImage, _ s: DropShadowFX, scale: Double, size: CGSize) -> CIImage {
+        let ext = img.extent
+        let a = CGFloat(unit(s.opacity) * unit(s.color.a))
+        guard a > 0.001, !ext.isEmpty, size.width > 1, size.height > 1 else { return img }
+        let g = s.geometry(size: size, scale: scale)
+        // the picture's shape in one color (Core Image's color matrix works on un-premultiplied color: the bias
+        // sets the color, the alpha keeps the shape)
+        var shadow = img.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: a),
+            "inputBiasVector": CIVector(x: CGFloat(unit(s.color.r)), y: CGFloat(unit(s.color.g)), z: CGFloat(unit(s.color.b)), w: 0),
+        ])
+        if g.radius > 0.3 {
+            shadow = shadow.applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: min(g.radius, 200)])
+        }
+        shadow = shadow.transformed(by: CGAffineTransform(translationX: g.dx, y: g.dy))
+        return img.composited(over: shadow)
+    }
+
     /// EFF-04 Mosaic Blur: the clip's picture in squares (a tenth of a percent to 8 % of its width each).
     static func mosaic(_ img: CIImage, _ m: MosaicFX) -> CIImage {
         let ext = img.extent

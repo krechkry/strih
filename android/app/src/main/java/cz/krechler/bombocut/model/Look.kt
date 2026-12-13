@@ -235,7 +235,24 @@ data class Keyframe(
     val look: Look,
     val ease: Ease = Ease.smooth,  // easing towards the next keyframe
     val easeDir: EaseDir? = null,  // nil = both
+    /** The crop at this keyframe (iOS 1.4). null: the fixed crop. */
+    val crop: CropRect? = null,
 )
+
+/** The crop from a fixed crop and keyframes at `s` (iOS LookState.crop): once a keyframe has a crop of its own, the
+ *  keyframes' crops blended with their easing (a keyframe without one uses the fixed crop). null: nothing is cropped. */
+fun cropAt(fixed: CropRect?, keys: List<Keyframe>, s: Double): CropRect? {
+    if (keys.none { it.crop != null }) return fixed
+    return CropRect.between(keys.size, { keys[it].t }, { keys[it].crop ?: fixed ?: CropRect() }, { keys[it].ease to keys[it].easeDir }, s)
+}
+
+/** A crop change on keyframes: on the one `here` finds, or on a new one at `s` with the look there. `now`: the crop
+ *  showing there before the change (iOS CropRect.edit). */
+fun cropEdited(keys: List<Keyframe>, now: CropRect?, s: Double, look: Look, here: (Keyframe) -> Boolean, change: (CropRect) -> CropRect): List<Keyframe> {
+    val k = keys.indexOfFirst(here)
+    if (k >= 0) return keys.toMutableList().also { it[k] = it[k].copy(crop = change(it[k].crop ?: now ?: CropRect())) }
+    return (keys + Keyframe(t = s, look = look, crop = change(now ?: CropRect()))).sortedBy { it.t }
+}
 
 /** Look at a source time from a static look and keyframes (the compositor's LookState has more, see Motion.kt). */
 fun lookAt(look: Look, keyframes: List<Keyframe>, s: Double): Look {
@@ -456,7 +473,7 @@ object AutoZoomSerializer : KSerializer<AutoZoom> {
 }
 
 /** Crop of a clip's own picture: sides, soft edge, rounded corners, or an ellipse / drawn curve; plus mirror. */
-@Serializable
+@Serializable(with = CropRectSerializer::class)
 data class CropRect(
     val left: Double = 0.0,
     val top: Double = 0.0,
@@ -469,6 +486,9 @@ data class CropRect(
     val points: List<CropPoint> = emptyList(),
     val feather: Double = 0.0,
     val invert: Boolean = false,
+    /** Curve: Choppy (true) joins the points with straight lines and sharp corners, Smooth (false) with a rounded
+     *  line through them. New crops are Choppy; a crop saved before this choice existed stays Smooth (iOS 26). */
+    val choppy: Boolean = true,
     val flipX: Boolean = false,
     val flipY: Boolean = false,
 ) {
@@ -490,6 +510,59 @@ data class CropRect(
         val a = maxOf(aspect, 0.01)
         return if (a >= 1) CropEllipse(rx = 0.3 / a, ry = 0.3) else CropEllipse(rx = 0.3, ry = 0.3 * a)
     }
+
+    companion object {
+        /** Between two crops (iOS CropRect.lerp): edges, softness, corners, the ellipse and the soft edge move smoothly.
+         *  The shape kind, Invert and the mirror switch at the second keyframe, and a curve only moves when both have
+         *  the same points. */
+        fun lerp(a: CropRect, b: CropRect, f: Double): CropRect {
+            if (f <= 0) return a
+            if (f >= 1) return b
+            if (a.kind != b.kind) return a
+            fun mix(x: Double, y: Double) = x + (y - x) * f
+            val ea = a.ellipse ?: b.ellipse; val eb = b.ellipse ?: a.ellipse
+            return a.copy(left = mix(a.left, b.left), top = mix(a.top, b.top), right = mix(a.right, b.right), bottom = mix(a.bottom, b.bottom),
+                softness = mix(a.softness, b.softness), radius = mix(a.radius, b.radius), feather = mix(a.feather, b.feather),
+                ellipse = if (ea != null && eb != null) CropEllipse(mix(ea.cx, eb.cx), mix(ea.cy, eb.cy), mix(ea.rx, eb.rx), mix(ea.ry, eb.ry)) else a.ellipse,
+                points = if (a.points.size == b.points.size) a.points.zip(b.points) { p, q -> CropPoint(mix(p.x, q.x), mix(p.y, q.y)) } else a.points)
+        }
+
+        /** The crop at `s` between `n` keyframes; null when it crops nothing there. */
+        internal fun between(n: Int, t: (Int) -> Double, value: (Int) -> CropRect, ease: (Int) -> Pair<Ease, EaseDir?>, s: Double): CropRect? {
+            val out = if (n == 1 || s <= t(0)) value(0) else if (s >= t(n - 1)) value(n - 1) else {
+                var i = 0
+                while (i < n - 2 && s > t(i + 1)) i += 1
+                val f = ((s - t(i)) / maxOf(t(i + 1) - t(i), 1e-9)).coerceIn(0.0, 1.0)
+                val (e, dir) = ease(i)
+                lerp(value(i), value(i + 1), e.apply(f, dir ?: EaseDir.both))
+            }
+            return out.takeIf { !it.isEmpty }
+        }
+    }
+}
+
+/** CropRect as stored: `choppy` missing means a crop saved before Smooth / Choppy (a drawn curve stays Smooth). */
+@Serializable
+private data class CropRectStored(
+    val left: Double = 0.0, val top: Double = 0.0, val right: Double = 0.0, val bottom: Double = 0.0,
+    val softness: Double = 0.0, val radius: Double = 0.0, val kind: CropKind = CropKind.rect,
+    val ellipse: CropEllipse? = null, val points: List<CropPoint> = emptyList(), val feather: Double = 0.0,
+    val invert: Boolean = false, val choppy: Boolean? = null, val flipX: Boolean = false, val flipY: Boolean = false,
+)
+
+object CropRectSerializer : KSerializer<CropRect> {
+    private val stored = CropRectStored.serializer()
+    override val descriptor: SerialDescriptor = stored.descriptor
+
+    override fun deserialize(decoder: Decoder): CropRect {
+        val s = decoder.decodeSerializableValue(stored)
+        return CropRect(s.left, s.top, s.right, s.bottom, s.softness, s.radius, s.kind, s.ellipse, s.points, s.feather,
+            s.invert, s.choppy ?: (s.points.size < 3), s.flipX, s.flipY)
+    }
+
+    override fun serialize(encoder: Encoder, value: CropRect) = encoder.encodeSerializableValue(stored, CropRectStored(
+        value.left, value.top, value.right, value.bottom, value.softness, value.radius, value.kind, value.ellipse,
+        value.points, value.feather, value.invert, value.choppy, value.flipX, value.flipY))
 }
 
 @Serializable enum class CropKind { rect, ellipse, curve }
@@ -503,7 +576,7 @@ object CropMath {
     /** How much of each pixel stays (row by row from the top-left), w x h. */
     fun keep(c: CropRect, w: Int, h: Int): FloatArray {
         if (c.keepsAll) return FloatArray(w * h) { 1f }
-        if (c.kind == CropKind.curve) return CropCurve.mask(c.points, c.feather, c.invert, w, h)
+        if (c.kind == CropKind.curve) return CropCurve.mask(c.points, c.feather, c.invert, w, h, c.choppy)
         val out = FloatArray(w * h)
         if (c.kind == CropKind.ellipse) {
             val e = c.ellipse(w.toDouble() / h)
@@ -533,13 +606,18 @@ object CropMath {
     }
 
     /** ARGB pixels cropped (and mirrored), see-through where the crop leaves out. */
-    fun apply(px: IntArray, w: Int, h: Int, c: CropRect): IntArray {
+    fun apply(px: IntArray, w: Int, h: Int, c: CropRect, ghost: Float = 0f): IntArray {
         val k = keep(c, w, h)
         return IntArray(px.size) { i ->
             // the mirror: this pixel shows the picture's flipped point, the crop goes by that point
             val x = i % w; val y = i / w
             val sx = if (c.flipX) w - 1 - x else x; val sy = if (c.flipY) h - 1 - y else y
             val p = px[sy * w + sx]
+            if (ghost > 0) {
+                // the Crop panel is open: what is left out stays, faint
+                val g = ghost + (1 - ghost) * k[sy * w + sx]
+                return@IntArray (p and (0xFF shl 24)) or (((p shr 16 and 255) * g).toInt() shl 16) or (((p shr 8 and 255) * g).toInt() shl 8) or ((p and 255) * g).toInt()
+            }
             val a = ((p ushr 24) * k[sy * w + sx] + 0.5f).toInt().coerceIn(0, 255)
             (a shl 24) or (p and 0xFFFFFF)
         }

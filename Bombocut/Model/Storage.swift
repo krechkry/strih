@@ -60,6 +60,21 @@ final class ProjectStore: ObservableObject {
         save(q)
     }
 
+    /// A separate copy of the project with its own id, named "<name> copy". The media files are shared, not
+    /// copied: they live in the Media folder and cleanupMedia keeps every file any project still uses, so
+    /// deleting the original or the copy never takes the other's clips. The copy starts unsynced (its new id
+    /// is not in the sync lists) and sits on top, as the newest project.
+    @discardableResult
+    func duplicate(_ p: Project) -> Project {
+        var c = p
+        c.id = UUID()
+        c.name = String.localizedStringWithFormat(loc("%@ copy"), p.name)
+        c.created = Date()
+        c.modified = Date()
+        save(c)
+        return c
+    }
+
     /// Removes imported media no project uses any more. Files from the last few minutes stay: a project being
     /// added (opened, synced, clips coming from iCloud Photos) has its media in before the project is saved.
     /// Media no project uses goes. `keepRecent`: files from the last 10 minutes stay (an import may still be

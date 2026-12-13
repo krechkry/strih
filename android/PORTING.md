@@ -103,6 +103,24 @@ leaves out on purpose stay out. A .bbc opened or shared on Android keeps them to
 iOS reads many nested values with `try?` (a broken value becomes nil, the project still opens). kotlinx.serialization
 fails the whole project on a broken nested value. Fine for files iOS wrote; revisit if a real project fails to open.
 
+## Android 1.4.1 / 01 (2026-12-12, branch claude/android-141-01-parita-af5add, from origin/v1.4 3e2b3f2c)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| EditorModel runApply, ApplyOutcome, pickable, othersHaveFilter | editor/ApplyAll.kt runApply, ApplyOutcome, takes, everyone; EditorModel toast | 0ae37dff | 1:1 |
+| TimelineView cutPickMarks, CutPickMark | editor/TimelineView.kt CutPickMark, ApplyPick.cuts | 59e8a9f7 | 1:1, no painting across cuts |
+| CaptionTrackPicker, CaptionFit, Transcriber range + pad | editor/CaptionTrackPicker.kt TrackRow, model/CaptionScope.kt CaptionFit, CompositionBuilder.audioTrims, Transcriber | fb78bc04, a146f749, 9fb89e0a, 5539c461 | 1:1 |
+| ProjectStore.duplicate | model/Storage.kt duplicate, HomeView | 437d6043 | 1:1 |
+| Keyframe.crop, OverlayKey.crop, CropRect.lerp / edit, copyCrop | model/Look.kt, Models.kt, Stack.kt, Overlay.kt, ApplyAll.kt cropCopy, engine/CropMask.kt | a027dac8, de029a86 | 1:1 |
+| Preview cropEditor, cropSnap; EditorView cropKeysRow, TimelineViewOnly | editor/CropTools.kt | 95b95591, d9dbdc16 | 1:1 snapping; a curve shows at most 12 of its points as handles |
+| CutStyleKind subjectSlideUp / Down / Left / Right | model/CutStyle.kt CutStyleSerializer | 43319cd7 | 1:1 file format |
+| Overlay.fx, FXKind.fits, OverlayRenderer.layer effects | model/Overlay.kt, ClipFX.kt, engine/LayerFX.kt, CompositionBuilder.layerItem | def2e28b | pictures and texts on the CPU, videos as GL passes; no shake motion blur |
+| TimelineView slotXs, visibleRow; EditorModel resumeTime | TimelineView TimelinePlaces, EditorModel moves / followPlayer | 42af2d3c, 2ead3cc8 | reworked for Compose |
+| WaveformCache backoff | engine/Thumbnails.kt misses | 1bc4eefc | no waveforms on Android |
+| pixelAspect | Media3 stretches it itself; model/Storage.kt probe reads it | c3c98caf | preview = export |
+| copyClipAsOverlay, ClipLift, liftBegin / liftMove / liftEnd, TimelineView swipeUp, placeNewOverlay | editor/CopyAsOverlay.kt, EditorModel clipLift, TimelineView ClipBlock, model/Project.kt withNewOverlay | cbbdfe15 | 1:1; no quick menu and no Basic / Pro on Android |
+| OverlayRenderer.layer AutoZoom on layers | model/PinPath.kt shownPose | v1.4 | 1:1 |
+| SpeechCleanup revive | engine/SpeechCleanup.kt process | b6e98d8b | reworked |
+
 ## Android 05 (2026-12-02, branch claude/android-05-parita)
 | iOS | Android | iOS commit | State |
 |---|---|---|---|
@@ -160,6 +178,34 @@ fails the whole project on a broken nested value. Fine for files iOS wrote; revi
 | ApplyRow .soundSpeech | ApplyAll.kt applySoundSpeechAll | v1.4 | All only |
 | FrameCompositor.stackLayer crop on its layers | model/Stack.kt stackPlacement / stackCut, StackLayers.cutMask, TextLayer drawCut | v1.4 | texts and pictures; video layers cut since Android 09; mirroring since Android 14 |
 | Stack keyframed look on its video layers | AnimatedLook.layer, CompositionBuilder layerItem stackStart | v1.4 | |
+
+## Android 18 (2026-12-06, branch android-18-autotune, from origin/v1.4 13485004)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| Autotune (pitch YIN, clean, downsample, snap, corrections, synthesisPlan, render, process), KeyDetect, AutotuneLayers Vocoder / Robo | engine/Autotune.kt (Autotune, Vocoder, Robo, KeyDetect, Fft) | 85bdad12, 6ae4c255, 7bc224b0, d96a8b4e | 1:1 math; vDSP as plain loops and a radix-2 FFT; AutotuneTest = the cases of Tests/AutotuneTests.swift (real speech file and the whole WAV not in JVM tests) |
+| AutotuneFX vocoder / robo / used, MusicKey notes / title / all, SpeechFX.isActive with autotune, voiceCopy | model/Speech.kt, ApplyAll (clip and sound speech keep each one's Autotune) | 7bc224b0 | 1:1 |
+| SpeechCleanup key (at, voc, robo, version 3), process with Autotune last | engine/SpeechCleanup.kt (rendersOnAndroid, key, render(autotune)) | 7bc224b0 | the whole sound kept in memory when Autotune is on, tuned at the end; without Remove noise the denoiser model is not loaded |
+| AutotuneSheet, EditorSheet.autotune, autotuneButton, autotuneKeySource | editor/AutotuneEdits.kt, EditorView "autotune" panel + Autotune button after Speech (clip, Stack, sound) | 85bdad12, 7bc224b0 | 1:1; key menu is a DropdownMenu; the footer says phone |
+| DadcamFX defaults, DadcamLook.clip, DadcamRenderer grade / glow / stars / dirt / noise | model/ClipFX.kt, engine/ClipFXEffects.kt DadcamEffect | 4c208898 | Android-obdoba in one shader: blur and sharpening before glow and stars |
+
+## Android 17 (2026-12-05, branch android-17-parita, from origin/v1.4 370f7bf7)
+| iOS | Android | iOS commit | State |
+|---|---|---|---|
+| CropRect.choppy (decoder: missing = points.count < 3), CropCurve.path(choppy:), CropSheet lineTab | model/Look.kt CropRectSerializer, CropCurve.outline / mask(choppy), SpeedSheet CropSheet pills | iOS 26 | 1:1 |
+| FXKind dropShadow / stopMotion / slowShutter / dadcam, DropShadowFX, StopMotionFX, SlowShutterFX, FrameSteps, DadcamFX (resolution as Int), DadcamLook | model/ClipFX.kt (DadcamResolutionSerializer) | iOS 22, 24 | 1:1 model; unknown kind = no effect (ClipSerializer + SafeKinds) |
+| CompositionBuilder.place holds frames, Prepared.heldT | engine/ClipFXEffects.kt FrameHold (+ HoldMath), ClipPlacement local = steps.held | iOS 24 | Android-obdoba: a GL pass keeps each step's first frame; Slow Shutter averages the frames while the shutter is open (iOS: Apple motion blur + 8 / 32 samples) |
+| FrameCompositor drop shadow from placed alpha | ClipFXEffects DropShadowEffect before ClipAlpha | iOS 24 | 25-tap blur of the alpha |
+| DadcamRenderer (Core Image chain at camcorder resolution) | ClipFXEffects DadcamEffect, one pass, on the clip's own picture after the look | iOS 22 | Android-obdoba; after the placement it went black under a caption layer on the emulator |
+| CutStyleKind invertFrame / subjectSlide, InvertCut (window, phase), SlideInCut (pose), SlideEdge | model/CutStyle.kt, CutTransition.poses, CutStyles mode 6 (negative + tint) | iOS 25 | timing checked against shared/parity/transitions.json; Subject Slide In slides the whole clip in (iOS without a person) |
+| CutTransition snap / shutter, snappy(), moves, cutEditor motion sliders, applyCutToAll | model/Anim.kt, SpeedSheet CutEditor / CutMotionSlider / setCutMotion / applyCutToAll, CutStyles moves + blurOf, mode 7 | TRANS-00 | poses 1:1; motion blur = one pass along the move for one frame's exposure |
+| FlashMaskCut.fadeIn | model + slider "Mask fade in" | iOS 18 | kept and settable (Android's silhouette frame does not use it yet) |
+| ToolGroup.sorted, ToolRow grouped, SoundLibraryFeature.on | editor/ToolGroups.kt GroupedToolRow (layoutId per ToolButton), SoundLibraryFeature | iOS 28 | 1:1 order; no lines between groups (iPhone has none) |
+| EdgeButton, edgeOwner, edgeAnim, edgeButtons, addDefaultEdgeTransition, quickEdgeTransition, edgeEditor, CutBallFace, CutTransitionButton(half:) | model/CutButtons.kt, SpeedSheet quickEdgeTransition / TransitionSheet edge part, TimelineView CutTransitionButton(half) | iOS 19 | 1:1 |
+| OverlayStore.reframe / Reframe (stab + subject tracking in the layer's own frame) | engine/ClipPlacement layerReframe / layerReframeValues, CompositionBuilder.layerItem before the crop | iOS 19, 21 | before this Android ignored a layer's stabilization and tracking |
+| CaptionStyle boxPadX / boxPadY / stacked / wordBoxSlide / vhs / rules, CaptionWord.big, CaptionAnim.popRows, bigWords, stackRows, toggleBig, presets 0x21 / 0x10..0x12, TemplateStore laterPresets / addMissing | model/Captions.kt, CaptionTemplates.kt, CaptionEditor chips, LayerSheets style switches | iOS 23, 27 | 1:1 model |
+| CaptionRenderer stackedImage, rowStarts, slide, rules, vhsLook, vhsJitter, boxPad, mixAt fixed | engine/TextRenderer.kt stacked / vhsLook / lines, TextLayer state (marks, slide, vhsFrame, jitter) | iOS 23, 27 | VHS look without the soft blur |
+| FlashMaskCut / SlideInCut subject default .subject (missing key = .person), CutStyleRenderer.dimmed (flashMaskDim 0.65), Transition panel Apply to All cuts / Pick cuts (PickKind.cut) | CutStyle.kt FlashMaskCutSerializer / SlideInCutSerializer, FlashMask.dim + CutStyles uFm.z multiply, SpeedSheet startCutPick (ApplyPick.hintText) | iOS 25b | 1:1 |
+| SpeechFX.autotune, AutotuneFX (retuneMs, 29b), MusicKey | model/Speech.kt (kept only) | iOS 29, 29b | tuning ported in Android 18 |
 
 ## Android 16 (2026-12-04, branch android-16-parita, from origin/v1.4 3bbc3be8)
 | iOS | Android | iOS commit | State |

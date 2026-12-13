@@ -27,6 +27,8 @@ import cz.krechler.bombocut.model.CaptionWord
 import cz.krechler.bombocut.model.Project
 import cz.krechler.bombocut.model.SpellCheck
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -68,17 +70,27 @@ object Transcriber {
             }
         }
         phase(Phase.PreparingAudio)
-        val file = exportAudio(context, project)
-        val samples = try { withContext(Dispatchers.IO) { readPcm(file) } } finally { file.delete() }
-        val lo = range?.let { (it.start * RATE).toInt().coerceIn(0, samples.size) } ?: 0
-        val hi = range?.let { (it.endInclusive * RATE).toInt().coerceIn(lo, samples.size) } ?: samples.size
+        // a stretch of the timeline (one clip, one line): only that is read, with silence around it, so a clip of half a
+        // second is still long enough for the model and a word right at the start isn't cut short (iOS 1.4.1)
+        val pad = if (range == null) 0.0 else RANGE_PAD
+        val heard = try {
+            kotlinx.coroutines.withTimeout(readLimitMs(range?.let { it.endInclusive - it.start } ?: project.duration)) {
+                val file = exportAudio(context, project, range)
+                try { withContext(Dispatchers.IO) { readPcm(file) } } finally { file.delete() }
+            }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            throw IOException(cz.krechler.bombocut.app.loc("Reading the audio took too long. Try again."))
+        }
+        val samples = padded(heard, (pad * RATE).toInt())
+        val hi = samples.size
         phase(Phase.LoadingModel)
         val recognizer = withContext(Dispatchers.IO) { Engine.recognizer() }
         val main = android.os.Handler(android.os.Looper.getMainLooper())
         val tokens = withContext(Dispatchers.Default) {
-            val pieces = pieces(samples, lo, hi)
+            val pieces = pieces(samples, 0, hi)
             val out = ArrayList<TokenTiming>()
             pieces.forEachIndexed { k, (a, b) ->
+                coroutineContext.ensureActive()   // Cancel stops between the pieces
                 val f = (k + 0.1) / pieces.size
                 main.post { phase(Phase.Listening(f)) }
                 out += listen(recognizer, samples, a, b)
@@ -86,8 +98,23 @@ object Transcriber {
             out
         }
         phase(Phase.Listening(1.0))
-        return tidy(context, words(tokens, duration = hi.toDouble() / RATE), language, names)
+        var words = words(tokens, duration = hi.toDouble() / RATE)
+        if (range != null) {
+            val shift = range.start - pad
+            // nothing is heard outside the stretch: a word stamped a little early or late is pulled inside it
+            words = cz.krechler.bombocut.model.CaptionFit.words(words.map { it.copy(start = it.start + shift, end = it.end + shift) }, listOf(range))
+        }
+        return tidy(context, words, language, names)
     }
+
+    /** Silence before and after a stretch of the timeline read on its own (seconds). */
+    const val RANGE_PAD = 1.0
+
+    /** Past this the reading is stuck: it stops with a message (iOS readLimit). */
+    fun readLimitMs(seconds: Double): Long = ((30 + maxOf(0.0, seconds) * 0.5) * 1000).toLong()
+
+    /** `x` with `n` samples of silence before and after. */
+    fun padded(x: FloatArray, n: Int): FloatArray = if (n <= 0) x else FloatArray(x.size + 2 * n).also { x.copyInto(it, n) }
 
     /**
      * After the model, like iOS: the names you typed win over sound-alikes, then for Czech the Polish / Slovak
@@ -128,7 +155,7 @@ object Transcriber {
         p.clips.any { !it.isOff && it.volume > 0.001 && !it.still && hasSound(it.mediaFile) } || p.audio.any { !it.isOff && it.volume > 0.001 }
 
     /** The timeline's sound as a 16 kHz mono .m4a in the cache (Transformer, the same mix as the export). */
-    private suspend fun exportAudio(context: Context, project: Project): File {
+    private suspend fun exportAudio(context: Context, project: Project, range: ClosedFloatingPointRange<Double>?): File {
         // nothing to hear (a muted clip, its sound left out): say so instead of listening to silence
         // a clip whose file has no sound track (a picture, a silent or reversed video) counts as muted
         if (!audible(project, CompositionBuilder::hasAudio) && project.clips.none { !it.isOff && SpeechCleanup.ready(it) != null })
@@ -138,7 +165,7 @@ object Transcriber {
             for (ch in 1..8) putChannelMixingMatrix(ChannelMixingMatrix(ch, 1, FloatArray(ch) { 1f / ch }))
         }
         val rate = SonicAudioProcessor().apply { setOutputSampleRateHz(RATE) }
-        val comp = CompositionBuilder.buildAudio(project, listOf(mono, rate)) ?: throw IOException("Nothing to listen to.")
+        val comp = CompositionBuilder.buildAudio(project, listOf(mono, rate), range) ?: throw IOException("Nothing to listen to.")
         val out = File(context.cacheDir, "captions-${System.currentTimeMillis()}.m4a")
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
@@ -154,13 +181,18 @@ object Transcriber {
                     })
                     .build()
                 t.start(comp, out.path)
-                cont.invokeOnCancellation { t.cancel(); out.delete() }
+                // the transformer only listens on its own (main) thread
+                cont.invokeOnCancellation {
+                    val stop = Runnable { runCatching { t.cancel() }; out.delete() }
+                    if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) stop.run()
+                    else android.os.Handler(android.os.Looper.getMainLooper()).post(stop)
+                }
             }
         }
     }
 
     /** Decodes the exported sound to floats, mono at 16 kHz (mixed down and resampled again if a codec changed it). */
-    private fun readPcm(file: File): FloatArray {
+    private suspend fun readPcm(file: File): FloatArray {
         val ex = MediaExtractor()
         try {
             ex.setDataSource(file.path)
@@ -170,6 +202,7 @@ object Transcriber {
             ex.selectTrack(track)
             val fmt = ex.getTrackFormat(track)
             val codec = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!)
+            try {
             codec.configure(fmt, null, null, 0)
             codec.start()
             var sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
@@ -179,6 +212,7 @@ object Transcriber {
             val info = MediaCodec.BufferInfo()
             var inputDone = false; var outputDone = false
             while (!outputDone) {
+                coroutineContext.ensureActive()
                 if (!inputDone) {
                     val i = codec.dequeueInputBuffer(10_000)
                     if (i >= 0) {
@@ -203,9 +237,10 @@ object Transcriber {
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                 }
             }
-            codec.stop(); codec.release()
+            codec.stop()
             val pcm = out.copyOf(n)
             return if (sr == RATE) pcm else resample(pcm, sr, RATE)
+            } finally { codec.release() }
         } finally { ex.release() }
     }
 

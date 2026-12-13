@@ -74,6 +74,7 @@ object AdjustmentLayer {
             gl.setFloatUniform("uAmount", amount(o, presentationTimeUs / 1e6).toFloat())
             gl.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun release() {

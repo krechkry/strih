@@ -196,7 +196,7 @@ fun HomeView(store: ProjectStore, open: (UUID) -> Unit) {
                 ProjectRow(p, selected = selecting?.contains(p.id), onOpen = {
                                val sel = selecting
                                if (sel != null) selecting = if (p.id in sel) sel - p.id else sel + p.id else open(p.id)
-                           }, onRename = { renaming = p }, onDelete = { deleting = p },
+                           }, onRename = { renaming = p }, onDuplicate = { store.duplicate(p) }, onDelete = { deleting = p },
                            onShare = {
                                scope.launch {
                                    importing = loc("Packing your project…")
@@ -292,7 +292,7 @@ private fun ProjectsHeader(sort: ProjectSort, selecting: Boolean, toggleSelect: 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
+private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit, onRename: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit, onShare: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var thumb by remember(p.id) { mutableStateOf<ImageBitmap?>(null) }
     val first = p.clips.firstOrNull()
@@ -327,6 +327,7 @@ private fun ProjectRow(p: Project, selected: Boolean? = null, onOpen: () -> Unit
         }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(text = { Text(loc("Rename")) }, onClick = { menu = false; onRename() })
+            DropdownMenuItem(text = { Text(loc("Duplicate")) }, onClick = { menu = false; onDuplicate() })
             DropdownMenuItem(text = { Text(loc("Share project")) }, onClick = { menu = false; onShare() })
             DropdownMenuItem(text = { Text(loc("Delete"), color = Color(0xFFFF453A)) }, onClick = { menu = false; onDelete() })
         }

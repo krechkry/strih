@@ -10,6 +10,8 @@ final class WaveformCache: ObservableObject {
 
     @Published private var store: [String: [Float]] = [:]
     private var reading: Set<String> = []
+    /// Files whose sound could not be read: how many times, and when last.
+    private var failures: [String: (count: Int, at: Date)] = [:]
 
     nonisolated private static var folder: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Waveforms", isDirectory: true)
@@ -19,6 +21,11 @@ final class WaveformCache: ObservableObject {
     func peaks(_ file: String) -> [Float]? {
         if let p = store[file] { return p }
         guard !reading.contains(file) else { return nil }
+        // a file that couldn't be read waits a little (longer each time) and gives up after a few tries: it was
+        // asked again on every redraw, and during playback that read the whole file's sound over and over (1.4.1)
+        if let f = failures[file] {
+            guard f.count < 4, Date().timeIntervalSince(f.at) > Double(f.count) * 5 else { return nil }
+        }
         reading.insert(file)
         Task.detached(priority: .utility) {
             var p = Self.load(file)
@@ -35,7 +42,12 @@ final class WaveformCache: ObservableObject {
             let found = got
             await MainActor.run {
                 self.reading.remove(file)
-                if let found { self.store[file] = found }
+                if let found {
+                    self.failures[file] = nil
+                    self.store[file] = found
+                } else {
+                    self.failures[file] = ((self.failures[file]?.count ?? 0) + 1, Date())
+                }
             }
         }
         return nil

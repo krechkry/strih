@@ -150,7 +150,8 @@ fun AdjustSheet(model: EditorModel) {
                      .padding(vertical = 10.dp))
             if (model.selectedOverlay == null) PickClipsButton(model) {
                 val i = model.selectedIndex
-                if (i == null) null else { val src = model.project.clips[i]; val l = model.adjustLook(model.project); { c -> AdjustMath.copyAdjust(src, l, c) } }
+                if (i != null) model.applyPick = model.adjustPick()
+                i != null
             }
         }
     }

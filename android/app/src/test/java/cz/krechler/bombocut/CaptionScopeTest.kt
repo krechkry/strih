@@ -3,6 +3,7 @@ package cz.krechler.bombocut
 import cz.krechler.bombocut.editor.EditorModel
 import cz.krechler.bombocut.model.CaptionCue
 import cz.krechler.bombocut.model.CaptionScope
+import cz.krechler.bombocut.model.CaptionFit
 import cz.krechler.bombocut.model.CaptionWord
 import cz.krechler.bombocut.model.Captions
 import cz.krechler.bombocut.model.CaptionTemplate
@@ -22,7 +23,7 @@ class CaptionScopeTest {
         val ranges = CaptionScope.ranges(setOf(clips[1].id), p)
         assertEquals(listOf(3.0..6.0), ranges)
         val heard = listOf(CaptionWord("a", 1.0, 1.4), CaptionWord("b", 3.5, 3.9), CaptionWord("c", 7.0, 7.3))
-        assertEquals(listOf("b"), CaptionScope.inside(heard, ranges).map { it.text })
+        assertEquals(listOf("b"), CaptionFit.words(heard, ranges).map { it.text })
         val style = CaptionTemplate.builtIns[0].style
         val old = Captions("cs", listOf(CaptionWord("old1", 1.0, 1.5), CaptionWord("old2", 4.0, 4.5), CaptionWord("old3", 7.0, 7.5)),
                            listOf(CaptionCue(text = "old1", start = 1.0, end = 1.5, words = emptyList()),

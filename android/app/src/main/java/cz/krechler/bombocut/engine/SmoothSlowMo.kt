@@ -133,6 +133,7 @@ class SmoothSlowMo(private val step: ClosedRange<Long>, private val outFps: Doub
             p.setFloatUniform("uMix", mix)
             p.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            GlTidy.secondTexture()
         }
 
         override fun queueInputFrame(provider: GlObjectsProvider, input: GlTextureInfo, presentationTimeUs: Long) {

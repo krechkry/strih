@@ -39,7 +39,8 @@ class CaptionLooksTest {
     @Test fun theSpokenWordIsTrackedForColorsAndTheSecondFont() {
         assertTrue(TextRenderer.tracksSpoken(CaptionStyle(anim = CaptionAnim.highlight)))
         assertTrue(TextRenderer.tracksSpoken(CaptionStyle(activeColors = listOf(RGBA.red))))
-        assertTrue(TextRenderer.tracksSpoken(CaptionStyle(mixFontName = "InstrumentSerif-Italic")))
+        // Mixed font keeps its second font on the longest word, it does not follow the spoken word (iOS 27)
+        assertEquals(false, TextRenderer.tracksSpoken(CaptionStyle(mixFontName = "InstrumentSerif-Italic")))
         assertEquals(false, TextRenderer.tracksSpoken(CaptionStyle(activeColors = emptyList())))
     }
 

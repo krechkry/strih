@@ -19,9 +19,12 @@ class CaptionPresetTest {
     private val s = b.associate { it.name to it.style }
 
     @Test fun eightPresetsWithTheirOwnIds() {
-        assertEquals(listOf("Clean", "Brainrot", "Box highlight", "Mixed font", "Cinematic", "Cinematic 2", "Write on basic", "Popping"),
+        assertEquals(listOf("Clean", "Brainrot", "Box highlight", "Mixed font", "Cinematic", "Cinematic 2", "Write on basic", "Popping",
+                            "Yellow Box", "Stacked emphasis", "Box karaoke", "VHS retro"),
             b.map { it.name })
-        assertEquals(8, b.map { it.id }.toSet().size)
+        assertEquals(12, b.map { it.id }.toSet().size)
+        assertEquals(UUID.fromString("00000000-0000-0000-0000-000000001421"), b[8].id)
+        assertEquals(UUID.fromString("00000000-0000-0000-0000-000000001412"), b[11].id)
         assertFalse(b.any { it.id == CaptionTemplate.punchID || it.id == CaptionTemplate.boxID })
         assertTrue(b.all { it.builtIn })
         // same ids as iOS
