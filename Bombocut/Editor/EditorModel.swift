@@ -102,6 +102,9 @@ final class TimelineZoom: ObservableObject {
     /// How wide the timeline's view is (set by `TimelineView`), for zooming out to the whole project.
     var viewWidth: CGFloat = 1000
 
+    /// Mac: the next zoom change shows the project from its start (Zoom to fit), not around the playhead.
+    var fromStart = false
+
     /// The closest zoom in (points per second).
     static let maxPx: CGFloat = 800
     /// iPhone and iPad: the furthest zoom out, as before.
@@ -332,6 +335,15 @@ final class EditorModel: ObservableObject {
     private var clearLiveGen: Int?
 
     var duration: Double { project.duration }
+    /// Mac, Shift+Z (1.4.1 02): the whole project in the timeline's view, from its start.
+    func zoomToFit() {
+        let z = TimelineZoom.shared
+        z.fromStart = true
+        let px = z.clamp(z.fitPx(duration: duration), duration: duration)
+        // already there: a hair different, so the timeline still goes back to the start
+        pxPerSec = px == pxPerSec ? px * 0.999 : px
+    }
+
     var selectedIndex: Int? {
         // 1.4.1 02: asked dozens of times on every redraw of the editor; with nothing selected it walked all the
         // clips each time, and with a clip selected it starts where that clip was last time

@@ -9342,6 +9342,16 @@
         }
       }
     },
+    "Zoom to fit": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit celou timeline"
+          }
+        }
+      }
+    },
     "or click to import (⌘I)": {
       "localizations": {
         "cs": {

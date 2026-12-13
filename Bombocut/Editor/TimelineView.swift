@@ -1021,6 +1021,12 @@ struct TimelineView: View {
     /// Mac, the zoom changed: the spot under the pointer (wheel), else the playhead, else the middle stays put.
     private func deskZoomed(from old: CGFloat, to new: CGFloat) {
         let lead = Self.deskLead
+        if TimelineZoom.shared.fromStart {
+            TimelineZoom.shared.fromStart = false
+            zoomPivot = nil
+            deskScroll(0)
+            return
+        }
         var pivot: (x: CGFloat, t: Double)
         if let p = zoomPivot {
             pivot = p
@@ -1603,15 +1609,18 @@ private struct RulerView: View {
     var body: some View {
         SwiftUI.Canvas { ctx, size in
             // pick a label step that keeps labels ~70pt apart
-            let steps: [Double] = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300]
-            let step = steps.first { CGFloat($0) * pxPerSec >= 70 } ?? 600
+            let steps: [Double] = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600]
+            let step = steps.first { CGFloat($0) * pxPerSec >= 70 } ?? 7200
             let t0 = Double((offsetX - half) / pxPerSec)
             let t1 = Double((offsetX - half + width) / pxPerSec)
             var t = (max(0, t0) / step).rounded(.down) * step
             while t <= t1 {
                 let x = CGFloat(t) * pxPerSec - offsetX + half
                 ctx.fill(Path(CGRect(x: x, y: size.height - 6, width: 1, height: 6)), with: .color(.white.opacity(0.35)))
-                let label = step < 1 ? String(format: "%.1f", t) : Fmt.duration(t).replacingOccurrences(of: ".0s", with: "s")
+                // an hour and more (Mac, long projects): 1:05:00
+                let label = step < 1 ? String(format: "%.1f", t)
+                    : t >= 3600 ? String(format: "%d:%02d:%02d", Int(t) / 3600, Int(t) % 3600 / 60, Int(t) % 60)
+                    : Fmt.duration(t).replacingOccurrences(of: ".0s", with: "s")
                 ctx.draw(Text(label).font(.system(size: Device.mac ? TimelineRows.fixed(11) : 9, weight: .semibold).monospacedDigit())
                             .foregroundStyle(.white.opacity(Device.mac ? 0.6 : 0.5)),
                          at: CGPoint(x: x + 3, y: size.height - 12), anchor: .leading)

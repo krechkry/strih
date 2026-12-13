@@ -15,6 +15,7 @@ enum EditorKey {
     case done                // Return: finish what is open (a panel, slipping, picking, the selection)
     case close               // Escape: back out of it
     case zoom(Int)           // timeline in / out
+    case zoomFit             // Mac: the whole project in view (Shift+Z, 1.4.1 02)
     case export, fullscreen
     case importClips         // the same as the timeline's add button
     case animation           // Mac: the Animation band under the clips (block 22)
@@ -208,6 +209,7 @@ struct EditorCommands: Commands {
             Divider()
             item("Zoom timeline in", "=", .command, .zoom(1), keys?.hasClips)
             item("Zoom timeline out", "-", .command, .zoom(-1), keys?.hasClips)
+            if Device.mac { item("Zoom to fit", "z", .shift, .zoomFit, keys?.hasClips) }
             item("Full screen", "f", [], .fullscreen, keys?.hasClips)
             Divider()
             item("Done", .return, [], .done, true)
