@@ -434,6 +434,8 @@ struct TimelineView: View {
             if ended && abs(model.laneAuto) > 1e-6 {
                 model.laneAuto = 0
                 model.scrub(to: Double(max(0, offsetX) / model.pxPerSec))
+            } else if ended {
+                follow()   // a trimmed layer: the playhead went to its edge while the finger was down
             }
         }
         .task {
@@ -634,7 +636,8 @@ struct TimelineView: View {
 
     /// Keeps the strip under the playhead when time changes from playback, edits or undo.
     private func follow() {
-        guard !model.isScrubbing, !model.edgeEditing, reorder == nil else { return }
+        // a finger on a layer (moving or trimming it): the strip stays put, even when the preview shows the edge
+        guard !model.isScrubbing, !model.edgeEditing, reorder == nil, model.laneFinger == nil else { return }
         scrollPos.scrollTo(x: CGFloat(model.currentTime) * model.pxPerSec)
     }
 
@@ -1169,6 +1172,13 @@ struct ClipTile: View, Equatable {
             }
         }
         .overlay { clipFades(w) }
+        .overlay(alignment: .leading) {
+            // a GIF: a faint line where each loop ends
+            if let l = clip.gifLoop {
+                LoopMarks(origin: -clip.inPoint / clip.rate, loop: l, rate: clip.rate, length: clip.duration,
+                          pxPerSec: pxPerSec, height: height)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // tap and hold-to-move belong to the clip itself; the trim handles below sit outside it and keep
         // their own (bigger) touch area, which a touch shape on the whole tile would cut off
@@ -1739,6 +1749,34 @@ struct LaneEdge: View {
     }
 }
 
+/// An animated GIF's loop ends: faint lines across the clip or layer (its edges snap to them).
+struct LoopMarks: View {
+    /// Where its footage's first frame would be, from the block's start (timeline seconds, usually <= 0).
+    let origin: Double
+    let loop: Double
+    let rate: Double
+    let length: Double
+    let pxPerSec: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        let step = CGFloat(loop / max(rate, 0.01)) * pxPerSec
+        // zoomed far out the lines would only blur into each other
+        let ends = step < 5 ? [] : GifLoop.ends(origin: origin, loop: loop, rate: rate, from: 0, to: length)
+        ZStack(alignment: .leading) {
+            ForEach(Array(ends.enumerated()), id: \.offset) { _, t in
+                Rectangle()
+                    .fill(.white.opacity(0.55))
+                    .frame(width: 1, height: height)
+                    .shadow(color: .black.opacity(0.5), radius: 0.5)
+                    .offset(x: CGFloat(t) * pxPerSec - 0.5)
+            }
+        }
+        .frame(height: height, alignment: .leading)
+        .allowsHitTesting(false)
+    }
+}
+
 /// What a finger does to a block in a lane.
 enum LaneDragMode { case move, head, tail }
 
@@ -1808,6 +1846,9 @@ struct HoldToDrag: UIGestureRecognizerRepresentable {
 /// screen edge the strip keeps scrolling.
 struct OverlayLane: View {
     @ObservedObject var model: EditorModel
+    /// Layer thumbnails: a video's frame from the filmstrip frames, a picture shrunk (1.5).
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+    @ObservedObject private var pictures = LayerThumbs.shared
     @State private var dragStart: (start: Double, duration: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
@@ -1907,7 +1948,15 @@ struct OverlayLane: View {
         // in a closed Stack: it moves with the Stack, not on its own
         let owner = model.layerStack(o.id)
         let locked = owner.map { !$0.open } ?? false
+        let thumb = w > 26 ? layerThumb(o) : nil
         return HStack(spacing: 4) {
+            if let thumb {
+                // what the layer shows, so you see what you are editing (1.5)
+                Image(uiImage: thumb).resizable().scaledToFill()
+                    .frame(width: min(34, max(14, (Self.rowHeight - 4) * CGFloat(o.aspect ?? 1))), height: Self.rowHeight - 4)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .padding(.leading, -3)
+            }
             if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: 8, weight: .bold)) }
             Image(systemName: o.icon).font(.system(size: 9, weight: .bold))
             // a text shows its words; the others their kind, in the app's language
@@ -1938,6 +1987,12 @@ struct OverlayLane: View {
                 }
             }
             .allowsHitTesting(false)
+        }
+        .overlay(alignment: .leading) {
+            if let l = o.gifLoop {
+                LoopMarks(origin: o.footageOrigin - o.start, loop: l, rate: o.speed, length: o.duration,
+                          pxPerSec: px, height: Self.rowHeight)
+            }
         }
         .overlay(alignment: .leading) { trimGhost(o, px: px) }
         .overlay(alignment: .leading) {
@@ -2007,6 +2062,15 @@ struct OverlayLane: View {
         .offset(x: CGFloat(o.start) * px, y: lift?.id == o.id ? lift!.dy : 0)
         .shadow(color: .black.opacity(lift?.id == o.id ? 0.5 : 0), radius: 6, y: 3)
         .zIndex(selected ? 1 : 0)
+    }
+
+    /// A picture layer's picture, or a frame of a video or GIF layer's footage near its start (nil while not made).
+    private func layerThumb(_ o: Overlay) -> UIImage? {
+        switch o.kind {
+        case .image(let file): return pictures.picture(file)
+        case .video(let file, _, _): return thumbs.image(file: file, at: o.sourceTime(at: o.start + min(0.3, o.duration / 2)))
+        case .text, .adjustment: return nil
+        }
     }
 
     /// Trimming: the part being cut away (red, like the clips), and for a video how far its footage reaches.
@@ -2092,13 +2156,14 @@ struct OverlayLane: View {
     }
 
     private func finish(_ id: UUID) {
+        // a trim: the playhead goes to the trimmed edge first (a video layer's rebuild then keeps it there)
+        model.laneTrimEnded()
         if let cur = model.project.overlays.first(where: { $0.id == id }) {
             model.overlayTiming(id, start: cur.start, duration: cur.duration, done: true)
         }
         dragStart = nil
         active = nil
         model.laneDragEnded()
-        model.laneTrimEnded()
     }
 }
 

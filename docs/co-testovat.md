@@ -1,6 +1,26 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: GIFy a vrstvy, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: ANIMOVANÉ GIFY
+- Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
+- Nový projekt z GIFu (Fotky i Soubory): klip se v náhledu hýbe. Na timeline jsou tenké světlé čárky na konci každé smyčky.
+- Roztahuj konec klipu: u každé čárky se přichytí (cvakne), mezi čárkami jde nechat kdekoli. Totéž levý okraj.
+- V editoru přidej GIF jako vrstvu (Fotky, Soubory a zkopíruj GIF z prohlížeče a Vložit): samolepka je průhledná, vidíš pod ní video.
+- Roztáhni vrstvu GIFu přes víc smyček a pak přesně na konec timeline (poslední smyčka se usekne).
+- Exportuj: GIF se v exportu hýbe stejně jako v náhledu, průhlednost zůstala.
+- Zrychli nebo zpomal GIF (Rychlost): čárky smyček se posunou a přichytávání jde dál.
+- Starý projekt, kde byl GIF jako obrázek: otevře se stejně jako dřív (stojící obrázek).
+
+NOVÉ: NÁHLEDY VRSTEV
+- Projekt s obrázkovou vrstvou, video vrstvou a GIFem: každý blok vrstvy má vlevo malý náhled. Rychle scrolluj a zoomuj timeline: musí to jet plynule.
+
+NOVÉ: TRIM VRSTEV
+- Vyber video vrstvu (nebo GIF) a táhni její levý a pravý okraj: v náhledu nahoře je snímek vrstvy na tom okraji, jako u trimu klipu, s délkou změny.
+- Totéž u textu a obrázku: náhled ukazuje video v místě okraje. Po puštění je playhead na okraji.
+- Při držení okraje ťukni jinam: otevře se přesný trim, snímek nahoře zůstane.
+- Táhni okraj vrstvy a textu až ke kraji obrazovky (vlevo i vpravo) a drž prst u kraje: timeline má jet dál a vrstva se prodlužovat, jako u hlavních klipů. V simulátoru to jede, chybu se nepodařilo zopakovat. Když se u tebe nehne, napiš přesně: jaká vrstva (text, obrázek, video, GIF, titulky), který okraj, jak moc přiblížená timeline a jestli jsi u konce videa (vrstva nejde za konec timeline).
+
 
 NOVÉ: MAGICKÁ MASKA
 - Úložiště > AI modely: řádek Magická maska, Stáhnout (asi 28 MB). Nebo rovnou v editoru: klip > Maska > Magická maska > Stáhnout. Na mobilních datech se nejdřív zeptá.

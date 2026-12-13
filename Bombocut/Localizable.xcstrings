@@ -12528,6 +12528,16 @@
         }
       }
     },
+    "Turning the GIF into a clip…": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dělám z GIFu klip…"
+          }
+        }
+      }
+    },
     "Turning the photo into a clip…": {
       "localizations": {
         "cs": {
