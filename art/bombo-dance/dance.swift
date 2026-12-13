@@ -411,7 +411,9 @@ func cameraDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
 /// The arm wave (Krystof 2026-12-13: the worm's motion, but standing, "mexická vlna" with the arms side to side).
 /// Arms stretched out to the sides; one ripple runs from the left hand across the shoulders to the right hand in
 /// 2 beats, 2 beats of rest, back in 2 beats, 2 beats of rest: an 8 beat loop (Krystof: the wave as fast as at first,
-/// a pause between the waves, smooth). Drawn on every frame (12 a beat, 26.4 fps) with eased curves, not on twos. The body rises a little as the wave goes through the shoulders, the knees
+/// a pause between the waves). The body follows the wave the whole way (Krystof: "aby tělo reagovalo na vlnu už při
+/// začátku a ne skokově uprostřed"): it starts leaning toward the wave as soon as it leaves the first hand, rises
+/// as it crosses the shoulders and leans after it to the other side, easing back as it leaves the last hand. The body rises a little as the wave goes through the shoulders, the knees
 /// give a small bounce on each beat.
 func armWave(_ p: Double) -> Pose {
     let q = p.truncatingRemainder(dividingBy: 8)
@@ -427,9 +429,12 @@ func armWave(_ p: Double) -> Pose {
         return t <= 0 || t >= 1 ? 0 : 30 * CGFloat(sin(.pi * t))
     }
     var s = Pose()
-    let throughBody = (wave(0.45) + wave(0.55)) / 2
-    s.drop = 4 * CGFloat(pow((cos(2 * .pi * p) + 1) / 2, 2)) - 0.35 * throughBody
-    s.tilt = (wave(0.4) - wave(0.6)) * 0.0025
+    // the body over the whole pass (0 before and after it): up most in the middle, leaning toward the wave
+    let along = CGFloat(min(1, max(0, (centre + 0.1) / 1.2)))            // 0 = wave at the first hand, 1 = gone
+    let rise = sin(.pi * along)
+    let lean = sin(2 * .pi * along) * (leftToRight ? -1 : 1)              // first toward the wave's side, then after it
+    s.drop = 4 * CGFloat(pow((cos(2 * .pi * p) + 1) / 2, 2)) - 11 * rise * rise
+    s.tilt = 0.06 * lean
     let reach: CGFloat = 94
     s.armLines = [
         (0...12).map { i in let t = CGFloat(i) / 12; return P(x: shoulderL.x - reach * t, y: 228 - 6 * t - wave(0.4 - 0.4 * t)) },
@@ -442,7 +447,7 @@ let dances: [Dance] = [
     // by the camera on its tripod: rocks side to side, wiggles both arms
     Dance(character: "deadpan", name: "bombo-deadpan-camera", custom: cameraDance),
     // the arm wave: arms out to the sides, a ripple from one hand across the shoulders to the other and back
-    Dance(character: "deadpan", name: "bombo-deadpan-armwave", pose: { p in armWave(p) }, beats: 8, drawingsPerBeat: 12),
+    Dance(character: "deadpan", name: "bombo-deadpan-armwave", pose: { p in armWave(p) }, beats: 8),
     // Down-down-up-up (first drawn on the end card guy, now Deadpan). Two beats in the squat (elbows out to the sides, hands turned out), two beats
     // standing straight, a small spring on every beat; he moves in the half beat before beats 1 and 3
     Dance(character: "deadpan", name: "bombo-deadpan-squat") { p in
