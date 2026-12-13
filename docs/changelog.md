@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Dancing stickers (iOS 1.5 06, `v1.5`)
+
+EN
+- Dancing stickers: in Stickers, on top, the green guy dances on see-through, ready to put over your video. Tap one and it lands at the playhead.
+- They dance on the beat: 132 BPM, or your project's BPM when you set one (BPM tool), starting on the nearest beat.
+
+CS
+- Tančící samolepky: v Samolepkách nahoře tančí the green guy na průhledném pozadí, rovnou přes tvoje video. Ťukni a přidá se na playhead.
+- Tančí do rytmu: 132 BPM, nebo BPM projektu, když ho nastavíš (nástroj BPM), a začnou na nejbližší době.
+
 ## GIFs, layers and Bombo stickers (iOS 1.5 05, `v1.5`)
 
 EN
