@@ -18,7 +18,7 @@ let bpm = 132.0
 let beat = 60.0 / bpm               // 0.4545 s
 let perBeat = 6                     // drawings per beat: 13.2 fps
 let frameTime = beat / Double(perBeat)   // 5/66 s
-let loopBeats = 4                   // 4 beats also keep the GIF's 1/100 s steps on time
+let loopBeats = 4                   // most loops: 4 beats (also keeps the GIF's 1/100 s steps on time)
 
 let lime = (r: 0xE8, g: 0xFD, b: 0x6E)
 let repo = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
@@ -299,6 +299,7 @@ struct Dance {
     var pose: (Double) -> Pose = { _ in Pose() }
     /// Drawn on its own (not the shared figure): p beats, size px.
     var custom: ((Character, Double, Int) -> CGImage)? = nil
+    var beats = loopBeats
 }
 
 // MARK: - The camera guy (art/memes/gen.py piece 02, drawn again here in the same mask language)
@@ -407,13 +408,13 @@ func cameraDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
 }
 
 /// The arm wave (Krystof 2026-12-13: the worm's motion, but standing, "mexická vlna" with the arms side to side).
-/// Arms stretched out to the sides; one ripple every 2 beats runs from the left hand across the shoulders to the
-/// right hand, the next 2 beats back. The body rises a little as the wave goes through the shoulders, the knees
+/// Arms stretched out to the sides; one ripple runs from the left hand across the shoulders to the right hand in
+/// 4 beats, the next 4 beats back (half time, Krystof: "zas moc rychlý ruce, dej to halftime"), an 8 beat loop. The body rises a little as the wave goes through the shoulders, the knees
 /// give a small bounce on each beat.
 func armWave(_ p: Double) -> Pose {
-    let q = p.truncatingRemainder(dividingBy: 4)
-    let leftToRight = q < 2
-    let pass = (leftToRight ? q : q - 2) / 2                              // 0...1 over 2 beats
+    let q = p.truncatingRemainder(dividingBy: 8)
+    let leftToRight = q < 4
+    let pass = (leftToRight ? q : q - 4) / 4                              // 0...1 over 4 beats
     let centre = -0.22 + 1.44 * pass                                      // where the hump is along the arms
     /// Hump height at `s` along the arms (0 = left finger tips, 1 = right finger tips).
     func wave(_ s: CGFloat) -> CGFloat {
@@ -437,7 +438,7 @@ let dances: [Dance] = [
     // by the camera on its tripod: rocks side to side, wiggles both arms
     Dance(character: "deadpan", name: "bombo-deadpan-camera", custom: cameraDance),
     // the arm wave: arms out to the sides, a ripple from one hand across the shoulders to the other and back
-    Dance(character: "deadpan", name: "bombo-deadpan-armwave") { p in armWave(p) },
+    Dance(character: "deadpan", name: "bombo-deadpan-armwave", pose: { p in armWave(p) }, beats: 8),
     // Down-down-up-up (first drawn on the end card guy, now Deadpan). Two beats in the squat (elbows out to the sides, hands turned out), two beats
     // standing straight, a small spring on every beat; he moves in the half beat before beats 1 and 3
     Dance(character: "deadpan", name: "bombo-deadpan-squat") { p in
@@ -624,13 +625,13 @@ var characters: [String: Character] = [:]
 if !wanted.isEmpty { characters["deadpan"] = deadpan() }
 for dance in wanted {
     func frames(_ size: Int) -> [CGImage] {
-        (0..<(loopBeats * perBeat)).map { i in
+        (0..<(dance.beats * perBeat)).map { i in
             let p = Double(i) / Double(perBeat)
             let c = characters[dance.character]!
             return dance.custom?(c, p, size) ?? draw(c, dance.pose(p), size: size)
         }
     }
-    let count = loopBeats * perBeat
+    let count = dance.beats * perBeat
     let small = frames(512)
     let big = frames(1080)
     try writeGIF(small, delays: gifDelays(count), to: outDir.appendingPathComponent(dance.name + ".gif"))
