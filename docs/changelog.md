@@ -4,6 +4,22 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Censor Blur (iOS 1.5 09, `v1.5`)
+
+EN
+- Mosaic Blur is now Censor Blur: squares or a blur, over the whole picture or only where you want it.
+- Draw a rectangle or an ellipse right on the preview, move it and resize it by its corners.
+- Follow the area: the area moves with the face under it while the picture stays still.
+- Censor faces finds every face in the clip and covers each one as it moves. Censor people covers whole people.
+- Soft edge for the areas. Works on clips and video layers, and the export looks just like the preview.
+
+CS
+- Z Mozaiky je Cenzura: čtverce nebo rozmazání, přes celý obraz, nebo jen tam, kde chceš.
+- Nakresli obdélník nebo elipsu přímo v náhledu, posuň ji a za rohy zvětši nebo zmenši.
+- Sledovat oblast: oblast jede s obličejem pod ní a obraz zůstává na místě.
+- Cenzurovat obličeje najde v klipu všechny obličeje a každý zakryje, i když se hýbe. Cenzurovat lidi zakryje celé postavy.
+- Měkký okraj oblastí. Funguje na klipech i video vrstvách a export vypadá stejně jako náhled.
+
 ## Export part of the timeline (iOS 1.5 08, `v1.5`)
 
 EN

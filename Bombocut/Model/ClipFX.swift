@@ -7,14 +7,15 @@ import CoreGraphics
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow
+    // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur: old projects and favorites open unchanged
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .cameraShake: return "Camera Shake"
-        case .mosaic: return "Mosaic Blur"
+        case .censor: return "Censor Blur"
         case .vhs: return "VHS Overlay"
         case .dropShadow: return "Drop Shadow"
         case .stopMotion: return "Stop Motion"
@@ -27,7 +28,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .cameraShake: return "iphone.gen3.radiowaves.left.and.right"
-        case .mosaic: return "square.grid.3x3.fill"
+        case .censor: return "eye.slash"
         case .vhs: return "tv"
         case .dropShadow: return "shadow"
         case .stopMotion: return "film.stack"
@@ -85,18 +86,6 @@ struct CameraShakeFX: Codable, Hashable {
         shutter = (try? c.decodeIfPresent(Double.self, forKey: .shutter)) ?? base.shutter
         seed = (try? c.decodeIfPresent(Int.self, forKey: .seed)) ?? base.seed
         autoZoom = (try? c.decodeIfPresent(Bool.self, forKey: .autoZoom)) ?? base.autoZoom
-    }
-}
-
-/// EFF-04: the picture in big squares (a censor blur).
-struct MosaicFX: Codable, Hashable {
-    var blockSize = 0.3      // 0...1 small to big squares
-
-    init() {}
-
-    init(from d: Decoder) throws {
-        let c = try d.container(keyedBy: CodingKeys.self)
-        blockSize = (try? c.decodeIfPresent(Double.self, forKey: .blockSize)) ?? MosaicFX().blockSize
     }
 }
 
@@ -301,7 +290,7 @@ struct FrameSteps: Hashable {
 struct ClipFX: Codable, Hashable {
     var kind: FXKind
     var shake: CameraShakeFX?
-    var mosaic: MosaicFX?
+    var censor: CensorFX?        // saved as "mosaic" (it was Mosaic Blur, its block size carries over)
     var vhs: VHSFX?
     var shadow: DropShadowFX?
     var stopMotion: StopMotionFX?
@@ -309,12 +298,23 @@ struct ClipFX: Codable, Hashable {
     var dadcam: DadcamFX?
     var contact: ContactShadowFX?
 
+    enum CodingKeys: String, CodingKey {
+        case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact
+    }
+
+    init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
+         stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
+         contact: ContactShadowFX? = nil) {
+        self.kind = kind; self.shake = shake; self.censor = censor; self.vhs = vhs; self.shadow = shadow
+        self.stopMotion = stopMotion; self.slowShutter = slowShutter; self.dadcam = dadcam; self.contact = contact
+    }
+
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
         var fx = ClipFX(kind: kind)
         switch kind {
         case .cameraShake: fx.shake = FXMemory.load(CameraShakeFX.self, kind) ?? CameraShakeFX()
-        case .mosaic: fx.mosaic = FXMemory.load(MosaicFX.self, kind) ?? MosaicFX()
+        case .censor: fx.censor = FXMemory.load(CensorFX.self, kind) ?? CensorFX()
         case .vhs: fx.vhs = FXMemory.load(VHSFX.self, kind) ?? VHSFX()
         case .dropShadow: fx.shadow = FXMemory.load(DropShadowFX.self, kind) ?? DropShadowFX()
         case .stopMotion: fx.stopMotion = FXMemory.load(StopMotionFX.self, kind) ?? StopMotionFX()
@@ -329,7 +329,7 @@ struct ClipFX: Codable, Hashable {
     static func factory(_ kind: FXKind) -> ClipFX {
         switch kind {
         case .cameraShake: return ClipFX(kind: kind, shake: CameraShakeFX())
-        case .mosaic: return ClipFX(kind: kind, mosaic: MosaicFX())
+        case .censor: return ClipFX(kind: kind, censor: CensorFX())
         case .vhs: return ClipFX(kind: kind, vhs: VHSFX())
         case .dropShadow: return ClipFX(kind: kind, shadow: DropShadowFX())
         case .stopMotion: return ClipFX(kind: kind, stopMotion: StopMotionFX())
@@ -341,7 +341,7 @@ struct ClipFX: Codable, Hashable {
 
     /// Settings that are always there (an old or broken save falls back to the factory ones).
     var shakeSettings: CameraShakeFX { shake ?? CameraShakeFX() }
-    var mosaicSettings: MosaicFX { mosaic ?? MosaicFX() }
+    var censorSettings: CensorFX { censor ?? CensorFX() }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
     var shadowSettings: DropShadowFX { shadow ?? DropShadowFX() }
     var stopMotionSettings: StopMotionFX { stopMotion ?? StopMotionFX() }
@@ -365,7 +365,7 @@ struct ClipFX: Codable, Hashable {
     func remember() {
         switch kind {
         case .cameraShake: FXMemory.save(shakeSettings, kind)
-        case .mosaic: FXMemory.save(mosaicSettings, kind)
+        case .censor: FXMemory.save(censorSettings.remembered, kind)
         case .vhs: FXMemory.save(vhsSettings, kind)
         case .dropShadow: FXMemory.save(shadowSettings, kind)
         case .stopMotion: FXMemory.save(stopMotionSettings, kind)

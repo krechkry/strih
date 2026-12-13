@@ -102,7 +102,7 @@ struct FXSheet: View {
                         AdjustHeader(title: fx.kind.title) { adjusting = false }
                         switch fx.kind {
                         case .cameraShake: shakeControls(fx.shakeSettings)
-                        case .mosaic: mosaicControls(fx.mosaicSettings)
+                        case .censor: censorControls(fx.censorSettings)
                         case .vhs: vhsControls(fx.vhsSettings)
                         case .dropShadow: shadowControls(fx.shadowSettings)
                         case .stopMotion: stopMotionControls(fx.stopMotionSettings)
@@ -148,9 +148,14 @@ struct FXSheet: View {
             }
             .padding(20)
         }
+        .onChange(of: censorOpen, initial: true) { _, on in model.censorPanelOpen = on }
+        .onDisappear { model.censorPanelOpen = false }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
         .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
     }
+
+    /// Censor Blur's settings are showing (its area is drawn on the preview).
+    private var censorOpen: Bool { adjusting && model.selectedFX?.kind == .censor }
 
     /// The effects on offer for what is selected (a text: no VHS or Dadcam).
     private var offered: [FXKind] { FXKind.library.filter(model.fxFits) }
@@ -192,11 +197,78 @@ struct FXSheet: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: Mosaic
+    // MARK: Censor Blur
 
     @ViewBuilder
-    private func mosaicControls(_ m: MosaicFX) -> some View {
-        slider("Block size", m.blockSize, 0...1, percent: true) { v in model.editFX { $0.mosaic = { var n = m; n.blockSize = v; return n }() } }
+    private func censorControls(_ c: CensorFX) -> some View {
+        let moving = model.censorFootage != nil
+        segment("Look", CensorStyle.allCases, c.style, title: { $0.title }) { st in model.changeCensor { $0.style = st } }
+        slider(c.style == .pixels ? "Block size" : "Blur strength", c.blockSize, 0...1, percent: true) { v in
+            model.editCensor { $0.blockSize = v }
+        }
+        segment("Area", [CensorArea.whole, .rect, .ellipse], c.area, title: { $0.title }) { a in model.setCensorArea(a) }
+        if c.area.drawn {
+            Text(loc("Move and resize the area on the picture.")).font(.footnote).foregroundStyle(Theme.muted)
+            if moving {
+                OnOffRow(title: "Follow the area", subtitle: "The area moves with what is under it, the picture stays still",
+                         isOn: c.track) { on in model.setCensorTrack(on) }
+                if c.track { analysisRow(model.censorAreaState, again: "Follow again") { model.analyzeCensorArea() } }
+            }
+        }
+        if c.area != .whole || c.faces || c.people {
+            slider("Soft edge", c.feather, 0...1, percent: true) { v in model.editCensor { $0.feather = v } }
+        }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Quick")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            if moving {
+                OnOffRow(title: "Censor faces", subtitle: "Finds every face in the clip and covers each one as it moves",
+                         isOn: c.faces) { on in model.setCensorFaces(on) }
+                if c.faces { analysisRow(model.censorFaceState, again: "Find faces again") { model.analyzeCensorFaces() } }
+            }
+            OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
+                model.setCensorPeople(on)
+            }
+        }
+    }
+
+    /// Whether an analysis covers what plays: a note and a button when it doesn't (trimmed longer, other footage,
+    /// the area drawn again).
+    @ViewBuilder
+    private func analysisRow(_ state: CensorTrackState, again: String, run: @escaping () -> Void) -> some View {
+        if state != .ready {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(loc(state == .none ? "Not analyzed yet." : "The clip or the area changed since the last analysis."))
+                    .font(.footnote).foregroundStyle(Theme.muted)
+                Button(action: run) {
+                    Label(loc(state == .none ? "Analyze" : again), systemImage: "viewfinder")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity).frame(height: 40)
+                        .background(Theme.panel2, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// A row of choices (one is on).
+    private func segment<T: Hashable>(_ label: String, _ options: [T], _ current: T, title: @escaping (T) -> String,
+                                      pick: @escaping (T) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc(label)).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                ForEach(options, id: \.self) { o in
+                    let on = o == current
+                    Button { pick(o) } label: {
+                        Text(loc(title(o))).font(.subheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(on ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     // MARK: VHS

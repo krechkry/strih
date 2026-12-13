@@ -483,7 +483,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let showMatte = info.preview && key != nil && LookStore.shared.keyMatte == info.clipID
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
         var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
-        if fx?.kind == .mosaic, !showMatte { colored = FXRenderer.mosaic(colored, fx!.mosaicSettings) }
+        // Censor Blur: on the upright source (its areas live there), before the picture is placed
+        if fx?.kind == .censor, !showMatte {
+            colored = Self.censorSource(colored, fx!.censorSettings, prefTransform: info.transform, at: srcT,
+                                        file: info.media, preview: info.preview)
+        }
         var image: CIImage
         if let sh = shake, sh.shutter > 1, sh.intensity > 0.001 {
             // the shake's own motion blur: the picture drawn at moments across the shutter and averaged
@@ -688,6 +692,30 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         else { return nil }
         let black = CIImage(color: .black).cropped(to: frame)
         return geometry(found, true).composited(over: black).cropped(to: frame)
+    }
+
+    /// Censor Blur on a clip's raw source frame: turned upright (where its areas are), censored, turned back the
+    /// same way, so the placement that follows sees the same picture it always does.
+    static func censorSource(_ raw: CIImage, _ c: CensorFX, prefTransform: CGAffineTransform, at s: Double,
+                             file: String?, preview: Bool) -> CIImage {
+        if c.coversWhole { return FXRenderer.censored(raw, c) }
+        let o = orientation(for: prefTransform)
+        let turn = raw.orientationTransform(for: o)
+        let turned = raw.extent.applying(turn)
+        let toUpright = turn.concatenating(CGAffineTransform(translationX: -turned.minX, y: -turned.minY))
+        let upright = raw.transformed(by: toUpright)
+        let out = censorUpright(upright, c, at: s, file: file, preview: preview)
+        return out.transformed(by: toUpright.inverted()).cropped(to: raw.extent)
+    }
+
+    /// Censor Blur on an upright picture whose extent starts at 0, 0 (a clip's turned source, a layer's picture).
+    static func censorUpright(_ img: CIImage, _ c: CensorFX, at s: Double, file: String?, preview: Bool) -> CIImage {
+        let size = img.extent.size
+        guard size.width.isFinite, size.height.isFinite, size.width > 4, size.height > 4 else { return img }
+        if c.coversWhole { return FXRenderer.censored(img, c) }
+        let frame = CGRect(origin: .zero, size: size)
+        let people = c.people ? SubjectMasker.shared.mask(for: img, frame: frame, kind: .person, accurate: !preview) : nil
+        return FXRenderer.censor(img, c, regions: c.regions(at: s, file: file), people: people, size: size)
     }
 
     /// Rotates the source upright, removes camera shake, fits or fills it into the frame, applies the clip's

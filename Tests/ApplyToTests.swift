@@ -192,7 +192,7 @@ final class ApplyToTests: XCTestCase {
             (.overlayAdjust, { $0.effects = Effects(); $0.effects.saturation = -1 }, { $0.effects.saturation = 1 }, { $0.effects }),
             (.overlayMask, { $0.mask = nil }, { $0.mask = SubjectMask() }, { $0.mask }),
             (.overlayStyle, { $0.opacity = 0 }, { $0.opacity = 1 }, { $0.opacity }),
-            (.overlayFX, { $0.fx = nil }, { $0.fx = ClipFX.factory(.mosaic) }, { $0.fx }),
+            (.overlayFX, { $0.fx = nil }, { $0.fx = ClipFX.factory(.censor) }, { $0.fx }),
             (.overlayCrop, { $0.crop = nil }, { var r = CropRect(); r.left = 0.3; $0.crop = r }, { $0.crop }),
             (.overlayFilter, { $0.filter = nil }, { $0.filter = LookFilter(id: "bw") }, { $0.filter }),
         ]

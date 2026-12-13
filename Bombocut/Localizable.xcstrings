@@ -14438,16 +14438,6 @@
         }
       }
     },
-    "Mosaic Blur": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mozaika"
-          }
-        }
-      }
-    },
     "Handheld": {
       "localizations": {
         "cs": {
@@ -18326,6 +18316,236 @@
           "stringUnit": {
             "state": "translated",
             "value": "Celé video"
+          }
+        }
+      }
+    },
+    "Censor Blur": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cenzura"
+          }
+        }
+      }
+    },
+    "Squares": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čtverce"
+          }
+        }
+      }
+    },
+    "Whole picture": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celý obraz"
+          }
+        }
+      }
+    },
+    "Look": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vzhled"
+          }
+        }
+      }
+    },
+    "Blur strength": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Síla rozmazání"
+          }
+        }
+      }
+    },
+    "Area": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblast"
+          }
+        }
+      }
+    },
+    "Move and resize the area on the picture.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblast posuň a zvětši nebo zmenši přímo v obraze."
+          }
+        }
+      }
+    },
+    "Follow the area": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sledovat oblast"
+          }
+        }
+      }
+    },
+    "The area moves with what is under it, the picture stays still": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oblast jede s tím, co je pod ní, obraz zůstává na místě"
+          }
+        }
+      }
+    },
+    "Follow again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sledovat znovu"
+          }
+        }
+      }
+    },
+    "Soft edge": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Měkký okraj"
+          }
+        }
+      }
+    },
+    "Quick": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rychle"
+          }
+        }
+      }
+    },
+    "Censor faces": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cenzurovat obličeje"
+          }
+        }
+      }
+    },
+    "Finds every face in the clip and covers each one as it moves": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najde v klipu všechny obličeje a každý zakryje, i když se hýbe"
+          }
+        }
+      }
+    },
+    "Find faces again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najít obličeje znovu"
+          }
+        }
+      }
+    },
+    "Censor people": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cenzurovat lidi"
+          }
+        }
+      }
+    },
+    "Covers whole people, frame by frame": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zakryje celé postavy, snímek po snímku"
+          }
+        }
+      }
+    },
+    "Not analyzed yet.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatím neanalyzováno."
+          }
+        }
+      }
+    },
+    "The clip or the area changed since the last analysis.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip nebo oblast se od poslední analýzy změnily."
+          }
+        }
+      }
+    },
+    "Analyze": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzovat"
+          }
+        }
+      }
+    },
+    "Following the area": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleduji oblast"
+          }
+        }
+      }
+    },
+    "Finding faces": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám obličeje"
+          }
+        }
+      }
+    },
+    "No faces found in this clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V klipu nejsou žádné obličeje"
           }
         }
       }

@@ -154,17 +154,101 @@ enum FXRenderer {
         return shadow.cropped(to: frame)
     }
 
-    /// EFF-04 Mosaic Blur: the clip's picture in squares (a tenth of a percent to 8 % of its width each).
-    static func mosaic(_ img: CIImage, _ m: MosaicFX) -> CIImage {
+    /// The clip's picture in squares (a tenth of a percent to 8 % of its width each): the old Mosaic Blur, and
+    /// Censor Blur's Squares.
+    static func mosaic(_ img: CIImage, blockSize: Double) -> CIImage {
         let ext = img.extent
         guard ext.width.isFinite, ext.height.isFinite, ext.width > 1, ext.height > 1 else { return img }
-        let block = max(2, ext.width * (0.006 + 0.074 * min(max(m.blockSize, 0), 1)))
+        let block = max(2, ext.width * (0.006 + 0.074 * min(max(blockSize, 0), 1)))
         return img.clampedToExtent()
             .applyingFilter("CIPixellate", parameters: [
                 kCIInputScaleKey: block,
                 kCIInputCenterKey: CIVector(x: ext.midX, y: ext.midY),
             ])
             .cropped(to: ext)
+    }
+
+    // MARK: Censor Blur (iOS 1.5 09)
+
+    /// The whole picture censored (squares or blur), before any area.
+    static func censored(_ img: CIImage, _ c: CensorFX) -> CIImage {
+        let ext = img.extent
+        guard ext.width.isFinite, ext.height.isFinite, ext.width > 1, ext.height > 1 else { return img }
+        switch c.style {
+        case .pixels:
+            return mosaic(img, blockSize: c.blockSize)
+        case .blur:
+            let side = min(ext.width, ext.height)
+            let radius = max(2, side * (0.01 + 0.07 * min(max(c.blockSize, 0), 1)))
+            return img.clampedToExtent().applyingGaussianBlur(sigma: radius).cropped(to: ext)
+        }
+    }
+
+    /// Censor Blur on an upright picture whose extent starts at 0, 0 (`size` big): the whole of it, or only its
+    /// areas (drawn box, faces) and the people in it (`people`: their cut-out, white = person, or nil).
+    static func censor(_ img: CIImage, _ c: CensorFX, regions: [CensorRegion], people: CIImage?, size: CGSize) -> CIImage {
+        if c.coversWhole { return censored(img, c) }
+        let frame = CGRect(origin: .zero, size: size)
+        guard size.width > 4, size.height > 4 else { return img }
+        guard let mask = censorMask(c, regions: regions, people: people, size: size) else { return img }
+        let covered = censored(img, c)
+        return covered.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: img,
+            kCIInputMaskImageKey: mask,
+        ]).cropped(to: frame)
+    }
+
+    /// White where the picture is covered (areas with their soft edge, people), nil when nothing is.
+    static func censorMask(_ c: CensorFX, regions: [CensorRegion], people: CIImage?, size: CGSize) -> CIImage? {
+        let frame = CGRect(origin: .zero, size: size)
+        let side = Double(min(size.width, size.height))
+        let soft = CGFloat(side * 0.06 * min(max(c.feather, 0), 1))
+        var mask: CIImage?
+        func add(_ m: CIImage) {
+            mask = mask.map { m.applyingFilter("CIMaximumCompositing", parameters: [kCIInputBackgroundImageKey: $0]) } ?? m
+        }
+        for r in regions {
+            let px = CensorGeometry.pixels(r.rect, in: size)
+            guard px.width >= 1, px.height >= 1, px.intersects(frame) else { continue }
+            add(shape(px, ellipse: r.ellipse, soft: soft))
+        }
+        if let people {
+            var m = people
+            if soft > 0.5 { m = m.clampedToExtent().applyingGaussianBlur(sigma: Double(soft) * 0.5) }
+            add(m.cropped(to: frame))
+        }
+        guard let mask else { return nil }
+        return mask.composited(over: CIImage(color: .black).cropped(to: frame)).cropped(to: frame)
+    }
+
+    /// One white shape on black (a rectangle or an ellipse filling `r`), its edge blurred by `soft` pixels
+    /// (inward and outward alike, so the shape's middle line stays where it was drawn).
+    static func shape(_ r: CGRect, ellipse: Bool, soft: CGFloat) -> CIImage {
+        let stretch = max(r.width, r.height) / max(min(r.width, r.height), 1)
+        let pad = soft * 3 * stretch + 2
+        let area = r.insetBy(dx: -pad, dy: -pad)
+        var m: CIImage
+        if ellipse {
+            // a circle of radius 100 made soft at the edge, then stretched to the box (the edge stays even enough)
+            let k = 100 / max(min(r.width, r.height) / 2, 1)
+            let e = min(2 * soft * k, 180)
+            let r1 = 100 + e / 2 + 0.5
+            let g = CIFilter(name: "CIRadialGradient", parameters: [
+                "inputCenter": CIVector(x: 0, y: 0),
+                "inputRadius0": max(0, 100 - e / 2),
+                "inputRadius1": r1,
+                "inputColor0": CIColor.white,
+                "inputColor1": CIColor.black,
+            ])?.outputImage ?? CIImage(color: .white)
+            m = g.cropped(to: CGRect(x: -r1 - 2, y: -r1 - 2, width: 2 * r1 + 4, height: 2 * r1 + 4))
+                .transformed(by: CGAffineTransform(scaleX: r.width / 200, y: r.height / 200)
+                    .concatenating(CGAffineTransform(translationX: r.midX, y: r.midY)))
+            m = m.composited(over: CIImage(color: .black).cropped(to: area))
+        } else {
+            m = CIImage(color: .white).cropped(to: r).composited(over: CIImage(color: .black).cropped(to: area))
+            if soft > 0.5 { m = m.clampedToExtent().applyingGaussianBlur(sigma: Double(soft) * 0.5).cropped(to: area) }
+        }
+        return m.cropped(to: area)
     }
 
     // MARK: EFF-03 VHS Overlay

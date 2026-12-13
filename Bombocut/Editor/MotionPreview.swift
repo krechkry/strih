@@ -310,7 +310,7 @@ struct FXPreview: View {
     let kind: FXKind?
 
     var body: some View {
-        LoopClock(period: kind == .mosaic ? 2.4 : 1.6) { t in
+        LoopClock(period: kind == .censor ? 2.4 : 1.6) { t in
             SwiftUI.Canvas { ctx, size in
                 let r = CGRect(origin: .zero, size: size)
                 switch kind {
@@ -321,15 +321,19 @@ struct FXPreview: View {
                     MiniScene.draw(ctx, r, MiniScene.a,
                                    dx: 0.035 * (sin(k * 3) + 0.6 * sin(k * 7 + 1)), dy: 0.04 * (cos(k * 4) + 0.5 * sin(k * 9)),
                                    scale: 1.2, rotation: 0.035 * sin(k * 5))
-                case .mosaic:
-                    // blocks grow and shrink
-                    let block = 3 + 7 * (0.5 - 0.5 * cos(t * .pi * 2))
-                    let cols = Int(ceil(r.width / block)), rows = Int(ceil(r.height / block))
+                case .censor:
+                    // a patch of squares that follows something across the picture (a face being censored)
+                    MiniScene.draw(ctx, r, MiniScene.a)
+                    let block = 5.0
                     let aspect = r.width / max(r.height, 1)
+                    let cx = r.width * (0.3 + 0.4 * (0.5 - 0.5 * cos(t * .pi * 2))), cy = r.height * 0.45
+                    let rad = min(r.width, r.height) * 0.26
+                    let cols = Int(ceil(r.width / block)), rows = Int(ceil(r.height / block))
                     for j in 0..<rows {
                         for i in 0..<cols {
-                            let u = (Double(i) + 0.5) * block / r.width, v = (Double(j) + 0.5) * block / r.height
-                            let c = MiniScene.sample(MiniScene.a, u: u, v: v, aspect: aspect)
+                            let x = (Double(i) + 0.5) * block, y = (Double(j) + 0.5) * block
+                            guard hypot((x - cx) / 1.0, (y - cy) / 1.15) < rad else { continue }
+                            let c = MiniScene.sample(MiniScene.a, u: x / r.width, v: y / r.height, aspect: aspect)
                             ctx.fill(Path(CGRect(x: Double(i) * block, y: Double(j) * block, width: block + 0.5, height: block + 0.5)),
                                      with: .color(MiniScene.color(c)))
                         }
