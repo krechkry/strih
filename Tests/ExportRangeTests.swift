@@ -53,6 +53,20 @@ final class ExportRangeTests: XCTestCase {
         XCTAssertEqual(r.moving(start: false, to: 12, duration: 10), ExportRange(start: 2, end: 10))
     }
 
+    func testBandMovesTheWholePart() {
+        let r = ExportRange(start: 2, end: 4)
+        XCTAssertEqual(r.sliding(to: 5, duration: 10), ExportRange(start: 5, end: 7))
+        XCTAssertEqual(r.sliding(to: 9, duration: 10), ExportRange(start: 8, end: 10), "stops at the end, same length")
+        XCTAssertEqual(r.sliding(to: -3, duration: 10), ExportRange(start: 0, end: 2))
+        // its end lands on a cut (the nearer edge wins), a cut beats a closer beat
+        let m = ExportRange.snapMove(start: 3.95, length: 2, cuts: [6.0, 10], others: [3.98], cutReach: 0.14, reach: 0.1)
+        XCTAssertEqual(m.start, 4, accuracy: 1e-9)
+        XCTAssertEqual(m.at, 6)
+        let n = ExportRange.snapMove(start: 4.5, length: 2, cuts: [6.0], others: [], cutReach: 0.14, reach: 0.1)
+        XCTAssertEqual(n.start, 4.5)
+        XCTAssertNil(n.at)
+    }
+
     // MARK: Frames
 
     func testFramesOnTheExportGrid() {

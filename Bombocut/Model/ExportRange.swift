@@ -51,6 +51,31 @@ struct ExportRange: Codable, Hashable {
         return r
     }
 
+    /// The whole part moved to start at `start` (same length), kept inside the video.
+    func sliding(to start: Double, duration: Double) -> ExportRange {
+        let len = min(length, duration)
+        let s = min(max(0, start), max(0, duration - len))
+        return ExportRange(start: s, end: s + len)
+    }
+
+    /// The whole part dragged to start at `start`: whichever of its two ends is nearer a cut (within `cutReach`)
+    /// lands on it; otherwise on the nearest of `others`. `at`: the edge it snapped to (nil: none).
+    static func snapMove(start: Double, length: Double, cuts: [Double], others: [Double],
+                         cutReach: Double, reach: Double) -> (start: Double, at: Double?) {
+        func best(_ targets: [Double], _ within: Double) -> (shift: Double, at: Double)? {
+            var b: (d: Double, shift: Double, at: Double)?
+            for e in targets {
+                for edge in [start, start + length] {
+                    let d = abs(e - edge)
+                    if d <= within && d < (b?.d ?? .infinity) { b = (d, e - edge, e) }
+                }
+            }
+            return b.map { ($0.shift, $0.at) }
+        }
+        if let c = best(cuts, cutReach) ?? best(others, reach) { return (start + c.shift, c.at) }
+        return (start, nil)
+    }
+
     /// A dragged handle at `t`: the nearest clip edge (a cut) within `cutReach` wins, so cuts always catch it
     /// (Krystof 2026-12-13); otherwise the nearest of `others` (beats, the playhead, the start and end) within `reach`.
     /// nil: nothing near.

@@ -6,6 +6,10 @@ NOVÉ: EXPORT ČÁSTI TIMELINE
 - V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play jsou tlačítka [ Začátek a Konec ]. Když něco vybereš, zmizí a jsou tam zase keyframy.
 - Postav čáru na 0:02 a ťukni [ Začátek, pak na 0:08 a Konec ]. Na pravítku je limetkový pásek od 2 do 8 s, zbytek timeline je ztmavený, tlačítka jsou limetková a objevil se ×.
 - Chyť úchyt "[" na pravítku a táhni ho přes střih mezi klipy: musí se na střihu přichytit (cvakne, ukáže se čára). Totéž "]". S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
+- Úchyty se musí dát chytit prstem pohodlně (i když jsou malé) a při tažení se timeline ani bílá čára nehne. Při přichycení na střih cvakne vibrace.
+- Táhni úchyt až ke kraji obrazovky a drž: timeline jede sama dál a úchyt s ní.
+- Začátek nejde přetáhnout přes Konec (zastaví se těsně před ním) a naopak.
+- Chyť limetkový pásek mezi úchyty a táhni: posune se celá část, délka zůstane, na střihu se přichytí.
 - Undo a Redo: vrátí posun úchytu, nastavení i × (zrušení).
 - Zavři a otevři projekt: část tam zůstala.
 - Export: nahoře "Exportuješ jen část: 0:02.0 až 0:08.0 (6,0 s)", odhad velikosti počítá s 6 s. Ťukni Export: otázka "Exportuješ jen kousek (6,0 s z ...)". Exportovat kousek: video ve Fotkách má 6 s.

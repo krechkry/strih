@@ -57,6 +57,18 @@ extension EditorModel {
         return e ?? t
     }
 
+    /// The whole part dragged to start at `start`: its start or its end lands on the nearest cut, beat or playhead.
+    func snapRangeMove(start: Double, length: Double) -> Double {
+        let starts = project.clipStarts
+        var cuts: [Double] = []
+        for (i, c) in project.clips.enumerated() { cuts.append(starts[i]); cuts.append(starts[i] + c.duration) }
+        let others = [currentTime, 0, duration] + beatTimes()
+        let s = ExportRange.snapMove(start: start, length: length, cuts: cuts, others: others,
+                                     cutReach: snapReach * 1.4, reach: snapReach)
+        setSnap(s.at)
+        return s.start
+    }
+
     func rangeDragEnded(_ r: ExportRange) {
         setSnap(nil)
         setExportRange(r)
@@ -65,17 +77,24 @@ extension EditorModel {
 
 /// The lime band on the ruler with a handle at each end, and the timeline dimmed outside it. Drawn in screen
 /// points over the scrolling strip (like the ruler): `offsetX` is how far the strip scrolled, `half` where time 0
-/// sits when it isn't scrolled.
+/// sits when it isn't scrolled. By finger: drag a handle to move that end, drag the band to move the whole part
+/// (same length). Neither scrolls the timeline or moves the playhead; at the screen edge the strip slides along
+/// (like a dragged layer, `laneFinger` / `laneAuto`).
 struct ExportRangeLayer: View {
     @ObservedObject var model: EditorModel
     let range: ExportRange
     let offsetX: CGFloat
     let half: CGFloat
-    /// Handles take touches (not while clips are moved, trimmed or picked).
+    /// Handles and band take touches (not while clips are moved, trimmed or picked).
     let active: Bool
 
-    /// A handle being dragged: which one and the range as it is now (saved when the finger lifts).
-    @State private var drag: (start: Bool, from: ExportRange, now: ExportRange)?
+    enum Part { case start, end, band }
+    /// A drag going on: what is dragged, the range when it began, the finger's movement, the range as it is now
+    /// (saved when the finger lifts).
+    @State private var drag: (part: Part, from: ExportRange, dx: CGFloat, now: ExportRange)?
+
+    /// Touch area of a handle: 44 points, whatever the drawn bracket's size.
+    static let touch: CGFloat = 44
 
     private var shown: ExportRange { drag?.now ?? range }
     private func x(_ t: Double) -> CGFloat { CGFloat(t) * model.pxPerSec - offsetX + half }
@@ -92,19 +111,31 @@ struct ExportRangeLayer: View {
                     if x1 < size.width { ctx.fill(Path(CGRect(x: max(0, x1), y: top, width: size.width - max(0, x1), height: size.height - top)), with: .color(.black.opacity(0.45))) }
                     // the band on the ruler
                     let band = CGRect(x: x0, y: 14, width: max(1, x1 - x0), height: 5)
-                    ctx.fill(Path(roundedRect: band, cornerRadius: 1.5), with: .color(Theme.accent.opacity(0.85)))
+                    ctx.fill(Path(roundedRect: band, cornerRadius: 1.5), with: .color(Theme.accent.opacity(drag?.part == .band ? 1 : 0.85)))
                 }
                 .allowsHitTesting(false)
-                handle(start: true).position(x: x0, y: 11)
-                handle(start: false).position(x: x1, y: 11)
+                // the band between the handles moves the whole part (only the part of it on screen takes touches)
+                let bx0 = max(x0 + Self.touch / 2, 0), bx1 = min(x1 - Self.touch / 2, geo.size.width)
+                if bx1 - bx0 > 12 {
+                    Color.clear
+                        .frame(width: bx1 - bx0, height: 26)
+                        .contentShape(Rectangle())
+                        .gesture(dragGesture(.band), including: active ? .all : .none)
+                        .position(x: (bx0 + bx1) / 2, y: 13)
+                }
+                handle(start: true).position(x: x0, y: 14)
+                handle(start: false).position(x: x1, y: 14)
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
+        // the strip slid along at the screen edge: the dragged part keeps up with it
+        .onChange(of: model.laneAuto) { if let d = drag { update(d.part, dx: d.dx) } }
     }
 
-    /// "[" at the start, "]" at the end: a lime bracket with a wide touch area around it.
+    /// "[" at the start, "]" at the end: a lime bracket with a 44-point touch area around it.
     private func handle(start: Bool) -> some View {
-        Path { p in
+        let held = drag.map { $0.part == (start ? .start : .end) } ?? false
+        return Path { p in
             // the bracket: an upright bar and two short arms pointing into the range
             let w: CGFloat = 6, h: CGFloat = 18, bar: CGFloat = 3
             let ox: CGFloat = start ? 0 : -w
@@ -114,25 +145,49 @@ struct ExportRangeLayer: View {
         }
         .fill(Theme.accent)
         .frame(width: 6, height: 18)
-        .offset(x: start ? 3 : -3)
+        .scaleEffect(held ? 1.25 : 1)
+        .offset(x: start ? 3 : -3, y: -3)
         .shadow(color: .black.opacity(0.5), radius: 1.5)
-        .frame(width: 34, height: 26)
+        .frame(width: Self.touch, height: Self.touch)
         .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 2)
-                .onChanged { v in
-                    let from = drag?.from ?? range
-                    if drag == nil { model.pause() }
-                    let t0 = start ? from.start : from.end
-                    let t = model.snapRangeEdge(t0 + Double(v.translation.width / max(model.pxPerSec, 0.001)))
-                    drag = (start, from, from.moving(start: start, to: t, duration: model.duration))
-                }
-                .onEnded { _ in
-                    if let d = drag { model.rangeDragEnded(d.now) }
-                    drag = nil
-                }
-        , including: active ? .all : .none)
+        .gesture(dragGesture(start ? .start : .end), including: active ? .all : .none)
+        .animation(.easeOut(duration: 0.12), value: held)
         .accessibilityLabel(loc(start ? "Export start" : "Export end"))
+    }
+
+    private func dragGesture(_ part: Part) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .onChanged { v in
+                if drag == nil {
+                    drag = (part, range, 0, range)
+                    model.laneDragBegan(v.location.x)   // pauses; at the screen edge the strip slides along
+                } else {
+                    model.laneDragMoved(v.location.x)
+                }
+                update(part, dx: v.translation.width)
+            }
+            .onEnded { _ in
+                let d = drag
+                drag = nil
+                model.laneDragEnded()
+                if let d { model.rangeDragEnded(d.now) }
+            }
+    }
+
+    /// The dragged part where the finger (and the strip, if it slid along) has taken it, snapped.
+    private func update(_ part: Part, dx: CGFloat) {
+        guard let d = drag else { return }
+        let dt = Double(dx / max(model.pxPerSec, 0.001)) + model.laneAuto
+        let r: ExportRange
+        switch part {
+        case .start:
+            r = d.from.moving(start: true, to: model.snapRangeEdge(d.from.start + dt), duration: model.duration)
+        case .end:
+            r = d.from.moving(start: false, to: model.snapRangeEdge(d.from.end + dt), duration: model.duration)
+        case .band:
+            r = d.from.sliding(to: model.snapRangeMove(start: d.from.start + dt, length: d.from.length), duration: model.duration)
+        }
+        drag = (part, d.from, dx, r)
     }
 }
 
