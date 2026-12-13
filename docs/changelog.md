@@ -4,6 +4,28 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Sound library: smaller and sorted for editing (větev `claude/ios-15-04-knihovna`, půjde do 1.5)
+
+EN
+- The sound library is now a small, hand-picked set for video editing instead of hundreds of game sounds.
+- Sound effects by what they do: Swooshes & whooshes, Transitions, Clicks & UI, Mechanical, Cinematic, Comic & meme, Glitch & digital, People, Ambiences. Inside each one the sounds are grouped (Fast, Slow, Riser, Impact...) with the best first.
+- New editing sounds: risers, bass drops, reverse cymbals, braams, camera shutters, vinyl scratches, laughter, applause, city, rain and nature ambiences and more.
+- The library opens big, over the whole editor. Switch between Music and Sound effects at the top, the heart shows only your liked sounds, every category and sound has an icon.
+- Music by genre, instrumental only.
+- Every sound is still free to use, no credits needed.
+- A liked sound that left the library stays in Liked as "No longer in the library".
+- A sound downloads only when you play or add it, then it works offline.
+
+CS
+- Knihovna zvuků je teď malý vybraný set pro střih videa místo stovek zvuků z her.
+- Efekty podle toho, co dělají: Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry. Uvnitř jsou zvuky seskupené (Rychlé, Pomalé, Riser, Impact...) a nejlepší jsou první.
+- Nové zvuky pro střih: risery, bass dropy, reverse činely, braamy, závěrky foťáku, vinyl scratche, smích, potlesk, atmosféry města, deště a přírody a další.
+- Knihovna se otevře velká přes celý editor. Nahoře přepínač Hudba / Zvukové efekty, srdíčko ukáže jen oblíbené, každá kategorie i zvuk má ikonku.
+- Hudba po žánrech, jen instrumentální.
+- Všechny zvuky jdou dál použít zdarma a bez uvádění autora.
+- Oblíbený zvuk, který z knihovny odešel, zůstane v Oblíbených jako "Už není v knihovně".
+- Zvuk se stáhne, až když ho pustíš nebo přidáš, pak jde i bez internetu.
+
 ## Dancing stickers (iOS 1.5 06, `v1.5`)
 
 EN

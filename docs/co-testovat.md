@@ -66,6 +66,22 @@ NOVÉ: BOMBO ZNÁ 1.4.1
 - Spusť prohlídku a během kroku "jen na koukání" otevři přes něj jinou obrazovku: bublina říká, co zavřít, a tlačítko Další v ní není.
 
 
+1.5: KNIHOVNA ZVUKŮ, MALÁ A SEŘAZENÁ PRO STŘIH
+- Otevři Knihovnu zvuků (lišta, nota ve složce). Otevře se velká přes celý editor, nahoře "Knihovna zvuků" a šedá fajfka, která ji zavře.
+- Nahoře přepínač Hudba / Zvukové efekty: přepni tam a zpátky, při dalším otevření je zapnutá ta poslední.
+- Zvukové efekty bez hledání a s čipem Vše: dlaždice kategorií s limetkovou ikonou, názvem, počtem zvuků a skupinami (Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry). Ťukni na dlaždici: otevře se ta kategorie.
+- V kategorii jsou zvuky ve skupinách s ikonou a nadpisem (třeba Riser, Downer, Impact, Hit), nejlepší první. U každého zvuku je ikonka jeho skupiny a malé limetkové "play".
+- Čipy nahoře mají ikony. Hudba: žánry s ikonami (Korporát, Pop, Hip-hop beat...), jen instrumentální skladby.
+- Srdíčko vlevo v čipech: ukáže jen oblíbené zvuky z té knihovny (Hudba nebo Efekty). Funguje i s kategorií a hledáním. Bez srdíček: "Ťukni na srdíčko u zvuku a uloží se sem."
+- Ťukni na zvuk: hraje (u nestaženého chvilku kolečko), stáhne se jen ten jeden. Znovu ťuk zastaví. V režimu letadlo pak hraje i přidá.
+- Swooshe a whooshe jsou jen skutečné nahrávky. Hodiny a tikání jsou jedna skupina v Mechanických.
+- Názvy jsou česky. Přepni appku do angličtiny: kategorie, skupiny i názvy jsou anglicky.
+- Hledání: "riser", "závěrka", "boom" najde zvuky i podle české skupiny.
+- Plus, ikona "i" (licence, autor, zdroj) fungují jako dřív.
+- Režim letadlo na čisté instalaci: startovní sada (první zvuk z každé skupiny a 3 skladby) jde přehrát i přidat.
+- Srdíčka z dřívějšího buildu u zvuků, které v nové knihovně nejsou: se zapnutým srdíčkem (bez kategorie) jsou šedé s textem "Už není v knihovně", srdíčkem je odebereš. Nic nespadne.
+- Starý projekt se zvukem z knihovny se otevře a zvuk hraje i exportuje.
+
 NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
 - Klipu v hlavní stopě zapni sledování subjektu a pak ho přetáhni nahoru do vrstev. Objekt je dál sledovaný (obraz uvnitř vrstvy se přerámuje), vrstva zůstane tam, kam ji dáš.
 - Na té vrstvě otevři Oříznout a zkus Obdélník, Elipsu i Křivku. Limetkový rámeček sedí přesně na výřezu, nic se nezdvojuje, výřez jde po už sledovaném obraze.

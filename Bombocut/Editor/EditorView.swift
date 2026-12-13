@@ -391,7 +391,7 @@ struct EditorView: View {
             showAudioFiles = true
         }
         .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
-        .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
+        .fullScreenCover(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
         .sheet(isPresented: $showStickers) { StickerSheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in

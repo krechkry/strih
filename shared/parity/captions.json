@@ -4,7 +4,11 @@
       "cues" : [
         {
           "end" : 1.035,
+<<<<<<< HEAD
           "id" : "4E8B3114-748D-4011-8CD5-ECD8C7BD6C61",
+=======
+          "id" : "1D86B5CF-7B37-4DCF-BB04-6A6C19504066",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi",
           "words" : [
@@ -22,7 +26,11 @@
         },
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "9CDE4479-3F6E-4194-86FF-6A465DE7F7F4",
+=======
+          "id" : "DC8B66E4-1859-4394-B7EE-3E309F3D7149",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -40,7 +48,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "653E242D-2695-4123-8850-FE993C73E54D",
+=======
+          "id" : "FCE013A9-D51C-4481-BEE2-99F1CF3F4688",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -58,7 +70,11 @@
         },
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "35F6579A-986F-4894-A2F7-632C431788BB",
+=======
+          "id" : "0EC18C14-F164-4F38-898B-BCC6BE38120B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám",
           "words" : [
@@ -81,7 +97,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "F3DA892D-FD61-464C-A8A1-7C454371861D",
+=======
+          "id" : "61FF4438-135A-460C-BBD8-2F87511D4560",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -99,7 +119,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "9EF163FC-32FF-44C7-88DB-2A11A911DBF5",
+=======
+          "id" : "2420B39D-2586-4BB8-8A24-B6A20552FF50",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -122,7 +146,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "BB3B52F7-FCAA-4D1E-8E32-BB5A901B21A0",
+=======
+          "id" : "B27B2929-2B5B-4FE5-BE5D-BB1E572A60F9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -140,7 +168,11 @@
         },
         {
           "end" : 7.804999999999999,
+<<<<<<< HEAD
           "id" : "012D154F-5806-4F3F-8A62-860F29A1396E",
+=======
+          "id" : "B1EE4921-6E21-40BB-AD30-DCFB9CA63817",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval",
           "words" : [
@@ -153,7 +185,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "772C51CB-D762-49AF-B5E9-0BEA322F3BF0",
+=======
+          "id" : "E33F3A2E-A1CB-42DB-979C-A287C451E609",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.844999999999999,
           "text" : "celé léto",
           "words" : [
@@ -325,7 +361,11 @@
       "cues" : [
         {
           "end" : 1.035,
+<<<<<<< HEAD
           "id" : "3DF32005-0865-44EC-95AB-F6505E8957A2",
+=======
+          "id" : "817A60A2-60F3-4E23-B7AF-369BE3F33C9F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi,",
           "words" : [
@@ -343,7 +383,11 @@
         },
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "85606D1C-5136-4075-A686-D6325EAC1BAE",
+=======
+          "id" : "A2E3139D-60B9-4673-8A1F-57F5FB9B165A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -361,7 +405,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "092619A4-0DED-4CA7-A77C-FF2341CBAA7B",
+=======
+          "id" : "95514AB7-C61B-4604-9062-7530B43C1720",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -379,7 +427,11 @@
         },
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "179E19F9-BBD3-4B80-A84E-9C9E547B922B",
+=======
+          "id" : "0EB162D0-A74E-46A6-B285-660EF5CE5DC1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám",
           "words" : [
@@ -402,7 +454,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "8F77D0EE-B6E4-472B-B40C-48C4310F9721",
+=======
+          "id" : "22E72E47-492C-4073-ACD3-B9CE4134612B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik.",
           "words" : [
@@ -420,7 +476,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "D860699E-F587-4964-9A26-B51EEB7CD123",
+=======
+          "id" : "2B88B6DD-1088-4C4C-8072-57954D83F83E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -443,7 +503,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "A830321E-A3C3-4288-8207-6914D3E8B691",
+=======
+          "id" : "1FBDE386-38EB-44F4-A4BD-C65383BCEC90",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -461,7 +525,11 @@
         },
         {
           "end" : 7.804999999999999,
+<<<<<<< HEAD
           "id" : "BDAA5CBB-A1E4-401C-A523-3B167A8C0668",
+=======
+          "id" : "1692DBD4-0E64-4C19-9738-1805EA9DE2B0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval",
           "words" : [
@@ -474,7 +542,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "A2D65CF9-5EC1-4875-96BC-8B0BB5F689A3",
+=======
+          "id" : "BEBB35E7-0E32-4443-9FC6-63968A9D3853",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.844999999999999,
           "text" : "celé léto.",
           "words" : [
@@ -646,7 +718,11 @@
       "cues" : [
         {
           "end" : 1.035,
+<<<<<<< HEAD
           "id" : "51A75B59-9529-418A-A734-C5B5C0B07763",
+=======
+          "id" : "4839690B-D5B7-45AF-9102-C999184A3901",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi",
           "words" : [
@@ -664,7 +740,11 @@
         },
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "6A670195-D038-4AAC-B825-BD87BD802F9E",
+=======
+          "id" : "8C00789B-9BE9-4E6E-9686-4FA4BE980426",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -682,7 +762,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "CD2798FA-2539-40B0-8287-E163612232E3",
+=======
+          "id" : "C6C28C3F-E484-4D4E-920F-8B4E135025B7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -700,7 +784,11 @@
         },
         {
           "end" : 4.04,
+<<<<<<< HEAD
           "id" : "8A8E15F7-9CEF-4160-947A-E71FA41A75FA",
+=======
+          "id" : "13D5BDDB-DC3F-469F-B9A3-6D1DCEC0B4B1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový",
           "words" : [
@@ -728,7 +816,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "19105C43-C2B1-4BF6-A47D-D83B03D0FF65",
+=======
+          "id" : "51823D86-C5D0-4320-A0AC-8D462BB2CF16",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.08,
           "text" : "trik",
           "words" : [
@@ -741,7 +833,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "F8DBE55C-FF05-45FC-94CB-1FDFB1FDAA55",
+=======
+          "id" : "CB7EE96C-A1FC-4235-BE6D-4C88B632020B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -764,7 +860,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "837BDA3D-71F3-4220-89CF-EC980FF99C2C",
+=======
+          "id" : "ED4FC730-B7A8-423D-BFA7-8055657873D4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -782,7 +882,11 @@
         },
         {
           "end" : 8.145,
+<<<<<<< HEAD
           "id" : "53C18009-7FD8-477B-B697-3258DD3CF1D8",
+=======
+          "id" : "810AA745-2DF6-45F8-B1A4-4B1DAA5DB351",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval celé",
           "words" : [
@@ -800,7 +904,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "6294E9FF-E4E5-4DF3-A45C-9741E3E08EED",
+=======
+          "id" : "1BE2C582-A58B-487D-AD5F-73A53BD8805D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.184999999999999,
           "text" : "léto",
           "words" : [
@@ -967,7 +1075,11 @@
       "cues" : [
         {
           "end" : 1.035,
+<<<<<<< HEAD
           "id" : "3D252880-3D7A-42F2-AAEF-870CE8EF085F",
+=======
+          "id" : "D83471A2-E183-4793-B4A7-39FFE4C2F1A2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi,",
           "words" : [
@@ -985,7 +1097,11 @@
         },
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "46BDF8DC-39CF-4F1A-BE26-1A7ABD4731C0",
+=======
+          "id" : "C92A9831-B19C-48F7-B2EA-EB8E3E9D2C65",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.135,
           "text" : "dneska jedeme",
           "words" : [
@@ -1003,7 +1119,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "BC12F60D-8D6E-4C9D-9FBA-BAEE93F30F62",
+=======
+          "id" : "AAEF8121-447C-49BB-BE66-1F84232B3E5E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku",
           "words" : [
@@ -1021,7 +1141,11 @@
         },
         {
           "end" : 4.04,
+<<<<<<< HEAD
           "id" : "1B86457D-D34F-459C-923F-2DB4EC18680D",
+=======
+          "id" : "5B0F22A8-A686-4DBF-B4A6-59948EC81D52",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový",
           "words" : [
@@ -1049,7 +1173,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "70660DA1-E00A-4EED-87DE-C7243ABECED5",
+=======
+          "id" : "FCE4592D-EA40-4638-AA58-B3EB104C15EC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.08,
           "text" : "trik.",
           "words" : [
@@ -1062,7 +1190,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "7D63CBD7-61B7-48A5-82A5-31AEECD7F2BD",
+=======
+          "id" : "5A6DB828-2AFB-451F-BA6F-C0B2B8DFBD15",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -1085,7 +1217,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "305A00B4-2855-410F-8C58-DA0E0FECC21D",
+=======
+          "id" : "6AEEFC3F-4D8A-4C9A-BF2F-DEF4E00E933E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem",
           "words" : [
@@ -1103,7 +1239,11 @@
         },
         {
           "end" : 8.145,
+<<<<<<< HEAD
           "id" : "113BA328-01E3-4C9D-99B5-474FE1768750",
+=======
+          "id" : "6AB582FD-77AD-494E-B11E-5D32CB70662F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval celé",
           "words" : [
@@ -1121,7 +1261,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "AD843CC3-D567-457F-A72D-5D1BB86FF1D6",
+=======
+          "id" : "58F95F1C-2B3F-4206-B3B2-1626A82ADC88",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.184999999999999,
           "text" : "léto.",
           "words" : [
@@ -1288,7 +1432,11 @@
       "cues" : [
         {
           "end" : 1.525,
+<<<<<<< HEAD
           "id" : "B1A6214D-1C94-4377-855C-A611A918D85A",
+=======
+          "id" : "07EE4D2E-D8FC-4F63-8BC1-2116BDB635BB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska",
           "words" : [
@@ -1311,7 +1459,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "1F6BEE30-52DB-416E-9570-9AC4B4395D5A",
+=======
+          "id" : "E3BBB9B8-088E-4416-A500-FC17F3FE55C5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -1334,7 +1486,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "A6223F3F-891D-48D5-A089-BA44F0D8893A",
+=======
+          "id" : "15CDC727-0407-4C20-A940-293E783687BD",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový trik",
           "words" : [
@@ -1367,7 +1523,11 @@
         },
         {
           "end" : 6.944999999999999,
+<<<<<<< HEAD
           "id" : "058579C6-CEC0-44DC-BF46-56C8A9CEAC57",
+=======
+          "id" : "B25483B1-9FA9-4378-8F6D-5C0E553B81D7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který",
           "words" : [
@@ -1395,7 +1555,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "AAA5E819-DC7C-495C-AF32-88B667F6AC7F",
+=======
+          "id" : "B31A1B6D-5EF0-4A09-967A-D2F9832960BA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.984999999999999,
           "text" : "jsem trénoval celé léto",
           "words" : [
@@ -1577,7 +1741,11 @@
       "cues" : [
         {
           "end" : 1.525,
+<<<<<<< HEAD
           "id" : "AB6F73B4-36D6-4266-8A11-12B5DABCABA7",
+=======
+          "id" : "5E1E6570-3B80-46F9-9217-347C3FA8257E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska",
           "words" : [
@@ -1600,7 +1768,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "EBF8A8CF-F689-4597-B7D6-C9E5AFF30683",
+=======
+          "id" : "99273064-F852-4982-A951-6EB16628E25F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -1623,7 +1795,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "CD23D524-E96F-4418-84B2-01983FADB8A6",
+=======
+          "id" : "3ED2CCCC-B943-4542-87F5-F938F16A216C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový trik.",
           "words" : [
@@ -1656,7 +1832,11 @@
         },
         {
           "end" : 6.944999999999999,
+<<<<<<< HEAD
           "id" : "27EB5117-02F9-4F2D-B887-EC3FBA3A5F65",
+=======
+          "id" : "4423351F-B32C-4D6F-A0C6-DFEA480C82BA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který",
           "words" : [
@@ -1684,7 +1864,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "6C96D7FE-0C8B-43E2-B964-A342DBC2A12D",
+=======
+          "id" : "A5E5A4AE-16C7-4EBA-A398-D578CB392567",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.984999999999999,
           "text" : "jsem trénoval celé léto.",
           "words" : [
@@ -1866,7 +2050,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "DBA82B65-F41E-40A2-9CBD-1E3364B36969",
+=======
+          "id" : "7303E72A-83E2-4C91-8F27-86F17096F32E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme",
           "words" : [
@@ -1894,7 +2082,11 @@
         },
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "E26300BB-5520-471F-85B5-3E4D9470FE45",
+=======
+          "id" : "85AB707C-FFBD-4D29-ADA7-668411D31893",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám",
           "words" : [
@@ -1927,7 +2119,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "B7117AF2-15C4-40BC-BE7E-B2C19688A348",
+=======
+          "id" : "1A810603-210C-4289-8082-5C22550ABFFA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -1945,7 +2141,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "FD6939BA-3011-49FD-80C2-45C4C5956EE4",
+=======
+          "id" : "6952438F-73D1-4333-A715-44379DA8FCA0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který jsem",
           "words" : [
@@ -1978,7 +2178,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "4D3019E8-60D6-428A-8916-FB7DBD839D5F",
+=======
+          "id" : "61BC7A17-8E8E-4526-A7C6-75DE30CDAC44",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto",
           "words" : [
@@ -2155,7 +2359,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "87635115-70BD-44E5-A737-738208CEE2B1",
+=======
+          "id" : "6604D744-049E-411C-8DDB-94FAD5D27BB8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme",
           "words" : [
@@ -2183,7 +2391,11 @@
         },
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "EF7FEECC-C1E3-482A-B1BD-9EFDA903CBFE",
+=======
+          "id" : "F2CEDE60-001C-4F76-8882-34BE167D8784",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám",
           "words" : [
@@ -2216,7 +2428,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "6BF3640C-16E2-452D-9F00-BDE82D3D5507",
+=======
+          "id" : "C0FA748A-3F8A-4551-AD38-1F810AED01D8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik.",
           "words" : [
@@ -2234,7 +2450,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "A01613B4-9578-4856-914F-67765FA2A545",
+=======
+          "id" : "8C7A11BA-ED0D-4D82-94D7-5DDB364874EB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který jsem",
           "words" : [
@@ -2267,7 +2487,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "F34DC953-4D3D-4F7C-876C-3F4F4755ABDE",
+=======
+          "id" : "F5FED4DB-9C63-4BF5-A188-1663C4FAB633",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto.",
           "words" : [
@@ -2444,7 +2668,11 @@
       "cues" : [
         {
           "end" : 1.525,
+<<<<<<< HEAD
           "id" : "F37AA94A-EF1E-406D-A282-B0E5C4769B79",
+=======
+          "id" : "130D16E8-9F13-495D-9A92-558FB0E1AEAA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska",
           "words" : [
@@ -2467,7 +2695,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "BCF28A3B-D5CF-4D09-911D-F00090BC0CA2",
+=======
+          "id" : "FFB23524-8E9D-4217-834C-5EB71A169405",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -2490,7 +2722,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "A68E664C-1EF4-4442-9670-E67AFC8A6671",
+=======
+          "id" : "A2E6364B-0F22-4BB1-B8AB-6ABDB5319647",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový trik",
           "words" : [
@@ -2523,7 +2759,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "8B3AAA01-720D-4921-BB5A-D6AF27FC2891",
+=======
+          "id" : "3D0FA5DC-D64D-4871-BBBD-641DBC22D79B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -2546,7 +2786,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "31D239FB-4F78-4E20-8FFB-4C6C1B980ED7",
+=======
+          "id" : "A15C9127-7B61-4958-8D29-E30C12F6C869",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem trénoval celé léto",
           "words" : [
@@ -2733,7 +2977,11 @@
       "cues" : [
         {
           "end" : 1.525,
+<<<<<<< HEAD
           "id" : "675206C9-1DED-4961-8AC3-EDCFB9FEA33D",
+=======
+          "id" : "5AF2A6A1-8F1B-4089-A5FD-2AEFE7BB4AD2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska",
           "words" : [
@@ -2756,7 +3004,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "DF09981B-6B2A-4723-8074-DCB8CC0F2F62",
+=======
+          "id" : "E60636A0-6BA2-49E6-A5BA-16BA25CFDD46",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.565,
           "text" : "jedeme do skateparku",
           "words" : [
@@ -2779,7 +3031,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "2DA85675-17E1-4620-8666-703079338B1F",
+=======
+          "id" : "D4516A73-D0D1-4179-B82B-34CDF081A3EF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový trik.",
           "words" : [
@@ -2812,7 +3068,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "6196E8D0-E0C4-4620-A28A-E7889366E656",
+=======
+          "id" : "530A1843-8FC7-4F7B-88BF-D95251362EE7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -2835,7 +3095,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "E39049FA-DC24-4791-BD71-3B2F74E3C2E7",
+=======
+          "id" : "545D66B2-888E-4C77-8E9A-CF7EA0041D17",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem trénoval celé léto.",
           "words" : [
@@ -3022,7 +3286,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "28F2BA20-57F2-4F8F-8B87-1B47C627E364",
+=======
+          "id" : "33A07F51-8811-4F67-90F5-B066F57D5323",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme",
           "words" : [
@@ -3050,7 +3318,11 @@
         },
         {
           "end" : 4.04,
+<<<<<<< HEAD
           "id" : "F9D7D67D-E101-4780-A0C6-358C8088078F",
+=======
+          "id" : "000E8C6C-9196-4450-BA88-DF13E5AC46A9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám nový",
           "words" : [
@@ -3088,7 +3360,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "3F63B9F5-0336-4051-BEA1-17A857C47A65",
+=======
+          "id" : "13932E0C-E6BC-457B-A715-7A32650203CF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.08,
           "text" : "trik",
           "words" : [
@@ -3101,7 +3377,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "7368A836-9180-4CDB-B0EF-D9928734E9D8",
+=======
+          "id" : "8CD1DA7B-6369-4729-BF25-C43F1995FB6A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který jsem",
           "words" : [
@@ -3134,7 +3414,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "4F8F6B23-1099-4402-840D-665F77BF7641",
+=======
+          "id" : "A5CB7935-FA29-4F27-ADB7-BB2EB7D612D6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto",
           "words" : [
@@ -3311,7 +3595,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "FAE58493-7A6F-4D7D-8AD0-44BEDE7C55AE",
+=======
+          "id" : "89CFC409-EF13-45BD-8AF1-54AA10E3A185",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme",
           "words" : [
@@ -3339,7 +3627,11 @@
         },
         {
           "end" : 4.04,
+<<<<<<< HEAD
           "id" : "5A25FAF6-C860-4FB9-8D49-7E5AA6971940",
+=======
+          "id" : "0E4937E0-8DB6-415A-B3CA-F0CE5ECB8DE9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám nový",
           "words" : [
@@ -3377,7 +3669,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "F4401DFF-FEF6-4101-BA21-F3D6800F9EE4",
+=======
+          "id" : "2669BAC2-84E6-4CAB-BBBB-BC4CB2DC42C8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.08,
           "text" : "trik.",
           "words" : [
@@ -3390,7 +3686,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "35A8F59A-4ABE-41C2-BEF2-78721A1B19A8",
+=======
+          "id" : "38EFD565-9835-477A-BF74-61AA120A7581",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který jsem",
           "words" : [
@@ -3423,7 +3723,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "00F64DD0-892F-4919-A76D-FC300FB14EC5",
+=======
+          "id" : "3A4DAE85-9BBA-466D-AEA7-A15E1560DAC1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval celé léto.",
           "words" : [
@@ -3600,7 +3904,11 @@
       "cues" : [
         {
           "end" : 1.525,
+<<<<<<< HEAD
           "id" : "0EB65383-0C5A-4C39-9FE1-A948DC88969C",
+=======
+          "id" : "4A501422-4D8D-42F6-B64C-8DDD96A46685",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska",
           "words" : [
@@ -3623,7 +3931,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "C3E448DF-BA54-4FA5-9783-4052EF03B6DB",
+=======
+          "id" : "8E829357-6F4B-45E2-A291-F65EC6CD366C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.565,
           "text" : "jedeme\ndo skateparku",
           "words" : [
@@ -3646,7 +3958,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "B95EFD17-4024-4EC3-BB81-73681B1DA84F",
+=======
+          "id" : "51661E06-1EA5-4136-AE12-E4DF877B1AE5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám\nnový trik",
           "words" : [
@@ -3679,7 +3995,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "EF11590A-1A3D-447D-A8B3-D2D86DE95A65",
+=======
+          "id" : "12AA0A6A-3DAE-4439-A442-BEA60C245E6D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -3702,7 +4022,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "41AA5877-DD36-41C5-AFB7-1253F4045893",
+=======
+          "id" : "B63A9D23-3EA4-4FCC-BBDD-6D4DFF542CE2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem\ntrénoval celé léto",
           "words" : [
@@ -3889,7 +4213,11 @@
       "cues" : [
         {
           "end" : 1.525,
+<<<<<<< HEAD
           "id" : "CF21A558-3DD9-4FC9-9455-F8832176B866",
+=======
+          "id" : "6C65A05A-3772-4223-986B-6F6CAA8820EC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi,\ndneska",
           "words" : [
@@ -3912,7 +4240,11 @@
         },
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "66708196-5061-4E23-AEE4-E848389F331B",
+=======
+          "id" : "868AB3C1-7996-480E-899C-4B40C6522074",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.565,
           "text" : "jedeme\ndo skateparku",
           "words" : [
@@ -3935,7 +4267,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "8B480C95-DFF0-4E79-AC86-7F362FCF6337",
+=======
+          "id" : "2245226D-81DA-495F-876C-6B3B10F27CAE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám\nnový trik.",
           "words" : [
@@ -3968,7 +4304,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "50FDB74F-6875-4519-9D99-22703D2C0DAE",
+=======
+          "id" : "9F278693-1CD7-423A-81C3-8569C5C853E9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip,",
           "words" : [
@@ -3991,7 +4331,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "65C66326-1F6B-4665-894C-57BD42083AA7",
+=======
+          "id" : "8DAEE8B2-1143-40FC-BDD9-96284DE69ADF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem\ntrénoval celé léto.",
           "words" : [
@@ -4178,7 +4522,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "C5B2D87A-D697-4E1F-9294-8850EA62C045",
+=======
+          "id" : "50271CE0-6C77-4ECE-A3C6-50A6D0CB04AD",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi\ndneska jedeme",
           "words" : [
@@ -4206,7 +4554,11 @@
         },
         {
           "end" : 4.04,
+<<<<<<< HEAD
           "id" : "8AF722FD-59F0-4A5B-AFBB-C0F8E3E88E3A",
+=======
+          "id" : "DCA7D11C-3B39-44DD-994A-57A5AB63ADA0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku\na ukážu vám nový",
           "words" : [
@@ -4244,7 +4596,11 @@
         },
         {
           "end" : 5.08,
+<<<<<<< HEAD
           "id" : "209708E6-2501-4AF8-94DD-B0C12E60B253",
+=======
+          "id" : "C93DC770-650E-45C1-8A9F-419F8684C656",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.08,
           "text" : "trik",
           "words" : [
@@ -4257,7 +4613,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "E4F9F2B4-E135-4F65-95DA-8D96BAED34E7",
+=======
+          "id" : "56FD2BFF-CDCB-4151-9352-39678D800962",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip\nkterý jsem",
           "words" : [
@@ -4290,7 +4650,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "13AE6481-E26B-4DA5-B1DF-C5C740BC0C1E",
+=======
+          "id" : "508DACE5-F4AC-4D3B-B69B-43031A1948F3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval\ncelé léto",
           "words" : [
@@ -4467,7 +4831,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "C22D3B9B-B394-4948-BB1B-4C57344AEAEA",
+=======
+          "id" : "59557425-25DE-49B1-875B-3E1E7C46612E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi,\ndneska jedeme",
           "words" : [
@@ -4495,7 +4863,11 @@
         },
         {
           "end" : 4.04,
+<<<<<<< HEAD
           "id" : "C359A0E0-5B6B-4239-B80A-2A4569EF8856",
+=======
+          "id" : "4091997C-2E8E-4DA2-BDB9-0E6F892F95E5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku\na ukážu vám nový",
           "words" : [
@@ -4533,7 +4905,11 @@
         },
         {
           "end" : 5.08,
+<<<<<<< HEAD
           "id" : "77E74E5A-9C5D-4D4E-86E7-866364DD1B52",
+=======
+          "id" : "42CFA625-7586-489F-B490-8305ABF0FB99",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.08,
           "text" : "trik.",
           "words" : [
@@ -4546,7 +4922,11 @@
         },
         {
           "end" : 7.284999999999999,
+<<<<<<< HEAD
           "id" : "C1806424-8B75-4AFB-AF6B-4D7BF3BFC965",
+=======
+          "id" : "757988B6-3A8B-441A-8F7C-82270E5A6F1C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip,\nkterý jsem",
           "words" : [
@@ -4579,7 +4959,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "CB5F403B-F195-4C99-BABF-9869B24B6C2B",
+=======
+          "id" : "5161D863-3303-47F3-BA07-355247B9779E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.324999999999999,
           "text" : "trénoval\ncelé léto.",
           "words" : [
@@ -4756,7 +5140,11 @@
       "cues" : [
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "F8E9CFD8-360E-47E0-AC58-A64D2FE309A4",
+=======
+          "id" : "95909274-D92F-46E8-93FC-3FE62F4EA825",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska\njedeme do skateparku",
           "words" : [
@@ -4794,7 +5182,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "21855532-B4B2-498C-91DC-0812B4866C79",
+=======
+          "id" : "BF9AF10D-D133-4307-8D84-48B24467A41E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový trik",
           "words" : [
@@ -4827,7 +5219,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "037A31CB-50F3-4A20-AF63-CDD4A3E7B985",
+=======
+          "id" : "6E037F2B-9D1C-4D47-AA62-EBC91391B68E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -5029,7 +5425,11 @@
       "cues" : [
         {
           "end" : 2.815,
+<<<<<<< HEAD
           "id" : "E1E32C46-1029-415D-B51A-EA319EF0CC4B",
+=======
+          "id" : "E345283A-5358-4786-B250-9E3C59F215FA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska\njedeme do skateparku",
           "words" : [
@@ -5067,7 +5467,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "421146EC-CCE8-48DC-8032-2BD7B16664A7",
+=======
+          "id" : "3E32AA76-7FAA-4EF0-A608-09D0AF54DE8B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.855,
           "text" : "a ukážu vám nový trik.",
           "words" : [
@@ -5100,7 +5504,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "9ECC47F4-18D8-4F83-B66E-66AC86AF4F5D",
+=======
+          "id" : "37512F51-A7CC-4849-A0A6-CB6E8651E2B3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -5302,7 +5710,11 @@
       "cues" : [
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "80874180-BFC7-4494-A472-1FF9C3C116DE",
+=======
+          "id" : "6BA3EE1B-6A29-47C7-AADD-0B8B636BFE65",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám",
           "words" : [
@@ -5355,7 +5767,11 @@
         },
         {
           "end" : 4.74,
+<<<<<<< HEAD
           "id" : "AA791BC4-DB26-47B0-AD08-52B33EECE934",
+=======
+          "id" : "4FDD3F9F-00EA-4863-AD66-171ECF4570F0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -5373,7 +5789,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "BB10DE86-1510-4353-A6F7-883012BCE922",
+=======
+          "id" : "8AFFAC43-6F73-44A6-9C40-9B00B6EE1F16",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -5575,7 +5995,11 @@
       "cues" : [
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "44684905-2671-4E35-8A0B-A65041D754DE",
+=======
+          "id" : "DD28253B-7CC4-4E86-8488-1BEC2EDCF00D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme\ndo skateparku a ukážu vám",
           "words" : [
@@ -5628,7 +6052,11 @@
         },
         {
           "end" : 4.74,
+<<<<<<< HEAD
           "id" : "E1698B9E-44F4-49D5-8293-8D52A23DDC30",
+=======
+          "id" : "9A7B8B8F-8062-487F-914B-0154DE2AD7F9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik.",
           "words" : [
@@ -5646,7 +6074,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "2478F501-7297-4AA8-8790-69D10A9279CB",
+=======
+          "id" : "0A67EEEF-E1EA-4A13-9FC7-34D976ADABC9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -5848,7 +6280,11 @@
       "cues" : [
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "1660C388-FAE0-45F0-B563-5BE1F691C6EA",
+=======
+          "id" : "99EF6833-2469-43AA-8A65-6DB674323B3C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám nový trik",
           "words" : [
@@ -5911,7 +6347,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "B38BE450-C2E0-42CA-BE0F-6B12457783BD",
+=======
+          "id" : "AEF6ED90-27FC-4D1E-881F-47BDC373261D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -6113,7 +6553,11 @@
       "cues" : [
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "F289613F-16FC-4DEC-A547-32F080EFFDD4",
+=======
+          "id" : "47703FD2-F3F2-4649-885B-0758E578D923",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme\ndo skateparku a ukážu vám nový trik.",
           "words" : [
@@ -6176,7 +6620,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "4EE77A9E-14D4-4842-851A-CC25107D1AE3",
+=======
+          "id" : "7FBF3A3C-E3F9-4D9D-AD4A-B2DC06FBCFE3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -6378,7 +6826,11 @@
       "cues" : [
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "BFC63CE2-25BD-4892-AF4D-6ADA30D62DD3",
+=======
+          "id" : "A9E7ED9A-BFC6-4A62-90D4-63F5DECCBCB3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám nový trik",
           "words" : [
@@ -6441,7 +6893,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "693FA0C2-72CD-4184-A94A-EB7CAF836001",
+=======
+          "id" : "D14BE680-F9B1-4EE4-9CF2-9A03EBF69CA6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -6643,7 +7099,11 @@
       "cues" : [
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "02227861-F89B-4D15-B9C7-ED6D2591FF88",
+=======
+          "id" : "9CA7665E-C80B-4055-9D81-38C6DBF8C844",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi, dneska jedeme\ndo skateparku a ukážu vám nový trik.",
           "words" : [
@@ -6706,7 +7166,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "AEDAD0AB-14D0-4B3D-9869-8231F01A18DE",
+=======
+          "id" : "C8B244C7-25B8-41F0-845F-1CD755C19CA8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip, který\njsem trénoval celé léto.",
           "words" : [
@@ -6908,7 +7372,11 @@
       "cues" : [
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "52399821-E234-4621-9A5E-C438ADEAEC7D",
+=======
+          "id" : "33901189-2D3D-4021-BB79-F2B4CB4961E1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme\ndo skateparku a ukážu vám",
           "words" : [
@@ -6961,7 +7429,11 @@
         },
         {
           "end" : 4.74,
+<<<<<<< HEAD
           "id" : "C786A7D7-732E-4812-A881-42E144508066",
+=======
+          "id" : "608766C2-DEE6-4CC4-B85B-E656A5D842AB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -6979,7 +7451,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "1D64522D-58E7-42C2-901F-8A675638E21E",
+=======
+          "id" : "A458B621-CF07-49C7-AB6F-3B917817BB41",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip který\njsem trénoval celé léto",
           "words" : [
@@ -7181,7 +7657,11 @@
       "cues" : [
         {
           "end" : 1.9549999999999998,
+<<<<<<< HEAD
           "id" : "43D86006-B63B-4E91-8BCD-4DE74EDAB9CF",
+=======
+          "id" : "A8A04762-7354-4D15-A083-BED5A17D323B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Ahoj lidi dneska jedeme",
           "words" : [
@@ -7209,7 +7689,11 @@
         },
         {
           "end" : 3.6999999999999997,
+<<<<<<< HEAD
           "id" : "710658E7-3C21-4E2E-8083-6EF6EA45AD51",
+=======
+          "id" : "EABD364F-2B63-46EC-93CE-458FF11B9FE5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9949999999999999,
           "text" : "do skateparku a ukážu vám",
           "words" : [
@@ -7242,7 +7726,11 @@
         },
         {
           "end" : 4.575,
+<<<<<<< HEAD
           "id" : "9AEB68D3-5B6F-4CD4-9F59-3216790F9854",
+=======
+          "id" : "F6CCFB4C-1CF4-4F3B-8E0F-2FAD9FE67C6F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.7399999999999998,
           "text" : "nový trik",
           "words" : [
@@ -7260,7 +7748,11 @@
         },
         {
           "end" : 6.5,
+<<<<<<< HEAD
           "id" : "F27CB1DD-33E9-4982-B9DC-82132496C30E",
+=======
+          "id" : "AABAF97C-DF44-442A-B007-832639D9712A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.325,
           "text" : "Je to backflip",
           "words" : [
@@ -7283,7 +7775,11 @@
         },
         {
           "end" : 8.68,
+<<<<<<< HEAD
           "id" : "8B32E195-F4A6-4284-9D32-33DAE75B1530",
+=======
+          "id" : "8A8EC958-88BB-479E-A4F2-F19F1D2EFBFD",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.6,
           "text" : "který jsem trénoval celé léto",
           "words" : [
@@ -7470,7 +7966,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "7DFC2615-D6BC-4102-8D1F-858ECEA245D0",
+=======
+          "id" : "1671DD0C-5EE3-4B47-9F9C-FD33186E5AF7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -7493,7 +7993,11 @@
         },
         {
           "end" : 2.9000000000000004,
+<<<<<<< HEAD
           "id" : "931820D1-11DB-4B23-BD2E-F92ACF7D0584",
+=======
+          "id" : "F2A4B92F-D0EE-4F7D-B0DE-BA4D3C017CE4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -7511,7 +8015,11 @@
         },
         {
           "end" : 4.175000000000001,
+<<<<<<< HEAD
           "id" : "D28F5776-EFFD-4DCB-9825-DB1E94C0ED8C",
+=======
+          "id" : "2C70AB00-598C-44CE-913D-CAAFE517D3F5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.9400000000000004,
           "text" : "dobře ale vítr",
           "words" : [
@@ -7534,7 +8042,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "4C865AA8-F5E7-4865-85F3-73CD703B6D75",
+=======
+          "id" : "119032E6-E537-44F2-8E78-335B5A15E4E0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -7552,7 +8064,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "DB33C4FA-9F9B-43AC-B7B1-88C3F6ED165E",
+=======
+          "id" : "A8475247-F718-4B0B-8D74-3361A58D5D51",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější",
           "words" : [
@@ -7565,7 +8081,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "434984E1-8A7E-479B-936A-5D98B534538A",
+=======
+          "id" : "8539FFFD-31EF-4742-A0BA-68A697AEB7B9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal",
           "words" : [
@@ -7588,7 +8108,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "57A8F405-F9C8-411F-97FA-EC553106D286",
+=======
+          "id" : "5B253B99-1D38-412D-87E0-BE6342601E8F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -7745,7 +8269,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "61F1A500-CDB8-41EC-912F-415155748C4E",
+=======
+          "id" : "BBA5C655-AC81-4F87-A4B7-0F8F6DAD2DED",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -7768,7 +8296,11 @@
         },
         {
           "end" : 2.9000000000000004,
+<<<<<<< HEAD
           "id" : "9D84D485-44D4-4DD5-B781-DF13BF21C93E",
+=======
+          "id" : "F1145590-5A6A-40E1-9B7B-8B4175AD4FA2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -7786,7 +8318,11 @@
         },
         {
           "end" : 4.175000000000001,
+<<<<<<< HEAD
           "id" : "531EA979-923F-4457-90AB-7E075708B54F",
+=======
+          "id" : "805436CD-5546-4D5C-ABC1-CE20B71F7396",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.9400000000000004,
           "text" : "dobře, ale vítr",
           "words" : [
@@ -7809,7 +8345,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "339E8B47-0CA4-4DD2-9A39-C1A20EFA3FDA",
+=======
+          "id" : "EACD299F-7B56-4DCA-8B8E-7755D3638E78",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -7827,7 +8367,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "E4C56265-7742-4B08-9D83-5A271EA47132",
+=======
+          "id" : "6A93959D-EEBC-46CB-BD4C-A95A45F5BDF7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější,",
           "words" : [
@@ -7840,7 +8384,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "7DACA3E6-6E55-4585-9C25-149FB402457E",
+=======
+          "id" : "645B4BD0-5D35-49B6-BE7A-AA5C758D8ADA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal,",
           "words" : [
@@ -7863,7 +8411,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "59523044-7C8C-4997-B9B7-1DEA20BE716E",
+=======
+          "id" : "45831143-0E86-4BAC-9582-83AC14E4098B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -8020,7 +8572,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "99320B00-BC17-4D52-BC56-EC69A6071B21",
+=======
+          "id" : "D7662D6C-CBEC-4591-A32A-5726143591FF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -8043,7 +8599,11 @@
         },
         {
           "end" : 2.9000000000000004,
+<<<<<<< HEAD
           "id" : "B9C7E29C-40F2-4607-9D55-594B46F1D390",
+=======
+          "id" : "620FA5ED-BC47-43AB-A4BF-85E53B97182F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -8061,7 +8621,11 @@
         },
         {
           "end" : 4.175000000000001,
+<<<<<<< HEAD
           "id" : "6CA9C2F5-EC63-4A7B-A15F-DCCAA0077714",
+=======
+          "id" : "FDF6A99A-4DFF-4587-BD2B-B9E62C764245",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.9400000000000004,
           "text" : "dobře ale vítr",
           "words" : [
@@ -8084,7 +8648,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "E4F81A1C-FF28-4B05-87F7-0A51373BD8AF",
+=======
+          "id" : "A62880E2-5AA6-48A7-87D2-3B9B4BFBB35C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -8102,7 +8670,11 @@
         },
         {
           "end" : 5.925,
+<<<<<<< HEAD
           "id" : "33D77845-2902-4B6A-9B76-FFC74F6004E3",
+=======
+          "id" : "214F905B-D831-4F6D-AAEC-F41B73ACCA30",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější než",
           "words" : [
@@ -8120,7 +8692,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "6B2A15A2-B1F0-4148-AEEA-9CD124538765",
+=======
+          "id" : "C18DE785-BA8B-4B15-9BEC-D5057ABE874E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.965,
           "text" : "jsem čekal",
           "words" : [
@@ -8138,7 +8714,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "935AB83F-8F58-499E-8328-6D90BC7280E7",
+=======
+          "id" : "8D96F5B6-4F66-4FDA-999A-14FE49711DF2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -8295,7 +8875,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "D2B246A3-6A56-49FD-BA01-323909872902",
+=======
+          "id" : "5DD8E19D-A2BB-4635-BB9B-7DCAEB5163B3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -8318,7 +8902,11 @@
         },
         {
           "end" : 2.9000000000000004,
+<<<<<<< HEAD
           "id" : "6F7749BA-8AD5-48DA-9EB5-864A558ED179",
+=======
+          "id" : "8E568689-F274-4FA6-8372-3D66EED8404C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá",
           "words" : [
@@ -8336,7 +8924,11 @@
         },
         {
           "end" : 4.175000000000001,
+<<<<<<< HEAD
           "id" : "29C71F23-41C6-407D-96D9-62078C730285",
+=======
+          "id" : "A02C97EC-E508-49AE-9999-3D2151C1DE6F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.9400000000000004,
           "text" : "dobře, ale vítr",
           "words" : [
@@ -8359,7 +8951,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "55867C81-2D32-4891-8CCF-B36A6DD0B899",
+=======
+          "id" : "622EFE14-B30B-41C3-A406-DDFBDB9CFBB7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.215000000000001,
           "text" : "je trochu",
           "words" : [
@@ -8377,7 +8973,11 @@
         },
         {
           "end" : 5.925,
+<<<<<<< HEAD
           "id" : "DF4EA77E-81F4-46DA-A0C7-3EA2B912C8DB",
+=======
+          "id" : "F29BB839-A77C-47B5-BB64-5E62BEEA6178",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější, než",
           "words" : [
@@ -8395,7 +8995,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "AF9108D1-5049-4DB4-A4BD-8037E449E59A",
+=======
+          "id" : "17973A19-68EA-4D70-8071-7E5463F3DCE9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.965,
           "text" : "jsem čekal,",
           "words" : [
@@ -8413,7 +9017,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "D9FBE04E-F45E-40F2-9F0D-7FECBB552E3B",
+=======
+          "id" : "D13A92F5-0203-424E-A82E-FA96C2D0CD79",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -8570,7 +9178,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "BCBF11D8-DB7B-4C76-B029-86F3DD4F20FF",
+=======
+          "id" : "01C9DC43-4D91-4D19-B35F-BB7807FC8009",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -8593,7 +9205,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "741580D7-BB5B-450B-B410-B18932B02324",
+=======
+          "id" : "DB79CFCD-60C9-4720-8D75-2605F39118B8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře",
           "words" : [
@@ -8616,7 +9232,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "AC3DA6A9-33F4-4C6C-AAF4-349E4674B0FD",
+=======
+          "id" : "F4C1A110-9B6B-42D6-A718-67CA59E5A240",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -8644,7 +9264,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "F9498DF5-E0CF-4541-82BB-DAEC7F0E8D2F",
+=======
+          "id" : "14C82CA0-605D-475D-95B1-F0532269796E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější než jsem čekal",
           "words" : [
@@ -8672,7 +9296,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "5317A368-18F7-428E-A8AE-50769F733E90",
+=======
+          "id" : "953F8C0A-ADB1-4256-A981-5FACDF9A0EDB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -8829,7 +9457,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "A42823DA-72CE-4A0F-953E-A42F24C5DFF6",
+=======
+          "id" : "8193A6F6-1CC6-464C-BC6B-6F06EE21706A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -8852,7 +9484,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "0168703C-0E77-41D9-9335-211005E47651",
+=======
+          "id" : "99A698CA-7CE7-4217-B966-DD9DEDB0BB36",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře,",
           "words" : [
@@ -8875,7 +9511,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "F6FD8B4C-BAC2-4E39-8AF7-7F32095E775E",
+=======
+          "id" : "FD226E38-737F-4488-AD76-D1D99449D23B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -8903,7 +9543,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "CEF07527-5EBE-482E-80DC-600D226390D9",
+=======
+          "id" : "B132E5F2-5A10-4215-8852-F97A0A2D3CD4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější, než jsem čekal,",
           "words" : [
@@ -8931,7 +9575,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "3A7174F1-38E7-4BA3-BD48-8F04A0F8D111",
+=======
+          "id" : "7E6ABD67-11BE-4169-81C3-04D44DD653D5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -9088,7 +9736,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "6F244EBA-C0B1-4032-B2F6-F5EE8F52482A",
+=======
+          "id" : "2DD62867-62CB-47E7-A744-1E8918C2B75A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -9111,7 +9763,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "F82648F9-C23D-42E5-AF31-6C3FA408B78C",
+=======
+          "id" : "264D8CB7-8F87-4A3A-8A3D-85D848ECE030",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře",
           "words" : [
@@ -9134,7 +9790,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "4FC1678B-7D37-453C-8A85-7D6CE6FC28AF",
+=======
+          "id" : "9D569CBE-34C3-484C-94DE-4BE37D6E0BA6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -9162,7 +9822,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "13D1762D-4983-44BC-87F4-B3F7EF5ED3A5",
+=======
+          "id" : "AB0907E4-956E-456E-BC44-20D033C5E031",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější než jsem čekal",
           "words" : [
@@ -9190,7 +9854,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "1D3963B5-D8E1-4A03-B865-113ED82C572E",
+=======
+          "id" : "C1AF2B63-5056-42AA-ADBE-95B9BF8C92BE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -9347,7 +10015,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "93D6CAAC-C037-461F-8D6C-710D915C04BE",
+=======
+          "id" : "105EA620-0F21-4F7F-8FE9-70AA5D66D0A9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -9370,7 +10042,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "11986646-E853-4CDA-9BF3-F19718E6C71B",
+=======
+          "id" : "F54B67E5-AD44-4354-AD76-11A8D79D5D5C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře,",
           "words" : [
@@ -9393,7 +10069,11 @@
         },
         {
           "end" : 4.855,
+<<<<<<< HEAD
           "id" : "102FE98E-94FB-42E4-AA00-FFEEAF5839F3",
+=======
+          "id" : "26243794-529D-4265-8559-AEF2A03E71F9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu",
           "words" : [
@@ -9421,7 +10101,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "CD30DDB2-FCF4-485C-AE3C-5B6FD99BED23",
+=======
+          "id" : "96A5C309-7D34-40CC-A0EF-88EF424071AE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.8950000000000005,
           "text" : "silnější, než jsem čekal,",
           "words" : [
@@ -9449,7 +10133,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "9F909124-33FB-4B24-8A49-6D59978195FD",
+=======
+          "id" : "933E4E7C-E440-4B4A-A8AC-D7532264EF39",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -9606,7 +10294,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "E3D91F38-D80A-4752-8052-B7879A3F6DF1",
+=======
+          "id" : "17145F3B-BCE5-4F60-A25B-95B949769A29",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -9629,7 +10321,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "33E99C7D-9F64-4FCC-BD6B-6F742F454C0D",
+=======
+          "id" : "89C51834-3242-4424-AA88-2C50A3D80C94",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře",
           "words" : [
@@ -9652,7 +10348,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "BBB8A36B-35A8-4D30-AE1E-320B39580F2A",
+=======
+          "id" : "BEFD5686-0057-4736-BC9E-0F92E62B84B4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu silnější",
           "words" : [
@@ -9685,7 +10385,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "C1543A1D-F95F-4067-B50B-72D4D3FC9440",
+=======
+          "id" : "DD0AF585-AEEA-46BD-B56D-1FC61C4BDAFE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal takže uvidíme",
           "words" : [
@@ -9857,7 +10561,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "74C31A8B-7615-4D26-A4DD-83D1EC66A34C",
+=======
+          "id" : "F294FE21-BB5E-4F93-9A7F-A3B18C1FF7F1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -9880,7 +10588,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "06FB45C8-4E43-4222-85E5-D04FB790FAAA",
+=======
+          "id" : "D9E9A685-228C-494D-A4B6-AA63DF13A59B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře,",
           "words" : [
@@ -9903,7 +10615,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "940FB606-CC35-448D-A3AA-19DF58E398C3",
+=======
+          "id" : "4A59EF60-769F-4CFD-8FB0-0991AA1EB542",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je trochu silnější,",
           "words" : [
@@ -9936,7 +10652,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "A3A6D99A-CB54-4DC3-95E5-FA2DEA7FA496",
+=======
+          "id" : "9C5DB014-80C3-40D6-89FF-0C53F3B6A25B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal, takže uvidíme.",
           "words" : [
@@ -10108,7 +10828,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "8EBEBA2A-3F17-481D-A475-D11428519CC1",
+=======
+          "id" : "41B10FA6-ABF2-4AA4-9BFB-871E939E880C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -10131,7 +10855,11 @@
         },
         {
           "end" : 4.425000000000001,
+<<<<<<< HEAD
           "id" : "3BD9DA09-3DFF-426D-8F59-AE8E95BD2C32",
+=======
+          "id" : "81D3B82A-A327-4AA0-B8D5-8D4D6FDDA00A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr je",
           "words" : [
@@ -10169,7 +10897,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "FEEB9EA7-E9B2-46FD-B56E-BF7A81CA6F43",
+=======
+          "id" : "66887BC9-1DE7-4046-8BD5-C5E0007203DB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465000000000001,
           "text" : "trochu silnější než jsem čekal",
           "words" : [
@@ -10202,7 +10934,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "59E8B1EF-0DC8-494F-AE78-A929BE1B9954",
+=======
+          "id" : "03F38BF4-587E-404A-9837-391F7FFC7FB1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -10359,7 +11095,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "0AA58181-CE2A-4F1A-B80D-7C86CC100F82",
+=======
+          "id" : "793CD2EF-29B1-4F34-9BF2-F5E46F280007",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -10382,7 +11122,11 @@
         },
         {
           "end" : 4.425000000000001,
+<<<<<<< HEAD
           "id" : "1456D999-FB6D-4E94-B3BD-925B0E9BD30A",
+=======
+          "id" : "BF39A02D-7D9F-4E84-9FED-585AFD5FBB6E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale vítr je",
           "words" : [
@@ -10420,7 +11164,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "12D71C06-46AF-4344-B1E0-155403F36E11",
+=======
+          "id" : "E2873DDB-4C18-4DA3-A072-47228EFF0B68",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465000000000001,
           "text" : "trochu silnější, než jsem čekal,",
           "words" : [
@@ -10453,7 +11201,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "E836E45D-0877-4244-A139-D92A6CED4028",
+=======
+          "id" : "27D6ABA7-5756-4327-9514-069E8792EE55",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -10610,7 +11362,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "C18D4315-A1A2-42C7-93D2-CC36899F97B1",
+=======
+          "id" : "9F0FE8B0-9938-4D0B-B6A6-B31D698ADC76",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -10633,7 +11389,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "2383C487-1F70-4BE9-A109-40B8D0ED960C",
+=======
+          "id" : "90FA1AE2-1604-486C-8407-8DC567A59DC7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře",
           "words" : [
@@ -10656,7 +11416,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "B437A53B-C635-4879-A1E2-409CB639846C",
+=======
+          "id" : "6A7A8E1D-0FAD-4B08-B370-6D2CDF13CBB5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější",
           "words" : [
@@ -10689,7 +11453,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "FBDCC825-8936-47EB-BD00-17F8BF22F3D5",
+=======
+          "id" : "AFDDB92B-8351-4286-B83F-EE85ADF106FC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -10861,7 +11629,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "D5C3D4B5-84BA-44FB-81E5-F617916BE122",
+=======
+          "id" : "C96F2527-7B31-4A19-ACBF-1D4231E1FFED",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -10884,7 +11656,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "18A04A85-49D2-435A-A20E-3314B3E9BFE1",
+=======
+          "id" : "AC9808A3-CFB4-48A1-B4FC-46E23D112D18",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře,",
           "words" : [
@@ -10907,7 +11683,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "194E99C2-39F6-4B85-BEF9-B86EFF335EA3",
+=======
+          "id" : "41C6EA06-19C3-4624-9712-6D131528A5B8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější,",
           "words" : [
@@ -10940,7 +11720,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "38077AC4-4941-49D9-AF81-B0CD855949EE",
+=======
+          "id" : "AF6F2851-BB4E-4B6A-A85E-C421D7539C3C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -11112,7 +11896,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "741049A0-5E12-456B-8D09-1D5F79B49646",
+=======
+          "id" : "FB5134AE-6438-4CEF-89DA-9A1511D53BBF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -11135,7 +11923,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "D84EE380-0F02-4D8B-8F9B-B09E8BD9C802",
+=======
+          "id" : "E5D17B35-D0E3-432C-99DE-AEC59AD3A958",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře",
           "words" : [
@@ -11158,7 +11950,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "D95B3A39-9D88-40ED-B94B-8A52B5EB7E1C",
+=======
+          "id" : "358B7EB2-D21D-465E-B74E-8DC193B8777C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější",
           "words" : [
@@ -11191,7 +11987,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "100BFF33-C5C6-4BAA-8FEB-ADECEF07A650",
+=======
+          "id" : "F041D58F-A832-4AE7-948A-F5148A6FB874",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -11363,7 +12163,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "FF2D9BB6-7124-41EC-A56F-286F91A5BEFA",
+=======
+          "id" : "FC66FE76-A6FB-43B9-8668-370BE7CFF2DB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -11386,7 +12190,11 @@
         },
         {
           "end" : 3.4800000000000004,
+<<<<<<< HEAD
           "id" : "D283A4FF-A7EF-4F47-9679-9796A05B0E09",
+=======
+          "id" : "30C996DF-8666-4FDE-9072-5EFCAD676A6E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí\nvypadá dobře,",
           "words" : [
@@ -11409,7 +12217,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "365EBD4D-C40B-45BE-8985-7F3AF83978F8",
+=======
+          "id" : "34512EEA-95D4-4109-BF1F-E7D41662CF59",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.5800000000000005,
           "text" : "ale vítr je\ntrochu silnější,",
           "words" : [
@@ -11442,7 +12254,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "A8393C3F-7B25-4E1A-B9A9-029D53261E2C",
+=======
+          "id" : "C77D84CC-8C30-477F-8267-97C058C31B5C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -11614,7 +12430,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "8AB853AC-801C-4B17-8AA9-BD0C1E91A05E",
+=======
+          "id" : "D7A2D53A-5F37-4706-A45A-D0BFD98B98F3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -11637,7 +12457,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "07176709-EF8B-4EBF-A1FB-058BE4266930",
+=======
+          "id" : "AE1E8CDA-9C96-465C-9F1C-EED4423B2F87",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale\nvítr je trochu silnější",
           "words" : [
@@ -11685,7 +12509,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "06EA53E0-86C5-4522-A041-91919973A1B2",
+=======
+          "id" : "1729B47F-B3DD-4062-9034-56020E4A7120",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -11857,7 +12685,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "32E56C0C-1E25-41D2-B83C-AE97B9B23D50",
+=======
+          "id" : "960FE8B7-6B5A-4590-957F-7C82B1E0F6F9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -11880,7 +12712,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "AB8BD3D0-E5B3-4917-9FD1-1394C4B945AF",
+=======
+          "id" : "9887EC68-989B-4169-9394-043169AA588A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale\nvítr je trochu silnější,",
           "words" : [
@@ -11928,7 +12764,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "1C9BA010-400F-4983-A1F9-5E8ECB8B09D7",
+=======
+          "id" : "1F83E10F-8CC8-4EC6-9EFD-470F563958FE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -12100,7 +12940,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "C1218A0B-C783-44CC-A906-B07F2368FCC0",
+=======
+          "id" : "749C7F9E-70B5-4A1D-BD61-96523D8C794D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -12123,7 +12967,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "C5F92CEF-A0D9-4EF4-A52C-812B1B3FCED9",
+=======
+          "id" : "7BD5DA8B-19DC-4DD8-9A7E-10C88D199B71",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale\nvítr je trochu silnější",
           "words" : [
@@ -12171,7 +13019,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "0C64B8A1-9AF3-4DC3-BD4B-C5265C31EE0E",
+=======
+          "id" : "48742E72-D4AB-426B-B2C2-63EECD703E4B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal\ntakže uvidíme",
           "words" : [
@@ -12343,7 +13195,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "AA715BC8-6624-41D9-BB23-211A759AD1AA",
+=======
+          "id" : "E9161817-0C6A-431E-95B1-D9E6479882DE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -12366,7 +13222,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "268242FB-AE3B-401A-924B-8AAD0A97A985",
+=======
+          "id" : "2CDB28CD-355B-4EF3-9CA3-127166ACD64F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale\nvítr je trochu silnější,",
           "words" : [
@@ -12414,7 +13274,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "554A90F2-6470-4D3C-A2BD-3D2AE0A68005",
+=======
+          "id" : "250B6FF8-699B-4CF2-AC1E-8FC89CB62592",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal,\ntakže uvidíme.",
           "words" : [
@@ -12586,7 +13450,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "E76E22BF-F0CD-4ACE-9093-D62585A518AC",
+=======
+          "id" : "3FEF21C1-FAC0-4951-97B8-4C59E91C04E5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -12609,7 +13477,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "52C40756-0BB1-4F2F-8407-6E99CFF3F85C",
+=======
+          "id" : "085558CB-E940-42AB-926E-327DDA8DA7C3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr je trochu\nsilnější než jsem čekal takže uvidíme",
           "words" : [
@@ -12821,7 +13693,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "53DC7D1F-B7F9-4742-AB38-072C65CFAD62",
+=======
+          "id" : "AB27269A-A82A-46CC-8FD0-8096833C0F75",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -12844,7 +13720,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "AA81EB2B-FAA3-4738-B66A-C3DBD0D0C7F9",
+=======
+          "id" : "AFE2A7AF-5663-447B-AA02-1A923458E5B1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale vítr je trochu\nsilnější, než jsem čekal, takže uvidíme.",
           "words" : [
@@ -13056,7 +13936,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "7ECE5FBE-38D7-4B57-8FE5-85EAEA426604",
+=======
+          "id" : "6A21BDA7-920B-4C10-9EBC-CBB8772E9E93",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -13079,7 +13963,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "D0B191A5-A68A-4B3D-8284-624EFBAFAB62",
+=======
+          "id" : "258E4642-D858-42DA-B827-147BBCB447BF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr je\ntrochu silnější než jsem čekal",
           "words" : [
@@ -13142,7 +14030,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "50EF0F6F-A67D-46E0-B6A3-9A45F55E7948",
+=======
+          "id" : "98D99644-34CC-4966-BCB8-EE6B97B96029",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme",
           "words" : [
@@ -13299,7 +14191,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "C6C6A12C-0DD5-4E6A-A35D-9B188BDCC635",
+=======
+          "id" : "66F03197-4400-4F85-8833-F7F56AF71401",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady.",
           "words" : [
@@ -13322,7 +14218,11 @@
         },
         {
           "end" : 6.845,
+<<<<<<< HEAD
           "id" : "3CFDF606-17ED-4DEB-B709-3307E1D12E5E",
+=======
+          "id" : "DAB86096-E58B-44C6-9DF3-841DFF23D1FB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře, ale vítr je\ntrochu silnější, než jsem čekal,",
           "words" : [
@@ -13385,7 +14285,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "706B4A37-EDD1-4D31-A58E-035B2218B796",
+=======
+          "id" : "16423F41-3E48-4162-9242-A9C5DB9DB765",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.944999999999999,
           "text" : "takže uvidíme.",
           "words" : [
@@ -13542,7 +14446,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "783165B2-D48B-4DB2-9800-29F35EDA0E76",
+=======
+          "id" : "5A132222-270B-4918-B763-71FEABA5F10B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -13565,7 +14473,11 @@
         },
         {
           "end" : 4.175000000000001,
+<<<<<<< HEAD
           "id" : "BC41064D-477E-4E6D-8E61-5522D041E0FE",
+=======
+          "id" : "215DD4E0-ABFD-4F3C-88FD-58E62FA5C4B7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr",
           "words" : [
@@ -13598,7 +14510,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "1C68FD68-1693-42DF-BA65-9F7710F69257",
+=======
+          "id" : "1A1F29DD-75D9-43CE-B0A1-D6BC6B3FBB99",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.215000000000001,
           "text" : "je trochu silnější než\njsem čekal takže uvidíme",
           "words" : [
@@ -13785,7 +14701,11 @@
       "cues" : [
         {
           "end" : 1.3299999999999998,
+<<<<<<< HEAD
           "id" : "F38D8E40-910E-459B-999A-8087A7A8230B",
+=======
+          "id" : "0871D8F5-9CB6-495D-B81A-251E3909634A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Tak jsme tady",
           "words" : [
@@ -13808,7 +14728,11 @@
         },
         {
           "end" : 4.175000000000001,
+<<<<<<< HEAD
           "id" : "188854C7-F203-484F-9AE3-C306E93DE837",
+=======
+          "id" : "8B2CDD8F-E6A3-4BB0-8E60-54C9701FB928",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.08,
           "text" : "Počasí vypadá dobře ale vítr",
           "words" : [
@@ -13841,7 +14765,11 @@
         },
         {
           "end" : 5.57,
+<<<<<<< HEAD
           "id" : "3F57D950-2C55-45EE-B2EA-89E67DEDA8FA",
+=======
+          "id" : "DF2B8C37-8380-45DD-A0CD-65B9FA718CD6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.215000000000001,
           "text" : "je trochu silnější",
           "words" : [
@@ -13864,7 +14792,11 @@
         },
         {
           "end" : 7.959999999999999,
+<<<<<<< HEAD
           "id" : "336459E4-1B6C-4179-BF7F-F07C096335CE",
+=======
+          "id" : "84E96FA9-FF6E-452A-AB80-B3AE54F9FF9B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.67,
           "text" : "než jsem čekal takže uvidíme",
           "words" : [
@@ -14036,7 +14968,11 @@
       "cues" : [
         {
           "end" : 1,
+<<<<<<< HEAD
           "id" : "BB861398-A3BB-46D5-B7D2-E7AEE2DCFA01",
+=======
+          "id" : "30962236-01F7-4AF8-B3A7-12AB7402C52E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is",
           "words" : [
@@ -14059,7 +14995,11 @@
         },
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "945A08AE-21C6-4904-910F-798F5A076DA0",
+=======
+          "id" : "8792226E-1085-457C-9BEE-57D7119514BC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.04,
           "text" : "the spot",
           "words" : [
@@ -14077,7 +15017,11 @@
         },
         {
           "end" : 2.6999999999999997,
+<<<<<<< HEAD
           "id" : "4793DCBC-18DD-4034-9491-C30799376095",
+=======
+          "id" : "E7E32F10-891E-4902-A1D3-18BCC14AFD19",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed",
           "words" : [
@@ -14100,7 +15044,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "3AF331A4-90F1-4094-AE5E-6FCD95655235",
+=======
+          "id" : "F69589A1-3D30-463A-A226-359813B63AF3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.7399999999999998,
           "text" : "the whole part",
           "words" : [
@@ -14123,7 +15071,11 @@
         },
         {
           "end" : 5.849999999999999,
+<<<<<<< HEAD
           "id" : "6990B740-6597-4553-9869-81997852F8E4",
+=======
+          "id" : "16F62D8A-8F7B-4FC5-84E4-DF2BBED6A99E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -14151,7 +15103,11 @@
         },
         {
           "end" : 7.034999999999998,
+<<<<<<< HEAD
           "id" : "4ADC79C8-2D11-48E3-971B-B90E0C6FC489",
+=======
+          "id" : "FC6B7A51-783E-446A-AACD-5568627F40C9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.889999999999999,
           "text" : "weeks but it",
           "words" : [
@@ -14174,7 +15130,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "2A496E06-A125-4996-A24F-783EF8079607",
+=======
+          "id" : "1B633347-A20D-42B4-AD12-FD02BFE1ECA6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.074999999999998,
           "text" : "was worth it",
           "words" : [
@@ -14197,7 +15157,11 @@
         },
         {
           "end" : 9.149999999999999,
+<<<<<<< HEAD
           "id" : "71248037-8405-4043-B654-8FD43B581CE7",
+=======
+          "id" : "40249FAD-6FD8-4E26-86D0-DAD618A785B7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew",
           "words" : [
@@ -14220,7 +15184,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "2B40B6B4-DB78-4D0C-8573-B60EAEE7331A",
+=======
+          "id" : "9BEE38DE-7FBB-4434-8439-4F31C72A6712",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 9.189999999999998,
           "text" : "was amazing",
           "words" : [
@@ -14427,7 +15395,11 @@
       "cues" : [
         {
           "end" : 1,
+<<<<<<< HEAD
           "id" : "B7DA7E95-1F95-4E96-93A1-7AB232B47725",
+=======
+          "id" : "5D3EE054-79A5-416B-BF3E-ED35EEE46920",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is",
           "words" : [
@@ -14450,7 +15422,11 @@
         },
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "938A237F-070E-4DCF-B7DB-29CDF6CEC595",
+=======
+          "id" : "6F0A2971-BFD2-4602-9ADB-06F33CE7AD7F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.04,
           "text" : "the spot",
           "words" : [
@@ -14468,7 +15444,11 @@
         },
         {
           "end" : 2.6999999999999997,
+<<<<<<< HEAD
           "id" : "3529FE00-48E7-4B51-98D6-C2863639AE52",
+=======
+          "id" : "A8F9A3ED-C277-4C3E-B017-841B80C87770",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed",
           "words" : [
@@ -14491,7 +15471,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "8088AEE8-566B-422E-9C8D-7C93BE8479B4",
+=======
+          "id" : "B30D523A-461C-41A4-835F-C2D09F3B5149",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.7399999999999998,
           "text" : "the whole part.",
           "words" : [
@@ -14514,7 +15498,11 @@
         },
         {
           "end" : 5.849999999999999,
+<<<<<<< HEAD
           "id" : "8175EC47-0B11-4197-95E1-8916BD4C71FD",
+=======
+          "id" : "ED0DBBD6-6AFF-4F80-AFC0-725A7553632D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -14542,7 +15530,11 @@
         },
         {
           "end" : 7.034999999999998,
+<<<<<<< HEAD
           "id" : "31C297E2-BF0A-416B-8138-4CB443D8AB5B",
+=======
+          "id" : "833BF690-F5DD-41DC-AEF9-8DD5BD543AC5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.889999999999999,
           "text" : "weeks, but it",
           "words" : [
@@ -14565,7 +15557,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "6D60157C-9D82-4987-B53A-7DF81B1FA6C5",
+=======
+          "id" : "FACF2977-0D2E-49EF-9FDA-5B92626E1CA0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.074999999999998,
           "text" : "was worth it,",
           "words" : [
@@ -14588,7 +15584,11 @@
         },
         {
           "end" : 9.149999999999999,
+<<<<<<< HEAD
           "id" : "8C184FCA-3042-4CDC-A941-1A94B672716F",
+=======
+          "id" : "41C86D9A-2B92-4D53-9C33-352BFAD785DC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew",
           "words" : [
@@ -14611,7 +15611,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "7C474BD9-1619-4FC6-8779-FC79697F5AC4",
+=======
+          "id" : "37E725CA-60BE-491B-8CE0-294AFCFF3190",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 9.189999999999998,
           "text" : "was amazing.",
           "words" : [
@@ -14818,7 +15822,11 @@
       "cues" : [
         {
           "end" : 1.295,
+<<<<<<< HEAD
           "id" : "606F9094-A740-439D-AF55-2F3C21F94135",
+=======
+          "id" : "32B24F8B-DE81-4155-83A7-3437A0D9B7A7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the",
           "words" : [
@@ -14846,7 +15854,11 @@
         },
         {
           "end" : 2.2699999999999996,
+<<<<<<< HEAD
           "id" : "C065BB43-A444-4C5A-8B9A-0047E0F0EB86",
+=======
+          "id" : "22A36FB8-FA9B-44D8-853E-99E4D7C295C8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.335,
           "text" : "spot where we",
           "words" : [
@@ -14869,7 +15881,11 @@
         },
         {
           "end" : 3.3799999999999994,
+<<<<<<< HEAD
           "id" : "00C48368-1D3A-44D6-B533-37D621B3D6B2",
+=======
+          "id" : "3C036F24-8D57-4E8C-AF36-C51FC1C4816B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.3099999999999996,
           "text" : "filmed the whole",
           "words" : [
@@ -14892,7 +15908,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "4FA74ABE-E2A5-4B82-BCD9-6B0BE4CC4512",
+=======
+          "id" : "1C761A63-DEB3-4462-9B84-6DBBD0A33C11",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.4199999999999995,
           "text" : "part",
           "words" : [
@@ -14905,7 +15925,11 @@
         },
         {
           "end" : 5.849999999999999,
+<<<<<<< HEAD
           "id" : "02F032D6-2C40-4AF4-9329-BFBCB276B3C6",
+=======
+          "id" : "7EF838A8-1B41-4CB2-8251-0541C0264902",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -14933,7 +15957,11 @@
         },
         {
           "end" : 7.034999999999998,
+<<<<<<< HEAD
           "id" : "AA3F0B89-8305-4324-8EA8-BB651C326F8A",
+=======
+          "id" : "C6942DE5-F8A8-42F4-8489-B2C9BAE2C415",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.889999999999999,
           "text" : "weeks but it",
           "words" : [
@@ -14956,7 +15984,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "0E0B1061-61BE-4876-862E-1CFCB7F42F93",
+=======
+          "id" : "3FD0AFF6-220D-4AAD-94FC-387660F188E2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.074999999999998,
           "text" : "was worth it",
           "words" : [
@@ -14979,7 +16011,11 @@
         },
         {
           "end" : 9.444999999999999,
+<<<<<<< HEAD
           "id" : "E3762B4A-1E30-4B86-A929-D42D3C1CE345",
+=======
+          "id" : "C9708A5C-C1FB-40C3-A4C3-FA09FEDE3C94",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was",
           "words" : [
@@ -15007,7 +16043,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "BF4B41A6-AD7C-48BC-8931-8DB66BCE2532",
+=======
+          "id" : "77C3C040-DED3-49E3-8C73-CFAF5B5C011F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 9.484999999999998,
           "text" : "amazing",
           "words" : [
@@ -15209,7 +16249,11 @@
       "cues" : [
         {
           "end" : 1.295,
+<<<<<<< HEAD
           "id" : "D50E9D10-3270-4159-8A3A-9BB59CBC4B9E",
+=======
+          "id" : "5B9166DC-ACDA-4080-B98F-5BFDBE08D853",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the",
           "words" : [
@@ -15237,7 +16281,11 @@
         },
         {
           "end" : 2.2699999999999996,
+<<<<<<< HEAD
           "id" : "BCE0B817-9012-4B23-9135-7C358DEAAD7F",
+=======
+          "id" : "24FA6AC5-BB05-43B6-9D3E-9966D6A1ECB0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.335,
           "text" : "spot where we",
           "words" : [
@@ -15260,7 +16308,11 @@
         },
         {
           "end" : 3.3799999999999994,
+<<<<<<< HEAD
           "id" : "41C0B149-BBEB-415E-A0BC-212666BEEA6A",
+=======
+          "id" : "F241405A-0BE2-4876-9FA1-3CC2C0320E7C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.3099999999999996,
           "text" : "filmed the whole",
           "words" : [
@@ -15283,7 +16335,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "148A444E-F2F6-42DB-BB66-BE05E3CD4A3F",
+=======
+          "id" : "37C6583A-6D41-45D3-917C-45F272C7B2EE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.4199999999999995,
           "text" : "part.",
           "words" : [
@@ -15296,7 +16352,11 @@
         },
         {
           "end" : 5.849999999999999,
+<<<<<<< HEAD
           "id" : "B25406BC-1769-4B24-96FC-51B0F4538E89",
+=======
+          "id" : "2B8A07BA-64F1-42E6-8BC6-CA5DC65B2CFB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three",
           "words" : [
@@ -15324,7 +16384,11 @@
         },
         {
           "end" : 7.034999999999998,
+<<<<<<< HEAD
           "id" : "CC2BF7A7-CB75-4734-9EA8-92DB4C498AD8",
+=======
+          "id" : "A8605D6E-0B49-4511-BAB6-182930101B8D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.889999999999999,
           "text" : "weeks, but it",
           "words" : [
@@ -15347,7 +16411,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "E378BE91-F43F-4CDB-9D53-9F80134E7B9A",
+=======
+          "id" : "004CA9FB-0EE7-4400-9FD4-975D8AD4752A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.074999999999998,
           "text" : "was worth it,",
           "words" : [
@@ -15370,7 +16438,11 @@
         },
         {
           "end" : 9.444999999999999,
+<<<<<<< HEAD
           "id" : "2D5B3E15-3157-4E08-90F7-C02F6E2C38BA",
+=======
+          "id" : "F67DFFDE-8F55-422E-A261-48A1E1AFBF07",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was",
           "words" : [
@@ -15398,7 +16470,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "98B9D553-F317-4748-9CA7-07872A5A86BC",
+=======
+          "id" : "0248C368-4701-45E3-B9BD-51F8B4A18192",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 9.484999999999998,
           "text" : "amazing.",
           "words" : [
@@ -15600,7 +16676,11 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
+<<<<<<< HEAD
           "id" : "0ECDE75F-943E-4DAC-AD79-CE62A20DCC99",
+=======
+          "id" : "47C33330-7757-4B48-A89C-60EB86AE3F9B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -15638,7 +16718,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "D1216072-3B11-4AFA-95EA-DF6DEDDFD2FB",
+=======
+          "id" : "68A6281F-34FA-4C49-81B3-414CABA981EC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part",
           "words" : [
@@ -15671,7 +16755,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "D92DCEB2-0D52-4F6F-830D-4CBE5295BE19",
+=======
+          "id" : "9D07A0AB-0D02-496F-92F7-7B1D795344DE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks",
           "words" : [
@@ -15704,7 +16792,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "6F066BC1-A098-4579-B1C7-D57B36421C6C",
+=======
+          "id" : "D211F7D9-477F-4CB6-A417-7A7CC826F696",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -15737,7 +16829,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "B781C344-24D2-4517-B1B0-268E7809DB19",
+=======
+          "id" : "F7D78E6E-C2F4-438E-9E79-69C3F745BB9C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -15959,7 +17055,11 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
+<<<<<<< HEAD
           "id" : "1CD1DEA5-FE2D-4E65-8A1B-7CF4BF0BCE80",
+=======
+          "id" : "B85EF720-6FD9-47D5-9673-1BC3AA65BA42",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -15997,7 +17097,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "387CD167-5F71-430C-9A01-A751A321E721",
+=======
+          "id" : "948203A7-DF88-4966-B9B0-2298EFBC03A6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part.",
           "words" : [
@@ -16030,7 +17134,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "9EB6DC24-CBB7-4FEF-A692-C0272F7BD0A8",
+=======
+          "id" : "2EFFA368-943F-44C9-B0E8-1BB3264C3B8A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,",
           "words" : [
@@ -16063,7 +17171,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "D31B4EF7-FC6A-418F-B6EC-CF538BCE03B6",
+=======
+          "id" : "743CC6FF-9C75-4017-953B-4E8E681A5A97",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it,",
           "words" : [
@@ -16096,7 +17208,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "B70A3B5F-37AA-4077-8EDC-63A78647B466",
+=======
+          "id" : "2278F190-8F9F-4D0A-8114-52B13DF24EB2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -16318,7 +17434,11 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
+<<<<<<< HEAD
           "id" : "1698AA6B-ACA8-40D1-82E9-27610CF9CF44",
+=======
+          "id" : "7551114A-C9C7-4F8D-ABEE-A473287E065E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -16356,7 +17476,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "214A8AE3-E7DF-418A-8E31-ED4A22345F23",
+=======
+          "id" : "EF8504C4-ABF4-45A2-8BC4-C77794D792C1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part",
           "words" : [
@@ -16389,7 +17513,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "344FAF50-60D2-4DAD-B5B6-9ECC6285E29D",
+=======
+          "id" : "0A48C44B-E315-4647-9C0C-BCC5BF1CEDC0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks",
           "words" : [
@@ -16422,7 +17550,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "0BCA6660-B102-434E-95EF-07E7CF3FB111",
+=======
+          "id" : "23C01B48-DA73-47FB-9D32-D8404F1A2BC6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -16455,7 +17587,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "30DDA6CA-BEB7-4104-86CD-55B944CD149D",
+=======
+          "id" : "1736F18B-7961-42EB-9A20-647015039C99",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -16677,7 +17813,11 @@
       "cues" : [
         {
           "end" : 2.0199999999999996,
+<<<<<<< HEAD
           "id" : "C6AA54C2-AF27-4F39-90E2-DDCA4C7718B3",
+=======
+          "id" : "A0BF9BB7-FB29-44A1-B3C5-32F89D9535A4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where",
           "words" : [
@@ -16715,7 +17855,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "AFF1CAD6-4ED7-4701-9F11-A276B3E5F26B",
+=======
+          "id" : "6DDC4A87-F957-4EC3-929C-F13D92657AA6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.0599999999999996,
           "text" : "we filmed the whole part.",
           "words" : [
@@ -16748,7 +17892,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "2552E772-86CC-4208-969D-14275D9818AC",
+=======
+          "id" : "F2623087-27FF-46FD-9B6D-863B348D186D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,",
           "words" : [
@@ -16781,7 +17929,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "3205A239-4C91-4547-BACA-3D84F6FCBFD4",
+=======
+          "id" : "9A29F53C-4FB4-4444-9EDA-2626134223AB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it,",
           "words" : [
@@ -16814,7 +17966,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "BCE399F3-A3BF-4955-8AC1-B000E7EF0CAF",
+=======
+          "id" : "7FAB1293-ED51-41B3-ACD0-8E05BB40C5B0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -17036,7 +18192,11 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "6DA16238-3531-4FBF-B706-AF700F267CAA",
+=======
+          "id" : "44858339-FA5E-41C7-B45E-3EC27DC0882F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot",
           "words" : [
@@ -17069,7 +18229,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "E0AF6058-213C-4ED9-ADED-E9492349FACE",
+=======
+          "id" : "9640A19F-6DD6-4BD6-BCC4-045821AFCCDF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed the whole part",
           "words" : [
@@ -17107,7 +18271,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "99422252-A917-44DC-9BEF-484C8230D7CC",
+=======
+          "id" : "801DD180-5ABE-4885-93DC-2BD860DDC7AA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks",
           "words" : [
@@ -17140,7 +18308,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "C13A29E8-B96C-4DAE-A72A-981B1988FB40",
+=======
+          "id" : "BED68631-959D-47F4-A2C1-B2393031A351",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -17173,7 +18345,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "29BE7362-E917-416F-A91F-E329914BE9D5",
+=======
+          "id" : "9553BD78-B9DE-48C9-B7A5-362A6D4C92C3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -17395,7 +18571,11 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "5A1CA5F3-EDA6-436F-8620-750ED5CC29BD",
+=======
+          "id" : "69851C04-4D93-49DD-B2B3-51F62F55EFFE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot",
           "words" : [
@@ -17428,7 +18608,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "E9F10A22-4204-4406-A653-130C776CA265",
+=======
+          "id" : "A04678B3-6471-443B-817B-52A8124C413C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed the whole part.",
           "words" : [
@@ -17466,7 +18650,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "652B4D27-5353-42E0-804F-74C76EFD25D9",
+=======
+          "id" : "7BD9C86A-1DCF-479F-A10F-3FF30B26C696",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,",
           "words" : [
@@ -17499,7 +18687,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "4D77CEB9-E62C-4668-8630-010937B65588",
+=======
+          "id" : "E4695E54-0A66-4DEE-A227-5EE9AE53D875",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it,",
           "words" : [
@@ -17532,7 +18724,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "DF521955-9C8A-43C7-950D-6D8D6C4E15EF",
+=======
+          "id" : "C4D08E8C-55CC-408A-9FE1-5E5E95660B31",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -17754,7 +18950,11 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
+<<<<<<< HEAD
           "id" : "2F259C19-7627-406A-9CB1-0128A10B16F4",
+=======
+          "id" : "36492004-0F3F-4DFB-BAF4-9A62B72CDCDD",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where we",
           "words" : [
@@ -17797,7 +18997,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "15D1F2B9-0C40-409E-AA70-24355D149241",
+=======
+          "id" : "F0CD0F08-0E29-43A3-94A4-E465B3372A99",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.3099999999999996,
           "text" : "filmed the whole part",
           "words" : [
@@ -17825,7 +19029,11 @@
         },
         {
           "end" : 7.034999999999998,
+<<<<<<< HEAD
           "id" : "582A598B-90B7-4713-9B3A-7B900C88E4D9",
+=======
+          "id" : "C5C350B1-8737-4853-9268-1B49D9AB8502",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks but it",
           "words" : [
@@ -17868,7 +19076,11 @@
         },
         {
           "end" : 9.444999999999999,
+<<<<<<< HEAD
           "id" : "FF3D6377-3822-4CDA-9DE7-59B0AC445196",
+=======
+          "id" : "1EC8F142-F33F-41C3-88BE-40CC61F58792",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.074999999999998,
           "text" : "was worth it and the crew was",
           "words" : [
@@ -17911,7 +19123,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "C423F089-DA3E-4183-B9A4-C1FB0A1E875D",
+=======
+          "id" : "DFE80D18-A837-4175-8E83-E48ECAD96B41",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 9.484999999999998,
           "text" : "amazing",
           "words" : [
@@ -18113,7 +19329,11 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
+<<<<<<< HEAD
           "id" : "0BF9E271-8015-4885-92D7-B58885AAEBDD",
+=======
+          "id" : "EFFC6510-FC84-4DB2-9884-AD997CB16648",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where we",
           "words" : [
@@ -18156,7 +19376,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "9B56B3B4-EEF7-45CF-A30B-ADE4BC6D94CC",
+=======
+          "id" : "D33BD712-61AD-41DA-AFB1-A56FF79A03E8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.3099999999999996,
           "text" : "filmed the whole part.",
           "words" : [
@@ -18184,7 +19408,11 @@
         },
         {
           "end" : 7.034999999999998,
+<<<<<<< HEAD
           "id" : "5CD65DA7-0152-43D1-A4FA-86176CB641BA",
+=======
+          "id" : "8AAE327B-972F-4533-BF8B-FD0D291EFC9D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks, but it",
           "words" : [
@@ -18227,7 +19455,11 @@
         },
         {
           "end" : 9.444999999999999,
+<<<<<<< HEAD
           "id" : "5C9E9608-CC8C-4FC2-AEED-473F86D5E38C",
+=======
+          "id" : "5AF272B6-726E-49B2-9B8F-5E6D4629C58C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 7.074999999999998,
           "text" : "was worth it, and the crew was",
           "words" : [
@@ -18270,7 +19502,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "B2F0D649-F0D5-4607-A70F-44CC46AFA164",
+=======
+          "id" : "FD4910E3-9316-4B55-AF05-72D746252E65",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 9.484999999999998,
           "text" : "amazing.",
           "words" : [
@@ -18472,7 +19708,11 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "BA4F30BC-C59F-443E-BF77-FB10F2857574",
+=======
+          "id" : "C4452527-A19F-4426-87E7-1908C0B699B9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is\nthe spot",
           "words" : [
@@ -18505,7 +19745,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "FE40393A-5241-495C-935D-4627020ED6D5",
+=======
+          "id" : "A6163C8E-90E5-444A-9A13-56AE72C04391",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed\nthe whole part",
           "words" : [
@@ -18543,7 +19787,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "1AEB2D6F-37DF-41DA-BE3E-15C7A364E8A1",
+=======
+          "id" : "535D9092-5FB1-4413-8C25-889F7907D1E1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks",
           "words" : [
@@ -18576,7 +19824,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "B137D324-4B49-47D0-B6CA-8952169A0239",
+=======
+          "id" : "12D1618D-B7EE-4F4F-B896-3AC3EB9B97AF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it",
           "words" : [
@@ -18609,7 +19861,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "BBA5C183-A696-4180-B90C-3FD966B00A5C",
+=======
+          "id" : "B8A051D0-2430-446B-A556-D611E206FB1C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing",
           "words" : [
@@ -18831,7 +20087,11 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "280DAB06-5E1C-4FE5-9147-25E4D288DF7D",
+=======
+          "id" : "3B5BA7ED-7883-418D-8D02-96969F36B225",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is\nthe spot",
           "words" : [
@@ -18864,7 +20124,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "69B49F87-7757-4B5C-A1D1-3954B1D24A43",
+=======
+          "id" : "41B0C634-BF17-4AF3-B13B-A55A7D90D31D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed\nthe whole part.",
           "words" : [
@@ -18902,7 +20166,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "643D99D5-5717-4140-878C-619ECA05E516",
+=======
+          "id" : "4C037EDA-5116-4B4B-94F6-6BC391483E35",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks,",
           "words" : [
@@ -18935,7 +20203,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "880E7255-37B1-46C8-8474-357CBB9E299C",
+=======
+          "id" : "01ACD426-7DC6-4634-90CC-7712C1691600",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it,",
           "words" : [
@@ -18968,7 +20240,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "23FB09EC-F3F8-4710-835C-F22C912C9C99",
+=======
+          "id" : "CC8793AD-522F-4068-B395-C096BC8EB714",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing.",
           "words" : [
@@ -19190,7 +20466,11 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
+<<<<<<< HEAD
           "id" : "E68FB02E-236F-47CA-B9BA-A0BDFDA91D3C",
+=======
+          "id" : "63543504-14AB-4B0A-8B19-4F58A37A719C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the\nspot where we",
           "words" : [
@@ -19233,7 +20513,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "E2CD8654-646B-4F35-948A-2D840C8A6A83",
+=======
+          "id" : "3526FCC3-336C-474C-8FEA-D2DFFAD1F6B7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.3099999999999996,
           "text" : "filmed the\nwhole part",
           "words" : [
@@ -19261,7 +20545,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "474486DD-4EFA-49AB-8A63-3EA0747D34AA",
+=======
+          "id" : "F4EF8246-B043-4C7F-B1E0-DE0E28473902",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks",
           "words" : [
@@ -19294,7 +20582,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "83C163D0-551F-4D18-BDB3-9A8EE47C35C9",
+=======
+          "id" : "1E994DF4-74D9-4F78-BD49-C7F7348EE746",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it",
           "words" : [
@@ -19327,7 +20619,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "49F250C6-2D96-42C3-9BE0-38FCDA8EE364",
+=======
+          "id" : "E913A7C2-928F-49E1-BD70-24F8A368F07C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing",
           "words" : [
@@ -19549,7 +20845,11 @@
       "cues" : [
         {
           "end" : 2.2699999999999996,
+<<<<<<< HEAD
           "id" : "DFF0A1E9-F0D8-444E-9835-A4D814A1EB0D",
+=======
+          "id" : "23ABEA60-3E64-4AB3-BCD9-75D7624AAF44",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the\nspot where we",
           "words" : [
@@ -19592,7 +20892,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "EAE1687C-5E10-4B7D-B6CC-7E2AD9340709",
+=======
+          "id" : "C423E8E7-B963-4194-8811-4433972D3723",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.3099999999999996,
           "text" : "filmed the\nwhole part.",
           "words" : [
@@ -19620,7 +20924,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "E0BB196D-6F0B-4936-B66A-F7D927806EAE",
+=======
+          "id" : "BD7CB225-3D58-424C-BB78-8437D1A12E86",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us\nthree weeks,",
           "words" : [
@@ -19653,7 +20961,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "0165F619-7EA8-47B0-AE14-4C2610DF013C",
+=======
+          "id" : "7DB17BBB-7B8A-4C04-8BDC-6FAD8BC4FFC7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was\nworth it,",
           "words" : [
@@ -19686,7 +20998,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "4C4E9741-E631-46BF-BB30-A08C421C42A2",
+=======
+          "id" : "F001F80E-0A40-4F60-BE65-C252524ED661",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew\nwas amazing.",
           "words" : [
@@ -19908,7 +21224,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "27D5568F-A19D-4301-8BC8-40C247BB2C38",
+=======
+          "id" : "71509706-F457-47F5-B194-03CAEA5EBD13",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -19971,7 +21291,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "0FDB4519-95F3-47EC-BF76-879A35CE36CE",
+=======
+          "id" : "5B7261DD-5EFC-4740-B4E5-9A39D7A6E179",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks\nbut it was worth it",
           "words" : [
@@ -20029,7 +21353,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "D00DD799-05A4-4119-8A9E-BB1F8E197EBB",
+=======
+          "id" : "7D41072A-FDBB-496A-B264-B8ADFBDFE6F9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -20251,7 +21579,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "FB61A925-0CBF-4B6A-BFA2-84183073D691",
+=======
+          "id" : "E5187B34-98E4-4D54-8ED9-DE6A354A2A59",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -20314,7 +21646,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "BAD2F52C-332B-4760-8E12-1D90A37342BE",
+=======
+          "id" : "2D78DB24-BA44-4C3D-9130-FECFD0B09B77",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,\nbut it was worth it,",
           "words" : [
@@ -20372,7 +21708,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "F8838C91-3D5F-4BE2-9146-46B92A659CDE",
+=======
+          "id" : "7583477B-9540-4566-827F-96E84FF7F997",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -20594,7 +21934,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "227693DE-DC1C-486E-9746-9AC3D6ED100B",
+=======
+          "id" : "7AB3EDCE-3F28-426A-AF89-D3B23DF4203E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -20657,7 +22001,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "2F1D4649-27A2-4151-87FD-0BEA0680C741",
+=======
+          "id" : "BE4D1954-EA69-4DF5-B8B2-FBAC16D862D7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks\nbut it was worth it",
           "words" : [
@@ -20715,7 +22063,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "D6698B7D-7DE2-4AD2-8824-79504B1D5D48",
+=======
+          "id" : "B84F4A3B-9811-494A-A1C4-434438BCB4F8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -20937,7 +22289,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "A174BB3F-1C7E-4D88-9071-14FD27B2E001",
+=======
+          "id" : "FE5B0500-3C0C-4A3A-8DE9-77A4D0014E27",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -21000,7 +22356,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "5416DCCC-4DC1-49EC-907F-649893AAF831",
+=======
+          "id" : "F2752067-9CD9-421A-AFEE-7D8FA81F7013",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks,\nbut it was worth it,",
           "words" : [
@@ -21058,7 +22418,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "C3283F2E-04E3-4C05-A9AC-369FFD970435",
+=======
+          "id" : "2A5A394D-CA18-4CE2-8700-764790952D5F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing.",
           "words" : [
@@ -21280,7 +22644,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "4FBE3D7E-B305-43DD-BA54-1F78F552D429",
+=======
+          "id" : "C2CD2B39-CDEB-4937-809A-DA084FFEEE39",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -21343,7 +22711,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "E5E63901-2EB5-4E3C-A1E6-F86EF9433F0B",
+=======
+          "id" : "41A8F76B-0361-490D-83EA-92D088AB476F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks but it was\nworth it and the crew was amazing",
           "words" : [
@@ -21615,7 +22987,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "C7F1CEAF-D735-4FC1-9132-6A0060652928",
+=======
+          "id" : "0A0A056B-8A82-4D58-8FEB-15C2A49FF4B4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -21678,7 +23054,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "0D7B684C-DCC2-4CDD-9C16-2C315CC597BD",
+=======
+          "id" : "52342A80-C14A-4DA6-B6BA-B327A5044C68",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks, but it was\nworth it, and the crew was amazing.",
           "words" : [
@@ -21950,7 +23330,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "5F3CC618-BD0A-4455-8FED-51EC4B9F57BB",
+=======
+          "id" : "C4D8065F-8636-4BF9-97D2-63D06B8D88A6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -22013,7 +23397,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "7C71D6B9-9B5A-4276-9157-077648BCE69A",
+=======
+          "id" : "F889C3ED-C934-4DF2-B47A-338FDCA38778",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks but it was\nworth it and the crew was amazing",
           "words" : [
@@ -22285,7 +23673,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "1C0983F3-51A1-4E1E-8941-98A8D03FC028",
+=======
+          "id" : "EE2C8DD8-FA28-422D-B4EA-1EA14A02D5E8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part.",
           "words" : [
@@ -22348,7 +23740,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "82AB50CE-EC89-498F-BBF1-178E211CA1C2",
+=======
+          "id" : "A593B2DA-4F0B-4ED7-B3A5-5A76F1D4B063",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took us three weeks, but it was\nworth it, and the crew was amazing.",
           "words" : [
@@ -22620,7 +24016,11 @@
       "cues" : [
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "5F12574D-A97F-4BE9-9764-565029267616",
+=======
+          "id" : "1012A60F-EDA1-447D-B5FB-BFE14D230E84",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot where\nwe filmed the whole part",
           "words" : [
@@ -22683,7 +24083,11 @@
         },
         {
           "end" : 5.214999999999999,
+<<<<<<< HEAD
           "id" : "603A055A-13FC-478F-A1BF-5065401DFC6E",
+=======
+          "id" : "4E9AC6D9-EB4F-452B-8ADB-87BFE5DFBEC9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took",
           "words" : [
@@ -22701,7 +24105,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "3D8649F7-907B-41BF-8190-2E9EAF074BB5",
+=======
+          "id" : "48952192-2BDA-465C-9537-7FBE80872D2F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.254999999999999,
           "text" : "us three weeks but it was worth\nit and the crew was amazing",
           "words" : [
@@ -22963,7 +24371,11 @@
       "cues" : [
         {
           "end" : 1.6349999999999998,
+<<<<<<< HEAD
           "id" : "D11E1046-C8C1-498A-BB96-B8281E053AB8",
+=======
+          "id" : "B3F8F580-9854-4A5C-B1DD-86BA7FE3A25F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "So this is the spot",
           "words" : [
@@ -22996,7 +24408,11 @@
         },
         {
           "end" : 3.9149999999999996,
+<<<<<<< HEAD
           "id" : "7FD77524-DDA5-45DD-9C70-0286A28F1E8B",
+=======
+          "id" : "047DF762-9444-4047-8368-12BAF585F050",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.6749999999999998,
           "text" : "where we filmed the whole part",
           "words" : [
@@ -23034,7 +24450,11 @@
         },
         {
           "end" : 5.214999999999999,
+<<<<<<< HEAD
           "id" : "5F527807-BA5A-4CCC-B2B8-AEF723D6D89B",
+=======
+          "id" : "22EFB2B6-F0EC-4EA7-BF00-CA80B65AD951",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.664999999999999,
           "text" : "It took",
           "words" : [
@@ -23052,7 +24472,11 @@
         },
         {
           "end" : 6.429999999999999,
+<<<<<<< HEAD
           "id" : "3351F015-93D0-42DA-8160-7BC49ACB68EF",
+=======
+          "id" : "926A5063-E356-4C25-BB61-1ED714E9BE1E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.254999999999999,
           "text" : "us three weeks",
           "words" : [
@@ -23075,7 +24499,11 @@
         },
         {
           "end" : 8.159999999999998,
+<<<<<<< HEAD
           "id" : "2A3ED302-352A-4B14-98C5-BB5ED749AB8C",
+=======
+          "id" : "4EE45E4D-5F15-4443-BA56-6667F18BA271",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 6.5299999999999985,
           "text" : "but it was worth it",
           "words" : [
@@ -23108,7 +24536,11 @@
         },
         {
           "end" : 10.114999999999998,
+<<<<<<< HEAD
           "id" : "D756BAC9-0A07-439E-8731-BEC2DD81B358",
+=======
+          "id" : "2BA53EC5-D466-4ADD-9CE6-C37DF955D642",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 8.259999999999998,
           "text" : "and the crew was amazing",
           "words" : [
@@ -23330,7 +24762,11 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
+<<<<<<< HEAD
           "id" : "15BFAA5F-BD80-4825-BE0C-345A30011486",
+=======
+          "id" : "ED600AAF-6126-4371-A4A9-4DEA222C65A7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -23353,7 +24789,11 @@
         },
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "6B792E53-6546-44EC-B703-46BC6D9B09AC",
+=======
+          "id" : "6183B189-3100-4F96-83C5-0ACF1AA561DF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -23376,7 +24816,11 @@
         },
         {
           "end" : 3.18,
+<<<<<<< HEAD
           "id" : "F9D792F2-3C88-4F21-A7DD-7F820F0CED85",
+=======
+          "id" : "C5206A39-B3A8-4188-8BD4-98D827180C43",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -23409,7 +24853,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "A6DD0757-5DC8-4290-AE49-D1574139DE93",
+=======
+          "id" : "CABFC64E-C0A5-4B21-A93F-59B2AD822DC9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -23422,7 +24870,11 @@
         },
         {
           "end" : 4.425,
+<<<<<<< HEAD
           "id" : "16297E89-32B3-4BED-AB54-19A85786B748",
+=======
+          "id" : "379BE25D-8C1A-4BD7-B643-5F6F90F19856",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama",
           "words" : [
@@ -23440,7 +24892,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "23A874DC-D7ED-4942-B98D-75E81BAD4F9C",
+=======
+          "id" : "A6A66B71-6788-4679-A319-29D8AB442FFE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465,
           "text" : "za dvě hodiny",
           "words" : [
@@ -23607,7 +25063,11 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
+<<<<<<< HEAD
           "id" : "59308165-7266-4243-BF2B-6926B46C5296",
+=======
+          "id" : "9E43F16B-DF57-49E5-B96F-E8D90080A5AB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -23630,7 +25090,11 @@
         },
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "4CE94F18-B00C-4009-9E8D-31540B382DA3",
+=======
+          "id" : "FB78045A-E154-4C05-83C6-9D1F35EA2909",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -23653,7 +25117,11 @@
         },
         {
           "end" : 3.18,
+<<<<<<< HEAD
           "id" : "9609698F-D587-4870-B5F3-5AB1500134C5",
+=======
+          "id" : "64ECA842-E0AE-4DF0-9F49-0B9E1CCBFD80",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -23686,7 +25154,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "94ADEE25-ECDD-4959-9279-663D0BAF0CA1",
+=======
+          "id" : "7DFE91FA-5671-4B78-96B9-F3A546DB2218",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -23699,7 +25171,11 @@
         },
         {
           "end" : 4.425,
+<<<<<<< HEAD
           "id" : "F11FA51E-8D29-4D63-9B8B-D9D4E81A1205",
+=======
+          "id" : "BA686BD8-E260-40EC-98BC-E2F309B90126",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama",
           "words" : [
@@ -23717,7 +25193,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "CCABCCF6-177C-4485-948A-0BE3C62EC5BE",
+=======
+          "id" : "1CAE671B-0C8C-41AF-9841-F10F8D895CC4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465,
           "text" : "za dvě hodiny.",
           "words" : [
@@ -23884,7 +25364,11 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
+<<<<<<< HEAD
           "id" : "86395DF0-3D0A-49D0-9585-E91CE0997010",
+=======
+          "id" : "CBA24869-0A92-41F9-A06B-EFEAF6D9BF96",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -23907,7 +25391,11 @@
         },
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "ED34932B-2F78-4A1B-9770-D344772A5071",
+=======
+          "id" : "7E4C6730-ECA7-482D-8C99-ABCC50F496EF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -23930,7 +25418,11 @@
         },
         {
           "end" : 3.18,
+<<<<<<< HEAD
           "id" : "1FBA51C7-F920-4221-B3B6-8EBDCD0148EB",
+=======
+          "id" : "C8F8782D-730C-413F-81B3-44A815EC299E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -23963,7 +25455,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "80BCE7E3-3872-439F-AB05-785F7B130145",
+=======
+          "id" : "DE3E7FD2-9C00-4C11-86B7-D5C0F65FAEFE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -23976,7 +25472,11 @@
         },
         {
           "end" : 4.97,
+<<<<<<< HEAD
           "id" : "CD1441DC-C8A3-4672-934D-6C4D9DE2F448",
+=======
+          "id" : "B197BF43-5405-41B6-A52E-FB34CAC5B903",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě",
           "words" : [
@@ -24004,7 +25504,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "11C94EC9-7ADC-456A-B01E-748F60EDF510",
+=======
+          "id" : "D54EA4C9-2E70-4617-8479-F83798065DA6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.01,
           "text" : "hodiny",
           "words" : [
@@ -24161,7 +25665,11 @@
       "cues" : [
         {
           "end" : 1.0899999999999999,
+<<<<<<< HEAD
           "id" : "3A03C526-11F5-4F04-A4C3-C3865CFEF364",
+=======
+          "id" : "2B4CE7F6-DE2C-4B34-A8E7-5898445F82A0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím",
           "words" : [
@@ -24184,7 +25692,11 @@
         },
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "4B0D0487-8543-4021-AC9B-27F39C36729E",
+=======
+          "id" : "342099EF-643A-4185-9980-FEFF5D798A77",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.13,
           "text" : "že to je",
           "words" : [
@@ -24207,7 +25719,11 @@
         },
         {
           "end" : 3.18,
+<<<<<<< HEAD
           "id" : "B49D7737-4654-4A9D-BBDC-4C8DA9C3C00C",
+=======
+          "id" : "8B191A31-1E45-4AB4-8542-6E6EAB673ED5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to",
           "words" : [
@@ -24240,7 +25756,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "8C993DC5-E652-4379-B26E-F9C9FC71BC62",
+=======
+          "id" : "7B09AF55-6055-4C36-BA26-CFF83F5C6622",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.22,
           "text" : "zvládneme",
           "words" : [
@@ -24253,7 +25773,11 @@
         },
         {
           "end" : 4.97,
+<<<<<<< HEAD
           "id" : "5710B4FA-E274-49AE-B6CD-5F18045BFE73",
+=======
+          "id" : "D61C045F-F2B1-403B-AA21-06B8FEFB30B2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě",
           "words" : [
@@ -24281,7 +25805,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "5540F649-185E-4E60-AB5E-95843DCE603A",
+=======
+          "id" : "82C5ABFB-1B8D-4922-B9A0-EEB87E2BE7EA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 5.01,
           "text" : "hodiny.",
           "words" : [
@@ -24438,7 +25966,11 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "90D2EA7C-980C-46F6-A75C-B8B568B6EC15",
+=======
+          "id" : "26A928D4-39E0-4416-B77C-D093D26AFE18",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -24476,7 +26008,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "75C79B80-1CA7-4DB0-AC53-9B8F4AB5D2DA",
+=======
+          "id" : "BC1D2B26-CACE-499F-A60A-A22A2AAD12F2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -24514,7 +26050,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "76D11A9B-C7CF-4EF7-BADC-723577D11F62",
+=======
+          "id" : "62A958D7-FA4F-40AF-B406-70696EB989A5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -24691,7 +26231,11 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "26536F81-E60E-4CA0-AFFB-9213E5E436E3",
+=======
+          "id" : "2D33D79A-D864-4D1E-B59F-AF3F7B7B1A13",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -24729,7 +26273,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "52929BFD-EA37-4EF9-A610-1E69CDF555AF",
+=======
+          "id" : "B1761AA1-01EA-412A-8B60-FA907122C235",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -24767,7 +26315,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "DB620A8C-BAC9-4ABD-8371-46ADDD614D29",
+=======
+          "id" : "1CB97E7C-D1FC-4C3F-B921-85D1E6B1EEC9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -24944,7 +26496,11 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "C0483DFC-F629-4756-9701-9E7D4781D41C",
+=======
+          "id" : "0C4D8BE8-1D4A-4382-8AD3-A99F5EFD9607",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -24982,7 +26538,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "1D406A68-3E36-4AC5-BC35-7B9804BF15B7",
+=======
+          "id" : "5032CFD4-A4DB-49E2-995F-9B57B5709AE6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -25020,7 +26580,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "9E4BCEBA-DDE6-416E-98F4-BD08406FE31C",
+=======
+          "id" : "8E4B794D-156A-431F-883F-58599AA16677",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -25197,7 +26761,11 @@
       "cues" : [
         {
           "end" : 1.8399999999999999,
+<<<<<<< HEAD
           "id" : "A7A75D3D-C839-4BC5-B56C-F1C35B54D28D",
+=======
+          "id" : "1ACF6B50-357A-420C-BBF1-05059AB6350A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je",
           "words" : [
@@ -25235,7 +26803,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "9D7E5E2C-6B1C-49BF-B97D-2F6A26BB84F4",
+=======
+          "id" : "DA6D1942-0026-4D1D-B59A-73BAA59777E6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.88,
           "text" : "v pohodě a že to zvládneme",
           "words" : [
@@ -25273,7 +26845,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "0015D6FD-DA44-448D-BDD0-78CA57222D47",
+=======
+          "id" : "C16F99D9-5537-4797-BEE4-AFA8359A271B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -25450,7 +27026,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "59EB117A-701B-4312-9236-0AC0251A8E58",
+=======
+          "id" : "91AE5B4C-9E6E-4C23-B88B-5885D8D6A81F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -25498,7 +27078,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "84AC96F2-DD42-490B-96FF-849A3596D63C",
+=======
+          "id" : "D638D714-2F41-4F38-A1ED-E4E3B1CD9EE8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme",
           "words" : [
@@ -25526,7 +27110,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "9C999993-1756-479A-B2F3-B71A27732A39",
+=======
+          "id" : "D53EFFF0-E84F-4F50-8E49-39AA7FE872A3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -25703,7 +27291,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "00160740-3E72-4953-9FB4-47826B70603F",
+=======
+          "id" : "E7571ABD-69FC-40C0-913E-2754D5C43BB1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -25751,7 +27343,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "0C72CB2E-E526-4E8C-A2C3-59DE0641D670",
+=======
+          "id" : "30D65047-E646-479B-A8D5-99E0B93DB086",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme",
           "words" : [
@@ -25779,7 +27375,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "DBEC998C-71EA-483A-8453-E82F3468C661",
+=======
+          "id" : "70065674-062C-4635-9AC7-B73624254674",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -25956,7 +27556,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "BF3308F1-7249-46D2-BDA7-0DE7F97066E5",
+=======
+          "id" : "3E29EC59-6BFF-4F27-BD97-A854CCBB5CE3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -26004,7 +27608,11 @@
         },
         {
           "end" : 4.425,
+<<<<<<< HEAD
           "id" : "EEAB6B0E-AD95-4DC5-AE1F-129B7EF4FA13",
+=======
+          "id" : "6595A14E-D827-4410-A83A-7117A28C235A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme s klukama",
           "words" : [
@@ -26042,7 +27650,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "02209643-7FF8-4CA0-BC67-A1FABE50D259",
+=======
+          "id" : "A8C41ACF-65CA-4765-9CDB-C6A15F2E2595",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465,
           "text" : "za dvě hodiny",
           "words" : [
@@ -26209,7 +27821,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "9901423D-62E1-4B8A-A9F5-AAC73A97080B",
+=======
+          "id" : "FC0196CB-D775-4C61-A22D-8F04ACC5F5A0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -26257,7 +27873,11 @@
         },
         {
           "end" : 4.425,
+<<<<<<< HEAD
           "id" : "E198B57F-78AD-4CBB-BAD6-DF23A63677A0",
+=======
+          "id" : "5279B9B2-81ED-4129-B0DB-F4152B646DCE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme s klukama",
           "words" : [
@@ -26295,7 +27915,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "C71187EE-CD4D-4D5F-AE83-5EF0C3253E6C",
+=======
+          "id" : "9B29DA5F-C03D-40E3-A668-10CAC4048DF5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465,
           "text" : "za dvě hodiny.",
           "words" : [
@@ -26462,7 +28086,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "45CAF547-91BF-4367-8409-11F3B6F847C7",
+=======
+          "id" : "3EE0BA12-EA5E-4916-8B33-F43E0CABFA22",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -26510,7 +28138,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "2B34FB3F-B2A3-43C8-8349-BF21B6D3B9BC",
+=======
+          "id" : "4A208A02-4404-49BF-93B0-BB27C000D2C8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to\nzvládneme",
           "words" : [
@@ -26538,7 +28170,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "40626EC5-C02A-4874-9052-3F616B874BF7",
+=======
+          "id" : "C4460DFF-FD00-43E7-AFDB-05F5BCC53EFF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama\nza dvě hodiny",
           "words" : [
@@ -26715,7 +28351,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "3BB5D376-B34E-4860-9B3D-9F1C6598643B",
+=======
+          "id" : "3927CF83-949C-427D-931F-EDC107804A98",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -26763,7 +28403,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "E61BFBCC-9848-49F1-80B2-1A44D7C982BD",
+=======
+          "id" : "ADC38C2D-0B53-454D-A5F6-C249E8DD53E5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to\nzvládneme",
           "words" : [
@@ -26791,7 +28435,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "4115650C-4333-4C16-9EE3-66276F7B45FF",
+=======
+          "id" : "EA48CEB6-5BF7-42A8-98C7-4785208FDEBD",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama\nza dvě hodiny.",
           "words" : [
@@ -26968,7 +28616,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "5D97CABB-4141-44E7-9A96-074BC5998594",
+=======
+          "id" : "75FEC4E3-6D14-4347-9A9B-525DAB1E6AF6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -27016,7 +28668,11 @@
         },
         {
           "end" : 4.425,
+<<<<<<< HEAD
           "id" : "2EC1D5F1-908D-491A-A201-82F224BB6BE0",
+=======
+          "id" : "A4210DF4-EB2A-48FE-9AD4-309A24153BC8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama",
           "words" : [
@@ -27054,7 +28710,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "AB957365-781A-4C91-935B-37C4CD864F16",
+=======
+          "id" : "AC8888ED-F858-4023-828D-50D3A3217A43",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465,
           "text" : "za dvě hodiny",
           "words" : [
@@ -27221,7 +28881,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "241D675D-56B1-4A82-AEA7-8D84A69162F7",
+=======
+          "id" : "C8C527D0-16CE-4829-81BF-0C271FA2BABE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že\nto je v pohodě",
           "words" : [
@@ -27269,7 +28933,11 @@
         },
         {
           "end" : 4.425,
+<<<<<<< HEAD
           "id" : "E83F82A1-2028-46E9-9C60-5B6162B12953",
+=======
+          "id" : "F3FC5163-CE2A-4DFC-B4C2-1B8C03E36D75",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama",
           "words" : [
@@ -27307,7 +28975,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "B81AD4C2-9448-4DE0-913D-EE11D516DF2C",
+=======
+          "id" : "BE8535B4-0645-4CC2-9BAC-51035552F789",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.465,
           "text" : "za dvě hodiny.",
           "words" : [
@@ -27474,7 +29146,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "C78F716D-D381-40E9-8EE3-0B9149B7C33C",
+=======
+          "id" : "DF5D85D5-77C5-42AF-85C0-8D9E39FBAFF7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím\nže to je v pohodě",
           "words" : [
@@ -27522,7 +29198,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "D5675D0C-CA83-44BF-8312-D2331A350007",
+=======
+          "id" : "339EB0DF-3375-47AE-B030-CA041D33F9C3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama za dvě hodiny",
           "words" : [
@@ -27719,7 +29399,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "91DFD266-9190-48EF-961F-891FDBED9948",
+=======
+          "id" : "2E6F8AC1-4187-4EDD-BDD3-96387A32E917",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím\nže to je v pohodě",
           "words" : [
@@ -27767,7 +29451,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "22B5E29A-0E6F-40F4-AD8B-9C37A2914E52",
+=======
+          "id" : "A4D84E19-599A-4E86-916C-B53BF1A7B138",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama za dvě hodiny.",
           "words" : [
@@ -27964,7 +29652,11 @@
       "cues" : [
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "C43B2E9C-C680-4606-8ABD-E48BA56DAF64",
+=======
+          "id" : "732F09C5-569B-45AD-B0E5-36AEF11FF968",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je\nv pohodě a že to zvládneme",
           "words" : [
@@ -28032,7 +29724,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "B8BDCC2D-1BA8-43D9-A344-65AC998BF288",
+=======
+          "id" : "0E6A300E-CD5D-4070-9FB0-0D296D15676E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -28209,7 +29905,11 @@
       "cues" : [
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "38D913B9-2FDC-4F84-AAC1-2D5768BE0FD2",
+=======
+          "id" : "6D1CF69B-DA18-4C30-B90A-D0F23B15EC65",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je\nv pohodě a že to zvládneme",
           "words" : [
@@ -28277,7 +29977,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "EA7995DD-1350-4E19-8B71-87B8F1CABDF0",
+=======
+          "id" : "92EA5DD7-A15D-4E10-B0A5-F2E933F5757A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny.",
           "words" : [
@@ -28454,7 +30158,11 @@
       "cues" : [
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "9E92A683-54CE-44D1-8E1F-CB79CF1C1B63",
+=======
+          "id" : "411851DC-C6A8-400A-86AE-C818B8BE7D77",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny",
           "words" : [
@@ -28691,7 +30399,11 @@
       "cues" : [
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "329A0FC3-2432-4CCD-8D22-EE5FE24E028D",
+=======
+          "id" : "2227188B-D57B-4CF7-AE29-D09D61FB4330",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny.",
           "words" : [
@@ -28928,7 +30640,11 @@
       "cues" : [
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "D9F7621B-C01A-4F18-B0BF-F2C3425CC90F",
+=======
+          "id" : "AF101C59-DBBB-4CD4-9F73-B40ED116D43F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny",
           "words" : [
@@ -29165,7 +30881,11 @@
       "cues" : [
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "8FA11D9C-5F47-476A-A4AE-2A047B136AB9",
+=======
+          "id" : "CFC7D042-327B-41B7-AED8-33C7D1669D7B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě a že to\nzvládneme s klukama za dvě hodiny.",
           "words" : [
@@ -29402,7 +31122,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "A0961A73-4B52-4F04-B15E-2E9D908B4365",
+=======
+          "id" : "D196635E-57F3-4F36-A4C6-CC567860DCD6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -29450,7 +31174,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "EB2C80C9-E42C-469D-996E-77A9367A02D6",
+=======
+          "id" : "EC75C1DF-50CF-423B-BBF6-BBFA19C87221",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme\ns klukama za dvě hodiny",
           "words" : [
@@ -29647,7 +31375,11 @@
       "cues" : [
         {
           "end" : 2.475,
+<<<<<<< HEAD
           "id" : "09D60A24-2671-4A7E-8080-890CB454F336",
+=======
+          "id" : "3D266CC6-B4D7-4E60-8538-CD398E925217",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Já si myslím že to je v pohodě",
           "words" : [
@@ -29695,7 +31427,11 @@
         },
         {
           "end" : 3.745,
+<<<<<<< HEAD
           "id" : "4F989489-20F9-488A-87F9-89B4CEBA5D8C",
+=======
+          "id" : "E173BB58-177F-496A-A961-6DFB4F1C2AAE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.515,
           "text" : "a že to zvládneme",
           "words" : [
@@ -29723,7 +31459,11 @@
         },
         {
           "end" : 5.595,
+<<<<<<< HEAD
           "id" : "DBB3ECDC-9762-498A-8ACC-4F40BC08586A",
+=======
+          "id" : "508E93B2-3213-487F-9C84-BD3C078EF577",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.785,
           "text" : "s klukama za dvě hodiny",
           "words" : [
@@ -29900,7 +31640,11 @@
       "cues" : [
         {
           "end" : 0.6799999999999999,
+<<<<<<< HEAD
           "id" : "43A4C219-E063-4B47-8255-E3072D4A0025",
+=======
+          "id" : "D008E688-CE43-4990-ABA3-794EAAFA94CE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost",
           "words" : [
@@ -29913,7 +31657,11 @@
         },
         {
           "end" : 1.565,
+<<<<<<< HEAD
           "id" : "B3FCC538-68EB-4D7F-AEB9-B02A65336BBC",
+=======
+          "id" : "73940646-5418-472B-BF38-9038CC7CC2A7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.72,
           "text" : "2.5 krát je",
           "words" : [
@@ -29936,7 +31684,11 @@
         },
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "656A04E0-0560-4D1B-A761-16C138EEBCFE",
+=======
+          "id" : "246F725C-9497-4B11-88C5-24B2A21244BC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.605,
           "text" : "fakt hodně",
           "words" : [
@@ -29954,7 +31706,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "F1236F30-B46C-4F83-A7A4-4134F79EDBC7",
+=======
+          "id" : "1D675C27-523C-4884-9A8B-C9DFC8E673C5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -29972,7 +31728,11 @@
         },
         {
           "end" : 4.395,
+<<<<<<< HEAD
           "id" : "236D224F-4F52-4D8A-B2DD-D55D51E93464",
+=======
+          "id" : "97123672-5723-4CB9-ABE9-943FC95DFD20",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme",
           "words" : [
@@ -29985,7 +31745,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "3D7536AD-0A54-494B-9CE2-B985CD1D5EB8",
+=======
+          "id" : "E8A1B0FB-D239-42EF-81A5-E330B97FC834",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.435,
           "text" : "to znovu!",
           "words" : [
@@ -30117,7 +31881,11 @@
       "cues" : [
         {
           "end" : 0.6799999999999999,
+<<<<<<< HEAD
           "id" : "426C1473-B610-426B-94B9-7EC93A8F7C83",
+=======
+          "id" : "F26DED1D-E434-4072-9D81-EFD23BCCE5EF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost",
           "words" : [
@@ -30130,7 +31898,11 @@
         },
         {
           "end" : 1.565,
+<<<<<<< HEAD
           "id" : "DB37603B-3354-4E43-9FB2-88986BB31060",
+=======
+          "id" : "8963AFAE-C80D-4740-9F13-6D54DDB143F1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.72,
           "text" : "2.5 krát je",
           "words" : [
@@ -30153,7 +31925,11 @@
         },
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "B2871592-99D0-4EAE-A74C-37B2098EBB2D",
+=======
+          "id" : "9474A04F-C386-4731-ACAD-F990B32251CA",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.605,
           "text" : "fakt hodně…",
           "words" : [
@@ -30171,7 +31947,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "89F59019-0A98-4556-968A-33FA14665390",
+=======
+          "id" : "7ECBF0A2-B9B8-4E68-9011-2540327E870F",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30189,7 +31969,11 @@
         },
         {
           "end" : 4.395,
+<<<<<<< HEAD
           "id" : "E5083382-7E62-440B-A0D9-074A4C335FF1",
+=======
+          "id" : "C728FDCC-F298-442A-B520-40FCF8E3B436",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme",
           "words" : [
@@ -30202,7 +31986,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "F371B21B-D16F-42F0-BE6C-2DC2AC126C0C",
+=======
+          "id" : "940DC599-7887-44B2-8326-BC2C992407BE",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.435,
           "text" : "to znovu!",
           "words" : [
@@ -30334,7 +32122,11 @@
       "cues" : [
         {
           "end" : 0.9749999999999999,
+<<<<<<< HEAD
           "id" : "40007A89-5564-4844-8D37-270414628E5F",
+=======
+          "id" : "96112C50-1798-48AD-A62C-0513DA3C678C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5",
           "words" : [
@@ -30352,7 +32144,11 @@
         },
         {
           "end" : 1.9049999999999998,
+<<<<<<< HEAD
           "id" : "E981A200-A911-49ED-AACD-C55E06452361",
+=======
+          "id" : "B6B558F3-73DF-4E8F-84A6-0001E27195C3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.015,
           "text" : "krát je fakt",
           "words" : [
@@ -30375,7 +32171,11 @@
         },
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "200EEE17-187B-429E-BC3C-3E07F71227BF",
+=======
+          "id" : "68E4D469-D4F2-450B-95C0-1020E5623298",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9449999999999998,
           "text" : "hodně",
           "words" : [
@@ -30388,7 +32188,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "F0F524DB-24B7-493D-BB4F-EEC1DD020A82",
+=======
+          "id" : "055EA362-4143-4963-8F06-7E3802AD4463",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30406,7 +32210,11 @@
         },
         {
           "end" : 4.645,
+<<<<<<< HEAD
           "id" : "24AB35F9-BCAB-4F55-B983-89F447F8620E",
+=======
+          "id" : "D77451DA-56A2-47D1-A2A5-61A757EEC4B4",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to",
           "words" : [
@@ -30424,7 +32232,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "FF03A98D-52C8-473F-BDFE-2F80A8045CFD",
+=======
+          "id" : "B3ECD47F-00B1-4C8A-A326-B51190401F62",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.685,
           "text" : "znovu!",
           "words" : [
@@ -30551,7 +32363,11 @@
       "cues" : [
         {
           "end" : 0.9749999999999999,
+<<<<<<< HEAD
           "id" : "B580E3F0-83E8-44B0-9B2E-ACA9CE6A065D",
+=======
+          "id" : "F59D2AB1-6A8A-4554-AD80-8C9922050FB5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5",
           "words" : [
@@ -30569,7 +32385,11 @@
         },
         {
           "end" : 1.9049999999999998,
+<<<<<<< HEAD
           "id" : "A1281F85-4D1E-4FEE-9049-DC3A964FA43C",
+=======
+          "id" : "0F21D2B3-2529-445A-8F60-A7DBA73F1632",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.015,
           "text" : "krát je fakt",
           "words" : [
@@ -30592,7 +32412,11 @@
         },
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "05647F72-3A63-4515-99F8-43B1B7718285",
+=======
+          "id" : "C41CB6A7-1AAB-4F18-AD13-38704DF3DC76",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9449999999999998,
           "text" : "hodně…",
           "words" : [
@@ -30605,7 +32429,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "13E87D95-DB8B-42B6-B77B-F48CE3C0839D",
+=======
+          "id" : "C9474D78-31D0-4E39-8EAC-0A8353A0CF47",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30623,7 +32451,11 @@
         },
         {
           "end" : 4.645,
+<<<<<<< HEAD
           "id" : "CD601F5C-D161-490E-9E30-3D7AEF179B83",
+=======
+          "id" : "2EC59548-2D44-470C-8C16-A8AF08CBE29E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to",
           "words" : [
@@ -30641,7 +32473,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "441D8EA3-47FD-45BE-9637-42D38B0E91EE",
+=======
+          "id" : "9A1CB363-575E-4BC4-BCA7-A9696B3B5846",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 4.685,
           "text" : "znovu!",
           "words" : [
@@ -30768,7 +32604,11 @@
       "cues" : [
         {
           "end" : 1.315,
+<<<<<<< HEAD
           "id" : "5257E1FC-60BA-4EFC-B7B9-6C2009A73F93",
+=======
+          "id" : "61C23C69-A5E9-4BF3-BE7E-30F8FB621E94",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát",
           "words" : [
@@ -30791,7 +32631,11 @@
         },
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "3CFC7E9B-0339-4A12-8972-9C2B57AA5763",
+=======
+          "id" : "71546D9F-9C3E-4A73-B876-B715D26A0A0B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.355,
           "text" : "je fakt hodně",
           "words" : [
@@ -30814,7 +32658,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "74D97484-A04A-4A0C-B937-CA30EDE4207B",
+=======
+          "id" : "7B8AFD73-BB06-493C-A2D8-7ACC445F77EB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -30832,7 +32680,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "BE134A8D-CB56-4233-8873-85DEBB1E9970",
+=======
+          "id" : "EE5E77BA-0548-4F60-99E0-18069496F45A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -30969,7 +32821,11 @@
       "cues" : [
         {
           "end" : 1.315,
+<<<<<<< HEAD
           "id" : "02D477F6-1367-4203-AF64-33A74F102459",
+=======
+          "id" : "521732D2-FD75-4C99-A27B-0C0BD11BA337",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát",
           "words" : [
@@ -30992,7 +32848,11 @@
         },
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "463B24B9-D76F-40D8-99C3-DC126165E420",
+=======
+          "id" : "B7F13F89-CCA7-4D3F-A344-044FBE8BAB51",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.355,
           "text" : "je fakt hodně…",
           "words" : [
@@ -31015,7 +32875,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "9E1E8914-03C4-4B92-A5AB-F3E8AC0DF117",
+=======
+          "id" : "289E33F2-36E6-4170-B773-BE97D004D9B3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31033,7 +32897,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "5C9A61C0-D5DB-42C8-91AD-65455E9E9D75",
+=======
+          "id" : "7DF34EC2-9DFF-45E6-9814-8709F51BBBE0",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31170,7 +33038,11 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
+<<<<<<< HEAD
           "id" : "2846A6AE-980B-47AE-A40C-D42531BD001F",
+=======
+          "id" : "C6A5B961-6391-4B92-A34A-E37A171F9E21",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -31203,7 +33075,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "1F928D68-A9BC-4E72-8C3C-564AED5A18A6",
+=======
+          "id" : "394B1F96-C60D-4A4A-976F-89C281193A16",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9449999999999998,
           "text" : "hodně Co myslíš?",
           "words" : [
@@ -31226,7 +33102,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "6AF2F099-6C3D-43FC-AF39-91CB58D5658C",
+=======
+          "id" : "70E3F431-0549-4E44-955E-1CE0D70C2F26",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31363,7 +33243,11 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
+<<<<<<< HEAD
           "id" : "F408AE83-0EBA-46D4-A6A7-811203886AC9",
+=======
+          "id" : "601899DB-8AC1-4722-9BAA-2C61A17C6EC8",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -31396,7 +33280,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "24C14A91-6B00-407C-95A6-43818A9B1705",
+=======
+          "id" : "2404DC6F-C256-4935-8D91-CC1098364C99",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9449999999999998,
           "text" : "hodně… Co myslíš?",
           "words" : [
@@ -31419,7 +33307,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "C8198A65-058B-4686-8821-9F24EECCB3A8",
+=======
+          "id" : "1B9EF775-5B79-4614-ACE6-C03752732B08",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31556,7 +33448,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "541C70DD-7A02-4319-B6EE-1CED2304E212",
+=======
+          "id" : "35FD8793-1043-49CF-8879-89AA7F24E49B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně",
           "words" : [
@@ -31594,7 +33490,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "1718BF38-46D1-4C89-A4BF-AF652454E243",
+=======
+          "id" : "B533F627-C7B4-4A59-82D5-3DAFE2123EC2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31612,7 +33512,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "61EE0AB7-38DD-48C8-9F85-F98BAC58850B",
+=======
+          "id" : "7A9D4542-3C39-43BF-8566-0A40FACDD3C1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31749,7 +33653,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "306E0B15-6430-42E0-8562-4F9F3DE1459A",
+=======
+          "id" : "CB2FA7FA-C6EC-4900-98FB-D8D9B4802FC7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně…",
           "words" : [
@@ -31787,7 +33695,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "4D4A6566-5AE6-4957-AA92-740919B61501",
+=======
+          "id" : "21C3DFBB-A18A-4801-8961-BD0348410FF2",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31805,7 +33717,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "162FE57B-B788-4DC1-ACCE-EFBA1898B23B",
+=======
+          "id" : "D763C805-D5FF-4CB5-9942-1C0D29413887",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -31942,7 +33858,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "3FD4BB59-E557-4DB3-8393-3D8586C86363",
+=======
+          "id" : "F36E09D5-120C-4B65-8FC3-5DE610634061",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně",
           "words" : [
@@ -31980,7 +33900,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "6B1BE0AE-49BA-4CA6-88FE-2E54E127CC08",
+=======
+          "id" : "9AD8A650-4E66-41C2-9B07-A3AB3B072ED9",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -31998,7 +33922,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "FFB2899C-17D5-4755-B05F-977A002F3098",
+=======
+          "id" : "6CA81BC4-849F-47A2-A286-C8EF0D19E064",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -32135,7 +34063,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "457FE882-1212-4E94-9C69-6AD8A2116895",
+=======
+          "id" : "2F63AC4E-025E-45FE-97AF-A5085AA83D5D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně…",
           "words" : [
@@ -32173,7 +34105,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "A455D390-1BB3-40A4-9D42-3A7688B3CCDB",
+=======
+          "id" : "490D4408-8959-43F5-B404-07097DCD13F5",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32191,7 +34127,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "EE07C5B7-5E54-45AF-9406-28799669CD1B",
+=======
+          "id" : "FA0EEB23-0A70-43D9-8C10-CC5B55D261E1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -32328,7 +34268,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "F6C25C35-AABA-462F-8280-DA8CE54DB71E",
+=======
+          "id" : "03BD8491-A165-470F-9F98-67A21D1D57AD",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně",
           "words" : [
@@ -32366,7 +34310,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "1DCA5A4E-23E2-4852-871B-47F7FEEA2DE1",
+=======
+          "id" : "71FE0B26-77C1-441A-89CB-0D745DDD4441",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32384,7 +34332,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "DF4D596D-0604-45D5-9F1D-3AF5EF42F197",
+=======
+          "id" : "B9D9F95B-2A77-413C-9125-68F1B0F568E1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -32521,7 +34473,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "D94B18CC-EB53-4148-BCA0-4FF34EFDC9E7",
+=======
+          "id" : "373888CD-0571-4A36-A1D2-95B5F6E63A5B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně…",
           "words" : [
@@ -32559,7 +34515,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "B01B5378-30F0-4E23-B0F6-4DF30A7B4CFE",
+=======
+          "id" : "AC690365-0C9A-4D80-921F-D3AAD3D6F2C1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32577,7 +34537,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "CC197C0E-FFC0-4D33-A4CF-7615FC56A19D",
+=======
+          "id" : "5E62B5C7-AA1C-42C0-84B1-64A7F34C99AC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -32714,7 +34678,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "AF6E4384-1AD2-40AE-91D0-16392F6912BD",
+=======
+          "id" : "985F6E71-76A4-4ED4-A204-16D9963DFD5A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně",
           "words" : [
@@ -32752,7 +34720,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "8E540458-616B-4093-9230-D8E99B513B59",
+=======
+          "id" : "4E88E23C-20D5-45EC-8BDE-7088C9E69654",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32770,7 +34742,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "7EDDA6A5-9544-4FA5-8298-FD2A4E24A240",
+=======
+          "id" : "6EC20F27-96BC-4712-9F3F-8EB33BC59402",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -32907,7 +34883,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "28CD8B46-B9CD-4A0F-8191-E12454630FF6",
+=======
+          "id" : "D1EFE37C-1D9D-44B7-9D66-17E52D4CFFCB",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně…",
           "words" : [
@@ -32945,7 +34925,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "38120930-24C1-4FE7-BC82-F7937D53968E",
+=======
+          "id" : "AA70BFAD-CA92-4494-B591-28B92E54C3AC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -32963,7 +34947,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "91FA77BF-D30B-41B7-A31B-E429A878FF2A",
+=======
+          "id" : "BB05EF3F-EABF-4364-B081-305494E2F6A7",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme\nto znovu!",
           "words" : [
@@ -33100,7 +35088,11 @@
       "cues" : [
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "E430A3D9-87C5-4C4D-8123-2894B635CB11",
+=======
+          "id" : "C61497C7-1B50-4DE9-8F65-4346F075201E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je\nfakt hodně Co myslíš?",
           "words" : [
@@ -33148,7 +35140,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "C81AAC00-73F4-49B6-8352-1A38A525359B",
+=======
+          "id" : "5CC9DA99-A3B0-42DB-A97D-97E0A5D17874",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33285,7 +35281,11 @@
       "cues" : [
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "D625ED5E-0ED5-4AAA-A9CF-DA8A66E86342",
+=======
+          "id" : "715F9E25-7718-4BDF-99B9-7EAF6F7B905B",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je\nfakt hodně… Co myslíš?",
           "words" : [
@@ -33333,7 +35333,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "9B94CEEE-0E6C-4880-A5E9-28549562A2B4",
+=======
+          "id" : "BDA833EF-3F1B-4B7B-84BB-7296F2A111E1",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33470,7 +35474,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "D0300F4D-8B37-4C92-969B-5F5BBD791F01",
+=======
+          "id" : "867480F4-1015-4C7A-9383-5342CA88585E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně",
           "words" : [
@@ -33508,7 +35516,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "1324F3D5-9DE7-4B88-A888-04C5181E3B2E",
+=======
+          "id" : "EC8F7374-DA44-4F83-9572-9934C5BC3501",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -33526,7 +35538,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "45C8610A-9B82-4230-890D-9C3B3D15C1D1",
+=======
+          "id" : "6EEEA19D-2212-4BB4-ACDE-FC6604F8A741",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33663,7 +35679,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "EC64F1CF-DFF5-4A41-BF8B-2F3939E65167",
+=======
+          "id" : "1A0A7E37-7A7F-4193-89D8-A583C81093B3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát\nje fakt hodně…",
           "words" : [
@@ -33701,7 +35721,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "BAAD9CB9-B373-469F-ADAC-C3C7438914DF",
+=======
+          "id" : "667E5C65-1615-43CF-8FAC-D74175BDB494",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -33719,7 +35743,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "DCB9FFA2-1DB6-4B6B-903E-ADB8CFC59F01",
+=======
+          "id" : "C8771215-E028-41BE-8437-840EE207463A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -33856,7 +35884,11 @@
       "cues" : [
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "3824C4EF-9A84-4DD3-8E8C-EC66B4DCDC6C",
+=======
+          "id" : "799DDF81-BAEB-4F8E-AEAF-3F22F1569513",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně Co myslíš?",
           "words" : [
@@ -33904,7 +35936,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "2716C138-28F4-44DD-83A6-A40FF3C04351",
+=======
+          "id" : "19270B55-002A-4B78-B119-A1FE1DB11345",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34041,7 +36077,11 @@
       "cues" : [
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "F2A7C783-C956-4FAB-A13A-2434B39144D4",
+=======
+          "id" : "F276BB8A-79EE-4BDD-8A2A-EDA3E3E23C44",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je\nfakt hodně… Co myslíš?",
           "words" : [
@@ -34089,7 +36129,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "29C9335B-E28E-4F39-BD5B-6669C8A31AA5",
+=======
+          "id" : "A99B97FF-79C6-4F2F-8A13-992DEBDC654A",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34226,7 +36270,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "B3DBA851-342F-4EE6-A4AB-A0EAB41BA0C2",
+=======
+          "id" : "ABE0B0A7-1C6D-4D5D-A3E6-51EFBAA3B3A3",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně",
           "words" : [
@@ -34264,7 +36312,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "DAF71CFD-0492-48B3-8021-4BA4DC4C4045",
+=======
+          "id" : "042802AE-4C3F-4274-8E14-FC1C35FC44D6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -34282,7 +36334,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "7F7AD4CE-AE28-42D7-9FED-0136E53C7763",
+=======
+          "id" : "B729BF69-D99D-4EBB-A504-9490845C1B4C",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34419,7 +36475,11 @@
       "cues" : [
         {
           "end" : 2.335,
+<<<<<<< HEAD
           "id" : "9D72EB07-248A-4703-8FAC-750E0BECDB55",
+=======
+          "id" : "C601106F-4376-4B18-9CE7-ABE6F2FA834E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt hodně…",
           "words" : [
@@ -34457,7 +36517,11 @@
         },
         {
           "end" : 3.375,
+<<<<<<< HEAD
           "id" : "B975962C-1AC4-40E0-9774-E4E096832DBB",
+=======
+          "id" : "94B05A27-C28C-4D07-9AE6-0E7C1E40EDEC",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 2.375,
           "text" : "Co myslíš?",
           "words" : [
@@ -34475,7 +36539,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "6709D169-027E-4C7E-9D69-E2A039B1A6C6",
+=======
+          "id" : "7B8D3C13-1984-4C02-8481-7B459C7B6566",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34612,7 +36680,11 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
+<<<<<<< HEAD
           "id" : "DEF772B6-035E-4E25-B8C8-BC3160274A5A",
+=======
+          "id" : "30B2855A-7932-4703-8E42-D677C8EB161E",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -34645,7 +36717,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "B856A1B1-4D06-46CF-8D92-E47149DB5702",
+=======
+          "id" : "A0F43A50-1C3B-4659-9327-880D43125850",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9449999999999998,
           "text" : "hodně Co myslíš?",
           "words" : [
@@ -34668,7 +36744,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "A39C6116-71BB-4397-B186-39F3B9A9CD73",
+=======
+          "id" : "456E8B2F-EE44-46AE-869F-00553437C430",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -34805,7 +36885,11 @@
       "cues" : [
         {
           "end" : 1.9049999999999998,
+<<<<<<< HEAD
           "id" : "2AA52A7A-2A35-4267-B941-39C0BBA9CA28",
+=======
+          "id" : "86D9D27B-7FFF-481E-984B-1D17C510125D",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 0.2,
           "text" : "Rychlost 2.5 krát je fakt",
           "words" : [
@@ -34838,7 +36922,11 @@
         },
         {
           "end" : 3.21,
+<<<<<<< HEAD
           "id" : "2806EEEE-0B72-4A81-ACF3-0F4D59BE20E0",
+=======
+          "id" : "D41D960E-CECC-4206-8502-CBE349FBCDEF",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 1.9449999999999998,
           "text" : "hodně Co myslíš?",
           "words" : [
@@ -34861,7 +36949,11 @@
         },
         {
           "end" : 5.225,
+<<<<<<< HEAD
           "id" : "C524C1AF-9F64-4B86-8722-8A55833D2495",
+=======
+          "id" : "BDC19C5C-BF96-48E6-B7F8-89E4A890B4A6",
+>>>>>>> claude/ios-15-04-knihovna
           "start" : 3.96,
           "text" : "Zkusíme to znovu!",
           "words" : [
@@ -35001,7 +37093,11 @@
         "cues" : [
           {
             "end" : 2.1044444444444443,
+<<<<<<< HEAD
             "id" : "86FA1EBE-D3F8-4A72-AA11-4AB338E249A1",
+=======
+            "id" : "830BBB5C-492A-4EA7-ADA9-C18EB83992AE",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 0.2,
             "text" : "Upravený",
             "words" : [
@@ -35014,7 +37110,11 @@
           },
           {
             "end" : 4.725,
+<<<<<<< HEAD
             "id" : "75D109FD-26BE-4145-8B26-9A984E3D3256",
+=======
+            "id" : "59964292-1833-4633-9C5F-85B5DC4A9F1B",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 2.1444444444444444,
             "text" : "první řádek",
             "words" : [
@@ -35032,7 +37132,11 @@
           },
           {
             "end" : 6.5,
+<<<<<<< HEAD
             "id" : "DAF23393-19EF-4ACB-950A-956AA9E66D1C",
+=======
+            "id" : "08545BA7-F71B-4F76-9BB0-81CD878B3F00",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 5.325,
             "text" : "Je to backflip",
             "words" : [
@@ -35055,7 +37159,11 @@
           },
           {
             "end" : 7.284999999999999,
+<<<<<<< HEAD
             "id" : "F68500EE-F054-405A-9264-05F24D2A4F3E",
+=======
+            "id" : "6D8D7DAA-F8FB-4EF8-85D4-957A1D6E99B3",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 6.6,
             "text" : "který jsem",
             "words" : [
@@ -35073,7 +37181,11 @@
           },
           {
             "end" : 8.68,
+<<<<<<< HEAD
             "id" : "5BCA0BFB-1909-4C90-9CE8-72280A860543",
+=======
+            "id" : "85086B2A-7030-4CE2-834A-67A0CECC4352",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 7.324999999999999,
             "text" : "trénoval celé léto",
             "words" : [
@@ -35207,7 +37319,11 @@
         "cues" : [
           {
             "end" : 4.575,
+<<<<<<< HEAD
             "id" : "0A650DE8-A6BD-4A8B-A7A5-BA8F842564BD",
+=======
+            "id" : "C9C8C7AC-04AD-4826-9E0A-58E64395BCF1",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -35230,7 +37346,11 @@
           },
           {
             "end" : 8.68,
+<<<<<<< HEAD
             "id" : "C79BC47F-C8F1-4E31-ACF1-DA6A4D30C71C",
+=======
+            "id" : "7ABE2709-456B-4A29-B021-2EEAE47D8550",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 5.325,
             "text" : "Je to backflip který\njsem trénoval celé léto",
             "words" : [
@@ -35434,7 +37554,11 @@
         "cues" : [
           {
             "end" : 1.4799999999999998,
+<<<<<<< HEAD
             "id" : "956FF3A5-CFE5-42A2-B631-E73620B77FC7",
+=======
+            "id" : "13BE18DB-E2E3-4845-82C5-1B7E32986728",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -35457,7 +37581,11 @@
           },
           {
             "end" : 3.4800000000000004,
+<<<<<<< HEAD
             "id" : "7DBE6B71-2F19-4750-85FB-288ED311853F",
+=======
+            "id" : "88067253-9DF0-4218-940B-3220C8F9E178",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 2.08,
             "text" : "Počasí vypadá dobře",
             "words" : [
@@ -35480,7 +37608,11 @@
           },
           {
             "end" : 4.425000000000001,
+<<<<<<< HEAD
             "id" : "E8B5B302-9D91-41E3-AB66-8B76D89FD54C",
+=======
+            "id" : "B6BCD1E0-F192-410A-A2E7-1270DD80162B",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 3.5800000000000005,
             "text" : "ale vítr je",
             "words" : [
@@ -35503,7 +37635,11 @@
           },
           {
             "end" : 5.57,
+<<<<<<< HEAD
             "id" : "8688D7A2-E1D5-4D2B-A8A0-9B88BF4D4365",
+=======
+            "id" : "311C8513-CF0E-45A5-AD30-35070263AB59",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 4.465000000000001,
             "text" : "trochu silnější",
             "words" : [
@@ -35521,7 +37657,11 @@
           },
           {
             "end" : 6.845,
+<<<<<<< HEAD
             "id" : "C5A8023C-0457-4315-9B4B-78EFA47F29F0",
+=======
+            "id" : "D5D5807B-D25C-471F-AF12-9AFB25AD3426",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 5.67,
             "text" : "než jsem čekal",
             "words" : [
@@ -35544,7 +37684,11 @@
           },
           {
             "end" : 7.959999999999999,
+<<<<<<< HEAD
             "id" : "EF780E12-56D6-402B-9C74-D0E76B12D177",
+=======
+            "id" : "A041BFD8-EC6E-4A10-B5B9-14CC615D29FF",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 6.944999999999999,
             "text" : "takže uvidíme",
             "words" : [
@@ -35698,7 +37842,11 @@
         "cues" : [
           {
             "end" : 1.3299999999999998,
+<<<<<<< HEAD
             "id" : "AA3DA025-0ED9-46B2-BFBE-F7E8EC691C1C",
+=======
+            "id" : "E73D506C-2D80-453D-9252-80FA08778E95",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -35721,7 +37869,11 @@
           },
           {
             "end" : 5.57,
+<<<<<<< HEAD
             "id" : "8EC48F72-CF79-405B-BD96-0CD38C006C17",
+=======
+            "id" : "B5A2C584-07C2-4CD3-AD59-B674795E1443",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 2.08,
             "text" : "Počasí vypadá dobře\nale vítr je trochu silnější",
             "words" : [
@@ -35769,7 +37921,11 @@
           },
           {
             "end" : 7.959999999999999,
+<<<<<<< HEAD
             "id" : "5283FAF2-265D-4CDB-B7A7-2AFB7BFC4BD4",
+=======
+            "id" : "2D87B103-FE10-478E-83B8-A6D8EE49AB2E",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 5.67,
             "text" : "než jsem čekal takže uvidíme",
             "words" : [
@@ -35943,7 +38099,11 @@
         "cues" : [
           {
             "end" : 1.8111111111111107,
+<<<<<<< HEAD
             "id" : "E7AAA34C-4FD3-449D-BE57-16B67AC60D6F",
+=======
+            "id" : "646A6DC6-6C56-4BE7-BC5F-4787B68A24B7",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 0.2,
             "text" : "Upravený",
             "words" : [
@@ -35956,7 +38116,11 @@
           },
           {
             "end" : 4.0649999999999995,
+<<<<<<< HEAD
             "id" : "9370562C-BDC2-4660-A269-5D87AD0E518C",
+=======
+            "id" : "5DF6514A-3AEA-434C-8294-1DB33567FD39",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 1.8511111111111107,
             "text" : "první řádek",
             "words" : [
@@ -35974,7 +38138,11 @@
           },
           {
             "end" : 5.464999999999999,
+<<<<<<< HEAD
             "id" : "E76E6882-669A-4EDA-A355-EDDC0A390541",
+=======
+            "id" : "6FF43E91-FD6F-4BE1-9DAA-7EB2F1AF94AB",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 4.664999999999999,
             "text" : "It took us",
             "words" : [
@@ -35997,7 +38165,11 @@
           },
           {
             "end" : 6.429999999999999,
+<<<<<<< HEAD
             "id" : "D2B0A1B5-657F-4CEE-9546-B9FCC1C11A02",
+=======
+            "id" : "16A0502E-5D7F-450C-A94C-7BE5AD705E16",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 5.504999999999999,
             "text" : "three weeks",
             "words" : [
@@ -36015,7 +38187,11 @@
           },
           {
             "end" : 8.159999999999998,
+<<<<<<< HEAD
             "id" : "A6DA9FE6-2800-4FE4-8513-81F5CAF07140",
+=======
+            "id" : "77C05283-9098-4E42-A9B2-C68560F6049B",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 6.5299999999999985,
             "text" : "but it was worth it",
             "words" : [
@@ -36048,7 +38224,11 @@
           },
           {
             "end" : 9.149999999999999,
+<<<<<<< HEAD
             "id" : "B047D67A-5493-4157-A1E2-2C69B33BBB5B",
+=======
+            "id" : "9CAB6E4B-62EA-44AB-AFE1-AFED12DA19C1",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 8.259999999999998,
             "text" : "and the crew",
             "words" : [
@@ -36071,7 +38251,11 @@
           },
           {
             "end" : 10.114999999999998,
+<<<<<<< HEAD
             "id" : "69A0A28A-CABF-4E2F-B633-48A6DBFF234E",
+=======
+            "id" : "7BAF6A2E-27FE-407E-8D9E-BDA06ECA0EDD",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 9.189999999999998,
             "text" : "was amazing",
             "words" : [
@@ -36235,7 +38419,11 @@
         "cues" : [
           {
             "end" : 3.9149999999999996,
+<<<<<<< HEAD
             "id" : "EABC508C-83F2-4502-98B7-59DF4179DD52",
+=======
+            "id" : "D6384004-41EE-4CFC-A9D7-F84AB81B847A",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 0.2,
             "text" : "Upravený první řádek",
             "words" : [
@@ -36258,7 +38446,11 @@
           },
           {
             "end" : 8.159999999999998,
+<<<<<<< HEAD
             "id" : "AFE8EB3C-458E-45F2-8E6B-F293F28A85BE",
+=======
+            "id" : "17E4C1DB-3C03-488A-A492-E8FF59EDAA5D",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 4.664999999999999,
             "text" : "It took us three weeks\nbut it was worth it",
             "words" : [
@@ -36316,7 +38508,11 @@
           },
           {
             "end" : 10.114999999999998,
+<<<<<<< HEAD
             "id" : "4969F751-576A-4BF9-B470-3BB3D99F93CD",
+=======
+            "id" : "BA7D81AD-8C3D-4137-B596-559C18A045A0",
+>>>>>>> claude/ios-15-04-knihovna
             "start" : 8.259999999999998,
             "text" : "and the crew was amazing",
             "words" : [

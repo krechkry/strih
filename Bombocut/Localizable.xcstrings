@@ -532,6 +532,26 @@
         }
       }
     },
+    "No longer in the library": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Už není v knihovně"
+          }
+        }
+      }
+    },
+    "Sounds: %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuků: %lld"
+          }
+        }
+      }
+    },
     "Nothing found.": {
       "localizations": {
         "cs": {
