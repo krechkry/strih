@@ -142,9 +142,9 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk". **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] ~~Krystof: projít první knihovnu~~ Nahrazeno kurátorskou knihovnou (iOS 1.5 04, 2026-12-13): `https://krechkry.github.io/bombo-library/v2/` (náhledová stránka k poslechu), seznam `curated.json`, audit `audit-2026-12.md`. Appka na větvi `claude/ios-15-04-knihovna` čte `v2/`.
   - [ ] **Krystof: poslechnout náhled `v2/` a říct ano / co vyhodit.** Až potom sloučit `claude/ios-15-04-knihovna` do `v1.5`.
-  - [ ] Android a Mac čtou pořád první knihovnu (kořen webu): přejít na `v2/` (kategorie, podtypy, pořadí, české názvy z manifestu, zmizelé oblíbené). Až Krystof schválí obsah.
+  - [ ] Android a Mac čtou pořád první knihovnu (kořen webu): přejít na `v2/` (Krystof: ano, ale až bude iOS fakt hotové) (kategorie, podtypy, pořadí, české názvy z manifestu, zmizelé oblíbené). Až Krystof schválí obsah.
   - [ ] Až všechny appky čtou `v2/`: první knihovnu z webu stáhnout (`sources.json` a `tools/build.py` přesunout do archivu).
-  - [ ] Později: Freesound CC0 (potřebuje API klíč), BPM u hudby, víc hudby (FreePD skončil)
+  - [ ] Později: Freesound CC0 (potřebuje API klíč, Krystof 2026-12-13: teď ne), BPM u hudby
   - [x] V 1.4 schovaná přepínačem `SoundLibraryFeature.on = false`, přijde v 1.5 (Krystof 2026-12-05, iOS 1.4 28, větev `ios-14-28-lista-barvy`). Při slučování do `v1.5` přepnout na `true`.
   - [ ] Mac: lišta po kategoriích má pořád "Zvuk"; přidat "Přidat zvuk" a "Knihovna zvuků" (pro Mac mastera)
   - [x] Android: Knihovna zvuků a Přidat zvuk hotové 2026-12-04 (Android 12, větev `claude/android-12-parita`)

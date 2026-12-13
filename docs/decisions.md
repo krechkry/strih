@@ -16,6 +16,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Ikony: každá kategorie a skupina má v knihovně ikonu (SF Symbol, pole `icon`), appka ji ukáže u kategorie, nadpisu skupiny i u každého zvuku. Neznámý symbol: ikona kategorie, pak vlna / nota.
 - Obrazovka (Krystof): velké okno přes celý editor jako Písma (nadpis, fajfka), nahoře přepínač Hudba / Zvukové efekty, hledání, čipy srdíčko (jen oblíbené v té knihovně), Vše a kategorie s ikonami. Vše bez hledání = přehled dlaždic kategorií (ikona, název, počet, skupiny). Zvuk se stahuje jen ten jeden, na který ťukneš (náhled nebo plus), a zůstane v telefonu, žádné hromadné stahování.
 - Startovní sada v appce: 41 efektů (první z každé skupiny) a 3 skladby, 8 MB (strop 9 MB).
+- Krystofovy odpovědi (2026-12-13): klasika, ragtime a chiptune jako žánry ne. Freesound API klíč teď ne, pracuje se se současnými zdroji. Zvuky od lidí z volných balíků (risery, 8-bit, glitche, Kenney) ano. Android a Mac na `v2/` ano, ale až bude iOS opravdu hotové.
 - Přepnutí: nejdřív náhledová stránka `v2/` pro Krystofa, do `v1.5` se appka sloučí až po jeho ano. Android a Mac čtou dál první knihovnu (kořen webu), jen startovní sadu `BomboLibrary/` sdílí Android už novou.
 
 ## 2026-12-13: 1.5 začíná, `v1.4` (1.4.1) sloučená do `v1.5` (iOS 1.5 01)
