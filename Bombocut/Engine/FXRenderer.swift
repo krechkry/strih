@@ -99,6 +99,61 @@ enum FXRenderer {
         return img.composited(over: shadow)
     }
 
+    /// iOS 1.5 07 Contact Shadow: the picture standing on a floor, its shadow under it (see `contactShadowOnly`).
+    static func contactShadow(_ img: CIImage, _ s: ContactShadowFX, size: CGSize) -> CIImage {
+        guard let shadow = contactShadowOnly(of: img, s, size: size) else { return img }
+        return img.composited(over: shadow)
+    }
+
+    /// The contact shadow alone for `shape` (its alpha, placed on the canvas): flipped (or laid back) at its lowest
+    /// point, squashed and leaned (`ContactShadowFX.transform`), black, fading and getting softer toward its far end.
+    /// nil when there is nothing to cast (no shape on the canvas, no opacity).
+    static func contactShadowOnly(of shape: CIImage, _ s: ContactShadowFX, size: CGSize) -> CIImage? {
+        let a = CGFloat(unit(s.opacity))
+        let frame = CGRect(origin: .zero, size: size)
+        guard a > 0.001, size.width > 1, size.height > 1,
+              let span = ContactFloor.span(shape, in: frame), span.top - span.floor > 1 else { return nil }
+        let height = span.top - span.floor
+        // the shape in black (only what is above the floor: a soft edge below it would flip up into the object)
+        var shadow = shape
+            .cropped(to: CGRect(x: -size.width, y: span.floor, width: size.width * 3, height: height))
+            .applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: a),
+            ])
+            .transformed(by: s.transform(floor: span.floor))
+        let tip = s.tip(floor: span.floor, height: height)
+        guard abs(tip - span.floor) > 0.5 else { return nil }
+        // fading toward the far end (the same at every height: the gradient runs straight up or down)
+        let keep = CGFloat(1 - unit(s.fade))
+        if keep < 0.999 {
+            let fade = CIFilter(name: "CILinearGradient", parameters: [
+                "inputPoint0": CIVector(x: 0, y: span.floor),
+                "inputPoint1": CIVector(x: 0, y: tip),
+                "inputColor0": CIColor(red: 1, green: 1, blue: 1, alpha: 1),
+                "inputColor1": CIColor(red: 1, green: 1, blue: 1, alpha: keep),
+            ])?.outputImage
+            if let fade { shadow = shadow.applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: fade]) }
+        }
+        // softer away from the contact: a sixth of the blur where it touches, all of it at the far end
+        let radius = s.radius(height: height, side: Double(min(size.width, size.height)))
+        if radius > 0.3 {
+            let ramp = CIFilter(name: "CILinearGradient", parameters: [
+                "inputPoint0": CIVector(x: 0, y: span.floor),
+                "inputPoint1": CIVector(x: 0, y: tip),
+                "inputColor0": CIColor(red: 0.17, green: 0.17, blue: 0.17, alpha: 1),
+                "inputColor1": CIColor(red: 1, green: 1, blue: 1, alpha: 1),
+            ])?.outputImage
+            if let ramp {
+                shadow = shadow.applyingFilter("CIMaskedVariableBlur", parameters: [
+                    "inputMask": ramp, kCIInputRadiusKey: min(radius, 150)])
+            }
+        }
+        return shadow.cropped(to: frame)
+    }
+
     /// EFF-04 Mosaic Blur: the clip's picture in squares (a tenth of a percent to 8 % of its width each).
     static func mosaic(_ img: CIImage, _ m: MosaicFX) -> CIImage {
         let ext = img.extent

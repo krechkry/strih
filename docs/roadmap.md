@@ -289,6 +289,10 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Export části timeline
   - [ ] Mac: chybí (projekt s částí otevře, export jde celý). Android: chybí (projekt s částí přečte a při uložení ji nechá, `JsonKeep`; export jde celý)
 
+- [x] Stín na zemi / Contact Shadow (iOS 1.5 07, 2026-12-13): nový efekt v knihovně efektů (Stylizace). Spodní hrana obrazu (s alfou: výřez Magické masky i Masky osoby, samolepka, GIF, PNG, text, ořez; jinak obdélník) se překlopí dolů (Dopředu) nebo položí dozadu (Dozadu), zkrátí, nakloní, černá výplň, rozmazání a mizení rostou se vzdáleností od místa dotyku. Nastavení: Směr, Úhel, Délka, Krytí, Rozmazání, Mizení. Klip v hlavní stopě, vrstvy (obrázek, video, GIF, samolepka, text), klipy ve Stacku
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Stín na zemi
+  - [ ] Později: keyframy nastavení efektů (systém efektů je zatím nemá, platí pro všechny efekty), barva stínu (Krystof chtěl černou)
+  - [ ] Mac: chybí. Android: chybí (Android projekt s tímhle efektem by efekt neznal)
 - [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): sekce Tančící ve výběru Samolepky, Deadpan mává, Dřep, Kývání a Mexická vlna (všechno Deadpan, schválené), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
   - [x] Dřep (dolů-dolů-nahoru-nahoru, rychle nahoru s bouncebackem): schválený na týpkovi z EndCard, pak všechno Deadpan (Krystof: "pokaždé ten deadpan týpek s totálně deadpan výrazem")
   - [x] Kývání (kývá se ze strany na stranu, ruce malinko vrtí): schválené nejdřív u kamery, pak bez kamery (Krystof: "odstraň tu kameru")

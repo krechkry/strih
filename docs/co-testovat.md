@@ -1,6 +1,6 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: export části timeline, GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
 
 NOVÉ: EXPORT ČÁSTI TIMELINE
 - V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play jsou tlačítka [ Začátek a Konec ]. Když něco vybereš, zmizí a jsou tam zase keyframy.
@@ -20,6 +20,17 @@ NOVÉ: EXPORT ČÁSTI TIMELINE
 - Titulky > sdílet SRT s nastavenou částí: v souboru jsou jen řádky z kousku a začínají od 0:00.
 - × vedle tlačítek: pásek zmizí, export je zase celý a bez otázky.
 - Krátký projekt: Začátek úplně na konci videa napíše, ať posuneš čáru zpátky.
+
+NOVÉ: STÍN NA ZEMI (efekt)
+- Klip s člověkem > Maska > Maska osoby (nebo Magická maska). Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
+- Upravit: Směr Dozadu (stín leží za člověkem, nahoru), Úhel doleva a doprava, Délka (krátký až dlouhý večerní stín, kolem 66 % je to přesné zrcadlo), Krytí, Rozmazání (u paty ostrý, na konci měkký), Mizení. Reset vrátí výchozí.
+- Samolepka Bombo (Nástroje > Samolepky) nebo průhledný GIF jako vrstva > Efekty > Stín na zemi: stín začíná u spodní hrany kresby, ne u spodku obrázku. Posuň a otoč vrstvu: stín jde s ní.
+- Text > Efekty > Stín na zemi: písmena stojí na zemi.
+- Tančící samolepka (Deadpan dřep) > Efekty > Stín na zemi: stín jde s nohama a s dřepem.
+- Zmenšený nebo oříznutý klip (Elipsa): stín od spodku elipsy.
+- Exportuj: stín stejný jako v náhledu. Zkus i na 4K videu, jestli se náhled nezpomalí.
+- Dlaždice v knihovně efektů: pohyblivý náhled (obrázek na zemi, stín se kývá).
+- Oko před / po: projekt jen s efektem z knihovny (třeba VHS nebo Stín na zemi, bez Upravit a filtru): vpravo na náhledu je oko. Podrž ho: video bez efektu. Pusť: efekt zpátky. Export má efekt vždy.
 
 NOVÉ: TANČÍCÍ SAMOLEPKY
 - Ťukni do prázdného místa v timeline (nic vybrané), nástroj Samolepky. Nahoře je sekce Tančící: Deadpan mává, Dřep, Kývání a Mexická vlna, všechny tančí přímo na dlaždici. Ťukni na jeden: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.

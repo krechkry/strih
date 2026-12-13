@@ -50,6 +50,41 @@ final class LayerFXTests: XCTestCase {
         XCTAssertEqual(t.shownFX?.kind, .cameraShake)
     }
 
+    /// The before / after eye shows for an effect from the Effects library too (on a clip or a layer), and holding
+    /// it turns those effects off in the preview only.
+    func testEyeShowsForLibraryEffects() async throws {
+        var p = Project(name: "Eye FX")
+        p.clips = [try await stillClip()]
+        p.overlays = [Overlay(kind: .image(file: "x.png"), start: 0, duration: 2)]
+        let model = EditorModel(project: p, store: ProjectStore())
+        defer { model.tearDown() }
+        XCTAssertFalse(model.hasAnyEffects)
+        model.selectedClipID = p.clips[0].id
+        model.setFX(.contactShadow)
+        XCTAssertTrue(model.hasAnyEffects)
+        model.setFX(nil)
+        XCTAssertFalse(model.hasAnyEffects)
+        model.selectedOverlayID = p.overlays[0].id
+        model.setFX(.vhs)
+        XCTAssertTrue(model.hasAnyEffects)
+        // held: the layer's effect is off in the preview, never in the export
+        let o = model.project.overlays[0]
+        model.setEffectsBypassed(true)
+        XCTAssertNil(OverlayRenderer.effect(o, preview: true))
+        XCTAssertEqual(OverlayRenderer.effect(o, preview: false)?.kind, .vhs)
+        model.setEffectsBypassed(false)
+        XCTAssertEqual(OverlayRenderer.effect(o, preview: true)?.kind, .vhs)
+        // a text with an effect it doesn't take (never plays): no eye for it
+        var q = Project(name: "Eye text")
+        q.clips = [try await stillClip()]
+        var text = Overlay(kind: .text("Hi"), start: 0, duration: 2)
+        text.fx = ClipFX.factory(.vhs)
+        q.overlays = [text]
+        let m2 = EditorModel(project: q, store: ProjectStore())
+        defer { m2.tearDown() }
+        XCTAssertFalse(m2.hasAnyEffects)
+    }
+
     func testEffectsPanelWorksOnTheSelectedLayerWithUndo() async throws {
         var p = Project(name: "Layer FX")
         p.clips = [try await stillClip()]
