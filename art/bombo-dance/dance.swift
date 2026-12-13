@@ -1,9 +1,9 @@
-// Bombo dances: our own characters dancing on the beat at 132 BPM, lime only, transparent.
-// The characters are taken as they are drawn: the Deadpan guy (art/memes/svg/11_deadpan.svg) and the guy from the
-// end card (last frame of Bombocut/Resources/EndCard.mp4). Both are the same figure with a different face: their
-// round body (with the face cut out) is taken from the picture, the arms and legs are drawn again so they can move,
-// with the Deadpan drawing's own lines (art/memes/gen.py, 480 unit canvas) as the rest pose.
-// Stop motion timing: 6 drawings per beat (13.2 fps). Clean frames, no line boil (Krystof 2026-12-13).
+// Bombo dances: the Deadpan guy (the green guy) dancing on the beat at 132 BPM, lime only, transparent.
+// He is taken as he is drawn (art/memes/svg/11_deadpan.svg, outline from art/memes/gen.py): his round body with the
+// face cut out comes from the picture, arms and legs are drawn again with the drawing's own lines so they can move.
+// The camera and tripod come from the memes' camera guy (gen.py piece 02). Krystof 2026-12-13: "pokaždé ten
+// deadpan týpek s totálně deadpan výrazem".
+// Stop motion: 6 drawings per beat (13.2 fps). Clean frames, no line boil.
 // Run from the repo root: swift art/bombo-dance/dance.swift [out folder] [names...]   (see README.md)
 import AppKit
 import AVFoundation
@@ -70,115 +70,39 @@ func pixels(_ img: CGImage) -> [UInt8] {
     return buf
 }
 
-/// The body out of a whole figure (alpha 0...1 per pixel, rows from the top): the round part in the middle,
-/// without the arms and legs (they stand apart from it, the legs leave the middle column empty), face holes kept.
-func bodyOnly(width w: Int, height h: Int, alpha a: [Double]) -> CGImage {
-    // fill the face holes: see-through pixels the outside cannot reach
-    var outside = [Bool](repeating: false, count: w * h)
-    var stack: [Int] = []
-    for x in 0..<w { stack.append(x); stack.append((h - 1) * w + x) }
-    for y in 0..<h { stack.append(y * w); stack.append(y * w + w - 1) }
-    while let i = stack.popLast() {
-        if outside[i] || a[i] >= 0.5 { continue }
-        outside[i] = true
-        let x = i % w, y = i / w
-        if x > 0 { stack.append(i - 1) }; if x < w - 1 { stack.append(i + 1) }
-        if y > 0 { stack.append(i - w) }; if y < h - 1 { stack.append(i + w) }
-    }
-    // the widest filled row is the body's middle; the body is the run of rows through it, each row's span
-    // around the middle column
-    var best = 0, bestY = 0, cx = 0
-    for y in 0..<h {
-        var n = 0, sx = 0
-        for x in 0..<w where !outside[y * w + x] { n += 1; sx += x }
-        if n > best { best = n; bestY = y; cx = sx / max(n, 1) }
-    }
-    var mask = [Bool](repeating: false, count: w * h)
-    var minX = w, maxX = 0, minY = h, maxY = 0
-    for dirY in [-1, 1] {
-        var y = bestY
-        while y >= 0 && y < h && !outside[y * w + cx] {
-            var l = cx, r = cx
-            while l > 0 && !outside[y * w + l - 1] { l -= 1 }
-            while r < w - 1 && !outside[y * w + r + 1] { r += 1 }
-            for x in l...r { mask[y * w + x] = true }
-            minX = min(minX, l); maxX = max(maxX, r); minY = min(minY, y); maxY = max(maxY, y)
-            y += dirY
-        }
-    }
-    // smooth off what is left of the arms where they touched the body: a square a bit wider than a limb
-    // that no longer fits there (erode, then grow back)
-    let r = max(2, Int(Double(maxX - minX) * 0.03))
-    mask = grow(shrink(mask, w, h, r), w, h, r)
-    var minX2 = w, maxX2 = 0, minY2 = h, maxY2 = 0
-    for y in 0..<h { for x in 0..<w where mask[y * w + x] {
-        minX2 = min(minX2, x); maxX2 = max(maxX2, x); minY2 = min(minY2, y); maxY2 = max(maxY2, y)
-    } }
-    minX = minX2; maxX = maxX2; minY = minY2; maxY = maxY2
-    let cw = maxX - minX + 1, ch = maxY - minY + 1
-    var px = [UInt8](repeating: 0, count: cw * ch * 4)
-    for y in 0..<ch { for x in 0..<cw {
-        let j = (y + minY) * w + x + minX
-        guard mask[j] else { continue }
-        let v = a[j], i = (y * cw + x) * 4
-        px[i] = UInt8((Double(lime.r) * v).rounded()); px[i + 1] = UInt8((Double(lime.g) * v).rounded())
-        px[i + 2] = UInt8((Double(lime.b) * v).rounded()); px[i + 3] = UInt8((255 * v).rounded())
-    } }
-    let ctx = CGContext(data: &px, width: cw, height: ch, bitsPerComponent: 8, bytesPerRow: cw * 4, space: sRGB,
-                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    return ctx.makeImage()!
-}
-
-/// Counts of `true` in every (2r+1) square, from a summed table.
-func boxCount(_ m: [Bool], _ w: Int, _ h: Int, _ r: Int) -> (Int, Int) -> Int {
-    var sum = [Int](repeating: 0, count: (w + 1) * (h + 1))
-    for y in 0..<h {
-        var row = 0
-        for x in 0..<w { row += m[y * w + x] ? 1 : 0; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row }
-    }
-    return { x, y in
-        let x0 = max(0, x - r), x1 = min(w, x + r + 1), y0 = max(0, y - r), y1 = min(h, y + r + 1)
-        return sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]
-    }
-}
-func shrink(_ m: [Bool], _ w: Int, _ h: Int, _ r: Int) -> [Bool] {
-    let c = boxCount(m, w, h, r), full = (2 * r + 1) * (2 * r + 1)
-    return (0..<(w * h)).map { c($0 % w, $0 / w) == full }
-}
-func grow(_ m: [Bool], _ w: Int, _ h: Int, _ r: Int) -> [Bool] {
-    let c = boxCount(m, w, h, r)
-    return (0..<(w * h)).map { c($0 % w, $0 / w) > 0 }
-}
-
-/// The Deadpan guy: the approved meme still (lime on see-through), drawn big.
+/// The Deadpan guy's body with its face cut out: the approved meme still (lime on see-through) drawn big, kept only
+/// inside the body's own outline from gen.py (piece 11), so nothing of the drawing's arms and legs stays on its edge
+/// (Krystof 2026-12-13: "malý hranky přesahy" at the shoulders).
 func deadpan() -> Character {
     let svg = repo.appendingPathComponent("art/memes/svg/11_deadpan.svg")
     guard let ns = NSImage(contentsOf: svg) else { fatalError("missing \(svg.path), run from the repo root") }
-    let s = 1920
+    let k = 4                                                              // pixels per unit
+    let s = 480 * k
     let ctx = bitmap(s, s)
+    // the body outline as a mask (480 unit canvas, y down)
+    let mask = bitmap(s, s)
+    mask.translateBy(x: 0, y: CGFloat(s)); mask.scaleBy(x: CGFloat(k), y: -CGFloat(k))
+    mask.setFillColor(gray: 1, alpha: 1)
+    mask.addPath(MaskPen.path("M240 70 C330 70 365 130 362 200 C358 280 310 320 240 320 C170 320 120 280 118 200 C115 130 150 70 240 70 Z"))
+    mask.fillPath()
+    let m = pixels(mask.makeImage()!)
     NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
     ns.draw(in: NSRect(x: 0, y: 0, width: s, height: s))
     NSGraphicsContext.current = nil
     let px = pixels(ctx.makeImage()!)
-    return Character(name: "deadpan", body: bodyOnly(width: s, height: s, alpha: (0..<(s * s)).map { Double(px[$0 * 4 + 3]) / 255 }))
-}
-
-/// The end card guy: the last frame of the end card (lime on black). How lime a pixel is gives its alpha.
-func endCard() async throws -> Character {
-    let asset = AVURLAsset(url: repo.appendingPathComponent("Bombocut/Resources/EndCard.mp4"))
-    let dur = try await asset.load(.duration)
-    let gen = AVAssetImageGenerator(asset: asset)
-    gen.requestedTimeToleranceBefore = .zero; gen.requestedTimeToleranceAfter = .zero
-    let frame = try await gen.image(at: CMTimeSubtract(dur, CMTime(value: 1, timescale: 30))).image
-    let w = frame.width, h = Int(Double(frame.height) * 0.62)     // the "Made with" line below is left out
-    let px = pixels(frame)
-    let a: [Double] = (0..<(w * h)).map { j in
-        let r = Double(px[j * 4]), g = Double(px[j * 4 + 1]), b = Double(px[j * 4 + 2])
-        guard g > b + 20, r <= g + 30 else { return 0 }          // white text and grey noise are not lime
-        let v = min(1, max(0, (g - 24) / (Double(lime.g) - 40)))
-        return v < 0.05 ? 0 : v
-    }
-    return Character(name: "endcard", body: bodyOnly(width: w, height: h, alpha: a))
+    // crop to the body box, alpha = drawing x outline
+    let x0 = Int(bodyBox.minX) * k, y0 = Int(bodyBox.minY) * k, cw = Int(bodyBox.width) * k, ch = Int(bodyBox.height) * k
+    var out = [UInt8](repeating: 0, count: cw * ch * 4)
+    for y in 0..<ch { for x in 0..<cw {
+        let j = ((y + y0) * s + x + x0) * 4
+        let v = Double(px[j + 3]) / 255 * Double(m[j + 3]) / 255
+        let i = (y * cw + x) * 4
+        out[i] = UInt8((Double(lime.r) * v).rounded()); out[i + 1] = UInt8((Double(lime.g) * v).rounded())
+        out[i + 2] = UInt8((Double(lime.b) * v).rounded()); out[i + 3] = UInt8((255 * v).rounded())
+    } }
+    let c = CGContext(data: &out, width: cw, height: ch, bitsPerComponent: 8, bytesPerRow: cw * 4, space: sRGB,
+                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    return Character(name: "deadpan", body: c.makeImage()!)
 }
 
 // MARK: - Pose (480 unit canvas, y down; the rest pose is the Deadpan drawing)

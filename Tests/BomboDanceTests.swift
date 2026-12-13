@@ -4,7 +4,8 @@ import XCTest
 /// Bombo dances (iOS 1.5 06): animated stickers that loop on the beat.
 final class BomboDanceTests: XCTestCase {
     func testOneLoopIsFourBeatsAt132() {
-        XCTAssertEqual(BomboDance.loop, 20.0 / 11.0, accuracy: 1e-12)
+        XCTAssertEqual(BomboDance.deadpanWave.loop, 20.0 / 11.0, accuracy: 1e-12)
+        XCTAssertEqual(BomboDance.armWave.loop, 40.0 / 11.0, accuracy: 1e-12)    // the arm wave: 8 beats
     }
 
     func testSpeedFollowsTheProjectTempo() {
@@ -20,7 +21,7 @@ final class BomboDanceTests: XCTestCase {
 
     func testLoopEndsLandOnTheBeatAtTheProjectTempo() {
         let speed = BomboDance.speed(for: ProjectTempo(bpm: 100))
-        let ends = GifLoop.ends(origin: 0, loop: BomboDance.loop, rate: speed, from: 0, to: 10)
+        let ends = GifLoop.ends(origin: 0, loop: BomboDance.squat.loop, rate: speed, from: 0, to: 10)
         let beat = 60.0 / 100
         for e in ends { XCTAssertEqual((e / beat).rounded(), e / beat, accuracy: 1e-9) }
     }

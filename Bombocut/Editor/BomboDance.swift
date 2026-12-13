@@ -2,13 +2,14 @@ import ImageIO
 import SwiftUI
 
 /// Bombo dances (1.5, iOS 1.5 06): the cast dancing at 132 BPM on see-through, as animated stickers. Each one is
-/// an animated PNG in the app (made by art/bombo-dance/dance.swift), one loop = 4 beats. Added like a GIF (a looping
+/// an animated PNG in the app (made by art/bombo-dance/dance.swift), one loop = 4 beats (the arm wave 8). Added like a GIF (a looping
 /// video layer, see GifVideo), with the loop's exact length so it stays on the beat, and at the project's own tempo
 /// when it has one (BPM tool).
 enum BomboDance: String, CaseIterable, Identifiable {
     case deadpanWave = "bombo-deadpan-wave"
     case squat = "bombo-deadpan-squat"
     case camera = "bombo-deadpan-camera"
+    case armWave = "bombo-deadpan-armwave"
 
     var id: String { rawValue }
 
@@ -17,13 +18,15 @@ enum BomboDance: String, CaseIterable, Identifiable {
         case .deadpanWave: return loc("Deadpan wave")
         case .squat: return loc("Squat")
         case .camera: return loc("On camera")
+        case .armWave: return loc("Arm wave")
         }
     }
 
     static let bpm = 132.0
-    static let beats = 4
-    /// One loop in seconds: 4 beats at 132 BPM (20/11 s).
-    static var loop: Double { Double(beats) * 60 / bpm }
+    /// Beats in one loop.
+    var beats: Int { self == .armWave ? 8 : 4 }
+    /// One loop in seconds: 4 beats at 132 BPM = 20/11 s (8 beats: 40/11 s).
+    var loop: Double { Double(beats) * 60 / Self.bpm }
 
     var url: URL? { Bundle.main.url(forResource: rawValue, withExtension: "apng") }
 
@@ -46,7 +49,7 @@ extension EditorModel {
             if b >= 0, b < duration - 0.1 { start = onFrame(b) }
         }
         showNote(loc("Turning the GIF into a clip…"))
-        let made = try? await GifVideo.make(from: url, exactLoop: BomboDance.loop)
+        let made = try? await GifVideo.make(from: url, exactLoop: dance.loop)
         hideNote()
         guard let gif = made, let info = try? await Media.probe(gif.url), info.duration > 0.05 else { return }
         let speed = BomboDance.speed(for: project.tempo)
@@ -116,7 +119,7 @@ struct BomboDanceTile: View {
                 Color.clear
             } else {
                 let t = tl.date.timeIntervalSinceReferenceDate
-                let i = Int((t / BomboDance.loop * Double(frames.count)).rounded(.down)) % frames.count
+                let i = Int((t / dance.loop * Double(frames.count)).rounded(.down)) % frames.count
                 Image(decorative: frames[i], scale: 1).resizable().scaledToFit()
             }
         }

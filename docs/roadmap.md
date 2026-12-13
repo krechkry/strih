@@ -284,10 +284,11 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Posouvání timeline při trimu vrstvy a textu u kraje obrazovky: v simulátoru se nepodařilo zopakovat (funguje u textu, obrázku i videa, oba okraje). Potřeba Krystofův přesný případ (viz decisions 2026-12-13)
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část GIFy a vrstvy
   - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku)
-- [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): nástroj Samolepky, Deadpan mává, Dřep a U kamery (všechno Deadpan, schválené), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
+- [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): nástroj Samolepky, Deadpan mává, Dřep, U kamery a Mexická vlna (všechno Deadpan, schválené), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
   - [x] Dřep (dolů-dolů-nahoru-nahoru, rychle nahoru s bouncebackem): schválený na týpkovi z EndCard, pak všechno Deadpan (Krystof: "pokaždé ten deadpan týpek s totálně deadpan výrazem")
   - [x] U kamery (Deadpan u kamery na stativu, kývání a malé vrtění rukou): schválené, v appce
-  - [ ] Mexická vlna rukama (místo zamítnuté žížaly): návrh 8 čeká na Krystofa
+  - [x] Mexická vlna rukama (místo zamítnuté žížaly): vlna za 2 doby, 2 doby pauza, tam a zpátky, smyčka 8 dob, tělo jede s vlnou od začátku (návrh 11 schválený)
+  - [x] Ramena bez hranek: tělo se bere jen uvnitř obrysu z `gen.py`, žádné zbytky původních rukou (Krystof: "malý hranky přesahy")
   - [x] Finální GIF a MOV na sítě: `BOMBOCUT/assets/bombo-dance/final/`
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Tančící samolepky
   - [ ] Další tance a postavičky podle Krystofa
