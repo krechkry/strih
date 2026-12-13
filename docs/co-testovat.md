@@ -10,6 +10,7 @@ NOVÉ: STÍN NA ZEMI (efekt)
 - Zmenšený nebo oříznutý klip (Elipsa): stín od spodku elipsy.
 - Exportuj: stín stejný jako v náhledu. Zkus i na 4K videu, jestli se náhled nezpomalí.
 - Dlaždice v knihovně efektů: pohyblivý náhled (obrázek na zemi, stín se kývá).
+- Oko před / po: projekt jen s efektem z knihovny (třeba VHS nebo Stín na zemi, bez Upravit a filtru): vpravo na náhledu je oko. Podrž ho: video bez efektu. Pusť: efekt zpátky. Export má efekt vždy.
 
 NOVÉ: ANIMOVANÉ GIFY
 - Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.

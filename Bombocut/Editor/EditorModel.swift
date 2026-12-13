@@ -6639,11 +6639,13 @@ extension EditorModel {
 // MARK: Before / after
 
 extension EditorModel {
-    /// Any Adjust effects in the project (the eye on the preview shows only then).
+    /// Any Adjust effects, filters or effects from the Effects library (Camera Shake, VHS, Contact Shadow...) in the
+    /// project: the eye on the preview shows only then (Krystof 2026-12-13: it was missing with only an effect on).
     var hasAnyEffects: Bool {
         func on(_ e: Effects) -> Bool { e.hasColor || e.hasCanvasFX }
-        return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil }
-            || project.overlays.contains { on($0.effects) || $0.filter != nil }
+        return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil
+                                        || $0.fx != nil }
+            || project.overlays.contains { on($0.effects) || $0.filter != nil || $0.shownFX != nil }
             || project.stacks.contains { on($0.effects) || $0.filter != nil }
     }
 

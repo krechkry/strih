@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Before / after eye (iOS 1.5 07, `v1.5`)
+
+EN
+- The eye on the preview shows up for effects from the Effects library too (Camera Shake, VHS, Dadcam, shadows...), not only for Adjust and filters. Hold it to see the video without them.
+
+CS
+- Oko na náhledu se ukáže i pro efekty z knihovny Efekty (Třesení kamery, VHS, Dadcam, stíny...), nejen pro Upravit a filtry. Podrž ho a uvidíš video bez nich.
+
 ## Contact Shadow (iOS 1.5 07, `v1.5`)
 
 EN

@@ -2,6 +2,9 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-13: Oko před / po i pro efekty z knihovny (iOS 1.5 07)
+- Krystof: "kam zmizel eye icon na on/off efektů/úprav?". `EditorModel.hasAnyEffects` počítal jen Upravit a filtry, takže projekt jen s efektem z knihovny (VHS, Třesení, Stín...) oko neměl. Teď počítá i `fx` klipu a vrstvy (jen efekt, který na vrstvě opravdu hraje, `shownFX`). Podržení vypínalo efekty z knihovny v náhledu už dřív (kompozitor i vrstvy), export nikdy. Výjimka: Stop motion a Dlouhá závěrka drží snímky přímo ve stavbě videa, při podržení oka zůstanou krokované (vypne se jen šmouha a krokování keyframů ne). Stack jako vrstva efekty z knihovny nemá.
+
 ## 2026-12-13: Stín na zemi / Contact Shadow (iOS 1.5 07)
 - Nový druh efektu `FXKind.contactShadow` v knihovně efektů (Stylizace, hned za Stínem), jeden efekt na klip jako ostatní, pamatuje si poslední nastavení, Reset, Použít na. Jméno CS "Stín na zemi" (kratší než "Stín pod objektem", vejde se do dlaždice).
 - Ovládání podle Krystofova "úhel a směr": Směr = Dopředu (překlopený dolů, k divákovi, jako odraz) / Dozadu (položený za objekt, nahoru, objekt ho zakryje u paty). Úhel = naklonění -75 až 75 stupňů (0 rovně, + doprava; víc než 75 by stín natáhlo do nekonečna). Navíc Délka (5 až 150 % výšky objektu, výchozí asi 34 %, čisté zrcadlo kolem 66 %) a Mizení (stín slábne ke vzdálenému konci). Krytí a Rozmazání podle zadání. Výchozí: Dopředu, úhel 20, krytí 50 %, rozmazání 40 %, mizení 60 %, krátký a měkký.
