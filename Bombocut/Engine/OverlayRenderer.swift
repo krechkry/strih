@@ -317,6 +317,12 @@ final class OverlayRenderer: @unchecked Sendable {
             img = frame.oriented(FrameCompositor.orientation(for: pref))
         case .adjustment:
             return nil   // drawn by `adjusted`, never as a placed picture
+        case .sticker(let id, let color):
+            // drawn at its own moment (seconds since the layer starts), sharp enough for the canvas
+            guard let st = Sticker(id: id),
+                  let si = StickerRenderer.ciImage(st, color: color, t: max(0, t - o.start),
+                                                   side: min(1080, Int(max(size.width, size.height) * 0.75))) else { return nil }
+            img = si
         }
         let e = img.extent
         img = img.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))

@@ -281,9 +281,10 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Později: Magic Mask pro Stack, pro fotky (jen jeden snímek), jemnější okraj pro 4K (maska má 256 × 256 bodů), přenos masek v .bbc (teď se po otevření na jiném telefonu analyzuje znovu)
   - [ ] Mac: chybí (model jde na Macu použít stejně, potřebuje panel a stažení). Android: chybí (EdgeTAM by šel přes ONNX / LiteRT, dnes má Android Custom masku přes EfficientSAM-Ti)
 - [x] GIFy a vrstvy (iOS 1.5 05, 2026-12-13): animované GIFy jako klip i vrstva (z Fotek, Souborů i vložením), průhlednost zůstává, přichytávání na konec celé smyčky se značkami na timeline; náhledy u vrstev (obrázek, video, GIF); trim vrstvy ukazuje snímek na okraji
-  - [ ] Posouvání timeline při trimu vrstvy a textu u kraje obrazovky: v simulátoru se nepodařilo zopakovat (funguje u textu, obrázku i videa, oba okraje). Potřeba Krystofův přesný případ (viz decisions 2026-12-13)
-  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část GIFy a vrstvy
-  - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku)
+  - [ ] Posouvání timeline při trimu vrstvy a textu u kraje obrazovky: v simulátoru se nepodařilo zopakovat (funguje u textu, obrázku, videa i titulků, oba okraje). Potřeba Krystofův přesný případ (viz decisions 2026-12-13)
+  - [x] Samolepky Bombo (2026-12-13, Krystof "všechny co jsme měli vytvořené doposud"): 12 memů včetně zelenýho týpka, Bombo dvakrát, Absolute Cinema, pohyblivé, barva, nástroj Samolepky
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části GIFy, vrstvy a samolepky
+  - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
 - [x] Stín na zemi / Contact Shadow (iOS 1.5 07, 2026-12-13): nový efekt v knihovně efektů (Stylizace). Spodní hrana obrazu (s alfou: výřez Magické masky i Masky osoby, samolepka, GIF, PNG, text, ořez; jinak obdélník) se překlopí dolů (Dopředu) nebo položí dozadu (Dozadu), zkrátí, nakloní, černá výplň, rozmazání a mizení rostou se vzdáleností od místa dotyku. Nastavení: Směr, Úhel, Délka, Krytí, Rozmazání, Mizení. Klip v hlavní stopě, vrstvy (obrázek, video, GIF, samolepka, text), klipy ve Stacku
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Stín na zemi
   - [ ] Později: keyframy nastavení efektů (systém efektů je zatím nemá, platí pro všechny efekty), barva stínu (Krystof chtěl černou)
