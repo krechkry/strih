@@ -465,7 +465,8 @@ struct TimelineView: View {
             ZStack(alignment: .leading) {
                 // only the cuts near the screen get a button: zoomed in every cut has one, and building a hundred
                 // of them on every playback tick made the timeline lag (1.4.1)
-                ForEach(model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }, id: \.cut) { b in
+                let buttons = model.project.cutButtons(pxPerSec: Double(px)).filter { visible.contains(xs[$0.cut + 1]) }
+                ForEach(buttons, id: \.cut) { b in
                     let k = b.cut + 1
                     let sh = model.project.cutShape(k)
                     let span = CGFloat(sh.head + sh.shrink + sh.tail) * px
@@ -473,6 +474,8 @@ struct TimelineView: View {
                         ? xs[k] - CGFloat(sh.head) * px + span / 2
                         : xs[k] - gap / 2
                     CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
+                        // Bombo's Transitions tour points at the first one on screen
+                        .helperAnchor(HelperAnchor.editorCut, if: b.cut == buttons.first?.cut)
                         .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
                 }
                 // the video's two ends: half a button, the way in from black / out to black
@@ -481,6 +484,7 @@ struct TimelineView: View {
                     CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end) {
                         model.quickEdgeTransition(start: b.start)
                     }
+                    .helperAnchor(HelperAnchor.editorFadeIn, if: b.start)
                     .offset(x: b.start ? x : x - CGFloat(CutButtons.hitSize) / 2)
                 }
             }

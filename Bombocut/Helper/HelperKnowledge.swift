@@ -1,7 +1,7 @@
 import Foundation
 
 /// One thing the Helper knows: a tool, a tip or a switch. Made by `tools/helper-kb.py` from the app's own code
-/// and texts (never by hand), so the Helper can't say anything that isn't true. English and Czech.
+/// and texts (plus a hand-written line per tool, checked in CI), so the Helper can't say anything that isn't true. English and Czech.
 struct HelperEntry: Decodable, Identifiable {
     struct Words: Decodable {
         let en: String

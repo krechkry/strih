@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -271,7 +271,8 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Helper 06: prohlídka domovské obrazovky sama při prvním spuštění (a jednou po updatu), jde přeskočit; Helper sám otevře Nastavení, Úložiště, Export a panel Efekty, "Vezmi mě tam"; průvodci Nastavení a Uvolnit místo (2026-12-01)
 - [x] Helper 07: kulička naznačí gesto: posun jezdí jako prst, pinch se rozdělí na dvě půlky, ťuknutí a podržení zamáčkne; Snížit pohyb jen značka (2026-12-01)
 - [x] Helper 08: průvodce drží obrazovku (feedback z TestFlightu 2612012302): kroky s akcí bez "Další", tvrdé zamčení mimo ukázanou věc, krok jen na své obrazovce (jinak pauza a "Vezmi mě zpátky"), bublina z kuličky s ocáskem a limetkovým obrysem, úvod jako vedená prohlídka Úložiště a Nastavení, širší prohlídky (Střih a trimování, Rychlost a čas, Titulky a text, Zvuk a hudba, Vzhled, Export a sdílení). Ve větvi `claude/ios-15-08-helper-obrazovka`, do `v1.5` až po Krystofově ano (2026-12-02)
-- [ ] Helper 09: doladění (kotvy v panelech, popisy panelů v bázi) a Android
+- [ ] Helper 09: doladění (kotvy v panelech) a Android. Popisy panelů v bázi hotové 2026-12-13 (iOS 1.5 03)
+- [x] Bombo podle 1.4.1 (iOS 1.5 03, 2026-12-13): báze zná všechny nástroje lišty s větou, co dělají (CI hlídá nové), Autotune a Vypnout, bez robo písničky; nová prohlídka Přechody (kulaté tlačítko na střihu, půlky tlačítka); prohlídky ukazují Duplikovat projekt, Kopírovat jako překrytí, Vypnout, Oříznout, Autotune, knihovnu efektů; bez "Další", když krok něco zakrývá. Mac a Android Bombo zatím nemají (Mac: Helper vůbec, Android: Helper vůbec), viz [helper.md](helper.md)
 - [x] Helper je Bombo (iOS 1.5 09, 2026-12-05): jméno Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí", nová ikona usměvavá bublina s limetkovým Bombem (vlastní kresba), tlačítko první vpravo nahoře před Úložištěm, prodleva po správném kroku 0,4 s. Ve větvi `ios-15-09-bombo`, do `v1.5` až po Krystofově ano. Mac a Android: zatím ne
 - [ ] Místa, kde se průvodce zasekává: Krystof posílá postupně (inbox), opravy v `HelperFlow` / `HelperGuides`
 
