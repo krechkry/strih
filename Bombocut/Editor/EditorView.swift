@@ -1145,13 +1145,13 @@ struct EditorView: View {
                         }
                     }
                     ToolButton(icon: "textformat", label: "Text") { model.pause(); model.addText() }
-                    ToolButton(icon: "face.smiling", label: "Stickers") { model.pause(); showStickers = true }
                     if pro && model.project.clips.count > 1 {
                         ToolButton(icon: "square.stack.3d.up", label: "Stack") { sheet = nil; model.startStackPick() }
                     }
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
+                    ToolButton(icon: "face.smiling", label: "Stickers") { model.pause(); showStickers = true }
                     // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder)
                     Menu { addSoundItems } label: {
                         ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
