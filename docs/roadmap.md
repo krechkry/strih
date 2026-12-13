@@ -277,7 +277,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [ ] Místa, kde se průvodce zasekává: Krystof posílá postupně (inbox), opravy v `HelperFlow` / `HelperGuides`
 - [x] Magic Mask (iOS 1.5 02, 2026-12-13, Krystof: "Postav to"): maska Magická maska v panelu Maska u klipu a video vrstvy. Model EdgeTAM (Meta, Apache 2.0) jako volitelné stažení asi 28 MB (Úložiště nebo přímo v panelu), ťuk nebo tah na první snímek, maska se hned ukáže, doladění tahy + a −, Analyzovat klip s průběhem a Zrušit, masky v cache podle času zdroje, náhled i export z cache, Invert, Měkkost, Zmenšit / zvětšit. Jen iPhony se 6 GB a víc. Měření a převod v `bench/magicmask/`, model v GitHub release `krechkry/bombo-models`
   - [ ] Na iPhonu otestovat (TestFlight): první příprava modelu, rychlost analýzy, teplo, paměť, kvalita (`docs/co-testovat.md`)
-  - [ ] Repo `krechkry/bombo-models` a release `magicmask-edgetam-v1` založit (čeká na Krystofovo ano, bez něj se model nestáhne)
+  - [x] Repo `krechkry/bombo-models` a release `magicmask-edgetam-v1` založené (2026-12-13, Krystof: "Jo"), manifest i zip ověřené (velikost, SHA-256, stahování po kouscích)
   - [ ] Později: Magic Mask pro Stack, pro fotky (jen jeden snímek), jemnější okraj pro 4K (maska má 256 × 256 bodů), přenos masek v .bbc (teď se po otevření na jiném telefonu analyzuje znovu)
   - [ ] Mac: chybí (model jde na Macu použít stejně, potřebuje panel a stažení). Android: chybí (EdgeTAM by šel přes ONNX / LiteRT, dnes má Android Custom masku přes EfficientSAM-Ti)
 
