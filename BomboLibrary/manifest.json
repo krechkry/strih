@@ -72,14 +72,6 @@
      "icon": "burst.fill"
     },
     {
-     "id": "reverse",
-     "name": {
-      "en": "Reverse",
-      "cs": "Reverse"
-     },
-     "icon": "backward.fill"
-    },
-    {
      "id": "hit",
      "name": {
       "en": "Hit",
@@ -665,7 +657,7 @@
    "kind": "sfx",
    "category": "transition",
    "subtype": "downer",
-   "order": 16,
+   "order": 20,
    "titles": {
     "cs": "Downer, krátký"
    },
@@ -688,7 +680,7 @@
    "kind": "sfx",
    "category": "transition",
    "subtype": "impact",
-   "order": 20,
+   "order": 24,
    "titles": {
     "cs": "Boom"
    },
@@ -703,29 +695,6 @@
    "bpm": null,
    "file": "audio/bl-impact-1.m4a",
    "bytes": 40954,
-   "checked": "2026-12-13"
-  },
-  {
-   "id": "bl-reverse-1",
-   "title": "Reverse cymbal, short",
-   "kind": "sfx",
-   "category": "transition",
-   "subtype": "reverse",
-   "order": 24,
-   "titles": {
-    "cs": "Reverse činel, krátký"
-   },
-   "pack": null,
-   "author": "Bombo Library",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
-   "sourceFile": null,
-   "flagged": false,
-   "duration": 1.5,
-   "bpm": null,
-   "file": "audio/bl-reverse-1.m4a",
-   "bytes": 19239,
    "checked": "2026-12-13"
   },
   {

@@ -108,7 +108,7 @@ Helper (průvodce) v 1.4 není, jde až v 1.5 (Krystof 2026-12-05). Všechny dos
 
 Plán verzí (Krystof 2026-12-05):
 - 1.4: Dadcam (22), SUBS-01 Yellow Box (23), SUBS-02 až 04 (27, i Mixed font slovo po slově), efekty Drop shadow, Stop motion, Slow shutter (24), přechody Inverted frame a Subject slide in (25), Ořez > Křivka Smooth / Choppy (26), lišta seřazená podle barev skupin a Knihovna zvuků v 1.4 schovaná (28), Autotune jako samostatná ikona v liště (29). Pak TestFlight build čistě z `v1.4`.
-- 1.5: Bombo (Helper), Knihovna zvuků (Bombo Library, kurátorská verze `v2/` čeká na Krystofův poslech), Magic Mask a zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2).
+- 1.5: Bombo (Helper), Knihovna zvuků (Bombo Library, kurátorská verze `v2/`, schválená 2026-12-13), Magic Mask a zbytek backlogu 1.4 (Tracker HUD, Paper Cutout, Depth Pass, Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky, Apple Log 2).
 - Pozor při slučování `v1.4` do `v1.5`: Knihovna zvuků musí ve `v1.5` zůstat zapnutá (přepínač popíše iOS 1.4 28).
 
 Hotovo na větvi (CI zelené):
@@ -141,7 +141,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Později: Apple Log 2 (nejnovější iPhony, potřebuje vlastní převodní filtry) a otázka i u videa přidaného jako vrstva **Přesunuto do 1.5 (Krystof 2026-12-05).**
 - [x] AUD-04 Bombo Library (2026-12-03, iOS 1.4 17, větev `claude/ios-14-17-bombo-library`, čeká na sloučení): Knihovna zvuků v appce (Hudba / Zvukové efekty / Oblíbené, kategorie, hledání, náhled, + na playhead, srdíčko, offline cache), přibalená startovní sada, plná knihovna z veřejného repa `krechkry/bombo-library` (GitHub Pages, stahuje a ověřuje GitHub Action). Lišta: "Přidat zvuk" a "Knihovna zvuků" místo "Zvuk". **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] ~~Krystof: projít první knihovnu~~ Nahrazeno kurátorskou knihovnou (iOS 1.5 04, 2026-12-13): `https://krechkry.github.io/bombo-library/v2/` (náhledová stránka k poslechu), seznam `curated.json`, audit `audit-2026-12.md`. Appka na větvi `claude/ios-15-04-knihovna` čte `v2/`.
-  - [ ] **Krystof: poslechnout náhled `v2/` a říct ano / co vyhodit.** Až potom sloučit `claude/ios-15-04-knihovna` do `v1.5`.
+  - [x] Krystof poslechl `v2/` a schválil (2026-12-13, "jinak super! pojďme dál"), větev `claude/ios-15-04-knihovna` sloučená do `v1.5`.
   - [ ] Android a Mac čtou pořád první knihovnu (kořen webu): přejít na `v2/` (Krystof: ano, ale až bude iOS fakt hotové) (kategorie, podtypy, pořadí, české názvy z manifestu, zmizelé oblíbené). Až Krystof schválí obsah.
   - [ ] Až všechny appky čtou `v2/`: první knihovnu z webu stáhnout (`sources.json` a `tools/build.py` přesunout do archivu).
   - [ ] Později: Freesound CC0 (potřebuje API klíč, Krystof 2026-12-13: teď ne), BPM u hudby

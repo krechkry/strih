@@ -6,7 +6,7 @@
 - Otevři Knihovnu zvuků (lišta, nota ve složce). Otevře se velká přes celý editor, nahoře "Knihovna zvuků" a šedá fajfka, která ji zavře.
 - Nahoře přepínač Hudba / Zvukové efekty: přepni tam a zpátky, při dalším otevření je zapnutá ta poslední.
 - Zvukové efekty bez hledání a s čipem Vše: dlaždice kategorií s limetkovou ikonou, názvem, počtem zvuků a skupinami (Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry). Ťukni na dlaždici: otevře se ta kategorie.
-- V kategorii jsou zvuky ve skupinách s ikonou a nadpisem (třeba Riser, Downer, Impact, Reverse, Hit), nejlepší první. U každého zvuku je ikonka jeho skupiny a malé limetkové "play".
+- V kategorii jsou zvuky ve skupinách s ikonou a nadpisem (třeba Riser, Downer, Impact, Hit), nejlepší první. U každého zvuku je ikonka jeho skupiny a malé limetkové "play".
 - Čipy nahoře mají ikony. Hudba: žánry s ikonami (Korporát, Pop, Hip-hop beat...), jen instrumentální skladby.
 - Srdíčko vlevo v čipech: ukáže jen oblíbené zvuky z té knihovny (Hudba nebo Efekty). Funguje i s kategorií a hledáním. Bez srdíček: "Ťukni na srdíčko u zvuku a uloží se sem."
 - Ťukni na zvuk: hraje (u nestaženého chvilku kolečko), stáhne se jen ten jeden. Znovu ťuk zastaví. V režimu letadlo pak hraje i přidá.
