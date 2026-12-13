@@ -18107,6 +18107,228 @@
           }
         }
       }
+    },
+    "Contact Shadow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stín na zemi"
+          }
+        }
+      }
+    },
+    "The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz stojí na své spodní hraně. Jde po výřezu, nálepce i ořezu."
+          }
+        }
+      }
+    },
+    "Shadow direction": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Směr stínu"
+          }
+        }
+      }
+    },
+    "Behind": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dozadu"
+          }
+        }
+      }
+    },
+    "In front": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopředu"
+          }
+        }
+      }
+    },
+    "Shadow length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka stínu"
+          }
+        }
+      }
+    },
+    "Shadow fade": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mizení stínu"
+          }
+        }
+      }
+    },
+    "Export all": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportovat celé"
+          }
+        }
+      }
+    },
+    "Export end": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konec exportu"
+          }
+        }
+      }
+    },
+    "Export start": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek exportu"
+          }
+        }
+      }
+    },
+    "Export the piece": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportovat kousek"
+          }
+        }
+      }
+    },
+    "Export the whole video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportovat celé video"
+          }
+        }
+      }
+    },
+    "Exporting just a piece (%@ of %@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportuješ jen kousek (%@ z %@)"
+          }
+        }
+      }
+    },
+    "Exporting only part: %@ to %@ (%@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportuješ jen část: %@ až %@ (%@)"
+          }
+        }
+      }
+    },
+    "Off: only the part between In and Out goes out. Set them with [ In and Out ] next to Play, with nothing selected.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuté: vyjde jen část mezi Začátkem a Koncem. Nastavíš je tlačítky [ Začátek a Konec ] vedle Play, když není nic vybrané."
+          }
+        }
+      }
+    },
+    "Part of the timeline": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Část timeline"
+          }
+        }
+      }
+    },
+    "Range in": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Začátek"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In"
+          }
+        }
+      }
+    },
+    "Range out": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konec"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out"
+          }
+        }
+      }
+    },
+    "Too close to the end: move the playhead back a bit.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moc blízko konce: posuň čáru kousek zpátky."
+          }
+        }
+      }
+    },
+    "Too close to the start: move the playhead on a bit.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moc blízko začátku: posuň čáru kousek dál."
+          }
+        }
+      }
+    },
+    "Whole video": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celé video"
+          }
+        }
+      }
     }
   }
 }

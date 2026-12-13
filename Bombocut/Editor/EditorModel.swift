@@ -1169,9 +1169,19 @@ final class EditorModel: ObservableObject {
         }
         selectedClipID = id
         let start = project.clipStarts[i], end = start + project.clips[i].duration
-        guard currentTime < start || currentTime >= end else { return }
+        guard let t = Self.nearestEdge(currentTime, start: start, end: end) else { return }
         pause()
-        scrub(to: abs(currentTime - start) <= abs(currentTime - end) ? start : max(start, end - 1.0 / 30))
+        scrub(to: t)
+    }
+
+    /// Selecting something away from the playhead puts the playhead on it, on the edge nearer to where it was:
+    /// its start when it was before, its last frame when it was after (Krystof 2026-12-13, clips, layers, sounds,
+    /// captions and Stacks alike). nil: the playhead is already on it. `lead`: a little way in from the start.
+    nonisolated static func nearestEdge(_ now: Double, start: Double, end: Double, lead: Double = 0) -> Double? {
+        guard now < start || now >= end else { return nil }
+        let first = start + min(lead, max(0, end - start) / 2)
+        let last = max(first, end - 1.0 / 30)   // the last frame inside it
+        return abs(now - start) <= abs(now - end) ? first : last
     }
 
     /// One-shot: put the clip centered, straight, and sized to fit inside (or fill) the canvas at the playhead.
@@ -2109,7 +2119,7 @@ final class EditorModel: ObservableObject {
             return
         }
         pause()
-        scrub(to: cue.start + 0.01)
+        if let t = Self.nearestEdge(currentTime, start: cue.start, end: cue.end, lead: 0.01) { scrub(to: t) }
         captionsSelected = true
         tappedCue = cue.id
     }
@@ -3754,7 +3764,7 @@ final class EditorModel: ObservableObject {
         selectedAudioID = id
         if let i = selectedAudioIndex {
             let a = project.audio[i]
-            if currentTime < a.start || currentTime >= a.end { pause(); scrub(to: a.start + min(0.05, a.duration / 2)) }
+            if let t = Self.nearestEdge(currentTime, start: a.start, end: a.end, lead: 0.05) { pause(); scrub(to: t) }
         }
     }
 
@@ -4571,7 +4581,7 @@ final class EditorModel: ObservableObject {
         // put the playhead on it so you see what you edit
         if let i = selectedOverlayIndex {
             let o = project.overlays[i]
-            if currentTime < o.start || currentTime >= o.end { pause(); scrub(to: o.start + min(0.05, o.duration / 2)) }
+            if let t = Self.nearestEdge(currentTime, start: o.start, end: o.end, lead: 0.05) { pause(); scrub(to: t) }
         }
     }
 
@@ -5491,7 +5501,7 @@ extension EditorModel {
         return t
     }
 
-    private var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
+    var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
     /// A GIF's loop ends pull a little harder than other edges.
     private var loopReach: Double { 14 / Double(max(pxPerSec, 1)) }
 
@@ -5559,7 +5569,7 @@ extension EditorModel {
         return e
     }
 
-    private func setSnap(_ t: Double?) {
+    func setSnap(_ t: Double?) {
         if let t, snapTime.map({ abs($0 - t) > 1e-6 }) ?? true { UISelectionFeedbackGenerator().selectionChanged() }
         if snapTime != t { snapTime = t }
     }
@@ -6465,9 +6475,9 @@ extension EditorModel {
     func selectStack(_ id: UUID?) {
         selectedStackID = id
         if id != nil { quickMenuClipID = nil }
-        if let (a, b) = selectedSpan, id != nil, currentTime < a || currentTime >= b {
+        if let (a, b) = selectedSpan, id != nil, let t = Self.nearestEdge(currentTime, start: a, end: b, lead: 0.01) {
             pause()
-            scrub(to: a + 0.01)
+            scrub(to: t)
         }
     }
 
@@ -6639,11 +6649,13 @@ extension EditorModel {
 // MARK: Before / after
 
 extension EditorModel {
-    /// Any Adjust effects in the project (the eye on the preview shows only then).
+    /// Any Adjust effects, filters or effects from the Effects library (Camera Shake, VHS, Contact Shadow...) in the
+    /// project: the eye on the preview shows only then (Krystof 2026-12-13: it was missing with only an effect on).
     var hasAnyEffects: Bool {
         func on(_ e: Effects) -> Bool { e.hasColor || e.hasCanvasFX }
-        return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil }
-            || project.overlays.contains { on($0.effects) || $0.filter != nil }
+        return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil
+                                        || $0.fx != nil }
+            || project.overlays.contains { on($0.effects) || $0.filter != nil || $0.shownFX != nil }
             || project.stacks.contains { on($0.effects) || $0.filter != nil }
     }
 

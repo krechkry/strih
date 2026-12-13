@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -284,10 +284,18 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Později: Magic Mask pro Stack, pro fotky (jen jeden snímek), jemnější okraj pro 4K (maska má 256 × 256 bodů), přenos masek v .bbc (teď se po otevření na jiném telefonu analyzuje znovu)
   - [ ] Mac: chybí (model jde na Macu použít stejně, potřebuje panel a stažení). Android: chybí (EdgeTAM by šel přes ONNX / LiteRT, dnes má Android Custom masku přes EfficientSAM-Ti)
 - [x] GIFy a vrstvy (iOS 1.5 05, 2026-12-13): animované GIFy jako klip i vrstva (z Fotek, Souborů i vložením), průhlednost zůstává, přichytávání na konec celé smyčky se značkami na timeline; náhledy u vrstev (obrázek, video, GIF); trim vrstvy ukazuje snímek na okraji
-  - [ ] Posouvání timeline při trimu vrstvy a textu u kraje obrazovky: v simulátoru se nepodařilo zopakovat (funguje u textu, obrázku, videa i titulků, oba okraje). Potřeba Krystofův přesný případ (viz decisions 2026-12-13)
+  - [x] Výběr vrstvy, zvuku, titulku nebo Stacku mimo playhead: playhead jde na bližší okraj (za vrstvou na její konec), jako u klipů (2026-12-13, Krystofovo upřesnění inboxu)
   - [x] Samolepky Bombo (2026-12-13, Krystof "všechny co jsme měli vytvořené doposud"): 12 memů včetně zelenýho týpka, Bombo dvakrát, Absolute Cinema, pohyblivé, barva, nástroj Samolepky
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části GIFy, vrstvy a samolepky
   - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
+- [x] Export části timeline (iOS 1.5 08, 2026-12-13, Krystof: "Jak píšeš tak udělej", "In/out points by měly určitě snapovat na clips"): tlačítka [ Začátek a Konec ] vedle Play (jen když není nic vybrané), × zruší; limetkový pásek na pravítku s úchyty, které se přichytí na střihy (vždy), beaty / BPM mřížku a playhead; mimo část je timeline ztmavená. Export: nahoře "Exportuješ jen část", přepínač Celé video, před renderem otázka Exportovat kousek / celé. Snímek po snímku přesně, koncová karta za částí, zvuk na okrajích bez cvaknutí, SRT oříznuté a posunuté na 0. Uloženo v projektu (`exportRange`), jde vrátit
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Export části timeline
+  - [ ] Mac: chybí (projekt s částí otevře, export jde celý). Android: chybí (projekt s částí přečte a při uložení ji nechá, `JsonKeep`; export jde celý)
+
+- [x] Stín na zemi / Contact Shadow (iOS 1.5 07, 2026-12-13): nový efekt v knihovně efektů (Stylizace). Spodní hrana obrazu (s alfou: výřez Magické masky i Masky osoby, samolepka, GIF, PNG, text, ořez; jinak obdélník) se překlopí dolů (Dopředu) nebo položí dozadu (Dozadu), zkrátí, nakloní, černá výplň, rozmazání a mizení rostou se vzdáleností od místa dotyku. Nastavení: Směr, Úhel, Délka, Krytí, Rozmazání, Mizení. Klip v hlavní stopě, vrstvy (obrázek, video, GIF, samolepka, text), klipy ve Stacku
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Stín na zemi
+  - [ ] Později: keyframy nastavení efektů (systém efektů je zatím nemá, platí pro všechny efekty), barva stínu (Krystof chtěl černou)
+  - [ ] Mac: chybí. Android: chybí (Android projekt s tímhle efektem by efekt neznal)
 - [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): sekce Tančící ve výběru Samolepky, Deadpan mává, Dřep, Kývání a Mexická vlna (všechno Deadpan, schválené), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
   - [x] Dřep (dolů-dolů-nahoru-nahoru, rychle nahoru s bouncebackem): schválený na týpkovi z EndCard, pak všechno Deadpan (Krystof: "pokaždé ten deadpan týpek s totálně deadpan výrazem")
   - [x] Kývání (kývá se ze strany na stranu, ruce malinko vrtí): schválené nejdřív u kamery, pak bez kamery (Krystof: "odstraň tu kameru")

@@ -343,6 +343,12 @@ struct TimelineView: View {
                     model.isScrubbing = user && reorder == nil
                 }
 
+                // export part of the timeline: the lime band on the ruler, the rest dimmed (iOS 1.5)
+                if let r = model.exportPart, reorder == nil {
+                    ExportRangeLayer(model: model, range: r, offsetX: offsetX - shift, half: half,
+                                     active: !model.edgeEditing && model.pick == nil && model.slip == nil && !model.trackPick)
+                }
+
                 if let qid = model.quickMenuClipID, reorder == nil, !model.edgeEditing, model.pick == nil,
                    let k = shown.firstIndex(where: { $0.id == qid }) {
                     // over the visible part of the clip, kept on screen

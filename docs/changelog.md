@@ -4,6 +4,42 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Export part of the timeline (iOS 1.5 08, `v1.5`)
+
+EN
+- Export just a piece of your video. With nothing selected, tap [ In and Out ] next to Play to mark the start and end at the playhead. × clears it.
+- The part shows as a lime band on the ruler, the rest of the timeline dims. Drag its ends with your finger, or drag the band to move the whole part: they snap to cuts, beats and the playhead.
+- The export page says when only a part goes out, with a Whole video switch, and asks once more before it starts, so a forgotten In or Out never cuts your video short.
+- The piece starts and ends on exactly the frames you see on the timeline. Captions exported as SRT match the piece too.
+
+CS
+- Exportuj jen kousek videa. Když není nic vybrané, ťukni vedle Play na [ Začátek a Konec ] a označíš začátek a konec na místě čáry. × to zruší.
+- Část je na pravítku jako limetkový pásek, zbytek timeline ztmavne. Konce jde táhnout prstem, nebo chytit pásek a posunout celou část: přichytí se na střihy, beaty a čáru.
+- Stránka exportu řekne, že jde ven jen část, s přepínačem Celé video, a před startem se ještě zeptá, ať ti zapomenutý Začátek nebo Konec video nezkrátí.
+- Kousek začíná a končí přesně na snímcích, které vidíš v timeline. Titulky exportované jako SRT sedí na kousek taky.
+
+## Before / after eye (iOS 1.5 07, `v1.5`)
+
+EN
+- The eye on the preview shows up for effects from the Effects library too (Camera Shake, VHS, Dadcam, shadows...), not only for Adjust and filters. Hold it to see the video without them.
+
+CS
+- Oko na náhledu se ukáže i pro efekty z knihovny Efekty (Třesení kamery, VHS, Dadcam, stíny...), nejen pro Upravit a filtry. Podrž ho a uvidíš video bez nich.
+
+## Contact Shadow (iOS 1.5 07, `v1.5`)
+
+EN
+- New effect: Contact Shadow. Your picture stands on a floor: its bottom edge casts a soft black shadow, flipped toward you or lying back behind it.
+- It follows the real shape: a person cut out with Magic Mask or the People mask, a sticker, a GIF, a text, a cropped picture.
+- Set the direction, the angle (lean it left or right), the length, opacity, blur and how much it fades. It gets softer and lighter the farther it goes, like a real shadow.
+- Works on clips, picture, video and GIF layers, stickers, texts and clips in a Stack. The export looks the same as the preview.
+
+CS
+- Nový efekt: Stín na zemi. Obraz stojí na zemi: jeho spodní hrana vrhá měkký černý stín, překlopený dopředu nebo položený dozadu.
+- Jde po skutečném tvaru: člověk vyříznutý Magickou maskou nebo Maskou osoby, samolepka, GIF, text, oříznutý obraz.
+- Nastavíš směr, úhel (naklonění doleva nebo doprava), délku, krytí, rozmazání a mizení. Čím dál od místa dotyku, tím je měkčí a slabší, jako opravdový stín.
+- Funguje na klipech, vrstvách s obrázkem, videem a GIFem, samolepkách, textech i klipech ve Stacku. Export vypadá stejně jako náhled.
+
 ## Sound library: smaller and sorted for editing (větev `claude/ios-15-04-knihovna`, půjde do 1.5)
 
 EN
@@ -43,6 +79,7 @@ EN
 - Stretch a GIF and it snaps to the end of each whole loop (faint marks show where loops end). You can still stop anywhere in between, for example right at the end of the video.
 - Layers on the timeline show a thumbnail: pictures, videos and GIFs, so you see what you are editing.
 - Trimming a layer shows the frame at the edge in the preview, like trimming a clip, and the playhead lands on the edge when you let go.
+- Fixed: picking a layer, sound or caption line when the playhead is past it puts the playhead on its end, not back at its start (like clips).
 - Bombo stickers: the green guy, the whole meme cast, Bombo himself and Absolute Cinema, moving, in lime or any color. Tools > Stickers, or hold the picture button next to the timeline.
 
 CS
@@ -50,6 +87,7 @@ CS
 - Když GIF roztahuješ, přichytí se na konec každé celé smyčky (jemné značky ukazují, kde smyčky končí). Pořád ho jde nechat kdekoli mezi nimi, třeba přesně na konci videa.
 - Vrstvy na timeline mají náhled: obrázky, videa i GIFy, ať je vidět, co upravuješ.
 - Při trimování vrstvy ukáže náhled snímek na okraji, jako u klipů, a po puštění skočí playhead na okraj.
+- Oprava: když vybereš vrstvu, zvuk nebo titulek a playhead je za ním, skočí playhead na jeho konec, ne zpátky na začátek (jako u klipů).
 - Samolepky Bombo: zelenej týpek, všechny memy, samotný Bombo a Absolute Cinema, hýbou se, limetkové nebo v jakékoli barvě. Nástroje > Samolepky, nebo podrž tlačítko obrázku vedle timeline.
 
 ## Magic Mask (iOS 1.5 02, `v1.5`)

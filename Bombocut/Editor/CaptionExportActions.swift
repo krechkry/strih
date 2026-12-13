@@ -53,7 +53,8 @@ extension EditorModel {
     func shareCaptionsSRT(track: Int? = nil) {
         pause()
         guard let pick = exportTrack(track) else { return }
-        let text = CaptionExport.srt(pick.caps, duration: project.duration)
+        // a part set for export (In / Out): the file matches that part
+        let text = CaptionExport.srt(pick.caps, duration: project.duration, part: project.exportPart)
         guard !text.isEmpty else { showToast(loc("No caption lines to export.")); return }
         do {
             let url = try CaptionExport.writeSRT(text, named: CaptionExport.fileName(project: project.name, language: pick.name))

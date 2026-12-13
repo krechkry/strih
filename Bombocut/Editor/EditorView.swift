@@ -829,7 +829,10 @@ struct EditorView: View {
             .tint(.white)
             .disabled(model.project.clips.isEmpty)
             .helperAnchor(HelperAnchor.editorPlay)
-            if pro {
+            if model.showsRangeButtons {
+                // export part of the timeline: nothing selected, so the keyframe buttons' spot is free
+                RangeButtons(model: model)
+            } else if pro {
                 keyframeButton.frame(width: 40)
                 // easing between keyframes: a slide-up panel
                 if model.selectedOverlayIndex != nil || model.selectedIndex != nil || model.selectedStackIndex != nil {

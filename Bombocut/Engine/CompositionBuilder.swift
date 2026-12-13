@@ -85,6 +85,8 @@ struct BuiltComposition {
     let videoComposition: AVVideoComposition
     let audioMix: AVAudioMix
     let duration: Double
+    /// Where the end card starts (the end of the last clip), when there is one.
+    var cardStart: Double? = nil
 }
 
 enum CompositionBuilder {
@@ -413,12 +415,16 @@ enum CompositionBuilder {
         let contentEnd = placed.last?.end ?? .zero
 
         // the Bombocut end card after the last clip (switch on the export page)
+        var cardStart: Double?
         if endCard, !placed.isEmpty, let url = await EndCard.url() {
             let asset = AVURLAsset(url: url)
             let length = (try? await asset.load(.duration))?.seconds ?? EndCard.length
             var card = Clip(mediaFile: url.lastPathComponent, sourceDuration: length)
             card.id = EndCard.clipID
-            if let p = try? await place(card, asset: asset, at: contentEnd, lane: lane, cut: nil) { placed.append(p) }
+            if let p = try? await place(card, asset: asset, at: contentEnd, lane: lane, cut: nil) {
+                placed.append(p)
+                cardStart = contentEnd.seconds
+            }
         }
         let cursor = placed.last?.end ?? .zero
 
@@ -696,7 +702,8 @@ enum CompositionBuilder {
             vc.colorYCbCrMatrix = AVVideoYCbCrMatrix_ITU_R_709_2
         }
 
-        return BuiltComposition(composition: comp, videoComposition: vc, audioMix: mix, duration: cursor.seconds)
+        return BuiltComposition(composition: comp, videoComposition: vc, audioMix: mix, duration: cursor.seconds,
+                                cardStart: cardStart)
     }
 
     /// The preview's frame rate: the rate most of the footage was shot at, at most 30 (24 fps footage plays

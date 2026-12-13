@@ -1,6 +1,36 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: EXPORT ČÁSTI TIMELINE
+- V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play jsou tlačítka [ Začátek a Konec ]. Když něco vybereš, zmizí a jsou tam zase keyframy.
+- Postav čáru na 0:02 a ťukni [ Začátek, pak na 0:08 a Konec ]. Na pravítku je limetkový pásek od 2 do 8 s, zbytek timeline je ztmavený, tlačítka jsou limetková a objevil se ×.
+- Chyť úchyt "[" na pravítku a táhni ho přes střih mezi klipy: musí se na střihu přichytit (cvakne, ukáže se čára). Totéž "]". S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
+- Úchyty se musí dát chytit prstem pohodlně (i když jsou malé) a při tažení se timeline ani bílá čára nehne. Při přichycení na střih cvakne vibrace.
+- Táhni úchyt až ke kraji obrazovky a drž: timeline jede sama dál a úchyt s ní.
+- Začátek nejde přetáhnout přes Konec (zastaví se těsně před ním) a naopak.
+- Chyť limetkový pásek mezi úchyty a táhni: posune se celá část, délka zůstane, na střihu se přichytí.
+- Undo a Redo: vrátí posun úchytu, nastavení i × (zrušení).
+- Zavři a otevři projekt: část tam zůstala.
+- Export: nahoře "Exportuješ jen část: 0:02.0 až 0:08.0 (6,0 s)", odhad velikosti počítá s 6 s. Ťukni Export: otázka "Exportuješ jen kousek (6,0 s z ...)". Exportovat kousek: video ve Fotkách má 6 s.
+- Porovnej první a poslední snímek exportu s timeline: první je ten na Začátku, poslední ten těsně před Koncem. Nejlíp se to pozná, když Začátek a Konec dáš přesně na střihy: v exportu nesmí probliknout snímek ze sousedního klipu.
+- Poslechni začátek a konec kousku, hlavně když jsou uprostřed hudby nebo řeči: nesmí cvaknout.
+- V trialu (se závěrečnou kartou): karta je hned po kousku, ne až po celém videu.
+- Přepínač Celé video zapnutý: exportuje se všechno a otázka nepřijde. Při otázce Exportovat celé: taky celé video.
+- Titulky > sdílet SRT s nastavenou částí: v souboru jsou jen řádky z kousku a začínají od 0:00.
+- × vedle tlačítek: pásek zmizí, export je zase celý a bez otázky.
+- Krátký projekt: Začátek úplně na konci videa napíše, ať posuneš čáru zpátky.
+
+NOVÉ: STÍN NA ZEMI (efekt)
+- Klip s člověkem > Maska > Maska osoby (nebo Magická maska). Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
+- Upravit: Směr Dozadu (stín leží za člověkem, nahoru), Úhel doleva a doprava, Délka (krátký až dlouhý večerní stín, kolem 66 % je to přesné zrcadlo), Krytí, Rozmazání (u paty ostrý, na konci měkký), Mizení. Reset vrátí výchozí.
+- Samolepka Bombo (Nástroje > Samolepky) nebo průhledný GIF jako vrstva > Efekty > Stín na zemi: stín začíná u spodní hrany kresby, ne u spodku obrázku. Posuň a otoč vrstvu: stín jde s ní.
+- Text > Efekty > Stín na zemi: písmena stojí na zemi.
+- Tančící samolepka (Deadpan dřep) > Efekty > Stín na zemi: stín jde s nohama a s dřepem.
+- Zmenšený nebo oříznutý klip (Elipsa): stín od spodku elipsy.
+- Exportuj: stín stejný jako v náhledu. Zkus i na 4K videu, jestli se náhled nezpomalí.
+- Dlaždice v knihovně efektů: pohyblivý náhled (obrázek na zemi, stín se kývá).
+- Oko před / po: projekt jen s efektem z knihovny (třeba VHS nebo Stín na zemi, bez Upravit a filtru): vpravo na náhledu je oko. Podrž ho: video bez efektu. Pusť: efekt zpátky. Export má efekt vždy.
 
 NOVÉ: TANČÍCÍ SAMOLEPKY
 - Ťukni do prázdného místa v timeline (nic vybrané), nástroj Samolepky. Nahoře je sekce Tančící: Deadpan mává, Dřep, Kývání a Mexická vlna, všechny tančí přímo na dlaždici. Ťukni na jeden: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
@@ -37,7 +67,7 @@ NOVÉ: TRIM VRSTEV
 - Vyber video vrstvu (nebo GIF) a táhni její levý a pravý okraj: v náhledu nahoře je snímek vrstvy na tom okraji, jako u trimu klipu, s délkou změny.
 - Totéž u textu a obrázku: náhled ukazuje video v místě okraje. Po puštění je playhead na okraji.
 - Při držení okraje ťukni jinam: otevře se přesný trim, snímek nahoře zůstane.
-- Táhni okraj vrstvy a textu až ke kraji obrazovky (vlevo i vpravo) a drž prst u kraje: timeline má jet dál a vrstva se prodlužovat, jako u hlavních klipů. V simulátoru to jede, chybu se nepodařilo zopakovat. Když se u tebe nehne, napiš přesně: jaká vrstva (text, obrázek, video, GIF, titulky), který okraj, jak moc přiblížená timeline a jestli jsi u konce videa (vrstva nejde za konec timeline).
+- Playhead dej za text (vpravo od něj) a ťukni na text: playhead skočí na jeho konec, ne na začátek. Playhead před textem: skočí na začátek. Playhead uvnitř: nehne se. Totéž u obrázku, videa, GIFu, samolepky, zvuku, řádku titulků a Stacku.
 
 
 NOVÉ: MAGICKÁ MASKA
