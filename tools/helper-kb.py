@@ -113,8 +113,10 @@ TOOLS = {
     "Remove silence": ("Cuts the quiet parts out of talking clips.", "Vystřihne tichá místa z mluvených klipů."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
-    "Stickers": ("Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color.",
-                 "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit."),
+    "Stickers": ("Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color. "
+                 "On top: the green guy dancing on the beat (132 BPM, or your project's BPM).",
+                 "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit. "
+                 "Nahoře tančící zelený týpek do rytmu (132 BPM, nebo BPM projektu)."),
     "Color": ("The sticker's color: lime, or any color you pick.", "Barva samolepky: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
     "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once.",

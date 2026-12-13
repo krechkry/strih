@@ -289,6 +289,15 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Stín na zemi
   - [ ] Později: keyframy nastavení efektů (systém efektů je zatím nemá, platí pro všechny efekty), barva stínu (Krystof chtěl černou)
   - [ ] Mac: chybí. Android: chybí (Android projekt s tímhle efektem by efekt neznal)
+- [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): sekce Tančící ve výběru Samolepky, Deadpan mává, Dřep, Kývání a Mexická vlna (všechno Deadpan, schválené), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
+  - [x] Dřep (dolů-dolů-nahoru-nahoru, rychle nahoru s bouncebackem): schválený na týpkovi z EndCard, pak všechno Deadpan (Krystof: "pokaždé ten deadpan týpek s totálně deadpan výrazem")
+  - [x] Kývání (kývá se ze strany na stranu, ruce malinko vrtí): schválené nejdřív u kamery, pak bez kamery (Krystof: "odstraň tu kameru")
+  - [x] Mexická vlna rukama (místo zamítnuté žížaly): vlna za 2 doby, 2 doby pauza, tam a zpátky, smyčka 8 dob, tělo jede s vlnou od začátku (návrh 11 schválený)
+  - [x] Ramena bez hranek: tělo se bere jen uvnitř obrysu z `gen.py`, žádné zbytky původních rukou (Krystof: "malý hranky přesahy")
+  - [x] Finální GIF a MOV na sítě: `BOMBOCUT/assets/bombo-dance/final/`
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Tančící samolepky
+  - [ ] Další tance a postavičky podle Krystofa
+  - [ ] Mac a Android: chybí (nemají ani GIF vrstvy)
 
 Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 1. Bombo (Helper)
