@@ -43,8 +43,7 @@ enum ZoomBench {
     /// whole range (the whole video in view to 200 points a second), panning along it, and playing.
     static func runLong(_ model: EditorModel) async {
         #if DEBUG
-        guard let out = ProcessInfo.processInfo.environment["BOMBO_BENCH"] else { return }
-        if let c = model.project.clips.first {
+        if let c = model.project.clips.first, model.project.clips.count == 1 {
             let n = 300
             let len = c.sourceDuration / Double(n)
             model.mutate { p in
@@ -56,6 +55,12 @@ enum ZoomBench {
                     return x
                 }
             }
+        }
+        // without BOMBO_BENCH: just the long project, to look at (zoomed out to all of it)
+        guard let out = ProcessInfo.processInfo.environment["BOMBO_BENCH"] else {
+            try? await Task.sleep(for: .seconds(2))
+            model.zoomToFit()
+            return
         }
         model.pxPerSec = 60
         try? await Task.sleep(for: .seconds(6))   // frames and waveforms made
