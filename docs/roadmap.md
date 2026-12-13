@@ -264,6 +264,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
+- [ ] TestFlight build 1.5 (2612132158, 2026-12-13, z `v1.5` 482282d3): Bombo zná 1.4.1, Magická maska, Knihovna zvuků v2, GIFy, náhledy a trim vrstev, samolepky Bombo a tančící samolepky, export části timeline, Stín na zemi, oko před / po. Krystof testuje na iPhonu (What to Test vyplněné, seznam v `docs/co-testovat.md`). Censor blur (iOS 1.5 09) přijde v dalším buildu.
+
 Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků: [helper.md](helper.md).
 
 - [x] Helper 01: kulička, ztlumení, kotvy, průvodce krok po kroku, `?` vpravo nahoře, 10 průvodců s hledáním (2026-11-30)
