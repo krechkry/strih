@@ -220,10 +220,13 @@ func through(_ q: [P], n: Int = 12) -> [P] {
     return out
 }
 
-func draw(_ c: Character, _ pose: Pose, size: Int) -> CGImage {
+/// The figure in `pose`. `shift` moves the whole figure on the canvas; `after` draws more on top (480 units, y down).
+func draw(_ c: Character, _ pose: Pose, size: Int, shift: P = .zero, after: ((CGContext) -> Void)? = nil) -> CGImage {
     let ctx = bitmap(size, size)
     let k = CGFloat(size) / 480
     ctx.translateBy(x: 0, y: CGFloat(size)); ctx.scaleBy(x: k, y: -k)        // 480 units, y down
+    ctx.saveGState()
+    ctx.translateBy(x: shift.x, y: shift.y)
     ctx.setFillColor(CGColor(srgbRed: CGFloat(lime.r) / 255, green: CGFloat(lime.g) / 255, blue: CGFloat(lime.b) / 255, alpha: 1))
     ctx.setStrokeColor(CGColor(srgbRed: CGFloat(lime.r) / 255, green: CGFloat(lime.g) / 255, blue: CGFloat(lime.b) / 255, alpha: 1))
     ctx.setLineWidth(limbWidth); ctx.setLineCap(.round); ctx.setLineJoin(.round)
@@ -258,6 +261,8 @@ func draw(_ c: Character, _ pose: Pose, size: Int) -> CGImage {
     ctx.interpolationQuality = .high
     ctx.draw(c.body, in: CGRect(x: 0, y: 0, width: bodyBox.width, height: bodyBox.height))
     ctx.restoreGState()
+    ctx.restoreGState()
+    after?(ctx)
     return ctx.makeImage()!
 }
 
@@ -285,7 +290,7 @@ struct Dance {
     let name: String
     var pose: (Double) -> Pose = { _ in Pose() }
     /// Drawn on its own (not the shared figure): p beats, size px.
-    var custom: ((Double, Int) -> CGImage)? = nil
+    var custom: ((Character, Double, Int) -> CGImage)? = nil
 }
 
 // MARK: - The camera guy (art/memes/gen.py piece 02, drawn again here in the same mask language)
@@ -361,42 +366,11 @@ final class MaskPen {
     func cut(_ p: CGPath, _ w: CGFloat = 6) { stroke(p, w, white: false) }
 }
 
-/// The camera guy at `p` beats: he rocks side to side (one way on each beat) and wiggles his arm, the camera and
-/// tripod stand still, the camera light blinks on the beat (Krystof 2026-12-13: "jen tak kýval ze strany na stranu
-/// a vrtět rukama").
-func drawCameraGuy(_ p: Double, size: Int) -> CGImage {
-    let ctx = bitmap(size, size)
-    let k = CGFloat(size) / 480
-    ctx.translateBy(x: 0, y: CGFloat(size)); ctx.scaleBy(x: k, y: -k)
+/// The camera and tripod of the memes' camera guy (gen.py piece 02), standing still; the light is on for the
+/// first half of each beat.
+func drawCamera(_ ctx: CGContext, light: Bool) {
     let pen = MaskPen(ctx)
     typealias M = MaskPen
-    let u = p - p.rounded(.down)
-    // rock: over one beat to one side, the next beat to the other, easing into each side on the beat
-    let sway = CGFloat(-cos(.pi * p))                                     // -1 on beats 1 and 3, +1 on 2 and 4
-    let angle = 0.075 * sway
-    let pivot = P(x: 200, y: 446)
-    let dip = 6 * CGFloat(pow((cos(2 * .pi * p) + 1) / 2, 2))              // a small sink on each beat
-    // legs from the rocking body down to the feet that stay put
-    func body(_ q: P) -> P { pivot + rot(q - pivot, angle) + P(x: 0, y: dip) }
-    for (top, foot) in [(P(x: 170, y: 414), P(x: 166, y: 450)), (P(x: 230, y: 414), P(x: 236, y: 450))] {
-        let l = CGMutablePath(); l.move(to: body(top)); l.addLine(to: foot)
-        pen.limb(l, 10, gap: 0)
-    }
-    ctx.saveGState()
-    ctx.translateBy(x: pivot.x, y: pivot.y + dip); ctx.rotate(by: angle); ctx.translateBy(x: -pivot.x, y: -pivot.y)
-    pen.solid(M.path("M200 90 C290 90 320 160 318 250 C316 350 280 420 200 420 C120 420 84 350 86 250 C88 160 110 90 200 90 Z"))
-    // the arm wiggles: the hand swings out and back twice a beat, the elbow follows
-    let w = CGFloat(sin(4 * .pi * p))
-    let hand = P(x: 88 - 18 * w, y: 382 - 12 * abs(w) - 6 * CGFloat(sin(2 * .pi * u)))
-    let arm = CGMutablePath(); arm.move(to: P(x: 92, y: 300)); arm.addQuadCurve(to: hand + P(x: -2, y: -6), control: P(x: 66 - 14 * w, y: 336))
-    pen.limb(arm, 11, gap: 0)
-    pen.solid(M.circle(hand.x, hand.y, 13))
-    pen.solid(M.circle(165, 200, 10), white: false); pen.solid(M.circle(235, 196, 10), white: false)
-    pen.cut(M.path("M142 172 Q164 154 188 166"), 8); pen.cut(M.path("M216 170 L254 164"), 8)
-    pen.solid(M.path("M146 246 Q200 334 266 240 Z"), white: false)
-    pen.solid(M.path("M156 250 L256 246 L248 266 L166 270 Z"))
-    ctx.restoreGState()
-    // camera and tripod, still
     for d in ["M360 340 L322 452", "M360 340 L360 452", "M360 340 L400 452"] { pen.limb(M.path(d), 9, gap: 6) }
     pen.obj(M.rect(334, 328, 52, 16, 5), gap: 6)
     pen.obj(M.path("M326 244 L344 216 L388 216 L404 244 Z"), gap: 7)
@@ -404,17 +378,100 @@ func drawCameraGuy(_ p: Double, size: Int) -> CGImage {
     pen.obj(M.rect(444, 252, 30, 56, 5), gap: 5)
     pen.obj(M.rect(210, 254, 90, 70, 10), gap: 8)
     pen.cut(M.path("M232 256 V322 M250 256 V322"), 6)
-    // the light: on for the first half of each beat
-    if u < 0.5 { pen.solid(M.circle(420, 258, 6), white: false) }
+    if light { pen.solid(M.circle(420, 258, 6), white: false) }
+}
+
+/// Deadpan by the camera on its tripod: he rocks side to side (one way on each beat, from the hips) and wiggles
+/// both arms, the camera stands still (Krystof 2026-12-13: "jen tak kýval ze strany na stranu a vrtět rukama",
+/// then "pokaždé ten deadpan týpek").
+func cameraDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
+    let u = p - p.rounded(.down)
+    let sway = CGFloat(-cos(.pi * p))                                     // -1 on beats 1 and 3, +1 on 2 and 4
+    let w = CGFloat(sin(4 * .pi * p))                                     // the arms wiggle twice a beat
+    var s = Pose()
+    s.tilt = 0.075 * sway
+    s.drop = 6 * CGFloat(pow((cos(2 * .pi * p) + 1) / 2, 2))              // a small sink on each beat
+    let rest = Pose()
+    s.handL = rest.handL + P(x: -18 * w, y: -12 * abs(w)); s.elbowL = rest.elbowL + P(x: -12 * w, y: 0)
+    s.handR = rest.handR + P(x: 18 * w, y: -12 * abs(w)); s.elbowR = rest.elbowR + P(x: 12 * w, y: 0)
+    // he stands left of the camera, its eyepiece in front of his chest
+    return draw(c, s, size: size, shift: P(x: -75, y: 6)) { ctx in drawCamera(ctx, light: u < 0.5) }
+}
+
+/// The worm (Krystof 2026-12-13: "jak dělá žížalu na zemi"): Deadpan on his belly, head to the left, one wave
+/// every 2 beats: the chest pushes up on the hands and lands on the next beat, then the wave rolls through the
+/// hips and down the legs to the feet. He stays in place.
+func wormDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
+    let ctx = bitmap(size, size)
+    let k = CGFloat(size) / 480
+    ctx.translateBy(x: 0, y: CGFloat(size)); ctx.scaleBy(x: k, y: -k)
+    let limeC = CGColor(srgbRed: CGFloat(lime.r) / 255, green: CGFloat(lime.g) / 255, blue: CGFloat(lime.b) / 255, alpha: 1)
+    ctx.setFillColor(limeC); ctx.setStrokeColor(limeC)
+    ctx.setLineCap(.round); ctx.setLineJoin(.round)
+    let phase = (p / 2).truncatingRemainder(dividingBy: 1)                // 0...1 over 2 beats
+    /// 0 outside `from...from+width`, a soft hump inside.
+    func hump(_ x: Double, from: Double, width: Double) -> CGFloat {
+        let t = (x - from) / width
+        return t <= 0 || t >= 1 ? 0 : CGFloat(sin(.pi * t))
+    }
+    let floorY: CGFloat = 446
+    let sc: CGFloat = 0.74                                               // the body, a bit smaller lying down
+    let lift = hump(phase, from: 0, width: 0.5)                          // chest up on beat 1, lands on beat 2
+    let angle = -CGFloat.pi / 2 + 0.38 * lift                            // head left, tips up as the chest lifts
+    let r = bodyBox.height / 2 * sc
+    let centre = P(x: 168 + 6 * lift, y: floorY - r - 4 - 46 * lift)
+    let bodyMid = P(x: bodyBox.midX, y: bodyBox.midY)
+    func B(_ q: P) -> P { centre + rot((q - bodyMid) * sc, angle) }
+    func line(_ pts: [P], _ w: CGFloat) { ctx.setLineWidth(w); ctx.beginPath(); ctx.addLines(between: pts); ctx.strokePath() }
+    func oval(_ c: P, _ rx: CGFloat, _ ry: CGFloat, _ a: CGFloat) {
+        ctx.saveGState(); ctx.translateBy(x: c.x, y: c.y); ctx.rotate(by: a)
+        ctx.fillEllipse(in: CGRect(x: -rx, y: -ry, width: rx * 2, height: ry * 2)); ctx.restoreGState()
+    }
+    let lw = limbWidth * 0.85
+    // legs: from the hips along the floor to the right; the wave runs from the hips to the feet
+    let legLen: CGFloat = 170
+    // hips on the lower back of the lying body (body space of the standing drawing)
+    for (hip, dy) in [(P(x: 172, y: 286), CGFloat(-6)), (P(x: 192, y: 300), CGFloat(5))] {
+        let h = B(hip)
+        var pts: [P] = []
+        for i in 0...20 {
+            let t = CGFloat(i) / 20
+            let wave = 40 * hump(phase - 0.42 * Double(t), from: 0.3, width: 0.32)
+            let x = h.x + legLen * t
+            let groundY = floorY - 8 + dy
+            let y = h.y + (groundY - h.y) * min(1, t * 4) - wave
+            pts.append(P(x: x, y: y))
+        }
+        line(through(pts, n: 3), lw)
+        let end = pts[pts.count - 1]
+        oval(end + P(x: 5, y: -10), 8, 17, -0.25)
+    }
+    // arms: from the shoulders to the hands on the floor in front of him (elbows bend out as the chest drops)
+    for (sh, hand) in [(shoulderR, P(x: 74, y: floorY - 10)), (shoulderL, P(x: 104, y: floorY - 8))] {
+        let s0 = B(sh)
+        let e = ik(s0, hand, 58, 64, -1)
+        line(through([s0, e, hand], n: 10), lw)
+        oval(hand + P(x: -8, y: 2), 14, 10, 0.1)
+    }
+    // the body on top
+    ctx.saveGState()
+    let o = B(P(x: bodyBox.minX, y: bodyBox.minY))
+    ctx.translateBy(x: o.x, y: o.y); ctx.rotate(by: angle); ctx.scaleBy(x: sc, y: sc)
+    ctx.translateBy(x: 0, y: bodyBox.height); ctx.scaleBy(x: 1, y: -1)
+    ctx.interpolationQuality = .high
+    ctx.draw(c.body, in: CGRect(x: 0, y: 0, width: bodyBox.width, height: bodyBox.height))
+    ctx.restoreGState()
     return ctx.makeImage()!
 }
 
 let dances: [Dance] = [
-    // the camera guy rocks side to side and wiggles his arm, camera and tripod still
-    Dance(character: "camera", name: "bombo-camera-sway", custom: drawCameraGuy),
-    // End card guy: down-down-up-up. Two beats in the squat (elbows out to the sides, hands turned out), two beats
+    // by the camera on its tripod: rocks side to side, wiggles both arms
+    Dance(character: "deadpan", name: "bombo-deadpan-camera", custom: cameraDance),
+    // the worm on the floor, one wave every 2 beats
+    Dance(character: "deadpan", name: "bombo-deadpan-worm", custom: wormDance),
+    // Down-down-up-up (first drawn on the end card guy, now Deadpan). Two beats in the squat (elbows out to the sides, hands turned out), two beats
     // standing straight, a small spring on every beat; he moves in the half beat before beats 1 and 3
-    Dance(character: "endcard", name: "bombo-endcard-squat") { p in
+    Dance(character: "deadpan", name: "bombo-deadpan-squat") { p in
         let d = downDownUpUp(p)
         let u = p - p.rounded(.down)
         // a dip on the beat, back up in half a beat (not on beat 3: he springs up past standing there instead)
@@ -595,13 +652,13 @@ try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories:
 
 let wanted = dances.filter { only.isEmpty || only.contains($0.name) }
 var characters: [String: Character] = [:]
-if wanted.contains(where: { $0.character == "deadpan" }) { characters["deadpan"] = deadpan() }
-if wanted.contains(where: { $0.character == "endcard" }) { characters["endcard"] = try await endCard() }
+if !wanted.isEmpty { characters["deadpan"] = deadpan() }
 for dance in wanted {
     func frames(_ size: Int) -> [CGImage] {
         (0..<(loopBeats * perBeat)).map { i in
             let p = Double(i) / Double(perBeat)
-            return dance.custom?(p, size) ?? draw(characters[dance.character]!, dance.pose(p), size: size)
+            let c = characters[dance.character]!
+            return dance.custom?(c, p, size) ?? draw(c, dance.pose(p), size: size)
         }
     }
     let count = loopBeats * perBeat
