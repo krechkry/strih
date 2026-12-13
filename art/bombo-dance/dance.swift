@@ -387,20 +387,21 @@ func drawCamera(_ ctx: CGContext, light: Bool) {
 func cameraDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
     let u = p - p.rounded(.down)
     let sway = CGFloat(-cos(.pi * p))                                     // -1 on beats 1 and 3, +1 on 2 and 4
-    let w = CGFloat(sin(4 * .pi * p))                                     // the arms wiggle twice a beat
+    let w = CGFloat(sin(2 * .pi * p))                                     // the arms: a small relaxed wiggle, once a beat
     var s = Pose()
     s.tilt = 0.075 * sway
     s.drop = 6 * CGFloat(pow((cos(2 * .pi * p) + 1) / 2, 2))              // a small sink on each beat
     let rest = Pose()
-    s.handL = rest.handL + P(x: -18 * w, y: -12 * abs(w)); s.elbowL = rest.elbowL + P(x: -12 * w, y: 0)
-    s.handR = rest.handR + P(x: 18 * w, y: -12 * abs(w)); s.elbowR = rest.elbowR + P(x: 12 * w, y: 0)
+    s.handL = rest.handL + P(x: -5 * w, y: -3 * abs(w)); s.elbowL = rest.elbowL + P(x: -3 * w, y: 0)
+    s.handR = rest.handR + P(x: 5 * w, y: -3 * abs(w)); s.elbowR = rest.elbowR + P(x: 3 * w, y: 0)
     // he stands left of the camera, its eyepiece in front of his chest
     return draw(c, s, size: size, shift: P(x: -75, y: 6)) { ctx in drawCamera(ctx, light: u < 0.5) }
 }
 
-/// The worm (Krystof 2026-12-13: "jak dělá žížalu na zemi"): Deadpan on his belly, head to the left, one wave
-/// every 2 beats: the chest pushes up on the hands and lands on the next beat, then the wave rolls through the
-/// hips and down the legs to the feet. He stays in place.
+/// The worm (Krystof 2026-12-13: "jak dělá žížalu na zemi", then: the wave goes through the body where it makes
+/// sense, the arms move like the legs, the face looks at us). Deadpan lies on the floor facing us, arms stretched
+/// forward (left), legs back (right). One wave every 2 beats runs through the whole chain: from the hands up the
+/// arms, lifts the body (up on beat 2), through the hips and down the legs to the feet. He stays in place.
 func wormDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
     let ctx = bitmap(size, size)
     let k = CGFloat(size) / 480
@@ -409,54 +410,53 @@ func wormDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
     ctx.setFillColor(limeC); ctx.setStrokeColor(limeC)
     ctx.setLineCap(.round); ctx.setLineJoin(.round)
     let phase = (p / 2).truncatingRemainder(dividingBy: 1)                // 0...1 over 2 beats
-    /// 0 outside `from...from+width`, a soft hump inside.
-    func hump(_ x: Double, from: Double, width: Double) -> CGFloat {
-        let t = (x - from) / width
-        return t <= 0 || t >= 1 ? 0 : CGFloat(sin(.pi * t))
+    /// Height of the wave at `s` along the chain (0 = finger tips, 1 = toes).
+    func wave(_ s: CGFloat, _ amp: CGFloat) -> CGFloat {
+        let t = (phase - Double(s) * 0.6) / 0.4
+        return t <= 0 || t >= 1 ? 0 : amp * CGFloat(sin(.pi * t))
     }
     let floorY: CGFloat = 446
-    let sc: CGFloat = 0.74                                               // the body, a bit smaller lying down
-    let lift = hump(phase, from: 0, width: 0.5)                          // chest up on beat 1, lands on beat 2
-    let angle = -CGFloat.pi / 2 + 0.38 * lift                            // head left, tips up as the chest lifts
-    let r = bodyBox.height / 2 * sc
-    let centre = P(x: 168 + 6 * lift, y: floorY - r - 4 - 46 * lift)
+    let sc: CGFloat = 0.7
     let bodyMid = P(x: bodyBox.midX, y: bodyBox.midY)
-    func B(_ q: P) -> P { centre + rot((q - bodyMid) * sc, angle) }
+    let r = bodyBox.height / 2 * sc
+    let sBody: CGFloat = 0.45, sShoulder: CGFloat = 0.32, sHip: CGFloat = 0.6
+    let lift = wave(sBody, 40)
+    let tilt = (wave(sBody + 0.08, 40) - wave(sBody - 0.08, 40)) * 0.004  // leans with the wave
+    let centre = P(x: 236, y: floorY - r - 2 - lift)
+    func B(_ q: P) -> P { centre + rot((q - bodyMid) * sc, tilt) }
     func line(_ pts: [P], _ w: CGFloat) { ctx.setLineWidth(w); ctx.beginPath(); ctx.addLines(between: pts); ctx.strokePath() }
     func oval(_ c: P, _ rx: CGFloat, _ ry: CGFloat, _ a: CGFloat) {
         ctx.saveGState(); ctx.translateBy(x: c.x, y: c.y); ctx.rotate(by: a)
         ctx.fillEllipse(in: CGRect(x: -rx, y: -ry, width: rx * 2, height: ry * 2)); ctx.restoreGState()
     }
     let lw = limbWidth * 0.85
-    // legs: from the hips along the floor to the right; the wave runs from the hips to the feet
-    let legLen: CGFloat = 170
-    // hips on the lower back of the lying body (body space of the standing drawing)
-    for (hip, dy) in [(P(x: 172, y: 286), CGFloat(-6)), (P(x: 192, y: 300), CGFloat(5))] {
-        let h = B(hip)
-        var pts: [P] = []
-        for i in 0...20 {
+    /// A limb lying on the floor from `tip` (on the floor) to `root` (on the body), the wave lifting it on the way.
+    func limb(tip: P, root: P, sTip: CGFloat, sRoot: CGFloat, amp: CGFloat) -> [P] {
+        (0...20).map { i in
             let t = CGFloat(i) / 20
-            let wave = 40 * hump(phase - 0.42 * Double(t), from: 0.3, width: 0.32)
-            let x = h.x + legLen * t
-            let groundY = floorY - 8 + dy
-            let y = h.y + (groundY - h.y) * min(1, t * 4) - wave
-            pts.append(P(x: x, y: y))
+            let base = mixP(tip, root, t)
+            let s = sTip + (sRoot - sTip) * t
+            // near the body the limb rises to where the body is
+            return P(x: base.x, y: base.y - wave(s, amp) * (1 - t * t))
         }
+    }
+    // legs, back to the right: from the hips on the lower right of the body to the feet
+    for (hip, foot, dy) in [(P(x: 330, y: 292), P(x: 452, y: floorY - 8), CGFloat(-5)), (P(x: 342, y: 306), P(x: 440, y: floorY - 6), CGFloat(4))] {
+        let pts = limb(tip: foot + P(x: 0, y: dy), root: B(hip), sTip: 1, sRoot: sHip, amp: 42)
         line(through(pts, n: 3), lw)
-        let end = pts[pts.count - 1]
-        oval(end + P(x: 5, y: -10), 8, 17, -0.25)
+        let toe = pts[0]
+        oval(toe + P(x: 6, y: -9), 8, 16, -0.2)
     }
-    // arms: from the shoulders to the hands on the floor in front of him (elbows bend out as the chest drops)
-    for (sh, hand) in [(shoulderR, P(x: 74, y: floorY - 10)), (shoulderL, P(x: 104, y: floorY - 8))] {
-        let s0 = B(sh)
-        let e = ik(s0, hand, 58, 64, -1)
-        line(through([s0, e, hand], n: 10), lw)
-        oval(hand + P(x: -8, y: 2), 14, 10, 0.1)
+    // arms, forward to the left: hands flat on the floor, the wave starts there
+    for (shoulder, hand) in [(P(x: 150, y: 292), P(x: 40, y: floorY - 8)), (P(x: 138, y: 306), P(x: 22, y: floorY - 6))] {
+        let pts = limb(tip: hand, root: B(shoulder), sTip: 0, sRoot: sShoulder, amp: 42)
+        line(through(pts, n: 3), lw)
+        oval(pts[0] + P(x: -8, y: 0), 13, 9, -0.1)
     }
-    // the body on top
+    // the body on top, facing us
     ctx.saveGState()
     let o = B(P(x: bodyBox.minX, y: bodyBox.minY))
-    ctx.translateBy(x: o.x, y: o.y); ctx.rotate(by: angle); ctx.scaleBy(x: sc, y: sc)
+    ctx.translateBy(x: o.x, y: o.y); ctx.rotate(by: tilt); ctx.scaleBy(x: sc, y: sc)
     ctx.translateBy(x: 0, y: bodyBox.height); ctx.scaleBy(x: 1, y: -1)
     ctx.interpolationQuality = .high
     ctx.draw(c.body, in: CGRect(x: 0, y: 0, width: bodyBox.width, height: bodyBox.height))
