@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-13: Bombo tance, tančící samolepky (iOS 1.5 06)
+- Postavy: žádná nová postavička. Krystof (přes INBOX): "chci použít toho bombo týpka Deadpan a toho týpka z EndCard". Obě jsou stejná postavička (kulaté tělo, tenké ruce a nohy, stejné proporce), liší se jen obličejem. Tělo s obličejem se bere přímo z kresby (Deadpan ze `art/memes/svg/11_deadpan.svg`, týpek z poslední kresby `EndCard.mp4`), ruce a nohy se kreslí znovu stejnou čarou, aby se mohly hýbat. Jen limetka, detaily vyřezané do průhledna (Krystof: "jen limeta"). Bez wobble (Krystof: "s tím wobble to přeháníš").
+- Pohyb (Krystof): Deadpan má ruce nahoře, 2 doby mává na jednu stranu, 2 na druhou, houpání v kolenou v poloviční rychlosti (schváleno: "deadpan je dobrej"). Týpek z EndCard: dolů-dolů-nahoru-nahoru (2 doby dřep s lokty do boků a rukama ven, 2 doby stojí, malé pérování na každou dobu).
+- Časování: 132 BPM, 6 kreseb na dobu (13,2 fps, stop motion), smyčka 4 doby = 20/11 s. GIF počítá čas po setinách, takže smyčka v GIFu je 1,82 s; MOV pro sítě má přesný čas (hodiny 1/66 s).
+- Generátor ve Swiftu (`art/bombo-dance/dance.swift`, CoreGraphics + AVFoundation), protože na Macu nejsou Python knihovny ani ffmpeg. Vlastní zapisovač GIFu (2 barvy, každý snímek nahradí předchozí). Velké soubory v `BOMBOCUT/assets/bombo-dance/`.
+- V appce: animované PNG 720 px v appce (`Bombocut/Resources/BomboDance/`, přípona `.apng`, aby ho Xcode nepřepakoval), nástroj Samolepky v liště (nic vybrané, bez Pro, skupina Vzhled vedle Překrytí). Přidá se stejně jako GIF (video vrstva, `GifVideo`), ale s přesnou délkou smyčky: `GifVideo.make(exactLoop:)` rozloží snímky přesně na 20/11 s na hodinách 1/66000 s, takže ani po minutě neujede z doby. Ostatní GIFy beze změny.
+- Tempo projektu: když má projekt BPM, samolepka dostane rychlost BPM / 132, zdvojenou nebo způlenou, aby zůstala co nejblíž nakreslené rychlosti (66 BPM = jak je nakreslené), a začne na nejbližší době.
+- Mac a Android: zatím ne (Mac nemá GIF vrstvy, Android taky).
+
 ## 2026-12-13: Animované GIFy, náhledy vrstev, trim vrstev (iOS 1.5 05)
 - GIF engine: při importu se animovaný GIF převede na krátký film (`GifVideo`), který GIF opakuje asi minutu (aspoň 2 smyčky, nejvýš 4000 snímků), HEVC s alfa kanálem (průhledné samolepky zůstanou průhledné). Proč: GIF je pak obyčejné video, takže trim, rychlost, vzhled, masky, náhled i export fungují beze změny v kompozici a exportu. Alternativa "zdroj snímků v kompozitoru" by znamenala nový druh vrstvy ve všech cestách (náhled, export, Stack, Mac, Android). ProRes 4444 vyřazen (velké soubory, kódování není na všech iPhonech). Kde HEVC s alfou nejde (některé simulátory), stejný film bez průhlednosti (H.264).
 - Model: klip i vrstva mají navíc jen `loop` (délka jedné smyčky v sekundách zdroje). Staré projekty ho nemají, GIF v nich zůstává obrázek (první snímek), nic se nepřevádí. GIF s jedním snímkem zůstává obrázek. Funguje i animované PNG a WebP (ImageIO je čte stejně).

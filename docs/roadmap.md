@@ -284,6 +284,11 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Posouvání timeline při trimu vrstvy a textu u kraje obrazovky: v simulátoru se nepodařilo zopakovat (funguje u textu, obrázku i videa, oba okraje). Potřeba Krystofův přesný případ (viz decisions 2026-12-13)
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část GIFy a vrstvy
   - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku)
+- [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): nástroj Samolepky, Deadpan mává (schválený), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
+  - [ ] Týpek z EndCard (dolů-dolů-nahoru-nahoru): návrh 4 čeká na Krystofovo ano, pak do appky
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Tančící samolepky
+  - [ ] Další tance a postavičky podle Krystofa
+  - [ ] Mac a Android: chybí (nemají ani GIF vrstvy)
 
 Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 1. Bombo (Helper)

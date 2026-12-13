@@ -1,6 +1,15 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: GIFy a vrstvy, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: tančící samolepky, GIFy a vrstvy, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: TANČÍCÍ SAMOLEPKY
+- Ťukni do prázdného místa v timeline (nic vybrané), v liště je nový nástroj Samolepky (tančící postavička), vedle Překrytí.
+- Otevře se výběr: Deadpan mává, tančí přímo na dlaždici. Ťukni na něj: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
+- Bez BPM projektu: tančí na 132 BPM. Pusť si k tomu písničku na 132 BPM (nebo metronom) a koukni, jestli sedí na doby i po minutě.
+- Nastav BPM projektu (nástroj BPM, třeba 120): přidej Deadpana znovu. Začne na nejbližší době a tančí v tempu projektu. Značky smyček na vrstvě mají sedět na čárách mřížky BPM.
+- Roztáhni vrstvu: přichytí se na konec celé smyčky (4 doby).
+- Exportuj: tančí stejně jako v náhledu, okolo průhledný, na doby.
+- Bombo (Helper) má o nástroji Samolepky větu: zeptej se ho "samolepky".
 
 NOVÉ: ANIMOVANÉ GIFY
 - Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
