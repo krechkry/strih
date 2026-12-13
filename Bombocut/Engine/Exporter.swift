@@ -11,6 +11,9 @@ final class Exporter: @unchecked Sendable {
     private var _cancelled = false
     private var reader: AVAssetReader?
     private var audioReader: AVAssetReader?
+    /// Readers for a part's end card, started after the part (cancelled with the rest).
+    private var later: [AVAssetReader] = []
+    private func setLater(_ r: [AVAssetReader]) { lock.lock(); later = r; lock.unlock() }
     private var writer: AVAssetWriter?
 
     private var _lowMemory = false
@@ -134,9 +137,11 @@ final class Exporter: @unchecked Sendable {
         lock.lock()
         _cancelled = true
         let finish = finishWait
+        let others = later
         lock.unlock()
         reader?.cancelReading()
         audioReader?.cancelReading()
+        for r in others where r.status == .reading { r.cancelReading() }
         // a writer that already failed or finished throws an exception on cancel (that ends the app)
         if let writer, writer.status == .writing { writer.cancelWriting() }
         finish?()
@@ -210,20 +215,21 @@ final class Exporter: @unchecked Sendable {
         Self.removeOldExports(except: out)
 
         // Reader
-        let reader = try AVAssetReader(asset: built.composition)
-        if let plan {
-            reader.timeRange = plan.segments[0].source
-        }
         let vTracks = try await built.composition.loadTracks(withMediaType: .video)
-        let vOut = AVAssetReaderVideoCompositionOutput(videoTracks: vTracks, videoSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
-                                                            : kCVPixelFormatType_32BGRA,
-        ])
-        vOut.videoComposition = built.videoComposition
-        vOut.alwaysCopiesSampleData = false
-        // the end card is read as a second stretch, after the part
-        if (plan?.segments.count ?? 0) > 1 { vOut.supportsRandomAccess = true }
-        reader.add(vOut)
+        /// A reader for the frames of `range` (nil: all of it).
+        func videoReader(_ range: CMTimeRange?) throws -> (AVAssetReader, AVAssetReaderVideoCompositionOutput) {
+            let r = try AVAssetReader(asset: built.composition)
+            if let range { r.timeRange = range }
+            let o = AVAssetReaderVideoCompositionOutput(videoTracks: vTracks, videoSettings: [
+                kCVPixelBufferPixelFormatTypeKey as String: hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+                                                                : kCVPixelFormatType_32BGRA,
+            ])
+            o.videoComposition = built.videoComposition
+            o.alwaysCopiesSampleData = false
+            r.add(o)
+            return (r, o)
+        }
+        let (reader, vOut) = try videoReader(plan?.segments[0].source)
 
         var aOut: AVAssetReaderAudioMixOutput?
         var aReader: AVAssetReader?
@@ -237,7 +243,8 @@ final class Exporter: @unchecked Sendable {
             let gain = max(-20, min(30, lufs - measured))
             master = MasterLimiter(gainDB: gain, ceilingDB: target.ceiling - 0.5)
         }
-        if !aTracks.isEmpty {
+        /// A reader for the sound of `range` (nil: all of it).
+        func soundReader(_ range: CMTimeRange?) throws -> (AVAssetReader, AVAssetReaderAudioMixOutput) {
             // float samples for the master stage, and for a part (its edges are faded so they don't click)
             let o = AVAssetReaderAudioMixOutput(audioTracks: aTracks, audioSettings: master != nil || plan != nil ? AutoMixAnalyzer.floatStereo : [
                 AVFormatIDKey: kAudioFormatLinearPCM,
@@ -250,17 +257,26 @@ final class Exporter: @unchecked Sendable {
             ])
             o.audioMix = built.audioMix
             o.audioTimePitchAlgorithm = .spectral
+            let r = try AVAssetReader(asset: built.composition)
+            if let range { r.timeRange = range }
+            r.add(o)
+            return (r, o)
+        }
+        if !aTracks.isEmpty {
             // the sound has a reader of its own, so neither can hold the other back: with one reader for both, sound
             // that waits for finished frames to be taken, and a writer that takes no more frames until it gets that
             // sound, wait for each other for good (1.4.1: exports stopped at the end card with frames ready to go)
-            let r = try AVAssetReader(asset: built.composition)
-            if let plan {
-                r.timeRange = plan.segments[0].source
-                if plan.segments.count > 1 { o.supportsRandomAccess = true }
-            }
-            r.add(o)
+            let (r, o) = try soundReader(plan?.segments[0].source)
             aOut = o
             aReader = r
+        }
+        // a part with the end card after it: the card gets readers of its own, started once the part is read (one
+        // reader jumping from the part to the card got stuck at the card's end on a slower Mac)
+        var vThen: [(AVAssetReader, AVAssetReaderOutput)] = []
+        var aThen: [(AVAssetReader, AVAssetReaderOutput)] = []
+        for seg in (plan?.segments ?? []).dropFirst() {
+            vThen.append(try videoReader(seg.source))
+            if aOut != nil { aThen.append(try soundReader(seg.source)) }
         }
 
         // Writer
@@ -312,6 +328,7 @@ final class Exporter: @unchecked Sendable {
         if cancelled { throw stoppedForMemory ? LowMemory() as Error : CancellationError() }
         self.reader = reader
         self.audioReader = aReader
+        setLater((vThen + aThen).map(\.0))
         self.writer = writer
         RenderProbe.shared.reset()
         lock.lock(); _stuck = nil; _sound = 0; lock.unlock()
@@ -368,13 +385,13 @@ final class Exporter: @unchecked Sendable {
             setFinishWait { once.fire() }
             if cancelled { once.fire() }
             let group = DispatchGroup()
-            pump(input: vIn, output: vOut, reader: reader, writer: writer, group: group,
+            pump(input: vIn, output: vOut, reader: reader, then: vThen, writer: writer, group: group,
                  queue: DispatchQueue(label: "bombocut.export.video"), onTime: { [weak self] t in
                 self?.frameCame()
                 progress(min(1, t / duration))
             }, transform: videoStage, cursor: vCursor)
             if let aIn, let aOut, let aReader {
-                pump(input: aIn, output: aOut, reader: aReader, writer: writer, group: group,
+                pump(input: aIn, output: aOut, reader: aReader, then: aThen, writer: writer, group: group,
                      queue: DispatchQueue(label: "bombocut.export.audio"), onTime: { [weak self] t in self?.soundCame(t) },
                      transform: masterStage, cursor: aCursor)
             }
@@ -386,7 +403,8 @@ final class Exporter: @unchecked Sendable {
 
         // a writer that failed (full disk above all) can't be finished or cancelled: AVFoundation throws an
         // Objective-C exception for that, which ends the app
-        if writer.status == .writing && (cancelled || reader.status == .failed || aReader?.status == .failed) { writer.cancelWriting() }
+        let allReaders = [reader, aReader].compactMap { $0 } + (vThen + aThen).map(\.0)
+        if writer.status == .writing && (cancelled || allReaders.contains { $0.status == .failed }) { writer.cancelWriting() }
         if cancelled || writer.status != .writing {
             let failed = writer.status == .failed ? writer.error : nil
             try? FileManager.default.removeItem(at: out)
@@ -394,7 +412,7 @@ final class Exporter: @unchecked Sendable {
             if stoppedForMemory { throw LowMemory() }
             if let at = stuckAt { throw Stuck(at: at) }
             if cancelled { throw CancellationError() }
-            if let r = [reader, aReader].compactMap({ $0 }).first(where: { $0.status == .failed }) {
+            if let r = allReaders.first(where: { $0.status == .failed }) {
                 throw r.error ?? CompositionBuilder.err("Reading failed.")
             }
             throw failed ?? CompositionBuilder.err("Writing failed.")
@@ -410,27 +428,34 @@ final class Exporter: @unchecked Sendable {
         return out
     }
 
+    /// `then`: readers for the stretches after the first (a part's end card), started one after another once the one
+    /// before has nothing more; `cursor` follows along so each sample goes to its place in the file.
     private func pump(input: AVAssetWriterInput, output: AVAssetReaderOutput, reader: AVAssetReader,
+                      then: [(AVAssetReader, AVAssetReaderOutput)] = [],
                       writer: AVAssetWriter, group: DispatchGroup, queue: DispatchQueue, onTime: ((Double) -> Void)?,
                       transform: ((CMSampleBuffer) -> CMSampleBuffer?)? = nil, cursor: PlanCursor? = nil) {
         group.enter()
         let state = PumpState()
+        state.reader = reader
+        state.output = output
+        state.then = then
         input.requestMediaDataWhenReady(on: queue) { [weak self] in
             guard !state.done else { return }
             while input.isReadyForMoreMediaData {
                 // one frame's temporary objects are freed right after it (this loop can run for the
                 // whole export without returning)
                 let goOn: Bool = autoreleasepool {
+                    guard let reader = state.reader, let output = state.output else { return false }
                     if self?.cancelled ?? true || reader.status != .reading || writer.status != .writing { return false }
                     guard let read = output.copyNextSampleBuffer() else {
-                        // a part with the end card after it: the card is the next stretch
-                        guard let cursor, output.supportsRandomAccess, reader.status == .reading else { return false }
-                        if let next = cursor.advance() {
-                            output.reset(forReadingTimeRanges: [NSValue(timeRange: next.source)])
-                            return true
-                        }
-                        output.markConfigurationAsFinal()
-                        return false
+                        // the next stretch (a part's end card), if there is one
+                        guard reader.status == .completed, !state.then.isEmpty else { return false }
+                        let (r, o) = state.then.removeFirst()
+                        _ = cursor?.advance()
+                        guard r.startReading() else { return false }
+                        state.reader = r
+                        state.output = o
+                        return true
                     }
                     // a sample a part can't place is dropped (never written at the wrong time)
                     let placed: CMSampleBuffer?
@@ -455,7 +480,12 @@ final class Exporter: @unchecked Sendable {
     }
 
     /// Only touched on its input's serial queue.
-    private final class PumpState: @unchecked Sendable { var done = false }
+    private final class PumpState: @unchecked Sendable {
+        var done = false
+        var reader: AVAssetReader?
+        var output: AVAssetReaderOutput?
+        var then: [(AVAssetReader, AVAssetReaderOutput)] = []
+    }
 
     static func saveToPhotos(_ url: URL) async throws {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
