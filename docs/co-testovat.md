@@ -28,7 +28,7 @@ NOVÉ: TRIM VRSTEV
 - Vyber video vrstvu (nebo GIF) a táhni její levý a pravý okraj: v náhledu nahoře je snímek vrstvy na tom okraji, jako u trimu klipu, s délkou změny.
 - Totéž u textu a obrázku: náhled ukazuje video v místě okraje. Po puštění je playhead na okraji.
 - Při držení okraje ťukni jinam: otevře se přesný trim, snímek nahoře zůstane.
-- Táhni okraj vrstvy a textu až ke kraji obrazovky (vlevo i vpravo) a drž prst u kraje: timeline má jet dál a vrstva se prodlužovat, jako u hlavních klipů. V simulátoru to jede, chybu se nepodařilo zopakovat. Když se u tebe nehne, napiš přesně: jaká vrstva (text, obrázek, video, GIF, titulky), který okraj, jak moc přiblížená timeline a jestli jsi u konce videa (vrstva nejde za konec timeline).
+- Playhead dej za text (vpravo od něj) a ťukni na text: playhead skočí na jeho konec, ne na začátek. Playhead před textem: skočí na začátek. Playhead uvnitř: nehne se. Totéž u obrázku, videa, GIFu, samolepky, zvuku, řádku titulků a Stacku.
 
 
 NOVÉ: MAGICKÁ MASKA

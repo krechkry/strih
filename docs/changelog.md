@@ -11,6 +11,7 @@ EN
 - Stretch a GIF and it snaps to the end of each whole loop (faint marks show where loops end). You can still stop anywhere in between, for example right at the end of the video.
 - Layers on the timeline show a thumbnail: pictures, videos and GIFs, so you see what you are editing.
 - Trimming a layer shows the frame at the edge in the preview, like trimming a clip, and the playhead lands on the edge when you let go.
+- Fixed: picking a layer, sound or caption line when the playhead is past it puts the playhead on its end, not back at its start (like clips).
 - Bombo stickers: the green guy, the whole meme cast, Bombo himself and Absolute Cinema, moving, in lime or any color. Tools > Stickers, or hold the picture button next to the timeline.
 
 CS
@@ -18,6 +19,7 @@ CS
 - Když GIF roztahuješ, přichytí se na konec každé celé smyčky (jemné značky ukazují, kde smyčky končí). Pořád ho jde nechat kdekoli mezi nimi, třeba přesně na konci videa.
 - Vrstvy na timeline mají náhled: obrázky, videa i GIFy, ať je vidět, co upravuješ.
 - Při trimování vrstvy ukáže náhled snímek na okraji, jako u klipů, a po puštění skočí playhead na okraj.
+- Oprava: když vybereš vrstvu, zvuk nebo titulek a playhead je za ním, skočí playhead na jeho konec, ne zpátky na začátek (jako u klipů).
 - Samolepky Bombo: zelenej týpek, všechny memy, samotný Bombo a Absolute Cinema, hýbou se, limetkové nebo v jakékoli barvě. Nástroje > Samolepky, nebo podrž tlačítko obrázku vedle timeline.
 
 ## Magic Mask (iOS 1.5 02, `v1.5`)
