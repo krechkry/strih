@@ -58,3 +58,23 @@ final class LegacyBatchTests: XCTestCase {
                      Media.conversionsAtOnce, batch))
     }
 }
+
+/// Mac 1.4.1 02 (Krystof: old files could only be imported, not dragged in from the Finder): a dragged old camera
+/// file comes through the drop like a modern one, and is then converted.
+final class LegacyDropTests: XCTestCase {
+    func testDroppedOldCameraFileIsFound() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("drop-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for name in ["MOVI0005.avi", "00001.MTS", "clip.mkv", "clip.mp4"] {
+            let u = dir.appendingPathComponent(name)
+            try Data("RIFF....AVI LIST".utf8).write(to: u)
+            let p = try XCTUnwrap(NSItemProvider(contentsOf: u))
+            print("drop types \(name): \(p.registeredTypeIdentifiers)")
+            let got = await FileDrop.urls(from: [p])
+            XCTAssertEqual(got.count, 1, "\(name): \(p.registeredTypeIdentifiers)")
+            XCTAssertEqual(got.first?.lastPathComponent, name)
+            if let g = got.first { XCTAssertFalse(FileDrop.isSound(g), name) }
+        }
+    }
+}

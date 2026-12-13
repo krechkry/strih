@@ -18,18 +18,22 @@ enum FileDrop {
     }
 
     private static func url(from p: NSItemProvider) async -> URL? {
-        let known = p.registeredTypeIdentifiers.compactMap { UTType($0) }
-        if let t = known.first(where: { k in types.contains { k.conforms(to: $0) } }),
-           let u = await inPlace(p, t) {
-            return u
-        }
-        // just a file's address (the Finder offers it for every file)
-        guard p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return nil }
-        return await withCheckedContinuation { c in
-            _ = p.loadObject(ofClass: URL.self) { url, _ in
-                c.resume(returning: url.flatMap { $0.isFileURL ? $0 : nil })
+        // the file's own address first (the Finder offers it for every file, and the system lets the app read it).
+        // 1.4.1 02: asked for its type, old camera files (.avi, .mts, .mkv) came as a full copy the system made
+        // first, under a made-up name: a card of big files took minutes before anything showed
+        if p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            let u: URL? = await withCheckedContinuation { c in
+                _ = p.loadObject(ofClass: URL.self) { url, _ in
+                    c.resume(returning: url.flatMap { $0.isFileURL ? $0 : nil })
+                }
             }
+            if let u, FileManager.default.isReadableFile(atPath: u.path) { return u }
         }
+        let known = p.registeredTypeIdentifiers.compactMap { UTType($0) }
+        if let t = known.first(where: { k in types.contains { k.conforms(to: $0) } }) {
+            return await inPlace(p, t)
+        }
+        return nil
     }
 
     /// The file itself where it lies, or (when the system only lends a copy that goes away) a copy of our own.
@@ -41,7 +45,11 @@ enum FileDrop {
                 let dir = FileManager.default.temporaryDirectory
                     .appendingPathComponent("Dropped", isDirectory: true)
                     .appendingPathComponent(UUID().uuidString, isDirectory: true)
-                let dest = dir.appendingPathComponent(url.lastPathComponent)
+                // the system's copy has a made-up name: the file's own name where it is known
+                let ext = url.pathExtension
+                let name = p.suggestedName.map { ($0 as NSString).pathExtension.lowercased() == ext.lowercased() ? $0 : $0 + "." + ext }
+                    ?? url.lastPathComponent
+                let dest = dir.appendingPathComponent(name)
                 do {
                     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
                     try FileManager.default.copyItem(at: url, to: dest)
