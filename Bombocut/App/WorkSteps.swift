@@ -59,9 +59,13 @@ final class WorkSteps: ObservableObject, Identifiable {
         steps[i].detail = detail
     }
 
-    /// From any thread.
+    /// From any thread. A step already done or failed stays so (a late progress report used to turn a finished
+    /// conversion back into "working · 100 %").
     nonisolated func update(_ i: Int, _ detail: String?, progress: Double?) {
-        Task { @MainActor in self.working(i, detail, progress: progress) }
+        Task { @MainActor in
+            guard self.steps.indices.contains(i), self.steps[i].state != .done, self.steps[i].state != .failed else { return }
+            self.working(i, detail, progress: progress)
+        }
     }
 
     var finished: Int { steps.filter { $0.state == .done || $0.state == .failed }.count }

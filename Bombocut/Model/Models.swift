@@ -470,8 +470,13 @@ struct Clip: Identifiable, Codable, Hashable {
         c.outPoint = min(sourceDuration, outPoint + tail * v)
         return c
     }
-    /// Length on the timeline.
-    var duration: Double { retime.outDuration }
+    /// Length on the timeline. Without a speed curve worked out straight away, the same way `Retime` does (the
+    /// timeline asks for it hundreds of times a frame, 1.4.1 02).
+    var duration: Double {
+        let len = outPoint - inPoint
+        if hasCurve && len > 0 { return retime.outDuration }
+        return max(0, len) / max(speed * max(outerSpeed, 0.01), 0.01)
+    }
     var hasCurve: Bool { (speedCurve?.count ?? 0) >= 2 }
 
     init(mediaFile: String, sourceDuration: Double) {

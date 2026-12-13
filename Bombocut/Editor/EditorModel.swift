@@ -99,6 +99,31 @@ final class TimelineZoom: ObservableObject {
     @Published var px: CGFloat = 60 { didSet { changedAt = CACurrentMediaTime() } }
     /// When the zoom last changed (the editor hears the playhead's time less often while zooming).
     private(set) var changedAt: CFTimeInterval = 0
+    /// How wide the timeline's view is (set by `TimelineView`), for zooming out to the whole project.
+    var viewWidth: CGFloat = 1000
+
+    /// The closest zoom in (points per second).
+    static let maxPx: CGFloat = 800
+    /// iPhone and iPad: the furthest zoom out, as before.
+    static let phoneMinPx: CGFloat = 6
+
+    /// The zoom that shows the whole project in the view (with a little room after its end).
+    func fitPx(duration: Double) -> CGFloat {
+        let room = max(200, viewWidth - TimelineView.deskLead - 40)
+        return room / CGFloat(max(duration, 0.1))
+    }
+
+    /// The furthest zoom out. Mac (1.4.1 02, Krystof 2026-12-13: podcasts and long videos): the whole project fits,
+    /// even 3 hours, with half a view to spare; never more than 6 points a second (short projects zoom out as before).
+    func minPx(duration: Double) -> CGFloat {
+        guard Device.mac else { return Self.phoneMinPx }
+        return min(Self.phoneMinPx, fitPx(duration: duration) * 0.5)
+    }
+
+    /// `px` kept inside the zoom range for a project this long.
+    func clamp(_ px: CGFloat, duration: Double) -> CGFloat {
+        min(max(px, minPx(duration: duration)), Self.maxPx)
+    }
 }
 
 /// Everything the editor screen works with: the project, playback, selection, undo.
@@ -307,7 +332,18 @@ final class EditorModel: ObservableObject {
     private var clearLiveGen: Int?
 
     var duration: Double { project.duration }
-    var selectedIndex: Int? { project.clips.firstIndex { $0.id == selectedClipID } }
+    var selectedIndex: Int? {
+        // 1.4.1 02: asked dozens of times on every redraw of the editor; with nothing selected it walked all the
+        // clips each time, and with a clip selected it starts where that clip was last time
+        guard let id = selectedClipID else { return nil }
+        let cs = project.clips
+        if selectedIndexHint < cs.count, cs[selectedIndexHint].id == id { return selectedIndexHint }
+        guard let k = cs.firstIndex(where: { $0.id == id }) else { return nil }
+        selectedIndexHint = k
+        return k
+    }
+    /// Where the selected clip was found last (`selectedIndex`), checked before it is used.
+    private var selectedIndexHint = 0
 
     init(project: Project, store: ProjectStore) {
         var project = MusicFeature.opening(project)   // Music off: robo songs of older projects leave

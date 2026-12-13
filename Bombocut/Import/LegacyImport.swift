@@ -105,11 +105,21 @@ extension Media {
         WorkSteps(title: title, steps: picked.map { $0.lastPathComponent })
     }
 
+    /// How many old camera files convert at the same time. Mac (1.4.1 02, Krystof 2026-12-13: 62 old .avi files
+    /// "got stuck"): several at once, so every core and the media engines work; iPhone and iPad one by one as before
+    /// (memory and heat).
+    nonisolated static var conversionsAtOnce: Int {
+        guard Device.mac else { return 1 }
+        return min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 4))
+    }
+
     /// Brings files picked in Files into the Media folder: copies the ones iOS reads, converts old camera formats.
-    /// `work` (rows from `importSteps`) is told what happens to each file.
+    /// `work` (rows from `importSteps`) is told what happens to each file. Old camera files convert after the
+    /// copies, `conversionsAtOnce` at a time; each row is ticked as soon as its file is ready, so the card always
+    /// shows what is going on (a finished row stayed "working · 100 %" until every file was done, and the rows
+    /// still being converted were hidden under it).
     @MainActor
     static func importFiles(_ picked: [URL], work: WorkSteps?) async -> FilesImport {
-        var result = FilesImport()
         let verdicts = await Task.detached(priority: .userInitiated) { () -> [LegacyVideo.Verdict] in
             picked.map { u in
                 let ok = u.startAccessingSecurityScopedResource()
@@ -117,6 +127,10 @@ extension Media {
                 return LegacyVideo.verdict(u)
             }
         }.value
+        // what each picked file became, in the picked order
+        var made: [Int: URL] = [:]
+        var problems: [Int: [String]] = [:]
+        var toConvert: [(k: Int, url: URL, fp: String?)] = []
         for (k, (u, verdict)) in zip(picked, verdicts).enumerated() {
             if let work, await work.cancelled { break }
             // imported before and its copy is still here: use that one, nothing converted or copied twice
@@ -127,13 +141,12 @@ extension Media {
             }()
             if let fp, let known = ImportedFiles.existing(fp) {
                 work?.update(k, loc("Already in BOMBOCUT"), progress: 1)
-                result.urls.append(known)
-                result.rows.append(k)
+                made[k] = known
                 continue
             }
             switch verdict {
             case .unsupported(let why):
-                result.problems.append(why)
+                problems[k] = [why]
                 work?.failed(k, why)
             case .native:
                 work?.working(k, loc("Copying into BOMBOCUT…"))
@@ -149,31 +162,65 @@ extension Media {
                 }.value
                 if let copied {
                     if let fp { ImportedFiles.remember(fp, media: copied) }
-                    result.urls.append(copied)
-                    result.rows.append(k)
+                    made[k] = copied
                 } else {
                     work?.failed(k, loc("Couldn't copy it"))
                 }
             case .convert:
-                work?.working(k, loc("Converting the old camera format…"), progress: 0)
-                do {
-                    let converted = try await Task.detached(priority: .userInitiated) { () -> LegacyConverter.Result in
-                        let ok = u.startAccessingSecurityScopedResource()
-                        defer { if ok { u.stopAccessingSecurityScopedResource() } }
-                        return try await LegacyVideo.convert(u) { p in
-                            work?.update(k, String(format: loc("Converting the old camera format · %lld %%"), Int(p * 100)),
-                                         progress: p)
+                toConvert.append((k, u, fp))
+            }
+        }
+
+        // old camera files: several at once on the Mac
+        let limit = conversionsAtOnce
+        await withTaskGroup(of: (Int, Result<LegacyConverter.Result, Error>).self) { group in
+            var next = 0, running = 0
+            while true {
+                while next < toConvert.count, running < limit {
+                    if let work, work.cancelled { break }
+                    let (k, u, _) = toConvert[next]
+                    next += 1
+                    running += 1
+                    work?.working(k, loc("Converting the old camera format…"), progress: 0)
+                    group.addTask {
+                        do {
+                            let r = try await Task.detached(priority: .userInitiated) { () -> LegacyConverter.Result in
+                                let ok = u.startAccessingSecurityScopedResource()
+                                defer { if ok { u.stopAccessingSecurityScopedResource() } }
+                                return try await LegacyVideo.convert(u) { p in
+                                    work?.update(k, String(format: loc("Converting the old camera format · %lld %%"), Int(p * 100)),
+                                                 progress: p)
+                                }
+                            }.value
+                            return (k, .success(r))
+                        } catch {
+                            return (k, .failure(error))
                         }
-                    }.value
-                    if let fp { ImportedFiles.remember(fp, media: converted.url) }
-                    result.urls.append(converted.url)
-                    result.rows.append(k)
-                    result.problems += converted.notes
-                } catch {
-                    result.problems.append(error.localizedDescription)
+                    }
+                }
+                guard running > 0, let (k, outcome) = await group.next() else { break }
+                running -= 1
+                switch outcome {
+                case .success(let converted):
+                    if let fp = toConvert.first(where: { $0.k == k })?.fp { ImportedFiles.remember(fp, media: converted.url) }
+                    made[k] = converted.url
+                    if !converted.notes.isEmpty { problems[k, default: []] += converted.notes }
+                    // ticked right away (the clip is read from it once every file is here)
+                    work?.done(k, loc("Converted"))
+                case .failure(let error):
+                    problems[k, default: []].append(error.localizedDescription)
                     work?.failed(k, error.localizedDescription)
                 }
             }
+        }
+
+        var result = FilesImport()
+        for k in picked.indices {
+            if let u = made[k] {
+                result.urls.append(u)
+                result.rows.append(k)
+            }
+            result.problems += problems[k] ?? []
         }
         return result
     }

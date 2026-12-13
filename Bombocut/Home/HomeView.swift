@@ -528,7 +528,8 @@ struct HomeView: View {
         guard let mode = Demo.mode else { return }
         var p = store.projects.first
         if p == nil {
-            let urls = ["demo1.mp4", "demo2.mp4", "demo3.mp4"].map { Paths.mediaURL($0) }
+            let names = mode == "longbench" ? ["long.mp4"] : ["demo1.mp4", "demo2.mp4", "demo3.mp4"]
+            let urls = names.map { Paths.mediaURL($0) }
                 .filter { FileManager.default.fileExists(atPath: $0.path) }
             let (clips, size) = await Media.makeClips(from: urls)
             guard !clips.isEmpty else { return }

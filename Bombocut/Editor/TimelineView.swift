@@ -74,7 +74,67 @@ struct TimelineView: View {
         return cs
     }
 
-    private func width(_ c: Clip) -> CGFloat { max(6, CGFloat(c.duration) * model.pxPerSec) }
+    /// A clip's slot. iPhone: at least 6 points. Mac: exactly its length (1.4.1 02: zoomed out over a long podcast,
+    /// 300 clips of 6 points each were wider than the project, and the clips no longer lined up with their sound).
+    private func width(_ c: Clip) -> CGFloat {
+        Self.desk ? CGFloat(c.duration) * model.pxPerSec : max(6, CGFloat(c.duration) * model.pxPerSec)
+    }
+
+    /// Mac: the stretch of the clips' row (its own x) that is built: the view and a quarter view either side.
+    private func rowWindow(_ half: CGFloat) -> (CGFloat, CGFloat) {
+        (offsetX - Self.deskLead - half / 2, offsetX - Self.deskLead + half * 2.5)
+    }
+
+    /// One entry of the clips' row: a clip, or (Mac) a run of clips far out of view as one empty block.
+    struct RowItem: Identifiable {
+        enum Kind { case clip(Int), gap(CGFloat) }
+        let id: RowID
+        let kind: Kind
+    }
+
+    enum RowID: Hashable { case clip(UUID), gap(UUID) }
+
+    /// The clips' row as built. iPhone, and on the Mac while the order on screen differs from the project's: every
+    /// clip. Mac (1.4.1 02, Krystof 2026-12-13 "zasekaný jak prase"): only the clips in view and half a view either
+    /// side, plus the ones being worked on; each run of the others is one empty block exactly as wide. Over a long
+    /// project every zoom step and every scroll rebuilt all 300 clips with their menus, gestures and overlays.
+    private func rowItems(_ shown: [Clip], xs: [CGFloat], overlaps: [CGFloat], half: CGFloat) -> [RowItem] {
+        let all = shown.indices.map { RowItem(id: .clip(shown[$0].id), kind: .clip($0)) }
+        guard Self.desk, reorder == nil, shown.count > 12, xs.count == shown.count + 1,
+              shown.map(\.id) == model.project.clips.map(\.id) else { return all }
+        let (lo, hi) = rowWindow(half)
+        var keep = Set<UUID>()
+        for id in [model.selectedClipID, model.trim?.id, model.slip?.id, model.roll?.leftID, model.roll?.rightID,
+                   dropClip, model.quickMenuClipID] { if let id { keep.insert(id) } }
+        keep.formUnion(model.moreClipIDs)
+        if let sid = model.selectedStackID, let st = model.project.stacks.first(where: { $0.id == sid }) {
+            keep.formUnion(st.clipIDs)
+        }
+        func ov(_ k: Int) -> CGFloat { k < overlaps.count ? max(0, overlaps[k]) : 0 }
+        var out: [RowItem] = []
+        out.reserveCapacity(64)
+        var runStart: Int?
+        func closeRun(before k: Int) {
+            guard let a = runStart else { return }
+            // from where clip a's frame starts to where clip k-1's ends (see the row's layout: each clip's frame is
+            // its slot minus the gap, pulled left by its overlap)
+            let w = xs[k] + ov(k) - gap - (xs[a] + ov(a))
+            out.append(RowItem(id: .gap(shown[a].id), kind: .gap(w)))
+            runStart = nil
+        }
+        for k in shown.indices {
+            // a clip this narrow is drawn by `ClipStubs` (one drawing for all of them), unless it is being worked on
+            let near = xs[k + 1] >= lo && xs[k] <= hi && xs[k + 1] - xs[k] >= ClipStubs.narrow
+            if near || keep.contains(shown[k].id) {
+                closeRun(before: k)
+                out.append(all[k])
+            } else if runStart == nil {
+                runStart = k
+            }
+        }
+        closeRun(before: shown.count)
+        return out
+    }
 
     /// Left edge of slot k when `clips` are laid out in a row (overlapping where a transition blends them).
     private func slotX(_ clips: [Clip], _ k: Int) -> CGFloat {
@@ -226,7 +286,12 @@ struct TimelineView: View {
                     let onScreen = clipsOnScreen(shown, half: half)
                     let inView = Self.desk ? clipsInView(shown, half: half) : nil
                     HStack(spacing: gap) {
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { k, clip in
+                        ForEach(rowItems(shown, xs: xs, overlaps: overlaps, half: half)) { item in
+                          if case .gap(let gw) = item.kind {
+                            // Mac: clips far out of view are one empty block (1.4.1 02)
+                            Color.clear.frame(width: max(0, gw), height: stripHeight)
+                          } else if case .clip(let k) = item.kind {
+                            let clip = shown[k]
                             let dragged = reorder?.ids.contains(clip.id) == true
                             let slipping = model.slip?.id == clip.id
                             let edges = stackEdges(clip.id)
@@ -310,6 +375,25 @@ struct TimelineView: View {
                                 .opacity(reorder != nil && !dragged ? 0.6 : (model.slip != nil && !slipping ? 0.35 : 1))
                                 // a transition: this clip slides over the end of the one before
                                 .padding(.leading, k < overlaps.count && overlaps[k] > 0 ? -overlaps[k] : 0)
+                          }
+                        }
+                    }
+                    .overlay(alignment: .topLeading) {
+                        // Mac (1.4.1 02): clips too narrow for a tile (zoomed far out), all in one drawing
+                        if Self.desk, reorder == nil, shown.count > 12, shown.map(\.id) == model.project.clips.map(\.id) {
+                            let (lo, hi) = rowWindow(half)
+                            ClipStubs(clips: shown, xs: xs, window: max(0, lo)...max(max(0, lo) + 1, hi), height: stripHeight,
+                                      gap: gap, colors: shown.map { model.project.color(ofClip: $0) },
+                                      selected: model.selectedClipID, more: model.moreClipIDs) { id in
+                                if model.trackPick { return }
+                                if let pk = model.pick { if pk.kind != .cut { model.togglePick(id) }; return }
+                                let keys = MacKeys.held
+                                if !keys.isDisjoint(with: [.command, .shift]) && model.selectedClipID != nil {
+                                    model.extendSelection(to: id, range: keys.contains(.shift))
+                                } else {
+                                    model.tapClip(id)
+                                }
+                            }
                         }
                     }
                     .opacity(model.mergePick == nil ? 1 : 0.3)   // merging caption lines: the rest of the timeline steps back
@@ -570,7 +654,7 @@ struct TimelineView: View {
                             zoomBase = model.pxPerSec
                             model.scrubFrame(to: t)
                         }
-                        model.pxPerSec = min(max(zoomBase * v.magnification, 6), 800)
+                        model.pxPerSec = TimelineZoom.shared.clamp(zoomBase * v.magnification, duration: model.duration)
                     }
                     .onEnded { _ in
                         zoomBase = model.pxPerSec
@@ -592,8 +676,14 @@ struct TimelineView: View {
             .gesture(MouseScrub(enabled: Device.mac, canStart: { mouseScrubFree }) { phase, startX, dx in
                 mouseScrub(phase, startX: startX, dx: dx, half: lead)
             })
-            .onAppear { screenW = geo.size.width }
-            .onChange(of: geo.size.width) { _, w in screenW = w }
+            .onAppear {
+                screenW = geo.size.width
+                TimelineZoom.shared.viewWidth = geo.size.width
+                #if DEBUG
+                if Self.desk { ZoomBench.pan = { d in deskScroll(min(max(0, offsetX + d), maxOffsetX)) } }
+                #endif
+            }
+            .onChange(of: geo.size.width) { _, w in screenW = w; TimelineZoom.shared.viewWidth = w }
             // Mac: the Animation band opened under the clips: the rows scroll up so it shows (never past the clips)
             .onChange(of: model.animOpen) { _, open in
                 guard open, Self.desk else { return }
@@ -964,7 +1054,7 @@ struct TimelineView: View {
             if zoom {
                 // Mac: the spot under the pointer stays under the pointer, the playhead keeps its time
                 let old = model.pxPerSec
-                let px = min(max(old * exp(-dy / 200), 6), 800)
+                let px = TimelineZoom.shared.clamp(old * exp(-dy / 200), duration: model.duration)
                 guard px != old else { return }
                 zoomPivot = (x, Double((offsetX + x - Self.deskLead) / max(old, 0.001)))
                 model.pxPerSec = px
@@ -978,7 +1068,7 @@ struct TimelineView: View {
         if zoom {
             let k: CGFloat = exp(-dy / 200)
             let old = model.pxPerSec
-            let px = min(max(old * k, 6), 800)
+            let px = TimelineZoom.shared.clamp(old * k, duration: model.duration)
             guard px != old else { return }
             if !model.isPlaying && abs(fromHead) > 2 {
                 let under = model.currentTime + Double(fromHead / old)
@@ -1538,6 +1628,78 @@ private struct RulerView: View {
     private struct RulerKey: Hashable { let px, x, w, lead: CGFloat }
 }
 
+/// Mac (1.4.1 02): the clips narrower than `narrow` points (a long project zoomed far out), drawn together in one
+/// drawing over the part of the row in view: their color and a frame from their middle, a darker line between them.
+/// A click picks the clip under the pointer. 300 clip tiles, each with its own gestures, menus and overlays, made
+/// zooming out stutter.
+struct ClipStubs: View {
+    static let narrow: CGFloat = 40
+
+    let clips: [Clip]
+    let xs: [CGFloat]
+    let window: ClosedRange<CGFloat>
+    let height: CGFloat
+    let gap: CGFloat
+    let colors: [TrackColor?]
+    let selected: UUID?
+    let more: Set<UUID>
+    let onTap: (UUID) -> Void
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+
+    private var stubs: [Int] {
+        guard xs.count == clips.count + 1 else { return [] }
+        return clips.indices.filter { k in
+            xs[k + 1] - xs[k] < Self.narrow && xs[k + 1] >= window.lowerBound && xs[k] <= window.upperBound
+        }
+    }
+
+    var body: some View {
+        let list = stubs
+        let x0 = window.lowerBound
+        if !list.isEmpty {
+            SwiftUI.Canvas { ctx, size in
+                ctx.translateBy(x: -x0, y: 0)
+                for k in list {
+                    let w = max(1, xs[k + 1] - xs[k] - (xs[k + 1] - xs[k] > 3 ? 1 : 0))
+                    let r = CGRect(x: xs[k], y: 0, width: w, height: size.height)
+                    let fill = colors[k].map { $0.color.opacity(0.85) } ?? ClipTile.tint(clips[k].mediaFile)
+                    ctx.fill(Path(r), with: .color(fill))
+                    if w >= 10, let img = thumbs.image(file: clips[k].mediaFile, at: (clips[k].inPoint + clips[k].outPoint) / 2) {
+                        // a frame from the clip's middle, filling the height, cut to the clip
+                        let aspect = img.size.height > 0 ? img.size.width / img.size.height : 16 / 9
+                        let iw = size.height * aspect
+                        var c = ctx
+                        c.clip(to: Path(r))
+                        c.opacity = colors[k] == nil ? 1 : 0.75
+                        c.draw(Image(uiImage: img), in: CGRect(x: r.midX - iw / 2, y: 0, width: iw, height: size.height))
+                    }
+                    if clips[k].id == selected || more.contains(clips[k].id) {
+                        ctx.fill(Path(CGRect(x: r.minX, y: 0, width: w, height: 3)), with: .color(Theme.accent))
+                        ctx.fill(Path(CGRect(x: r.minX, y: size.height - 3, width: w, height: 3)), with: .color(Theme.accent))
+                    }
+                }
+            }
+            .id(StubKey(x0: x0, count: list.count, first: list.first ?? 0, w: xs.last ?? 0, selected: selected, more: more.count))
+            .frame(width: max(1, window.upperBound - window.lowerBound), height: height)
+            .offset(x: x0)
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { p in
+                let x = p.x + x0
+                if let k = list.first(where: { x >= xs[$0] && x < xs[$0 + 1] }) { onTap(clips[k].id) }
+            }
+        }
+    }
+
+    private struct StubKey: Hashable {
+        let x0: CGFloat
+        let count: Int
+        let first: Int
+        let w: CGFloat
+        let selected: UUID?
+        let more: Int
+    }
+}
+
 /// One clip on the strip: filmstrip thumbnails, duration and speed labels, trim handles when selected.
 struct ClipTile: View, Equatable {
     enum TrimPhase { case began, changed, ended }
@@ -1608,7 +1770,8 @@ struct ClipTile: View, Equatable {
 
     var body: some View {
         let _ = ZoomBench.count("clip")
-        let w = max(6, CGFloat(clip.duration) * pxPerSec - inset)
+        // Mac: exactly its length, however far out the timeline is zoomed (iPhone: 6 points at least)
+        let w = max(Device.mac ? 1 : 6, CGFloat(clip.duration) * pxPerSec - inset)
         let strip = filmstrip(width: w)
         let rt = clip.retime
 
@@ -2747,7 +2910,28 @@ extension Project {
     /// their sound was read) or were all detached is left out.
     @MainActor
     func shownLinkedRows() -> [LinkedSoundRow] {
-        linkedSoundRows().filter { row in row.items.contains { WaveformCache.shared.peaks($0.file)?.isEmpty != true } }
+        LinkedRowsMemo.rows(self)
+            .filter { row in row.items.contains { WaveformCache.shared.peaks($0.file)?.isEmpty != true } }
+    }
+}
+
+/// Mac (1.4.1 02): `linkedSoundRows` worked out once per change of the project, not several times on every frame
+/// (the timeline's layout, the track headers and the sound rows each asked again; over 300 clips that was a good
+/// part of every zoom step). Arrays that weren't changed compare in no time (the same storage).
+@MainActor
+private enum LinkedRowsMemo {
+    private static var clips: [Clip]?
+    private static var overlays: [Overlay]?
+    private static var states: [String: TrackState]?
+    private static var last: [LinkedSoundRow] = []
+
+    static func rows(_ p: Project) -> [LinkedSoundRow] {
+        if let c = clips, let o = overlays, c == p.clips, o == p.overlays, states == p.trackStates { return last }
+        last = p.linkedSoundRows()
+        clips = p.clips
+        overlays = p.overlays
+        states = p.trackStates
+        return last
     }
 }
 
@@ -2790,12 +2974,27 @@ struct LinkedSoundLane: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 // one drawing per row (dozens of block views made zooming stutter, block 28)
                 let items = row.items.filter { waves.peaks($0.file)?.isEmpty != true }   // no sound at all: no block
-                SwiftUI.Canvas { ctx, size in draw(items, px: px, in: &ctx, height: size.height) }
-                    // a new drawing when the zoom, the blocks or the selection change (a Canvas can keep its old one)
-                    .id(DrawKey(px: px, items: items.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)\($0.color?.rawValue ?? "")" },
-                                selected: model.selectedClipID ?? model.selectedOverlayID, peaks: items.map { waves.peaks($0.file)?.count ?? -1 },
-                                visible: visible.map { [$0.lowerBound, $0.upperBound] }, settled: settled))
-                    .frame(width: max(1, CGFloat(model.duration) * px), height: Self.rowHeight)
+                // 1.4.1 02: the drawing covers only the part in view (and around it), not the whole project: over a
+                // 90 minute podcast it was 300 000 points wide and every scroll and zoom step drew all 300 blocks
+                let full = max(1, CGFloat(model.duration) * px)
+                let span = visible ?? 0...max(0, model.duration)
+                let x0 = min(full, max(0, CGFloat(span.lowerBound) * px)), x1 = min(full, max(x0 + 1, CGFloat(span.upperBound) * px))
+                let shown = items.filter { $0.start <= span.upperBound && $0.start + $0.duration >= span.lowerBound }
+                Color.clear
+                    .frame(width: full, height: Self.rowHeight)
+                    .overlay(alignment: .topLeading) {
+                        SwiftUI.Canvas { ctx, size in
+                            ctx.translateBy(x: -x0, y: 0)
+                            draw(shown, px: px, in: &ctx, height: size.height, window: x0...x1)
+                        }
+                        // a new drawing when the zoom, the blocks or the selection change (a Canvas can keep its old one)
+                        .id(DrawKey(px: px, items: shown.map { "\($0.id)\($0.start)\($0.duration)\($0.volume)\($0.off)\($0.color?.rawValue ?? "")" },
+                                    selected: model.selectedClipID ?? model.selectedOverlayID, peaks: shown.map { waves.peaks($0.file)?.count ?? -1 },
+                                    visible: [Double(x0), Double(x1)], settled: settled))
+                        .frame(width: x1 - x0, height: Self.rowHeight)
+                        .offset(x: x0)
+                        .allowsHitTesting(false)
+                    }
                     .contentShape(Rectangle())
                     .onContinuousHover(coordinateSpace: .local) { phase in
                         if case .active(let p) = phase { hover.item = item(at: p.x, in: items, px: px) } else { hover.item = nil }
@@ -2828,12 +3027,13 @@ struct LinkedSoundLane: View {
         return items.last { t >= $0.start && t <= $0.start + $0.duration }
     }
 
-    private func draw(_ items: [LinkedSound], px: CGFloat, in ctx: inout GraphicsContext, height h: CGFloat) {
+    private func draw(_ items: [LinkedSound], px: CGFloat, in ctx: inout GraphicsContext, height h: CGFloat,
+                      window: ClosedRange<CGFloat>) {
         let link = ctx.resolve(Image(systemName: "link"))
         let slash = ctx.resolve(Image(systemName: "speaker.slash.fill"))
         for s in items {
-            let r = CGRect(x: CGFloat(s.start) * px, y: 0, width: max(6, CGFloat(s.duration) * px - 2), height: h)
-            let shape = Path(roundedRect: r, cornerRadius: 5)
+            let r = CGRect(x: CGFloat(s.start) * px, y: 0, width: max(1, CGFloat(s.duration) * px - 2), height: h)
+            let shape = Path(roundedRect: r, cornerRadius: min(5, r.width / 2))
             let muted = s.volume < 0.001
             let dim: Double = s.off ? 0.4 : 1
             // block 33: the video's color, when it has one
@@ -2843,7 +3043,7 @@ struct LinkedSoundLane: View {
             if inView, !zooming, let peaks = waves.peaks(s.file), !peaks.isEmpty {
                 let len = max(s.duration, 0.01)
                 let wave = WaveformShape(peaks: peaks, from: s.from, length: s.length, fadeIn: s.fadeIn / len,
-                                         fadeOut: s.fadeOut / len, retime: s.retime).path(in: r)
+                                         fadeOut: s.fadeOut / len, retime: s.retime, window: window).path(in: r)
                 let ink: Color = s.color.map { $0.dark ? .white.opacity(0.55) : .black.opacity(0.5) } ?? Self.ink
                 ctx.fill(wave, with: .color(ink.opacity((muted ? 0.4 : 1) * dim)))
             }

@@ -138,6 +138,10 @@ struct WaveformShape: Shape {
     /// A clip's speed (a curve too): the width is its time on the timeline, each column shows the file seconds
     /// played there. `from` / `length` are not used then.
     var retime: Retime? = nil
+    /// Mac (1.4.1 02): only this stretch (x in the drawing) is drawn: a 2 hour clip zoomed in is hundreds of
+    /// thousands of points wide and was worked out column by column on every frame. The height is still scaled
+    /// to the loudest part of the whole stretch, so the wave doesn't change while scrolling. nil: all of it.
+    var window: ClosedRange<CGFloat>? = nil
 
     /// Points per column: dense, like an editor draws it.
     private static let step: CGFloat = 1.5
@@ -157,7 +161,19 @@ struct WaveformShape: Shape {
         // the cache keeps sqrt(level / file's loudest): back to the level, then scaled to this stretch's loudest
         var cols = [Double](repeating: 0, count: n)
         var top = 0.0
-        for k in 0..<n {
+        var ks = 0..<n
+        if let w = window {
+            let a = max(0, Int(((w.lowerBound - r.minX) / Self.step).rounded(.down)))
+            let b = min(n, Int(((w.upperBound - r.minX) / Self.step).rounded(.up)) + 1)
+            guard a < b else { return p }
+            ks = a..<b
+            // the loudest of the whole stretch, straight from the peaks
+            let s0 = at(0), s1 = at(n)
+            let lo = max(0, Int((min(s0, s1) * WaveformCache.rate).rounded(.down)))
+            let hi = min(peaks.count, Int((max(s0, s1) * WaveformCache.rate).rounded(.up)) + 1)
+            if lo < hi, let m = peaks[lo..<hi].max() { top = Double(m * m) }
+        }
+        for k in ks {
             let a = max(0, Int((at(k) * WaveformCache.rate).rounded(.down)))
             let z = min(peaks.count, max(a + 1, Int((at(k + 1) * WaveformCache.rate).rounded(.up))))
             guard a < z else { continue }
@@ -168,15 +184,15 @@ struct WaveformShape: Shape {
         }
         guard top > 0.0001 else { return p }
         let h: CGFloat = r.height * 0.66
-        p.move(to: CGPoint(x: r.minX, y: r.maxY))
-        for k in 0..<n {
+        p.move(to: CGPoint(x: r.minX + CGFloat(ks.lowerBound) * Self.step, y: r.maxY))
+        for k in ks {
             let u = (Double(k) + 0.5) / Double(n)
-            let v = pow(cols[k] / top, 0.7) * gain(u)
+            let v = pow(min(1, cols[k] / top), 0.7) * gain(u)
             let x: CGFloat = r.minX + (CGFloat(k) + 0.5) * Self.step
             let y: CGFloat = r.maxY - max(0.5, h * CGFloat(v))
             p.addLine(to: CGPoint(x: x, y: y))
         }
-        p.addLine(to: CGPoint(x: r.minX + CGFloat(n) * Self.step, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + CGFloat(ks.upperBound) * Self.step, y: r.maxY))
         p.closeSubpath()
         return p
     }

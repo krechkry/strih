@@ -2431,6 +2431,9 @@ struct EditorView: View {
         case "zoombench":
             // block 28: how smooth zooming is while playing (`App/ZoomBench.swift`)
             await ZoomBench.run(model)
+        case "longbench":
+            // Mac 1.4.1 02: a long podcast-like project (`App/ZoomBench.swift`)
+            await ZoomBench.runLong(model)
         case "canvas", "canvaszoom":
             // block 28: a long project with video layers (frames in every row, sound under every video);
             // canvaszoom: zoomed in afterwards like the wheel does (the ruler has to follow at once)
@@ -3504,7 +3507,7 @@ extension EditorView {
     private func zoomKey(_ dir: Int) {
         let k: CGFloat = dir > 0 ? 1.5 : 1 / 1.5
         let px: CGFloat = model.pxPerSec * k
-        model.pxPerSec = min(max(px, 6), 800)
+        model.pxPerSec = TimelineZoom.shared.clamp(px, duration: model.duration)
     }
 }
 
@@ -3537,7 +3540,7 @@ private struct TimelineViewOnly: View {
                 MagnifyGesture()
                     .onChanged { v in
                         if zoomFrom == nil { zoomFrom = model.pxPerSec }
-                        model.pxPerSec = min(max((zoomFrom ?? model.pxPerSec) * v.magnification, 6), 800)
+                        model.pxPerSec = TimelineZoom.shared.clamp((zoomFrom ?? model.pxPerSec) * v.magnification, duration: model.duration)
                     }
                     .onEnded { _ in zoomFrom = nil }
             )

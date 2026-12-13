@@ -4,6 +4,8 @@
 #   BENCH_MEDIA=složka s demo1.mp4 až demo3.mp4 se zvukem, výchozí art/store/footage je bez zvuku)
 # Postaví Mac Debug build s optimalizací (-O, jako vydaná appka), spustí appku s demo projektem (36 klipů, 6 video vrstev) v okně 1470 x 920
 # a vypíše fps a počet sekanců (snímky nad 25 a 50 ms) pro: přehrávání, přehrávání + zoom, zoom bez přehrávání.
+# Dlouhý projekt (Mac 1.4.1 02): BENCH_LONG=cesta/k/dlouhemu.mp4 (1 až 3 hodiny) změří 300 střihů z něj:
+#   zoom přes celý rozsah (celé video až 200 px/s), posun, přehrávání (App/ZoomBench.swift runLong).
 set -u
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 COMMON=$(cd "$REPO" && git rev-parse --path-format=absolute --git-common-dir)
@@ -22,12 +24,18 @@ if [[ -z "${BENCH_SKIP_BUILD:-}" || ! -d "$APP" ]]; then
 fi
 HOMEDIR=$(mktemp -d "${TMPDIR:-/tmp}/bombocut-bench.XXXXXX")
 mkdir -p "$HOMEDIR/Documents/Media"
-cp "${BENCH_MEDIA:-$REPO/art/store/footage}"/demo*.mp4 "$HOMEDIR/Documents/Media/"
+MODE=zoombench
+if [[ -n "${BENCH_LONG:-}" ]]; then
+  MODE=longbench
+  cp -c "$BENCH_LONG" "$HOMEDIR/Documents/Media/long.mp4" 2>/dev/null || cp "$BENCH_LONG" "$HOMEDIR/Documents/Media/long.mp4"
+else
+  cp "${BENCH_MEDIA:-$REPO/art/store/footage}"/demo*.mp4 "$HOMEDIR/Documents/Media/"
+fi
 rm -f "$OUT"
-open -n -W --env "CFFIXED_USER_HOME=$HOMEDIR" --env "BOMBO_BENCH=$OUT" --env "BOMBO_SNAP_SIZE=1470x920" \
-  "$APP" --args -AppleLanguages "(cs)" -uiMode pro -demo zoombench &
+open -n -W --env "CFFIXED_USER_HOME=$HOMEDIR" --env "BOMBO_BENCH=$OUT" --env "BOMBO_SNAP_SIZE=1470x920" --env "BOMBO_BENCH_PART=${BENCH_PART:-}" \
+  "$APP" --args -AppleLanguages "(cs)" -uiMode pro -demo $MODE &
 pid=$! t=0
-while kill -0 $pid 2>/dev/null && (( t < 90 )); do sleep 1; (( t++ )); done
+while kill -0 $pid 2>/dev/null && (( t < ${BENCH_TIMEOUT:-90} )); do sleep 1; (( t++ )); done
 kill -0 $pid 2>/dev/null && { pkill -f "$APP/Contents/MacOS/Bombocut"; echo "Časový limit"; }
 rm -rf "$HOMEDIR"
 [[ -f "$OUT" ]] && cat "$OUT" || echo "Bez výsledku"

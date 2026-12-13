@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Converted": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Převedeno"
+          }
+        }
+      }
+    },
     "Tip: swipe a selected clip up to copy it as an overlay, picture in picture. The clip itself stays where it is.": {
       "localizations": {
         "cs": {
