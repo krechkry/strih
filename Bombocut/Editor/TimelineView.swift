@@ -1843,6 +1843,9 @@ struct HoldToDrag: UIGestureRecognizerRepresentable {
 /// screen edge the strip keeps scrolling.
 struct OverlayLane: View {
     @ObservedObject var model: EditorModel
+    /// Layer thumbnails: a video's frame from the filmstrip frames, a picture shrunk (1.5).
+    @ObservedObject private var thumbs = ThumbnailCache.shared
+    @ObservedObject private var pictures = LayerThumbs.shared
     @State private var dragStart: (start: Double, duration: Double)?
     @State private var active: (id: UUID, mode: LaneDragMode, dx: CGFloat)?
     /// Held block moving up / down: how far, and which row it would land in.
@@ -1942,7 +1945,15 @@ struct OverlayLane: View {
         // in a closed Stack: it moves with the Stack, not on its own
         let owner = model.layerStack(o.id)
         let locked = owner.map { !$0.open } ?? false
+        let thumb = w > 26 ? layerThumb(o) : nil
         return HStack(spacing: 4) {
+            if let thumb {
+                // what the layer shows, so you see what you are editing (1.5)
+                Image(uiImage: thumb).resizable().scaledToFill()
+                    .frame(width: min(34, max(14, (Self.rowHeight - 4) * CGFloat(o.aspect ?? 1))), height: Self.rowHeight - 4)
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .padding(.leading, -3)
+            }
             if owner != nil { Image(systemName: "square.stack.3d.up.fill").font(.system(size: 8, weight: .bold)) }
             Image(systemName: o.icon).font(.system(size: 9, weight: .bold))
             // a text shows its words; the others their kind, in the app's language
@@ -2048,6 +2059,15 @@ struct OverlayLane: View {
         .offset(x: CGFloat(o.start) * px, y: lift?.id == o.id ? lift!.dy : 0)
         .shadow(color: .black.opacity(lift?.id == o.id ? 0.5 : 0), radius: 6, y: 3)
         .zIndex(selected ? 1 : 0)
+    }
+
+    /// A picture layer's picture, or a frame of a video or GIF layer's footage near its start (nil while not made).
+    private func layerThumb(_ o: Overlay) -> UIImage? {
+        switch o.kind {
+        case .image(let file): return pictures.picture(file)
+        case .video(let file, _, _): return thumbs.image(file: file, at: o.sourceTime(at: o.start + min(0.3, o.duration / 2)))
+        case .text, .adjustment: return nil
+        }
     }
 
     /// Trimming: the part being cut away (red, like the clips), and for a video how far its footage reaches.
