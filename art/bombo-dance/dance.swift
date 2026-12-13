@@ -470,6 +470,8 @@ for dance in dances where only.isEmpty || only.contains(dance.name) {
     let big = poses.map { draw(c, $0, size: 1080) }
     try writeGIF(small, delays: gifDelays(count), to: outDir.appendingPathComponent(dance.name + ".gif"))
     try writeAPNG(big, to: outDir.appendingPathComponent(dance.name + ".png"))
+    // the app's copy: 720 px animated PNG (soft edges); .apng so Xcode leaves the file as it is
+    try writeAPNG(poses.map { draw(c, $0, size: 720) }, to: outDir.appendingPathComponent("app/" + dance.name + ".apng").creatingDir())
     try writePNG(sheet(small), to: outDir.appendingPathComponent("sheets/" + dance.name + ".png").creatingDir())
     let loops = Int((15.0 / (Double(count) * frameTime)).rounded())     // about 15 s, whole loops
     try await writeMOV(big, loops: loops, to: outDir.appendingPathComponent("mov/" + dance.name + ".mov").creatingDir())

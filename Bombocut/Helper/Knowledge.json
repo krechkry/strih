@@ -1056,6 +1056,29 @@
    "pro": true
   },
   {
+   "id": "tool.Stickers",
+   "kind": "tool",
+   "title": {
+    "en": "Stickers",
+    "cs": "Samolepky"
+   },
+   "text": {
+    "en": "Dancing stickers from the BOMBOCUT crew, on the beat (132 BPM, or your project's BPM).",
+    "cs": "Tančící samolepky BOMBOCUT party do rytmu (132 BPM, nebo BPM projektu)."
+   },
+   "where": {
+    "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",
+    "cs": "Ťukni do prázdného místa v timeline, ať není nic vybrané, a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Stickers",
+   "context": "none",
+   "until": "tool.Text",
+   "contexts": [
+    "none"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Add sound",
    "kind": "tool",
    "title": {

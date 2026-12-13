@@ -28,6 +28,7 @@ struct EditorView: View {
     @State private var showAudioVideo = false
     @State private var showRobo = false
     @State private var showLibrary = false   // Bombo Library: free music and sound effects
+    @State private var showStickers = false  // Bombo dances: animated stickers on the beat (BomboDance.swift)
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
@@ -391,6 +392,7 @@ struct EditorView: View {
         }
         .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
         .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
+        .sheet(isPresented: $showStickers) { BomboDanceSheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -1146,6 +1148,7 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
+                    ToolButton(icon: "figure.dance", label: "Stickers") { model.pause(); showStickers = true }
                     // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder)
                     Menu { addSoundItems } label: {
                         ToolLabel(icon: ToolLabel.addSound, label: "Add sound")

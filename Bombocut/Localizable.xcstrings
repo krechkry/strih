@@ -2,6 +2,36 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Stickers": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Samolepky"
+          }
+        }
+      }
+    },
+    "Deadpan wave": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadpan mává"
+          }
+        }
+      }
+    },
+    "Dancing on the beat: 132 BPM, or your project's BPM when it has one.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tančí do rytmu: 132 BPM, nebo BPM projektu, když ho má."
+          }
+        }
+      }
+    },
     "Add at the playhead": {
       "localizations": {
         "cs": {
