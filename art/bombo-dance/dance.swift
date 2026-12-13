@@ -1,6 +1,8 @@
-// Bombo dances: our own characters bouncing on the beat at 132 BPM, transparent.
-// The characters are taken as they are drawn: the Deadpan guy from art/memes/svg/11_deadpan.svg and the guy from
-// the end card (last frame of Bombocut/Resources/EndCard.mp4). Each one bounces up and down, landing on every beat.
+// Bombo dances: our own characters dancing on the beat at 132 BPM, lime only, transparent.
+// The characters are taken as they are drawn: the Deadpan guy (art/memes/svg/11_deadpan.svg) and the guy from the
+// end card (last frame of Bombocut/Resources/EndCard.mp4). Both are the same figure with a different face: their
+// round body (with the face cut out) is taken from the picture, the arms and legs are drawn again so they can move,
+// with the Deadpan drawing's own lines (art/memes/gen.py, 480 unit canvas) as the rest pose.
 // Stop motion timing: 6 drawings per beat (13.2 fps). Clean frames, no line boil (Krystof 2026-12-13).
 // Run from the repo root: swift art/bombo-dance/dance.swift [out folder] [names...]   (see README.md)
 import AppKit
@@ -16,45 +18,46 @@ let bpm = 132.0
 let beat = 60.0 / bpm               // 0.4545 s
 let perBeat = 6                     // drawings per beat: 13.2 fps
 let frameTime = beat / Double(perBeat)   // 5/66 s
-let loopBeats = 4                   // every beat is the same bounce; 4 beats keep the GIF's 1/100 s steps on time
+let loopBeats = 4                   // 4 beats also keep the GIF's 1/100 s steps on time
 
 let lime = (r: 0xE8, g: 0xFD, b: 0x6E)
 let repo = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
 let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
 
+// MARK: - Small math
+
+typealias P = CGPoint
+func + (a: P, b: P) -> P { P(x: a.x + b.x, y: a.y + b.y) }
+func - (a: P, b: P) -> P { P(x: a.x - b.x, y: a.y - b.y) }
+func * (a: P, k: CGFloat) -> P { P(x: a.x * k, y: a.y * k) }
+func len(_ a: P) -> CGFloat { (a.x * a.x + a.y * a.y).squareRoot() }
+func rot(_ a: P, _ t: CGFloat) -> P { P(x: a.x * cos(t) - a.y * sin(t), y: a.x * sin(t) + a.y * cos(t)) }
+func mixP(_ a: P, _ b: P, _ t: CGFloat) -> P { a + (b - a) * t }
+
+/// Two bone reach from `a` toward `b`; the joint bends to the left of a->b (y down) when `sign` > 0.
+func ik(_ a: P, _ b: P, _ l1: CGFloat, _ l2: CGFloat, _ sign: CGFloat) -> P {
+    let v = b - a
+    let d = max(0.01, min(len(v), l1 + l2))
+    let dir = v * (1 / max(len(v), 0.01))
+    let along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+    let h = max(0, l1 * l1 - along * along).squareRoot()
+    return a + dir * along + P(x: dir.y, y: -dir.x) * (h * sign)
+}
+
 // MARK: - Characters
 
-/// A character as a lime picture with see-through around it, cropped to the figure, feet at the bottom.
+/// The figure's round body with its face cut out, as a lime picture, and where the body sits in the 480 unit canvas.
 struct Character {
     let name: String
-    let image: CGImage
+    let body: CGImage
 }
+
+/// The Deadpan drawing's body box (art/memes/gen.py, piece 11): both figures' bodies are drawn into it.
+let bodyBox = CGRect(x: 118, y: 70, width: 244, height: 250)
 
 func bitmap(_ w: Int, _ h: Int) -> CGContext {
     CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: sRGB,
               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-}
-
-/// Lime everywhere, see-through by `alpha` (0...1 per pixel, rows from the top), cropped to the figure.
-func limeCutout(width w: Int, height h: Int, alpha: (Int, Int) -> Double) -> CGImage {
-    var minX = w, minY = h, maxX = -1, maxY = -1
-    var a = [Double](repeating: 0, count: w * h)
-    for y in 0..<h { for x in 0..<w {
-        let v = alpha(x, y)
-        guard v > 0 else { continue }
-        a[y * w + x] = v
-        minX = min(minX, x); maxX = max(maxX, x); minY = min(minY, y); maxY = max(maxY, y)
-    } }
-    let cw = maxX - minX + 1, ch = maxY - minY + 1
-    var px = [UInt8](repeating: 0, count: cw * ch * 4)
-    for y in 0..<ch { for x in 0..<cw {
-        let v = a[(y + minY) * w + x + minX], i = (y * cw + x) * 4
-        px[i] = UInt8((Double(lime.r) * v).rounded()); px[i + 1] = UInt8((Double(lime.g) * v).rounded())
-        px[i + 2] = UInt8((Double(lime.b) * v).rounded()); px[i + 3] = UInt8((255 * v).rounded())
-    } }
-    let ctx = CGContext(data: &px, width: cw, height: ch, bitsPerComponent: 8, bytesPerRow: cw * 4, space: sRGB,
-                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    return ctx.makeImage()!
 }
 
 /// RGBA bytes, rows from the top.
@@ -67,6 +70,86 @@ func pixels(_ img: CGImage) -> [UInt8] {
     return buf
 }
 
+/// The body out of a whole figure (alpha 0...1 per pixel, rows from the top): the round part in the middle,
+/// without the arms and legs (they stand apart from it, the legs leave the middle column empty), face holes kept.
+func bodyOnly(width w: Int, height h: Int, alpha a: [Double]) -> CGImage {
+    // fill the face holes: see-through pixels the outside cannot reach
+    var outside = [Bool](repeating: false, count: w * h)
+    var stack: [Int] = []
+    for x in 0..<w { stack.append(x); stack.append((h - 1) * w + x) }
+    for y in 0..<h { stack.append(y * w); stack.append(y * w + w - 1) }
+    while let i = stack.popLast() {
+        if outside[i] || a[i] >= 0.5 { continue }
+        outside[i] = true
+        let x = i % w, y = i / w
+        if x > 0 { stack.append(i - 1) }; if x < w - 1 { stack.append(i + 1) }
+        if y > 0 { stack.append(i - w) }; if y < h - 1 { stack.append(i + w) }
+    }
+    // the widest filled row is the body's middle; the body is the run of rows through it, each row's span
+    // around the middle column
+    var best = 0, bestY = 0, cx = 0
+    for y in 0..<h {
+        var n = 0, sx = 0
+        for x in 0..<w where !outside[y * w + x] { n += 1; sx += x }
+        if n > best { best = n; bestY = y; cx = sx / max(n, 1) }
+    }
+    var mask = [Bool](repeating: false, count: w * h)
+    var minX = w, maxX = 0, minY = h, maxY = 0
+    for dirY in [-1, 1] {
+        var y = bestY
+        while y >= 0 && y < h && !outside[y * w + cx] {
+            var l = cx, r = cx
+            while l > 0 && !outside[y * w + l - 1] { l -= 1 }
+            while r < w - 1 && !outside[y * w + r + 1] { r += 1 }
+            for x in l...r { mask[y * w + x] = true }
+            minX = min(minX, l); maxX = max(maxX, r); minY = min(minY, y); maxY = max(maxY, y)
+            y += dirY
+        }
+    }
+    // smooth off what is left of the arms where they touched the body: a square a bit wider than a limb
+    // that no longer fits there (erode, then grow back)
+    let r = max(2, Int(Double(maxX - minX) * 0.03))
+    mask = grow(shrink(mask, w, h, r), w, h, r)
+    var minX2 = w, maxX2 = 0, minY2 = h, maxY2 = 0
+    for y in 0..<h { for x in 0..<w where mask[y * w + x] {
+        minX2 = min(minX2, x); maxX2 = max(maxX2, x); minY2 = min(minY2, y); maxY2 = max(maxY2, y)
+    } }
+    minX = minX2; maxX = maxX2; minY = minY2; maxY = maxY2
+    let cw = maxX - minX + 1, ch = maxY - minY + 1
+    var px = [UInt8](repeating: 0, count: cw * ch * 4)
+    for y in 0..<ch { for x in 0..<cw {
+        let j = (y + minY) * w + x + minX
+        guard mask[j] else { continue }
+        let v = a[j], i = (y * cw + x) * 4
+        px[i] = UInt8((Double(lime.r) * v).rounded()); px[i + 1] = UInt8((Double(lime.g) * v).rounded())
+        px[i + 2] = UInt8((Double(lime.b) * v).rounded()); px[i + 3] = UInt8((255 * v).rounded())
+    } }
+    let ctx = CGContext(data: &px, width: cw, height: ch, bitsPerComponent: 8, bytesPerRow: cw * 4, space: sRGB,
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    return ctx.makeImage()!
+}
+
+/// Counts of `true` in every (2r+1) square, from a summed table.
+func boxCount(_ m: [Bool], _ w: Int, _ h: Int, _ r: Int) -> (Int, Int) -> Int {
+    var sum = [Int](repeating: 0, count: (w + 1) * (h + 1))
+    for y in 0..<h {
+        var row = 0
+        for x in 0..<w { row += m[y * w + x] ? 1 : 0; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row }
+    }
+    return { x, y in
+        let x0 = max(0, x - r), x1 = min(w, x + r + 1), y0 = max(0, y - r), y1 = min(h, y + r + 1)
+        return sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]
+    }
+}
+func shrink(_ m: [Bool], _ w: Int, _ h: Int, _ r: Int) -> [Bool] {
+    let c = boxCount(m, w, h, r), full = (2 * r + 1) * (2 * r + 1)
+    return (0..<(w * h)).map { c($0 % w, $0 / w) == full }
+}
+func grow(_ m: [Bool], _ w: Int, _ h: Int, _ r: Int) -> [Bool] {
+    let c = boxCount(m, w, h, r)
+    return (0..<(w * h)).map { c($0 % w, $0 / w) > 0 }
+}
+
 /// The Deadpan guy: the approved meme still (lime on see-through), drawn big.
 func deadpan() -> Character {
     let svg = repo.appendingPathComponent("art/memes/svg/11_deadpan.svg")
@@ -77,9 +160,7 @@ func deadpan() -> Character {
     ns.draw(in: NSRect(x: 0, y: 0, width: s, height: s))
     NSGraphicsContext.current = nil
     let px = pixels(ctx.makeImage()!)
-    return Character(name: "deadpan", image: limeCutout(width: s, height: s) { x, y in
-        Double(px[(y * s + x) * 4 + 3]) / 255
-    })
+    return Character(name: "deadpan", body: bodyOnly(width: s, height: s, alpha: (0..<(s * s)).map { Double(px[$0 * 4 + 3]) / 255 }))
 }
 
 /// The end card guy: the last frame of the end card (lime on black). How lime a pixel is gives its alpha.
@@ -89,44 +170,135 @@ func endCard() async throws -> Character {
     let gen = AVAssetImageGenerator(asset: asset)
     gen.requestedTimeToleranceBefore = .zero; gen.requestedTimeToleranceAfter = .zero
     let frame = try await gen.image(at: CMTimeSubtract(dur, CMTime(value: 1, timescale: 30))).image
-    let w = frame.width, h = frame.height
+    let w = frame.width, h = Int(Double(frame.height) * 0.62)     // the "Made with" line below is left out
     let px = pixels(frame)
-    // only the figure: the "Made with" line under it is left out
-    let cutY = Int(Double(h) * 0.62)
-    return Character(name: "endcard", image: limeCutout(width: w, height: cutY) { x, y in
-        let r = Double(px[(y * w + x) * 4]), g = Double(px[(y * w + x) * 4 + 1]), b = Double(px[(y * w + x) * 4 + 2])
-        guard g > b + 20 else { return 0 }           // white text and grey noise are not lime
+    let a: [Double] = (0..<(w * h)).map { j in
+        let r = Double(px[j * 4]), g = Double(px[j * 4 + 1]), b = Double(px[j * 4 + 2])
+        guard g > b + 20, r <= g + 30 else { return 0 }          // white text and grey noise are not lime
         let v = min(1, max(0, (g - 24) / (Double(lime.g) - 40)))
-        return v < 0.05 || r > g + 30 ? 0 : v
-    })
+        return v < 0.05 ? 0 : v
+    }
+    return Character(name: "endcard", body: bodyOnly(width: w, height: h, alpha: a))
 }
 
-// MARK: - The bounce
+// MARK: - Pose (480 unit canvas, y down; the rest pose is the Deadpan drawing)
 
-/// Height (0...1) and squash at `p` beats: lands on every beat with a small squash, a soft hop in between.
-func bounce(_ p: Double) -> (up: CGFloat, sx: CGFloat, sy: CGFloat) {
-    let u = p - p.rounded(.down)
-    let up = CGFloat(4 * u * (1 - u))
-    if u < 0.01 { return (0, 1.035, 0.955) }            // landing on the beat
-    if u < 0.2 { return (up, 0.99, 1.015) }              // leaving the floor, a touch taller
-    return (up, 1, 1)
+struct Pose {
+    var drop: CGFloat = 0                    // body and hips down (knees bend, feet stay)
+    var tilt: CGFloat = 0                    // body lean around the hips (radians, + = clockwise)
+    var elbowL = P(x: 116.5, y: 319), handL = P(x: 120, y: 400)   // arm points from the rest body (move with it)
+    var elbowR = P(x: 363.5, y: 319), handR = P(x: 360, y: 400)
+    var turnL: CGFloat = 0, turnR: CGFloat = 0     // hand turned outwards (radians)
 }
 
-func render(_ c: Character, frame i: Int, size: Int) -> CGImage {
+let shoulderL = P(x: 130, y: 236), shoulderR = P(x: 350, y: 236)
+let hipL = P(x: 210, y: 316), hipR = P(x: 270, y: 316)
+let footL = P(x: 204, y: 440), footR = P(x: 276, y: 440)
+let pivot = P(x: 240, y: 316)
+let limbWidth: CGFloat = 8
+
+/// A curve from a through k (at its middle) to b.
+func bend(_ a: P, _ k: P, _ b: P, n: Int = 16) -> [P] {
+    let c = k * 2 - (a + b) * 0.5
+    return (0...n).map { i in
+        let t = CGFloat(i) / CGFloat(n), u = 1 - t
+        return a * (u * u) + c * (2 * u * t) + b * (t * t)
+    }
+}
+
+/// A smooth line through all the points (Catmull-Rom), so a bent elbow stays a clear elbow.
+func through(_ q: [P], n: Int = 12) -> [P] {
+    var out: [P] = []
+    for i in 0..<(q.count - 1) {
+        let p0 = q[max(0, i - 1)], p1 = q[i], p2 = q[i + 1], p3 = q[min(q.count - 1, i + 2)]
+        for k in 0..<n {
+            let t = CGFloat(k) / CGFloat(n), t2 = t * t, t3 = t2 * t
+            out.append((p1 * 2 + (p2 - p0) * t + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 + (p1 * 3 - p0 - p2 * 3 + p3) * t3) * 0.5)
+        }
+    }
+    out.append(q[q.count - 1])
+    return out
+}
+
+func draw(_ c: Character, _ pose: Pose, size: Int) -> CGImage {
     let ctx = bitmap(size, size)
-    let S = CGFloat(size)
-    let fig = S * 0.74                                   // figure height
-    let k = fig / CGFloat(c.image.height)
-    let w = CGFloat(c.image.width) * k
-    let floor = S * 0.04                                 // from the bottom (CG y up)
-    let hop = fig * 0.075
-    let b = bounce(Double(i) / Double(perBeat))
+    let k = CGFloat(size) / 480
+    ctx.translateBy(x: 0, y: CGFloat(size)); ctx.scaleBy(x: k, y: -k)        // 480 units, y down
+    ctx.setFillColor(CGColor(srgbRed: CGFloat(lime.r) / 255, green: CGFloat(lime.g) / 255, blue: CGFloat(lime.b) / 255, alpha: 1))
+    ctx.setStrokeColor(CGColor(srgbRed: CGFloat(lime.r) / 255, green: CGFloat(lime.g) / 255, blue: CGFloat(lime.b) / 255, alpha: 1))
+    ctx.setLineWidth(limbWidth); ctx.setLineCap(.round); ctx.setLineJoin(.round)
+    // body space -> canvas: down by `drop`, leaning around the hips
+    func B(_ p: P) -> P { pivot + P(x: 0, y: pose.drop) + rot(p - pivot, pose.tilt) }
+    func line(_ pts: [P]) { ctx.beginPath(); ctx.addLines(between: pts); ctx.strokePath() }
+    func oval(_ c: P, _ rx: CGFloat, _ ry: CGFloat, _ angle: CGFloat) {
+        ctx.saveGState(); ctx.translateBy(x: c.x, y: c.y); ctx.rotate(by: angle)
+        ctx.fillEllipse(in: CGRect(x: -rx, y: -ry, width: rx * 2, height: ry * 2)); ctx.restoreGState()
+    }
+    // legs: knees bend out, feet stay on the floor
+    for (hip, foot, side) in [(hipL, footL, CGFloat(-1)), (hipR, footR, 1)] {
+        let h = B(hip)
+        let knee = ik(h, foot, 62.2, 62.2, side < 0 ? -1 : 1)
+        line(bend(h, knee, foot))
+        oval(foot + P(x: side * 8, y: 6), 20, 8, 0)
+    }
+    // arms: shoulder, elbow, hand; the hand hangs past the line's end like in the drawing
+    for (sh, el, hd, turn) in [(shoulderL, pose.elbowL, pose.handL, -pose.turnL), (shoulderR, pose.elbowR, pose.handR, pose.turnR)] {
+        let s = B(sh), e = B(el), h = B(hd)
+        let pts = through([s, e, h])
+        line(pts)
+        let dir = rot(h - pts[pts.count - 3], turn)
+        let d = dir * (1 / max(len(dir), 0.01))
+        oval(h + d * 10, 12, 14, atan2(d.y, d.x) - .pi / 2)
+    }
+    // the body on top (its picture is upright, the canvas is flipped)
+    ctx.saveGState()
+    let o = B(P(x: bodyBox.minX, y: bodyBox.minY))
+    ctx.translateBy(x: o.x, y: o.y); ctx.rotate(by: pose.tilt)
+    ctx.translateBy(x: 0, y: bodyBox.height); ctx.scaleBy(x: 1, y: -1)
     ctx.interpolationQuality = .high
-    ctx.translateBy(x: S / 2, y: floor + hop * b.up)
-    ctx.scaleBy(x: b.sx, y: b.sy)
-    ctx.draw(c.image, in: CGRect(x: -w / 2, y: 0, width: w, height: fig))
+    ctx.draw(c.body, in: CGRect(x: 0, y: 0, width: bodyBox.width, height: bodyBox.height))
+    ctx.restoreGState()
     return ctx.makeImage()!
 }
+
+// MARK: - The dances (p = beats from the loop start)
+
+/// Down and up at half speed: one squat every 2 beats, the bottom on beats 1 and 3 of the bar (p = 0, 2).
+func squat(_ p: Double) -> CGFloat { CGFloat((cos(.pi * p) + 1) / 2) }
+
+struct Dance {
+    let character: String
+    let name: String
+    let pose: (Double) -> Pose
+}
+
+let dances: [Dance] = [
+    // End card guy: squats with the elbows out to the sides and the hands turned out, then stands up straight
+    Dance(character: "endcard", name: "bombo-endcard-squat") { p in
+        let d = squat(p)
+        var s = Pose()
+        s.drop = 34 * d
+        let rest = Pose()
+        s.elbowL = mixP(rest.elbowL, P(x: 62, y: 262), d); s.handL = mixP(rest.handL, P(x: 84, y: 330), d)
+        s.elbowR = mixP(rest.elbowR, P(x: 418, y: 262), d); s.handR = mixP(rest.handR, P(x: 396, y: 330), d)
+        s.turnL = 1.0 * d; s.turnR = 1.0 * d
+        return s
+    },
+    // Deadpan: arms up, waving to one side for 2 beats and to the other for 2, bouncing at half speed
+    Dance(character: "deadpan", name: "bombo-deadpan-wave") { p in
+        let d = squat(p)
+        let raw = sin(.pi * p / 2)
+        let w = CGFloat((raw < 0 ? -1 : 1) * pow(abs(raw), 0.6))     // +1 left on beat 2, -1 right on beat 4
+        var s = Pose()
+        s.drop = 18 * d
+        s.tilt = -0.06 * w
+        s.handL = shoulderL + P(x: -40 - 46 * w, y: -152 + 10 * max(0, w))
+        s.handR = shoulderR + P(x: 40 - 46 * w, y: -152 + 10 * max(0, -w))
+        s.elbowL = mixP(shoulderL, s.handL, 0.5) + P(x: -16, y: 4)
+        s.elbowR = mixP(shoulderR, s.handR, 0.5) + P(x: 16, y: 4)
+        return s
+    },
+]
 
 // MARK: - Writers
 
@@ -250,13 +422,13 @@ func writePNG(_ img: CGImage, to url: URL) throws {
     guard CGImageDestinationFinalize(dest) else { throw CocoaError(.fileWriteUnknown) }
 }
 
-/// One beat of drawings side by side on grey, to look at.
+/// All drawings, one beat per row, on grey, to look at.
 func sheet(_ frames: [CGImage]) -> CGImage {
-    let s = frames[0].width
-    let ctx = bitmap(s * frames.count, s)
+    let s = frames[0].width, rows = (frames.count + perBeat - 1) / perBeat
+    let ctx = bitmap(s * perBeat, s * rows)
     for (i, f) in frames.enumerated() {
-        let r = CGRect(x: i * s, y: 0, width: s, height: s)
-        ctx.setFillColor(gray: i % 2 == 0 ? 0.30 : 0.35, alpha: 1); ctx.fill(r)
+        let r = CGRect(x: (i % perBeat) * s, y: (rows - 1 - i / perBeat) * s, width: s, height: s)
+        ctx.setFillColor(gray: (i / perBeat) % 2 == 0 ? 0.30 : 0.35, alpha: 1); ctx.fill(r)
         ctx.draw(f, in: r)
     }
     return ctx.makeImage()!
@@ -276,16 +448,17 @@ let outDir = URL(fileURLWithPath: args.first ?? "out", isDirectory: true)
 let only = Set(args.dropFirst())
 try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
 
-let characters = [deadpan(), try await endCard()]
-for c in characters where only.isEmpty || only.contains(c.name) {
-    let base = "bombo-\(c.name)-bounce"
+let characters = ["deadpan": deadpan(), "endcard": try await endCard()]
+for dance in dances where only.isEmpty || only.contains(dance.name) {
+    let c = characters[dance.character]!
     let count = loopBeats * perBeat
-    let small = (0..<count).map { render(c, frame: $0, size: 512) }
-    let big = (0..<count).map { render(c, frame: $0, size: 1080) }
-    try writeGIF(small, delays: gifDelays(count), to: outDir.appendingPathComponent(base + ".gif"))
-    try writeAPNG(big, to: outDir.appendingPathComponent(base + ".png"))
-    try writePNG(sheet(Array(small.prefix(perBeat))), to: outDir.appendingPathComponent("sheets/" + base + ".png").creatingDir())
+    let poses = (0..<count).map { dance.pose(Double($0) / Double(perBeat)) }
+    let small = poses.map { draw(c, $0, size: 512) }
+    let big = poses.map { draw(c, $0, size: 1080) }
+    try writeGIF(small, delays: gifDelays(count), to: outDir.appendingPathComponent(dance.name + ".gif"))
+    try writeAPNG(big, to: outDir.appendingPathComponent(dance.name + ".png"))
+    try writePNG(sheet(small), to: outDir.appendingPathComponent("sheets/" + dance.name + ".png").creatingDir())
     let loops = Int((15.0 / (Double(count) * frameTime)).rounded())     // about 15 s, whole loops
-    try await writeMOV(big, loops: loops, to: outDir.appendingPathComponent("mov/" + base + ".mov").creatingDir())
-    print(base, count, "frames,", String(format: "%.4f s loop, %d loops in the mov", Double(count) * frameTime, loops))
+    try await writeMOV(big, loops: loops, to: outDir.appendingPathComponent("mov/" + dance.name + ".mov").creatingDir())
+    print(dance.name, count, "frames,", String(format: "%.4f s loop, %d loops in the mov", Double(count) * frameTime, loops))
 }
