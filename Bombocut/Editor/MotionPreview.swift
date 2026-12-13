@@ -364,6 +364,27 @@ struct FXPreview: View {
                     var pic = ctx
                     pic.clip(to: Path(inner))
                     MiniScene.draw(pic, inner, MiniScene.a)
+                case .contactShadow:
+                    // a picture standing on a pale floor, its shadow lying in front of it and swinging left and right
+                    ctx.fill(Path(r), with: .color(Color(white: 0.86)))
+                    let pic = CGRect(x: r.midX - r.width * 0.2, y: r.minY + r.height * 0.14,
+                                     width: r.width * 0.4, height: r.height * 0.5)
+                    let lean = 0.6 * sin(t * .pi * 2)
+                    let len = r.height * 0.26
+                    var floor = Path()
+                    floor.move(to: CGPoint(x: pic.minX, y: pic.maxY))
+                    floor.addLine(to: CGPoint(x: pic.maxX, y: pic.maxY))
+                    floor.addLine(to: CGPoint(x: pic.maxX + lean * len, y: pic.maxY + len))
+                    floor.addLine(to: CGPoint(x: pic.minX + lean * len, y: pic.maxY + len))
+                    floor.closeSubpath()
+                    var sh = ctx
+                    sh.addFilter(.blur(radius: 2.5))
+                    sh.fill(floor, with: .linearGradient(Gradient(colors: [.black.opacity(0.6), .black.opacity(0.1)]),
+                                                         startPoint: CGPoint(x: 0, y: pic.maxY),
+                                                         endPoint: CGPoint(x: 0, y: pic.maxY + len)))
+                    var p = ctx
+                    p.clip(to: Path(pic))
+                    MiniScene.draw(p, pic, MiniScene.a)
                 case .stopMotion, .slowShutter:
                     // the scene moving in steps (8 a second); Slow Shutter smears each step
                     let fps = 8.0

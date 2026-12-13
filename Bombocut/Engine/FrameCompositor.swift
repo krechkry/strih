@@ -513,6 +513,12 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         if fx?.kind == .dropShadow, !showMatte {
             image = FXRenderer.dropShadow(image, fx!.shadowSettings, scale: look.transform.scale, size: size)
         }
+        // Contact Shadow: the placed picture standing on its bottom edge (with a subject mask: the subject's own
+        // bottom edge, cast on the background under it, below)
+        let contact: ContactShadowFX? = fx?.kind == .contactShadow && !showMatte ? fx!.contactSettings : nil
+        if let c = contact, state.mask == nil {
+            image = FXRenderer.contactShadow(image, c, size: size)
+        }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
         if opacity < 0.999 {
@@ -525,6 +531,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         if let m = state.mask, let raw = subjectMask(m, p, canvasImage: image, frame: frame, geometry: geometry) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
+            if let c = contact, !m.invert, !p.forMask,
+               let shadow = FXRenderer.contactShadowOnly(of: mask.applyingFilter("CIMaskToAlpha"), c, size: size) {
+                back = shadow.composited(over: back).cropped(to: frame)
+            }
             if hasOverlays {
                 // (a clip inside a Stack: the Stack's own layers behind the subject go here too, under the Stack's layer)
                 back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: info.preview,

@@ -7,7 +7,7 @@ import CoreGraphics
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
-    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter, dadcam
+    case cameraShake, mosaic, vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow
 
     var id: String { rawValue }
 
@@ -20,6 +20,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .stopMotion: return "Stop Motion"
         case .slowShutter: return "Slow Shutter"
         case .dadcam: return "Dadcam"
+        case .contactShadow: return "Contact Shadow"
         }
     }
 
@@ -32,6 +33,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         case .stopMotion: return "film.stack"
         case .slowShutter: return "camera.aperture"
         case .dadcam: return "video"
+        case .contactShadow: return "square.bottomhalf.filled"
         }
     }
 }
@@ -173,6 +175,59 @@ struct DropShadowFX: Codable, Hashable {
     }
 }
 
+/// iOS 1.5 07 Contact Shadow (Krystof 2026-12-13): the picture's bottom edge stands on a floor. Its shape (the
+/// alpha: a cut-out person, a sticker, a GIF, a crop; else the rectangle) is flipped down at its lowest point (or laid
+/// back behind it), squashed to `length`, leaned by `angle`, filled black, faded and blurred more the farther it gets
+/// from the contact, and drawn under the picture.
+struct ContactShadowFX: Codable, Hashable {
+    var opacity = 0.5        // 0...1
+    var blur = 0.4           // 0...1 how soft (sharper at the contact, softer away from it)
+    var length = 0.2         // 0...1 how long, 5 % to 150 % of the object's height (a plain mirror at about 0.66)
+    var angle = 20.0         // -75...75 degrees, the lean: 0 = straight, + = to the right
+    var behind = false       // false: falls toward the viewer (flipped, under the object); true: lies back behind it
+    var fade = 0.6           // 0...1 how much it fades toward its far end
+
+    static let angles: ClosedRange<Double> = -75...75
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        let base = ContactShadowFX()
+        opacity = (try? c.decodeIfPresent(Double.self, forKey: .opacity)) ?? base.opacity
+        blur = (try? c.decodeIfPresent(Double.self, forKey: .blur)) ?? base.blur
+        length = (try? c.decodeIfPresent(Double.self, forKey: .length)) ?? base.length
+        angle = (try? c.decodeIfPresent(Double.self, forKey: .angle)) ?? base.angle
+        behind = (try? c.decodeIfPresent(Bool.self, forKey: .behind)) ?? base.behind
+        fade = (try? c.decodeIfPresent(Double.self, forKey: .fade)) ?? base.fade
+    }
+
+    private static func unit(_ v: Double) -> Double { min(max(v, 0), 1) }
+
+    /// The shadow's height for each unit of the object's height (0.05...1.5).
+    var stretch: Double { 0.05 + 1.45 * Self.unit(length) }
+
+    /// Sideways move for each unit of the shadow's own height (the lean).
+    var lean: Double { tan(min(max(angle, Self.angles.lowerBound), Self.angles.upperBound) * .pi / 180) }
+
+    /// Where a point of the picture lands on the floor at `floor` (Core Image's y-up space): its height above the
+    /// floor is squashed by `stretch` and flipped down (in front) or kept up (behind), and leaned sideways the
+    /// same way either side (+ angle: the far end goes right).
+    func transform(floor y0: Double) -> CGAffineTransform {
+        let ky = behind ? stretch : -stretch
+        let kx = lean * stretch
+        return CGAffineTransform(a: 1, b: 0, c: kx, d: ky, tx: -kx * y0, ty: y0 - ky * y0)
+    }
+
+    /// The far end's y for an object `height` tall standing at `floor`.
+    func tip(floor: Double, height: Double) -> Double { floor + (behind ? 1 : -1) * height * stretch }
+
+    /// The blur at the far end, in canvas pixels (the contact gets a sixth of it).
+    func radius(height: Double, side: Double) -> Double {
+        Self.unit(blur) * (0.01 * side + 0.12 * height * stretch)
+    }
+}
+
 /// EFF-07 Stop Motion: the clip plays at a low frame rate (each picture held for 1 / fps), its keyframes too
 /// (position, scale, rotation, crop, color), like animation shot frame by frame. Only a hold: nothing slows
 /// down, the clip's own frames and keyframes stay as they are (off again = smooth again).
@@ -252,6 +307,7 @@ struct ClipFX: Codable, Hashable {
     var stopMotion: StopMotionFX?
     var slowShutter: SlowShutterFX?
     var dadcam: DadcamFX?
+    var contact: ContactShadowFX?
 
     /// A new effect with the settings last used for it (or the factory ones).
     static func remembered(_ kind: FXKind) -> ClipFX {
@@ -264,6 +320,7 @@ struct ClipFX: Codable, Hashable {
         case .stopMotion: fx.stopMotion = FXMemory.load(StopMotionFX.self, kind) ?? StopMotionFX()
         case .slowShutter: fx.slowShutter = FXMemory.load(SlowShutterFX.self, kind) ?? SlowShutterFX()
         case .dadcam: fx.dadcam = FXMemory.load(DadcamFX.self, kind) ?? DadcamFX()
+        case .contactShadow: fx.contact = FXMemory.load(ContactShadowFX.self, kind) ?? ContactShadowFX()
         }
         return fx
     }
@@ -278,6 +335,7 @@ struct ClipFX: Codable, Hashable {
         case .stopMotion: return ClipFX(kind: kind, stopMotion: StopMotionFX())
         case .slowShutter: return ClipFX(kind: kind, slowShutter: SlowShutterFX())
         case .dadcam: return ClipFX(kind: kind, dadcam: DadcamFX())
+        case .contactShadow: return ClipFX(kind: kind, contact: ContactShadowFX())
         }
     }
 
@@ -301,6 +359,7 @@ struct ClipFX: Codable, Hashable {
         }
     }
     var dadcamSettings: DadcamFX { dadcam ?? DadcamFX() }
+    var contactSettings: ContactShadowFX { contact ?? ContactShadowFX() }
 
     /// Remembered as the settings to start with next time.
     func remember() {
@@ -312,6 +371,7 @@ struct ClipFX: Codable, Hashable {
         case .stopMotion: FXMemory.save(stopMotionSettings, kind)
         case .slowShutter: FXMemory.save(slowShutterSettings, kind)
         case .dadcam: FXMemory.save(dadcamSettings, kind)
+        case .contactShadow: FXMemory.save(contactSettings, kind)
         }
     }
 }

@@ -2,6 +2,15 @@
 
 1.5 (beta). Nové v tomhle buildu: GIFy a vrstvy, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
 
+NOVÉ: STÍN NA ZEMI (efekt)
+- Klip s člověkem > Maska > Maska osoby (nebo Magická maska). Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
+- Upravit: Směr Dozadu (stín leží za člověkem, nahoru), Úhel doleva a doprava, Délka (krátký až dlouhý večerní stín, kolem 66 % je to přesné zrcadlo), Krytí, Rozmazání (u paty ostrý, na konci měkký), Mizení. Reset vrátí výchozí.
+- Samolepka nebo průhledný GIF jako vrstva > Efekty > Stín na zemi: stín začíná u spodní hrany kresby, ne u spodku obrázku. Posuň a otoč vrstvu: stín jde s ní.
+- Text > Efekty > Stín na zemi: písmena stojí na zemi.
+- Zmenšený nebo oříznutý klip (Elipsa): stín od spodku elipsy.
+- Exportuj: stín stejný jako v náhledu. Zkus i na 4K videu, jestli se náhled nezpomalí.
+- Dlaždice v knihovně efektů: pohyblivý náhled (obrázek na zemi, stín se kývá).
+
 NOVÉ: ANIMOVANÉ GIFY
 - Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
 - Nový projekt z GIFu (Fotky i Soubory): klip se v náhledu hýbe. Na timeline jsou tenké světlé čárky na konci každé smyčky.

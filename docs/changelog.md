@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Contact Shadow (iOS 1.5 07, `v1.5`)
+
+EN
+- New effect: Contact Shadow. Your picture stands on a floor: its bottom edge casts a soft black shadow, flipped toward you or lying back behind it.
+- It follows the real shape: a person cut out with Magic Mask or the People mask, a sticker, a GIF, a text, a cropped picture.
+- Set the direction, the angle (lean it left or right), the length, opacity, blur and how much it fades. It gets softer and lighter the farther it goes, like a real shadow.
+- Works on clips, picture, video and GIF layers, stickers, texts and clips in a Stack. The export looks the same as the preview.
+
+CS
+- Nový efekt: Stín na zemi. Obraz stojí na zemi: jeho spodní hrana vrhá měkký černý stín, překlopený dopředu nebo položený dozadu.
+- Jde po skutečném tvaru: člověk vyříznutý Magickou maskou nebo Maskou osoby, samolepka, GIF, text, oříznutý obraz.
+- Nastavíš směr, úhel (naklonění doleva nebo doprava), délku, krytí, rozmazání a mizení. Čím dál od místa dotyku, tím je měkčí a slabší, jako opravdový stín.
+- Funguje na klipech, vrstvách s obrázkem, videem a GIFem, samolepkách, textech i klipech ve Stacku. Export vypadá stejně jako náhled.
+
 ## GIFs and layers (iOS 1.5 05, `v1.5`)
 
 EN

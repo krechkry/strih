@@ -108,6 +108,7 @@ struct FXSheet: View {
                         case .stopMotion: stopMotionControls(fx.stopMotionSettings)
                         case .slowShutter: slowShutterControls(fx.slowShutterSettings)
                         case .dadcam: DadcamControls(model: model, d: fx.dadcamSettings)
+                        case .contactShadow: contactControls(fx.contactSettings)
                         }
                         Button { model.resetFX() } label: {
                             Text("Reset").font(.subheadline.weight(.semibold))
@@ -250,6 +251,35 @@ struct FXSheet: View {
         slider("Shadow blur", s.blur, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.blur = v; return n }() } }
         slider("Shadow distance", s.distance, 0...1, percent: true) { v in model.editFX { $0.shadow = { var n = s; n.distance = v; return n }() } }
         slider("Shadow angle", s.angle, 0...360, percent: false) { v in model.editFX { $0.shadow = { var n = s; n.angle = v.rounded(); return n }() } }
+    }
+
+    // MARK: Contact Shadow
+
+    @ViewBuilder
+    private func contactControls(_ s: ContactShadowFX) -> some View {
+        Text(loc("The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop.")).font(.footnote)
+            .foregroundStyle(Theme.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Shadow direction")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            HStack(spacing: 8) {
+                ForEach([false, true], id: \.self) { back in
+                    let on = s.behind == back
+                    Button { model.changeFX { $0.contact = { var n = s; n.behind = back; return n }() } } label: {
+                        Text(loc(back ? "Behind" : "In front")).font(.subheadline.weight(.bold))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(on ? .black : .white)
+                            .frame(maxWidth: .infinity).frame(height: 36)
+                            .background(on ? Theme.accent : Theme.panel2, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        slider("Shadow angle", s.angle, ContactShadowFX.angles, percent: false) { v in model.editFX { $0.contact = { var n = s; n.angle = v.rounded(); return n }() } }
+        slider("Shadow length", s.length, 0...1, percent: true) { v in model.editFX { $0.contact = { var n = s; n.length = v; return n }() } }
+        slider("Shadow opacity", s.opacity, 0...1, percent: true) { v in model.editFX { $0.contact = { var n = s; n.opacity = v; return n }() } }
+        slider("Shadow blur", s.blur, 0...1, percent: true) { v in model.editFX { $0.contact = { var n = s; n.blur = v; return n }() } }
+        slider("Shadow fade", s.fade, 0...1, percent: true) { v in model.editFX { $0.contact = { var n = s; n.fade = v; return n }() } }
     }
 
     // MARK: Stop Motion / Slow Shutter

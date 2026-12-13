@@ -448,6 +448,10 @@ final class OverlayRenderer: @unchecked Sendable {
             let side = Double(min(bw, bh) / max(min(size.width, size.height), 1))
             placed = FXRenderer.dropShadow(placed, fx!.shadowSettings, scale: now.scale * side, size: size)
         }
+        // Contact Shadow: the placed layer standing on its own bottom edge (a cut-out, a sticker, a GIF: its shape)
+        if fx?.kind == .contactShadow {
+            placed = FXRenderer.contactShadow(placed, fx!.contactSettings, size: size)
+        }
         return placed
     }
 

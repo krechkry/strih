@@ -17857,6 +17857,76 @@
           }
         }
       }
+    },
+    "Contact Shadow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stín na zemi"
+          }
+        }
+      }
+    },
+    "The picture stands on its bottom edge. Follows a cut-out, a sticker or a crop.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obraz stojí na své spodní hraně. Jde po výřezu, nálepce i ořezu."
+          }
+        }
+      }
+    },
+    "Shadow direction": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Směr stínu"
+          }
+        }
+      }
+    },
+    "Behind": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dozadu"
+          }
+        }
+      }
+    },
+    "In front": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopředu"
+          }
+        }
+      }
+    },
+    "Shadow length": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka stínu"
+          }
+        }
+      }
+    },
+    "Shadow fade": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mizení stínu"
+          }
+        }
+      }
     }
   }
 }
