@@ -13,8 +13,16 @@ final class SoundLibraryTests: XCTestCase {
          "source": source, "duration": 1.5, "file": file ?? "audio/\(id).m4a", "checked": "2026-12-03"]
     }
 
-    private func manifest(_ items: [[String: Any]]) throws -> Data {
-        try JSONSerialization.data(withJSONObject: ["version": 1, "items": items])
+    private func manifest(_ items: [[String: Any]], categories: [[String: Any]]? = nil) throws -> Data {
+        var m: [String: Any] = ["version": categories == nil ? 1 : 2, "items": items]
+        if let categories { m["categories"] = categories }
+        return try JSONSerialization.data(withJSONObject: m)
+    }
+
+    private func category(_ id: String, kind: String = "sfx", en: String, cs: String,
+                          subtypes: [(String, String, String)] = []) -> [String: Any] {
+        ["id": id, "kind": kind, "name": ["en": en, "cs": cs],
+         "subtypes": subtypes.map { ["id": $0.0, "name": ["en": $0.1, "cs": $0.2]] }]
     }
 
     func testOnlyCC0AndPublicDomainGetIn() throws {
@@ -74,10 +82,84 @@ final class SoundLibraryTests: XCTestCase {
         let lib = SoundLibrary(folder: tempFolder(), bundled: dir, defaults: suite())
         XCTAssertEqual(lib.list(.sfx, category: nil, search: "").count, 2)
         XCTAssertEqual(lib.list(.music, category: nil, search: "").map(\.id), ["c"])
-        XCTAssertEqual(lib.categories(.sfx), ["Whoosh", "UI"])
+        XCTAssertEqual(lib.categories(.sfx), ["UI", "Whoosh"])   // no category list: by name
         XCTAssertEqual(lib.list(.sfx, category: "Whoosh", search: "").map(\.id), ["b"])
         XCTAssertEqual(lib.list(.music, category: nil, search: "entertainer").map(\.id), ["c"])
         XCTAssertEqual(lib.list(.sfx, category: nil, search: "kenney").count, 2)
+    }
+
+    /// The curated library (manifest version 2): categories in the library's order (not the alphabet), inside a
+    /// category the curator's order cut into subtype sections, names from the library.
+    func testCuratedOrderCategoriesAndSubtypes() throws {
+        let dir = tempFolder()
+        var items: [[String: Any]] = []
+        for (id, cat, sub, order) in [("w2", "whoosh", "slow", 2), ("u1", "ui", "click", 3), ("w1", "whoosh", "fast", 1),
+                                      ("w3", "whoosh", "fast", 0), ("z", "zzz", "", 4)] {
+            var i = item(id, category: cat, title: "Sound \(id)")
+            i["order"] = order
+            if !sub.isEmpty { i["subtype"] = sub }
+            items.append(i)
+        }
+        items[0]["titles"] = ["cs": "Pomalý whoosh"]
+        items[0]["tags"] = ["airy"]
+        try manifest(items, categories: [
+            category("whoosh", en: "Swooshes & whooshes", cs: "Swooshe a whooshe",
+                     subtypes: [("fast", "Fast", "Rychlé"), ("slow", "Slow", "Pomalé")]),
+            category("ui", en: "Clicks & UI", cs: "Kliky a UI"),
+            ["id": "broken"],   // can't be read: skipped alone
+        ]).write(to: dir.appendingPathComponent("manifest.json"))
+        let lib = SoundLibrary(folder: tempFolder(), bundled: dir, defaults: suite())
+        XCTAssertEqual(lib.categoryList.map(\.id), ["whoosh", "ui"])
+        XCTAssertEqual(lib.categories(.sfx), ["whoosh", "ui", "zzz"])
+        let all = lib.list(.sfx, category: nil, search: "")
+        XCTAssertEqual(all.map(\.id), ["w3", "w1", "w2", "u1", "z"])
+        XCTAssertEqual(lib.sections(all, category: nil).map(\.items.count), [3, 1, 1])
+        let whoosh = lib.list(.sfx, category: "whoosh", search: "")
+        let sections = lib.sections(whoosh, category: "whoosh")
+        XCTAssertEqual(sections.map { $0.items.map(\.id) }, [["w3", "w1"], ["w2"]])
+        XCTAssertNotNil(sections[0].title)
+        XCTAssertEqual(lib.list(.sfx, category: nil, search: "airy").map(\.id), ["w2"])   // a tag
+        XCTAssertEqual(lib.categoryName("zzz"), loc("zzz"))
+        let cs = try XCTUnwrap(lib.category("whoosh")).name["cs"]
+        XCTAssertEqual(cs, "Swooshe a whooshe")
+        XCTAssertEqual(all[2].titles?["cs"], "Pomalý whoosh")
+    }
+
+    /// A liked sound the curated library dropped: no crash, it shows as gone (with its title) once the full list
+    /// is here, and the heart takes it away.
+    func testLikedSoundThatLeftTheLibrary() throws {
+        let starter = tempFolder()
+        try manifest([item("a"), item("b")]).write(to: starter.appendingPathComponent("manifest.json"))
+        let folder = tempFolder()
+        let d = suite()
+        let lib = SoundLibrary(folder: folder, bundled: starter, defaults: d)
+        lib.toggleLike(lib.items[0])
+        lib.toggleLike(lib.items[1])
+        d.set(["old-id"] + lib.liked, forKey: "libraryLiked")   // liked in the first library
+        // no full list yet (offline, first visit): nothing is called gone
+        var again = SoundLibrary(folder: folder, bundled: starter, defaults: d)
+        XCTAssertTrue(again.goneLiked.isEmpty)
+        // the full list arrives without "b"
+        try manifest([item("a"), item("c")], categories: []).write(to: folder.appendingPathComponent("manifest-v2.json"))
+        try manifest([item("a")]).write(to: starter.appendingPathComponent("manifest.json"))
+        again = SoundLibrary(folder: folder, bundled: starter, defaults: d)
+        XCTAssertEqual(again.list(.liked, category: nil, search: "").map(\.id), ["a"])
+        XCTAssertEqual(Set(again.goneLiked.map(\.id)), ["b", "old-id"])
+        XCTAssertEqual(again.goneLiked.first { $0.id == "b" }?.title, "Click")
+        XCTAssertNil(again.goneLiked.first { $0.id == "old-id" }?.title)
+        again.forget("b")
+        again.forget("old-id")
+        XCTAssertTrue(again.goneLiked.isEmpty)
+        XCTAssertEqual(SoundLibrary(folder: folder, bundled: starter, defaults: d).liked, [again.items[0].id])
+    }
+
+    /// The list of the first library (manifest.json in the cache) is not read any more.
+    func testOldCachedListIsDropped() throws {
+        let folder = tempFolder()
+        try manifest([item("old")]).write(to: folder.appendingPathComponent("manifest.json"))
+        let lib = SoundLibrary(folder: folder, bundled: nil, defaults: suite())
+        XCTAssertTrue(lib.items.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("manifest.json").path))
     }
 
     /// A library sound becomes a normal sound at the playhead (not a robo song), so it exports like any sound.

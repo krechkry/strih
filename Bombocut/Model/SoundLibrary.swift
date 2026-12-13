@@ -24,7 +24,15 @@ struct LibraryItem: Codable, Hashable, Identifiable {
     var file: String
     var bytes: Int?
     var checked: String?
+    /// Curated library (manifest version 2): the subtype inside the category (e.g. "fast" in Whooshes), the
+    /// curator's order (best first), titles in other languages, extra search words.
+    var subtype: String?
+    var order: Int?
+    var titles: [String: String]?
+    var tags: [String]?
 
+    /// The title in the app's language when the library has one.
+    var displayTitle: String { titles?[AppLanguage.current] ?? title }
     var mayGetFlagged: Bool { flagged == true }
     var isMusic: Bool { kind == .music }
 
@@ -42,26 +50,55 @@ struct LibraryItem: Codable, Hashable, Identifiable {
     var licenseName: String { license == "CC0-1.0" ? "CC0" : loc("Public domain") }
 }
 
+/// A category of the curated library (manifest version 2), in the order the curator chose. Names come with the
+/// library (English and Czech), so a category can be renamed without an app update.
+struct SoundCategory: Codable, Hashable, Identifiable {
+    struct Subtype: Codable, Hashable, Identifiable {
+        var id: String
+        var name: [String: String]
+        var displayName: String { name[AppLanguage.current] ?? name["en"] ?? id }
+    }
+
+    var id: String
+    var kind: LibraryItem.Kind
+    var name: [String: String]
+    var subtypes: [Subtype]?
+
+    var displayName: String { name[AppLanguage.current] ?? name["en"] ?? id }
+}
+
 /// The library's manifest file.
 struct LibraryManifest: Codable {
     var version: Int
     var generated: String?
+    var categories: [SoundCategory]?
     var items: [LibraryItem]
 
     /// Reads a manifest and keeps only the items with a valid license record. Items the app can't read (a newer
     /// format) are skipped one by one, never the whole list.
-    static func read(_ data: Data) throws -> [LibraryItem] {
+    static func read(_ data: Data) throws -> [LibraryItem] { try readAll(data).items }
+
+    /// Items and categories. A category the app can't read is skipped alone.
+    static func readAll(_ data: Data) throws -> (items: [LibraryItem], categories: [SoundCategory]) {
         struct Loose: Decodable {
             var version: Int
             var items: [Item]
+            var categories: [Cat]?
             struct Item: Decodable {
                 var item: LibraryItem?
                 init(from decoder: Decoder) throws { item = try? LibraryItem(from: decoder) }
             }
+            struct Cat: Decodable {
+                var cat: SoundCategory?
+                init(from decoder: Decoder) throws { cat = try? SoundCategory(from: decoder) }
+            }
         }
         let m = try JSONDecoder().decode(Loose.self, from: data)
         var seen = Set<String>()
-        return m.items.compactMap(\.item).filter { $0.isValid && seen.insert($0.id).inserted }
+        let items = m.items.compactMap(\.item).filter { $0.isValid && seen.insert($0.id).inserted }
+        var seenCat = Set<String>()
+        let cats = (m.categories ?? []).compactMap(\.cat).filter { seenCat.insert($0.id).inserted }
+        return (items, cats)
     }
 }
 
@@ -72,12 +109,18 @@ struct LibraryManifest: Codable {
 final class SoundLibrary: ObservableObject {
     static let shared = SoundLibrary()
 
-    /// Where the full library is published (repo krechkry/bombo-library, built by its GitHub Action).
-    static let base = URL(string: "https://krechkry.github.io/bombo-library/")!
+    /// Where the full library is published (repo krechkry/bombo-library, built by its GitHub Action). Version 2 is
+    /// the curated library (categories, subtypes, curator order) in its own folder; the old list at the site's
+    /// root stays for older app builds.
+    static let base = URL(string: "https://krechkry.github.io/bombo-library/v2/")!
     static var manifestURL: URL { base.appendingPathComponent("manifest.json") }
 
     @Published private(set) var items: [LibraryItem] = []
+    @Published private(set) var categoryList: [SoundCategory] = []
     @Published private(set) var liked: [String] = []
+    /// True once we have the full list (now or from an earlier visit): only then can a liked sound that is not in
+    /// the list be called gone.
+    @Published private(set) var haveFullList = false
     @Published private(set) var downloading: Set<String> = []
     @Published private(set) var online = false
     @Published private(set) var refreshing = false
@@ -86,6 +129,8 @@ final class SoundLibrary: ObservableObject {
     private let folder: URL
     private let bundled: URL?
     private static let likedKey = "libraryLiked"
+    /// Titles of liked sounds, so a sound that left the library can still be named in Liked.
+    private static let likedTitlesKey = "libraryLikedTitles"
 
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -105,25 +150,33 @@ final class SoundLibrary: ObservableObject {
         self.defaults = defaults
         liked = defaults.stringArray(forKey: Self.likedKey) ?? []
         try? FileManager.default.createDirectory(at: self.folder.appendingPathComponent("audio"), withIntermediateDirectories: true)
+        // the list of the first library (before 1.5): not read any more, its sounds are gone or have new ids
+        try? FileManager.default.removeItem(at: self.folder.appendingPathComponent("manifest.json"))
         loadLocal()
     }
 
     // MARK: The list
 
-    private var cachedManifest: URL { folder.appendingPathComponent("manifest.json") }
+    private var cachedManifest: URL { folder.appendingPathComponent("manifest-v2.json") }
 
-    /// The starter set plus the last full list we got (offline).
+    /// The starter set plus the last full list we got (offline). The full list's order and categories win.
     func loadLocal() {
         var all: [LibraryItem] = []
+        var cats: [SoundCategory] = []
         if let b = bundled, let d = try? Data(contentsOf: b.appendingPathComponent("manifest.json")),
-           let list = try? LibraryManifest.read(d) { all = list }
-        if let d = try? Data(contentsOf: cachedManifest), let list = try? LibraryManifest.read(d) {
-            all = Self.merge(all, list)
+           let list = try? LibraryManifest.readAll(d) { all = list.items; cats = list.categories }
+        var full = false
+        if let d = try? Data(contentsOf: cachedManifest), let list = try? LibraryManifest.readAll(d) {
+            all = Self.merge(list.items, all)
+            if !list.categories.isEmpty { cats = list.categories }
+            full = true
         }
         items = all
+        categoryList = cats
+        haveFullList = full
     }
 
-    /// Starter items first, the full list adds the rest (same id = same file).
+    /// The first list wins, the second adds what the first doesn't have (same id = same file).
     static func merge(_ a: [LibraryItem], _ b: [LibraryItem]) -> [LibraryItem] {
         var ids = Set(a.map(\.id))
         return a + b.filter { ids.insert($0.id).inserted }
@@ -151,8 +204,34 @@ final class SoundLibrary: ObservableObject {
     func isLiked(_ item: LibraryItem) -> Bool { liked.contains(item.id) }
 
     func toggleLike(_ item: LibraryItem) {
-        if let i = liked.firstIndex(of: item.id) { liked.remove(at: i) } else { liked.insert(item.id, at: 0) }
+        var titles = defaults.dictionary(forKey: Self.likedTitlesKey) as? [String: String] ?? [:]
+        if let i = liked.firstIndex(of: item.id) {
+            liked.remove(at: i)
+            titles[item.id] = nil
+        } else {
+            liked.insert(item.id, at: 0)
+            titles[item.id] = item.displayTitle
+        }
         defaults.set(liked, forKey: Self.likedKey)
+        defaults.set(titles, forKey: Self.likedTitlesKey)
+    }
+
+    /// Liked sounds that are no longer in the library (the curated list dropped them): shown in Liked as gone,
+    /// never played or added. Empty until we have the full list.
+    var goneLiked: [(id: String, title: String?)] {
+        guard haveFullList else { return [] }
+        let ids = Set(items.map(\.id))
+        let titles = defaults.dictionary(forKey: Self.likedTitlesKey) as? [String: String] ?? [:]
+        return liked.filter { !ids.contains($0) }.map { ($0, titles[$0]) }
+    }
+
+    /// Takes the heart off a sound that left the library.
+    func forget(_ id: String) {
+        liked.removeAll { $0 == id }
+        var titles = defaults.dictionary(forKey: Self.likedTitlesKey) as? [String: String] ?? [:]
+        titles[id] = nil
+        defaults.set(liked, forKey: Self.likedKey)
+        defaults.set(titles, forKey: Self.likedTitlesKey)
     }
 
     // MARK: Files
@@ -198,15 +277,16 @@ final class SoundLibrary: ObservableObject {
     func list(_ tab: Tab, category: String?, search: String) -> [LibraryItem] {
         var l: [LibraryItem]
         switch tab {
-        case .music: l = items.filter(\.isMusic)
-        case .sfx: l = items.filter { !$0.isMusic }
+        case .music: l = sorted(items.filter(\.isMusic))
+        case .sfx: l = sorted(items.filter { !$0.isMusic })
         case .liked: l = liked.compactMap { id in items.first { $0.id == id } }
         }
         if let category { l = l.filter { $0.category == category } }
         let q = search.trimmingCharacters(in: .whitespaces)
         if !q.isEmpty {
             l = l.filter { i in
-                [i.title, i.category, loc(i.category), i.pack ?? "", i.author].contains {
+                ([i.title, i.displayTitle, i.category, categoryName(i.category), subtypeName(i) ?? "", i.pack ?? "",
+                  i.author] + (i.tags ?? [])).contains {
                     $0.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 }
             }
@@ -214,12 +294,53 @@ final class SoundLibrary: ObservableObject {
         return l
     }
 
-    /// Categories of a tab, in a fixed order (known ones first, then the rest by name).
+    /// The curator's order: categories as the library lists them, inside a category the curator's order (best
+    /// first). Items without an order (an older list) keep the list's order, after the ordered ones.
+    private func sorted(_ l: [LibraryItem]) -> [LibraryItem] {
+        let catIndex = Dictionary(uniqueKeysWithValues: categoryList.enumerated().map { ($1.id, $0) })
+        return l.enumerated().sorted { a, b in
+            let ca = catIndex[a.element.category] ?? Int.max, cb = catIndex[b.element.category] ?? Int.max
+            if ca != cb { return ca < cb }
+            let oa = a.element.order ?? Int.max, ob = b.element.order ?? Int.max
+            return oa != ob ? oa < ob : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    /// Categories of a tab: the library's order, then any category it doesn't describe, by name.
     func categories(_ tab: Tab) -> [String] {
-        let order = ["Hits", "Whoosh", "UI", "Cinematic", "Funny", "Sci-fi", "Foley", "Jingles",
-                     "Lo-fi", "Happy", "Chiptune", "Classical", "Ragtime", "Dark"]
         let present = Set(list(tab, category: nil, search: "").map(\.category))
-        return order.filter(present.contains) + present.subtracting(order).sorted()
+        let known = categoryList.map(\.id).filter(present.contains)
+        return known + present.subtracting(known).sorted()
+    }
+
+    func category(_ id: String) -> SoundCategory? { categoryList.first { $0.id == id } }
+
+    /// The category's name in the app's language (from the library; an unknown one goes through the app's strings).
+    func categoryName(_ id: String) -> String { category(id)?.displayName ?? loc(id) }
+
+    func subtypeName(_ item: LibraryItem) -> String? {
+        guard let s = item.subtype else { return nil }
+        return category(item.category)?.subtypes?.first { $0.id == s }?.displayName
+    }
+
+    /// The list cut into sections for the screen: by subtype inside one category, by category otherwise.
+    struct Section: Identifiable {
+        var id: String
+        var title: String?
+        var items: [LibraryItem]
+    }
+
+    func sections(_ l: [LibraryItem], category: String?) -> [Section] {
+        var out: [Section] = []
+        for i in l {
+            let key = category != nil ? (i.subtype ?? "") : i.category
+            if out.last.map({ $0.id.hasSuffix("|" + key) }) != true {
+                let title = category != nil ? subtypeName(i) : categoryName(i.category)
+                out.append(Section(id: "\(out.count)|" + key, title: title, items: []))
+            }
+            out[out.count - 1].items.append(i)
+        }
+        return out
     }
 }
 

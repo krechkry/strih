@@ -81,7 +81,7 @@ struct SoundLibrarySheet: View {
     private func chip(_ c: String?) -> some View {
         let on = category == c
         return Button { category = c } label: {
-            Text(loc(c ?? "All"))
+            Text(verbatim: c.map(library.categoryName) ?? loc("All"))
                 .font(.footnote.weight(.bold))
                 .padding(.horizontal, 12).frame(height: 30)
                 .foregroundStyle(on ? .black : .white)
@@ -92,7 +92,8 @@ struct SoundLibrarySheet: View {
 
     @ViewBuilder private var list: some View {
         let items = library.list(tab, category: category, search: search)
-        if items.isEmpty {
+        let gone = tab == .liked && search.isEmpty ? library.goneLiked : []
+        if items.isEmpty && gone.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text(loc(tab == .liked ? "Tap the heart on a sound to keep it here." : "Nothing found."))
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -106,8 +107,22 @@ struct SoundLibrarySheet: View {
             .padding(.top, 12)
         } else {
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(items) { row($0) }
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if tab == .liked {
+                        ForEach(items) { row($0) }
+                        ForEach(gone, id: \.id) { goneRow(id: $0.id, title: $0.title) }
+                    } else {
+                        ForEach(library.sections(items, category: category)) { section in
+                            if let t = section.title {
+                                Text(verbatim: t)
+                                    .font(.caption.weight(.heavy)).foregroundStyle(Theme.muted)
+                                    .textCase(.uppercase)
+                                    .padding(.top, 14).padding(.bottom, 2)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                            ForEach(section.items) { row($0) }
+                        }
+                    }
                     footer
                 }
             }
@@ -141,11 +156,11 @@ struct SoundLibrarySheet: View {
                     }
                     .frame(width: 38, height: 38)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: item.title)
+                        Text(verbatim: item.displayTitle)
                             .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                             .lineLimit(1)
                         HStack(spacing: 6) {
-                            Text(verbatim: "\(loc(item.category)) · \(Self.length(item.duration))")
+                            Text(verbatim: "\(library.subtypeName(item) ?? library.categoryName(item.category)) · \(Self.length(item.duration))")
                             if library.localFile(item) == nil {
                                 Image(systemName: "icloud.and.arrow.down").accessibilityLabel(loc("Not downloaded"))
                             }
@@ -161,7 +176,7 @@ struct SoundLibrarySheet: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(item.title)
+            .accessibilityLabel(item.displayTitle)
             .accessibilityHint(loc(playing ? "Stops the preview" : "Plays a preview"))
             Button { info = item } label: {
                 Image(systemName: "info.circle").font(.system(size: 17)).foregroundStyle(Theme.muted)
@@ -186,6 +201,35 @@ struct SoundLibrarySheet: View {
             .buttonStyle(.plain)
             .disabled(busy)
             .accessibilityLabel(loc("Add at the playhead"))
+        }
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+    }
+
+    /// A liked sound that left the library: named, can't be played or added, the heart takes it away.
+    private func goneRow(id: String, title: String?) -> some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 8).fill(Theme.panel2)
+                Image(systemName: "speaker.slash").font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.muted)
+            }
+            .frame(width: 38, height: 38)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title ?? loc("Sound"))
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)
+                    .lineLimit(1)
+                Text(loc("No longer in the library"))
+                    .font(.caption).foregroundStyle(Theme.muted)
+            }
+            Spacer(minLength: 4)
+            Button { library.forget(id) } label: {
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 36, height: 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(loc("Unlike"))
         }
         .padding(.vertical, 6)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
@@ -232,7 +276,7 @@ struct SoundLibrarySheet: View {
             defer { loadingID = nil }
             do {
                 let url = try await library.file(item)
-                await model.addAudioFile(url, name: item.title)
+                await model.addAudioFile(url, name: item.displayTitle)
                 if model.audioError == nil { dismiss() }
             } catch {
                 self.error = error.localizedDescription
@@ -247,7 +291,7 @@ private struct LibraryInfo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: item.title).font(.headline.weight(.bold)).foregroundStyle(.white)
+            Text(verbatim: item.displayTitle).font(.headline.weight(.bold)).foregroundStyle(.white)
             line("License", item.licenseName)
             line("Author", item.author)
             if let pack = item.pack { line("Pack", pack) }
