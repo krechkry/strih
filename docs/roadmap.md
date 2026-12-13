@@ -283,7 +283,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] GIFy a vrstvy (iOS 1.5 05, 2026-12-13): animované GIFy jako klip i vrstva (z Fotek, Souborů i vložením), průhlednost zůstává, přichytávání na konec celé smyčky se značkami na timeline; náhledy u vrstev (obrázek, video, GIF); trim vrstvy ukazuje snímek na okraji
   - [ ] Posouvání timeline při trimu vrstvy a textu u kraje obrazovky: v simulátoru se nepodařilo zopakovat (funguje u textu, obrázku i videa, oba okraje). Potřeba Krystofův přesný případ (viz decisions 2026-12-13)
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část GIFy a vrstvy
-  - [ ] Mac: chybí (GIF se tam importuje jako obrázek, náhledy vrstev Mac už má, přichytávání na smyčky ne). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku)
+  - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku)
 
 Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 1. Bombo (Helper)
