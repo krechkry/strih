@@ -220,7 +220,7 @@ enum CutStyleRenderer {
     }
 
     private static func find(_ image: CIImage, _ rect: CGRect, _ subject: SubjectMask.Kind) -> CIImage? {
-        finder(image, rect, subject == .custom ? .subject : subject)?.cropped(to: rect)
+        finder(image, rect, subject.painted ? .subject : subject)?.cropped(to: rect)
     }
 
     private static func slot(_ s: CutMaskSource, _ size: CGSize) -> String {

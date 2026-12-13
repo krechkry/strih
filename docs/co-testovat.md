@@ -1,6 +1,20 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu je sekce BOMBO (Bombo zná 1.4.1). Pod ní zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: MAGICKÁ MASKA
+- Úložiště > AI modely: řádek Magická maska, Stáhnout (asi 28 MB). Nebo rovnou v editoru: klip > Maska > Magická maska > Stáhnout. Na mobilních datech se nejdřív zeptá.
+- Po stažení: "Připravuju model…" chvíli. Pak klip s člověkem > Maska > Magická maska. Ťukni na člověka v náhledu. Poprvé napíše "Hledám…" a příprava v iPhonu může trvat i minutu: změř, jak dlouho to trvalo, a napiš.
+- Maska se ukáže na tom snímku. Když bere jen kus (třeba jen tričko), přetři celou postavu. Štětcem s mínusem uber, co tam nepatří. Každý tah masku hned přepočítá.
+- Ťukni na fajfku (Hotovo) u štětce, pak Analyzovat klip. Změř čas na 10 s klipu (stopky) a napiš ho. Zkus i Zrušit uprostřed: nic se nezasekne.
+- Po analýze přehraj: maska jde s člověkem celým klipem, i před namalovaným snímkem. Zapni rozmazání pozadí a export: stejné jako náhled.
+- Zkus auto nebo kolo a věc, která odejde ze záběru a vrátí se (pes, člověk za stromem): když je pryč, nic se nemaskuje, když se vrátí, maska ho zase chytí.
+- Rychlý pohyb (tanec, skok): kde maska ujede, napiš čas v klipu.
+- Teplo a baterie: analyzuj minutový klip, jak moc je iPhone teplý.
+- Paměť: během analýzy otevři pár dalších aplikací a vrať se. Appka nesmí spadnout, nanejvýš hláška o paměti.
+- Zrychli klip nebo ho zkrať: maska drží, nemusí se analyzovat znovu. Roztáhni klip za původní konec: panel napíše, že se klip změnil, a nabídne Analyzovat klip.
+- Video vrstva: totéž na vrstvě (Výřez > Magická maska).
+- Úložiště: smaž model Magické masky. Už analyzované masky v projektu dál fungují, nová analýza zase nabídne stažení.
 
 NOVÉ: BOMBO ZNÁ 1.4.1
 - Nastavení > Rozhraní > Pokročilý. Otevři projekt se dvěma a víc klipy, ťukni na Bomba (usměvavá bublina) a spusť Přechody. Bombo chce, ať není nic vybrané, pak ukáže kulaté tlačítko na střihu. Ťukni na něj: otevře se panel přechodů a Bombo poskočí.

@@ -17667,6 +17667,186 @@
           }
         }
       }
+    },
+    "Magic Mask": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magická maska"
+          }
+        }
+      }
+    },
+    "The Magic Mask model isn't downloaded.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model Magické masky není stažený."
+          }
+        }
+      }
+    },
+    "The Magic Mask model could not be loaded. Delete it in Storage and download it again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model Magické masky se nepodařilo načíst. Smaž ho v Úložišti a stáhni znovu."
+          }
+        }
+      }
+    },
+    "Magic Mask needs an iPhone with 6 GB of memory or more (iPhone 12 Pro, 13 Pro, 14 and newer).": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magická maska potřebuje iPhone se 6 GB paměti a víc (iPhone 12 Pro, 13 Pro, 14 a novější)."
+          }
+        }
+      }
+    },
+    "Magic Mask needs an iPhone with 6 GB of memory or more (iPhone 12 Pro, 13 Pro, 14 and newer). People and Main subject work on every iPhone.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magická maska potřebuje iPhone se 6 GB paměti a víc (iPhone 12 Pro, 13 Pro, 14 a novější). Lidé a Hlavní objekt fungují na každém iPhonu."
+          }
+        }
+      }
+    },
+    "Not enough free memory for Magic Mask right now. Close other apps and try again.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na Magickou masku teď není dost volné paměti. Zavři jiné aplikace a zkus to znovu."
+          }
+        }
+      }
+    },
+    "The Magic Mask model is %@. Wi-Fi is better.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model Magické masky má %@. Lepší je Wi-Fi."
+          }
+        }
+      }
+    },
+    "Tap or paint over anything, and Magic Mask follows it through the whole clip, even when it leaves the picture and comes back. It runs on your iPhone, nothing is uploaded.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni nebo přetři cokoli a Magická maska to sleduje celým klipem, i když to odejde ze záběru a vrátí se. Běží v iPhonu, nic se nikam neposílá."
+          }
+        }
+      }
+    },
+    "Tap or paint over what to keep on the preview. The minus brush takes parts away.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ťukni nebo přetři v náhledu, co chceš nechat. Štětec s mínusem části ubere."
+          }
+        }
+      }
+    },
+    "Finding it… The first time Magic Mask also gets ready on this iPhone, that can take a minute.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám… Poprvé se Magická maska v iPhonu ještě připravuje, to může trvat minutu."
+          }
+        }
+      }
+    },
+    "Analyzed through the clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzováno celým klipem"
+          }
+        }
+      }
+    },
+    "The clip or the painting changed since the analysis.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klip nebo malování se od analýzy změnily."
+          }
+        }
+      }
+    },
+    "Check the mask on this frame, fix it with + and − strokes, then analyze the clip.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkontroluj masku na tomhle snímku, oprav ji tahy + a −, pak analyzuj klip."
+          }
+        }
+      }
+    },
+    "Analyze clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzovat klip"
+          }
+        }
+      }
+    },
+    "Download Magic Mask (%@)": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stáhnout Magickou masku (%@)"
+          }
+        }
+      }
+    },
+    "Delete the Magic Mask model?": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smazat model Magické masky?"
+          }
+        }
+      }
+    },
+    "Meta Platforms, Inc. Magic Mask, follows what you paint through the clip. Converted to Core ML for BOMBOCUT, downloaded on its own. License: Apache 2.0.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta Platforms, Inc. Magická maska, sleduje celým klipem, co namaluješ. Převedeno do Core ML pro BOMBOCUT, stahuje se zvlášť. Licence: Apache 2.0."
+          }
+        }
+      }
+    },
+    "about 28 MB": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "asi 28 MB"
+          }
+        }
+      }
     }
   }
 }

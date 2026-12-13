@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Magic Mask (iOS 1.5 02, `v1.5`)
+
+EN
+- New in Mask: Magic Mask. Tap or paint over anything on one frame, check the mask right there, fix it with + and − strokes, then Analyze clip. It follows the object through the whole clip, even when it leaves the picture or hides and comes back.
+- Works on clips and video layers, with everything masks already do: background blur, darken, black and white, text behind the subject, invert, edge softness, cut-out and matte export.
+- The Magic Mask model is an optional download (about 28 MB) from the Mask panel or Storage. It runs on your iPhone, nothing is uploaded. Needs an iPhone with 6 GB of memory or more.
+
+CS
+- Novinka v Masce: Magická maska. Ťukni nebo přetři cokoli na jednom snímku, hned uvidíš masku, oprav ji tahy + a − a pak Analyzovat klip. Objekt sleduje celým klipem, i když odejde ze záběru nebo se schová a vrátí.
+- Funguje na klipech i video vrstvách se vším, co masky už umí: rozmazání a ztmavení pozadí, černobílé pozadí, text za objektem, invert, měkkost okraje, export výřezu a matte.
+- Model Magické masky je volitelné stažení (asi 28 MB) z panelu Maska nebo z Úložiště. Běží v iPhonu, nic se nikam neposílá. Potřebuje iPhone se 6 GB paměti a víc.
+
 ## Bombo knows 1.4.1 (iOS 1.5 03, `v1.5`)
 
 EN

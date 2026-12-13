@@ -275,6 +275,11 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Bombo podle 1.4.1 (iOS 1.5 03, 2026-12-13): báze zná všechny nástroje lišty s větou, co dělají (CI hlídá nové), Autotune a Vypnout, bez robo písničky; nová prohlídka Přechody (kulaté tlačítko na střihu, půlky tlačítka); prohlídky ukazují Duplikovat projekt, Kopírovat jako překrytí, Vypnout, Oříznout, Autotune, knihovnu efektů; bez "Další", když krok něco zakrývá. Mac a Android Bombo zatím nemají (Mac: Helper vůbec, Android: Helper vůbec), viz [helper.md](helper.md)
 - [x] Helper je Bombo (iOS 1.5 09, 2026-12-05): jméno Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí", nová ikona usměvavá bublina s limetkovým Bombem (vlastní kresba), tlačítko první vpravo nahoře před Úložištěm, prodleva po správném kroku 0,4 s. Ve větvi `ios-15-09-bombo`, do `v1.5` až po Krystofově ano. Mac a Android: zatím ne
 - [ ] Místa, kde se průvodce zasekává: Krystof posílá postupně (inbox), opravy v `HelperFlow` / `HelperGuides`
+- [x] Magic Mask (iOS 1.5 02, 2026-12-13, Krystof: "Postav to"): maska Magická maska v panelu Maska u klipu a video vrstvy. Model EdgeTAM (Meta, Apache 2.0) jako volitelné stažení asi 28 MB (Úložiště nebo přímo v panelu), ťuk nebo tah na první snímek, maska se hned ukáže, doladění tahy + a −, Analyzovat klip s průběhem a Zrušit, masky v cache podle času zdroje, náhled i export z cache, Invert, Měkkost, Zmenšit / zvětšit. Jen iPhony se 6 GB a víc. Měření a převod v `bench/magicmask/`, model v GitHub release `krechkry/bombo-models`
+  - [ ] Na iPhonu otestovat (TestFlight): první příprava modelu, rychlost analýzy, teplo, paměť, kvalita (`docs/co-testovat.md`)
+  - [ ] Repo `krechkry/bombo-models` a release `magicmask-edgetam-v1` založit (čeká na Krystofovo ano, bez něj se model nestáhne)
+  - [ ] Později: Magic Mask pro Stack, pro fotky (jen jeden snímek), jemnější okraj pro 4K (maska má 256 × 256 bodů), přenos masek v .bbc (teď se po otevření na jiném telefonu analyzuje znovu)
+  - [ ] Mac: chybí (model jde na Macu použít stejně, potřebuje panel a stažení). Android: chybí (EdgeTAM by šel přes ONNX / LiteRT, dnes má Android Custom masku přes EfficientSAM-Ti)
 
 Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 1. Bombo (Helper)
@@ -282,12 +287,11 @@ Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 3. Magic Mask
 4. Hudba (robo hudba, nejvíc změn, v rámci 1.5 odložená na později)
 
-Pořadí: nejdřív sloučení `v1.4` do `v1.5` (hotovo 2026-12-13, iOS 1.5 01). Souběžně měření Magic Mask v session "iOS / 1.5 / 02 / Magic Mask měření" (jen bench, kód appky nemění). Bombo a Knihovna zvuků začnou po sloučení.
+Pořadí: nejdřív sloučení `v1.4` do `v1.5` (hotovo 2026-12-13, iOS 1.5 01). Souběžně měření Magic Mask v session "iOS / 1.5 / 02 / Magic Mask měření" (hotovo, doporučen EdgeTAM, `bench/magicmask/README.md`), pak stavba (hotovo 2026-12-13, čeká na test na iPhonu). Bombo a Knihovna zvuků začnou po sloučení.
 
 Zbytek backlogu 1.4 (pro 1.5 teď nejmenovaný, zůstává v seznamu pod hlavními čtyřmi): EFF-01 Tracker HUD, TRANS-06 Paper Cutout, TRANS-07 Depth Pass, TEXT-01 Snap Bar, TXT-01, TXT-02, AUD-00, efekty na adjustment vrstvách a Stacku, pojistky pro těžké efekty, Apple Log 2. Zadání v `docs/1.4-backlog.md`. Dřívější plán z 2026-12-05 je v `docs/decisions.md`.
 
 Další nápady pro 1.5 (nestavět, dokud Krystof neřekne):
-- [ ] Magic Mask (Krystof, 2026-12-04): maska jako v DaVinci Resolve. Ťuk nebo tah na libovolný objekt a sledování přes celé video s pamětí mezi snímky. Model si stáhne jen pokročilý uživatel, když chce (desítky až 100 MB), nic se neposílá ven. Kandidáti: EdgeTAM (Meta, Apache 2.0, realtime na iPhonu 15 Pro) nebo SAM 2.1 (Meta, Apache 2.0, Apple má převod do Core ML). Bez stažení zůstává dnešní Custom maska přes Vision. Před stavbou: změřit rychlost a paměť na iPhonu, rozhodnout hosting modelu (stejně jako Bombo Library), zapsat licenci do kreditů.
 
 Čeká na Krystofa:
 - [ ] Otestovat Helper 01 až 04 na iPhonu: TestFlight build 2611302157 (2026-11-30, v TestFlightu vedený jako 1.4, protože `v1.5` ještě nezvedla číslo verze). Seznamy "Na iPhonu vyzkoušet" v [helper.md](helper.md)

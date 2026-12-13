@@ -12,6 +12,8 @@ struct MaskSheet: View {
     @State private var exporter: MaskExporter?
     @State private var askWhat = false
     @State private var saved: String?
+    @State private var askMobile = false
+    @ObservedObject private var magicModel = MagicMaskModel.shared
 
     var body: some View {
         ScrollView {
@@ -31,6 +33,13 @@ struct MaskSheet: View {
             .padding(.bottom, 20)
         }
         .onDisappear { exporter?.cancel() }
+        .onChange(of: magicModel.isReady) { _, ready in if ready { model.magicStart() } }
+        .alert("Download on mobile data?", isPresented: $askMobile) {
+            Button("Download anyway") { magicModel.start() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(String(format: loc("The Magic Mask model is %@. Wi-Fi is better."), MagicMask.sizeLabel))
+        }
         .confirmationDialog(resultTitle, isPresented: $askWhat, titleVisibility: .visible) {
             Button("Save to Photos") { saveToPhotos() }
             Button("Use as overlay") { useAsOverlay() }
@@ -45,6 +54,7 @@ struct MaskSheet: View {
         kindRow(m)
         if let m {
             if m.kind == .custom { customRow(m) }
+            if m.kind == .magic { magicRow(m) }
             group("Edge") { edge(m) }
             group("Background") {
                 slider("Blur", m.blur) { v in model.editMask { $0.blur = v } }
@@ -97,6 +107,7 @@ struct MaskSheet: View {
             kindRow(m)
             if let m {
                 if m.kind == .custom { customRow(m) }
+                if m.kind == .magic { magicRow(m) }
                 group("Edge") { edge(m) }
                 if model.project.overlays.filter(\.isMedia).count > 1 { ApplyRow(model: model, kind: .overlayMask) }
             } else {
@@ -111,7 +122,8 @@ struct MaskSheet: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 pill("Off", on: m == nil) { setKind(nil) }
-                ForEach(SubjectMask.Kind.offered + (m?.kind == .custom ? [.custom] : []), id: \.self) { k in
+                ForEach(SubjectMask.Kind.offered + (m?.kind == .custom ? [.custom] : [])
+                        + (model.magicOffered || m?.kind == .magic ? [.magic] : []), id: \.self) { k in
                     pill(k.title, on: m?.kind == k) { setKind(k) }
                 }
             }
@@ -162,6 +174,110 @@ struct MaskSheet: View {
             }
             if painted && model.maskMoves {
                 note("Painting on another frame starts over there.")
+            }
+        }
+    }
+
+    /// Magic Mask: the model download first, then paint or tap on one frame, check the mask, and analyze the clip.
+    @ViewBuilder
+    private func magicRow(_ m: SubjectMask) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !MagicMask.supported {
+                note("Magic Mask needs an iPhone with 6 GB of memory or more (iPhone 12 Pro, 13 Pro, 14 and newer). People and Main subject work on every iPhone.")
+            } else if !magicModel.isReady {
+                note("Tap or paint over anything, and Magic Mask follows it through the whole clip, even when it leaves the picture and comes back. It runs on your iPhone, nothing is uploaded.")
+                magicDownload
+            } else {
+                let painted = !(m.picks?.isEmpty ?? true)
+                HStack(spacing: 8) {
+                    action(model.maskPaint ? "Painting…" : (painted ? "Paint more" : "Paint"), "paintbrush.pointed.fill") {
+                        if model.maskPaint { model.finishPaint() } else { model.startPaint() }
+                    }
+                    if m.picks != nil {
+                        action("Clear", "trash") { model.clearStrokes() }
+                    }
+                }
+                if !painted {
+                    note("Tap or paint over what to keep on the preview. The minus brush takes parts away.")
+                } else if model.magicBusy {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small).tint(Theme.accent)
+                        note("Finding it… The first time Magic Mask also gets ready on this iPhone, that can take a minute.")
+                    }
+                } else {
+                    switch model.magicState {
+                    case .ready:
+                        Label(loc("Analyzed through the clip"), systemImage: "checkmark.circle.fill")
+                            .font(.subheadline.weight(.bold)).foregroundStyle(Theme.accent)
+                    case .stale:
+                        note("The clip or the painting changed since the analysis.")
+                        analyzeButton
+                    case .none:
+                        note("Check the mask on this frame, fix it with + and − strokes, then analyze the clip.")
+                        analyzeButton
+                    }
+                }
+            }
+        }
+    }
+
+    private var analyzeButton: some View {
+        Button { model.analyzeMagic() } label: {
+            Label(loc("Analyze clip"), systemImage: "wand.and.stars")
+                .font(.subheadline.weight(.bold)).foregroundStyle(.black)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(Theme.accent, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.analysis != nil)
+    }
+
+    /// The Magic Mask model isn't on the phone yet: its size, then progress with pause / resume.
+    @ViewBuilder
+    private var magicDownload: some View {
+        switch magicModel.state {
+        case .downloading(let f), .paused(let f):
+            let paused: Bool = { if case .paused = magicModel.state { return true }; return false }()
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(paused ? String(format: loc("Paused at %lld %%"), Int(f * 100))
+                         : magicModel.waitingForNetwork ? String(format: loc("Waiting for the network · %lld %%"), Int(f * 100))
+                         : String(format: loc("Downloading %lld %%"), Int(f * 100)))
+                        .font(.subheadline.weight(.bold)).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    ProgressView(value: f).tint(Theme.accent)
+                }
+                Button { paused ? magicModel.start() : magicModel.pause() } label: {
+                    Image(systemName: paused ? "play.fill" : "pause.fill").font(.subheadline.weight(.heavy))
+                        .foregroundStyle(paused ? .black : .white)
+                        .frame(width: 36, height: 36)
+                        .background(paused ? Theme.accent : Theme.panel, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc(paused ? "Resume download" : "Pause download"))
+            }
+        case .preparing:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small).tint(Theme.accent)
+                Text("Preparing the model…").font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+        default:
+            Button {
+                if NetworkWatch.shared.onMobileData { askMobile = true } else { magicModel.start() }
+            } label: {
+                Label(String(format: loc("Download Magic Mask (%@)"), MagicMask.sizeLabel), systemImage: "arrow.down")
+                    .font(.subheadline.weight(.bold)).foregroundStyle(.black)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(Theme.accent, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            if magicModel.state == .failed {
+                Text("Download failed. Tap to try again, it continues where it stopped.")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
