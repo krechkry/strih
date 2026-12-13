@@ -2,22 +2,22 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Sway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kývání"
+          }
+        }
+      }
+    },
     "Arm wave": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
             "value": "Mexická vlna"
-          }
-        }
-      }
-    },
-    "On camera": {
-      "localizations": {
-        "cs": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "U kamery"
           }
         }
       }

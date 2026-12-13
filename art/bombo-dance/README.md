@@ -2,12 +2,12 @@
 
 Tančící postavičky BOMBOCUTu na 132 BPM, jen limetka na průhledném pozadí. Samolepky v appce (nástroj Samolepky) a soubory na sítě.
 
-- `dance.swift`: generátor. Všechno tančí Deadpan (the green guy) s kamenným výrazem (Krystof: "pokaždé ten deadpan týpek"). Jeho tělo s vyřezaným obličejem se bere ze schválené kresby `art/memes/svg/11_deadpan.svg`, jen uvnitř obrysu z `art/memes/gen.py` (žádné zbytky rukou na okraji). Ruce a nohy se kreslí znovu stejnou čarou, aby se mohly hýbat. Kamera a stativ jsou z kresby týpka s kamerou (`gen.py`, 02).
+- `dance.swift`: generátor. Všechno tančí Deadpan (the green guy) s kamenným výrazem (Krystof: "pokaždé ten deadpan týpek"). Jeho tělo s vyřezaným obličejem se bere ze schválené kresby `art/memes/svg/11_deadpan.svg`, jen uvnitř obrysu z `art/memes/gen.py` (žádné zbytky rukou na okraji). Ruce a nohy se kreslí znovu stejnou čarou, aby se mohly hýbat.
 - Časování: 6 kreseb na dobu (13,2 snímku za sekundu, stop motion), smyčka 4 doby = 20/11 s (mexická vlna 8 dob). Bez wobble.
 - Tance:
   - `bombo-deadpan-wave`: ruce nahoře, 2 doby mává na jednu stranu, 2 na druhou, pomalé houpání v kolenou.
   - `bombo-deadpan-squat`: dolů-dolů-nahoru-nahoru: 2 doby v dřepu (lokty do boků, ruce ven), 2 doby stojí, nahoru rychle s bouncebackem, na ostatní doby malé pérování.
-  - `bombo-deadpan-camera`: stojí u kamery na stativu, kývá se ze strany na stranu, ruce malinko vrtí, kontrolka bliká na dobu.
+  - `bombo-deadpan-sway`: kývá se ze strany na stranu na každou dobu, ruce malinko vrtí.
   - `bombo-deadpan-armwave`: mexická vlna rukama do stran, vlna za 2 doby, 2 doby pauza, tam a zpátky, tělo jede s vlnou.
 
 ## Jak to pustit

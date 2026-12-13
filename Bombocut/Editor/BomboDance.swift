@@ -8,7 +8,7 @@ import SwiftUI
 enum BomboDance: String, CaseIterable, Identifiable {
     case deadpanWave = "bombo-deadpan-wave"
     case squat = "bombo-deadpan-squat"
-    case camera = "bombo-deadpan-camera"
+    case sway = "bombo-deadpan-sway"
     case armWave = "bombo-deadpan-armwave"
 
     var id: String { rawValue }
@@ -17,7 +17,7 @@ enum BomboDance: String, CaseIterable, Identifiable {
         switch self {
         case .deadpanWave: return loc("Deadpan wave")
         case .squat: return loc("Squat")
-        case .camera: return loc("On camera")
+        case .sway: return loc("Sway")
         case .armWave: return loc("Arm wave")
         }
     }

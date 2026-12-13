@@ -1,8 +1,7 @@
 // Bombo dances: the Deadpan guy (the green guy) dancing on the beat at 132 BPM, lime only, transparent.
 // He is taken as he is drawn (art/memes/svg/11_deadpan.svg, outline from art/memes/gen.py): his round body with the
 // face cut out comes from the picture, arms and legs are drawn again with the drawing's own lines so they can move.
-// The camera and tripod come from the memes' camera guy (gen.py piece 02). Krystof 2026-12-13: "pokaždé ten
-// deadpan týpek s totálně deadpan výrazem".
+// Krystof 2026-12-13: "pokaždé ten deadpan týpek s totálně deadpan výrazem".
 // Stop motion: 6 drawings per beat (13.2 fps). Clean frames, no line boil.
 // Run from the repo root: swift art/bombo-dance/dance.swift [out folder] [names...]   (see README.md)
 import AppKit
@@ -227,7 +226,7 @@ struct Dance {
     var drawingsPerBeat = 6
 }
 
-// MARK: - The camera guy (art/memes/gen.py piece 02, drawn again here in the same mask language)
+// MARK: - The memes' mask language (SVG path data from art/memes/gen.py)
 
 /// Draws in the memes' mask language on a 480 unit canvas (y down): white = lime, black = cut out.
 final class MaskPen {
@@ -300,26 +299,10 @@ final class MaskPen {
     func cut(_ p: CGPath, _ w: CGFloat = 6) { stroke(p, w, white: false) }
 }
 
-/// The camera and tripod of the memes' camera guy (gen.py piece 02), standing still; the light is on for the
-/// first half of each beat.
-func drawCamera(_ ctx: CGContext, light: Bool) {
-    let pen = MaskPen(ctx)
-    typealias M = MaskPen
-    for d in ["M360 340 L322 452", "M360 340 L360 452", "M360 340 L400 452"] { pen.limb(M.path(d), 9, gap: 6) }
-    pen.obj(M.rect(334, 328, 52, 16, 5), gap: 6)
-    pen.obj(M.path("M326 244 L344 216 L388 216 L404 244 Z"), gap: 7)
-    pen.obj(M.rect(290, 240, 150, 92, 14), gap: 8)
-    pen.obj(M.rect(444, 252, 30, 56, 5), gap: 5)
-    pen.obj(M.rect(210, 254, 90, 70, 10), gap: 8)
-    pen.cut(M.path("M232 256 V322 M250 256 V322"), 6)
-    if light { pen.solid(M.circle(420, 258, 6), white: false) }
-}
-
-/// Deadpan by the camera on its tripod: he rocks side to side (one way on each beat, from the hips) and wiggles
-/// both arms, the camera stands still (Krystof 2026-12-13: "jen tak kýval ze strany na stranu a vrtět rukama",
-/// then "pokaždé ten deadpan týpek").
-func cameraDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
-    let u = p - p.rounded(.down)
+/// Sway: Deadpan rocks side to side (one way on each beat, from the hips) with a small relaxed wiggle of both arms
+/// (Krystof 2026-12-13: first by the camera guy's camera, "jen tak kýval ze strany na stranu a vrtět rukama", then
+/// "odstraň tu kameru, ať jen dělá ten pohyb").
+func swayDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
     let sway = CGFloat(-cos(.pi * p))                                     // -1 on beats 1 and 3, +1 on 2 and 4
     let w = CGFloat(sin(2 * .pi * p))                                     // the arms: a small relaxed wiggle, once a beat
     var s = Pose()
@@ -328,8 +311,7 @@ func cameraDance(_ c: Character, _ p: Double, size: Int) -> CGImage {
     let rest = Pose()
     s.handL = rest.handL + P(x: -5 * w, y: -3 * abs(w)); s.elbowL = rest.elbowL + P(x: -3 * w, y: 0)
     s.handR = rest.handR + P(x: 5 * w, y: -3 * abs(w)); s.elbowR = rest.elbowR + P(x: 3 * w, y: 0)
-    // he stands left of the camera, its eyepiece in front of his chest
-    return draw(c, s, size: size, shift: P(x: -75, y: 6)) { ctx in drawCamera(ctx, light: u < 0.5) }
+    return draw(c, s, size: size)
 }
 
 /// The arm wave (Krystof 2026-12-13: the worm's motion, but standing, "mexická vlna" with the arms side to side).
@@ -368,8 +350,8 @@ func armWave(_ p: Double) -> Pose {
 }
 
 let dances: [Dance] = [
-    // by the camera on its tripod: rocks side to side, wiggles both arms
-    Dance(character: "deadpan", name: "bombo-deadpan-camera", custom: cameraDance),
+    // sway: rocks side to side, a small wiggle of both arms
+    Dance(character: "deadpan", name: "bombo-deadpan-sway", custom: swayDance),
     // the arm wave: arms out to the sides, a ripple from one hand across the shoulders to the other and back
     Dance(character: "deadpan", name: "bombo-deadpan-armwave", pose: { p in armWave(p) }, beats: 8),
     // Down-down-up-up (first drawn on the end card guy, now Deadpan). Two beats in the squat (elbows out to the sides, hands turned out), two beats
