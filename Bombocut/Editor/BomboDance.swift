@@ -7,12 +7,14 @@ import SwiftUI
 /// when it has one (BPM tool).
 enum BomboDance: String, CaseIterable, Identifiable {
     case deadpanWave = "bombo-deadpan-wave"
+    case endCardSquat = "bombo-endcard-squat"
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .deadpanWave: return loc("Deadpan wave")
+        case .endCardSquat: return loc("Squat")
         }
     }
 

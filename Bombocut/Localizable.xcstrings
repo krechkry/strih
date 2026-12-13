@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Squat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dřep"
+          }
+        }
+      }
+    },
     "Stickers": {
       "localizations": {
         "cs": {

@@ -4,7 +4,7 @@
 
 NOVÉ: TANČÍCÍ SAMOLEPKY
 - Ťukni do prázdného místa v timeline (nic vybrané), v liště je nový nástroj Samolepky (tančící postavička), vedle Překrytí.
-- Otevře se výběr: Deadpan mává, tančí přímo na dlaždici. Ťukni na něj: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
+- Otevře se výběr: Deadpan mává a Dřep (týpek z konce videa), oba tančí přímo na dlaždici. Ťukni na jeden: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
 - Bez BPM projektu: tančí na 132 BPM. Pusť si k tomu písničku na 132 BPM (nebo metronom) a koukni, jestli sedí na doby i po minutě.
 - Nastav BPM projektu (nástroj BPM, třeba 120): přidej Deadpana znovu. Začne na nejbližší době a tančí v tempu projektu. Značky smyček na vrstvě mají sedět na čárách mřížky BPM.
 - Roztáhni vrstvu: přichytí se na konec celé smyčky (4 doby).
