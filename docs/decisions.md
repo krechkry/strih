@@ -10,6 +10,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Celý obraz vypne Obličeje a Lidi (byly by zakryté tak jako tak). Zapnutí Obličejů nebo Lidí u Celého obrazu nechá jen je. Obdélník a Elipsa jdou s nimi dohromady.
 - Analýzy jsou uložené v efektu u klipu se jménem souboru a rozsahem. Delší trim, jiný soubor nebo nově nakreslená oblast = "Analyzovat znovu" (jako Magic Mask). Pro příští použití se pamatuje jen vzhled a oblast, ne analýzy ani přepínače.
 - U video vrstvy jde cenzura na její vlastní obraz před sledováním, stabilizací a ořezem vrstvy.
+- Pruh přes oči (Censor stripe, Krystof přes INBOX) je přepínač v Cenzuře, ne samostatný efekt: sdílí analýzu, cache a panel, jde kombinovat s oblastí, obličeji i lidmi (efekt je jen jeden na klip). Lidé z bodů obličeje (Vision face landmarks), kočky a psi z pózy zvířat (Vision animal body pose, iOS 17+). Jiná zvířata Vision v telefonu nezná. Pruh je plný (barva, výchozí černá), přes čtverce i rozmazání, délka 1,6 až 2,8 a výška 0,3 až 1,1 násobku vzdálenosti očí, oči drží pořadí, ať se pruh neotočí.
 
 ## 2026-12-13: Export části timeline, In / Out (iOS 1.5 08, Krystof: "Jak píšeš tak udělej", "In/out points by měly určitě snapovat na clips")
 - Ovládání: [ Začátek a Konec ] (EN In / Out) v prázdném místě vedle Play, jen když není nic vybrané (jinak tam jsou keyframy a graf). Začátek bez konce bere konec videa, Konec bez začátku začátek videa; když by se překřížily, druhý okraj skočí na začátek / konec videa. × se ukáže, jen když je část nastavená. Nejkratší část 0,1 s.

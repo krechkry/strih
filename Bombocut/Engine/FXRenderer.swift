@@ -198,6 +198,22 @@ enum FXRenderer {
         ]).cropped(to: frame)
     }
 
+    /// Censor stripe: a solid bar over each pair of eyes (on a picture whose extent starts at 0, 0).
+    static func eyeBars(_ img: CIImage, _ bars: [EyeBar], color: RGBA) -> CIImage {
+        guard !bars.isEmpty else { return img }
+        let ext = img.extent
+        let fill = CIColor(red: color.r, green: color.g, blue: color.b, alpha: 1)
+        var out = img
+        for b in bars where b.length > 1 && b.thickness > 1 {
+            let bar = CIImage(color: fill)
+                .cropped(to: CGRect(x: -b.length / 2, y: -b.thickness / 2, width: b.length, height: b.thickness))
+                .transformed(by: CGAffineTransform(rotationAngle: b.angle)
+                    .concatenating(CGAffineTransform(translationX: b.center.x, y: b.center.y)))
+            out = bar.composited(over: out)
+        }
+        return out.cropped(to: ext)
+    }
+
     /// White where the picture is covered (areas with their soft edge, people), nil when nothing is.
     static func censorMask(_ c: CensorFX, regions: [CensorRegion], people: CIImage?, size: CGSize) -> CIImage? {
         let frame = CGRect(origin: .zero, size: size)

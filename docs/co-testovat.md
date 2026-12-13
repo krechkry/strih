@@ -10,7 +10,8 @@ NOVÉ: CENZURA (dřív Mozaika)
 - Posuň oblast jinam: objeví se "Sledovat znovu". Trimni klip delší, než byl: taky.
 - Zapni Cenzurovat obličeje (Oblast se odznačí, když byl Celý obraz): najde všechny obličeje, každý má svou elipsu, i když jich je víc a hýbou se. Při zastaveném přehrávání jsou v náhledu vidět tečkované obrysy.
 - Zapni Cenzurovat lidi: celé postavy jsou zakryté, i bez analýzy.
-- Celý obraz vypne obličeje i lidi.
+- Pruh přes oči: zapni, proběhne analýza (Hledám oči). Každý člověk má černý pruh přes oči, natáčí se s hlavou, nepřeskakuje. Zkus video s kočkou nebo psem: pruh je i přes jejich oči. Výška pruhu, Délka pruhu, Barva pruhu. Pruh jde kombinovat s obdélníkem, obličeji i lidmi (je navrchu, plný).
+- Celý obraz vypne obličeje, lidi i pruh.
 - Export: cenzura sedí na stejných místech jako v náhledu (zkontroluj hlavně obličeje a sledovanou oblast). Klip natočený na výšku i na šířku.
 - Klip posuň, zvětši nebo dej keyframy pohybu: cenzura zůstává na obličeji.
 - Oko před / po: podrž, cenzura zmizí.

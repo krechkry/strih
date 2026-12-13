@@ -698,7 +698,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// same way, so the placement that follows sees the same picture it always does.
     static func censorSource(_ raw: CIImage, _ c: CensorFX, prefTransform: CGAffineTransform, at s: Double,
                              file: String?, preview: Bool) -> CIImage {
-        if c.coversWhole { return FXRenderer.censored(raw, c) }
+        if c.coversWhole && !c.eyes { return FXRenderer.censored(raw, c) }
         let o = orientation(for: prefTransform)
         let turn = raw.orientationTransform(for: o)
         let turned = raw.extent.applying(turn)
@@ -712,10 +712,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     static func censorUpright(_ img: CIImage, _ c: CensorFX, at s: Double, file: String?, preview: Bool) -> CIImage {
         let size = img.extent.size
         guard size.width.isFinite, size.height.isFinite, size.width > 4, size.height > 4 else { return img }
-        if c.coversWhole { return FXRenderer.censored(img, c) }
+        let bars = c.eyeBars(at: s, file: file, size: size)
+        if c.coversWhole { return FXRenderer.eyeBars(FXRenderer.censored(img, c), bars, color: c.barColor) }
         let frame = CGRect(origin: .zero, size: size)
         let people = c.people ? SubjectMasker.shared.mask(for: img, frame: frame, kind: .person, accurate: !preview) : nil
-        return FXRenderer.censor(img, c, regions: c.regions(at: s, file: file), people: people, size: size)
+        let covered = FXRenderer.censor(img, c, regions: c.regions(at: s, file: file), people: people, size: size)
+        // Censor stripe: the bars on top (solid, over squares or blur alike)
+        return FXRenderer.eyeBars(covered, bars, color: c.barColor)
     }
 
     /// Rotates the source upright, removes camera shake, fits or fills it into the frame, applies the clip's

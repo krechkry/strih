@@ -132,6 +132,57 @@ final class CensorFXTests: XCTestCase {
         XCTAssertTrue(c.coversNothing)
     }
 
+    // MARK: Censor stripe (eyes)
+
+    func testEyeBarLiesAlongTheEyesInExportPixels() {
+        // eyes level, 0.1 of the width apart, in the middle of a 1000 x 500 picture
+        let e = EyeSample(t: 0, lx: 0.45, ly: 0.5, rx: 0.55, ry: 0.5)
+        let b = CensorEyes.bar(e, size: CGSize(width: 1000, height: 500), thickness: 0, width: 0)
+        XCTAssertEqual(b.center.x, 500, accuracy: 1e-6)
+        XCTAssertEqual(b.center.y, 250, accuracy: 1e-6)
+        XCTAssertEqual(b.angle, 0, accuracy: 1e-9)
+        XCTAssertEqual(b.length, 160, accuracy: 1e-6)          // past both eyes
+        XCTAssertEqual(b.thickness, 30, accuracy: 1e-6)
+        // the head tilted: the right eye higher on screen (smaller top-left y) is a turn up (y up)
+        let tilted = CensorEyes.bar(EyeSample(t: 0, lx: 0.45, ly: 0.55, rx: 0.55, ry: 0.45), size: CGSize(width: 1000, height: 1000),
+                                    thickness: 0.5, width: 0.5)
+        XCTAssertEqual(tilted.angle, .pi / 4, accuracy: 1e-9)
+        // the eyes the other way round make the same bar
+        let swapped = CensorEyes.bar(EyeSample(t: 0, lx: 0.55, ly: 0.45, rx: 0.45, ry: 0.55), size: CGSize(width: 1000, height: 1000),
+                                     thickness: 0.5, width: 0.5)
+        XCTAssertEqual(swapped.angle, tilted.angle, accuracy: 1e-9)
+        XCTAssertEqual(swapped.length, tilted.length, accuracy: 1e-9)
+    }
+
+    func testEyePairsJoinIntoPathsAndStayInOrder() {
+        var frames: [(t: Double, pairs: [EyeSample])] = []
+        for k in 0..<6 {
+            let t = Double(k) * 0.1
+            var a = EyeSample(t: t, lx: 0.2, ly: 0.3, rx: 0.3, ry: 0.3)
+            if k % 2 == 1 { a = EyeSample(t: t, lx: 0.3, ly: 0.3, rx: 0.2, ry: 0.3) }   // the detector swaps them
+            let dog = EyeSample(t: t, lx: 0.7, ly: 0.6, rx: 0.76, ry: 0.6)
+            frames.append((t, [a, dog]))
+        }
+        let paths = CensorEyes.link(frames)
+        XCTAssertEqual(paths.count, 2)
+        let person = paths.first { $0[0].x < 0.5 }!
+        XCTAssertEqual(person.count, 6)
+        XCTAssertTrue(person.allSatisfy { $0.lx < $0.rx })     // kept in the same order, the bar never flips
+
+        var c = CensorFX()
+        c.eyes = true
+        c.area = .none
+        c.eyeTrack = CensorEyeTrack(file: "a.mov", t0: 0, t1: 1, eyes: paths)
+        XCTAssertEqual(c.eyeState(file: "a.mov", t0: 0, t1: 0.5), .ready)
+        XCTAssertEqual(c.eyeState(file: "a.mov", t0: 0, t1: 2), .stale)
+        XCTAssertEqual(c.eyeBars(at: 0.25, file: "a.mov", size: CGSize(width: 100, height: 100)).count, 2)
+        XCTAssertTrue(c.eyeBars(at: 2, file: "a.mov", size: CGSize(width: 100, height: 100)).isEmpty)
+        XCTAssertTrue(c.eyeBars(at: 0.25, file: "b.mov", size: CGSize(width: 100, height: 100)).isEmpty)
+        XCTAssertFalse(c.coversNothing)
+        XCTAssertFalse(c.remembered.eyes)
+        XCTAssertNil(c.remembered.eyeTrack)
+    }
+
     // MARK: Export coordinates
 
     func testAreaInExportPixels() {

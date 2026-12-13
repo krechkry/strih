@@ -45,6 +45,48 @@ extension EditorModel {
         return c.faceState(file: src.file, t0: src.t0, t1: src.t1)
     }
 
+    var censorEyeState: CensorTrackState {
+        guard let c = editedCensor, let src = censorFootage else { return .none }
+        return c.eyeState(file: src.file, t0: src.t0, t1: src.t1)
+    }
+
+    /// Censor stripe on or off (on: finds the eyes right away when it hasn't yet).
+    func setCensorEyes(_ on: Bool) {
+        changeCensor { c in
+            c.eyes = on
+            if on && c.area == .whole { c.area = .none }
+            if !on && !c.faces && !c.people && c.area == .none { c.area = .whole }
+        }
+        if on && censorEyeState != .ready { analyzeCensorEyes() }
+    }
+
+    /// Finds every pair of eyes in the clip (people, cats, dogs) and follows each of them.
+    func analyzeCensorEyes() {
+        guard analysis == nil, editedCensor != nil, let src = censorFootage else { return }
+        let target = censorOwner
+        pause()
+        analysis = AnalysisState(title: "Finding eyes", progress: 0)
+        analysisTask = Task {
+            let flag = CancelFlag()
+            await withTaskCancellationHandler {
+                do {
+                    let tr = try await Task.detached(priority: .userInitiated) {
+                        try await CensorAnalysis.eyes(file: src.file, from: src.t0, to: src.t1,
+                                                      progress: { f in Task { @MainActor in self.analysis?.progress = f } },
+                                                      isCancelled: { flag.isSet })
+                    }.value
+                    storeCensor(target) { $0.eyeTrack = tr }
+                    if tr.eyes.isEmpty { showToast(loc("No eyes found in this clip")) }
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                } catch {
+                    if !(error is CancellationError) { showNote(error.localizedDescription) }
+                }
+            } onCancel: { flag.set() }
+            analysis = nil
+            analysisTask = nil
+        }
+    }
+
     /// A tap on the Censor Blur's settings (one undo step).
     func changeCensor(_ change: (inout CensorFX) -> Void) {
         changeFX { fx in
@@ -72,7 +114,7 @@ extension EditorModel {
                 c.anchor = censorSourceNow
             }
             c.area = a
-            if a == .whole { c.faces = false; c.people = false }
+            if a == .whole { c.faces = false; c.people = false; c.eyes = false }
             if !a.drawn { c.track = false }
         }
     }
@@ -82,7 +124,7 @@ extension EditorModel {
         changeCensor { c in
             c.faces = on
             if on && c.area == .whole { c.area = .none }
-            if !on && !c.people && c.area == .none { c.area = .whole }
+            if !on && !c.people && !c.eyes && c.area == .none { c.area = .whole }
         }
         if on && censorFaceState != .ready { analyzeCensorFaces() }
     }
@@ -91,7 +133,7 @@ extension EditorModel {
         changeCensor { c in
             c.people = on
             if on && c.area == .whole { c.area = .none }
-            if !on && !c.faces && c.area == .none { c.area = .whole }
+            if !on && !c.faces && !c.eyes && c.area == .none { c.area = .whole }
         }
     }
 

@@ -77,6 +77,42 @@ struct CensorFaceTrack: Codable, Hashable {
     var faces: [[TrackSample]]
 }
 
+/// Where two eyes are at a moment (normalized upright source, top-left origin): a person's, a cat's or a dog's.
+struct EyeSample: Codable, Hashable {
+    var t: Double
+    var lx: Double   // one eye
+    var ly: Double
+    var rx: Double   // the other
+    var ry: Double
+
+    var x: Double { (lx + rx) / 2 }
+    var y: Double { (ly + ry) / 2 }
+    /// How far apart the eyes are (normalized, roughly: only for telling subjects apart).
+    var size: Double { max(hypot(rx - lx, ry - ly), 0.005) }
+
+    static func mix(_ a: EyeSample, _ b: EyeSample, _ f: Double, t: Double) -> EyeSample {
+        EyeSample(t: t, lx: a.lx + (b.lx - a.lx) * f, ly: a.ly + (b.ly - a.ly) * f,
+                  rx: a.rx + (b.rx - a.rx) * f, ry: a.ry + (b.ry - a.ry) * f)
+    }
+}
+
+/// Every pair of eyes found in the clip, one path each (Censor stripe).
+struct CensorEyeTrack: Codable, Hashable {
+    var file: String
+    var t0: Double
+    var t1: Double
+    var eyes: [[EyeSample]]
+}
+
+/// One bar over a pair of eyes, in Core Image pixels (y up): its middle, length along the eye line, thickness
+/// and turn (radians, counter-clockwise).
+struct EyeBar: Hashable {
+    var center: CGPoint
+    var length: CGFloat
+    var thickness: CGFloat
+    var angle: CGFloat
+}
+
 /// What an analysis covers against what plays now.
 enum CensorTrackState: Equatable {
     case none, ready, stale
@@ -92,8 +128,13 @@ struct CensorFX: Codable, Hashable {
     var feather = 0.2          // 0...1 soft edge of the areas
     var faces = false          // every face in the clip
     var people = false         // whole people (person cut-out)
+    var eyes = false           // Censor stripe: a bar over the eyes of every person, cat and dog
+    var barThickness = 0.4     // 0...1 how tall the bar is (for the eyes' distance)
+    var barWidth = 0.4         // 0...1 how far past the eyes it reaches
+    var barColor = RGBA.black
     var areaTrack: CensorAreaTrack?
     var faceTrack: CensorFaceTrack?
+    var eyeTrack: CensorEyeTrack?
 
     init() {}
 
@@ -109,6 +150,11 @@ struct CensorFX: Codable, Hashable {
         feather = (try? c.decodeIfPresent(Double.self, forKey: .feather)) ?? base.feather
         faces = (try? c.decodeIfPresent(Bool.self, forKey: .faces)) ?? base.faces
         people = (try? c.decodeIfPresent(Bool.self, forKey: .people)) ?? base.people
+        eyes = (try? c.decodeIfPresent(Bool.self, forKey: .eyes)) ?? base.eyes
+        barThickness = (try? c.decodeIfPresent(Double.self, forKey: .barThickness)) ?? base.barThickness
+        barWidth = (try? c.decodeIfPresent(Double.self, forKey: .barWidth)) ?? base.barWidth
+        barColor = (try? c.decodeIfPresent(RGBA.self, forKey: .barColor)) ?? base.barColor
+        eyeTrack = try? c.decodeIfPresent(CensorEyeTrack.self, forKey: .eyeTrack)
         areaTrack = try? c.decodeIfPresent(CensorAreaTrack.self, forKey: .areaTrack)
         faceTrack = try? c.decodeIfPresent(CensorFaceTrack.self, forKey: .faceTrack)
     }
@@ -118,6 +164,8 @@ struct CensorFX: Codable, Hashable {
         var n = self
         n.areaTrack = nil
         n.faceTrack = nil
+        n.eyeTrack = nil
+        n.eyes = false
         n.track = false
         n.faces = false
         n.people = false
@@ -129,7 +177,7 @@ struct CensorFX: Codable, Hashable {
     var coversWhole: Bool { area == .whole }
 
     /// Nothing to cover at all.
-    var coversNothing: Bool { area == .none && !faces && !people }
+    var coversNothing: Bool { area == .none && !faces && !people && !eyes }
 
     // MARK: Analyses against what plays
 
@@ -148,6 +196,24 @@ struct CensorFX: Codable, Hashable {
         if tr.file != file { return .stale }
         if t0 < tr.t0 - Self.reach || t1 > tr.t1 + Self.reach { return .stale }
         return .ready
+    }
+
+    func eyeState(file: String, t0: Double, t1: Double) -> CensorTrackState {
+        guard let tr = eyeTrack else { return .none }
+        if tr.file != file { return .stale }
+        if t0 < tr.t0 - Self.reach || t1 > tr.t1 + Self.reach { return .stale }
+        return .ready
+    }
+
+    /// The eye bars at source time `s` on an upright picture of `size` pixels (Core Image, y up).
+    func eyeBars(at s: Double, file: String?, size: CGSize) -> [EyeBar] {
+        guard eyes, let tr = eyeTrack, let file, tr.file == file else { return [] }
+        return tr.eyes.compactMap { path in
+            guard let first = path.first, let last = path.last,
+                  s >= first.t - CensorFaces.hold, s <= last.t + CensorFaces.hold,
+                  let e = CensorEyes.sample(path, at: s) else { return nil }
+            return CensorEyes.bar(e, size: size, thickness: barThickness, width: barWidth)
+        }
     }
 
     // MARK: Areas at a moment
@@ -259,6 +325,86 @@ enum CensorFaces {
             let n = Double(part.count)
             return TrackSample(t: p[i].t, x: part.map(\.x).reduce(0, +) / n, y: part.map(\.y).reduce(0, +) / n,
                                w: part.map(\.w).reduce(0, +) / n, h: part.map(\.h).reduce(0, +) / n)
+        }
+    }
+}
+
+// MARK: Eyes (pure)
+
+/// Censor stripe: pairs of eyes joined into paths, and the bar over them.
+enum CensorEyes {
+    /// The bar over eyes `e` on a picture of `size` pixels: along the line through both eyes (turned with the
+    /// head), as long as 1.6 to 2.8 times the eyes' distance, as tall as 0.3 to 1.1 times it.
+    static func bar(_ e: EyeSample, size: CGSize, thickness: Double, width: Double) -> EyeBar {
+        let w = Double(size.width), h = Double(size.height)
+        // pixels, y up
+        let ax = e.lx * w, ay = (1 - e.ly) * h, bx = e.rx * w, by = (1 - e.ry) * h
+        var dx = bx - ax, dy = by - ay
+        if dx < 0 { dx = -dx; dy = -dy }   // the same bar whichever eye is "left"
+        let d = max(hypot(dx, dy), 1)
+        let k = min(max(width, 0), 1), t = min(max(thickness, 0), 1)
+        return EyeBar(center: CGPoint(x: (ax + bx) / 2, y: (ay + by) / 2),
+                      length: CGFloat(d * (1.6 + 1.2 * k)), thickness: CGFloat(d * (0.3 + 0.8 * t)),
+                      angle: CGFloat(atan2(dy, dx)))
+    }
+
+    /// A path at `s`, eased between its samples (held at the ends).
+    static func sample(_ path: [EyeSample], at s: Double) -> EyeSample? {
+        guard let first = path.first, let last = path.last else { return nil }
+        if s <= first.t { return first }
+        if s >= last.t { return last }
+        var lo = 0, hi = path.count - 1
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2
+            if path[mid].t <= s { lo = mid } else { hi = mid }
+        }
+        let a = path[lo], b = path[hi]
+        return EyeSample.mix(a, b, (s - a.t) / max(b.t - a.t, 1e-9), t: s)
+    }
+
+    /// Frames of found eye pairs to paths, the same way as faces (`CensorFaces.link`): nearest pair within a few
+    /// eye distances, similar size, a pair nobody claims starts a new path. Each pair keeps its eyes in the same
+    /// order as the path's last one, so the bar never flips.
+    static func link(_ frames: [(t: Double, pairs: [EyeSample])]) -> [[EyeSample]] {
+        var paths: [[EyeSample]] = []
+        for f in frames.sorted(by: { $0.t < $1.t }) {
+            var taken = Set<Int>()
+            for e in f.pairs.sorted(by: { $0.size > $1.size }) {
+                var best: (i: Int, d: Double)?
+                for (i, p) in paths.enumerated() where !taken.contains(i) {
+                    guard let last = p.last, f.t - last.t <= CensorFaces.gap, f.t > last.t else { continue }
+                    let d = hypot(e.x - last.x, e.y - last.y)
+                    let ratio = e.size / last.size
+                    guard d < 2.5 * max(e.size, last.size), ratio > 0.5, ratio < 2 else { continue }
+                    if best == nil || d < best!.d { best = (i, d) }
+                }
+                var s = e
+                s.t = f.t
+                if let best {
+                    let last = paths[best.i][paths[best.i].count - 1]
+                    // the eye nearer to the last "left" eye is "left" again
+                    if hypot(s.lx - last.lx, s.ly - last.ly) > hypot(s.rx - last.lx, s.ry - last.ly) {
+                        s = EyeSample(t: s.t, lx: s.rx, ly: s.ry, rx: s.lx, ry: s.ly)
+                    }
+                    paths[best.i].append(s)
+                    taken.insert(best.i)
+                } else {
+                    paths.append([s])
+                    taken.insert(paths.count - 1)
+                }
+            }
+        }
+        return paths.map(smooth)
+    }
+
+    /// A light moving average (3 sightings), so the bar doesn't jitter.
+    static func smooth(_ p: [EyeSample]) -> [EyeSample] {
+        guard p.count > 2 else { return p }
+        return p.indices.map { i in
+            let part = p[max(0, i - 1)...min(p.count - 1, i + 1)]
+            let n = Double(part.count)
+            return EyeSample(t: p[i].t, lx: part.map(\.lx).reduce(0, +) / n, ly: part.map(\.ly).reduce(0, +) / n,
+                             rx: part.map(\.rx).reduce(0, +) / n, ry: part.map(\.ry).reduce(0, +) / n)
         }
     }
 }

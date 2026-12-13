@@ -11,6 +11,7 @@ EN
 - Draw a rectangle or an ellipse right on the preview, move it and resize it by its corners.
 - Follow the area: the area moves with the face under it while the picture stays still.
 - Censor faces finds every face in the clip and covers each one as it moves. Censor people covers whole people.
+- Bar over the eyes: a black bar over the eyes of every person, cat and dog in the clip, turning with the head. Pick its height, length and color.
 - Soft edge for the areas. Works on clips and video layers, and the export looks just like the preview.
 
 CS
@@ -18,6 +19,7 @@ CS
 - Nakresli obdélník nebo elipsu přímo v náhledu, posuň ji a za rohy zvětši nebo zmenši.
 - Sledovat oblast: oblast jede s obličejem pod ní a obraz zůstává na místě.
 - Cenzurovat obličeje najde v klipu všechny obličeje a každý zakryje, i když se hýbe. Cenzurovat lidi zakryje celé postavy.
+- Pruh přes oči: černý pruh přes oči každého člověka, kočky a psa v klipu, natáčí se s hlavou. Nastavíš výšku, délku a barvu.
 - Měkký okraj oblastí. Funguje na klipech i video vrstvách a export vypadá stejně jako náhled.
 
 ## Export part of the timeline (iOS 1.5 08, `v1.5`)

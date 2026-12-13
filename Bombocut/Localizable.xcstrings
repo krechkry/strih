@@ -18549,6 +18549,86 @@
           }
         }
       }
+    },
+    "Finding eyes": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hledám oči"
+          }
+        }
+      }
+    },
+    "No eyes found in this clip": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V klipu nejsou žádné oči"
+          }
+        }
+      }
+    },
+    "Bar over the eyes": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruh přes oči"
+          }
+        }
+      }
+    },
+    "A bar over the eyes of every person, cat and dog, as they move": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruh přes oči každého člověka, kočky a psa, i když se hýbou"
+          }
+        }
+      }
+    },
+    "Find eyes again": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najít oči znovu"
+          }
+        }
+      }
+    },
+    "Bar thickness": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výška pruhu"
+          }
+        }
+      }
+    },
+    "Bar width": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Délka pruhu"
+          }
+        }
+      }
+    },
+    "Bar color": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barva pruhu"
+          }
+        }
+      }
     }
   }
 }

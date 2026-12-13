@@ -2533,6 +2533,29 @@
    "pro": false
   },
   {
+   "id": "switch.bar-over-the-eyes",
+   "kind": "switch",
+   "title": {
+    "en": "Bar over the eyes",
+    "cs": "Pruh přes oči"
+   },
+   "text": {
+    "en": "A bar over the eyes of every person, cat and dog, as they move",
+    "cs": "Pruh přes oči každého člověka, kočky a psa, i když se hýbou"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "switch.tracking-band",
    "kind": "switch",
    "title": {

@@ -215,7 +215,7 @@ struct FXSheet: View {
                 if c.track { analysisRow(model.censorAreaState, again: "Follow again") { model.analyzeCensorArea() } }
             }
         }
-        if c.area != .whole || c.faces || c.people {
+        if c.area.drawn || c.faces || c.people {
             slider("Soft edge", c.feather, 0...1, percent: true) { v in model.editCensor { $0.feather = v } }
         }
         VStack(alignment: .leading, spacing: 6) {
@@ -227,6 +227,22 @@ struct FXSheet: View {
             }
             OnOffRow(title: "Censor people", subtitle: "Covers whole people, frame by frame", isOn: c.people) { on in
                 model.setCensorPeople(on)
+            }
+            if moving {
+                OnOffRow(title: "Bar over the eyes", subtitle: "A bar over the eyes of every person, cat and dog, as they move",
+                         isOn: c.eyes) { on in model.setCensorEyes(on) }
+                if c.eyes {
+                    analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() }
+                    slider("Bar thickness", c.barThickness, 0...1, percent: true) { v in model.editCensor { $0.barThickness = v } }
+                    slider("Bar width", c.barWidth, 0...1, percent: true) { v in model.editCensor { $0.barWidth = v } }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(loc("Bar color")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                        ColorControl(current: c.barColor, set: { col in model.changeCensor { $0.barColor = col } },
+                                     began: { model.liveEditBegan() },
+                                     live: { col in model.editCensor { $0.barColor = col } },
+                                     ended: { model.liveEditEnded() })
+                    }
+                }
             }
         }
     }
