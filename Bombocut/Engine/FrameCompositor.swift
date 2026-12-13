@@ -619,7 +619,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                                                                amount: s.blurAmount), size: size)
         }
         // subject cut-out of the Stack's picture: what goes behind the subject goes under it
-        if let m = s.mask, m.kind != .custom,
+        if let m = s.mask, !m.kind.painted,
            let raw = SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
@@ -666,10 +666,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     }
 
     /// The clip's subject mask on the canvas. People and main subject are found on the finished canvas picture;
-    /// custom picks were painted on the upright source, so they are found there and the mask is placed like the picture.
+    /// custom picks and Magic Mask were painted on the upright source, so they are found there and the mask is placed
+    /// like the picture.
     private func subjectMask(_ m: SubjectMask, _ p: Prepared, canvasImage: CIImage, frame: CGRect,
                              geometry: (CIImage, Bool) -> CIImage) -> CIImage? {
-        guard m.kind == .custom else { return SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind) }
+        guard m.kind.painted else { return SubjectMasker.shared.mask(for: canvasImage, frame: frame, kind: m.kind) }
         var src = p.source.oriented(Self.orientation(for: p.layer.info.transform))
         let e = src.extent
         src = src.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))

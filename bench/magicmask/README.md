@@ -165,12 +165,24 @@ Plný text Apache 2.0 je v repu EdgeTAM (`LICENSE`). Kdyby se použil i Efficien
 https://github.com/yformer/EfficientTAM. Licence dovoluje volné použití v placené appce i úpravy,
 podmínka je přiložit licenci a uvést změny.
 
+## Postaveno (2026-12-13, Krystof: "Postav to")
+
+Magická maska je v appce (`Bombocut/Engine/MagicMask.swift`, `MagicTracker.swift`, panel Maska). Model pro appku
+dělá `app_models.py`: EdgeTAM ve 4 částech (enkodér, hlavy masky, enkodér paměti, paměťová pozornost), paměť
+s pevným místem na 7 snímků a 16 ukazatelů (prázdná místa vypne bias). Kontroly:
+- Python smyčka (stejná jako Swift) proti originálu Meta: 99,99 % stejné masky (tap i tah s mínusem).
+- Stejná smyčka na Core ML částech: tanečník 99,9 %, pes mimo záběr 99,6 %, schovávaná 98 %.
+- Swift `MagicTracker` na Macu se skutečnými Core ML modely: 97,7 až 98,4 %, asi 60 ms na snímek.
+Zip ke stažení (`edgetam-v1.zip`, 28,3 MB) a `manifest.json` jsou mimo git v
+`BOMBOCUT/assets/models/magicmask/release/`, obsah repa `krechkry/bombo-models` v `bombo-models-repo/`.
+
 ## Soubory
 
 - `track.py` sledování přes PyTorch (kvalita), `vision_baseline.swift` dnešní Custom maska
 - `export_coreml.py` převod do Core ML (5 částí, kontrola proti PyTorch)
 - `measure.py` rychlost, paměť, zmenšené varianty
 - `compare.py` srovnání s referencí a náhledy
+- `app_models.py` modely pro appku (`export`) a kontrola smyčky proti originálu (`check`)
 - `results/` čísla (`coreml.json`, `quality_*.json`) a náhledy
 
 Mimo git (`BOMBOCUT/assets/models/magicmask/`): `ckpt/` původní váhy, `coreml/` převedené modely

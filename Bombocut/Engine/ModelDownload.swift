@@ -9,16 +9,18 @@ import UIKit
 /// - big files come in 8 MB pieces (HTTP ranges): a dropped connection costs one piece, never the whole file;
 /// - Pause / Resume, and automatic retries (the moment the network is back, or a few seconds later).
 /// Finished files land exactly where the model is loaded from (FluidAudio's own folder for the speech model).
-/// Two downloads use it: the speech model (`shared`) and the Restore voice model (`voice`).
+/// Three downloads use it: the speech model (`shared`), the Restore voice model (`voice`) and Magic Mask (`magicMask`).
 @MainActor
 final class ModelDownload: NSObject, ObservableObject {
     static let shared = ModelDownload(spec: .parakeet)
     static let voice = ModelDownload(spec: .sidon)
+    static let magicMask = ModelDownload(spec: .magicMask)
 
     /// The download that owns a background session (iOS hands its events to the app by session id).
     static func forSession(_ id: String) -> ModelDownload? {
         if id == DownloadSpec.parakeet.sessionID { return shared }
         if id == DownloadSpec.sidon.sessionID { return voice }
+        if id == DownloadSpec.magicMask.sessionID { return magicMask }
         return nil
     }
 
@@ -44,6 +46,7 @@ final class ModelDownload: NSObject, ObservableObject {
         var path: String
         var size: Int64
         var sha256: String?
+        var url: String?     // a manifest download: where the file is (Hugging Face files are found by path)
     }
 
     private struct Piece: Hashable {
@@ -198,7 +201,11 @@ final class ModelDownload: NSObject, ObservableObject {
             return f
         }
         var out: [RemoteFile] = []
-        try await listTree(spec.root, into: &out)
+        if let manifest = spec.manifest {
+            out = try await Self.loadManifest(manifest)
+        } else {
+            try await listTree(spec.root, into: &out)
+        }
         guard !out.isEmpty else { throw DownloadIssue.server }
         out.sort { $0.size > $1.size }   // the big weights first
         try? JSONEncoder().encode(out).write(to: saved, options: .atomic)
@@ -232,6 +239,16 @@ final class ModelDownload: NSObject, ObservableObject {
             }
             next = Self.nextPage(http)
         }
+    }
+
+    /// A manifest download (our own GitHub release): a JSON list of files with size, SHA-256 and address.
+    private static func loadManifest(_ url: URL) async throws -> [RemoteFile] {
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 30
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else { throw DownloadIssue.server }
+        return try ModelManifest.files(data)
     }
 
     private static func nextPage(_ r: HTTPURLResponse) -> URL? {
@@ -306,7 +323,9 @@ final class ModelDownload: NSObject, ObservableObject {
     private func request(_ p: Piece) -> URLRequest? {
         let f = files[p.file]
         let path = f.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? f.path
-        guard let url = try? ModelRegistry.resolveModel(spec.repo, path, revision: spec.revision) else { return nil }
+        let resolved: URL?
+        if let u = f.url { resolved = URL(string: u) } else { resolved = try? ModelRegistry.resolveModel(spec.repo, path, revision: spec.revision) }
+        guard let url = resolved else { return nil }
         var r = URLRequest(url: url)
         if let range = p.range { r.setValue("bytes=\(range.lowerBound)-\(range.upperBound)", forHTTPHeaderField: "Range") }
         return r
@@ -583,6 +602,8 @@ struct DownloadSpec: Sendable {
     let pausedKey: String
     /// The last step once every file is on disk.
     let finish: @MainActor @Sendable () async throws -> Void
+    /// Instead of a Hugging Face repo: a manifest of files (our own GitHub release).
+    var manifest: URL? = nil
 
     private static var support: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -618,4 +639,37 @@ struct DownloadSpec: Sendable {
         staging: support.appendingPathComponent("VoiceModelDownload", isDirectory: true),
         wantedKey: "voiceModelDownloadWanted", pausedKey: "voiceModelDownloadPaused",
         finish: { try await VoiceRestore.install() })
+
+    /// Magic Mask (`MagicMask`): EdgeTAM in Core ML, one zip from our GitHub release, listed in its manifest.
+    static let magicMask = DownloadSpec(
+        sessionID: "cz.krechler.bombocut.magicmask",
+        repo: "", revision: "", root: "", include: { _ in true },
+        target: MagicMask.downloads,
+        staging: support.appendingPathComponent("MagicMaskDownload", isDirectory: true),
+        wantedKey: "magicMaskDownloadWanted", pausedKey: "magicMaskDownloadPaused",
+        finish: { try await MagicMask.install() },
+        manifest: MagicMask.manifestURL)
+}
+
+/// The file list of a manifest download: `{"files": [{"path", "size", "sha256", "url"}]}`. Only https addresses,
+/// plain relative paths (no "..", no leading "/") and a 64 character SHA-256 pass.
+enum ModelManifest {
+    struct File: Decodable { let path: String; let size: Int64; let sha256: String; let url: String }
+    struct List: Decodable { let files: [File] }
+
+    static func files(_ data: Data) throws -> [ModelDownload.RemoteFile] {
+        let list = try JSONDecoder().decode(List.self, from: data)
+        let out = list.files.compactMap { f -> ModelDownload.RemoteFile? in
+            guard valid(f) else { return nil }
+            return ModelDownload.RemoteFile(path: f.path, size: f.size, sha256: f.sha256.lowercased(), url: f.url)
+        }
+        guard !out.isEmpty, out.count == list.files.count else { throw ModelDownload.DownloadIssue.server }
+        return out
+    }
+
+    static func valid(_ f: File) -> Bool {
+        guard let u = URL(string: f.url), u.scheme == "https", f.size > 0, f.sha256.count == 64,
+              f.sha256.allSatisfy(\.isHexDigit), !f.path.isEmpty, !f.path.hasPrefix("/") else { return false }
+        return !f.path.split(separator: "/").contains("..")
+    }
 }

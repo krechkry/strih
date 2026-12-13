@@ -5,6 +5,7 @@ struct StorageView: View {
     @EnvironmentObject private var store: ProjectStore
     @ObservedObject private var speech = SpeechModels.shared
     @ObservedObject private var voice = VoiceRestoreModel.shared
+    @ObservedObject private var magic = MagicMaskModel.shared
     @ObservedObject private var cloud = CloudBackup.shared
     @ObservedObject private var packs = TranslationPacks.shared
     @Environment(\.dismiss) private var dismiss
@@ -13,13 +14,15 @@ struct StorageView: View {
     @State private var busy = false
     @State private var pendingDownload: SpeechModel?
     @State private var pendingVoice = false
+    @State private var pendingMagic = false
 
     enum Confirm: Identifiable {
-        case model(SpeechModel), voice, translation(String), leftovers, temp, caches, optimized, unused, all
+        case model(SpeechModel), voice, magic, translation(String), leftovers, temp, caches, optimized, unused, all
         var id: String {
             switch self {
             case .model(let m): return m.rawValue
             case .voice: return "voice"
+            case .magic: return "magic"
             case .translation(let d): return "translation-" + d
             case .leftovers: return "leftovers"
             case .temp: return "temp"
@@ -63,6 +66,7 @@ struct StorageView: View {
                     section("AI Models") {
                         ForEach(SpeechModel.allCases, id: \.self) { m in modelRow(m) }
                         voiceRow
+                        if MagicMask.supported { magicRow }
                         row(icon: "cpu", title: "Voice model optimization",
                             detail: "Makes the voice model load fast. Deleting means the next load takes minutes again.",
                             bytes: report.optimized, action: { confirm = .optimized }, green: true)
@@ -119,6 +123,13 @@ struct StorageView: View {
             }
             .onChange(of: readyModels) { Task { await refresh() } }
             .onChange(of: voice.isReady) { Task { await refresh() } }
+            .onChange(of: magic.isReady) { Task { await refresh() } }
+            .alert("Download on mobile data?", isPresented: $pendingMagic) {
+                Button("Download anyway") { magic.start() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(String(format: loc("The Magic Mask model is %@. Wi-Fi is better."), MagicMask.sizeLabel))
+            }
             .alert("Download on mobile data?", isPresented: $pendingVoice) {
                 Button("Download anyway") { voice.start() }
                 Button("Cancel", role: .cancel) {}
@@ -130,7 +141,9 @@ struct StorageView: View {
 
     /// While the voice model downloads (or waits paused), nothing here can be deleted: its pieces and resume data
     /// live in the temporary and cache folders, and pulling them away mid-download left the screen stuck.
-    private var locked: Bool { SpeechModel.allCases.contains { speech.inProgress($0) } || voice.inProgress }
+    private var locked: Bool {
+        SpeechModel.allCases.contains { speech.inProgress($0) } || voice.inProgress || magic.inProgress
+    }
 
     private var readyModels: [String] {
         SpeechModel.allCases.filter { speech.isReady($0) }.map(\.rawValue)
@@ -208,6 +221,34 @@ struct StorageView: View {
         }()
         return row(icon: "waveform.and.person.filled", title: "Enhance voice", detail: detail,
                    bytes: voice.isReady ? report.voice : nil, action: voice.isReady ? { confirm = .voice } : nil,
+                   download: download, green: true)
+    }
+
+    /// Magic Mask's model (Mask panel), downloaded on its own. Masks already analyzed stay when it's deleted.
+    private var magicRow: some View {
+        let detail: String = {
+            switch magic.state {
+            case .ready: return "Downloaded"
+            case .downloading(let f):
+                return magic.waitingForNetwork ? String(format: loc("Waiting for the network · %lld %%"), Int(f * 100))
+                    : String(format: loc("Downloading %lld %%"), Int(f * 100))
+            case .preparing: return "Preparing the model…"
+            case .paused(let f): return String(format: loc("Paused at %lld %%"), Int(f * 100))
+            case .failed: return "Download failed. Tap to try again, it continues where it stopped."
+            case .missing: return String(format: loc("Not downloaded (%@)"), MagicMask.sizeLabel)
+            }
+        }()
+        let download: Download? = {
+            switch magic.state {
+            case .ready: return nil
+            case .downloading: return .pause { magic.pause() }
+            case .paused: return .resume { magic.start() }
+            case .preparing: return .busy
+            default: return .start { if NetworkWatch.shared.onMobileData { pendingMagic = true } else { magic.start() } }
+            }
+        }()
+        return row(icon: "wand.and.stars", title: "Magic Mask", detail: detail,
+                   bytes: magic.isReady ? report.magic : nil, action: magic.isReady ? { confirm = .magic } : nil,
                    download: download, green: true)
     }
 
@@ -321,6 +362,7 @@ struct StorageView: View {
         switch c {
         case .model(let m): return String(format: loc("Delete the %@ model?"), loc(m.title))
         case .voice: return "Delete the Enhance voice model?"
+        case .magic: return "Delete the Magic Mask model?"
         case .translation(let d): return String(format: loc("Delete %@?"), TranslationPacks.title(d))
         case .leftovers: return "Delete unfinished downloads?"
         case .temp: return "Delete temporary files?"
@@ -342,6 +384,8 @@ struct StorageView: View {
                 speech.delete(m)
             case .voice:
                 VoiceRestore.remove()
+            case .magic:
+                MagicMask.remove()
             case .translation(let d):
                 packs.delete(d)
             case .unused:
@@ -383,7 +427,8 @@ struct StorageView: View {
         report = await Task.detached {
             var r = StorageReport.scan(models: ready, usedMedia: used, modelBase: base)
             r.voice = StorageReport.folderSize(VoiceRestore.folder)
-            r.total += r.voice + StorageReport.folderSize(TranslationPacks.folder)
+            r.magic = StorageReport.folderSize(MagicMask.folder)
+            r.total += r.voice + r.magic + StorageReport.folderSize(TranslationPacks.folder)
             return r
         }.value
     }
@@ -397,6 +442,7 @@ struct StorageView: View {
 struct StorageReport: Sendable {
     var models: [SpeechModel: Int64] = [:]
     var voice: Int64 = 0                 // Restore voice's model (and its download in progress)
+    var magic: Int64 = 0                 // Magic Mask's model
     var leftovers: Int64 = 0
     var leftoverFiles: [URL] = []
     var temp: Int64 = 0

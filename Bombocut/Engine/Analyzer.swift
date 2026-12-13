@@ -14,7 +14,7 @@ enum Analyzer {
     }
 
     /// Calls `frame` with upright, downscaled frames between t0 and t1, about `rate` per second.
-    private static func readFrames(file: String, from t0: Double, to t1: Double, maxSide: CGFloat, rate: Double,
+    static func readFrames(file: String, from t0: Double, to t1: Double, maxSide: CGFloat, rate: Double,
                                    isCancelled: () -> Bool, frame: (Double, CGImage) throws -> Void) async throws {
         try await readFrames(.file(file), from: t0, to: t1, maxSide: maxSide, rate: rate, isCancelled: isCancelled, frame: frame)
     }

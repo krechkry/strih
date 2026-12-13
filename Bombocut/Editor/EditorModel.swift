@@ -3188,6 +3188,8 @@ final class EditorModel: ObservableObject {
     @Published var maskPaint = false
     /// The brush keeps (true) or removes what it touches.
     @Published var paintAdds = true
+    /// Magic Mask is finding the object on the painted frame (the first time also loading the model).
+    @Published var magicBusy = false
     /// Tab the overlay panel should open on (an `OverlaySheet.Tab` raw value), set by the overlay toolbar.
     @Published var overlayTab: String?
 
@@ -4186,7 +4188,7 @@ final class EditorModel: ObservableObject {
         case .overlayMask:
             guard o.isMedia else { return }
             // custom picks belong to the picture they were painted on
-            if s.mask?.kind == .custom && s.mask?.picks != nil && s.kind.mediaFile != o.kind.mediaFile { return }
+            if s.mask?.kind.painted == true && s.mask?.picks != nil && s.kind.mediaFile != o.kind.mediaFile { return }
             o.mask = s.mask
             return
         case .overlaySpeed:
@@ -4279,7 +4281,7 @@ final class EditorModel: ObservableObject {
                 case .overlayMask:
                     guard o.isMedia else { return false }
                     // custom picks belong to the picture they were painted on
-                    if let m = src?.mask, m.kind == .custom, m.picks != nil { return o.kind.mediaFile == src?.kind.mediaFile }
+                    if let m = src?.mask, m.kind.painted, m.picks != nil { return o.kind.mediaFile == src?.kind.mediaFile }
                     return true
                 case .overlaySpeed: return o.kind.isVideo
                 case .overlayTransform: return !o.isAdjustment
@@ -4288,7 +4290,7 @@ final class EditorModel: ObservableObject {
             }.map(\.id)
         }
         if kind == .mask, let s = project.clips.first(where: { $0.id == source }),
-           let m = s.mask, m.kind == .custom, m.picks != nil {
+           let m = s.mask, m.kind.painted, m.picks != nil {
             // a painted cut-out only fits the same footage
             return project.clips.filter { $0.mediaFile == s.mediaFile }.map(\.id)
         }
@@ -5157,6 +5159,7 @@ extension EditorModel {
         }
         maskOutlineHidden = false
         if kind == .custom { startPaint() }
+        if kind == .magic { magicStart() }
     }
 
     /// Clip mask kind from the Mask panel (custom starts painting right away).
@@ -5184,6 +5187,7 @@ extension EditorModel {
         }
         maskOutlineHidden = false
         if kind == .custom { startPaint() }
+        if kind == .magic { magicStart() }
     }
 
     /// The mask the Mask panel works on: the selected overlay's, or the selected clip's.
@@ -5307,13 +5311,14 @@ extension EditorModel {
             picks.strokes.append(stroke)
             picks.samples = []
             mask.picks = picks
-            mask.kind = .custom
+            if mask.kind != .magic { mask.kind = .custom }
         }
         UISelectionFeedbackGenerator().selectionChanged()
+        if editedMask?.kind == .magic { refreshMagicPrompt() }
     }
 
     func clearStrokes() {
-        setMask { $0.picks = nil }
+        setMask { $0.picks = nil; $0.magic = nil }
     }
 
     /// The edited mask needs following through moving footage (a clip that isn't a still, or a video overlay).
@@ -5326,6 +5331,7 @@ extension EditorModel {
     /// Done painting: on moving footage the picks are followed through it.
     func finishPaint() {
         maskPaint = false
+        guard editedMask?.kind != .magic else { return }   // Magic Mask: analyzed when asked (Analyze clip)
         guard maskMoves, let picks = editedMask?.picks, !picks.isEmpty, !picks.followed else { return }
         followPicks()
     }
