@@ -1,6 +1,6 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: export části timeline, GIFy, vrstvy a samolepky Bombo, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: export části timeline, GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
 
 NOVÉ: EXPORT ČÁSTI TIMELINE
 - V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play jsou tlačítka [ Začátek a Konec ]. Když něco vybereš, zmizí a jsou tam zase keyframy.
@@ -20,6 +20,15 @@ NOVÉ: EXPORT ČÁSTI TIMELINE
 - Titulky > sdílet SRT s nastavenou částí: v souboru jsou jen řádky z kousku a začínají od 0:00.
 - × vedle tlačítek: pásek zmizí, export je zase celý a bez otázky.
 - Krátký projekt: Začátek úplně na konci videa napíše, ať posuneš čáru zpátky.
+
+NOVÉ: TANČÍCÍ SAMOLEPKY
+- Ťukni do prázdného místa v timeline (nic vybrané), nástroj Samolepky. Nahoře je sekce Tančící: Deadpan mává, Dřep, Kývání a Mexická vlna, všechny tančí přímo na dlaždici. Ťukni na jeden: přidá se jako vrstva na playhead, průhledný, tančí v náhledu.
+- Bez BPM projektu: tančí na 132 BPM. Pusť si k tomu písničku na 132 BPM (nebo metronom) a koukni, jestli sedí na doby i po minutě.
+- Nastav BPM projektu (nástroj BPM, třeba 120): přidej Deadpana znovu. Začne na nejbližší době a tančí v tempu projektu. Značky smyček na vrstvě mají sedět na čárách mřížky BPM.
+- Roztáhni vrstvu: přichytí se na konec celé smyčky (4 doby, u Mexické vlny 8).
+- Přibliž si náhled: ramena musí být hladká, bez malých hranek, kde ruce vychází z těla.
+- Exportuj: tančí stejně jako v náhledu, okolo průhledný, na doby.
+- Bombo (Helper) má o nástroji Samolepky větu: zeptej se ho "samolepky".
 
 NOVÉ: ANIMOVANÉ GIFY
 - Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
@@ -47,7 +56,7 @@ NOVÉ: TRIM VRSTEV
 - Vyber video vrstvu (nebo GIF) a táhni její levý a pravý okraj: v náhledu nahoře je snímek vrstvy na tom okraji, jako u trimu klipu, s délkou změny.
 - Totéž u textu a obrázku: náhled ukazuje video v místě okraje. Po puštění je playhead na okraji.
 - Při držení okraje ťukni jinam: otevře se přesný trim, snímek nahoře zůstane.
-- Táhni okraj vrstvy a textu až ke kraji obrazovky (vlevo i vpravo) a drž prst u kraje: timeline má jet dál a vrstva se prodlužovat, jako u hlavních klipů. V simulátoru to jede, chybu se nepodařilo zopakovat. Když se u tebe nehne, napiš přesně: jaká vrstva (text, obrázek, video, GIF, titulky), který okraj, jak moc přiblížená timeline a jestli jsi u konce videa (vrstva nejde za konec timeline).
+- Playhead dej za text (vpravo od něj) a ťukni na text: playhead skočí na jeho konec, ne na začátek. Playhead před textem: skočí na začátek. Playhead uvnitř: nehne se. Totéž u obrázku, videa, GIFu, samolepky, zvuku, řádku titulků a Stacku.
 
 
 NOVÉ: MAGICKÁ MASKA

@@ -2,6 +2,66 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Sway": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kývání"
+          }
+        }
+      }
+    },
+    "Arm wave": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mexická vlna"
+          }
+        }
+      }
+    },
+    "Squat": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dřep"
+          }
+        }
+      }
+    },
+    "Deadpan wave": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deadpan mává"
+          }
+        }
+      }
+    },
+    "Dancing": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tančící"
+          }
+        }
+      }
+    },
+    "Dancing on the beat: 132 BPM, or your project's BPM when it has one.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tančí do rytmu: 132 BPM, nebo BPM projektu, když ho má."
+          }
+        }
+      }
+    },
     "Absolute Cinema": {
       "localizations": {
         "cs": {
