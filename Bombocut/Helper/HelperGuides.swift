@@ -171,6 +171,10 @@ enum HelperAnchor {
     static let editorTrim = "editor.trim"
     /// The red bin that deletes what's selected.
     static let editorDelete = "editor.delete"
+    /// The round transition button on the first cut on screen (nothing selected, Advanced), and the half button on
+    /// the video's start (the way in from black).
+    static let editorCut = "editor.cut"
+    static let editorFadeIn = "editor.fadeIn"
     /// Inside screens that open over the app: Settings, Storage, Export.
     static let settingsMode = "settings.mode"
     static let settingsLanguage = "settings.language"
@@ -191,7 +195,7 @@ enum HelperAnchor {
     /// or used with gestures.
     static func taps(_ id: String) -> Bool {
         id.hasPrefix("tool.") || [homePhotos, homeFiles, homeSettings, homeStorage, editorExport, editorPlay, editorBack,
-                                  settingsDone, storageDone, exportStart].contains(id)
+                                  editorCut, settingsDone, storageDone, exportStart].contains(id)
     }
 
     /// Lives on a screen that opens over the app (Settings, Storage, Export), not on home or in the editor.
@@ -293,7 +297,7 @@ enum HelperGuides {
                     steps: [
                         HelperStep(anchor: HelperAnchor.homeHelp, text: "Hi, I'm Bombo! I'll show you around. Tap only what I point at, I'll lead the way.", icon: "hand.wave", taps: []),
                         HelperStep(anchor: HelperAnchor.homeNew, text: "Every video starts here: pick your clips from Photos, or from Files.", icon: "plus.rectangle.on.rectangle", taps: []),
-                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, share or delete it.", icon: "film.stack", taps: [], optional: true),
+                        HelperStep(anchor: HelperAnchor.homeProjects, text: "Your projects. Tap one to keep editing, hold it to rename, duplicate, share or delete it.", icon: "film.stack", taps: [], optional: true),
                     ] + storageWalk + settingsWalk + [
                         HelperStep(anchor: HelperAnchor.homeHelp, text: "Stuck? Tap me, the smiling bubble: I have a tour for every part of the app, and you can ask me.", icon: "face.smiling", taps: []),
                         HelperStep(anchor: HelperAnchor.homeProjects, text: "Now open a project: tap it.", icon: "film.stack",
@@ -343,7 +347,23 @@ enum HelperGuides {
                         HelperStep(anchor: HelperAnchor.editorClips, text: "To move a clip, hold it, then drag it where you want it.", icon: "hand.draw", gesture: .hold),
                         HelperStep(anchor: HelperAnchor.editorDelete, text: "The red bin deletes what's selected.", icon: "trash", optional: true),
                         look("Duplicate", "Duplicate makes a copy of the clip right after it.", icon: "plus.square.on.square"),
+                        look("Copy as overlay", "Copy as overlay puts a muted copy on a layer above. Dragging a selected clip up does the same.", icon: "square.on.square.dashed"),
+                        look("Disable", "Disable turns the clip off: it keeps its place but shows and plays nothing.", icon: "eye.slash"),
                         HelperStep(anchor: HelperAnchor.editorUndo, text: "Cut something you wanted? Undo brings it back, as many steps as you need.", icon: "arrow.uturn.backward"),
+                    ]),
+        HelperGuide(id: "transitions", title: "Transitions", icon: "circle.lefthalf.filled",
+                    keywords: "transition crossfade fade dissolve cut black prolnuti prechod prechody stmivani z cerne do cerne strih",
+                    steps: [
+                        .openProject,
+                        .selectNothing,
+                        HelperStep(anchor: HelperAnchor.editorCut, text: "Between two clips sits a round button. Tap it: a crossfade goes in and the transitions open.",
+                                   icon: "circle.lefthalf.filled", until: HelperAnchor.editorPanel,
+                                   missing: "Transitions need Advanced mode (Settings) and two clips. Then, with nothing selected, a round button sits on every cut.",
+                                   seek: HelperAnchor.editorTimeline),
+                        panel("Pick a transition and its length. The heart keeps one in Favorites, Apply to puts it on all cuts or the ones you pick. Tap the check when you're done.", icon: "circle.lefthalf.filled"),
+                        .selectNothing,
+                        HelperStep(anchor: HelperAnchor.editorFadeIn, text: "The half button at the very start fades in from black, the one at the end fades out to black. White means a transition is on.",
+                                   icon: "circle.righthalf.filled", taps: [], optional: true),
                     ]),
         HelperGuide(id: "speed", title: "Speed and time", icon: "speedometer",
                     keywords: "speed slow motion fast ramp curve freeze reverse rychlost cas zpomalit zrychlit zpomalenka krivka zmrazit pozpatku",
@@ -373,7 +393,7 @@ enum HelperGuides {
                         .openProject,
                         .selectNothing,
                         look("Add sound", "Add sound puts in a song from Files, or the sound of a video from Photos.", icon: "music.note"),
-                        look("Sound library", "Sound library: free music and sound effects, ready to use in your videos.", icon: "music.note.list"),
+                        look("Sound library", "The Sound library in the tools: music and sounds that come with BOMBOCUT.", icon: "music.note.list"),
                         look("Voiceover", "Voiceover records your voice while the video plays.", icon: "mic.fill"),
                         look("Auto Mix", "Auto Mix sets the volumes for you: the music goes down while someone speaks.", icon: "music.note"),
                         look("Remove silence", "Remove silence cuts out the quiet parts of your clips.", icon: "waveform.path.badge.minus"),
@@ -382,6 +402,7 @@ enum HelperGuides {
                         look("Volume", "Volume: louder or quieter.", icon: "speaker.wave.2"),
                         look("Fades", "Fades: the sound comes in and goes out softly.", icon: "waveform.path"),
                         look("Beats", "Beats finds the beat of the song, so your cuts can land on it.", icon: "metronome"),
+                        look("Autotune", "Autotune snaps a voice onto the notes of a key. It's lime while it's on.", icon: "music.mic"),
                     ]),
         HelperGuide(id: "look", title: "Look: adjust, filters, effects", icon: "camera.filters",
                     keywords: "filter look color grade lut adjust effect shake vhs blur filtr barvy barevne korekce vzhled upravy efekt tres vhs rozmazani",
@@ -391,8 +412,9 @@ enum HelperGuides {
                         HelperStep(anchor: HelperAnchor.tool("Filters"), text: "Tap Filters.", icon: "camera.filters"),
                         panel("Pick a look. Your own .cube LUTs go in here too. Tap the check when you're done.", icon: "camera.filters"),
                         look("Adjust", "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time.", icon: "slider.horizontal.3"),
+                        look("Crop", "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.", icon: "crop"),
                         HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
-                        panel("Pick an effect in the library, Adjust opens its settings. One per clip. Tap the check when you're happy.", icon: "wand.and.rays"),
+                        panel("Pick an effect: Favorites and categories are on top, the heart keeps one there. Adjust on a tile opens its settings, Apply to puts it on other clips. Tap the check when you're happy.", icon: "wand.and.rays"),
                     ]),
         HelperGuide(id: "export", title: "Export and sharing", icon: "square.and.arrow.up",
                     keywords: "export save share render quality 4k ulozit export sdilet vyrenderovat kvalita",

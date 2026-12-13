@@ -268,7 +268,7 @@ struct HelperStepCard: View {
                         }
                         .tint(.white)
                     }
-                    if !step.waits {
+                    if HelperFlow.showsNext(step, target: helper.target) {
                         Button { withAnimation(.snappy(duration: 0.3)) { helper.next() } } label: {
                             Text(loc(last ? "Done" : "Next"))
                                 .font(.footnote.weight(.bold))

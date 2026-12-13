@@ -17,7 +17,8 @@ final class HelperAnchors {
 }
 
 private struct HelperAnchorModifier: ViewModifier {
-    let id: String
+    /// nil: not marked (one of many alike, only the first is: the first cut button on screen).
+    let id: String?
     @State private var token = UUID()
     /// The last place, kept without redrawing anything (a class in @State).
     @State private var last = Place()
@@ -28,16 +29,24 @@ private struct HelperAnchorModifier: ViewModifier {
         content
             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) {
                 last.rect = $0
-                HelperAnchors.shared.set(id, $0, token: token)
+                if let id { HelperAnchors.shared.set(id, $0, token: token) }
             }
             // back from a screen that covered it (the Photos picker): the place didn't change, so the geometry
             // doesn't report it again; put it back from here
-            .onAppear { if let r = last.rect { HelperAnchors.shared.set(id, r, token: token) } }
-            .onDisappear { HelperAnchors.shared.remove(id, token: token) }
+            .onAppear { if let id, let r = last.rect { HelperAnchors.shared.set(id, r, token: token) } }
+            .onDisappear { if let id { HelperAnchors.shared.remove(id, token: token) } }
+            // marked or not any more (the first of many changed): hand the id over
+            .onChange(of: id) { old, new in
+                if let old { HelperAnchors.shared.remove(old, token: token) }
+                if let new, let r = last.rect { HelperAnchors.shared.set(new, r, token: token) }
+            }
     }
 }
 
 extension View {
     /// Marks a control so the Helper can fly to it and outline it (see `HelperGuides`).
     func helperAnchor(_ id: String) -> some View { modifier(HelperAnchorModifier(id: id)) }
+
+    /// Marks it only when `on` (the first of many alike), without changing the view when that flips.
+    func helperAnchor(_ id: String, if on: Bool) -> some View { modifier(HelperAnchorModifier(id: on ? id : nil)) }
 }

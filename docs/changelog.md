@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Bombo knows 1.4.1 (iOS 1.5 03, `v1.5`)
+
+EN
+- New tour: Transitions. Bombo shows the round button between two clips, the transition library and the half buttons that fade in from black and out to black.
+- Bombo knows every tool in the bar, with a line on what it does, including Autotune, Disable, Copy as overlay, the effects library and Crop snapping.
+- The tours point at what is there now: Duplicate in the project menu, Copy as overlay and Disable in Cutting and trimming, Crop in Look, Autotune in Sound and music.
+- When something covers the step (another screen or a panel), the bubble no longer shows Next, only what to close first.
+
+CS
+- Nová prohlídka: Přechody. Bombo ukáže kulaté tlačítko mezi dvěma klipy, knihovnu přechodů a půlky tlačítka pro nástup z černé a odchod do černé.
+- Bombo zná všechny nástroje v liště a ke každému řekne, co dělá, včetně Autotune, Vypnout, Kopírovat jako překrytí, knihovny efektů a přichytávání ořezu.
+- Prohlídky ukazují na to, co v appce teď je: Duplikovat v menu projektu, Kopírovat jako překrytí a Vypnout ve Střihu a trimování, Oříznout ve Vzhledu, Autotune ve Zvuku a hudbě.
+- Když krok něco zakrývá (jiná obrazovka nebo panel), bublina už neukazuje Další, jen co zavřít.
+
 ## The Helper is Bombo (větev `ios-15-09-bombo`, půjde do 1.5)
 
 EN

@@ -1,6 +1,18 @@
 # Co testovat
 
-1.4 (beta). Nové v tomhle buildu je sekce NOVÉ (ořez a maska na vrstvě se sledováním). Sekce MINULÝ BUILD jsou z předchozího buildu (přechody, motion blur, Maska osoby, půlka tlačítka přechodu, tracking s připnutou vrstvou), potom zbytek 1.4.
+1.5 (beta). Nové v tomhle buildu je sekce BOMBO (Bombo zná 1.4.1). Pod ní zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: BOMBO ZNÁ 1.4.1
+- Nastavení > Rozhraní > Pokročilý. Otevři projekt se dvěma a víc klipy, ťukni na Bomba (usměvavá bublina) a spusť Přechody. Bombo chce, ať není nic vybrané, pak ukáže kulaté tlačítko na střihu. Ťukni na něj: otevře se panel přechodů a Bombo poskočí.
+- V panelu přechodů bublina mluví o Oblíbených a Použít na. Ťukni na fajfku, odznač klip a Bombo ukáže půlku tlačítka na úplném začátku videa (nástup z černé).
+- Přepni na Základní a spusť Přechody znovu: bublina řekne, že přechody potřebují Pokročilý a dva klipy. Nic se nezasekne, křížek prohlídku zavře.
+- V Bombovi napiš "autotune", "vypnout", "kopírovat" a "přechod": karty z nápovědy říkají, co nástroj dělá. "Ukaž mi" u Autotune vybere cestu přes klip a ukáže ikonu Autotune.
+- Prohlídka Zvuk a hudba: Knihovna zvuků je jen krátce popsaná, na konci (s vybraným zvukem) Autotune.
+- Prohlídka Střih a trimování (Pokročilý): po Duplikovat přijde Kopírovat jako překrytí a Vypnout.
+- Prohlídka Vzhled: po Úpravách Oříznout, u Efektů text o Oblíbených, Úpravách a Použít na.
+- Úvodní prohlídka (Bombo > Prohlídka úvodní obrazovky), krok Projekty: zmiňuje i zduplikování.
+- Spusť prohlídku a během kroku "jen na koukání" otevři přes něj jinou obrazovku: bublina říká, co zavřít, a tlačítko Další v ní není.
+
 
 NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
 - Klipu v hlavní stopě zapni sledování subjektu a pak ho přetáhni nahoru do vrstev. Objekt je dál sledovaný (obraz uvnitř vrstvy se přerámuje), vrstva zůstane tam, kam ji dáš.

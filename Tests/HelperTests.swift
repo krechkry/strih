@@ -666,4 +666,45 @@ final class HelperTests: XCTestCase {
         d.set(true, forKey: "helper.welcomed")
         XCTAssertFalse(HelperWelcome.due)
     }
+
+    // MARK: Bombo up to date with 1.4.1 (iOS 1.5 03)
+
+    func testKnowledgeKnowsTheNewTools() {
+        let tools = HelperKnowledge.entries.filter { $0.kind == "tool" }
+        // every tool says what it does, in English and Czech
+        XCTAssertTrue(tools.allSatisfy { !$0.text.en.isEmpty && !$0.text.cs.isEmpty })
+        // Autotune and Disable live behind small helper views in the bar, the knowledge still finds them
+        XCTAssertTrue(tools.contains { $0.id == "tool.Autotune" })
+        XCTAssertTrue(tools.contains { $0.id == "tool.Disable" })
+        // the robo song is off in this build: Bombo never talks about it
+        XCTAssertFalse(HelperKnowledge.entries.contains { $0.id.contains("robo") })
+        // transitions: the round button on a cut is the way in
+        XCTAssertTrue(tools.first { $0.id == "tool.Transition" }?.`where`?.en.contains("round button") == true)
+    }
+
+    func testTransitionsTour() {
+        let steps = guide("transitions").steps
+        let cut = steps.firstIndex { $0.anchor == HelperAnchor.editorCut }!
+        // tapping the round button is the step
+        XCTAssertTrue(steps[cut].waits)
+        XCTAssertEqual(steps[cut].tapTargets, [HelperAnchor.editorCut])
+        let here: Set<String> = [HelperAnchor.editorTimeline, "tool.Text", HelperAnchor.editorCut]
+        XCTAssertEqual(HelperFlow.check(steps, at: cut, sees: here.contains, tapped: true, pointable: true), .done)
+        // Basic mode or one clip: the card says why there is no button, never a guess
+        XCTAssertTrue(HelperFlow.missingNote(for: steps[cut], on: .init(editor: true, pro: false)).contains("Advanced"))
+        // the panel leaves a clip selected: nothing selected again before the half buttons show
+        XCTAssertEqual(steps[cut + 2].until, "tool.Text")
+        XCTAssertEqual(steps.last?.anchor, HelperAnchor.editorFadeIn)
+        XCTAssertTrue(steps.last?.optional == true)
+        XCTAssertEqual(HelperGuides.search("prechody").first?.id, "transitions")
+    }
+
+    func testNoNextWhileSomethingCoversTheStep() {
+        // Krystof 2026-12-02: the card said "close this screen first" and still had Next
+        let look = HelperStep(anchor: HelperAnchor.storageTotal, text: "x", taps: [])
+        XCTAssertTrue(HelperFlow.showsNext(look, target: .rect(.zero)))
+        XCTAssertFalse(HelperFlow.showsNext(look, target: .hidden))
+        XCTAssertFalse(HelperFlow.showsNext(look, target: .covered(.zero)))
+        XCTAssertFalse(HelperFlow.showsNext(HelperStep.selectClip, target: .rect(.zero)))
+    }
 }

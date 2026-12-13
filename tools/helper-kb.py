@@ -7,8 +7,9 @@ what is really there:
 - tips: the tips shown while importing and exporting (Home/ImportWait.swift)
 - switches: every OnOffRow with a description (settings and panels)
 
-English comes from the code, Czech from Localizable.xcstrings. Nothing is written by hand except the few
-sentences that say where a tool is (CONTEXTS below).
+English comes from the code, Czech from Localizable.xcstrings. Written by hand: the few sentences that say where
+a tool is (CONTEXTS) and what each tool and its panel does (TOOLS, English and Czech). --check fails when a tool
+in the bar has no line in TOOLS, so a new tool never goes in without Bombo knowing what it does.
 
   python3 tools/helper-kb.py           writes Knowledge.json
   python3 tools/helper-kb.py --check   fails when Knowledge.json is out of date, a Czech text is missing,
@@ -48,6 +49,102 @@ CONTEXTS = {
 }
 # When a tool is in several bars, the guide goes to the first of these.
 PRIORITY = ["clip", "none", "layer", "captions", "sound", "stack", "adjustment"]
+# What each tool (and the panel it opens) does, in a sentence or two. Only what is really in the app (1.4.1):
+# check against the panel when a tool changes. The Sound library line stays generic (its insides are reworked).
+TOOLS = {
+    "Split": ("Cuts what's selected in two at the white line. With nothing selected it cuts everything under the line.",
+              "Rozdělí vybranou věc na dvě v místě bílé čáry. Když není nic vybrané, rozdělí všechno pod čárou."),
+    "Edit": ("Opens the text: change the words, the font, the color, the shadow and how it moves.",
+             "Otevře text: změníš slova, písmo, barvu, stín i to, jak se hýbe."),
+    "Transition": ("How things come in and go out. With nothing selected, a round button sits on every cut between two clips: tap it for a transition. The half buttons at the very start and end fade in from black and out to black. Favorites, categories, the length and Apply to are in the panel.",
+                   "Jak věci přijdou a odejdou. Když není nic vybrané, na každém střihu mezi dvěma klipy je kulaté tlačítko: ťukni na něj a máš přechod. Půlky tlačítka na úplném začátku a konci dělají nástup z černé a odchod do černé. V panelu jsou Oblíbené, kategorie, délka a Použít na."),
+    "Composite": ("How the layer mixes with what's under it: blend mode and opacity.",
+                  "Jak se vrstva míchá s tím, co je pod ní: režim prolnutí a průhlednost."),
+    "Volume": ("Louder or quieter, or muted. Apply to gives the same volume to all clips or the ones you pick.",
+               "Hlasitěji, potichu, nebo úplně ztlumit. Použít na dá stejnou hlasitost všem klipům nebo vybraným."),
+    "Speed": ("Faster or slower, or your own ramp in Curve. Smooth slow motion makes slowed down clips fluid.",
+              "Rychleji nebo pomaleji, nebo vlastní křivka v Křivce. Plynulé zpomalení udělá zpomalené klipy hladké."),
+    "Slip": ("Keeps the clip where it is on the timeline and slides a different part of its video into it.",
+             "Klip zůstane na stejném místě v timeline a posuneš v něm, která část videa se ukáže."),
+    "Adjust": ("Light, color and sharpness by hand, with keyframes when you want them to change over time.",
+               "Světlo, barvy a ostrost ručně, s keyframy, když se mají v čase měnit."),
+    "Filters": ("Ready-made looks, your favorites and your own .cube LUTs. Apply to puts the same look on other clips.",
+                "Hotové looky, oblíbené a vlastní .cube LUTy. Použít na dá stejný look dalším klipům."),
+    "Effects": ("The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Apply to puts it on other clips. One effect per clip.",
+                "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Jeden efekt na klip."),
+    "Crop": ("Cuts away the edges: a rectangle, an ellipse or your own shape. It snaps to the center and the edges, keyframes make it move, and Mirror flips the picture.",
+             "Ořízne okraje: obdélník, elipsa nebo vlastní tvar. Přichytí se ke středu a okrajům, s keyframy se hýbe a Zrcadlit obraz otočí."),
+    "Transform": ("Move, scale and turn the picture, in 2D or 3D, with keyframes.",
+                  "Posun, velikost a otočení obrazu, ve 2D i 3D, s keyframy."),
+    "Mask": ("Cuts out a person or the main subject, or takes out a green screen with Chroma key.",
+             "Vyřízne člověka nebo hlavní objekt, nebo s Chroma key odstraní zelené pozadí."),
+    "Track": ("Follows something in the video so a text, a picture or a zoom moves with it.",
+              "Sleduje něco ve videu, aby se s tím hýbal text, obrázek nebo zoom."),
+    "Duplicate": ("Makes a copy right after the original.",
+                  "Udělá kopii hned za originálem."),
+    "Merge": ("Joins a caption line with the one before or after it.",
+              "Spojí řádek titulků s předchozím nebo následujícím."),
+    "Edit text": ("Fix the words of your captions.", "Oprav slova v titulcích."),
+    "Style": ("Font, colors, size and animation of the captions.", "Písmo, barvy, velikost a animace titulků."),
+    "Translate": ("Translates the captions into another language, offline.", "Přeloží titulky do jiného jazyka, offline."),
+    "Presets": ("Ready-made caption styles, and your own saved ones.", "Hotové styly titulků a tvoje uložené."),
+    "Regenerate": ("Makes the captions again from the sound.", "Vytvoří titulky znovu ze zvuku."),
+    "Reset": ("Puts what you moved back where it was.", "Vrátí, co jsi posunul, zpátky na místo."),
+    "Close stack": ("Closes the Stack this clip is in.", "Zavře Stack, ve kterém tenhle klip je."),
+    "Captions": ("BOMBOCUT listens to the video and writes captions, right on your phone. With a clip selected: captions for just that clip.",
+                 "BOMBOCUT poslouchá video a napíše titulky, přímo v telefonu. S vybraným klipem: titulky jen pro ten klip."),
+    "Unstack": ("Takes the clips out of the Stack again.", "Vyndá klipy ze Stacku zpátky."),
+    "AutoZoom": ("A slow move from one framing on the first frame to another on the last.",
+                 "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním."),
+    "Stabilize": ("Makes shaky footage smooth.", "Uklidní roztřesený záběr."),
+    "Motion blur": ("Blurs fast moves like a real camera would.", "Rozmaže rychlé pohyby jako opravdová kamera."),
+    "Freeze": ("Holds the frame under the white line as a still picture.", "Zastaví snímek pod bílou čárou jako fotku."),
+    "Reverse": ("Plays it backwards.", "Přehraje to pozpátku."),
+    "Forward": ("Plays it forwards again.", "Přehraje to zase dopředu."),
+    "Fill": ("Fills the frame with the clip. Hold it to fill or fit all clips at once.",
+             "Klip vyplní celý obraz. Podrž ho a vyplníš nebo vložíš všechny klipy naráz."),
+    "Copy as overlay": ("A muted copy of the clip on a layer above, the clip stays where it is. Dragging a selected clip up does it too.",
+                        "Ztlumená kopie klipu ve vrstvě nad ním, klip zůstane na místě. Totéž udělá tah vybraného klipu nahoru."),
+    "Sound from video": ("Takes the clip's sound out as its own sound on the timeline.",
+                         "Vyndá zvuk klipu jako samostatný zvuk do timeline."),
+    "Speech": ("Cleans up talking: Enhance voice and Remove noise.", "Vyčistí mluvené slovo: Vylepšit hlas a Odstranit šum."),
+    "Autotune": ("Snaps a voice onto the notes of a key, the typical autotune sound. Vocoder and Robo add more. Lime while it's on.",
+                 "Srovná hlas na tóny stupnice, typický autotune zvuk. Vocoder a Robo přidají víc. Když je zapnutý, svítí limetkově."),
+    "Remove silence": ("Cuts the quiet parts out of talking clips.", "Vystřihne tichá místa z mluvených klipů."),
+    "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
+                   "Vrstva, která změní vzhled všeho pod ní v timeline."),
+    "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
+    "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once.",
+              "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz."),
+    "Overlay": ("Puts a picture or video on a layer above your clips.", "Dá obrázek nebo video do vrstvy nad klipy."),
+    "Add sound": ("A song or sound from Files, or the sound of a video from Photos.",
+                  "Písnička nebo zvuk ze Souborů, nebo zvuk videa z Fotek."),
+    "Sound library": ("Music and sounds that come with BOMBOCUT, ready for your videos.",
+                      "Hudba a zvuky, které jsou v BOMBOCUTu, hned do tvých videí."),
+    "Voiceover": ("Records your voice while the video plays.", "Nahraje tvůj hlas, zatímco hraje video."),
+    "Auto Mix": ("Sets the volumes for you, the music goes down while someone speaks.",
+                 "Nastaví hlasitosti za tebe, hudba se ztiší, když někdo mluví."),
+    "BPM": ("The project's tempo: type it in and the beats show as a grid on the timeline.",
+            "Tempo projektu: zadáš ho a doby se ukážou jako mřížka v timeline."),
+    "Aspect": ("The shape of the video: tall for Stories and TikTok, wide, square and more.",
+               "Tvar videa: na výšku pro Stories a TikTok, na šířku, čtverec a další."),
+    "Background": ("The color behind and around your clips.", "Barva za klipy a kolem nich."),
+    "Fades": ("The sound comes in and goes out softly.", "Zvuk pomalu nastoupí a pomalu odejde."),
+    "Beats": ("Finds the beats of the song so clip edges, texts and captions snap to them.",
+              "Najde doby v písničce, aby se na ně přichytily okraje klipů, texty a titulky."),
+    "Opacity": ("How strong the adjustment layer is.", "Jak silná je vrstva úprav."),
+    "Open stack": ("Opens the Stack to change the clips inside.", "Otevře Stack, abys mohl upravit klipy uvnitř."),
+    "Layers": ("Picks which layers above go into the Stack with its clips.",
+               "Vybere, které vrstvy nad ním jdou do Stacku spolu s klipy."),
+    "Disable": ("Turns it off: it keeps its place on the timeline but shows and plays nothing.",
+                "Vypne to: zůstane na místě v timeline, ale nic neukáže ani nepřehraje."),
+    "Enable": ("Turns it back on.", "Zase to zapne."),
+}
+# Where a tool is found when the bar isn't the main way to it.
+WHERE = {
+    "Transition": {"en": "With nothing selected, tap the round button on a cut between two clips (or select a clip and tap Transition).",
+                   "cs": "Když není nic vybrané, ťukni na kulaté tlačítko na střihu mezi dvěma klipy (nebo vyber klip a ťukni na Přechod)."},
+}
 PRO_NOTE = {"en": "Only in Advanced mode (Settings > Interface).", "cs": "Jen v režimu Pokročilý (Nastavení > Rozhraní)."}
 
 # Panels that switches live in (file -> tool that opens it); settings files get "Settings > group".
@@ -56,6 +153,7 @@ PANELS = {
     "CropSheet.swift": "Crop",   # Invert lives in the crop (its own tool since 1.4 18)
     "FXSheet.swift": "Effects",
     "OverlaySheet.swift": "Edit",
+    "AutotuneSheet.swift": "Autotune",
 }
 # A few switches sit in a file with several panels.
 PANEL_BY_TITLE = {"Remove noise": "Speech", "Enhance voice": "Speech"}
@@ -76,6 +174,7 @@ def load_strings():
 
 CS = {}
 MISSING = []
+NO_TEXT = []
 
 
 def both(en):
@@ -97,6 +196,26 @@ def tool_occurrences():
             src[-1] = src[-1] + " " + l.strip()
         else:
             src.append(l)
+    # tools behind a small helper var (`autotuneButton`, `disableButton`): put their ToolButton lines in where
+    # the bars use them
+    helpers = {}
+    for i, l in enumerate(src):
+        m = re.match(r"\s*private var (\w+Button): some View \{", l)
+        if m:
+            body, depth = [], 0
+            for x in src[i:]:
+                depth += x.count("{") - x.count("}")
+                if "ToolButton(" in x or "ToolLabel(" in x:
+                    body.append(re.sub(r"\{[^{}]*\}\s*$", "", x).strip())
+                if depth <= 0 and x is not src[i]:
+                    break
+            helpers[m.group(1)] = body
+    if helpers:
+        expanded = []
+        for l in src:
+            name = l.strip()
+            expanded.extend(helpers[name] if name in helpers else [l])
+        src = expanded
     sections = []  # (start line, end marker, fixed context or None)
     for i, l in enumerate(src):
         if "private var toolScroller" in l:
@@ -157,6 +276,9 @@ def tips():
     return re.findall(r'ImportTip\(text: "([^"]+)"', src)
 
 
+ROBO = "static let robo = true" in (APP / "Engine" / "MusicFeature.swift").read_text(encoding="utf-8")
+
+
 def switches():
     """(title, subtitle, where, tool) for every OnOffRow with a description."""
     out = []
@@ -164,6 +286,9 @@ def switches():
         text = f.read_text(encoding="utf-8")
         for m in re.finditer(r'OnOffRow\(title:\s*"([^"]+)",\s*subtitle:\s*"([^"]+)"', text):
             title, sub = m.group(1), m.group(2)
+            # behind a feature that's off in this build (the robo song): the user never sees it
+            if not ROBO and "if MusicFeature.robo" in text[max(0, m.start() - 400):m.start()]:
+                continue
             where, tool = None, None
             if f.name in SETTINGS_FILES:
                 groups = re.findall(r'group\("([^"]+)"\)', text[:m.start()])
@@ -206,9 +331,12 @@ def build():
         primary = ctxs[0]
         pro = all(o[2] for o in occ if o[0] == lab and o[1] == primary)
         related = [t for t in tip_texts if re.search(r"\b" + re.escape(lab) + r"\b", t)][:2]
-        en_text = " ".join(strip_tip(t) for t in related)
-        cs_text = " ".join(strip_tip(both(t)["cs"]) for t in related)
-        where = dict(CONTEXTS[primary])
+        own = TOOLS.get(lab)
+        if not own:
+            NO_TEXT.append(lab)
+        en_text = " ".join(([own[0]] if own else []) + [strip_tip(t) for t in related])
+        cs_text = " ".join(([own[1]] if own else []) + [strip_tip(both(t)["cs"]) for t in related])
+        where = dict(WHERE.get(lab) or CONTEXTS[primary])
         where = {"en": where["en"], "cs": where["cs"]}
         if pro:
             where = {k: where[k] + " " + PRO_NOTE[k] for k in where}
@@ -276,7 +404,7 @@ def anchors_in_app():
     for m in re.finditer(r'static let (\w+) = "([^"]+)"', guides_src):
         consts[m.group(1)] = m.group(2)
     for f in APP.rglob("*.swift"):
-        for m in re.finditer(r"\.helperAnchor\(HelperAnchor\.(\w+)\)", f.read_text(encoding="utf-8")):
+        for m in re.finditer(r"\.helperAnchor\(HelperAnchor\.(\w+)[,)]", f.read_text(encoding="utf-8")):
             if m.group(1) in consts:
                 ids.add(consts[m.group(1)])
     # anchor: parameter of HelperButton
@@ -321,6 +449,9 @@ def main():
         for m in missing:
             print("no Czech text for: " + m)
             ok = False
+        for t in sorted(set(NO_TEXT)):
+            print('tool "%s" has no line in TOOLS (what it does, English and Czech)' % t)
+            ok = False
         print("Helper knowledge: %d entries, %s" % (len(kb["entries"]), "OK" if ok else "PROBLEMS"))
         sys.exit(0 if ok else 1)
     OUT.write_text(text, encoding="utf-8")
@@ -332,6 +463,8 @@ def main():
         print("PROBLEM: " + p)
     for m in missing:
         print("no Czech text for: " + m)
+    for t in sorted(set(NO_TEXT)):
+        print('PROBLEM: tool "%s" has no line in TOOLS' % t)
 
 
 if __name__ == "__main__":

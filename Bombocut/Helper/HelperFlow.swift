@@ -164,6 +164,16 @@ enum HelperFlow {
         return .stay
     }
 
+    /// An info step shows Next only while its control is really in front of the user: not while another screen
+    /// or a panel covers it (the card then says "close this first", and Next would skip what it wants to show).
+    static func showsNext(_ s: HelperStep, target: HelperTarget) -> Bool {
+        if s.waits { return false }
+        switch target {
+        case .covered, .hidden: return false
+        default: return true
+        }
+    }
+
     /// The line under the step when its control can't be pointed at: what to do to get there, never a guess.
     struct Screen {
         /// The editor is open (its timeline is there).

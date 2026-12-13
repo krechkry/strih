@@ -2,6 +2,14 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-13: Bombo podle 1.4.1 (iOS 1.5 03)
+- Báze (`Knowledge.json`) má ke každému nástroji ruční větu, co dělá (EN + CS, `TOOLS` v `tools/helper-kb.py`). CI spadne, když nový nástroj v liště větu nemá, takže Bombo nikdy nemlčí o novém nástroji. Kde je nástroj hlavně jinde než v liště (Přechod: kulaté tlačítko na střihu), říká to `WHERE`.
+- Generátor vidí i nástroje schované v malých pomocných views lišty (`autotuneButton`, `disableButton`). Přepínače za vypnutou funkcí (robo písnička, `MusicFeature.robo = false`) do báze nejdou.
+- Knihovnu zvuků Bombo popisuje obecně ("Knihovna zvuků v liště: hudba a zvuky, které jsou v BOMBOCUTu"), protože ji souběžně předělává session iOS 1.5 04. Na její kód se nesahalo.
+- Nová krátká prohlídka jen jedna: Přechody (kulaté tlačítko na střihu je od 1.4.1 hlavní cesta, bez průvodce ho začátečník nenajde). Ostatní novinky 1.4.1 (Autotune, Kopírovat jako překrytí, Vypnout, Oříznout, Duplikovat projekt, knihovna efektů) stačí jako krok "podívej se" v existujících prohlídkách a věta v bázi.
+- Bublina s krokem jen na koukání nemá "Další", když krok zakrývá jiná obrazovka nebo panel (`HelperFlow.showsNext`), inbox 2026-12-02.
+- Kotvy uvnitř panelů (Helper 09) zatím ne: panely se v 1.4.1 hodně měnily a krok "panel, pak fajfka" je stabilní. Popisy panelů jsou teď v bázi (věta ke každému nástroji).
+
 ## 2026-12-13: 1.5 začíná, `v1.4` (1.4.1) sloučená do `v1.5` (iOS 1.5 01)
 - Rozsah 1.5 (Krystof 2026-12-13): Bombo (Helper), Knihovna zvuků (Bombo Library), Magic Mask a Hudba (robo hudba, nejvíc změn, v rámci 1.5 až později). Zbytek backlogu 1.4 se pro 1.5 teď nejmenuje, v roadmapě zůstává pod těmi čtyřmi. Pořadí: sloučení, souběžně měření Magic Mask (jen bench, session iOS 1.5 02), po sloučení Bombo a Knihovna zvuků.
 - Knihovna zvuků (Bombo Library) je ve `v1.5` zapnutá (`SoundLibraryFeature.on = true`), schování z 1.4 se do 1.5 nepřenáší. Test `testSoundLibraryIsOnIn15` hlídá, že je v liště i na obrazovce Základní / Pro.

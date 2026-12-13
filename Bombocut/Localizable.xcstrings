@@ -17547,6 +17547,126 @@
           }
         }
       }
+    },
+    "Autotune snaps a voice onto the notes of a key. It's lime while it's on.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autotune srovná hlas na tóny stupnice. Když je zapnutý, svítí limetkově."
+          }
+        }
+      }
+    },
+    "Between two clips sits a round button. Tap it: a crossfade goes in and the transitions open.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mezi dvěma klipy je kulaté tlačítko. Ťukni na něj: přidá se prolínačka a otevřou se přechody."
+          }
+        }
+      }
+    },
+    "Copy as overlay puts a muted copy on a layer above. Dragging a selected clip up does the same.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopírovat jako překrytí dá ztlumenou kopii do vrstvy nad klipy. Totéž udělá tah vybraného klipu nahoru."
+          }
+        }
+      }
+    },
+    "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oříznout ubere okraje, jako obdélník, elipsu nebo vlastní tvar. Přichytí se ke středu a okrajům."
+          }
+        }
+      }
+    },
+    "Disable turns the clip off: it keeps its place but shows and plays nothing.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnout klip vypne: zůstane na místě, ale nic neukáže ani nepřehraje."
+          }
+        }
+      }
+    },
+    "Pick a transition and its length. The heart keeps one in Favorites, Apply to puts it on all cuts or the ones you pick. Tap the check when you're done.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených, Použít na ho dá na všechny střihy nebo vybrané. Až budeš hotový, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "Pick an effect: Favorites and categories are on top, the heart keeps one there. Adjust on a tile opens its settings, Apply to puts it on other clips. Tap the check when you're happy.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+          }
+        }
+      }
+    },
+    "The Sound library in the tools: music and sounds that come with BOMBOCUT.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knihovna zvuků v liště: hudba a zvuky, které jsou v BOMBOCUTu."
+          }
+        }
+      }
+    },
+    "The half button at the very start fades in from black, the one at the end fades out to black. White means a transition is on.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Půlka tlačítka na úplném začátku dělá nástup z černé, ta na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
+          }
+        }
+      }
+    },
+    "Transitions": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přechody"
+          }
+        }
+      }
+    },
+    "Transitions need Advanced mode (Settings) and two clips. Then, with nothing selected, a round button sits on every cut.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přechody potřebují režim Pokročilý (Nastavení) a dva klipy. Pak je na každém střihu kulaté tlačítko, když není nic vybrané."
+          }
+        }
+      }
+    },
+    "Your projects. Tap one to keep editing, hold it to rename, duplicate, share or delete it.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tvoje projekty. Ťukni na projekt a stříháš dál. Když na něm podržíš prst, můžeš ho přejmenovat, zduplikovat, sdílet nebo smazat."
+          }
+        }
+      }
     }
   }
 }
