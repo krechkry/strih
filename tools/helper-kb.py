@@ -113,12 +113,15 @@ TOOLS = {
     "Remove silence": ("Cuts the quiet parts out of talking clips.", "Vystřihne tichá místa z mluvených klipů."),
     "Adjustment": ("A layer that changes the look of everything under it on the timeline.",
                    "Vrstva, která změní vzhled všeho pod ní v timeline."),
+    "Stickers": ("Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color. "
+                 "On top: the green guy dancing on the beat (132 BPM, or your project's BPM).",
+                 "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit. "
+                 "Nahoře tančící zelený týpek do rytmu (132 BPM, nebo BPM projektu)."),
+    "Color": ("The sticker's color: lime, or any color you pick.", "Barva samolepky: limetková nebo jakákoli, kterou vybereš."),
     "Text": ("Adds a text of your own over the video.", "Přidá vlastní text přes video."),
     "Stack": ("Pick a few clips and stack them, so Speed, Mask, Track and keyframes work on all of them at once.",
               "Vybereš pár klipů a seskupíš je, Rychlost, Maska, Tracking a keyframy pak platí na všechny naráz."),
     "Overlay": ("Puts a picture or video on a layer above your clips.", "Dá obrázek nebo video do vrstvy nad klipy."),
-    "Stickers": ("Dancing stickers from the BOMBOCUT crew, on the beat (132 BPM, or your project's BPM).",
-                 "Tančící samolepky BOMBOCUT party do rytmu (132 BPM, nebo BPM projektu)."),
     "Add sound": ("A song or sound from Files, or the sound of a video from Photos.",
                   "Písnička nebo zvuk ze Souborů, nebo zvuk videa z Fotek."),
     "Sound library": ("Music and sounds that come with BOMBOCUT, ready for your videos.",

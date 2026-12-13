@@ -67,47 +67,6 @@ extension EditorModel {
     }
 }
 
-/// The sticker picker: every dance playing on a tile, tap one to put it at the playhead.
-struct BomboDanceSheet: View {
-    @ObservedObject var model: EditorModel
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(loc("Dancing on the beat: 132 BPM, or your project's BPM when it has one."))
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
-                        ForEach(BomboDance.allCases) { dance in
-                            Button {
-                                dismiss()
-                                Task { await model.addBomboDance(dance) }
-                            } label: {
-                                VStack(spacing: 6) {
-                                    BomboDanceTile(dance: dance)
-                                        .aspectRatio(1, contentMode: .fit)
-                                        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
-                                    Text(dance.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .padding(16)
-            }
-            .navigationTitle(loc("Stickers"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(loc("Close")) { dismiss() } }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
-
 /// One dance looping by the clock (the frame for the time now), so it plays at its real tempo.
 struct BomboDanceTile: View {
     let dance: BomboDance

@@ -55,6 +55,29 @@
    "pro": false
   },
   {
+   "id": "tool.Color",
+   "kind": "tool",
+   "title": {
+    "en": "Color",
+    "cs": "Barva"
+   },
+   "text": {
+    "en": "The sticker's color: lime, or any color you pick.",
+    "cs": "Barva samolepky: limetková nebo jakákoli, kterou vybereš."
+   },
+   "where": {
+    "en": "Select a text, picture or video layer above your clips, then find it in the tools at the bottom.",
+    "cs": "Vyber text, obrázek nebo video ve vrstvách nad klipy a najdeš ho v nástrojích dole."
+   },
+   "anchor": "tool.Color",
+   "context": "layer",
+   "until": "tool.Composite",
+   "contexts": [
+    "layer"
+   ],
+   "pro": false
+  },
+  {
    "id": "tool.Transition",
    "kind": "tool",
    "title": {
@@ -1063,8 +1086,8 @@
     "cs": "Samolepky"
    },
    "text": {
-    "en": "Dancing stickers from the BOMBOCUT crew, on the beat (132 BPM, or your project's BPM).",
-    "cs": "Tančící samolepky BOMBOCUT party do rytmu (132 BPM, nebo BPM projektu)."
+    "en": "Puts a Bombo sticker on the video: the green guy, the meme cast or Bombo himself, moving, in any color. On top: the green guy dancing on the beat (132 BPM, or your project's BPM).",
+    "cs": "Dá na video samolepku Bombo: zelenýho týpka, memy nebo samotnýho Bomba, hýbou se a jdou přebarvit. Nahoře tančící zelený týpek do rytmu (132 BPM, nebo BPM projektu)."
    },
    "where": {
     "en": "Tap an empty spot on the timeline so nothing is selected, then find it in the tools at the bottom.",

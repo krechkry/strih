@@ -28,7 +28,7 @@ struct EditorView: View {
     @State private var showAudioVideo = false
     @State private var showRobo = false
     @State private var showLibrary = false   // Bombo Library: free music and sound effects
-    @State private var showStickers = false  // Bombo dances: animated stickers on the beat (BomboDance.swift)
+    @State private var showStickers = false  // Bombo stickers (1.5)
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     @State private var confirmConvert: [URL]?     // old camera files picked: waiting for "proceed?"
@@ -392,7 +392,7 @@ struct EditorView: View {
         }
         .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
         .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
-        .sheet(isPresented: $showStickers) { BomboDanceSheet(model: model) }
+        .sheet(isPresented: $showStickers) { StickerSheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -1007,6 +1007,9 @@ struct EditorView: View {
                     if o.isText {
                         ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
                     }
+                    if o.kind.isSticker {
+                        ToolButton(icon: "paintpalette", label: "Color") { openOverlay(.style) }
+                    }
                     ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { openOverlay(.animation) }
                     ToolButton(icon: "square.on.square.intersection.dashed", label: "Composite") { openOverlay(.blend) }
                     if o.kind.isVideo {
@@ -1148,7 +1151,7 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
                     }
-                    ToolButton(icon: "figure.dance", label: "Stickers") { model.pause(); showStickers = true }
+                    ToolButton(icon: "face.smiling", label: "Stickers") { model.pause(); showStickers = true }
                     // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder)
                     Menu { addSoundItems } label: {
                         ToolLabel(icon: ToolLabel.addSound, label: "Add sound")
@@ -1332,8 +1335,14 @@ struct EditorView: View {
                 let half = lanes.showOverlay ? (lanes.layers - LaneLayout.gap) / 2 : lanes.layers
                 islandButton(height: half, icon: "textformat", label: "Text") { model.pause(); model.addText() }
                 if lanes.showOverlay {
-                    Button { model.pause(); pickOverlay = true } label: {
+                    // tap: a picture or video; hold: the same, or a Bombo sticker (1.5)
+                    Menu {
+                        Button("Photo or video", systemImage: "photo") { model.pause(); pickOverlay = true }
+                        Button("Stickers", systemImage: "face.smiling") { model.pause(); showStickers = true }
+                    } label: {
                         islandTile(height: half, icon: "photo")
+                    } primaryAction: {
+                        model.pause(); pickOverlay = true
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(loc("Overlay"))

@@ -35,7 +35,7 @@ enum ToolGroup: Int, Comparable {
              "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM":
             return .cut
         case "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
-             "Opacity", "Adjustment", "Overlay", "Stickers", "Background":
+             "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background":
             return .look
         case "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect":
             return .frame

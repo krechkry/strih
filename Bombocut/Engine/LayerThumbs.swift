@@ -27,6 +27,17 @@ final class LayerThumbs: ObservableObject {
         return nil
     }
 
+    /// A sticker layer's drawing (its first moment, in its color).
+    func sticker(_ o: Overlay) -> UIImage? {
+        guard case .sticker(let id, let color) = o.kind, let st = Sticker(id: id) else { return nil }
+        let key = "sticker|\(id)|\(color.hashValue)"
+        if let img = pictures[key] { return img }
+        guard let cg = StickerRenderer.cgImage(st, color: color, t: 0.4, side: 64) else { return nil }
+        let img = UIImage(cgImage: cg)
+        DispatchQueue.main.async { self.pictures[key] = img }   // not while the view is being drawn
+        return img
+    }
+
     /// Memory is short: the thumbnails go (read again when drawn).
     func trim() {
         pictures = [:]
