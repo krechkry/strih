@@ -1,85 +1,547 @@
 {
- "version": 1,
- "generated": "2026-12-03",
- "note": "Bombo Library starter set, copied from https://krechkry.github.io/bombo-library/ (starter.json). Every file is CC0 or public domain, see license, author and source per item.",
+ "version": 2,
+ "generated": "2026-12-13",
+ "note": "Starter set of the Bombo Library v2 (https://krechkry.github.io/bombo-library/v2/), copied from the published library: works with no internet. Picked in curated.json (starter).",
+ "categories": [
+  {
+   "id": "whoosh",
+   "kind": "sfx",
+   "name": {
+    "en": "Swooshes & whooshes",
+    "cs": "Swooshe a whooshe"
+   },
+   "subtypes": [
+    {
+     "id": "fast",
+     "name": {
+      "en": "Fast",
+      "cs": "Rychlé"
+     }
+    },
+    {
+     "id": "slow",
+     "name": {
+      "en": "Slow",
+      "cs": "Pomalé"
+     }
+    },
+    {
+     "id": "transition",
+     "name": {
+      "en": "For a transition",
+      "cs": "Do přechodu"
+     }
+    }
+   ]
+  },
+  {
+   "id": "transition",
+   "kind": "sfx",
+   "name": {
+    "en": "Transitions",
+    "cs": "Přechody"
+   },
+   "subtypes": [
+    {
+     "id": "riser",
+     "name": {
+      "en": "Riser",
+      "cs": "Riser"
+     }
+    },
+    {
+     "id": "downer",
+     "name": {
+      "en": "Downer",
+      "cs": "Downer"
+     }
+    },
+    {
+     "id": "impact",
+     "name": {
+      "en": "Impact",
+      "cs": "Impact"
+     }
+    },
+    {
+     "id": "reverse",
+     "name": {
+      "en": "Reverse",
+      "cs": "Reverse"
+     }
+    },
+    {
+     "id": "hit",
+     "name": {
+      "en": "Hit",
+      "cs": "Hit"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ui",
+   "kind": "sfx",
+   "name": {
+    "en": "Clicks & UI",
+    "cs": "Kliky a UI"
+   },
+   "subtypes": [
+    {
+     "id": "click",
+     "name": {
+      "en": "Click",
+      "cs": "Klik"
+     }
+    },
+    {
+     "id": "pop",
+     "name": {
+      "en": "Pop",
+      "cs": "Pop"
+     }
+    },
+    {
+     "id": "bubble",
+     "name": {
+      "en": "Bubble",
+      "cs": "Bublina"
+     }
+    },
+    {
+     "id": "notification",
+     "name": {
+      "en": "Notification",
+      "cs": "Notifikace"
+     }
+    },
+    {
+     "id": "typing",
+     "name": {
+      "en": "Typing",
+      "cs": "Psaní na klávesnici"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mechanical",
+   "kind": "sfx",
+   "name": {
+    "en": "Mechanical",
+    "cs": "Mechanické"
+   },
+   "subtypes": [
+    {
+     "id": "shutter",
+     "name": {
+      "en": "Camera shutter",
+      "cs": "Závěrka foťáku"
+     }
+    },
+    {
+     "id": "switch",
+     "name": {
+      "en": "Switch",
+      "cs": "Vypínač"
+     }
+    },
+    {
+     "id": "motor",
+     "name": {
+      "en": "Motor",
+      "cs": "Motor"
+     }
+    },
+    {
+     "id": "door",
+     "name": {
+      "en": "Door",
+      "cs": "Dveře"
+     }
+    },
+    {
+     "id": "zip",
+     "name": {
+      "en": "Zip",
+      "cs": "Zip"
+     }
+    },
+    {
+     "id": "clock",
+     "name": {
+      "en": "Clock",
+      "cs": "Hodiny"
+     }
+    }
+   ]
+  },
+  {
+   "id": "film",
+   "kind": "sfx",
+   "name": {
+    "en": "Cinematic",
+    "cs": "Filmové"
+   },
+   "subtypes": [
+    {
+     "id": "braam",
+     "name": {
+      "en": "Braam",
+      "cs": "Braam"
+     }
+    },
+    {
+     "id": "drone",
+     "name": {
+      "en": "Drone",
+      "cs": "Dron"
+     }
+    },
+    {
+     "id": "tension",
+     "name": {
+      "en": "Tension",
+      "cs": "Napětí"
+     }
+    },
+    {
+     "id": "explosion",
+     "name": {
+      "en": "Explosion",
+      "cs": "Výbuch"
+     }
+    },
+    {
+     "id": "ticking",
+     "name": {
+      "en": "Ticking",
+      "cs": "Tikání"
+     }
+    }
+   ]
+  },
+  {
+   "id": "comic",
+   "kind": "sfx",
+   "name": {
+    "en": "Comic & meme",
+    "cs": "Komické a meme"
+   },
+   "subtypes": [
+    {
+     "id": "boing",
+     "name": {
+      "en": "Boing",
+      "cs": "Boing"
+     }
+    },
+    {
+     "id": "cartoon",
+     "name": {
+      "en": "Cartoon",
+      "cs": "Cartoon"
+     }
+    },
+    {
+     "id": "fail",
+     "name": {
+      "en": "Fail",
+      "cs": "Fail"
+     }
+    },
+    {
+     "id": "scratch",
+     "name": {
+      "en": "Vinyl scratch",
+      "cs": "Vinyl scratch"
+     }
+    },
+    {
+     "id": "rimshot",
+     "name": {
+      "en": "Rimshot",
+      "cs": "Rimshot"
+     }
+    }
+   ]
+  },
+  {
+   "id": "glitch",
+   "kind": "sfx",
+   "name": {
+    "en": "Glitch & digital",
+    "cs": "Glitch a digitální"
+   },
+   "subtypes": [
+    {
+     "id": "glitch",
+     "name": {
+      "en": "Glitch",
+      "cs": "Glitch"
+     }
+    },
+    {
+     "id": "noise",
+     "name": {
+      "en": "Noise",
+      "cs": "Šum"
+     }
+    },
+    {
+     "id": "vhs",
+     "name": {
+      "en": "VHS & tape",
+      "cs": "VHS a páska"
+     }
+    },
+    {
+     "id": "8bit",
+     "name": {
+      "en": "8-bit",
+      "cs": "8-bit"
+     }
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "kind": "sfx",
+   "name": {
+    "en": "People",
+    "cs": "Lidé"
+   },
+   "subtypes": [
+    {
+     "id": "laugh",
+     "name": {
+      "en": "Laughter",
+      "cs": "Smích"
+     }
+    },
+    {
+     "id": "applause",
+     "name": {
+      "en": "Applause",
+      "cs": "Potlesk"
+     }
+    },
+    {
+     "id": "wow",
+     "name": {
+      "en": "Wow & cheer",
+      "cs": "Wow a jásot"
+     }
+    },
+    {
+     "id": "breath",
+     "name": {
+      "en": "Breath",
+      "cs": "Nádech"
+     }
+    }
+   ]
+  },
+  {
+   "id": "ambience",
+   "kind": "sfx",
+   "name": {
+    "en": "Ambiences",
+    "cs": "Atmosféry"
+   },
+   "subtypes": [
+    {
+     "id": "city",
+     "name": {
+      "en": "City",
+      "cs": "Město"
+     }
+    },
+    {
+     "id": "nature",
+     "name": {
+      "en": "Nature",
+      "cs": "Příroda"
+     }
+    },
+    {
+     "id": "rain",
+     "name": {
+      "en": "Rain",
+      "cs": "Déšť"
+     }
+    },
+    {
+     "id": "crowd",
+     "name": {
+      "en": "Crowd",
+      "cs": "Dav"
+     }
+    },
+    {
+     "id": "office",
+     "name": {
+      "en": "Office",
+      "cs": "Kancelář"
+     }
+    }
+   ]
+  },
+  {
+   "id": "corporate",
+   "kind": "music",
+   "name": {
+    "en": "Corporate",
+    "cs": "Korporát"
+   }
+  },
+  {
+   "id": "pop",
+   "kind": "music",
+   "name": {
+    "en": "Pop",
+    "cs": "Pop"
+   }
+  },
+  {
+   "id": "hiphop",
+   "kind": "music",
+   "name": {
+    "en": "Hip-hop beat",
+    "cs": "Hip-hop beat"
+   }
+  },
+  {
+   "id": "trap",
+   "kind": "music",
+   "name": {
+    "en": "Trap beat",
+    "cs": "Trap beat"
+   }
+  },
+  {
+   "id": "lofi",
+   "kind": "music",
+   "name": {
+    "en": "Lo-fi",
+    "cs": "Lo-fi"
+   }
+  },
+  {
+   "id": "dnb",
+   "kind": "music",
+   "name": {
+    "en": "Drum and bass",
+    "cs": "Drum and bass"
+   }
+  },
+  {
+   "id": "electronic",
+   "kind": "music",
+   "name": {
+    "en": "Electronic",
+    "cs": "Elektronická"
+   }
+  },
+  {
+   "id": "rock",
+   "kind": "music",
+   "name": {
+    "en": "Rock",
+    "cs": "Rock"
+   }
+  },
+  {
+   "id": "punk",
+   "kind": "music",
+   "name": {
+    "en": "Punk",
+    "cs": "Punk"
+   }
+  },
+  {
+   "id": "metal",
+   "kind": "music",
+   "name": {
+    "en": "Metal",
+    "cs": "Metal"
+   }
+  },
+  {
+   "id": "jazz",
+   "kind": "music",
+   "name": {
+    "en": "Jazz",
+    "cs": "Jazz"
+   }
+  },
+  {
+   "id": "swing",
+   "kind": "music",
+   "name": {
+    "en": "Swing",
+    "cs": "Swing"
+   }
+  },
+  {
+   "id": "acoustic",
+   "kind": "music",
+   "name": {
+    "en": "Acoustic",
+    "cs": "Akustická"
+   }
+  },
+  {
+   "id": "cinematic",
+   "kind": "music",
+   "name": {
+    "en": "Cinematic",
+    "cs": "Cinematic"
+   }
+  },
+  {
+   "id": "ambient",
+   "kind": "music",
+   "name": {
+    "en": "Ambient",
+    "cs": "Ambient"
+   }
+  }
+ ],
  "items": [
   {
-   "id": "oga-kenney-interface-sounds-audio-click-003",
+   "id": "bl-whoosh-fast-1",
+   "title": "Fast whoosh",
    "kind": "sfx",
-   "category": "UI",
-   "title": "Click 3",
-   "pack": "Kenney Interface Sounds",
-   "author": "Kenney",
+   "category": "whoosh",
+   "subtype": "fast",
+   "order": 0,
+   "titles": {
+    "cs": "Rychlý whoosh"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/interface-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.01,
+   "duration": 0.581,
    "bpm": null,
-   "file": "audio/oga-kenney-interface-sounds-audio-click-003.m4a",
-   "bytes": 1416,
-   "checked": "2026-12-03"
+   "file": "audio/bl-whoosh-fast-1.m4a",
+   "bytes": 7865,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-interface-sounds-audio-click-005",
+   "id": "oga-swishes-sound-pack-swishes-swish-8",
+   "title": "Swish, short",
    "kind": "sfx",
-   "category": "UI",
-   "title": "Click 5",
-   "pack": "Kenney Interface Sounds",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/interface-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
-   "flagged": false,
-   "duration": 0.01,
-   "bpm": null,
-   "file": "audio/oga-kenney-interface-sounds-audio-click-005.m4a",
-   "bytes": 1408,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-interface-sounds-audio-click-002",
-   "kind": "sfx",
-   "category": "UI",
-   "title": "Click 2",
-   "pack": "Kenney Interface Sounds",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/interface-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
-   "flagged": false,
-   "duration": 0.014,
-   "bpm": null,
-   "file": "audio/oga-kenney-interface-sounds-audio-click-002.m4a",
-   "bytes": 1465,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-interface-sounds-audio-glitch-003",
-   "kind": "sfx",
-   "category": "UI",
-   "title": "Glitch 3",
-   "pack": "Kenney Interface Sounds",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/interface-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
-   "flagged": false,
-   "duration": 0.014,
-   "bpm": null,
-   "file": "audio/oga-kenney-interface-sounds-audio-glitch-003.m4a",
-   "bytes": 1269,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-swishes-sound-pack-swishes-swish-13",
-   "kind": "sfx",
-   "category": "Whoosh",
-   "title": "Swish 13",
+   "category": "whoosh",
+   "subtype": "fast",
+   "order": 3,
+   "titles": {
+    "cs": "Švih, krátký"
+   },
    "pack": "Swishes Sound Pack",
    "author": "artisticdude",
    "license": "CC0-1.0",
@@ -87,161 +549,321 @@
    "source": "https://opengameart.org/content/swishes-sound-pack",
    "sourceFile": "https://opengameart.org/sites/default/files/swishes.zip",
    "flagged": false,
-   "duration": 0.071,
+   "duration": 0.136,
    "bpm": null,
-   "file": "audio/oga-swishes-sound-pack-swishes-swish-13.m4a",
-   "bytes": 2669,
-   "checked": "2026-12-03"
+   "file": "audio/oga-swishes-sound-pack-swishes-swish-8.m4a",
+   "bytes": 2384,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-swishes-sound-pack-swishes-swish-12",
+   "id": "bl-whoosh-slow-1",
+   "title": "Slow whoosh",
    "kind": "sfx",
-   "category": "Whoosh",
-   "title": "Swish 12",
-   "pack": "Swishes Sound Pack",
-   "author": "artisticdude",
+   "category": "whoosh",
+   "subtype": "slow",
+   "order": 5,
+   "titles": {
+    "cs": "Pomalý whoosh"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/swishes-sound-pack",
-   "sourceFile": "https://opengameart.org/sites/default/files/swishes.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.076,
+   "duration": 1.424,
    "bpm": null,
-   "file": "audio/oga-swishes-sound-pack-swishes-swish-12.m4a",
-   "bytes": 2651,
-   "checked": "2026-12-03"
+   "file": "audio/bl-whoosh-slow-1.m4a",
+   "bytes": 18240,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-swishes-sound-pack-swishes-swish-2",
+   "id": "bl-whoosh-transition-1",
+   "title": "Whoosh into hit",
    "kind": "sfx",
-   "category": "Whoosh",
-   "title": "Swish 2",
-   "pack": "Swishes Sound Pack",
-   "author": "artisticdude",
+   "category": "whoosh",
+   "subtype": "transition",
+   "order": 9,
+   "titles": {
+    "cs": "Whoosh do úderu"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/swishes-sound-pack",
-   "sourceFile": "https://opengameart.org/sites/default/files/swishes.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.096,
+   "duration": 3.396,
    "bpm": null,
-   "file": "audio/oga-swishes-sound-pack-swishes-swish-2.m4a",
-   "bytes": 2835,
-   "checked": "2026-12-03"
+   "file": "audio/bl-whoosh-transition-1.m4a",
+   "bytes": 42324,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-swishes-sound-pack-swishes-swish-11",
+   "id": "bl-riser-1",
+   "title": "Riser 2 s",
    "kind": "sfx",
-   "category": "Whoosh",
-   "title": "Swish 11",
-   "pack": "Swishes Sound Pack",
-   "author": "artisticdude",
+   "category": "transition",
+   "subtype": "riser",
+   "order": 12,
+   "titles": {
+    "cs": "Riser 2 s"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/swishes-sound-pack",
-   "sourceFile": "https://opengameart.org/sites/default/files/swishes.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.104,
+   "duration": 2.006,
    "bpm": null,
-   "file": "audio/oga-swishes-sound-pack-swishes-swish-11.m4a",
-   "bytes": 2853,
-   "checked": "2026-12-03"
+   "file": "audio/bl-riser-1.m4a",
+   "bytes": 25465,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-75-cc0-breaking-falling-hit-sfx-bfh1-rock-hit-01",
+   "id": "bl-downer-1",
+   "title": "Downlifter, short",
    "kind": "sfx",
-   "category": "Hits",
-   "title": "Bfh1 rock hit 1",
-   "pack": "75 CC0 breaking / falling / hit sfx",
-   "author": "rubberduck",
+   "category": "transition",
+   "subtype": "downer",
+   "order": 17,
+   "titles": {
+    "cs": "Downer, krátký"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
-   "sourceFile": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.132,
+   "duration": 1.852,
    "bpm": null,
-   "file": "audio/oga-75-cc0-breaking-falling-hit-sfx-bfh1-rock-hit-01.m4a",
-   "bytes": 2166,
-   "checked": "2026-12-03"
+   "file": "audio/bl-downer-1.m4a",
+   "bytes": 23365,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-casino-audio-audio-chip-lay-1",
+   "id": "bl-impact-1",
+   "title": "Boom",
    "kind": "sfx",
-   "category": "Foley",
-   "title": "Chip lay 1",
-   "pack": "Kenney Casino Audio",
+   "category": "transition",
+   "subtype": "impact",
+   "order": 20,
+   "titles": {
+    "cs": "Boom"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 3.292,
+   "bpm": null,
+   "file": "audio/bl-impact-1.m4a",
+   "bytes": 40954,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-reverse-1",
+   "title": "Reverse cymbal, short",
+   "kind": "sfx",
+   "category": "transition",
+   "subtype": "reverse",
+   "order": 24,
+   "titles": {
+    "cs": "Reverse činel, krátký"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 1.5,
+   "bpm": null,
+   "file": "audio/bl-reverse-1.m4a",
+   "bytes": 19239,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-hit-1",
+   "title": "Cinematic hit",
+   "kind": "sfx",
+   "category": "transition",
+   "subtype": "hit",
+   "order": 27,
+   "titles": {
+    "cs": "Filmový hit"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 4.944,
+   "bpm": null,
+   "file": "audio/bl-hit-1.m4a",
+   "bytes": 61152,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "oga-kenney-interface-sounds-audio-click-001",
+   "title": "Click",
+   "kind": "sfx",
+   "category": "ui",
+   "subtype": "click",
+   "order": 31,
+   "titles": {
+    "cs": "Klik"
+   },
+   "pack": "Kenney Interface Sounds",
    "author": "Kenney",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip",
+   "source": "https://opengameart.org/content/interface-sounds",
+   "sourceFile": "https://opengameart.org/sites/default/files/kenney_interfaceSounds.zip",
    "flagged": false,
-   "duration": 0.172,
+   "duration": 0.04,
    "bpm": null,
-   "file": "audio/oga-kenney-casino-audio-audio-chip-lay-1.m4a",
-   "bytes": 3209,
-   "checked": "2026-12-03"
+   "file": "audio/oga-kenney-interface-sounds-audio-click-001.m4a",
+   "bytes": 1517,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-casino-audio-audio-chips-stack-2",
+   "id": "bl-pop-1",
+   "title": "Pop",
    "kind": "sfx",
-   "category": "Foley",
-   "title": "Chips stack 2",
-   "pack": "Kenney Casino Audio",
-   "author": "Kenney",
+   "category": "ui",
+   "subtype": "pop",
+   "order": 34,
+   "titles": {
+    "cs": "Pop"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.172,
+   "duration": 0.12,
    "bpm": null,
-   "file": "audio/oga-kenney-casino-audio-audio-chips-stack-2.m4a",
-   "bytes": 3062,
-   "checked": "2026-12-03"
+   "file": "audio/bl-pop-1.m4a",
+   "bytes": 2212,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-casino-audio-audio-chips-stack-5",
+   "id": "bl-bubble-1",
+   "title": "Bubbles",
    "kind": "sfx",
-   "category": "Foley",
-   "title": "Chips stack 5",
-   "pack": "Kenney Casino Audio",
-   "author": "Kenney",
+   "category": "ui",
+   "subtype": "bubble",
+   "order": 38,
+   "titles": {
+    "cs": "Bublinky"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.187,
+   "duration": 1.296,
    "bpm": null,
-   "file": "audio/oga-kenney-casino-audio-audio-chips-stack-5.m4a",
-   "bytes": 3002,
-   "checked": "2026-12-03"
+   "file": "audio/bl-bubble-1.m4a",
+   "bytes": 16553,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-casino-audio-audio-chips-stack-6",
+   "id": "bl-ding-1",
+   "title": "Notification",
    "kind": "sfx",
-   "category": "Foley",
-   "title": "Chips stack 6",
-   "pack": "Kenney Casino Audio",
-   "author": "Kenney",
+   "category": "ui",
+   "subtype": "notification",
+   "order": 40,
+   "titles": {
+    "cs": "Notifikace"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips",
-   "sourceFile": "https://opengameart.org/sites/default/files/kenney_casino-audio.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.21,
+   "duration": 2.689,
    "bpm": null,
-   "file": "audio/oga-kenney-casino-audio-audio-chips-stack-6.m4a",
-   "bytes": 3319,
-   "checked": "2026-12-03"
+   "file": "audio/bl-ding-1.m4a",
+   "bytes": 33617,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-100-cc0-sfx-weird-01",
+   "id": "ext-typing-keyboard",
+   "title": "Keyboard typing",
    "kind": "sfx",
-   "category": "Funny",
-   "title": "Weird 1",
+   "category": "ui",
+   "subtype": "typing",
+   "order": 46,
+   "titles": {
+    "cs": "Psaní na klávesnici"
+   },
+   "pack": null,
+   "author": "unicaegames",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://opengameart.org/content/keyboard-soundpack-1-typing-and-single-keystrokes",
+   "sourceFile": "https://opengameart.org/sites/default/files/unicae_games_keyboard_soundpack_1_0.zip",
+   "flagged": false,
+   "duration": 5.908,
+   "bpm": null,
+   "file": "audio/ext-typing-keyboard.m4a",
+   "bytes": 50958,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-shutter-1",
+   "title": "Camera shutter",
+   "kind": "sfx",
+   "category": "mechanical",
+   "subtype": "shutter",
+   "order": 51,
+   "titles": {
+    "cs": "Závěrka foťáku"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 0.218,
+   "bpm": null,
+   "file": "audio/bl-shutter-1.m4a",
+   "bytes": 4087,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "oga-100-cc0-sfx-switch-01",
+   "title": "Light switch",
+   "kind": "sfx",
+   "category": "mechanical",
+   "subtype": "switch",
+   "order": 56,
+   "titles": {
+    "cs": "Vypínač"
+   },
    "pack": "100 CC0 SFX",
    "author": "rubberduck",
    "license": "CC0-1.0",
@@ -249,17 +871,22 @@
    "source": "https://opengameart.org/content/100-cc0-sfx",
    "sourceFile": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
    "flagged": false,
-   "duration": 0.231,
+   "duration": 0.139,
    "bpm": null,
-   "file": "audio/oga-100-cc0-sfx-weird-01.m4a",
-   "bytes": 3614,
-   "checked": "2026-12-03"
+   "file": "audio/oga-100-cc0-sfx-switch-01.m4a",
+   "bytes": 2213,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-100-cc0-sfx-other-06",
+   "id": "oga-100-cc0-sfx-door-01",
+   "title": "Door creak",
    "kind": "sfx",
-   "category": "Funny",
-   "title": "Other 6",
+   "category": "mechanical",
+   "subtype": "door",
+   "order": 62,
+   "titles": {
+    "cs": "Dveře, vrzání"
+   },
    "pack": "100 CC0 SFX",
    "author": "rubberduck",
    "license": "CC0-1.0",
@@ -267,305 +894,114 @@
    "source": "https://opengameart.org/content/100-cc0-sfx",
    "sourceFile": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
    "flagged": false,
-   "duration": 0.234,
+   "duration": 2.515,
    "bpm": null,
-   "file": "audio/oga-100-cc0-sfx-other-06.m4a",
-   "bytes": 3828,
-   "checked": "2026-12-03"
+   "file": "audio/oga-100-cc0-sfx-door-01.m4a",
+   "bytes": 21840,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-sci-fi-sounds-audio-laserretro-000",
+   "id": "bl-clock-1",
+   "title": "Clock ticking",
    "kind": "sfx",
-   "category": "Sci-fi",
-   "title": "Laser Retro 0",
-   "pack": "Kenney Sci-fi Sounds",
-   "author": "Kenney",
+   "category": "mechanical",
+   "subtype": "clock",
+   "order": 66,
+   "titles": {
+    "cs": "Tikání hodin"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/sci-fi-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.235,
+   "duration": 7.221,
    "bpm": null,
-   "file": "audio/oga-kenney-sci-fi-sounds-audio-laserretro-000.m4a",
-   "bytes": 4326,
-   "checked": "2026-12-03"
+   "file": "audio/bl-clock-1.m4a",
+   "bytes": 51685,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-kenney-sci-fi-sounds-audio-laserretro-001",
+   "id": "bl-braam-1",
+   "title": "Braam",
    "kind": "sfx",
-   "category": "Sci-fi",
-   "title": "Laser Retro 1",
-   "pack": "Kenney Sci-fi Sounds",
-   "author": "Kenney",
+   "category": "film",
+   "subtype": "braam",
+   "order": 70,
+   "titles": {
+    "cs": "Braam"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/sci-fi-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.235,
+   "duration": 5.796,
    "bpm": null,
-   "file": "audio/oga-kenney-sci-fi-sounds-audio-laserretro-001.m4a",
-   "bytes": 4177,
-   "checked": "2026-12-03"
+   "file": "audio/bl-braam-1.m4a",
+   "bytes": 72001,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-75-cc0-breaking-falling-hit-sfx-bfh1-metal-hit-01",
+   "id": "bl-drone-1",
+   "title": "Dark drone",
    "kind": "sfx",
-   "category": "Hits",
-   "title": "Bfh1 metal hit 1",
-   "pack": "75 CC0 breaking / falling / hit sfx",
-   "author": "rubberduck",
+   "category": "film",
+   "subtype": "drone",
+   "order": 73,
+   "titles": {
+    "cs": "Temný dron"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
-   "sourceFile": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.238,
+   "duration": 13.125,
    "bpm": null,
-   "file": "audio/oga-75-cc0-breaking-falling-hit-sfx-bfh1-metal-hit-01.m4a",
-   "bytes": 3292,
-   "checked": "2026-12-03"
+   "file": "audio/bl-drone-1.m4a",
+   "bytes": 160877,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-75-cc0-breaking-falling-hit-sfx-bfh1-misc-05",
+   "id": "bl-tension-1",
+   "title": "Tension strings",
    "kind": "sfx",
-   "category": "Hits",
-   "title": "Bfh1 misc 5",
-   "pack": "75 CC0 breaking / falling / hit sfx",
-   "author": "rubberduck",
+   "category": "film",
+   "subtype": "tension",
+   "order": 75,
+   "titles": {
+    "cs": "Napětí, smyčce"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
-   "sourceFile": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 0.238,
+   "duration": 7.023,
    "bpm": null,
-   "file": "audio/oga-75-cc0-breaking-falling-hit-sfx-bfh1-misc-05.m4a",
-   "bytes": 3966,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-sci-fi-sounds-audio-lasersmall-000",
-   "kind": "sfx",
-   "category": "Sci-fi",
-   "title": "Laser Small 0",
-   "pack": "Kenney Sci-fi Sounds",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/sci-fi-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
-   "flagged": false,
-   "duration": 0.239,
-   "bpm": null,
-   "file": "audio/oga-kenney-sci-fi-sounds-audio-lasersmall-000.m4a",
-   "bytes": 3875,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-digital-audio-phaserup5",
-   "kind": "sfx",
-   "category": "Sci-fi",
-   "title": "Phaser Up5",
-   "pack": "Kenney Digital Audio",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc",
-   "sourceFile": "https://opengameart.org/sites/default/files/Digital_SFX_Set.zip",
-   "flagged": false,
-   "duration": 0.244,
-   "bpm": null,
-   "file": "audio/oga-kenney-digital-audio-phaserup5.m4a",
-   "bytes": 3979,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-75-cc0-breaking-falling-hit-sfx-bfh1-wood-hit-01",
-   "kind": "sfx",
-   "category": "Hits",
-   "title": "Bfh1 wood hit 1",
-   "pack": "75 CC0 breaking / falling / hit sfx",
-   "author": "rubberduck",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
-   "sourceFile": "https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip",
-   "flagged": false,
-   "duration": 0.247,
-   "bpm": null,
-   "file": "audio/oga-75-cc0-breaking-falling-hit-sfx-bfh1-wood-hit-01.m4a",
-   "bytes": 3398,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-silly-sound-effects-bloop",
-   "kind": "sfx",
-   "category": "Funny",
-   "title": "Bloop",
-   "pack": "Silly Sound Effects",
-   "author": "EZduzziteh",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/silly-sound-effects",
-   "sourceFile": "https://opengameart.org/sites/default/files/bloop.mp3",
-   "flagged": false,
-   "duration": 0.255,
-   "bpm": null,
-   "file": "audio/oga-silly-sound-effects-bloop.m4a",
-   "bytes": 4134,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit12",
-   "kind": "sfx",
-   "category": "Jingles",
-   "title": "Jingles HIT12",
-   "pack": "Kenney Music Jingles",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/85-short-music-jingles",
-   "sourceFile": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
-   "flagged": false,
-   "duration": 0.275,
-   "bpm": null,
-   "file": "audio/oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit12.m4a",
-   "bytes": 4303,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-silly-sound-effects-plup",
-   "kind": "sfx",
-   "category": "Funny",
-   "title": "Plup",
-   "pack": "Silly Sound Effects",
-   "author": "EZduzziteh",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/silly-sound-effects",
-   "sourceFile": "https://opengameart.org/sites/default/files/plup.mp3",
-   "flagged": false,
-   "duration": 0.284,
-   "bpm": null,
-   "file": "audio/oga-silly-sound-effects-plup.m4a",
-   "bytes": 4454,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit00",
-   "kind": "sfx",
-   "category": "Jingles",
-   "title": "Jingles HIT00",
-   "pack": "Kenney Music Jingles",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/85-short-music-jingles",
-   "sourceFile": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
-   "flagged": false,
-   "duration": 0.284,
-   "bpm": null,
-   "file": "audio/oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit00.m4a",
-   "bytes": 4946,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit07",
-   "kind": "sfx",
-   "category": "Jingles",
-   "title": "Jingles HIT07",
-   "pack": "Kenney Music Jingles",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/85-short-music-jingles",
-   "sourceFile": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
-   "flagged": false,
-   "duration": 0.284,
-   "bpm": null,
-   "file": "audio/oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit07.m4a",
-   "bytes": 4234,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit08",
-   "kind": "sfx",
-   "category": "Jingles",
-   "title": "Jingles HIT08",
-   "pack": "Kenney Music Jingles",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/85-short-music-jingles",
-   "sourceFile": "https://opengameart.org/sites/default/files/jingleSounds_Kenney.zip",
-   "flagged": false,
-   "duration": 0.284,
-   "bpm": null,
-   "file": "audio/oga-kenney-music-jingles-ogg-jingles-hit-jingles-hit08.m4a",
-   "bytes": 4760,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-100-cc0-sfx-explosion",
-   "kind": "sfx",
-   "category": "Cinematic",
-   "title": "Explosion",
-   "pack": "100 CC0 SFX",
-   "author": "rubberduck",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/100-cc0-sfx",
-   "sourceFile": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
-   "flagged": false,
-   "duration": 0.561,
-   "bpm": null,
-   "file": "audio/oga-100-cc0-sfx-explosion.m4a",
-   "bytes": 7810,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-sci-fi-sounds-audio-explosioncrunch-000",
-   "kind": "sfx",
-   "category": "Cinematic",
-   "title": "Explosion Crunch 0",
-   "pack": "Kenney Sci-fi Sounds",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/sci-fi-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
-   "flagged": false,
-   "duration": 0.777,
-   "bpm": null,
-   "file": "audio/oga-kenney-sci-fi-sounds-audio-explosioncrunch-000.m4a",
-   "bytes": 11233,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-kenney-sci-fi-sounds-audio-lowfrequency-explosion-001",
-   "kind": "sfx",
-   "category": "Cinematic",
-   "title": "Low Frequency explosion 1",
-   "pack": "Kenney Sci-fi Sounds",
-   "author": "Kenney",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/sci-fi-sounds",
-   "sourceFile": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
-   "flagged": false,
-   "duration": 1.0,
-   "bpm": null,
-   "file": "audio/oga-kenney-sci-fi-sounds-audio-lowfrequency-explosion-001.m4a",
-   "bytes": 13021,
-   "checked": "2026-12-03"
+   "file": "audio/bl-tension-1.m4a",
+   "bytes": 86562,
+   "checked": "2026-12-13"
   },
   {
    "id": "oga-kenney-sci-fi-sounds-audio-explosioncrunch-002",
+   "title": "Explosion",
    "kind": "sfx",
-   "category": "Cinematic",
-   "title": "Explosion Crunch 2",
+   "category": "film",
+   "subtype": "explosion",
+   "order": 77,
+   "titles": {
+    "cs": "Výbuch"
+   },
    "pack": "Kenney Sci-fi Sounds",
    "author": "Kenney",
    "license": "CC0-1.0",
@@ -573,83 +1009,508 @@
    "source": "https://opengameart.org/content/sci-fi-sounds",
    "sourceFile": "https://opengameart.org/sites/default/files/sci-fi_sounds.zip",
    "flagged": false,
-   "duration": 1.255,
+   "duration": 1.241,
    "bpm": null,
    "file": "audio/oga-kenney-sci-fi-sounds-audio-explosioncrunch-002.m4a",
-   "bytes": 16828,
-   "checked": "2026-12-03"
+   "bytes": 11484,
+   "checked": "2026-12-13"
   },
   {
-   "id": "wc-johann-strauss-ii-zither-solo-from-g-schichten-aus-dem-wienerwald",
-   "kind": "music",
-   "category": "Classical",
-   "title": "Zither solo from G'schichten aus dem Wienerwald Op.325",
-   "pack": "Johann Strauss II",
-   "author": "Johann Strauss II (composer)",
+   "id": "bl-countdown-1",
+   "title": "Countdown beeps",
+   "kind": "sfx",
+   "category": "film",
+   "subtype": "ticking",
+   "order": 81,
+   "titles": {
+    "cs": "Odpočet, pípání"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://commons.wikimedia.org/wiki/File:Zither_solo_from_G%27schichten_aus_dem_Wienerwald_Op.325.ogg",
-   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/c/cf/Zither_solo_from_G%27schichten_aus_dem_Wienerwald_Op.325.ogg",
-   "flagged": true,
-   "duration": 64.1,
-   "bpm": null,
-   "file": "audio/wc-johann-strauss-ii-zither-solo-from-g-schichten-aus-dem-wienerwald.m4a",
-   "bytes": 1038083,
-   "checked": "2026-12-03"
-  },
-  {
-   "id": "oga-gone-fishin-beary-fishy-menu-screen-by-memoraphile-cc0",
-   "kind": "music",
-   "category": "Happy",
-   "title": "Beary fishy menu screen by memoraphile CC0",
-   "pack": "Gone Fishin'",
-   "author": "You're Perfect Studio",
-   "license": "CC0-1.0",
-   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/gone-fishin",
-   "sourceFile": "https://opengameart.org/sites/default/files/beary_fishy_menu_screen_by_memoraphile_CC0.mp3",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 71.9,
+   "duration": 4.126,
    "bpm": null,
-   "file": "audio/oga-gone-fishin-beary-fishy-menu-screen-by-memoraphile-cc0.m4a",
-   "bytes": 1217545,
-   "checked": "2026-12-03"
+   "file": "audio/bl-countdown-1.m4a",
+   "bytes": 46848,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-theme-song-8-bit-theme-song-8-bit-v1-looping",
-   "kind": "music",
-   "category": "Chiptune",
-   "title": "Theme Song 8 bit V1 looping",
-   "pack": "Theme Song [8-bit]",
-   "author": "nene",
+   "id": "bl-boing-1",
+   "title": "Boing",
+   "kind": "sfx",
+   "category": "comic",
+   "subtype": "boing",
+   "order": 83,
+   "titles": {
+    "cs": "Boing"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/theme-song-8-bit",
-   "sourceFile": "https://opengameart.org/sites/default/files/Theme%20Song%20%5B8-bit%5D.zip",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 73.8,
+   "duration": 0.975,
    "bpm": null,
-   "file": "audio/oga-theme-song-8-bit-theme-song-8-bit-v1-looping.m4a",
-   "bytes": 1224496,
-   "checked": "2026-12-03"
+   "file": "audio/bl-boing-1.m4a",
+   "bytes": 13288,
+   "checked": "2026-12-13"
   },
   {
-   "id": "oga-zombies-march-zombiesarecoming",
-   "kind": "music",
-   "category": "Dark",
-   "title": "Zombies Are Coming",
-   "pack": "Zombies' March",
-   "author": "yd",
+   "id": "bl-cartoon-1",
+   "title": "Slide whistle up",
+   "kind": "sfx",
+   "category": "comic",
+   "subtype": "cartoon",
+   "order": 87,
+   "titles": {
+    "cs": "Píšťalka nahoru"
+   },
+   "pack": null,
+   "author": "Bombo Library",
    "license": "CC0-1.0",
    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
-   "source": "https://opengameart.org/content/zombies-march",
-   "sourceFile": "https://opengameart.org/sites/default/files/ZombiesAreComing.ogg",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
    "flagged": false,
-   "duration": 84.1,
+   "duration": 1.173,
    "bpm": null,
-   "file": "audio/oga-zombies-march-zombiesarecoming.m4a",
-   "bytes": 1408655,
-   "checked": "2026-12-03"
+   "file": "audio/bl-cartoon-1.m4a",
+   "bytes": 15735,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-fail-1",
+   "title": "Sad trombone",
+   "kind": "sfx",
+   "category": "comic",
+   "subtype": "fail",
+   "order": 92,
+   "titles": {
+    "cs": "Smutný trombon"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 3.324,
+   "bpm": null,
+   "file": "audio/bl-fail-1.m4a",
+   "bytes": 41856,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-scratch-vinyl",
+   "title": "Vinyl scratch",
+   "kind": "sfx",
+   "category": "comic",
+   "subtype": "scratch",
+   "order": 96,
+   "titles": {
+    "cs": "Vinyl scratch"
+   },
+   "pack": null,
+   "author": "hello_flowers",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://freesound.org/people/hello_flowers/sounds/28681/",
+   "sourceFile": "https://raw.githubusercontent.com/sonic-pi-net/sonic-pi/main/etc/samples/vinyl_scratch.flac",
+   "flagged": false,
+   "duration": 0.273,
+   "bpm": null,
+   "file": "audio/ext-scratch-vinyl.m4a",
+   "bytes": 3450,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-rimshot-1",
+   "title": "Ba dum tss",
+   "kind": "sfx",
+   "category": "comic",
+   "subtype": "rimshot",
+   "order": 100,
+   "titles": {
+    "cs": "Ba dum tss"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 2.658,
+   "bpm": null,
+   "file": "audio/bl-rimshot-1.m4a",
+   "bytes": 33536,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-glitch-1",
+   "title": "Glitch",
+   "kind": "sfx",
+   "category": "glitch",
+   "subtype": "glitch",
+   "order": 102,
+   "titles": {
+    "cs": "Glitch"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 0.762,
+   "bpm": null,
+   "file": "audio/bl-glitch-1.m4a",
+   "bytes": 10042,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-static-1",
+   "title": "TV static",
+   "kind": "sfx",
+   "category": "glitch",
+   "subtype": "noise",
+   "order": 106,
+   "titles": {
+    "cs": "Šum televize"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 3.0,
+   "bpm": null,
+   "file": "audio/bl-static-1.m4a",
+   "bytes": 37394,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-vhs-1",
+   "title": "Tape stop",
+   "kind": "sfx",
+   "category": "glitch",
+   "subtype": "vhs",
+   "order": 109,
+   "titles": {
+    "cs": "Zastavení pásky"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 1.4,
+   "bpm": null,
+   "file": "audio/bl-vhs-1.m4a",
+   "bytes": 19297,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "bl-8bit-1",
+   "title": "8-bit coin",
+   "kind": "sfx",
+   "category": "glitch",
+   "subtype": "8bit",
+   "order": 112,
+   "titles": {
+    "cs": "8-bit mince"
+   },
+   "pack": null,
+   "author": "Bombo Library",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://github.com/krechkry/bombo-library/blob/main/tools/synth.py",
+   "sourceFile": null,
+   "flagged": false,
+   "duration": 0.51,
+   "bpm": null,
+   "file": "audio/bl-8bit-1.m4a",
+   "bytes": 5293,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-laugh-1",
+   "title": "Laughter",
+   "kind": "sfx",
+   "category": "people",
+   "subtype": "laugh",
+   "order": 117,
+   "titles": {
+    "cs": "Smích"
+   },
+   "pack": null,
+   "author": "ezwa",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Laughter.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Laughter.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 6.985,
+   "bpm": null,
+   "file": "audio/ext-laugh-1.m4a",
+   "bytes": 87640,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-applause-1",
+   "title": "Applause",
+   "kind": "sfx",
+   "category": "people",
+   "subtype": "applause",
+   "order": 122,
+   "titles": {
+    "cs": "Potlesk"
+   },
+   "pack": null,
+   "author": "thore",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Applause_i.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Applause_i.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 9.983,
+   "bpm": null,
+   "file": "audio/ext-applause-1.m4a",
+   "bytes": 122449,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-wow-ohh",
+   "title": "Crowd ohh ahh",
+   "kind": "sfx",
+   "category": "people",
+   "subtype": "wow",
+   "order": 127,
+   "titles": {
+    "cs": "Dav, óóó"
+   },
+   "pack": null,
+   "author": "starlite",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Ohhh_ahhh.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Ohhh_ahhh.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 4.511,
+   "bpm": null,
+   "file": "audio/ext-wow-ohh.m4a",
+   "bytes": 38260,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-breath-sigh",
+   "title": "Sigh",
+   "kind": "sfx",
+   "category": "people",
+   "subtype": "breath",
+   "order": 131,
+   "titles": {
+    "cs": "Povzdech"
+   },
+   "pack": null,
+   "author": "ezwa",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Three_sighs.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/5/55/Three_sighs.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 3.985,
+   "bpm": null,
+   "file": "audio/ext-breath-sigh.m4a",
+   "bytes": 33909,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-amb-city-street",
+   "title": "City street",
+   "kind": "sfx",
+   "category": "ambience",
+   "subtype": "city",
+   "order": 136,
+   "titles": {
+    "cs": "Ulice ve městě"
+   },
+   "pack": null,
+   "author": "cori",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Sunday_in_the_city_street_noise1.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Sunday_in_the_city_street_noise1.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 30.0,
+   "bpm": null,
+   "file": "audio/ext-amb-city-street.m4a",
+   "bytes": 247356,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-amb-nature-park",
+   "title": "Park with birds",
+   "kind": "sfx",
+   "category": "ambience",
+   "subtype": "nature",
+   "order": 139,
+   "titles": {
+    "cs": "Park s ptáky"
+   },
+   "pack": null,
+   "author": "Thimras",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://opengameart.org/content/park-ambiences",
+   "sourceFile": "https://opengameart.org/sites/default/files/park_ambience_birds.wav",
+   "flagged": false,
+   "duration": 30.0,
+   "bpm": null,
+   "file": "audio/ext-amb-nature-park.m4a",
+   "bytes": 367448,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-amb-rain-1",
+   "title": "Rain",
+   "kind": "sfx",
+   "category": "ambience",
+   "subtype": "rain",
+   "order": 144,
+   "titles": {
+    "cs": "Déšť"
+   },
+   "pack": null,
+   "author": "Kresiek The Furry",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://opengameart.org/content/amb-rain-loop-2",
+   "sourceFile": "https://opengameart.org/sites/default/files/amb_rain2.flac",
+   "flagged": false,
+   "duration": 30.0,
+   "bpm": null,
+   "file": "audio/ext-amb-rain-1.m4a",
+   "bytes": 368684,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-amb-crowd-restaurant",
+   "title": "Restaurant",
+   "kind": "sfx",
+   "category": "ambience",
+   "subtype": "crowd",
+   "order": 149,
+   "titles": {
+    "cs": "Restaurace"
+   },
+   "pack": null,
+   "author": "stephan",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Restaurant_ambience.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Restaurant_ambience.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 30.0,
+   "bpm": null,
+   "file": "audio/ext-amb-crowd-restaurant.m4a",
+   "bytes": 368395,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "ext-amb-office-typing",
+   "title": "Office typing",
+   "kind": "sfx",
+   "category": "ambience",
+   "subtype": "office",
+   "order": 153,
+   "titles": {
+    "cs": "Psaní v kanceláři"
+   },
+   "pack": null,
+   "author": "stephan",
+   "license": "Public domain",
+   "licenseURL": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "source": "https://commons.wikimedia.org/wiki/File:Typing_fast.ogg",
+   "sourceFile": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Typing_fast.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "flagged": false,
+   "duration": 29.942,
+   "bpm": null,
+   "file": "audio/ext-amb-office-typing.m4a",
+   "bytes": 261338,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "m-corporate-john-bartmann-birth-of-the-machines",
+   "title": "Birth of the Machines",
+   "kind": "music",
+   "category": "corporate",
+   "subtype": null,
+   "order": 156,
+   "pack": null,
+   "author": "John Bartmann",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://freemusicarchive.org/music/John_Bartmann/machine-learning/birth-of-the-machines/",
+   "sourceFile": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/zfkn5NZ2I2TnBTugoEViMwaagx4gQknIc6Zizxji.mp3",
+   "flagged": false,
+   "duration": 127.23,
+   "bpm": null,
+   "file": "audio/m-corporate-john-bartmann-birth-of-the-machines.m4a",
+   "bytes": 2119185,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "m-acoustic-john-bartmann-annabelle-s-theme",
+   "title": "Annabelle's Theme",
+   "kind": "music",
+   "category": "acoustic",
+   "subtype": null,
+   "order": 273,
+   "pack": null,
+   "author": "John Bartmann",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://freemusicarchive.org/music/John_Bartmann/softly-boldly-with-a-piano/annabelles-theme/",
+   "sourceFile": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/jnNVTWDQ4C3EpTg4WB8qrVb5zm7Hm05SRDWBUD0p.mp3",
+   "flagged": false,
+   "duration": 113.791,
+   "bpm": null,
+   "file": "audio/m-acoustic-john-bartmann-annabelle-s-theme.m4a",
+   "bytes": 1847881,
+   "checked": "2026-12-13"
+  },
+  {
+   "id": "m-cinematic-codemanu-a-legend-will-rise-orche",
+   "title": "A legend will rise orchestral",
+   "kind": "music",
+   "category": "cinematic",
+   "subtype": null,
+   "order": 283,
+   "pack": null,
+   "author": "CodeManu",
+   "license": "CC0-1.0",
+   "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "source": "https://opengameart.org/content/a-legend-will-rise-orchestral",
+   "sourceFile": "https://opengameart.org/sites/default/files/A%20Legend%20Will%20Rise.mp3",
+   "flagged": false,
+   "duration": 68.503,
+   "bpm": null,
+   "file": "audio/m-cinematic-codemanu-a-legend-will-rise-orche.m4a",
+   "bytes": 1112720,
+   "checked": "2026-12-13"
   }
  ]
 }

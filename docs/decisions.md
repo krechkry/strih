@@ -2,6 +2,19 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-13: Knihovna zvuků jako malá kurátorská knihovna (iOS 1.5 04)
+- Krystof: knihovna je chaotická, hodně stejných zvuků, abecední řazení nedává smysl. Chce méně věcí, které se opravdu používají. Audit první knihovny: 770 souborů, 84 % efektů jsou číslované série téhož zvuku, většina jsou zvuky z her (`bombo-library/audit-2026-12.md`).
+- Nová knihovna je seznam `curated.json` v repu `krechkry/bombo-library`, publikovaná do `https://krechkry.github.io/bombo-library/v2/`. Stará zůstává na kořeni webu (staré buildy, Android a Mac ji pořád čtou), dokud se nepřepnou.
+- Kategorie efektů v tomhle pořadí: Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry. Uvnitř podtypy (třeba Rychlé / Pomalé / Do přechodu), 5 až 20 zvuků na kategorii, kolem 5 na podtyp, žádné skoro stejné zvuky. Hudba po žánrech: Korporát, Pop, Hip-hop beat, Trap beat, Lo-fi, Drum and bass, Elektronická, Rock, Punk, Metal, Jazz, Swing, Akustická, Cinematic, Ambient, jen instrumentální.
+- Pořadí určuje kurátor (pole `order`, nejlepší první), ne abeceda. Názvy kategorií a podtypů (EN + CS) a české názvy zvuků jsou v knihovně, ne v appce, takže jdou přejmenovat bez nové verze appky.
+- Licence: dál jen CC0 a volné dílo. CC-BY ne, protože appka titulky autorů automaticky neukazuje (a nechceme, aby je uživatel musel psát do videa). Nic NC, ND, Pixabay ani "bez přerozdávání". U každého souboru zdroj, autor, licence a datum kontroly, licence se kontroluje při každém sestavení znovu (OpenGameArt pole License, archive.org `licenseurl`, Commons šablony).
+- Mezery, pro které volný zdroj není (risery, downery, braam, reverse, glitch, 8-bit, závěrka, rimshot...), vyrábí skript `tools/synth.py` z čisté matematiky. Žádná nahrávka ani AI, autor "Bombo Library", CC0.
+- Zvuk: ticho na začátku a konci pryč, efekty srovnané na stejnou hlasitost (špička max -1 dBFS), hudba a atmosféry -16 / -20 LUFS, AAC, mono když je zdroj mono.
+- Appka (1.5) čte `v2/manifest.json`. Starý seznam v mezipaměti se smaže. Oblíbený zvuk, který v nové knihovně není, se v Oblíbených ukáže šedě "Už není v knihovně" (srdíčkem jde odebrat), nic nespadne. Zvuky převzaté ze staré knihovny mají stejné id, takže jejich srdíčka zůstanou. Zvuk už přidaný do projektu je zkopírovaný v projektu, smazání z knihovny ho nerozbije.
+- Obsah prvního sestavení: 156 efektů (9 kategorií, 12 až 20 v každé) a 147 skladeb (15 žánrů, 8 až 10 v každém), 387 MB na webu. Efekty: 69 vyrobených skriptem, 29 převzatých z první knihovny, 58 skutečných nahrávek (OpenGameArt, Wikimedia Commons, Sonic Pi). Hudba: Free Music Archive (CC0 na stránce skladby, ne AI) a OpenGameArt. Vybráno podle údajů a měření, ne poslechem, proto náhledová stránka.
+- Startovní sada v appce: 41 efektů (první z každé skupiny) a 3 skladby, 8 MB (strop 9 MB).
+- Přepnutí: nejdřív náhledová stránka `v2/` pro Krystofa, do `v1.5` se appka sloučí až po jeho ano. Android a Mac čtou dál první knihovnu (kořen webu), jen startovní sadu `BomboLibrary/` sdílí Android už novou.
+
 ## 2026-12-13: 1.5 začíná, `v1.4` (1.4.1) sloučená do `v1.5` (iOS 1.5 01)
 - Rozsah 1.5 (Krystof 2026-12-13): Bombo (Helper), Knihovna zvuků (Bombo Library), Magic Mask a Hudba (robo hudba, nejvíc změn, v rámci 1.5 až později). Zbytek backlogu 1.4 se pro 1.5 teď nejmenuje, v roadmapě zůstává pod těmi čtyřmi. Pořadí: sloučení, souběžně měření Magic Mask (jen bench, session iOS 1.5 02), po sloučení Bombo a Knihovna zvuků.
 - Knihovna zvuků (Bombo Library) je ve `v1.5` zapnutá (`SoundLibraryFeature.on = true`), schování z 1.4 se do 1.5 nepřenáší. Test `testSoundLibraryIsOnIn15` hlídá, že je v liště i na obrazovce Základní / Pro.
