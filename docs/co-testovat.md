@@ -1,6 +1,6 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: GIFy a vrstvy, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: GIFy, vrstvy a samolepky Bombo, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
 
 NOVÉ: ANIMOVANÉ GIFY
 - Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
@@ -12,8 +12,17 @@ NOVÉ: ANIMOVANÉ GIFY
 - Zrychli nebo zpomal GIF (Rychlost): čárky smyček se posunou a přichytávání jde dál.
 - Starý projekt, kde byl GIF jako obrázek: otevře se stejně jako dřív (stojící obrázek).
 
+NOVÉ: SAMOLEPKY BOMBO
+- Bez výběru v liště nástrojů Samolepky (hned za Text). Mřížka: 12 memů, Bombo dvakrát, Absolute Cinema, všechno se hýbe.
+- Ťukni na zelenýho týpka: je na videu na playheadu, 3 s, hýbe se. Taky přes podržení dlaždice obrázku vlevo od timeline > Samolepky.
+- Vybraná samolepka > Barva: zkus růžovou a bílou, náhled se hned přebarví.
+- Posuň, zvětši a otoč ji prsty, dej keyframy, Přechod (nástup a odchod) a Prolnutí: chová se jako obrázek.
+- Exportuj: samolepka se v exportu hýbe stejně jako v náhledu, pozadí je průhledné.
+- Nastavení iPhonu > Přístupnost > Pohyb > Omezit pohyb zapnout: v mřížce samolepky stojí, ale v exportu se pořád hýbou.
+- Zavři a otevři projekt: samolepka i barva zůstanou. Starý projekt se otevře jako dřív.
+
 NOVÉ: NÁHLEDY VRSTEV
-- Projekt s obrázkovou vrstvou, video vrstvou a GIFem: každý blok vrstvy má vlevo malý náhled. Rychle scrolluj a zoomuj timeline: musí to jet plynule.
+- Projekt s obrázkovou vrstvou, video vrstvou, GIFem a samolepkou: každý blok vrstvy má vlevo malý náhled. Rychle scrolluj a zoomuj timeline: musí to jet plynule.
 
 NOVÉ: TRIM VRSTEV
 - Vyber video vrstvu (nebo GIF) a táhni její levý a pravý okraj: v náhledu nahoře je snímek vrstvy na tom okraji, jako u trimu klipu, s délkou změny.
