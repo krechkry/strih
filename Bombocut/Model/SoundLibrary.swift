@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import UIKit
 
 /// One sound of the Bombo Library (AUD-04): free music or a sound effect, CC0 or public domain, so it may stay in
 /// the export. Read from the library's manifest (https://github.com/krechkry/bombo-library).
@@ -56,12 +57,15 @@ struct SoundCategory: Codable, Hashable, Identifiable {
     struct Subtype: Codable, Hashable, Identifiable {
         var id: String
         var name: [String: String]
+        /// An SF Symbol name, so you see at a glance what kind of sound it is.
+        var icon: String?
         var displayName: String { name[AppLanguage.current] ?? name["en"] ?? id }
     }
 
     var id: String
     var kind: LibraryItem.Kind
     var name: [String: String]
+    var icon: String?
     var subtypes: [Subtype]?
 
     var displayName: String { name[AppLanguage.current] ?? name["en"] ?? id }
@@ -274,12 +278,17 @@ final class SoundLibrary: ObservableObject {
 
     enum Tab: String, CaseIterable { case music, sfx, liked }
 
-    func list(_ tab: Tab, category: String?, search: String) -> [LibraryItem] {
+    /// `likedOnly`: only the hearted ones of that tab (the Liked filter), in the order they were liked.
+    func list(_ tab: Tab, category: String?, search: String, likedOnly: Bool = false) -> [LibraryItem] {
         var l: [LibraryItem]
         switch tab {
         case .music: l = sorted(items.filter(\.isMusic))
         case .sfx: l = sorted(items.filter { !$0.isMusic })
         case .liked: l = liked.compactMap { id in items.first { $0.id == id } }
+        }
+        if likedOnly && tab != .liked {
+            let ids = Set(l.map(\.id))
+            l = liked.compactMap { id in ids.contains(id) ? items.first { $0.id == id } : nil }
         }
         if let category { l = l.filter { $0.category == category } }
         let q = search.trimmingCharacters(in: .whitespaces)
@@ -317,6 +326,24 @@ final class SoundLibrary: ObservableObject {
 
     /// The category's name in the app's language (from the library; an unknown one goes through the app's strings).
     func categoryName(_ id: String) -> String { category(id)?.displayName ?? loc(id) }
+
+    /// The icon of a sound: its subtype's, else its category's, else a note or a wave. Only symbols the system has.
+    func icon(_ item: LibraryItem) -> String {
+        let c = category(item.category)
+        let names = [c?.subtypes?.first { $0.id == item.subtype }?.icon, c?.icon]
+        return names.compactMap { $0 }.first(where: Self.symbolExists) ?? (item.isMusic ? "music.note" : "waveform")
+    }
+
+    func icon(category id: String) -> String {
+        if let i = category(id)?.icon, Self.symbolExists(i) { return i }
+        return category(id)?.kind == .music ? "music.note" : "waveform"
+    }
+
+    func icon(category id: String, subtype: String) -> String? {
+        category(id)?.subtypes?.first { $0.id == subtype }?.icon.flatMap { Self.symbolExists($0) ? $0 : nil }
+    }
+
+    nonisolated static func symbolExists(_ name: String) -> Bool { UIImage(systemName: name) != nil }
 
     func subtypeName(_ item: LibraryItem) -> String? {
         guard let s = item.subtype else { return nil }

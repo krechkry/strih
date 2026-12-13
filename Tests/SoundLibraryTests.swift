@@ -21,8 +21,8 @@ final class SoundLibraryTests: XCTestCase {
 
     private func category(_ id: String, kind: String = "sfx", en: String, cs: String,
                           subtypes: [(String, String, String)] = []) -> [String: Any] {
-        ["id": id, "kind": kind, "name": ["en": en, "cs": cs],
-         "subtypes": subtypes.map { ["id": $0.0, "name": ["en": $0.1, "cs": $0.2]] }]
+        ["id": id, "kind": kind, "name": ["en": en, "cs": cs], "icon": "wind",
+         "subtypes": subtypes.map { ["id": $0.0, "name": ["en": $0.1, "cs": $0.2], "icon": $0.0 == "fast" ? "hare.fill" : "no.such.symbol"] }]
     }
 
     func testOnlyCC0AndPublicDomainGetIn() throws {
@@ -123,6 +123,16 @@ final class SoundLibraryTests: XCTestCase {
         let cs = try XCTUnwrap(lib.category("whoosh")).name["cs"]
         XCTAssertEqual(cs, "Swooshe a whooshe")
         XCTAssertEqual(all[2].titles?["cs"], "Pomalý whoosh")
+        // icons: the subtype's, a missing symbol falls back to the category's, unknown category to a wave
+        XCTAssertEqual(lib.icon(all[0]), "hare.fill")
+        XCTAssertEqual(lib.icon(all[2]), "wind")
+        XCTAssertEqual(lib.icon(all[4]), "waveform")
+        // the Liked filter inside a tab: only hearted sounds of that tab, in the order they were liked
+        lib.toggleLike(all[3])
+        lib.toggleLike(all[0])
+        XCTAssertEqual(lib.list(.sfx, category: nil, search: "", likedOnly: true).map(\.id), ["w3", "u1"])
+        XCTAssertTrue(lib.list(.music, category: nil, search: "", likedOnly: true).isEmpty)
+        XCTAssertEqual(lib.list(.sfx, category: "ui", search: "", likedOnly: true).map(\.id), ["u1"])
     }
 
     /// A liked sound the curated library dropped: no crash, it shows as gone (with its title) once the full list
