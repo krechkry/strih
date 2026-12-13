@@ -6,11 +6,11 @@
 - Otevři Knihovnu zvuků (lišta, nota ve složce). Zvukové efekty: čipy nahoře jsou v pořadí Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry. Ne podle abecedy.
 - Ťukni na kategorii (třeba Přechody): zvuky jsou rozdělené do skupin s nadpisem (Riser, Downer, Impact, Reverse, Hit), nejlepší je vždycky první.
 - Vše (bez kategorie): zvuky jsou seskupené pod nadpisy kategorií.
-- Názvy jsou česky (Rychlý whoosh, Závěrka foťáku...). Přepni appku do angličtiny: kategorie, skupiny i názvy jsou anglicky.
+- Názvy jsou česky (Rychlý whoosh vzduchem, Závěrka foťáku, skutečná...). Přepni appku do angličtiny: kategorie, skupiny i názvy jsou anglicky.
 - Pusť si pár zvuků z každé kategorie: žádné dva nejsou skoro stejné, žádný nezačíná tichem, hlasitost je podobná.
 - Hudba: žánry (Korporát, Pop, Hip-hop beat...), jen instrumentální skladby.
 - Hledání: "riser", "závěrka", "boom" najde zvuky i podle české skupiny.
-- Plus, srdíčko a ikona "i" fungují jako dřív. U syntetických zvuků je autor "Bombo Library", licence CC0.
+- Plus, srdíčko a ikona "i" fungují jako dřív. Všechno jsou skutečné nahrávky (žádné vyrobené zvuky), u každého je autor, licence a zdroj.
 - Režim letadlo na čisté instalaci: startovní sada (zhruba jeden až dva zvuky z každé skupiny a pár skladeb) jde přehrát i přidat.
 - Pokud máš z dřívějšího buildu srdíčka u zvuků, které v nové knihovně nejsou: v Oblíbených jsou šedé s textem "Už není v knihovně", srdíčkem je odebereš. Nic nespadne. Zvuky, které v knihovně zůstaly, mají srdíčko dál.
 - Starý projekt se zvukem z knihovny se otevře a zvuk hraje i exportuje (je zkopírovaný v projektu).
