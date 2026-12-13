@@ -3526,6 +3526,7 @@ final class EditorModel: ObservableObject {
         closePreciseTrim()
         trimView = nil
         edgeGrabber.reset()
+        layerEdge = nil
         if layer { overlayTimingSnapshot = nil; publishLook() }
     }
 
@@ -3534,9 +3535,56 @@ final class EditorModel: ObservableObject {
     func laneTrimBegan(_ id: UUID, leading: Bool) {
         guard preciseTrim == nil else { return }
         laneTrim = (id, leading)
+        // the preview shows the frame at the edge being trimmed, like trimming a clip (1.5)
+        guard let o = project.overlays.first(where: { $0.id == id }) else { return }
+        layerEdge = (id, leading)
+        if o.kind.isVideo { trimView = TrimView(leading: leading) }
+        showLayerEdge(o)
     }
 
-    func laneTrimEnded() { laneTrim = nil }
+    /// The finger let go of a layer's edge: the playhead goes to the trimmed edge, like after trimming a clip
+    /// (set before the layer's change is saved, so a video layer's rebuild keeps it there).
+    func laneTrimEnded() {
+        if laneTrim != nil, let e = layerEdge, let o = project.overlays.first(where: { $0.id == e.id }) {
+            laneAuto = 0   // the strip follows the playhead to the edge instead of staying where it scrolled
+            scrub(to: e.leading ? o.start : min(o.end, duration) - 0.001)
+        }
+        laneTrim = nil
+        endLayerEdge()
+    }
+
+    /// The layer whose edge the preview follows (kept while the precise popup is open).
+    private var layerEdge: (id: UUID, leading: Bool)?
+
+    private func endLayerEdge() {
+        guard layerEdge != nil else { return }
+        layerEdge = nil
+        trimView = nil
+        edgeGrabber.reset()
+    }
+
+    /// The frame at the layer's trimmed edge: a video or GIF layer's own frame there (in the trim viewer, the
+    /// composition only has its new part after the change is saved); for a text or picture the preview itself
+    /// goes there (the strip doesn't follow while the finger is down).
+    private func showLayerEdge(_ o: Overlay) {
+        guard let e = layerEdge, e.id == o.id else { return }
+        let at = e.leading ? o.start : max(o.start, o.end - 1 / Self.fps)
+        guard case .video(let file, _, _) = o.kind else {
+            scrub(to: at)
+            return
+        }
+        if let s = (overlayTimingSnapshot ?? preciseSnapshot)?.overlays.first(where: { $0.id == o.id }) {
+            trimView?.delta = o.duration - s.duration
+        }
+        let src = o.sourceTime(at: at)
+        let leading = e.leading
+        if leading, trimView?.right == nil { trimView?.right = ThumbnailCache.shared.image(file: file, at: src) }
+        if !leading, trimView?.left == nil { trimView?.left = ThumbnailCache.shared.image(file: file, at: src) }
+        edgeGrabber.grab(file: file, at: src) { [weak self] img in
+            guard let self, self.layerEdge?.id == o.id, self.trimView != nil else { return }
+            if leading { self.trimView?.right = img } else { self.trimView?.left = img }
+        }
+    }
 
     /// The second tap while a layer's edge is held: its length typed in the same popup as a clip's.
     private func openPreciseLayerTrim() {
@@ -3557,6 +3605,7 @@ final class EditorModel: ObservableObject {
         setSnap(nil)
         preciseTrim = PreciseTrimState(id: lt.id, leading: lt.leading, layer: true, startLength: o0.duration,
                                        length: o.duration, minLength: 0.2, maxLength: max(0.2, longest))
+        trimView?.precise = true
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
@@ -3568,6 +3617,7 @@ final class EditorModel: ObservableObject {
         project = s
         overlayTimingSnapshot = s
         closePreciseTrim()
+        endLayerEdge()
         // the playhead goes to the trimmed end (set first: the rebuild after a video layer keeps it there)
         currentTime = p.leading ? onFrame(max(0, o0.end - l)) : min(o0.start + l, duration) - 0.001
         overlayTimingCore(p.id, start: p.leading ? o0.end - l : o0.start, duration: l, done: true)
@@ -4752,6 +4802,7 @@ final class EditorModel: ObservableObject {
         }
         project.overlays[i] = o
         publishLook()
+        if !done { showLayerEdge(o) }
         if done {
             let video = o.kind.isVideo
             if let s = overlayTimingSnapshot, s != project { pushUndo(s) }

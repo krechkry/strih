@@ -434,6 +434,8 @@ struct TimelineView: View {
             if ended && abs(model.laneAuto) > 1e-6 {
                 model.laneAuto = 0
                 model.scrub(to: Double(max(0, offsetX) / model.pxPerSec))
+            } else if ended {
+                follow()   // a trimmed layer: the playhead went to its edge while the finger was down
             }
         }
         .task {
@@ -634,7 +636,8 @@ struct TimelineView: View {
 
     /// Keeps the strip under the playhead when time changes from playback, edits or undo.
     private func follow() {
-        guard !model.isScrubbing, !model.edgeEditing, reorder == nil else { return }
+        // a finger on a layer (moving or trimming it): the strip stays put, even when the preview shows the edge
+        guard !model.isScrubbing, !model.edgeEditing, reorder == nil, model.laneFinger == nil else { return }
         scrollPos.scrollTo(x: CGFloat(model.currentTime) * model.pxPerSec)
     }
 
@@ -2153,13 +2156,14 @@ struct OverlayLane: View {
     }
 
     private func finish(_ id: UUID) {
+        // a trim: the playhead goes to the trimmed edge first (a video layer's rebuild then keeps it there)
+        model.laneTrimEnded()
         if let cur = model.project.overlays.first(where: { $0.id == id }) {
             model.overlayTiming(id, start: cur.start, duration: cur.duration, done: true)
         }
         dragStart = nil
         active = nil
         model.laneDragEnded()
-        model.laneTrimEnded()
     }
 }
 
