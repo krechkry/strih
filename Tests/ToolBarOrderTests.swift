@@ -9,7 +9,7 @@ final class ToolBarOrderTests: XCTestCase {
 
     /// Every state of the bar, as written (before sorting).
     private let states: [String: [String]] = [
-        "nothing selected": ["Split", "Adjustment", "Text", "Stack", "Overlay", "Add sound", "Sound library", "Voiceover",
+        "nothing selected": ["Split", "Adjustment", "Text", "Stack", "Overlay", "Stickers", "Add sound", "Sound library", "Voiceover",
                              "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background"],
         "clip": ["Close stack", "Split", "Captions", "Adjust", "Filters", "Effects", "Unstack", "Speed", "Slip", "Crop",
                  "Transform", "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
@@ -43,7 +43,7 @@ final class ToolBarOrderTests: XCTestCase {
         XCTAssertEqual(ToolGroup.sorted(labels: states["sound"]!),
                        ["Split", "Speed", "Slip", "Reverse", "Duplicate", "Volume", "Fades", "Speech", "Beats", "Disable"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["nothing selected"]!),
-                       ["Split", "Stack", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "Background",
+                       ["Split", "Stack", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "Stickers", "Background",
                         "Add sound", "Sound library", "Voiceover", "Auto Mix", "Remove silence"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["clip"]!),
                        ["Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate", "Copy as overlay",

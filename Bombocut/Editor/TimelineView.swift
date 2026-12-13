@@ -2069,6 +2069,7 @@ struct OverlayLane: View {
         switch o.kind {
         case .image(let file): return pictures.picture(file)
         case .video(let file, _, _): return thumbs.image(file: file, at: o.sourceTime(at: o.start + min(0.3, o.duration / 2)))
+        case .sticker: return pictures.sticker(o)
         case .text, .adjustment: return nil
         }
     }

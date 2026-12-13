@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-13: Samolepky Bombo (iOS 1.5 05, Krystof: "Jo Bombo samolepky tam zajeb, všechny co jsme měli vytvořené doposud")
+- Co je v nich: celé meme obsazení (12 kreslených memů z `MemeArt.swift` včetně zelenýho týpka), Bombo (bublina s obličejem, jak ji má tlačítko Bomba) a Bombo v plné bublině, a Absolute Cinema (`art/store/sticker.png`, naše kresba podle `TRADEMARK.md`, přibalená jako `sticker-cinema.png`). Nic z `BOMBOCUT/assets/memes/` (stažené skutečné memy, autorská práva a skuteční lidé).
+- Engine: nový druh vrstvy `OverlayKind.sticker(id, color)`. Kreslí se v Core Graphics (`StickerRenderer`, stejná kresba a pohyb jako `MemeView`) pro každý snímek podle času od začátku vrstvy, ne podle hodin. Náhled i export jsou proto stejné a Snížit pohyb export nezmrazí (zastaví jen náhledy v mřížce). Vrstva se pak chová jako obrázek: transformace, průhlednost, keyframy, nástup a odchod, prolnutí, filtry.
+- Barva: jedna barva na samolepku, limetková výchozí, nástroj Barva u vybrané samolepky (běžný výběr barev). Bombo v bublině má bílý obrys a obličej v barvě, Bombo v plné bublině bublinu v barvě a tmavý obličej. Absolute Cinema je obrázek přebarvený přes svůj tvar.
+- Kde: nástroj Samolepky v liště (když není nic vybrané, hned za Text) a v podržení dlaždice obrázku vlevo od timeline (Fotka nebo video / Samolepky). Výběr: mřížka s pohyblivými náhledy, ťuk přidá samolepku na playhead na 3 s, poloviční velikost.
+- Staré projekty se nemění. Starší build projekt se samolepkou neotevře (stejně jako vrstvu úprav). Mac a Android samolepky zatím nemají.
+
 ## 2026-12-13: Animované GIFy, náhledy vrstev, trim vrstev (iOS 1.5 05)
 - GIF engine: při importu se animovaný GIF převede na krátký film (`GifVideo`), který GIF opakuje asi minutu (aspoň 2 smyčky, nejvýš 4000 snímků), HEVC s alfa kanálem (průhledné samolepky zůstanou průhledné). Proč: GIF je pak obyčejné video, takže trim, rychlost, vzhled, masky, náhled i export fungují beze změny v kompozici a exportu. Alternativa "zdroj snímků v kompozitoru" by znamenala nový druh vrstvy ve všech cestách (náhled, export, Stack, Mac, Android). ProRes 4444 vyřazen (velké soubory, kódování není na všech iPhonech). Kde HEVC s alfou nejde (některé simulátory), stejný film bez průhlednosti (H.264).
 - Model: klip i vrstva mají navíc jen `loop` (délka jedné smyčky v sekundách zdroje). Staré projekty ho nemají, GIF v nich zůstává obrázek (první snímek), nic se nepřevádí. GIF s jedním snímkem zůstává obrázek. Funguje i animované PNG a WebP (ImageIO je čte stejně).
