@@ -173,8 +173,9 @@ final class Exporter: @unchecked Sendable {
     /// `hdr`: 10-bit HEVC in HLG (BT.2100), HDR footage keeps its highlights. The frame engine's smooth cuts and
     /// motion blur work on 8-bit frames, so an HDR export uses their lighter blends.
     /// `work`: the export checklist (rows 0 getting ready, 1 building the timeline; the sheet does the rest).
+    /// `range`: only that part of the timeline (In / Out, iOS 1.5), the end card after it; nil: the whole video.
     func export(project: Project, settings: ExportSettings, endCard: Bool = false, light: Bool = false, hdr: Bool = false,
-                keepRobo: Bool = false, work: WorkSteps? = nil,
+                keepRobo: Bool = false, range: ExportRange? = nil, work: WorkSteps? = nil,
                 progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let light = light || hdr
         // robo songs are for cutting to: the export goes out without them (the real song is added on the platform),
@@ -198,7 +199,10 @@ final class Exporter: @unchecked Sendable {
                                                        renderSize: CGSize(width: w, height: h),
                                                        fps: settings.fps, endCard: endCard, light: light, hdr: hdr)
         await work?.done(1)
-        let duration = max(built.duration, 0.01)
+        // part of the timeline: the stretches read and where they go in the file (nil: all of it, as before)
+        let plan = ExportPlan.make(range: range, total: built.duration, cardStart: built.cardStart,
+                                   frameDuration: built.videoComposition.frameDuration)
+        let duration = max(plan?.length ?? built.duration, 0.01)
 
         let out = FileManager.default.temporaryDirectory
             .appendingPathComponent("Bombocut_\(Int(Date().timeIntervalSince1970)).mp4")
@@ -207,6 +211,9 @@ final class Exporter: @unchecked Sendable {
 
         // Reader
         let reader = try AVAssetReader(asset: built.composition)
+        if let plan {
+            reader.timeRange = plan.segments[0].source
+        }
         let vTracks = try await built.composition.loadTracks(withMediaType: .video)
         let vOut = AVAssetReaderVideoCompositionOutput(videoTracks: vTracks, videoSettings: [
             kCVPixelBufferPixelFormatTypeKey as String: hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
@@ -214,6 +221,8 @@ final class Exporter: @unchecked Sendable {
         ])
         vOut.videoComposition = built.videoComposition
         vOut.alwaysCopiesSampleData = false
+        // the end card is read as a second stretch, after the part
+        if (plan?.segments.count ?? 0) > 1 { vOut.supportsRandomAccess = true }
         reader.add(vOut)
 
         var aOut: AVAssetReaderAudioMixOutput?
@@ -223,12 +232,14 @@ final class Exporter: @unchecked Sendable {
         // and kept under its peak ceiling while it's written (float samples, so nothing clips on the way)
         var master: MasterLimiter?
         if !aTracks.isEmpty, let target = project.autoMix?.settings.target, let lufs = target.lufs,
-           let measured = await AutoMixAnalyzer.mixLoudness(built.composition, mix: built.audioMix, range: nil) {
+           let measured = await AutoMixAnalyzer.mixLoudness(built.composition, mix: built.audioMix,
+                                                            range: plan?.segments[0].source) {
             let gain = max(-20, min(30, lufs - measured))
             master = MasterLimiter(gainDB: gain, ceilingDB: target.ceiling - 0.5)
         }
         if !aTracks.isEmpty {
-            let o = AVAssetReaderAudioMixOutput(audioTracks: aTracks, audioSettings: master != nil ? AutoMixAnalyzer.floatStereo : [
+            // float samples for the master stage, and for a part (its edges are faded so they don't click)
+            let o = AVAssetReaderAudioMixOutput(audioTracks: aTracks, audioSettings: master != nil || plan != nil ? AutoMixAnalyzer.floatStereo : [
                 AVFormatIDKey: kAudioFormatLinearPCM,
                 AVSampleRateKey: 48_000,
                 AVNumberOfChannelsKey: 2,
@@ -243,6 +254,10 @@ final class Exporter: @unchecked Sendable {
             // that waits for finished frames to be taken, and a writer that takes no more frames until it gets that
             // sound, wait for each other for good (1.4.1: exports stopped at the end card with frames ready to go)
             let r = try AVAssetReader(asset: built.composition)
+            if let plan {
+                r.timeRange = plan.segments[0].source
+                if plan.segments.count > 1 { o.supportsRandomAccess = true }
+            }
             r.add(o)
             aOut = o
             aReader = r
@@ -335,22 +350,33 @@ final class Exporter: @unchecked Sendable {
         }
         defer { watchdog.cancel() }
 
-        let masterStage: ((CMSampleBuffer) -> CMSampleBuffer?)?
-        if let l = master { masterStage = { AutoMixAnalyzer.master($0, l) } } else { masterStage = nil }
+        var masterStage: ((CMSampleBuffer) -> CMSampleBuffer?)?
+        if let l = master { masterStage = { AutoMixAnalyzer.master($0, l) ?? $0 } } else { masterStage = nil }
+        // a part: every sample moved to its place in the file (each pump keeps its own place in the plan)
+        let vCursor = plan.map(PlanCursor.init), aCursor = plan.map(PlanCursor.init)
+        var videoStage: ((CMSampleBuffer) -> CMSampleBuffer?)?
+        if let vCursor { videoStage = { ExportPlan.retimed($0, vCursor.segment) } }
+        if let aCursor {
+            let m = masterStage
+            masterStage = { sb in
+                let mastered = m?(sb) ?? sb
+                return ExportPlan.retimedSound(mastered, aCursor.segment)
+            }
+        }
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
             let once = Once { cont.resume() }
             setFinishWait { once.fire() }
             if cancelled { once.fire() }
             let group = DispatchGroup()
             pump(input: vIn, output: vOut, reader: reader, writer: writer, group: group,
-                 queue: DispatchQueue(label: "bombocut.export.video")) { [weak self] t in
+                 queue: DispatchQueue(label: "bombocut.export.video"), onTime: { [weak self] t in
                 self?.frameCame()
                 progress(min(1, t / duration))
-            }
+            }, transform: videoStage, cursor: vCursor)
             if let aIn, let aOut, let aReader {
                 pump(input: aIn, output: aOut, reader: aReader, writer: writer, group: group,
                      queue: DispatchQueue(label: "bombocut.export.audio"), onTime: { [weak self] t in self?.soundCame(t) },
-                     transform: masterStage)
+                     transform: masterStage, cursor: aCursor)
             }
             group.notify(queue: .global()) { once.fire() }
         }
@@ -386,7 +412,7 @@ final class Exporter: @unchecked Sendable {
 
     private func pump(input: AVAssetWriterInput, output: AVAssetReaderOutput, reader: AVAssetReader,
                       writer: AVAssetWriter, group: DispatchGroup, queue: DispatchQueue, onTime: ((Double) -> Void)?,
-                      transform: ((CMSampleBuffer) -> CMSampleBuffer?)? = nil) {
+                      transform: ((CMSampleBuffer) -> CMSampleBuffer?)? = nil, cursor: PlanCursor? = nil) {
         group.enter()
         let state = PumpState()
         input.requestMediaDataWhenReady(on: queue) { [weak self] in
@@ -396,9 +422,21 @@ final class Exporter: @unchecked Sendable {
                 // whole export without returning)
                 let goOn: Bool = autoreleasepool {
                     if self?.cancelled ?? true || reader.status != .reading || writer.status != .writing { return false }
-                    guard let read = output.copyNextSampleBuffer() else { return false }
-                    onTime?(read.presentationTimeStamp.seconds)
-                    let sample = transform?(read) ?? read
+                    guard let read = output.copyNextSampleBuffer() else {
+                        // a part with the end card after it: the card is the next stretch
+                        guard let cursor, output.supportsRandomAccess, reader.status == .reading else { return false }
+                        if let next = cursor.advance() {
+                            output.reset(forReadingTimeRanges: [NSValue(timeRange: next.source)])
+                            return true
+                        }
+                        output.markConfigurationAsFinal()
+                        return false
+                    }
+                    // a sample a part can't place is dropped (never written at the wrong time)
+                    let placed: CMSampleBuffer?
+                    if let transform { placed = transform(read) } else { placed = read }
+                    guard let sample = placed else { return true }
+                    onTime?(sample.presentationTimeStamp.seconds)
                     if !input.append(sample) {
                         reader.cancelReading()
                         return false

@@ -5491,7 +5491,7 @@ extension EditorModel {
         return t
     }
 
-    private var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
+    var snapReach: Double { 10 / Double(max(pxPerSec, 1)) }
     /// A GIF's loop ends pull a little harder than other edges.
     private var loopReach: Double { 14 / Double(max(pxPerSec, 1)) }
 
@@ -5559,7 +5559,7 @@ extension EditorModel {
         return e
     }
 
-    private func setSnap(_ t: Double?) {
+    func setSnap(_ t: Double?) {
         if let t, snapTime.map({ abs($0 - t) > 1e-6 }) ?? true { UISelectionFeedbackGenerator().selectionChanged() }
         if snapTime != t { snapTime = t }
     }

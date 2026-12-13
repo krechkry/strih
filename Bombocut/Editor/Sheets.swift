@@ -195,6 +195,16 @@ struct ExportSheet: View {
     @State private var customFPS = ""
     /// Export with the robo song on purpose (off: no music, the real song is added on the platform).
     @State private var withRobo = false
+    /// A part is set (In / Out) but this export takes the whole video ("Whole video" on, or picked in the question).
+    @State private var wholeVideo = false
+    /// The question before exporting a part.
+    @State private var askPart = false
+    /// The part set in the editor (In / Out), when it is still inside the video.
+    private var part: ExportRange? { project.exportPart }
+    /// What this export takes: the part, or nil for the whole video.
+    private var usedPart: ExportRange? { wholeVideo ? nil : part }
+    /// How long the exported video is without the end card.
+    private var outLength: Double { usedPart?.length ?? project.duration }
     /// What the first clip was, while the settings still match it.
     @State private var matched: (short: Int, fps: Double, hevc: Bool)?
     @State private var phase: Phase = .setup
@@ -234,7 +244,7 @@ struct ExportSheet: View {
     }
 
     private var estimatedMB: Double {
-        (mbps * 1_000_000 + 192_000) * (project.duration + (withEndCard ? EndCard.length : 0)) / 8 / 1_000_000
+        (mbps * 1_000_000 + 192_000) * (outLength + (withEndCard ? EndCard.length : 0)) / 8 / 1_000_000
     }
 
     private var isMatched: Bool {
@@ -310,7 +320,8 @@ struct ExportSheet: View {
     private var setupForm: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                group("Presets", footer: pro ? nil : String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(project.duration))) {
+                partGroup
+                group("Presets", footer: pro ? nil : String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(outLength))) {
                     presetGrid
                 }
                 .helperAnchor(HelperAnchor.exportPresets)
@@ -415,7 +426,7 @@ struct ExportSheet: View {
             }
         }
 
-        group("Bitrate", footer: String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(project.duration))) {
+        group("Bitrate", footer: String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(outLength))) {
             card {
                 VStack(spacing: 12) {
                     OnOffRow(title: "Automatic", isOn: autoBitrate && preset == nil) { autoBitrate = $0; preset = nil }
@@ -444,6 +455,27 @@ struct ExportSheet: View {
                                    "H.264 plays everywhere. HEVC is about 40% smaller at the same quality.")) {
             ChipRow(items: [("H.264", false), ("HEVC", true)], selected: effectiveHEVC) { hevc = $0; preset = nil }
                 .disabled(tooBigForH264 || hdr)
+        }
+    }
+
+    /// A part of the timeline is set (In / Out in the editor): always said at the top, with a way to take it all.
+    @ViewBuilder private var partGroup: some View {
+        if let r = part {
+            group("Part of the timeline") {
+                card {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(String(format: loc("Exporting only part: %@ to %@ (%@)"), Fmt.time(r.start), Fmt.time(r.end),
+                                    Fmt.seconds(r.length)))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(wholeVideo ? .white.opacity(0.45) : Theme.accent)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Divider().overlay(Color.white.opacity(0.08))
+                        OnOffRow(title: "Whole video",
+                                 subtitle: "Off: only the part between In and Out goes out. Set them with [ In and Out ] next to Play, with nothing selected.",
+                                 isOn: wholeVideo) { wholeVideo = $0 }
+                    }
+                }
+            }
         }
     }
 
@@ -546,7 +578,11 @@ struct ExportSheet: View {
     }
 
     private var exportButton: some View {
-        Button { typing = false; start() } label: {
+        Button {
+            typing = false
+            // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
+            if usedPart != nil { askPart = true } else { start() }
+        } label: {
             VStack(spacing: 2) {
                 Text("Export").font(.headline.weight(.bold))
                 Text(verbatim: "\(outSize.w) × \(outSize.h) · \(String(format: "%g", fps)) fps · \(String(format: "%.1f", mbps)) Mbps · \(effectiveHEVC ? "HEVC" : "H.264")")
@@ -559,6 +595,11 @@ struct ExportSheet: View {
         }
         .buttonStyle(.plain)
         .helperAnchor(HelperAnchor.exportStart)
+        .alert(partQuestion, isPresented: $askPart) {
+            Button(loc("Export the piece")) { start() }
+            Button(loc("Export all")) { wholeVideo = true; start() }
+            Button(loc("Cancel"), role: .cancel) {}
+        }
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -611,6 +652,10 @@ struct ExportSheet: View {
         matched = (side, fr, effectiveHEVC)
     }
 
+    private var partQuestion: String {
+        String(format: loc("Exporting just a piece (%@ of %@)"), Fmt.seconds(part?.length ?? 0), Fmt.seconds(project.duration))
+    }
+
     // MARK: Export run
 
     /// `light`: motion blur and smooth slow motion by simple blending (after an export ran short of memory).
@@ -618,19 +663,20 @@ struct ExportSheet: View {
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
         let withCard = withEndCard
         let keepRobo = MusicFeature.robo && withRobo
+        let range = usedPart
         let exp = Exporter()
         exporter = exp
         let w = WorkSteps(title: "Exporting", steps: ["Getting clips and sound ready", "Building the timeline",
                                                       "Rendering the video", "Saving to Photos"])
         work = w
-        let frames = Int((project.duration + (withCard ? EndCard.length : 0)) * fps)
+        let frames = Int((outLength + (withCard ? EndCard.length : 0)) * fps)
         phase = .exporting(0)
         UIApplication.shared.isIdleTimerDisabled = true
         task = Task {
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
                 let url = try await exp.export(project: project, settings: settings, endCard: withCard, light: light,
-                                               hdr: hdr, keepRobo: keepRobo, work: w) { p in
+                                               hdr: hdr, keepRobo: keepRobo, range: range, work: w) { p in
                     Task { @MainActor in
                         if case .exporting = phase { phase = .exporting(p) }
                         w.working(2, String(format: loc("Frame %lld of %lld"), min(frames, Int(p * Double(frames))), frames),

@@ -2556,6 +2556,27 @@
    "pro": false
   },
   {
+   "id": "switch.whole-video",
+   "kind": "switch",
+   "title": {
+    "en": "Whole video",
+    "cs": "Celé video"
+   },
+   "text": {
+    "en": "Off: only the part between In and Out goes out. Set them with [ In and Out ] next to Play, with nothing selected.",
+    "cs": "Vypnuté: vyjde jen část mezi Začátkem a Koncem. Nastavíš je tlačítky [ Začátek a Konec ] vedle Play, když není nic vybrané."
+   },
+   "where": {
+    "en": "On the export page: tap Export at the top right.",
+    "cs": "Na stránce exportu: ťukni na Export vpravo nahoře."
+   },
+   "anchor": "editor.export",
+   "context": "editor",
+   "until": null,
+   "contexts": [],
+   "pro": false
+  },
+  {
    "id": "switch.hdr-export",
    "kind": "switch",
    "title": {

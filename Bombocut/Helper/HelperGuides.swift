@@ -155,6 +155,8 @@ enum HelperAnchor {
     static let editorPreview = "editor.preview"
     static let editorPlay = "editor.play"
     static let editorUndo = "editor.undo"
+    /// "[ In" and "Out ]" next to Play (nothing selected): export part of the timeline.
+    static let editorRange = "editor.range"
     static let editorFullscreen = "editor.fullscreen"
     static let editorTimeline = "editor.timeline"
     static let editorAdd = "editor.add"

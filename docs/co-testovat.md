@@ -1,6 +1,21 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: GIFy, vrstvy a samolepky Bombo, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: export části timeline, GIFy, vrstvy a samolepky Bombo, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: EXPORT ČÁSTI TIMELINE
+- V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play jsou tlačítka [ Začátek a Konec ]. Když něco vybereš, zmizí a jsou tam zase keyframy.
+- Postav čáru na 0:02 a ťukni [ Začátek, pak na 0:08 a Konec ]. Na pravítku je limetkový pásek od 2 do 8 s, zbytek timeline je ztmavený, tlačítka jsou limetková a objevil se ×.
+- Chyť úchyt "[" na pravítku a táhni ho přes střih mezi klipy: musí se na střihu přichytit (cvakne, ukáže se čára). Totéž "]". S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
+- Undo a Redo: vrátí posun úchytu, nastavení i × (zrušení).
+- Zavři a otevři projekt: část tam zůstala.
+- Export: nahoře "Exportuješ jen část: 0:02.0 až 0:08.0 (6,0 s)", odhad velikosti počítá s 6 s. Ťukni Export: otázka "Exportuješ jen kousek (6,0 s z ...)". Exportovat kousek: video ve Fotkách má 6 s.
+- Porovnej první a poslední snímek exportu s timeline: první je ten na Začátku, poslední ten těsně před Koncem. Nejlíp se to pozná, když Začátek a Konec dáš přesně na střihy: v exportu nesmí probliknout snímek ze sousedního klipu.
+- Poslechni začátek a konec kousku, hlavně když jsou uprostřed hudby nebo řeči: nesmí cvaknout.
+- V trialu (se závěrečnou kartou): karta je hned po kousku, ne až po celém videu.
+- Přepínač Celé video zapnutý: exportuje se všechno a otázka nepřijde. Při otázce Exportovat celé: taky celé video.
+- Titulky > sdílet SRT s nastavenou částí: v souboru jsou jen řádky z kousku a začínají od 0:00.
+- × vedle tlačítek: pásek zmizí, export je zase celý a bez otázky.
+- Krátký projekt: Začátek úplně na konci videa napíše, ať posuneš čáru zpátky.
 
 NOVÉ: ANIMOVANÉ GIFY
 - Stáhni si pár GIFů (jeden normální, jeden průhlednou samolepku) do Fotek nebo do Souborů.
