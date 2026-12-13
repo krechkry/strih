@@ -3175,6 +3175,8 @@ final class EditorModel: ObservableObject {
     /// The Crop panel is open: the selected clip shows whole in the preview, with its crop frame to drag.
     /// The crop is being edited on the preview: the Transform panel is open on its Crop tab.
     @Published var cropPanelOpen = false { didSet { if cropPanelOpen != oldValue { updateFraming() } } }
+    /// Censor Blur's settings are open (its area is drawn on the preview to move and resize).
+    @Published var censorPanelOpen = false
     /// The Transform panel (Transform | Crop | 3D) is open.
     @Published var transformPanelOpen = false { didSet { cropPanelOpen = transformPanelOpen && transformTab == .crop } }
     /// The Transform panel's tab (kept while the app runs: the panel opens where it was left).

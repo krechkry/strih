@@ -329,6 +329,12 @@ final class OverlayRenderer: @unchecked Sendable {
         let w = e.width, h = e.height
         guard w > 0, h > 0 else { return nil }
         let src = CGSize(width: w, height: h)
+        // Censor Blur (iOS 1.5 09): on the layer's own upright picture, before it is reframed, cropped or placed,
+        // so its areas stay on the footage (a layer that tracks moves its picture; the censor stays on the face)
+        if let fx = Self.effect(o, preview: preview), fx.kind == .censor {
+            img = FrameCompositor.censorUpright(img, fx.censorSettings, at: o.sourceTime(at: t), file: o.kind.mediaFile,
+                                                preview: preview).cropped(to: CGRect(origin: .zero, size: src))
+        }
         // chroma key first, on the untouched picture (the eyedropper picking a key color turns it off)
         var keyTag = ""
         if o.isMedia, let k = LookStore.shared.key(o.key, preview: preview) {
@@ -366,11 +372,10 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
                        matte: reframe == nil ? nil : .some(rawMatte))
-        // the layer's effect (iOS 1.4.1): the squares and the tape / camcorder looks on its own picture, before it
+        // the layer's effect (iOS 1.4.1): the tape / camcorder looks on its own picture, before it
         // is placed (only where the layer is: its see-through parts stay see-through)
         let fx = Self.effect(o, preview: preview)
         let local = t - o.start
-        if fx?.kind == .mosaic { img = FXRenderer.mosaic(img, fx!.mosaicSettings) }
         if let fx, fx.kind == .vhs || fx.kind == .dadcam {
             let r = img.extent
             if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {

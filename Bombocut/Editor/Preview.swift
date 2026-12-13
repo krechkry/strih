@@ -34,6 +34,7 @@ struct PreviewArea: View {
     /// Fingers on the preview with nothing selected: they zoom and move the view (the view when they began).
     @State private var viewGrab: (zoom: CGFloat, offset: CGSize)?
     @State private var stroke: [CGPoint] = []      // the stroke being painted (canvas points)
+    @State private var censorGrab: CGRect?        // Censor Blur: the area when the drag began
     @State private var cropGrab: CropRect?          // Crop: the crop when the drag began
     @State private var zoomGrab: CGPoint?           // AutoZoom: the focus point when the drag began
     @State private var zoomCorner: CGPoint?         // AutoZoom: the tight frame's corner when the drag began
@@ -160,6 +161,7 @@ struct PreviewArea: View {
         if model.trackPick { layer(canvas) { pickOverlay(canvas) } }
         if model.maskPaint && model.analysis == nil { layer(canvas) { paintOverlay(canvas) } }
         if model.cropPanelOpen && !model.isPlaying && model.analysis == nil { cropLayer(canvas) }
+        if model.censorPanelOpen && !model.isPlaying && model.analysis == nil { censorLayer(canvas) }
         if model.transformPanelOpen && model.transformTab == .transform && !model.isPlaying && model.analysis == nil
             && model.transformOnScreen {
             layer(canvas) { anchorCross(canvas) }
@@ -199,6 +201,83 @@ struct PreviewArea: View {
             // with keyframes: the crop at the playhead
             layer(canvas) { cropEditor(canvas, toCanvas: overlayMap(o, canvas), crop: model.editedCrop ?? CropRect()) }
         }
+    }
+
+    /// Censor Blur's areas on the selected clip or layer: the drawn area to move and resize, the faces it covers.
+    @ViewBuilder
+    private func censorLayer(_ canvas: CGSize) -> some View {
+        if let c = model.editedCensor {
+            if model.selectedOverlayIndex == nil, let i = model.selectedIndex, model.playheadInSelected {
+                layer(canvas) { censorFrame(canvas, toCanvas: model.sourceToCanvas(i, canvas: canvas), c) }
+            } else if let o = croppedOverlay {
+                layer(canvas) { censorFrame(canvas, toCanvas: overlayMap(o, canvas), c) }
+            }
+        }
+    }
+
+    /// The drawn area (where it is at the playhead, followed or not) with a handle on each corner: drag inside to
+    /// move it, a corner to resize it. The faces it covers are outlined, nothing to drag there.
+    private func censorFrame(_ canvas: CGSize, toCanvas: CGAffineTransform, _ c: CensorFX) -> some View {
+        let toScreen = cropScreen(toCanvas, canvas)
+        let toSource = toCanvas.inverted()
+        let now = model.censorSourceNow, file = model.censorFile
+        let r = c.areaBox(at: now, file: file)
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y).applying(toScreen) }
+        func source(_ p: CGPoint) -> CGPoint { contentPoint(p, canvas).applying(toSource) }
+        let corners = [pt(r.minX, r.minY), pt(r.maxX, r.minY), pt(r.maxX, r.maxY), pt(r.minX, r.maxY)]
+        func outline(_ b: CGRect, ellipse: Bool) -> Path {
+            (ellipse ? Path(ellipseIn: b) : Path(b)).applying(toScreen)
+        }
+        /// k: 0...3 a corner (top-left clockwise), nil: the whole area.
+        func drag(_ k: Int?) -> _EndedGesture<_ChangedGesture<DragGesture>> {
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    if censorGrab == nil { censorGrab = r; model.liveEditBegan() }
+                    guard let g = censorGrab else { return }
+                    let a = source(v.startLocation), q = source(v.location)
+                    let dx = q.x - a.x, dy = q.y - a.y
+                    var n = g
+                    if let k {
+                        var x0 = g.minX, y0 = g.minY, x1 = g.maxX, y1 = g.maxY
+                        if k == 0 || k == 3 { x0 += dx } else { x1 += dx }
+                        if k == 0 || k == 1 { y0 += dy } else { y1 += dy }
+                        n = CGRect(x: min(x0, x1), y: min(y0, y1), width: max(abs(x1 - x0), 0.02), height: max(abs(y1 - y0), 0.02))
+                    } else {
+                        n = g.offsetBy(dx: dx, dy: dy)
+                    }
+                    model.moveCensorBox(n)
+                }
+                .onEnded { _ in censorGrab = nil; model.liveEditEnded() }
+        }
+        return ZStack(alignment: .topLeading) {
+            ForEach(Array(c.faceBoxes(at: now, file: file).enumerated()), id: \.offset) { _, b in
+                outline(b, ellipse: true)
+                    .stroke(Theme.accent.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .allowsHitTesting(false)
+            }
+            if c.area.drawn {
+                outline(r, ellipse: c.area == .ellipse)
+                    .fill(Color.white.opacity(0.001))
+                    .gesture(drag(nil))
+                outline(r, ellipse: c.area == .ellipse)
+                    .stroke(Theme.accent, lineWidth: 2.5)
+                    .allowsHitTesting(false)
+                if c.area == .ellipse {
+                    Path { q in q.addLines(corners); q.closeSubpath() }
+                        .stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .allowsHitTesting(false)
+                }
+                ForEach(0..<4, id: \.self) { k in
+                    Circle().fill(Theme.accent).frame(width: 18, height: 18)
+                        .overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.4), radius: 3)
+                        .contentShape(Rectangle().inset(by: -14))
+                        .position(corners[k])
+                        .gesture(drag(k))
+                }
+            }
+        }
+        .frame(width: canvas.width, height: canvas.height, alignment: .topLeading)
     }
 
     /// The Crop panel's tab decides what is drawn over the picture: the rectangle, the ellipse or the curve.

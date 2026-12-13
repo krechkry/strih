@@ -20,7 +20,7 @@ final class ClipFXTests: XCTestCase {
         let fx = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"cameraShake","shake":{"intensity":0.9}}"#.utf8))
         XCTAssertEqual(fx.shakeSettings.intensity, 0.9)
         XCTAssertEqual(fx.shakeSettings.shutter, 180)
-        XCTAssertEqual(fx.mosaicSettings, MosaicFX())
+        XCTAssertEqual(fx.censorSettings, CensorFX())
     }
 
     func testShakeIsRepeatableAndMoves() {

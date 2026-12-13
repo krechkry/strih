@@ -263,8 +263,8 @@
     "cs": "Efekty"
    },
    "text": {
-    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Apply to puts it on other clips. One effect per clip.",
-    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Jeden efekt na klip."
+    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Apply to puts it on other clips. One effect per clip. Censor Blur hides a face or a person: draw the area, let it follow, or censor every face automatically.",
+    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Jeden efekt na klip. Cenzura zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat, nebo zakryj všechny obličeje automaticky."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -2450,6 +2450,98 @@
    "text": {
     "en": "Zooms in just enough that the frame's edges never show",
     "cs": "Přiblíží jen tolik, aby nikdy nebyly vidět okraje záběru"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.follow-the-area",
+   "kind": "switch",
+   "title": {
+    "en": "Follow the area",
+    "cs": "Sledovat oblast"
+   },
+   "text": {
+    "en": "The area moves with what is under it, the picture stays still",
+    "cs": "Oblast jede s tím, co je pod ní, obraz zůstává na místě"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.censor-faces",
+   "kind": "switch",
+   "title": {
+    "en": "Censor faces",
+    "cs": "Cenzurovat obličeje"
+   },
+   "text": {
+    "en": "Finds every face in the clip and covers each one as it moves",
+    "cs": "Najde v klipu všechny obličeje a každý zakryje, i když se hýbe"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.censor-people",
+   "kind": "switch",
+   "title": {
+    "en": "Censor people",
+    "cs": "Cenzurovat lidi"
+   },
+   "text": {
+    "en": "Covers whole people, frame by frame",
+    "cs": "Zakryje celé postavy, snímek po snímku"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.bar-over-the-eyes",
+   "kind": "switch",
+   "title": {
+    "en": "Bar over the eyes",
+    "cs": "Pruh přes oči"
+   },
+   "text": {
+    "en": "A bar over the eyes of every person, cat and dog, as they move",
+    "cs": "Pruh přes oči každého člověka, kočky a psa, i když se hýbou"
    },
    "where": {
     "en": "In the Effects panel",

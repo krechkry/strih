@@ -1,0 +1,234 @@
+import SwiftUI
+import UIKit
+
+// Censor Blur (iOS 1.5 09): the area on the preview, following it, faces and people.
+
+extension EditorModel {
+    /// The selected effect's Censor Blur settings (nil when it is another effect).
+    var editedCensor: CensorFX? {
+        guard let fx = selectedFX, fx.kind == .censor else { return nil }
+        return fx.censorSettings
+    }
+
+    /// The footage under the effect (a clip or a video layer): its file and what of it plays. nil for a picture,
+    /// a text or a still: nothing moves there, so nothing to follow.
+    var censorFootage: (file: String, t0: Double, t1: Double)? {
+        guard fxTarget != nil else { return nil }
+        return magicSource
+    }
+
+    /// The file whose areas the renderer reads (also a picture layer's, where nothing is followed).
+    var censorFile: String? {
+        switch fxTarget {
+        case .clip(let i)?: return project.clips[i].mediaFile
+        case .layer(let oi)?: return project.overlays[oi].kind.mediaFile
+        case nil: return nil
+        }
+    }
+
+    /// Source time under the playhead for the effect's clip or layer.
+    var censorSourceNow: Double {
+        switch fxTarget {
+        case .clip(let i)?: return sourceTime(i)
+        case .layer(let oi)?: return project.overlays[oi].sourceTime(at: currentTime)
+        case nil: return 0
+        }
+    }
+
+    var censorAreaState: CensorTrackState {
+        guard let c = editedCensor, let src = censorFootage else { return .none }
+        return c.areaState(file: src.file, t0: src.t0, t1: src.t1)
+    }
+
+    var censorFaceState: CensorTrackState {
+        guard let c = editedCensor, let src = censorFootage else { return .none }
+        return c.faceState(file: src.file, t0: src.t0, t1: src.t1)
+    }
+
+    var censorEyeState: CensorTrackState {
+        guard let c = editedCensor, let src = censorFootage else { return .none }
+        return c.eyeState(file: src.file, t0: src.t0, t1: src.t1)
+    }
+
+    /// Censor stripe on or off (on: finds the eyes right away when it hasn't yet).
+    func setCensorEyes(_ on: Bool) {
+        changeCensor { c in
+            c.eyes = on
+            if on && c.area == .whole { c.area = .none }
+            if !on && !c.faces && !c.people && c.area == .none { c.area = .whole }
+        }
+        if on && censorEyeState != .ready { analyzeCensorEyes() }
+    }
+
+    /// Finds every pair of eyes in the clip (people, cats, dogs) and follows each of them.
+    func analyzeCensorEyes() {
+        guard analysis == nil, editedCensor != nil, let src = censorFootage else { return }
+        let target = censorOwner
+        pause()
+        analysis = AnalysisState(title: "Finding eyes", progress: 0)
+        analysisTask = Task {
+            let flag = CancelFlag()
+            await withTaskCancellationHandler {
+                do {
+                    let tr = try await Task.detached(priority: .userInitiated) {
+                        try await CensorAnalysis.eyes(file: src.file, from: src.t0, to: src.t1,
+                                                      progress: { f in Task { @MainActor in self.analysis?.progress = f } },
+                                                      isCancelled: { flag.isSet })
+                    }.value
+                    storeCensor(target) { $0.eyeTrack = tr }
+                    if tr.eyes.isEmpty { showToast(loc("No eyes found in this clip")) }
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                } catch {
+                    if !(error is CancellationError) { showNote(error.localizedDescription) }
+                }
+            } onCancel: { flag.set() }
+            analysis = nil
+            analysisTask = nil
+        }
+    }
+
+    /// A tap on the Censor Blur's settings (one undo step).
+    func changeCensor(_ change: (inout CensorFX) -> Void) {
+        changeFX { fx in
+            var c = fx.censorSettings
+            change(&c)
+            fx.censor = c
+        }
+    }
+
+    /// A drag on the Censor Blur's settings or its area (wrap in liveEditBegan / liveEditEnded).
+    func editCensor(_ change: (inout CensorFX) -> Void) {
+        editFX { fx in
+            var c = fx.censorSettings
+            change(&c)
+            fx.censor = c
+        }
+    }
+
+    /// Whole picture, a rectangle, an ellipse or no drawn area. Whole picture turns faces and people off (they
+    /// would be covered anyway); the other areas keep them.
+    func setCensorArea(_ a: CensorArea) {
+        changeCensor { c in
+            if a.drawn && !c.area.drawn {
+                // a fresh area starts where the playhead is (following starts from there)
+                c.anchor = censorSourceNow
+            }
+            c.area = a
+            if a == .whole { c.faces = false; c.people = false; c.eyes = false }
+            if !a.drawn { c.track = false }
+        }
+    }
+
+    /// Faces or people on or off. Turning one on while the whole picture is covered leaves only the faces / people.
+    func setCensorFaces(_ on: Bool) {
+        changeCensor { c in
+            c.faces = on
+            if on && c.area == .whole { c.area = .none }
+            if !on && !c.people && !c.eyes && c.area == .none { c.area = .whole }
+        }
+        if on && censorFaceState != .ready { analyzeCensorFaces() }
+    }
+
+    func setCensorPeople(_ on: Bool) {
+        changeCensor { c in
+            c.people = on
+            if on && c.area == .whole { c.area = .none }
+            if !on && !c.faces && !c.eyes && c.area == .none { c.area = .whole }
+        }
+    }
+
+    /// Following the drawn area on or off (on: follows it right away when it isn't yet).
+    func setCensorTrack(_ on: Bool) {
+        changeCensor { $0.track = on }
+        if on && censorAreaState != .ready { analyzeCensorArea() }
+    }
+
+    /// The drawn area moved or resized on the preview (normalized upright source, at the playhead): it is drawn
+    /// here now, so following starts from here (again).
+    func moveCensorBox(_ r: CGRect) {
+        let now = censorSourceNow
+        editCensor { c in
+            c.box = CensorBox(r).tidy
+            c.anchor = now
+        }
+    }
+
+    /// Follows the drawn area through the clip (the area moves, the picture stays).
+    func analyzeCensorArea() {
+        guard analysis == nil, let c = editedCensor, c.area.drawn, let src = censorFootage else { return }
+        let target = censorOwner
+        let box = c.box, anchor = c.anchor
+        pause()
+        analysis = AnalysisState(title: "Following the area", progress: 0)
+        analysisTask = Task {
+            let flag = CancelFlag()
+            await withTaskCancellationHandler {
+                do {
+                    let tr = try await Task.detached(priority: .userInitiated) {
+                        try await CensorAnalysis.area(file: src.file, from: src.t0, to: src.t1, anchor: anchor, box: box,
+                                                      progress: { f in Task { @MainActor in self.analysis?.progress = f } },
+                                                      isCancelled: { flag.isSet })
+                    }.value
+                    storeCensor(target) { $0.areaTrack = tr }
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                } catch {
+                    if !(error is CancellationError) { showNote(error.localizedDescription) }
+                }
+            } onCancel: { flag.set() }
+            analysis = nil
+            analysisTask = nil
+        }
+    }
+
+    /// Finds every face in the clip and follows each of them.
+    func analyzeCensorFaces() {
+        guard analysis == nil, editedCensor != nil, let src = censorFootage else { return }
+        let target = censorOwner
+        pause()
+        analysis = AnalysisState(title: "Finding faces", progress: 0)
+        analysisTask = Task {
+            let flag = CancelFlag()
+            await withTaskCancellationHandler {
+                do {
+                    let tr = try await Task.detached(priority: .userInitiated) {
+                        try await CensorAnalysis.faces(file: src.file, from: src.t0, to: src.t1,
+                                                       progress: { f in Task { @MainActor in self.analysis?.progress = f } },
+                                                       isCancelled: { flag.isSet })
+                    }.value
+                    storeCensor(target) { $0.faceTrack = tr }
+                    if tr.faces.isEmpty { showToast(loc("No faces found in this clip")) }
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                } catch {
+                    if !(error is CancellationError) { showNote(error.localizedDescription) }
+                }
+            } onCancel: { flag.set() }
+            analysis = nil
+            analysisTask = nil
+        }
+    }
+
+    /// Who the analysis is for, by id (the timeline may change while it runs).
+    private var censorOwner: (clip: UUID?, layer: UUID?) {
+        switch fxTarget {
+        case .clip(let i)?: return (project.clips[i].id, nil)
+        case .layer(let oi)?: return (nil, project.overlays[oi].id)
+        case nil: return (nil, nil)
+        }
+    }
+
+    /// Keeps an analysis on the clip or layer it was made for (still there, still with Censor Blur on it).
+    private func storeCensor(_ owner: (clip: UUID?, layer: UUID?), _ change: @escaping (inout CensorFX) -> Void) {
+        func apply(_ fx: inout ClipFX?) {
+            guard var f = fx, f.kind == .censor else { return }
+            var c = f.censorSettings
+            change(&c)
+            f.censor = c
+            fx = f
+        }
+        if let id = owner.clip, let i = project.clips.firstIndex(where: { $0.id == id }) {
+            mutateLook { apply(&$0.clips[i].fx) }
+        } else if let id = owner.layer, let i = project.overlays.firstIndex(where: { $0.id == id }) {
+            mutateLook { apply(&$0.overlays[i].fx) }
+        }
+    }
+}
