@@ -298,6 +298,21 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
     11. Klip ve V1: pravé tlačítko > Kopírovat jako překrytí (i v liště vedle Duplikovat, v menu Klip a přes Shift+mezerník "kopírovat"). Klip zůstane, kopie je přesně nad ním, hlasitost 0. Jedno Cmd+Z ji odebere. Zkus i v projektu s jediným klipem.
     12. Klip přetáhni nahoru do V2: přesune se (ve V1 nezůstane) i se zvukem. Cmd+Z ho vrátí.
     13. Knihovna zvuků nikde není (záložka Zvuky, lišta, menu Klip, + u A1, hledání). Přidat zvuk > Ze Souborů funguje a starší projekt se zvukem z knihovny hraje.
+
+- [x] **37 Výkon a dlouhá videa** (2026-12-13, Mac / 1.4.1 / 02, větev `claude/mac-141-02-vykon`, sloučeno do `mac-tracks`)
+  - Feedback Krystofa z MacBooku (build 1.4.1 88a4c8ad): timeline seká, nejde oddálit na celé dlouhé video, převod 62 AVI "zaseknutý na 100 %", AVI nejde přetáhnout z Finderu. Proč a čísla před a po: `docs/decisions.md` 2026-12-13.
+  - Řada klipů se staví jen kolem záběru, úzké klipy kreslí jedno plátno (`ClipStubs`), zvuková řada videí a waveformy jen viditelný úsek, klip přesně tak široký jako jeho délka. Oddálení až na celý projekt, Přehrávání > Zobrazit celou timeline (Shift+Z), pravítko v hodinách.
+  - Převod starých souborů: řádek se odškrtne hned po převodu, Mac převádí 2 až 4 soubory najednou. Přetažení z Finderu bere soubor tam, kde leží (systém dřív dělal celou kopii).
+  - Měření: `scripts/zoom-bench.sh` s `BENCH_LONG=dlouhe.mp4` (`-demo longbench`: 300 střihů z jednoho videa; bez `BOMBO_BENCH` jen otevře projekt oddálený na celé video), `BENCH_PART=zoom|pan|play` jedna část na 25 s pro profiler. Testy `LegacyBatchTests` (s `BOMBOCUT_AVI_BATCH`), `LegacyDropTests`, `ExportBenchTests` (s `BOMBOCUT_EXPORT_BENCH`). Testovací 90min video a AVI jsou mimo git v `BOMBOCUT/assets/perf-test/`.
+  - Ověřeno: celá sada testů v Mac Catalyst z kopie mimo Plochu (661, 0 chyb, 44 přeskočených), snímek běžící appky s 90min projektem oddáleným na celé video (`BOMBOCUT/assets/zoom-bench/2026-12-13-long-90min-fit.png`), převod 8 AVI, export. Neověřeno: skutečná myš a trackpad, přetažení z Finderu rukou, Krystofovy vlastní AVI.
+  - Vyzkoušet na Macu (testovací appka `BOMBOCUT-1.4.1-vykon.app`):
+    1. Dlouhé video (podcast, 1 hodina a víc): naimportuj, nastříhej hodně střihů (Cmd+B nebo Rozdělit). Zoom Option + kolečko nebo trackpadem až úplně ven: celé video se vejde, pravítko ukazuje 1:00:00.
+    2. Shift+Z (Přehrávání > Zobrazit celou timeline): celý projekt od začátku. Pak zoom zpátky dovnitř a posun kolečkem: plynulé, bez sekání.
+    3. Úplně oddáleno: klikni na úzký klip, vybere se (limetkový proužek), Delete ho smaže.
+    4. Při přehrávání zoomuj a posouvej.
+    5. Karta se starými AVI (klidně všech 62): přetáhni je z Finderu na domovskou obrazovku. Ptá se na převod, karta ukazuje převod 2 až 4 souborů najednou, počítadlo "x z 62" roste, hotové se odškrtávají. Na konci projekt se všemi.
+    6. Totéž přetažením do otevřené střižny (do levého panelu nebo na timeline).
+    7. Krátký projekt: zoom a přehrávání jako dřív, nic se nerozbilo (výběr, ořez okrajů, tažení klipů).
   - Druhá část (2026-12-12 odpoledne): sloučená `v1.4` 67af5774, Kopírovat jako overlay na Macu a Knihovna zvuků schovaná do 1.5 (co je v bloku 35 o záložce Zvuky, platí zase od 1.5). Ověřeno snímky (lišta vybraného klipu, kategorie Zvuk, zapamatovaná záložka Zvuky otevře Média) a testy v Mac Catalyst: 614 prošlo, 0 chyb, 42 přeskočených. Myší neověřeno.
   - Co z 1.4 na Macu chybí nebo potřebuje vlastní práci (nestavělo se):
     - Záložky Efekty a Přechody vlevo nemají kategorie, Oblíbené ani pohyblivé náhledy (panel vpravo je má).

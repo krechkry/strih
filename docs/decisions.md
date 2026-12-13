@@ -2,6 +2,45 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-13: Mac 1.4.1 02, výkon a dlouhá videa (větev `claude/mac-141-02-vykon`)
+
+Krystof po testu na MacBooku (build 1.4.1 z `mac-tracks` 88a4c8ad): timeline seká (zoom, posun), nejde oddálit na celé dlouhé video, převod 62 starých AVI "se zasekne na 100 %", AVI nejde přetáhnout z Finderu. Mac verze je hlavně na podcasty a dlouhá videa.
+
+- **Proč timeline sekala:** profil (`sample` během `scripts/zoom-bench.sh`) ukázal, že skoro celý snímek je režie SwiftUI: při každém kroku zoomu a posunu se znovu stavěla řada všech klipů (u 300 klipů každý se svými gesty, menu a překryvy) a zvuková řada videí byla jedno plátno přes celý projekt (u 90 minut 300 000 bodů). Kód Bombocutu sám byl malá část.
+- **Řada klipů na Macu se staví jen kolem záběru** (záběr a čtvrt záběru na každou stranu, plus vybrané, ořezávané a jinak rozpracované klipy). Klipy dál od záběru jsou jeden prázdný blok přesně tak široký. Klipy užší než 40 bodů (hodně oddáleno) kreslí jedno plátno `ClipStubs`: barva, snímek ze středu klipu, kliknutí vybere klip. iPhone beze změny (tam zůstává každý klip, protože pásek jezdí pod playheadem jinak).
+- **Klip na Macu je přesně tak široký jako jeho délka** (dřív nejméně 6 bodů). Při oddálení na celý podcast bylo 300 x 6 bodů víc než celý projekt a klipy přestaly lícovat se zvukem. Na iPhonu dál nejméně 6 bodů.
+- **Zvuková řada videí (A1...) kreslí jen viditelný úsek**, waveforma jen sloupce v záběru (výška se dál řídí nejhlasitějším místem celého klipu, takže se při posunu nemění).
+- **Oddálení na Macu až na celý projekt:** nejmenší zoom = polovina zoomu, kdy se projekt vejde do okna, nikdy víc než dřívějších 6 bodů za sekundu (krátké projekty se oddalují jako dřív). Nový příkaz Přehrávání > Zobrazit celou timeline (Shift+Z, jako v jiných střižnách), pravítko umí kroky 10, 15, 30 a 60 minut a popisky 1:05:00. iPhone a iPad dál 6 až 800.
+- **Drobnosti v každém snímku:** `Clip.duration` bez křivky rychlosti počítá rovnou (stejný vzorec jako `Retime`, platí i pro iPhone), řádky propojeného zvuku se počítají jen při změně projektu, `selectedIndex` neprochází všechny klipy.
+- **Převod starých souborů se nezasekával, jen to tak vypadalo:** hotový soubor zůstal na "Převádím · 100 %" až do konce celé dávky a karta ukazuje jen 3 řádky kolem prvního rozpracovaného, takže dalších 60 souborů se převádělo neviditelně. Teď se řádek odškrtne hned po převodu ("Převedeno"), počítadlo "x z 62" roste a pozdní hlášení o průběhu už hotový řádek nevrátí. Ověřeno testem s 8 vlastními MJPEG AVI (`LegacyBatchTests`, AVI vyrobené skriptem mimo git), všechny prošly.
+- **Na Macu se převádí víc souborů najednou** (`Media.conversionsAtOnce`: počet jader / 4, 2 až 4). iPhone a iPad dál po jednom (paměť, teplo).
+- **Přetažení z Finderu:** appka si soubor řekla podle typu a u .avi, .mts a .mkv jí systém dal až svou celou kopii pod vymyšleným jménem (u karty velkých souborů minuty bez čehokoli na obrazovce, viz `LegacyDropTests`). Teď bere nejdřív adresu souboru tam, kde leží. Neověřeno skutečnou myší (nikdo u Macu), ověřeno testem přes `NSItemProvider`.
+- **Export jsem nechal:** 5 minut 1080p (30 klipů z 90minutového videa) za 13,3 s, 22,5x rychleji než reálný čas, tedy 90 minut asi za 4 minuty. Hardwarový enkodér a GPU už jedou, souběžné skládání snímků by bylo riskantní zásah i do iPhonu za malý zisk.
+- **Přehrávání bez zoomu** se změnilo málo (sekne 4x za sekundu, když se překreslí celý editor kvůli času). Další krok, pokud bude vadit: oddělit čas od zbytku editoru úplně (Observation místo `ObservableObject`), větší přestavba.
+
+Měření (Mac Studio, okno 1470 x 920, monitor 60 Hz, `scripts/zoom-bench.sh`, výsledky v `BOMBOCUT/assets/zoom-bench/`):
+
+| Dlouhý projekt (90 min, 300 klipů, `BENCH_LONG`) | Před | Po |
+|---|---|---|
+| Zoom přes celý rozsah (celé video až 200 px/s), stojí | 5,0 fps (nejdelší snímek 472 ms) | 47,2 fps (121 ms) |
+| Zoom přes celý rozsah, hraje | 3,3 fps | 29,9 fps |
+| Posun při 60 px/s | 19,9 fps | 60,0 fps |
+| Posun při oddálení na celé video | 19,8 fps | 60,0 fps |
+| Přehrávání bez zoomu | 48,9 fps, 10 snímků nad 50 ms | 52,6 fps, 0 nad 50 ms |
+
+| Krátký projekt (36 klipů, 6 vrstev) | Před | Po |
+|---|---|---|
+| Přehrávání | 48,6 fps | 48,0 fps |
+| Přehrávání + zoom | 26,9 fps | 41,9 fps |
+| Zoom bez přehrávání | 33,5 fps | 57,6 fps |
+
+| Ostatní | Před | Po |
+|---|---|---|
+| 8 starých AVI po 1 min (MJPEG 640 x 480) | 11,7 s po jednom | 5,8 s, 4 najednou |
+| Export 5 min 1080p | 13,3 s (22,5x) | beze změny |
+
+Pro iPhone: zrychlení `Clip.duration`, odškrtávání převodu a ochrana hotových řádků platí i tam (sdílený kód). Řada klipů a zoom na celé video jsou jen Mac. Přetažení starých souborů pomůže i iPadu.
+
 ## 2026-12-12: Odpovědi Krystofa k 1.4.1 a Macu
 
 - Oprava zmáčknutého anamorfního exportu (video v horní stopě se Stop motion nebo Dlouhou závěrkou) jde ještě do iPhone 1.4.1. Našla se při práci na Macu, chyběl tvar pixelů v `CompositionBuilder`.

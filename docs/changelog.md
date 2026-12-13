@@ -4,6 +4,22 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Mac 1.4.1: Speed and long videos (větev `claude/mac-141-02-vykon`, sloučeno do `mac-tracks`)
+
+EN
+- The timeline stays smooth on long projects: zooming and scrolling over a 90 minute podcast with 300 cuts runs at full speed.
+- Zoom out all the way to see the whole project, even 1 to 3 hours. Playback > Zoom to fit (Shift+Z) shows all of it at once.
+- The ruler counts in hours on long projects (1:05:00).
+- Old camera files (.avi, .mts, .mkv) can be dragged in from the Finder, on the home screen and in the editor.
+- Converting a whole card of old camera files is faster (several files at once) and every file is ticked as soon as it's ready.
+
+CS
+- Timeline je plynulá i u dlouhých projektů: zoom a posun po 90minutovém podcastu s 300 střihy jede naplno.
+- Timeline jde oddálit až na celý projekt, i 1 až 3 hodiny. Přehrávání > Zobrazit celou timeline (Shift+Z) ukáže všechno najednou.
+- Pravítko u dlouhých projektů počítá v hodinách (1:05:00).
+- Staré soubory z kamer (.avi, .mts, .mkv) jde přetáhnout z Finderu, na domovské obrazovce i ve střižně.
+- Převod celé karty starých souborů je rychlejší (víc souborů najednou) a každý soubor se odškrtne hned, jak je hotový.
+
 ## iPhone 1.4.1: Copy as overlay
 
 EN
