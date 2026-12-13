@@ -1,0 +1,555 @@
+{
+ "mac": "Mac Studio M2 Ultra, macOS 27, coremltools 9.0, fp16, iOS 18 target",
+ "speed": {
+  "edgetam": {
+   "size_mb": {
+    "image_encoder": 12.1,
+    "memory_attention": 9.0,
+    "mask_decoder": 8.5,
+    "memory_encoder": 3.3,
+    "perceiver": 0.7,
+    "total": 33.6
+   },
+   "ms": {
+    "image_encoder": {
+     "ANE": 15.4,
+     "GPU": 11.8,
+     "ALL": 15.0,
+     "CPU": 43.2
+    },
+    "memory_attention": {
+     "ANE": 49.7,
+     "GPU": 10.4,
+     "ALL": 13.9,
+     "CPU": 62.0
+    },
+    "mask_decoder": {
+     "ANE": 4.3,
+     "GPU": 3.1,
+     "ALL": 3.0,
+     "CPU": 10.5
+    },
+    "memory_encoder": {
+     "ANE": 5.2,
+     "GPU": 2.4,
+     "ALL": 5.1,
+     "CPU": 10.6
+    },
+    "perceiver": {
+     "ANE": 1.8,
+     "GPU": 2.1,
+     "ALL": 2.2,
+     "CPU": 3.4
+    }
+   },
+   "ms_per_frame": {
+    "ALL": 39.2,
+    "ANE": 76.4,
+    "CPU": 129.7,
+    "GPU": 29.8
+   }
+  },
+  "etam_ti": {
+   "size_mb": {
+    "image_encoder": 14.6,
+    "memory_attention": 28.8,
+    "mask_decoder": 8.5,
+    "memory_encoder": 3.3,
+    "total": 55.2
+   },
+   "ms": {
+    "image_encoder": {
+     "ANE": 80.0,
+     "GPU": 12.9,
+     "ALL": 80.1,
+     "CPU": 89.3
+    },
+    "memory_attention": {
+     "ANE": 1645.1,
+     "GPU": 62.1,
+     "ALL": 72.4,
+     "CPU": 360.5
+    },
+    "mask_decoder": {
+     "ANE": 11.3,
+     "GPU": 2.7,
+     "ALL": 2.8,
+     "CPU": 9.8
+    },
+    "memory_encoder": {
+     "ANE": 5.2,
+     "GPU": 2.5,
+     "ALL": 5.1,
+     "CPU": 11.0
+    }
+   },
+   "ms_per_frame": {
+    "ALL": 160.4,
+    "ANE": 1741.6,
+    "CPU": 470.6,
+    "GPU": 80.2
+   }
+  },
+  "etam_ti_512": {
+   "size_mb": {
+    "image_encoder": 13.0,
+    "memory_attention": 16.2,
+    "mask_decoder": 8.5,
+    "memory_encoder": 2.9,
+    "total": 40.6
+   },
+   "ms": {
+    "image_encoder": {
+     "ANE": 10.8,
+     "GPU": 4.5,
+     "ALL": 10.8,
+     "CPU": 25.3
+    },
+    "memory_attention": {
+     "ANE": 204.9,
+     "GPU": 7.4,
+     "ALL": 11.9,
+     "CPU": 39.9
+    },
+    "mask_decoder": {
+     "ANE": 3.6,
+     "GPU": 2.1,
+     "ALL": 2.1,
+     "CPU": 2.9
+    },
+    "memory_encoder": {
+     "ANE": 1.3,
+     "GPU": 1.3,
+     "ALL": 1.3,
+     "CPU": 2.6
+    }
+   },
+   "ms_per_frame": {
+    "ALL": 26.1,
+    "ANE": 220.6,
+    "CPU": 70.7,
+    "GPU": 15.3
+   }
+  },
+  "etam_s": {
+   "size_mb": {
+    "image_encoder": 47.0,
+    "memory_attention": 28.8,
+    "mask_decoder": 8.5,
+    "memory_encoder": 3.3,
+    "total": 87.6
+   },
+   "ms": {
+    "image_encoder": {
+     "ANE": 211.2,
+     "GPU": 27.4,
+     "ALL": 194.8,
+     "CPU": 171.3
+    },
+    "memory_attention": {
+     "ANE": 1640.6,
+     "GPU": 62.2,
+     "ALL": 72.1,
+     "CPU": 360.2
+    },
+    "mask_decoder": {
+     "ANE": 11.2,
+     "GPU": 2.7,
+     "ALL": 2.8,
+     "CPU": 9.9
+    },
+    "memory_encoder": {
+     "ANE": 5.2,
+     "GPU": 2.5,
+     "ALL": 5.2,
+     "CPU": 10.8
+    }
+   },
+   "ms_per_frame": {
+    "ALL": 274.9,
+    "ANE": 1868.2,
+    "CPU": 552.2,
+    "GPU": 94.8
+   }
+  },
+  "sam21_t": {
+   "size_mb": {
+    "image_encoder": 69.3,
+    "memory_attention": 28.8,
+    "mask_decoder": 8.5,
+    "memory_encoder": 3.3,
+    "total": 109.9
+   },
+   "ms": {
+    "image_encoder": {
+     "GPU": 31.4,
+     "CPU": 180.7
+    },
+    "memory_attention": {
+     "GPU": 62.2,
+     "CPU": 373.5
+    },
+    "mask_decoder": {
+     "GPU": 3.0,
+     "CPU": 10.3
+    },
+    "memory_encoder": {
+     "GPU": 2.8,
+     "CPU": 10.3
+    }
+   },
+   "ms_per_frame": {
+    "CPU": 574.8,
+    "GPU": 99.4
+   }
+  },
+  "sam21_s": {
+   "size_mb": {
+    "image_encoder": 83.5,
+    "memory_attention": 28.8,
+    "mask_decoder": 8.5,
+    "memory_encoder": 3.3,
+    "total": 124.1
+   },
+   "ms": {
+    "image_encoder": {
+     "GPU": 37.5,
+     "CPU": 212.7
+    },
+    "memory_attention": {
+     "GPU": 62.1,
+     "CPU": 359.2
+    },
+    "mask_decoder": {
+     "GPU": 2.8,
+     "CPU": 10.4
+    },
+    "memory_encoder": {
+     "GPU": 2.8,
+     "CPU": 10.7
+    }
+   },
+   "ms_per_frame": {
+    "CPU": 593.0,
+    "GPU": 105.2
+   }
+  },
+  "sam21_t_int8": {
+   "size_mb": {
+    "image_encoder": 35.9,
+    "memory_attention": 14.5,
+    "mask_decoder": 4.3,
+    "memory_encoder": 2.0,
+    "total": 56.7
+   },
+   "ms": {
+    "image_encoder": {
+     "GPU": 90.8,
+     "CPU": 183.3
+    },
+    "memory_attention": {
+     "GPU": 66.2,
+     "CPU": 370.2
+    },
+    "mask_decoder": {
+     "GPU": 4.6,
+     "CPU": 10.3
+    },
+    "memory_encoder": {
+     "GPU": 6.3,
+     "CPU": 10.8
+    }
+   },
+   "ms_per_frame": {
+    "CPU": 574.6,
+    "GPU": 167.9
+   }
+  },
+  "edgetam_int8": {
+   "size_mb": {
+    "image_encoder": 7.3,
+    "memory_attention": 4.6,
+    "mask_decoder": 4.3,
+    "memory_encoder": 2.0,
+    "total": 18.2
+   },
+   "ms": {
+    "image_encoder": {
+     "GPU": 11.8,
+     "CPU": 43.7
+    },
+    "memory_attention": {
+     "GPU": 12.0,
+     "CPU": 61.1
+    },
+    "mask_decoder": {
+     "GPU": 4.6,
+     "CPU": 10.7
+    },
+    "memory_encoder": {
+     "GPU": 6.2,
+     "CPU": 10.8
+    }
+   },
+   "ms_per_frame": {
+    "CPU": 126.3,
+    "GPU": 34.6
+   }
+  }
+ },
+ "compressed": {
+  "edgetam": {
+   "int8": {
+    "size_mb": {
+     "image_encoder": 7.3,
+     "memory_attention": 4.6,
+     "mask_decoder": 4.3,
+     "memory_encoder": 2.0,
+     "perceiver": 0.4,
+     "total": 18.6
+    },
+    "corr": {
+     "image_encoder": 0.9658,
+     "memory_attention": 1.0,
+     "mask_decoder": 0.9996,
+     "memory_encoder": 1.0,
+     "perceiver": 0.9998
+    }
+   },
+   "pal6": {
+    "size_mb": {
+     "image_encoder": 6.1,
+     "memory_attention": 3.4,
+     "mask_decoder": 3.3,
+     "memory_encoder": 1.6,
+     "perceiver": 0.3,
+     "total": 14.7
+    },
+    "corr": {
+     "image_encoder": 0.3188,
+     "memory_attention": 0.9998,
+     "mask_decoder": 0.9994,
+     "memory_encoder": 1.0,
+     "perceiver": 0.9992
+    }
+   },
+   "pal4": {
+    "size_mb": {
+     "image_encoder": 4.9,
+     "memory_attention": 4.6,
+     "mask_decoder": 2.3,
+     "memory_encoder": 1.3,
+     "perceiver": 0.3,
+     "total": 13.4
+    },
+    "corr": {
+     "image_encoder": 0.2256,
+     "memory_attention": 0.9947,
+     "mask_decoder": 0.9867,
+     "memory_encoder": 0.9986,
+     "perceiver": 0.9952
+    }
+   }
+  },
+  "etam_ti": {
+   "int8": {
+    "size_mb": {
+     "image_encoder": 8.5,
+     "memory_attention": 14.5,
+     "mask_decoder": 4.3,
+     "memory_encoder": 2.0,
+     "total": 29.3
+    },
+    "corr": {
+     "image_encoder": 0.9977,
+     "memory_attention": 1.0,
+     "mask_decoder": 0.9991,
+     "memory_encoder": 1.0
+    }
+   },
+   "pal6": {
+    "size_mb": {
+     "image_encoder": 6.9,
+     "memory_attention": 10.9,
+     "mask_decoder": 3.3,
+     "memory_encoder": 1.6,
+     "total": 22.7
+    },
+    "corr": {
+     "image_encoder": 0.9867,
+     "memory_attention": 0.9998,
+     "mask_decoder": 0.9989,
+     "memory_encoder": 0.9999
+    }
+   },
+   "pal4": {
+    "size_mb": {
+     "image_encoder": 5.5,
+     "memory_attention": 20.0,
+     "mask_decoder": 2.3,
+     "memory_encoder": 1.3,
+     "total": 29.1
+    },
+    "corr": {
+     "image_encoder": 0.8117,
+     "memory_attention": 0.9954,
+     "mask_decoder": 0.9659,
+     "memory_encoder": 0.9982
+    }
+   }
+  },
+  "sam21_t": {
+   "int8": {
+    "size_mb": {
+     "image_encoder": 35.9,
+     "memory_attention": 14.5,
+     "mask_decoder": 4.3,
+     "memory_encoder": 2.0,
+     "total": 56.7
+    },
+    "corr": {
+     "image_encoder": 0.9966,
+     "memory_attention": 1.0,
+     "mask_decoder": 0.9999,
+     "memory_encoder": 1.0
+    }
+   },
+   "pal6": {
+    "size_mb": {
+     "image_encoder": 27.5,
+     "memory_attention": 10.9,
+     "mask_decoder": 3.3,
+     "memory_encoder": 1.6,
+     "total": 43.3
+    },
+    "corr": {
+     "image_encoder": 0.9728,
+     "memory_attention": 0.9998,
+     "mask_decoder": 0.9991,
+     "memory_encoder": 0.9999
+    }
+   }
+  },
+  "etam_ti_512": {
+   "int8": {
+    "size_mb": {
+     "image_encoder": 6.9,
+     "memory_attention": 8.2,
+     "mask_decoder": 4.3,
+     "memory_encoder": 1.6,
+     "total": 21.0
+    },
+    "corr": {
+     "image_encoder": 0.998,
+     "memory_attention": 1.0,
+     "mask_decoder": 0.9987,
+     "memory_encoder": 1.0
+    }
+   },
+   "pal6": {
+    "size_mb": {
+     "image_encoder": 5.4,
+     "memory_attention": 6.2,
+     "mask_decoder": 3.3,
+     "memory_encoder": 1.2,
+     "total": 16.1
+    },
+    "corr": {
+     "image_encoder": 0.9876,
+     "memory_attention": 0.9999,
+     "mask_decoder": 0.9989,
+     "memory_encoder": 0.9999
+    }
+   },
+   "pal4": {
+    "size_mb": {
+     "image_encoder": 3.9,
+     "memory_attention": 7.4,
+     "mask_decoder": 2.3,
+     "memory_encoder": 0.9,
+     "total": 14.5
+    },
+    "corr": {
+     "image_encoder": 0.8633,
+     "memory_attention": 0.996,
+     "mask_decoder": 0.9749,
+     "memory_encoder": 0.9977
+    }
+   }
+  }
+ },
+ "memory": [
+  {
+   "model": "edgetam",
+   "unit": "GPU",
+   "peak_mb": 700,
+   "added_mb": 292
+  },
+  {
+   "model": "edgetam",
+   "unit": "CPU",
+   "peak_mb": 729,
+   "added_mb": 310
+  },
+  {
+   "model": "etam_ti_512",
+   "unit": "GPU",
+   "peak_mb": 559,
+   "added_mb": 152
+  },
+  {
+   "model": "etam_ti_512",
+   "unit": "CPU",
+   "peak_mb": 539,
+   "added_mb": 130
+  },
+  {
+   "model": "etam_ti",
+   "unit": "GPU",
+   "peak_mb": 687,
+   "added_mb": 274
+  },
+  {
+   "model": "etam_ti",
+   "unit": "CPU",
+   "peak_mb": 732,
+   "added_mb": 327
+  },
+  {
+   "model": "etam_s",
+   "unit": "GPU",
+   "peak_mb": 718,
+   "added_mb": 310
+  },
+  {
+   "model": "etam_s",
+   "unit": "CPU",
+   "peak_mb": 795,
+   "added_mb": 379
+  },
+  {
+   "model": "sam21_t",
+   "unit": "GPU",
+   "peak_mb": 805,
+   "added_mb": 397
+  },
+  {
+   "model": "sam21_t",
+   "unit": "CPU",
+   "peak_mb": 1030,
+   "added_mb": 622
+  },
+  {
+   "model": "sam21_s",
+   "unit": "GPU",
+   "peak_mb": 823,
+   "added_mb": 414
+  },
+  {
+   "model": "sam21_s",
+   "unit": "CPU",
+   "peak_mb": 1050,
+   "added_mb": 637
+  }
+ ]
+}

@@ -1,0 +1,212 @@
+{
+ "01_breakdancer": {
+  "vision": {
+   "J": 85.4,
+   "lost": 9,
+   "ghost": 0
+  },
+  "edgetam": {
+   "J": 50.1,
+   "lost": 2,
+   "ghost": 0
+  },
+  "etam_ti": {
+   "J": 53.8,
+   "lost": 2,
+   "ghost": 0
+  },
+  "etam_ti_512": {
+   "J": 50.6,
+   "lost": 2,
+   "ghost": 0
+  },
+  "etam_s": {
+   "J": 98.3,
+   "lost": 0,
+   "ghost": 0
+  },
+  "sam21_t": {
+   "J": 49.1,
+   "lost": 2,
+   "ghost": 0
+  },
+  "sam21_s": {
+   "J": 50.3,
+   "lost": 2,
+   "ghost": 0
+  },
+  "sam21_l": {
+   "J": 100.0,
+   "lost": 0,
+   "ghost": 0
+  }
+ },
+ "12_hideandseek": {
+  "vision": {
+   "J": 7.7,
+   "lost": 83,
+   "ghost": 35
+  },
+  "edgetam": {
+   "J": 0.0,
+   "lost": 145,
+   "ghost": 35
+  },
+  "etam_ti": {
+   "J": 0.0,
+   "lost": 145,
+   "ghost": 35
+  },
+  "etam_ti_512": {
+   "J": 55.0,
+   "lost": 29,
+   "ghost": 1
+  },
+  "etam_s": {
+   "J": 53.8,
+   "lost": 27,
+   "ghost": 0
+  },
+  "sam21_t": {
+   "J": 37.4,
+   "lost": 51,
+   "ghost": 21
+  },
+  "sam21_s": {
+   "J": 54.3,
+   "lost": 24,
+   "ghost": 1
+  },
+  "sam21_l": {
+   "J": 100.0,
+   "lost": 0,
+   "ghost": 0
+  }
+ },
+ "19_cyclist": {
+  "vision": {
+   "J": 40.6,
+   "lost": 6,
+   "ghost": 0
+  },
+  "edgetam": {
+   "J": 10.5,
+   "lost": 48,
+   "ghost": 0
+  },
+  "etam_ti": {
+   "J": 30.7,
+   "lost": 13,
+   "ghost": 0
+  },
+  "etam_ti_512": {
+   "J": 30.6,
+   "lost": 14,
+   "ghost": 0
+  },
+  "etam_s": {
+   "J": 95.9,
+   "lost": 0,
+   "ghost": 0
+  },
+  "sam21_t": {
+   "J": 21.6,
+   "lost": 19,
+   "ghost": 0
+  },
+  "sam21_s": {
+   "J": 25.1,
+   "lost": 18,
+   "ghost": 0
+  },
+  "sam21_l": {
+   "J": 100.0,
+   "lost": 0,
+   "ghost": 0
+  }
+ },
+ "21_biker": {
+  "vision": {
+   "J": 65.5,
+   "lost": 0,
+   "ghost": 0
+  },
+  "edgetam": {
+   "J": 22.9,
+   "lost": 9,
+   "ghost": 0
+  },
+  "etam_ti": {
+   "J": 47.5,
+   "lost": 0,
+   "ghost": 0
+  },
+  "etam_ti_512": {
+   "J": 17.6,
+   "lost": 32,
+   "ghost": 0
+  },
+  "etam_s": {
+   "J": 59.4,
+   "lost": 0,
+   "ghost": 0
+  },
+  "sam21_t": {
+   "J": 63.5,
+   "lost": 0,
+   "ghost": 0
+  },
+  "sam21_s": {
+   "J": 62.5,
+   "lost": 0,
+   "ghost": 0
+  },
+  "sam21_l": {
+   "J": 100.0,
+   "lost": 0,
+   "ghost": 0
+  }
+ },
+ "dog_exit": {
+  "vision": {
+   "J": 76.8,
+   "lost": 15,
+   "ghost": 0
+  },
+  "edgetam": {
+   "J": 93.7,
+   "lost": 0,
+   "ghost": 0
+  },
+  "etam_ti": {
+   "J": 93.8,
+   "lost": 0,
+   "ghost": 0
+  },
+  "etam_ti_512": {
+   "J": 92.9,
+   "lost": 0,
+   "ghost": 0
+  },
+  "etam_s": {
+   "J": 95.3,
+   "lost": 0,
+   "ghost": 0
+  },
+  "sam21_t": {
+   "J": 66.5,
+   "lost": 1,
+   "ghost": 0
+  },
+  "sam21_s": {
+   "J": 36.7,
+   "lost": 15,
+   "ghost": 0
+  },
+  "sam21_l": {
+   "J": 100.0,
+   "lost": 0,
+   "ghost": 0
+  }
+ }
+}
