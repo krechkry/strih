@@ -3127,10 +3127,13 @@ final class EditorModel: ObservableObject {
     @Published var maskPanelOpen = false {
         didSet {
             if maskPanelOpen != oldValue { outlineHidden = false; updateMaskOutline() }
-            if !maskPanelOpen && keyMatteOn { keyMatteOn = false }
         }
     }
-    /// Mask panel: the chroma key's matte shown in black and white on the preview (white stays).
+    /// The Chroma Key panel is open (its own tool since 1.5; the matte view ends with it).
+    @Published var keyPanelOpen = false {
+        didSet { if !keyPanelOpen && keyMatteOn { keyMatteOn = false } }
+    }
+    /// Chroma Key panel: the key's matte shown in black and white on the preview (white stays).
     @Published var keyMatteOn = false { didSet { if keyMatteOn != oldValue { updateKeyMatte() } } }
     private var outlineHidden = false
     /// Timeline: the edge a dragged block snapped to (a soft lime line marks it), nil when not snapped.
@@ -6626,6 +6629,7 @@ extension EditorModel {
         case .captions: openClipCaptions()
         case .track: panel(.track)
         case .mask: panel(.mask)
+        case .chromaKey: panel(.chromaKey)
         case .stabilize: panel(.stabilize)
         case .motionBlur: panel(.motionBlur)
         case .transition: openTransitionForSelection()

@@ -1,6 +1,14 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Chroma Key v liště a Bombo zná 1.4.1. Magická maska v 1.5 není (přijde v 1.6). Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: CHROMA KEY V LIŠTĚ, MAGICKÁ MASKA PRYČ
+- Režim Pokročilý. Vyber klip natočený na zelené plátno: v liště dole je vedle Masky nová ikona Chroma Key. Ťukni, Zelená: pozadí zmizí. Ikona v liště teď svítí limetkově.
+- Posuvníky Síla, Měkkost, Odstranění přebarvení, okraj a Ukázat masku fungují jako dřív. Kapátko (Vybrat) vezme barvu z náhledu. Zavři panel: černobílý pohled masky se vypne.
+- Totéž u video nebo obrázkové vrstvy a u Stacku.
+- Otevři Masku: dole už žádné Klíčování barvy není, jen maska objektu. Mezi maskami (Lidé, Hlavní objekt...) není Magická maska.
+- Starý projekt, kde byl chroma key nastavený přes Masku: otevře se stejně a v liště svítí Chroma Key.
+- Úložiště: řádek Magická maska tam není (jen když je model z minulého buildu stažený, jde smazat). V O aplikaci není EdgeTAM.
 
 NOVÉ: CENZURA 1 A CENZURA 2, SLEDOVÁNÍ
 - V Efektech jsou dvě dlaždice: Cenzura 1 (čtverce a rozmazání) a Cenzura 2 (černý pruh přes oči).
@@ -57,7 +65,7 @@ NOVÉ: EXPORT ČÁSTI TIMELINE (upravené podle tvého feedbacku)
 - × v kapsli: čára zmizí, export je zase celý a bez otázky.
 
 NOVÉ: STÍN NA ZEMI (efekt)
-- Klip s člověkem > Maska > Maska osoby (nebo Magická maska). Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
+- Klip s člověkem > Maska > Maska osoby. Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.
 - Upravit: Směr Dozadu (stín leží za člověkem, nahoru), Úhel doleva a doprava, Délka (krátký až dlouhý večerní stín, kolem 66 % je to přesné zrcadlo), Krytí, Rozmazání (u paty ostrý, na konci měkký), Mizení. Reset vrátí výchozí.
 - Samolepka Bombo (Nástroje > Samolepky) nebo průhledný GIF jako vrstva > Efekty > Stín na zemi: stín začíná u spodní hrany kresby, ne u spodku obrázku. Posuň a otoč vrstvu: stín jde s ní.
 - Text > Efekty > Stín na zemi: písmena stojí na zemi.
@@ -104,20 +112,6 @@ NOVÉ: TRIM VRSTEV
 - Při držení okraje ťukni jinam: otevře se přesný trim, snímek nahoře zůstane.
 - Playhead dej za text (vpravo od něj) a ťukni na text: playhead skočí na jeho konec, ne na začátek. Playhead před textem: skočí na začátek. Playhead uvnitř: nehne se. Totéž u obrázku, videa, GIFu, samolepky, zvuku, řádku titulků a Stacku.
 
-
-NOVÉ: MAGICKÁ MASKA
-- Úložiště > AI modely: řádek Magická maska, Stáhnout (asi 28 MB). Nebo rovnou v editoru: klip > Maska > Magická maska > Stáhnout. Na mobilních datech se nejdřív zeptá.
-- Po stažení: "Připravuju model…" chvíli. Pak klip s člověkem > Maska > Magická maska. Ťukni na člověka v náhledu. Poprvé napíše "Hledám…" a příprava v iPhonu může trvat i minutu: změř, jak dlouho to trvalo, a napiš.
-- Maska se ukáže na tom snímku. Když bere jen kus (třeba jen tričko), přetři celou postavu. Štětcem s mínusem uber, co tam nepatří. Každý tah masku hned přepočítá.
-- Ťukni na fajfku (Hotovo) u štětce, pak Analyzovat klip. Změř čas na 10 s klipu (stopky) a napiš ho. Zkus i Zrušit uprostřed: nic se nezasekne.
-- Po analýze přehraj: maska jde s člověkem celým klipem, i před namalovaným snímkem. Zapni rozmazání pozadí a export: stejné jako náhled.
-- Zkus auto nebo kolo a věc, která odejde ze záběru a vrátí se (pes, člověk za stromem): když je pryč, nic se nemaskuje, když se vrátí, maska ho zase chytí.
-- Rychlý pohyb (tanec, skok): kde maska ujede, napiš čas v klipu.
-- Teplo a baterie: analyzuj minutový klip, jak moc je iPhone teplý.
-- Paměť: během analýzy otevři pár dalších aplikací a vrať se. Appka nesmí spadnout, nanejvýš hláška o paměti.
-- Zrychli klip nebo ho zkrať: maska drží, nemusí se analyzovat znovu. Roztáhni klip za původní konec: panel napíše, že se klip změnil, a nabídne Analyzovat klip.
-- Video vrstva: totéž na vrstvě (Výřez > Magická maska).
-- Úložiště: smaž model Magické masky. Už analyzované masky v projektu dál fungují, nová analýza zase nabídne stažení.
 
 NOVÉ: BOMBO ZNÁ 1.4.1
 - Nastavení > Rozhraní > Pokročilý. Otevři projekt se dvěma a víc klipy, ťukni na Bomba (usměvavá bublina) a spusť Přechody. Bombo chce, ať není nic vybrané, pak ukáže kulaté tlačítko na střihu. Ťukni na něj: otevře se panel přechodů a Bombo poskočí.

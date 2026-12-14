@@ -12,14 +12,14 @@ final class ToolBarOrderTests: XCTestCase {
         "nothing selected": ["Split", "Adjustment", "Text", "Stack", "Overlay", "Stickers", "Add sound", "Sound library", "Voiceover",
                              "Auto Mix", "BPM", "Captions", "Remove silence", "Aspect", "Background"],
         "clip": ["Close stack", "Split", "Captions", "Adjust", "Filters", "Effects", "Unstack", "Speed", "Slip", "Crop",
-                 "Transform", "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
+                 "Transform", "AutoZoom", "Track", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
                  "Fill", "Reset", "Duplicate", "Copy as overlay", "Sound from video", "Speech", "Volume", "Remove silence", "Disable"],
         "stack": ["Open stack", "Split", "Captions", "Layers", "Adjust", "Filters", "Speed", "Crop", "Transform",
-                  "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Fill", "Reset",
+                  "AutoZoom", "Track", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Freeze", "Fill", "Reset",
                   "Duplicate", "Sound from video", "Speech", "Volume", "Unstack", "Disable"],
         "text": ["Split", "Edit", "Transition", "Composite", "Adjust", "Transform", "Track", "Duplicate", "Disable"],
         "picture or video layer": ["Split", "Transition", "Composite", "Volume", "Speed", "Slip", "Adjust", "Filters",
-                                   "Crop", "Transform", "Mask", "Track", "Duplicate", "Disable"],
+                                   "Crop", "Transform", "Mask", "Chroma Key", "Track", "Duplicate", "Disable"],
         "captions": ["Split", "Merge", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Import SRT", "Export",
                      "Reset", "Disable"],
         "sound": ["Split", "Volume", "Fades", "Speed", "Speech", "Beats", "Slip", "Reverse", "Duplicate", "Disable"],
@@ -49,7 +49,7 @@ final class ToolBarOrderTests: XCTestCase {
                        ["Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate", "Copy as overlay",
                         "Captions",
                         "Crop", "Transform", "AutoZoom", "Track", "Fill", "Reset",
-                        "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition",
+                        "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition",
                         "Sound from video", "Speech", "Volume", "Remove silence",
                         "Disable"])
     }
@@ -62,6 +62,15 @@ final class ToolBarOrderTests: XCTestCase {
         XCTAssertEqual(ToolGroup.of("Autotune"), .sound)   // session 29 adds it: it lands with the sounds
         XCTAssertEqual(ToolGroup.of("Disable"), .other)    // always last
         XCTAssertEqual(ToolGroup.of("Enable"), .other)
+        XCTAssertEqual(ToolGroup.of("Chroma Key"), .look)   // its own tool since 1.5, next to Mask
+    }
+
+    /// Chroma Key is its own tool (Krystof 2026-12-14), not a part of Mask; Magic Mask waits for 1.6.
+    func testChromaKeyOwnToolMagicMaskHidden() {
+        XCTAssertEqual(QuickAction.chromaKey.title, "Chroma Key")
+        XCTAssertTrue(QuickAction.chromaKey.pro)
+        XCTAssertTrue(EditorMock.proTools.contains { $0.1 == "Chroma Key" })
+        XCTAssertFalse(MagicMask.enabled)
     }
 
     /// Sound library (Bombo Library) is on in 1.5 (in 1.4 it was hidden), on the Basic / Pro screen too.

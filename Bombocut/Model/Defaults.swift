@@ -53,7 +53,7 @@ enum Defaults {
 /// One tool of the clip toolbar, for the quick menu.
 enum QuickAction: String, CaseIterable, Identifiable {
     // the order of the list in Settings (saved choices go by name, so moving one is safe)
-    case split, captions, adjust, filters, speed, slip, crop, autoZoom, track, mask, stabilize, motionBlur
+    case split, captions, adjust, filters, speed, slip, crop, autoZoom, track, mask, chromaKey, stabilize, motionBlur
     case transition, freeze, reverse, fill, duplicate, copyAsOverlay, soundFromVideo, speech, volume, delete, silence, disable
 
     var id: String { rawValue }
@@ -72,6 +72,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
         case .captions: return "captions.bubble"
         case .track: return "scope"
         case .mask: return "person.crop.rectangle"
+        case .chromaKey: return "person.and.background.dotted"
         case .stabilize: return "gyroscope"
         case .motionBlur: return "wind"
         case .transition: return "arrow.left.and.right.square"
@@ -101,6 +102,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
         case .captions: return "Captions"
         case .track: return "Track"
         case .mask: return "Mask"
+        case .chromaKey: return "Chroma Key"
         case .stabilize: return "Stabilize"
         case .motionBlur: return "Motion blur"
         case .transition: return "Transition"
@@ -121,7 +123,7 @@ enum QuickAction: String, CaseIterable, Identifiable {
     /// Only in the full (Pro) interface, like on the toolbar.
     var pro: Bool {
         switch self {
-        case .adjust, .autoZoom, .track, .mask, .stabilize, .motionBlur, .transition, .copyAsOverlay, .soundFromVideo: return true
+        case .adjust, .autoZoom, .track, .mask, .chromaKey, .stabilize, .motionBlur, .transition, .copyAsOverlay, .soundFromVideo: return true
         default: return false
         }
     }

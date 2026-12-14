@@ -20,7 +20,7 @@ extension EditorModel {
     }
 
     /// Magic Mask is offered here: moving footage (a clip or a video layer), not a Stack.
-    var magicOffered: Bool { magicSource != nil }
+    var magicOffered: Bool { MagicMask.enabled && magicSource != nil }
 
     /// The edited Magic Mask's analysis against what plays now.
     var magicState: MagicTrack.State {
@@ -30,7 +30,7 @@ extension EditorModel {
 
     /// Switched to Magic Mask: paint right away when the model is here (otherwise the panel offers the download).
     func magicStart() {
-        guard editedMask?.kind == .magic, MagicMask.supported, MagicMask.available else { return }
+        guard MagicMask.enabled, editedMask?.kind == .magic, MagicMask.supported, MagicMask.available else { return }
         if editedMask?.picks?.isEmpty ?? true { startPaint() } else { refreshMagicPrompt() }
     }
 

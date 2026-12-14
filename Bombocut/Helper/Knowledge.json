@@ -337,14 +337,39 @@
     "cs": "Maska"
    },
    "text": {
-    "en": "Cuts out a person or the main subject, or takes out a green screen with Chroma key. Shot on a green screen? Mask > Chroma key takes the background out. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
-    "cs": "Vyřízne člověka nebo hlavní objekt, nebo s Chroma key odstraní zelené pozadí. Točil jsi na zelené plátno? Maska > Klíčování barvy pozadí odstraní. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
+    "en": "Cuts out a person or the main subject: blur or darken the rest, put text behind them, or save the cut-out. Select a few clips and Stack them. Speed, Mask, Track and keyframes then work on all of them at once.",
+    "cs": "Vyřízne člověka nebo hlavní objekt: zbytek rozmaže nebo ztmaví, dá text za něj, nebo uloží výřez. Vyber pár klipů a Seskupit. Rychlost, Maska, Tracking i keyframy pak platí pro všechny najednou."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
     "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
    },
    "anchor": "tool.Mask",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip",
+    "layer",
+    "stack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tool.Chroma Key",
+   "kind": "tool",
+   "title": {
+    "en": "Chroma Key",
+    "cs": "Chroma Key"
+   },
+   "text": {
+    "en": "Takes out a green or blue screen, or any color you pick with the eyedropper, so what's under it shows. Shot on a green screen? Chroma Key in the tools takes the background out.",
+    "cs": "Odstraní zelené nebo modré pozadí, nebo jakoukoli barvu vybranou kapátkem, a ukáže se, co je pod ním. Točil jsi na zelené plátno? Chroma Key v nástrojích pozadí odstraní."
+   },
+   "where": {
+    "en": "Select a clip on the timeline, then find it in the tools at the bottom. Only in Advanced mode (Settings > Interface).",
+    "cs": "Vyber klip v timeline a najdeš ho v nástrojích dole. Jen v režimu Pokročilý (Nastavení > Rozhraní)."
+   },
+   "anchor": "tool.Chroma Key",
    "context": "clip",
    "until": "tool.Filters",
    "contexts": [
@@ -1468,12 +1493,12 @@
    "pro": false
   },
   {
-   "id": "tip.shot-on-a-green-screen-mask-chroma-key-takes-the",
+   "id": "tip.shot-on-a-green-screen-chroma-key-in-the-tools-t",
    "kind": "tip",
    "title": null,
    "text": {
-    "en": "Shot on a green screen? Mask > Chroma key takes the background out.",
-    "cs": "Točil jsi na zelené plátno? Maska > Klíčování barvy pozadí odstraní."
+    "en": "Shot on a green screen? Chroma Key in the tools takes the background out.",
+    "cs": "Točil jsi na zelené plátno? Chroma Key v nástrojích pozadí odstraní."
    },
    "where": null,
    "anchor": null,
