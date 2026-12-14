@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-14: Export části timeline podle Krystofova feedbacku (iOS 1.5 10, TF 2612140646)
+- Žádné nápisy Začátek / Konec, jen ikony (Krystof: "in/out ikony jsou hrozný"). Šest návrhů A až F je v jednom souboru `Bombocut/Editor/RangeMarks.swift`, stejný tvar má tlačítko i značka na pravítku. Výchozí A (vlajky): na pravítku visí z čáry jako praporky, takže je jasné, kde část začíná a končí. Krystof vybere, přepnutí je jeden řádek (`RangeMarkStyle.current`). List návrhů kreslí `tools/range-icons.swift` přímo z kódu appky.
+- Tlačítka jsou ve vlastní kapsli (limetkové, když je část nastavená), aby bylo vidět, že patří k jedné funkci a k čáře na timeline. Popisky zůstaly jen pro VoiceOver.
+- Na timeline jde chytit jen značky (44 bodů kolem každé). Posun celé části tažením pásku je zrušený (Krystof ho škrtl): pásek přes celou šířku chytal prsty, které chtěly posouvat timeline.
+- Čára je čárkovaná, poloprůhledná, na horní hraně pravítka. Značky jsou kreslené ve stejném Canvasu jako čára, hranou přesně na okraji části, takže sedí na čáře v každém zoomu. Držená značka se zvětší, má plnou barvu a tenkou čáru dolů přes timeline.
+- Export: přepínač Celé video pryč, zůstává jen oranžové upozornění. Celé video jde vybrat v okně před exportem. Okno je vlastní (ne systémový alert), protože alert neumí barevná tlačítka. "Zelená" = limetková barva appky (jako tlačítko Export), šedá Exportovat celé, červená Zrušit. Volba Exportovat celé platí jen pro ten jeden export.
+
 ## 2026-12-13: Cenzura / Censor Blur místo Mozaiky (iOS 1.5 09, Krystof: "Tohle je pro 1.5")
 - Jméno: EN "Censor Blur" (Title Case jako ostatní efekty), CS "Cenzura" (krátké, vejde se do dlaždice). V kódu `FXKind.censor`, uložené dál jako `"mosaic"` (kind i klíč nastavení), takže staré projekty, oblíbené efekty, Mac i Android čtou totéž. Velikost čtverců z Mozaiky přechází jako Síla.
 - Oblasti žijí na vzpřímeném záběru (normalizované, levý horní roh, jako sledování), ne na plátně. Proto cenzura sedí na obličeji, ať klip posuneš, zvětšíš, ořízneš nebo dáš keyframy, a náhled i export čtou stejná čísla.

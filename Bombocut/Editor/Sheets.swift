@@ -195,7 +195,7 @@ struct ExportSheet: View {
     @State private var customFPS = ""
     /// Export with the robo song on purpose (off: no music, the real song is added on the platform).
     @State private var withRobo = false
-    /// A part is set (In / Out) but this export takes the whole video ("Whole video" on, or picked in the question).
+    /// A part is set (start / end marks) but this export takes the whole video (picked in the question).
     @State private var wholeVideo = false
     /// The question before exporting a part.
     @State private var askPart = false
@@ -266,6 +266,8 @@ struct ExportSheet: View {
             }
             .frame(maxHeight: .infinity)
         }
+        .overlay { if askPart { partPopup } }
+        .animation(.easeOut(duration: 0.18), value: askPart)
         .interactiveDismissDisabled(isExporting)
         .presentationBackground(Theme.panel)
         .onDisappear { if isExporting { exporter.cancel() } }
@@ -458,25 +460,67 @@ struct ExportSheet: View {
         }
     }
 
-    /// A part of the timeline is set (In / Out in the editor): always said at the top, with a way to take it all.
+    /// A part of the timeline is set (start / end marks in the editor): an orange note at the top, nothing to set.
+    /// Taking the whole video instead is offered in the question before exporting.
     @ViewBuilder private var partGroup: some View {
         if let r = part {
-            group("Part of the timeline") {
-                card {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(String(format: loc("Exporting only part: %@ to %@ (%@)"), Fmt.time(r.start), Fmt.time(r.end),
-                                    Fmt.seconds(r.length)))
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(wholeVideo ? .white.opacity(0.45) : Theme.accent)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Divider().overlay(Color.white.opacity(0.08))
-                        OnOffRow(title: "Whole video",
-                                 subtitle: "Off: only the part between In and Out goes out. Set them with [ In and Out ] next to Play, with nothing selected.",
-                                 isOn: wholeVideo) { wholeVideo = $0 }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                Text(String(format: loc("Exporting only part: %@ to %@ (%@)"), Fmt.time(r.start), Fmt.time(r.end),
+                            Fmt.seconds(r.length)))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Color.orange)
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.orange.opacity(0.4), lineWidth: 1))
+        }
+    }
+
+    /// The question before exporting a part: what goes out on one line, then green "Export the part", grey
+    /// "Export all", red "Cancel".
+    private var partPopup: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+                .onTapGesture { askPart = false }
+            VStack(spacing: 16) {
+                VStack(spacing: 6) {
+                    Text("Exporting only part").font(.headline.weight(.bold)).foregroundStyle(.white)
+                    if let r = part {
+                        Text(String(format: loc("%@ to %@ · %@ of %@"), Fmt.time(r.start), Fmt.time(r.end),
+                                    Fmt.seconds(r.length), Fmt.seconds(project.duration)))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
+                VStack(spacing: 8) {
+                    popupButton("Export the part", fill: Theme.accent, text: .black) { askPart = false; start() }
+                    popupButton("Export all", fill: Color.white.opacity(0.12), text: .white) {
+                        askPart = false; wholeVideo = true; start()
+                    }
+                    popupButton("Cancel", fill: Color.red.opacity(0.85), text: .white) { askPart = false }
+                }
             }
+            .padding(18)
+            .frame(maxWidth: 330)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
+            .padding(.horizontal, 28)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
         }
+    }
+
+    private func popupButton(_ title: String, fill: Color, text: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(loc(title)).font(.body.weight(.bold)).foregroundStyle(text)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(fill, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
     }
 
     /// HDR export: 10-bit HEVC in HLG, the iPhone's own HDR. Remembered for the next export.
@@ -581,7 +625,8 @@ struct ExportSheet: View {
         Button {
             typing = false
             // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
-            if usedPart != nil { askPart = true } else { start() }
+            wholeVideo = false
+            if part != nil { askPart = true } else { start() }
         } label: {
             VStack(spacing: 2) {
                 Text("Export").font(.headline.weight(.bold))
@@ -595,11 +640,6 @@ struct ExportSheet: View {
         }
         .buttonStyle(.plain)
         .helperAnchor(HelperAnchor.exportStart)
-        .alert(partQuestion, isPresented: $askPart) {
-            Button(loc("Export the piece")) { start() }
-            Button(loc("Export all")) { wholeVideo = true; start() }
-            Button(loc("Cancel"), role: .cancel) {}
-        }
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -650,10 +690,6 @@ struct ExportSheet: View {
         customFPS = ""
         preset = nil
         matched = (side, fr, effectiveHEVC)
-    }
-
-    private var partQuestion: String {
-        String(format: loc("Exporting just a piece (%@ of %@)"), Fmt.seconds(part?.length ?? 0), Fmt.seconds(project.duration))
     }
 
     // MARK: Export run

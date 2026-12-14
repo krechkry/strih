@@ -18,24 +18,22 @@ NOVÉ: CENZURA (dřív Mozaika)
 - Video vrstva (zkopírovaný klip jako vrstva) > Efekty > Cenzura: oblast, obličeje a lidi fungují taky.
 - Použít na: na jiný klip se přenese vzhled a oblast, obličeje se tam musí najít znovu (tlačítko Analyzovat).
 
-NOVÉ: EXPORT ČÁSTI TIMELINE
-- V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play jsou tlačítka [ Začátek a Konec ]. Když něco vybereš, zmizí a jsou tam zase keyframy.
-- Postav čáru na 0:02 a ťukni [ Začátek, pak na 0:08 a Konec ]. Na pravítku je limetkový pásek od 2 do 8 s, zbytek timeline je ztmavený, tlačítka jsou limetková a objevil se ×.
-- Chyť úchyt "[" na pravítku a táhni ho přes střih mezi klipy: musí se na střihu přichytit (cvakne, ukáže se čára). Totéž "]". S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
-- Úchyty se musí dát chytit prstem pohodlně (i když jsou malé) a při tažení se timeline ani bílá čára nehne. Při přichycení na střih cvakne vibrace.
-- Táhni úchyt až ke kraji obrazovky a drž: timeline jede sama dál a úchyt s ní.
-- Začátek nejde přetáhnout přes Konec (zastaví se těsně před ním) a naopak.
-- Chyť limetkový pásek mezi úchyty a táhni: posune se celá část, délka zůstane, na střihu se přichytí.
-- Undo a Redo: vrátí posun úchytu, nastavení i × (zrušení).
-- Zavři a otevři projekt: část tam zůstala.
-- Export: nahoře "Exportuješ jen část: 0:02.0 až 0:08.0 (6,0 s)", odhad velikosti počítá s 6 s. Ťukni Export: otázka "Exportuješ jen kousek (6,0 s z ...)". Exportovat kousek: video ve Fotkách má 6 s.
-- Porovnej první a poslední snímek exportu s timeline: první je ten na Začátku, poslední ten těsně před Koncem. Nejlíp se to pozná, když Začátek a Konec dáš přesně na střihy: v exportu nesmí probliknout snímek ze sousedního klipu.
-- Poslechni začátek a konec kousku, hlavně když jsou uprostřed hudby nebo řeči: nesmí cvaknout.
-- V trialu (se závěrečnou kartou): karta je hned po kousku, ne až po celém videu.
-- Přepínač Celé video zapnutý: exportuje se všechno a otázka nepřijde. Při otázce Exportovat celé: taky celé video.
+NOVÉ: EXPORT ČÁSTI TIMELINE (upravené podle tvého feedbacku)
+- V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play je samostatná kapsle se dvěma ikonami (začátek a konec, bez nápisů). Když něco vybereš, zmizí a jsou tam zase keyframy.
+- Ikony: v inboxu je `2026-12-14-inout-ikony-navrhy.png` se 6 návrhy (A až F). V appce je A (vlajky). Napiš, kterou chceš.
+- Postav čáru na 0:02 a ťukni ikonu začátku, pak na 0:08 a ikonu konce. Kapsle zezelená a objeví se ×. Nahoře na pravítku (nad sekundami) je nenápadná čárkovaná čára od 2 do 8 s, zbytek timeline je ztmavený.
+- Značky na koncích čáry musí sedět přesně na čáře (i po přiblížení a oddálení timeline).
+- Chyť značku a táhni ji přes střih mezi klipy: zvětší se, rozsvítí a táhne za sebou tenkou čáru dolů. Na střihu se přichytí (cvakne). S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
+- Při tažení značky se timeline ani bílá čára nehne. U kraje obrazovky timeline jede sama dál.
+- Chytit jde JEN značka: ťukni a táhni kdekoli jinde na čáře nebo pravítku, posouvá se timeline jako normálně (celá část se už neposouvá).
+- Začátek nejde přetáhnout přes konec (zastaví se těsně před ním) a naopak.
+- Undo a Redo: vrátí posun značky, nastavení i × (zrušení). Zavři a otevři projekt: část tam zůstala.
+- Export: nahoře je jen oranžové upozornění "Exportuješ jen část: 0:02.0 až 0:08.0 (6,0 s)", žádný přepínač. Odhad velikosti počítá s 6 s.
+- Ťukni Export: nové okno "Exportuješ jen část", pod tím na jednom řádku "0:02.0 až 0:08.0 · 6,0 s z ...". Tlačítka: zelená Exportovat část, šedá Exportovat celé, červená Zrušit. Exportovat část: video ve Fotkách má 6 s. Exportovat celé: celé video. Zrušit (nebo ťuk vedle okna): nic se nestane.
+- Porovnej první a poslední snímek exportu s timeline: první je ten na začátku, poslední ten těsně před koncem. Nejlíp na střizích: v exportu nesmí probliknout snímek ze sousedního klipu.
+- Poslechni začátek a konec kousku: nesmí cvaknout. V trialu (se závěrečnou kartou): karta je hned po kousku.
 - Titulky > sdílet SRT s nastavenou částí: v souboru jsou jen řádky z kousku a začínají od 0:00.
-- × vedle tlačítek: pásek zmizí, export je zase celý a bez otázky.
-- Krátký projekt: Začátek úplně na konci videa napíše, ať posuneš čáru zpátky.
+- × v kapsli: čára zmizí, export je zase celý a bez otázky.
 
 NOVÉ: STÍN NA ZEMI (efekt)
 - Klip s člověkem > Maska > Maska osoby (nebo Magická maska). Pak Efekty > Stín na zemi: pod nohama je měkký černý stín, překlopený dopředu a mírně nakloněný doprava. Přehraj: stín jde s nohama.

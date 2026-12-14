@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline, Cenzura). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-14 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -292,6 +292,8 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části GIFy, vrstvy a samolepky
   - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
 - [x] Export části timeline (iOS 1.5 08, 2026-12-13, Krystof: "Jak píšeš tak udělej", "In/out points by měly určitě snapovat na clips"): tlačítka [ Začátek a Konec ] vedle Play (jen když není nic vybrané), × zruší; limetkový pásek na pravítku s úchyty, které se přichytí na střihy (vždy), beaty / BPM mřížku a playhead; mimo část je timeline ztmavená. Export: nahoře "Exportuješ jen část", přepínač Celé video, před renderem otázka Exportovat kousek / celé. Snímek po snímku přesně, koncová karta za částí, zvuk na okrajích bez cvaknutí, SRT oříznuté a posunuté na 0. Uloženo v projektu (`exportRange`), jde vrátit
+  - [x] Krystofův feedback k TF 2612140646 (iOS 1.5 10, 2026-12-14): ikony místo nápisů (6 návrhů v `inbox/2026-12-14-inout-ikony-navrhy.png`, výchozí A Vlajky, změna = `RangeMarkStyle.current`), tlačítka ve vlastní kapsli, čára čárkovaná a nenápadná na horní hraně pravítka, značky sedí přesně na čáře a při držení se zvětší a rozsvítí, chytit jdou jen značky (posun celé části zrušený), na exportu jen oranžové upozornění (bez přepínače Celé video), vlastní okno před exportem (část na jednom řádku, zelená Exportovat část, šedá Exportovat celé, červená Zrušit)
+  - [ ] Krystof vybere ikonu z návrhů A až F
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Export části timeline
   - [ ] Mac: chybí (projekt s částí otevře, export jde celý). Android: chybí (projekt s částí přečte a při uložení ji nechá, `JsonKeep`; export jde celý)
 

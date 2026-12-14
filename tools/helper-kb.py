@@ -163,7 +163,7 @@ PANELS = {
 # A few switches sit in a file with several panels.
 PANEL_BY_TITLE = {"Remove noise": "Speech", "Enhance voice": "Speech"}
 # Switches on the export page (opened by the Export button at the top right).
-EXPORT_PAGE = {"HDR export", "BOMBOCUT end card", "Whole video"}
+EXPORT_PAGE = {"HDR export", "BOMBOCUT end card"}
 SETTINGS_FILES = {"UIMode.swift", "CloudSettings.swift", "DefaultsSettings.swift"}
 
 

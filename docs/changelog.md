@@ -25,15 +25,15 @@ CS
 ## Export part of the timeline (iOS 1.5 08, `v1.5`)
 
 EN
-- Export just a piece of your video. With nothing selected, tap [ In and Out ] next to Play to mark the start and end at the playhead. × clears it.
-- The part shows as a lime band on the ruler, the rest of the timeline dims. Drag its ends with your finger, or drag the band to move the whole part: they snap to cuts, beats and the playhead.
-- The export page says when only a part goes out, with a Whole video switch, and asks once more before it starts, so a forgotten In or Out never cuts your video short.
+- Export just a piece of your video. With nothing selected, tap the start and end marks next to Play (their own little group) to mark the start and end at the playhead. × clears it.
+- The part shows as a quiet dashed line along the top of the ruler with a mark at each end, the rest of the timeline dims. Drag the marks with your finger: they snap to cuts, beats and the playhead, and light up while you hold them.
+- The export page says in orange when only a part goes out, and asks once more before it starts (export the part, export all, or cancel), so a forgotten start or end never cuts your video short.
 - The piece starts and ends on exactly the frames you see on the timeline. Captions exported as SRT match the piece too.
 
 CS
-- Exportuj jen kousek videa. Když není nic vybrané, ťukni vedle Play na [ Začátek a Konec ] a označíš začátek a konec na místě čáry. × to zruší.
-- Část je na pravítku jako limetkový pásek, zbytek timeline ztmavne. Konce jde táhnout prstem, nebo chytit pásek a posunout celou část: přichytí se na střihy, beaty a čáru.
-- Stránka exportu řekne, že jde ven jen část, s přepínačem Celé video, a před startem se ještě zeptá, ať ti zapomenutý Začátek nebo Konec video nezkrátí.
+- Exportuj jen kousek videa. Když není nic vybrané, ťukni vedle Play na značky začátku a konce (mají svou vlastní skupinku) a označíš začátek a konec na místě čáry. × to zruší.
+- Část je nahoře na pravítku jako nenápadná čárkovaná čára se značkou na každém konci, zbytek timeline ztmavne. Značky jde táhnout prstem: přichytí se na střihy, beaty a čáru a při držení se rozsvítí.
+- Stránka exportu oranžově řekne, že jde ven jen část, a před startem se ještě zeptá (exportovat část, exportovat celé, nebo zrušit), ať ti zapomenutý začátek nebo konec video nezkrátí.
 - Kousek začíná a končí přesně na snímcích, které vidíš v timeline. Titulky exportované jako SRT sedí na kousek taky.
 
 ## Before / after eye (iOS 1.5 07, `v1.5`)
