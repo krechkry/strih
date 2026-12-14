@@ -587,12 +587,12 @@ final class EditorModel: ObservableObject {
     private var builtNeighbours: Set<String> = []
     private var neighbourSet: Set<String> {
         Set(project.clips.compactMap { c -> String? in
-            let steps = c.isOff ? nil : c.fx?.steps
+            let steps = c.isOff ? nil : c.fxs.steps
             guard c.needsNeighbours || steps != nil else { return nil }
             return "\(c.id)|\(c.needsNeighbours)|\(steps.map { "\($0.fps)/\($0.open)" } ?? "")"
         }).union(project.overlays.compactMap { o -> String? in
             // a video layer's held frames (Stop Motion / Slow Shutter) are in its video too
-            guard o.kind.isVideo, !o.isOff, let steps = o.shownFX?.steps else { return nil }
+            guard o.kind.isVideo, !o.isOff, let steps = o.shownFXs.steps else { return nil }
             return "\(o.id)|\(steps.fps)/\(steps.open)"
         })
     }
@@ -3174,6 +3174,8 @@ final class EditorModel: ObservableObject {
     @Published var cropPanelOpen = false { didSet { if cropPanelOpen != oldValue { updateFraming() } } }
     /// Censor Blur's settings are open (its area is drawn on the preview to move and resize).
     @Published var censorPanelOpen = false
+    /// The effect the Effects panel's Adjust is open on (effects stack, iOS 1.5 13).
+    @Published var fxFocus: FXKind?
     /// The Transform panel (Transform | Crop | 3D) is open.
     @Published var transformPanelOpen = false { didSet { cropPanelOpen = transformPanelOpen && transformTab == .crop } }
     /// The Transform panel's tab (kept while the app runs: the panel opens where it was left).
@@ -4174,7 +4176,7 @@ final class EditorModel: ObservableObject {
         case .cut:
             c.cut = s.cut
         case .fx:
-            c.fx = s.fx
+            c.fxs = s.fxs   // the whole stack, in its order (iOS 1.5 13)
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
              .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX, .overlayCrop:
             break
@@ -4239,9 +4241,11 @@ final class EditorModel: ObservableObject {
             if o.takesFilter { o.filter = s.filter }
             return
         case .overlayFX:
-            // a text skips the effects it doesn't take (VHS, Dadcam); no effect takes it off
-            guard !o.isAdjustment, s.fx.map({ $0.kind.fits(o) }) ?? true else { return }
-            o.fx = s.fx
+            // the whole stack; a text skips the effects it doesn't take (VHS, Dadcam), and a layer that takes none
+            // of them stays as it was; no effect takes them off
+            let fit = s.fxs.filter { $0.kind.fits(o) }
+            guard !o.isAdjustment, s.fxs.isEmpty || !fit.isEmpty else { return }
+            o.fxs = fit
             return
         case .overlayCrop:
             guard o.isMedia, s.isMedia else { return }
@@ -4337,7 +4341,7 @@ final class EditorModel: ObservableObject {
             let src = project.overlays.first { $0.id == source }
             return project.overlays.filter { o in
                 switch kind {
-                case .overlayFX: return !o.isAdjustment && (src?.fx.map { $0.kind.fits(o) } ?? true)
+                case .overlayFX: return !o.isAdjustment && (src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true)
                 case .overlayCrop: return o.isMedia
                 case .overlayFilter: return o.takesFilter
                 case .overlayMask:
@@ -6412,7 +6416,7 @@ extension EditorModel {
         o.transform = placed(first.transform)
         o.opacity = first.opacity
         o.effects = first.effects
-        o.fx = c.fx   // its effect comes along (layers take every effect a clip has, iOS 1.4.1)
+        o.fxs = c.fxs   // its effects come along (layers take every effect a clip has, iOS 1.4.1)
         if !c.keyframes.isEmpty {
             let rt = c.retime
             o.keys = c.keyframes.map { kf in
@@ -6653,8 +6657,8 @@ extension EditorModel {
     var hasAnyEffects: Bool {
         func on(_ e: Effects) -> Bool { e.hasColor || e.hasCanvasFX }
         return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil
-                                        || $0.fx != nil }
-            || project.overlays.contains { on($0.effects) || $0.filter != nil || $0.shownFX != nil }
+                                        || !$0.fxs.isEmpty }
+            || project.overlays.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }
             || project.stacks.contains { on($0.effects) || $0.filter != nil }
     }
 

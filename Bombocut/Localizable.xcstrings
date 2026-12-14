@@ -2,6 +2,86 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Order" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pořadí"
+          }
+        }
+      }
+    },
+    "Number %lld in the order" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Číslo %lld v pořadí"
+          }
+        }
+      }
+    },
+    "Drag to change the order. The top one goes on last, on top of the others." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přetáhni a změň pořadí. Horní jde poslední, navrch ostatních."
+          }
+        }
+      }
+    },
+    "The order changes how the picture looks mix (VHS, Dadcam) and the two shadows. Censor, Camera Shake, Stop Motion and Slow Shutter always work at their own step." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pořadí mění, jak se míchají looky obrazu (VHS, Dadcam) a oba stíny. Cenzura, Třesení kamery, Stop Motion a Dlouhá závěrka fungujou vždycky ve svým kroku."
+          }
+        }
+      }
+    },
+    "Stop Motion and Slow Shutter both hold the picture: only the first one in the order plays." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Motion i Dlouhá závěrka drží obraz: hraje jen ten, co je v pořadí první."
+          }
+        }
+      }
+    },
+    "With Camera Shake on, Slow Shutter only holds the frames, the shake makes the smear." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S Třesením kamery Dlouhá závěrka jen drží snímky, šmouhu dělá třes."
+          }
+        }
+      }
+    },
+    "Lots of heavy effects at once: the preview may stutter. The export comes out fine." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodně náročnejch efektů najednou: náhled se může zasekávat. Export dopadne v pohodě."
+          }
+        }
+      }
+    },
+    "Tap effects to put them on, they stack. Tap one again to take it off. With two or more, Order at the top changes their order. Adjust on a tile opens its settings, Apply to puts them on other clips. Tap the check when you're happy." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Když jich je víc, nahoře je Pořadí, kde změníš jejich pořadí. Úpravy na dlaždici otevřou nastavení, Použít na je dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+          }
+        }
+      }
+    },
     "Sway": {
       "localizations": {
         "cs": {

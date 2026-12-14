@@ -261,7 +261,7 @@ enum CompositionBuilder {
             var hadAudio = false
             pad(vTrack, to: start)
             // Stop Motion / Slow Shutter: the picture is put in as held frames below (the sound plays on as usual)
-            let steps = clip.isOff ? nil : clip.fx?.steps
+            let steps = clip.isOff ? nil : clip.fxs.steps
 
             for seg in clip.retime.segs {
                 // start and end rounded on their own, so one piece ends on the very tick the next starts
@@ -444,7 +444,7 @@ enum CompositionBuilder {
             let (pref, range, formats) = loaded
             let par = Self.pixelAspect(formats)
             // Stop Motion / Slow Shutter on the layer (iOS 1.4.1): its picture put in as held frames, like a clip's
-            let steps = o.shownFX?.steps
+            let steps = o.shownFXs.steps
             /// One source frame per step, held for the whole step, over the layer's first `len` seconds.
             func holdFrames(_ len: Double) -> Bool {
                 guard let steps else { return false }

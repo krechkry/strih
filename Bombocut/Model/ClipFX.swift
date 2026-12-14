@@ -1,9 +1,13 @@
 import Foundation
 import CoreGraphics
 
-// Effects (1.4, EFF in docs/1.4-backlog.md): one video effect per clip, made from the clip's own picture.
-// Not stackable (Krystof 2026-11-27: "it's gonna be unstable"): adding one replaces the one before. Each effect
-// remembers the settings last used (app-wide) and starts with them next time; Reset goes back to the factory ones.
+// Effects (1.4, EFF in docs/1.4-backlog.md): video effects made from the clip's own picture. Since iOS 1.5 13 they
+// stack (Krystof 2026-12-14: "Chci aby effects šly stackovat"): a clip or layer has any number, at most one of each
+// kind, in an order the Effects panel's Order list changes (1 goes on first). Each effect still works at its own
+// step of the picture (Censor on the footage, Camera Shake and the time effects on the movement, the shadows under
+// the placed picture, VHS and Dadcam on the finished frame), the order decides between effects of the same step.
+// Each effect remembers the settings last used (app-wide) and starts with them next time; Reset goes back to the
+// factory ones.
 // Not the Adjust "effects" (`Effects` in Look.swift: color and film), those stay where they are.
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
@@ -406,6 +410,75 @@ struct ClipFX: Codable, Hashable {
         case .contactShadow: FXMemory.save(contactSettings, kind)
         }
     }
+}
+
+// MARK: Stack (iOS 1.5 13)
+
+/// Several effects on one clip or layer: saved as `fx` (the first, all an older app or Android reads) and `moreFX`
+/// (the rest, in order), so a project with one effect is saved exactly as before.
+enum FXStack {
+    static func joined(_ first: ClipFX?, _ more: [ClipFX]?) -> [ClipFX] {
+        var all: [ClipFX] = []
+        for f in (first.map { [$0] } ?? []) + (more ?? []) where !all.contains(where: { $0.kind == f.kind }) {
+            all.append(f)   // one of each kind (a broken save with two keeps the first)
+        }
+        return all
+    }
+
+    static func split(_ all: [ClipFX]) -> (ClipFX?, [ClipFX]?) {
+        let one = joined(nil, all)
+        return (one.first, one.count > 1 ? Array(one.dropFirst()) : nil)
+    }
+
+    /// The effects on top, read one by one (one this app doesn't know is left out, the rest still open).
+    static func decodeMore<K: CodingKey>(_ c: KeyedDecodingContainer<K>, forKey key: K) -> [ClipFX]? {
+        guard var list = try? c.nestedUnkeyedContainer(forKey: key) else { return nil }
+        var out: [ClipFX] = []
+        while !list.isAtEnd {
+            if let f = try? list.decode(ClipFX.self) { out.append(f) } else { _ = try? list.decode(Skip.self) }
+        }
+        return out.isEmpty ? nil : out
+    }
+
+    private struct Skip: Decodable {}
+
+    /// Time effects (they hold the picture): only the first one in the order plays.
+    static let timeKinds: Set<FXKind> = [.stopMotion, .slowShutter]
+
+    /// How much work each effect is for the preview (roughly), for the "lots at once" note.
+    static func weight(_ f: ClipFX) -> Int {
+        switch f.kind {
+        case .slowShutter, .dadcam: return 3
+        case .censor, .censorBar: return 2
+        case .cameraShake: return f.shakeSettings.shutter > 1 ? 2 : 1
+        case .vhs, .dropShadow, .contactShadow, .stopMotion: return 1
+        }
+    }
+
+    /// A short, non blocking note for effects that don't go well together (nil: all fine). English key, translated.
+    static func warning(_ all: [ClipFX]) -> String? {
+        let kinds = all.map(\.kind)
+        if kinds.filter({ timeKinds.contains($0) }).count > 1 {
+            return "Stop Motion and Slow Shutter both hold the picture: only the first one in the order plays."
+        }
+        if kinds.contains(.cameraShake), kinds.contains(.slowShutter) {
+            return "With Camera Shake on, Slow Shutter only holds the frames, the shake makes the smear."
+        }
+        if all.map(weight).reduce(0, +) >= 6 {
+            return "Lots of heavy effects at once: the preview may stutter. The export comes out fine."
+        }
+        return nil
+    }
+}
+
+extension Array where Element == ClipFX {
+    func first(_ kind: FXKind) -> ClipFX? { first { $0.kind == kind } }
+
+    /// How the picture is held: the first time effect in the order (Stop Motion or Slow Shutter).
+    var steps: FrameSteps? { lazy.compactMap(\.steps).first }
+
+    /// Camera Shake's settings when it is on.
+    var shake: CameraShakeFX? { first(.cameraShake)?.shakeSettings }
 }
 
 /// The settings each effect was last used with (app-wide, kept across restarts).

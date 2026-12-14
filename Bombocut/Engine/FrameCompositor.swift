@@ -438,9 +438,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         // Spin-That-Shit: a second of whole turns where the phrase was heard
         if let sp = state.spin { look.transform = sp.apply(look.transform, at: local) }
-        // Effects (one per clip): Camera Shake moves the picture like a shaken camera; off while comparing
-        let fx: ClipFX? = (info.preview && LookStore.shared.bypassEffects) ? nil : state.fx
-        let shake: CameraShakeFX? = fx?.kind == .cameraShake ? fx?.shakeSettings : nil
+        // Effects (they stack, iOS 1.5 13; each at its own step, in their order): Camera Shake moves the picture
+        // like a shaken camera; off while comparing
+        let fxs: [ClipFX] = (info.preview && LookStore.shared.bypassEffects) ? [] : state.fxs
+        let shake: CameraShakeFX? = fxs.shake
         let unshaken = look.transform
         if let sh = shake { look.transform = FXRenderer.shaken(unshaken, sh, at: local, size: size) }
         // where the picture goes: placement, then the clip's own in / out animation (a custom mask goes the same way)
@@ -484,7 +485,7 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
         var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
         // Censor Blur: on the upright source (its areas live there), before the picture is placed
-        if let c = fx?.censorRendered, !showMatte {
+        for c in fxs.compactMap(\.censorRendered) where !showMatte {
             colored = Self.censorSource(colored, c, prefTransform: info.transform, at: srcT,
                                         file: info.media, preview: info.preview)
         }
@@ -514,14 +515,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             image = geometry(colored, upright: false)
         }
         // Drop Shadow: under the placed picture, so it follows the crop's (and the moving picture's) outline
-        if fx?.kind == .dropShadow, !showMatte {
-            image = FXRenderer.dropShadow(image, fx!.shadowSettings, scale: look.transform.scale, size: size)
-        }
         // Contact Shadow: the placed picture standing on its bottom edge (with a subject mask: the subject's own
-        // bottom edge, cast on the background under it, below)
-        let contact: ContactShadowFX? = fx?.kind == .contactShadow && !showMatte ? fx!.contactSettings : nil
-        if let c = contact, state.mask == nil {
-            image = FXRenderer.contactShadow(image, c, size: size)
+        // bottom edge, cast on the background under it, below). Both shadows in their order.
+        let contact: ContactShadowFX? = showMatte ? nil : fxs.first(.contactShadow)?.contactSettings
+        for f in fxs where !showMatte {
+            if f.kind == .dropShadow {
+                image = FXRenderer.dropShadow(image, f.shadowSettings, scale: look.transform.scale, size: size)
+            } else if f.kind == .contactShadow, state.mask == nil {
+                image = FXRenderer.contactShadow(image, f.contactSettings, size: size)
+            }
         }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
@@ -559,9 +561,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
         // VHS Overlay: on the clip's finished picture, so its lines and screen text sit on the frame
-        if fx?.kind == .vhs, !showMatte { image = FXRenderer.vhs(image, fx!.vhsSettings, at: local, size: size) }
-        // Dadcam: on the finished picture too (the whole frame goes through the camcorder)
-        if fx?.kind == .dadcam, !showMatte { image = DadcamRenderer.render(image, fx!.dadcamSettings, at: local, size: size) }
+        // Dadcam: on the finished picture too (the whole frame goes through the camcorder). Both in their order.
+        for f in fxs where !showMatte {
+            if f.kind == .vhs { image = FXRenderer.vhs(image, f.vhsSettings, at: local, size: size) }
+            if f.kind == .dadcam { image = DadcamRenderer.render(image, f.dadcamSettings, at: local, size: size) }
+        }
         // the clip is in a Stack: the Stack's own layer on top (unless the caller puts it on after a transition)
         if withStack, let st = StackStore.shared.layer(info.clipID) {
             image = stackLayer(image, st, t: t, size: size, preview: info.preview, hasOverlays: hasOverlays, video: video,

@@ -416,7 +416,7 @@ enum HelperGuides {
                         look("Adjust", "Adjust: light, color and sharpness by hand, with keyframes if you want them to change over time.", icon: "slider.horizontal.3"),
                         look("Crop", "Crop cuts away the edges, as a rectangle, an ellipse or your own shape. It snaps to the center and the edges.", icon: "crop"),
                         HelperStep(anchor: HelperAnchor.tool("Effects"), text: "Now tap Effects.", icon: "wand.and.rays"),
-                        panel("Pick an effect: Favorites and categories are on top, the heart keeps one there. Adjust on a tile opens its settings, Apply to puts it on other clips. Tap the check when you're happy.", icon: "wand.and.rays"),
+                        panel("Tap effects to put them on, they stack. Tap one again to take it off. With two or more, Order at the top changes their order. Adjust on a tile opens its settings, Apply to puts them on other clips. Tap the check when you're happy.", icon: "wand.and.rays"),
                     ]),
         HelperGuide(id: "export", title: "Export and sharing", icon: "square.and.arrow.up",
                     keywords: "export save share render quality 4k ulozit export sdilet vyrenderovat kvalita",

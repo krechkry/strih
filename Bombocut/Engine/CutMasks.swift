@@ -52,7 +52,7 @@ struct CutMaskKey: Hashable {
         var desqueeze: CGFloat
         var mask: SubjectMask?
         var key: ChromaKey?
-        var fx: ClipFX?
+        var fxs: [ClipFX]
 
         init(_ s: LookState, first: Moment, still: Moment, last: Moment) {
             self.first = first
@@ -62,7 +62,7 @@ struct CutMaskKey: Hashable {
             desqueeze = s.desqueeze
             mask = s.mask
             key = s.key
-            fx = s.fx
+            fxs = s.fxs
         }
     }
 

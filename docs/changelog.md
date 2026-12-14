@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Effects stack (iOS 1.5 13, `v1.5`)
+
+EN
+- Effects stack: put as many effects on a clip or a layer as you like. Tap an effect to put it on, tap it again to take it off (no more None tile).
+- With two or more on, each tile shows its number and Order (top right) opens the list: drag to change the order, the top one goes on last.
+- A short orange note when effects don't go well together (Stop Motion with Slow Shutter, Camera Shake with Slow Shutter, lots of heavy effects at once). Nothing is blocked.
+- Apply to puts the whole stack on other clips or layers. Undo takes back one change at a time. Projects with one effect open as before.
+
+CS
+- Efekty jdou na sebe: na klip nebo vrstvu dáš kolik efektů chceš. Ťukni na efekt a je zapnutý, další ťuknutí ho vypne (dlaždice Žádná je pryč).
+- Když jsou zapnuté aspoň dva, každá dlaždice má číslo a Pořadí (vpravo nahoře) otevře seznam: přetáhni a změň pořadí, horní jde navrch.
+- Krátká oranžová poznámka, když efekty spolu moc nejdou (Stop motion s Dlouhou závěrkou, Třesení kamery s Dlouhou závěrkou, hodně náročnejch efektů najednou). Nic se neblokuje.
+- Použít na dá celý stack dalším klipům nebo vrstvám. Zpět vrací jednu změnu po druhé. Projekty s jedním efektem se otevřou jako dřív.
+
 ## Censor 1 and Censor 2, steadier following (iOS 1.5 11, `v1.5`)
 
 EN

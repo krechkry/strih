@@ -265,6 +265,10 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
+- [x] Efekty jdou na sebe (iOS 1.5 13, 2026-12-14, větev `ios-15-13-stack-efektu`, sloučeno do `v1.5`): víc efektů na klipu i vrstvě, ťuk zapne / vypne (bez Žádná), čísla na dlaždicích, Pořadí s přetahováním, oranžová upozornění, Použít na s celým stackem
+- [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá
+- [ ] Mac: víc efektů na klipu (parita). Nestavět, dokud o to Krystof nepožádá
+
 - [ ] TestFlight build 1.5 (2612140646, 2026-12-14, z `v1.5` 212ed4b7): všechno z 2612132158 plus Cenzura (dřív Mozaika: oblast, sledování, obličeje, lidi, pruh přes oči). Krystof testuje na iPhonu (What to Test vyplněné, seznam v `docs/co-testovat.md`).
 - [x] TestFlight build 1.5 (2612132158, 2026-12-13, z `v1.5` 482282d3): Bombo zná 1.4.1, Magická maska, Knihovna zvuků v2, GIFy, náhledy a trim vrstev, samolepky Bombo a tančící samolepky, export části timeline, Stín na zemi, oko před / po. Krystof testuje na iPhonu (What to Test vyplněné, seznam v `docs/co-testovat.md`). Nahrazený buildem 2612140646.
 

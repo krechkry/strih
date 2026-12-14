@@ -1,6 +1,18 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: efekty jdou na sebe, Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: EFEKTY JDOU NA SEBE
+- Klip, Efekty: dlaždice Žádná není. Ťukni na VHS: zapne se. Ťukni na ni znovu: vypne se.
+- Zapni VHS a Dadcam: obě dlaždice mají v levém horním rohu číslo (1, 2) a vpravo nahoře u nadpisu je Pořadí.
+- Pořadí: horní řádek jde navrch. Přetáhni Dadcam nahoru a dolů: náhled se změní (VHS čáry pod Dadcam zrněním nebo naopak). Mínus efekt odebere.
+- Zapni Stop motion a Dlouhou závěrku: oranžová poznámka (hraje jen první v pořadí). Totéž Třesení kamery s Dlouhou závěrkou. Dadcam + VHS + Cenzura: poznámka, že náhled může drhnout.
+- Upravit na jedné dlaždici mění jen ten efekt. Reset vrátí jen ten.
+- Použít na: Všechny klipy dají celý stack ve stejném pořadí. Text dostane jen efekty, které bere.
+- Zpět: každé zapnutí, vypnutí a přesun je jeden krok.
+- Oko před / po vypne všechny efekty najednou. Export = náhled.
+- Starý projekt s jedním efektem: otevře se stejně.
+- Vrstva (obrázek, video, text): totéž jako u klipu.
 
 NOVÉ: CENZURA 1 A CENZURA 2, SLEDOVÁNÍ
 - V Efektech jsou dvě dlaždice: Cenzura 1 (čtverce a rozmazání) a Cenzura 2 (černý pruh přes oči).

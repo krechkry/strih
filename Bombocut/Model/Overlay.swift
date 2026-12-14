@@ -124,10 +124,18 @@ struct Overlay: Codable, Hashable, Identifiable {
         return start - inPoint / max(speed, 0.05)
     }
     /// The layer's video effect (Effects panel, one at most, like on a clip; see ClipFX.swift and `FXKind.fits`).
+    /// (the first one; older apps and Android read only this one)
     var fx: ClipFX?
+    /// The effects on top of it, in order (iOS 1.5 13: effects stack).
+    var moreFX: [ClipFX]?
+    /// Every effect on the layer, in order (the first goes on first).
+    var fxs: [ClipFX] {
+        get { FXStack.joined(fx, moreFX) }
+        set { (fx, moreFX) = FXStack.split(newValue) }
+    }
 
-    /// The effect as it plays: nil when off or when the kind doesn't fit this layer.
-    var shownFX: ClipFX? { fx.flatMap { $0.kind.fits(self) ? $0 : nil } }
+    /// The effects as they play: without the ones that don't fit this layer.
+    var shownFXs: [ClipFX] { fxs.filter { $0.kind.fits(self) } }
 
     var end: Double { start + duration }
 
@@ -195,7 +203,7 @@ struct Overlay: Codable, Hashable, Identifiable {
     enum CodingKeys: String, CodingKey {
         case id, kind, start, duration, transform, opacity, blend, style, aspect, behindSubject, keys, volume, anim, track
         case effects, speed, mask, stabilization, tracking, crop, autoZoom, speedCurve, curveIn, curveSpan, pin, filter
-        case asset, key, spinTrigger, desqueeze, disabled, fx, loop
+        case asset, key, spinTrigger, desqueeze, disabled, fx, moreFX, loop
     }
 
     var isOff: Bool { disabled == true }
@@ -240,6 +248,8 @@ struct Overlay: Codable, Hashable, Identifiable {
         pin = try? c.decodeIfPresent(OverlayPin.self, forKey: .pin)
         asset = try? c.decodeIfPresent(String.self, forKey: .asset)
         fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        moreFX = FXStack.decodeMore(c, forKey: .moreFX)
+        if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
         loop = try? c.decodeIfPresent(Double.self, forKey: .loop)
     }
 

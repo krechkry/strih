@@ -260,27 +260,29 @@ extension EditorModel {
     }
 
     /// Who the analysis is for, by id (the timeline may change while it runs).
-    private var censorOwner: (clip: UUID?, layer: UUID?) {
+    private var censorOwner: (clip: UUID?, layer: UUID?, kind: FXKind?) {
+        let kind = selectedFX.flatMap { $0.isCensor ? $0.kind : nil }
         switch fxTarget {
-        case .clip(let i)?: return (project.clips[i].id, nil)
-        case .layer(let oi)?: return (nil, project.overlays[oi].id)
-        case nil: return (nil, nil)
+        case .clip(let i)?: return (project.clips[i].id, nil, kind)
+        case .layer(let oi)?: return (nil, project.overlays[oi].id, kind)
+        case nil: return (nil, nil, kind)
         }
     }
 
     /// Keeps an analysis on the clip or layer it was made for (still there, still with Censor Blur on it).
-    private func storeCensor(_ owner: (clip: UUID?, layer: UUID?), _ change: @escaping (inout CensorFX) -> Void) {
-        func apply(_ fx: inout ClipFX?) {
-            guard var f = fx, f.isCensor else { return }
-            var c = f.censorSettings
+    private func storeCensor(_ owner: (clip: UUID?, layer: UUID?, kind: FXKind?), _ change: @escaping (inout CensorFX) -> Void) {
+        // the censor effect the analysis was made for (effects stack, iOS 1.5 13: Censor Blur and Censor Bar can
+        // both be on)
+        func apply(_ fxs: inout [ClipFX]) {
+            guard let k = owner.kind, let j = fxs.firstIndex(where: { $0.kind == k }) else { return }
+            var c = fxs[j].censorSettings
             change(&c)
-            f.censor = c
-            fx = f
+            fxs[j].censor = c
         }
         if let id = owner.clip, let i = project.clips.firstIndex(where: { $0.id == id }) {
-            mutateLook { apply(&$0.clips[i].fx) }
+            mutateLook { apply(&$0.clips[i].fxs) }
         } else if let id = owner.layer, let i = project.overlays.firstIndex(where: { $0.id == id }) {
-            mutateLook { apply(&$0.overlays[i].fx) }
+            mutateLook { apply(&$0.overlays[i].fxs) }
         }
     }
 }

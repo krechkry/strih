@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-14: Efekty jdou na sebe (iOS 1.5 13)
+- Krystof: "Chci aby effects šly stackovat (vím že jsem to zase změnil hehe)". Ruší rozhodnutí z 2026-11-27 (jeden efekt na klip). Klip i vrstva mají seznam efektů `fxs`, od každého druhu nejvýš jeden. Ťuknutí efekt zapne (přidá navrch), další ťuknutí ho vypne, jako Filtry; dlaždice Žádná je pryč. Každá změna je jeden krok Zpět.
+- Uložení: první efekt dál pod klíčem `fx` (přesně jako dřív), další v `moreFX`. Projekt s jedním efektem se uloží bit po bitu stejně, starší appka a Android vidí aspoň první efekt. Neznámý efekt z novější appky se při čtení vynechá, zbytek se otevře.
+- Pořadí: 1 jde první. Každý efekt dál pracuje ve svém kroku obrazu (Cenzura na záznamu, Třesení kamery a časové efekty na pohybu, oba stíny pod umístěným obrazem, VHS a Dadcam na hotovém snímku), pořadí rozhoduje mezi efekty stejného kroku: VHS a Dadcam (který se aplikuje první), Stín a Stín na zemi, Cenzura 1 a 2. Volné pořadí napříč kroky by znamenalo přepsat celý renderer a některé kombinace by nedávaly smysl (stín pod VHS šumem), proto ne. Seznam Pořadí to píše pod sebou.
+- Pořadí (vpravo nahoře, ikona vrstev + "Pořadí", jen se 2+ efekty) otevře seznam: horní řádek = jde poslední (navrch), jako vrstvy. Přetahování a mínus pro odebrání. Číslo na dlaždici = pořadí aplikace (1 první).
+- Upozornění (oranžová poznámka pod dlaždicemi, v seznamu Pořadí a jednou jako toast při přidání, nic neblokuje): Stop motion + Dlouhá závěrka (oba drží obraz, hraje jen první v pořadí), Třesení kamery + Dlouhá závěrka (šmouhu dělá třes, závěrka jen drží snímky; tak to kreslil renderer i dřív), hodně náročných efektů najednou (váha: Dlouhá závěrka a Dadcam 3, Cenzury 2, Třes s motion blurem 2, ostatní 1, upozornění od 6).
+- Upravit: panel nastavení patří efektu, na jehož dlaždici se ťuklo (`fxFocus`). Cenzura s analýzou (oči, oblast, obličeje) ukládá výsledek do toho druhu cenzury, pro který analýza běžela.
+- Použít na kopíruje celý stack. Text dostane jen efekty, které bere (bez VHS, Dadcamu, Cenzury 2); vrstva, která nebere žádný, zůstane, jak byla.
+- Android a Mac: zatím jen první efekt (parita do roadmapy).
+
 ## 2026-12-14: Export části timeline podle Krystofova feedbacku (iOS 1.5 11, TF 2612140646)
 - Žádné nápisy Začátek / Konec, jen ikony (Krystof: "in/out ikony jsou hrozný"). Šest návrhů A až F je v jednom souboru `Bombocut/Editor/RangeMarks.swift`, stejný tvar má tlačítko i značka na pravítku. Výchozí A (vlajky): na pravítku visí z čáry jako praporky, takže je jasné, kde část začíná a končí. Krystof vybere, přepnutí je jeden řádek (`RangeMarkStyle.current`). List návrhů kreslí `tools/range-icons.swift` přímo z kódu appky.
 - Tlačítka jsou ve vlastní kapsli (limetkové, když je část nastavená), aby bylo vidět, že patří k jedné funkci a k čáře na timeline. Popisky zůstaly jen pro VoiceOver.
