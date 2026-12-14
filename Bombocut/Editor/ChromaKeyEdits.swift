@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: Chroma key (Mask panel)
+// MARK: Chroma key (its own panel, Chroma Key in the bottom bar)
 
 extension EditorModel {
-    /// The chroma key of what the Mask panel works on: the selected layer, Stack or clip.
+    /// The chroma key of what the Chroma Key panel works on: the selected layer, Stack or clip.
     var editedKey: ChromaKey? {
         if let oi = selectedOverlayIndex { return project.overlays[oi].isMedia ? project.overlays[oi].key : nil }
         if let k = selectedStackIndex { return project.stacks[k].key }

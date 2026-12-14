@@ -18,6 +18,18 @@ CS
 - Krátká oranžová poznámka, když efekty spolu moc nejdou (Stop motion s Dlouhou závěrkou, Třesení kamery s Dlouhou závěrkou, hodně náročnejch efektů najednou). Nic se neblokuje.
 - Použít na dá celý stack dalším klipům nebo vrstvám. Zpět vrací jednu změnu po druhé. Projekty s jedním efektem se otevřou jako dřív.
 
+## Chroma Key in the tool bar, Magic Mask later (iOS 1.5 12, `v1.5`)
+
+EN
+- Chroma Key is its own tool in the bottom bar now, next to Mask, for clips, Stacks, pictures and videos. It lights up when a key is on. Before, it sat at the bottom of the Mask panel.
+- Mask is only about the subject cut-out again.
+
+CS
+- Chroma Key je teď samostatný nástroj v dolní liště vedle Masky, u klipů, Stacků, obrázků i videí. Když je klíčování zapnuté, svítí. Dřív byl schovaný dole v panelu Maska.
+- Maska je zase jen o vyříznutí objektu.
+
+Magic Mask is not in 1.5 (Krystof 2026-12-14), it comes in a later version: the section "Magic Mask (iOS 1.5 02)" below doesn't go into the 1.5 update log.
+
 ## Censor 1 and Censor 2, steadier following (iOS 1.5 11, `v1.5`)
 
 EN
@@ -86,13 +98,13 @@ CS
 
 EN
 - New effect: Contact Shadow. Your picture stands on a floor: its bottom edge casts a soft black shadow, flipped toward you or lying back behind it.
-- It follows the real shape: a person cut out with Magic Mask or the People mask, a sticker, a GIF, a text, a cropped picture.
+- It follows the real shape: a person cut out with the People mask, a sticker, a GIF, a text, a cropped picture.
 - Set the direction, the angle (lean it left or right), the length, opacity, blur and how much it fades. It gets softer and lighter the farther it goes, like a real shadow.
 - Works on clips, picture, video and GIF layers, stickers, texts and clips in a Stack. The export looks the same as the preview.
 
 CS
 - Nový efekt: Stín na zemi. Obraz stojí na zemi: jeho spodní hrana vrhá měkký černý stín, překlopený dopředu nebo položený dozadu.
-- Jde po skutečném tvaru: člověk vyříznutý Magickou maskou nebo Maskou osoby, samolepka, GIF, text, oříznutý obraz.
+- Jde po skutečném tvaru: člověk vyříznutý Maskou osoby, samolepka, GIF, text, oříznutý obraz.
 - Nastavíš směr, úhel (naklonění doleva nebo doprava), délku, krytí, rozmazání a mizení. Čím dál od místa dotyku, tím je měkčí a slabší, jako opravdový stín.
 - Funguje na klipech, vrstvách s obrázkem, videem a GIFem, samolepkách, textech i klipech ve Stacku. Export vypadá stejně jako náhled.
 
@@ -146,7 +158,7 @@ CS
 - Oprava: když vybereš vrstvu, zvuk nebo titulek a playhead je za ním, skočí playhead na jeho konec, ne zpátky na začátek (jako u klipů).
 - Samolepky Bombo: zelenej týpek, všechny memy, samotný Bombo a Absolute Cinema, hýbou se, limetkové nebo v jakékoli barvě. Nástroje > Samolepky, nebo podrž tlačítko obrázku vedle timeline.
 
-## Magic Mask (iOS 1.5 02, `v1.5`)
+## Magic Mask (iOS 1.5 02, `v1.5`, schované v 1.5, přijde v 1.6)
 
 EN
 - New in Mask: Magic Mask. Tap or paint over anything on one frame, check the mask right there, fix it with + and − strokes, then Analyze clip. It follows the object through the whole clip, even when it leaves the picture or hides and comes back.

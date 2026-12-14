@@ -14,6 +14,10 @@ import ZIPFoundation
 /// and the export read them from there by source time, so speed changes and keyframes never need a new analysis.
 enum MagicMask {
     nonisolated static let version = "edgetam-v1"
+    /// Shown in the app. Off in 1.5 (Krystof 2026-12-14: "Magic mask dej zatím pryč. Není to blízko hotovému."):
+    /// no Magic Mask pill, no download, no Storage row, no credit. The code stays for 1.6. A project that
+    /// already has a Magic Mask keeps showing its analyzed mask and can switch it to another kind or off.
+    nonisolated static let enabled = false
     nonisolated static let manifestURL =
         URL(string: "https://github.com/krechkry/bombo-models/releases/download/magicmask-edgetam-v1/manifest.json")!
     static var sizeLabel: String { loc("about 28 MB") }

@@ -99,7 +99,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -117,6 +117,7 @@ struct EditorView: View {
         case .track: return 360
         case .overlay: return 430
         case .mask: return 540
+        case .chromaKey: return 470
         case .motionBlur: return 350
         case .animation: return 400
         case .layout: return 250
@@ -267,6 +268,7 @@ struct EditorView: View {
         case .track: TrackSheet(model: model)
         case .overlay: OverlaySheet(model: model)
         case .mask: MaskSheet(model: model)
+        case .chromaKey: ChromaKeySheet(model: model)
         case .motionBlur: MotionBlurSheet(model: model)
         case .animation: ClipAnimSheet(model: model)
         case .layout: LayoutSheet(model: model)
@@ -467,6 +469,7 @@ struct EditorView: View {
         model.trackPanelOpen = s == .track
         model.pinPanelOpen = s == .overlayTrack
         model.maskPanelOpen = s == .mask
+        model.keyPanelOpen = s == .chromaKey
         model.autoZoomPanelOpen = s == .autoZoom
         model.transformPanelOpen = s == .crop
         // the picking panel swiped away: picking ends
@@ -595,7 +598,7 @@ struct EditorView: View {
         .onChange(of: model.selectedOverlayID) { _, id in
             if id == nil && sheet == .overlay { sheet = nil }
             // the overlay's Adjust / Mask panel closes with it (a clip selected instead keeps its own)
-            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .crop || sheet == .fx) { sheet = nil }
+            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .chromaKey || sheet == .crop || sheet == .fx) { sheet = nil }
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
@@ -1042,6 +1045,9 @@ struct EditorView: View {
                     }
                     if pro && o.isMedia {
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+                        ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                            model.pause(); sheet = .chromaKey
+                        }
                     }
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
@@ -1100,6 +1106,9 @@ struct EditorView: View {
                     if pro {
                         ToolButton(icon: "scope", label: "Track") { openTrack() }
                         ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+                        ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                            model.pause(); model.playheadIntoSelected(); sheet = .chromaKey
+                        }
                         if !clip.still {
                             ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
                             ToolButton(icon: "wind", label: "Motion blur") { model.pause(); sheet = .motionBlur }
@@ -1281,6 +1290,9 @@ struct EditorView: View {
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); model.playheadIntoSelected(); sheet = .mask }
+            ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .chromaKey
+            }
             ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
             ToolButton(icon: "wind", label: "Motion blur") { model.pause(); sheet = .motionBlur }
             ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { model.openTransitionForSelection() }
@@ -1886,7 +1898,7 @@ extension EditorView {
 }
 
 enum EditorSheet: String, Identifiable {
-    case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
+    case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
     case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
     var id: String { rawValue }
 }

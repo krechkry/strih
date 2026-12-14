@@ -286,6 +286,10 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Bombo podle 1.4.1 (iOS 1.5 03, 2026-12-13): báze zná všechny nástroje lišty s větou, co dělají (CI hlídá nové), Autotune a Vypnout, bez robo písničky; nová prohlídka Přechody (kulaté tlačítko na střihu, půlky tlačítka); prohlídky ukazují Duplikovat projekt, Kopírovat jako překrytí, Vypnout, Oříznout, Autotune, knihovnu efektů; bez "Další", když krok něco zakrývá. Mac a Android Bombo zatím nemají (Mac: Helper vůbec, Android: Helper vůbec), viz [helper.md](helper.md)
 - [x] Helper je Bombo (iOS 1.5 09, 2026-12-05): jméno Bombo, tagline "Bombo is here to help!" / "Bombo ti poradí", nová ikona usměvavá bublina s limetkovým Bombem (vlastní kresba), tlačítko první vpravo nahoře před Úložištěm, prodleva po správném kroku 0,4 s. Ve větvi `ios-15-09-bombo`, do `v1.5` až po Krystofově ano. Mac a Android: zatím ne
 - [ ] Místa, kde se průvodce zasekává: Krystof posílá postupně (inbox), opravy v `HelperFlow` / `HelperGuides`
+- [x] Magic Mask v 1.5 schovaná (iOS 1.5 12, 2026-12-14, Krystof: "Magic mask dej zatím pryč. Není to blízko hotovému."): přepínač `MagicMask.enabled = false`, kód zůstává, viz sekce 1.6
+- [x] Chroma Key jako samostatný nástroj v liště (iOS 1.5 12, 2026-12-14, Krystof): ikona vedle Masky u klipu, Stacku a obrázku / videa (Pokročilý režim), svítí, když je zapnutý; z panelu Maska pryč. Bombo, tip při importu a rychlé menu ho znají
+  - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Chroma Key v liště
+  - [ ] Mac: dostane ho sám (stejný kód lišty), zkontrolovat. Android: chroma key je tam pořád v Masce, přesunout při další paritě
 - [x] Magic Mask (iOS 1.5 02, 2026-12-13, Krystof: "Postav to"): maska Magická maska v panelu Maska u klipu a video vrstvy. Model EdgeTAM (Meta, Apache 2.0) jako volitelné stažení asi 28 MB (Úložiště nebo přímo v panelu), ťuk nebo tah na první snímek, maska se hned ukáže, doladění tahy + a −, Analyzovat klip s průběhem a Zrušit, masky v cache podle času zdroje, náhled i export z cache, Invert, Měkkost, Zmenšit / zvětšit. Jen iPhony se 6 GB a víc. Měření a převod v `bench/magicmask/`, model v GitHub release `krechkry/bombo-models`
   - [ ] Na iPhonu otestovat (TestFlight): první příprava modelu, rychlost analýzy, teplo, paměť, kvalita (`docs/co-testovat.md`)
   - [x] Repo `krechkry/bombo-models` a release `magicmask-edgetam-v1` založené (2026-12-13, Krystof: "Jo"), manifest i zip ověřené (velikost, SHA-256, stahování po kouscích)
@@ -297,7 +301,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části GIFy, vrstvy a samolepky
   - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
 - [x] Export části timeline (iOS 1.5 08, 2026-12-13, Krystof: "Jak píšeš tak udělej", "In/out points by měly určitě snapovat na clips"): tlačítka [ Začátek a Konec ] vedle Play (jen když není nic vybrané), × zruší; limetkový pásek na pravítku s úchyty, které se přichytí na střihy (vždy), beaty / BPM mřížku a playhead; mimo část je timeline ztmavená. Export: nahoře "Exportuješ jen část", přepínač Celé video, před renderem otázka Exportovat kousek / celé. Snímek po snímku přesně, koncová karta za částí, zvuk na okrajích bez cvaknutí, SRT oříznuté a posunuté na 0. Uloženo v projektu (`exportRange`), jde vrátit
-  - [x] Krystofův feedback k TF 2612140646 (iOS 1.5 11, 2026-12-14): ikony místo nápisů (6 návrhů v `inbox/2026-12-14-inout-ikony-navrhy.png`, výchozí A Vlajky, změna = `RangeMarkStyle.current`), tlačítka ve vlastní kapsli, čára čárkovaná a nenápadná na horní hraně pravítka, značky sedí přesně na čáře a při držení se zvětší a rozsvítí, chytit jdou jen značky (posun celé části zrušený), na exportu jen oranžové upozornění (bez přepínače Celé video), vlastní okno před exportem (část na jednom řádku, zelená Exportovat část, šedá Exportovat celé, červená Zrušit)
+  - [x] Krystofův feedback k TF 2612140646 (iOS 1.5 12, 2026-12-14): ikony místo nápisů (6 návrhů v `inbox/2026-12-14-inout-ikony-navrhy.png`, výchozí A Vlajky, změna = `RangeMarkStyle.current`), tlačítka ve vlastní kapsli, čára čárkovaná a nenápadná na horní hraně pravítka, značky sedí přesně na čáře a při držení se zvětší a rozsvítí, chytit jdou jen značky (posun celé části zrušený), na exportu jen oranžové upozornění (bez přepínače Celé video), vlastní okno před exportem (část na jednom řádku, zelená Exportovat část, šedá Exportovat celé, červená Zrušit)
   - [ ] Krystof vybere ikonu z návrhů A až F
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Export části timeline
   - [ ] Mac: chybí (projekt s částí otevře, export jde celý). Android: chybí (projekt s částí přečte a při uložení ji nechá, `JsonKeep`; export jde celý)
@@ -326,7 +330,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 1. Bombo (Helper)
 2. Knihovna zvuků (Bombo Library, přesunutá z 1.4, ještě se doladí; ve `v1.5` musí zůstat zapnutá i po slučování `v1.4`, ve `v1.4` ji schovává iOS 1.4 28)
-3. Magic Mask
+3. Magic Mask (2026-12-14 schovaná, přesunuto do 1.6)
 4. Hudba (robo hudba, nejvíc změn, v rámci 1.5 odložená na později)
 
 Pořadí: nejdřív sloučení `v1.4` do `v1.5` (hotovo 2026-12-13, iOS 1.5 01). Souběžně měření Magic Mask v session "iOS / 1.5 / 02 / Magic Mask měření" (hotovo, doporučen EdgeTAM, `bench/magicmask/README.md`), pak stavba (hotovo 2026-12-13, čeká na test na iPhonu). Bombo a Knihovna zvuků začnou po sloučení.
@@ -341,6 +345,10 @@ Další nápady pro 1.5 (nestavět, dokud Krystof neřekne):
 Průběžně:
 - [x] `v1.4` (1.4.1, včetně opravy exportu se závěrečnou kartou) sloučená do `v1.5` (2026-12-13, iOS 1.5 01). Knihovna zvuků je ve `v1.5` zapnutá, verze appky 1.5
 - [ ] Do `v1.5` dál slučovat `v1.4` (a opravy z `main`)
+
+## 1.6
+
+- [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.
 
 ## Android
 
