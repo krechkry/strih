@@ -8,6 +8,29 @@ final class FXStackTests: XCTestCase {
 
     private func clip() -> Clip { Clip(mediaFile: "a.mov", sourceDuration: 4) }
 
+    /// The effects remember their last settings on the phone (`FXMemory`): each test starts from the factory ones
+    /// and puts back what was there, so a run never depends on an earlier run or another test.
+    private var savedMemory: [String: Any] = [:]
+    private let memoryKeys = FXKind.allCases.map { "fxLast." + $0.rawValue }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        let d = UserDefaults.standard
+        savedMemory = [:]
+        for k in memoryKeys {
+            if let v = d.object(forKey: k) { savedMemory[k] = v }
+            d.removeObject(forKey: k)
+        }
+    }
+
+    override func tearDown() async throws {
+        let d = UserDefaults.standard
+        for k in memoryKeys {
+            if let v = savedMemory[k] { d.set(v, forKey: k) } else { d.removeObject(forKey: k) }
+        }
+        try await super.tearDown()
+    }
+
     private func stillClip() async throws -> Clip {
         let size = CGSize(width: 320, height: 180)
         let img = UIGraphicsImageRenderer(size: size).image { ctx in
@@ -85,11 +108,13 @@ final class FXStackTests: XCTestCase {
         XCTAssertEqual(model.selectedFXs.map(\.kind), [.vhs, .dadcam])
         model.setFXOrder(model.selectedFXs.reversed())
         XCTAssertEqual(model.selectedFXs.map(\.kind), [.dadcam, .vhs])
-        // Adjust works on the one it is open on
+        // Adjust works on the one it is open on (the date flipped, so it is a real change whatever VHS started with)
         model.fxFocus = .vhs
-        model.changeFX { $0.vhs?.date = false }
-        XCTAssertEqual(model.project.overlays[0].fxs.first(.vhs)?.vhsSettings.date, false)
-        XCTAssertEqual(model.project.overlays[0].fxs.first(.dadcam), ClipFX.remembered(.dadcam))
+        let dateWas = model.selectedFX?.vhsSettings.date ?? true
+        let dadcamWas = model.selectedFXs.first(.dadcam)
+        model.changeFX { $0.vhs?.date = !dateWas }
+        XCTAssertEqual(model.project.overlays[0].fxs.first(.vhs)?.vhsSettings.date, !dateWas)
+        XCTAssertEqual(model.project.overlays[0].fxs.first(.dadcam), dadcamWas)
         // a second tap takes it off
         model.toggleFX(.dadcam)
         XCTAssertEqual(model.selectedFXs.map(\.kind), [.vhs])
