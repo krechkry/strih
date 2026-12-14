@@ -196,6 +196,11 @@ final class EditorModel: ObservableObject {
     var analysisTask: Task<Void, Never>?
 
     /// True while the user drags the timeline, so playback time doesn't fight the scroll.
+    /// When the timeline last scrolled, flung or zoomed (by a finger), and whether it is doing so now: a transition
+    /// button only takes a clean tap with the timeline still (`CleanTap`). Plain vars: nothing redraws on them.
+    var timelineMovedAt: Date?
+    var timelineMoving = false
+
     var isScrubbing = false {
         didSet { if !isScrubbing { applyDeferredRebuild() } }
     }
@@ -2247,26 +2252,18 @@ final class EditorModel: ObservableObject {
         openTransitionPanel = true
     }
 
-    /// The round button on a cut (nothing selected): a plain cut gets the default crossfade, then the Transition
-    /// panel opens on it either way (to change the kind or the length).
+    /// The round button on a cut (nothing selected): the Transition panel opens on it. A plain cut stays plain
+    /// (None) until a transition is picked there (Krystof, 1.5: no crossfade put in by the tap itself).
     func quickTransition(cut k: Int) {
         guard k >= 0, k + 1 < project.clips.count else { return }
-        if project.clips[k + 1].cut == nil {
-            let len = Defaults.transitionLength
-            mutate { p in _ = p.addDefaultTransition(cut: k, length: len) }
-        }
         openTransition(cut: k)
     }
 
-    /// The half button on the video's start or end (nothing selected): an edge without a way in / out gets a fade
-    /// from / to black, then the Transition panel opens on that edge (its clip, or its closed Stack, selected).
+    /// The half button on the video's start or end (nothing selected): the Transition panel opens on that edge (its
+    /// clip, or its closed Stack, selected). No way in / out yet stays None until one is picked.
     func quickEdgeTransition(start: Bool) {
         guard let owner = project.edgeOwner(start: start) else { return }
         pause()
-        if project.edgeAnim(start: start) == .none {
-            let len = Defaults.transitionLength
-            mutateLook { p in _ = p.addDefaultEdgeTransition(start: start, length: len) }
-        }
         switch owner {
         case .clip(let i): selectedClipID = project.clips[i].id
         case .stack(let k): selectedStackID = project.stacks[k].id

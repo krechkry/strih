@@ -1,6 +1,6 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
 
 NOVÉ: CENZURA (dřív Mozaika)
 - Starý projekt s Mozaikou: otevři ho, efekt se jmenuje Cenzura, vypadá stejně (čtverce přes celý obraz, stejná velikost).
@@ -17,6 +17,16 @@ NOVÉ: CENZURA (dřív Mozaika)
 - Oko před / po: podrž, cenzura zmizí.
 - Video vrstva (zkopírovaný klip jako vrstva) > Efekty > Cenzura: oblast, obličeje a lidi fungují taky.
 - Použít na: na jiný klip se přenese vzhled a oblast, obličeje se tam musí najít znovu (tlačítko Analyzovat).
+
+NOVÉ: TLAČÍTKO PŘECHODU JEN ČISTÝM ŤUKNUTÍM
+- Nic nevybrané, projekt se třemi a víc klipy. Ťukni krátce na šedé kulaté tlačítko na střihu: otevře se panel Přechod a v mřížce je zvolené Žádný. Žádná prolínačka se sama nepřidá, ve videu je pořád obyčejný střih.
+- Zavři panel bez výběru a zruš výběr klipu: tlačítko je pořád šedé. Pak ťukni znovu, vyber Prolnutí, zavři: tlačítko je bílé.
+- Polož prst na tlačítko a táhni do strany (scrub): timeline jede, panel se neotevře.
+- Roztoč timeline švihem a během dojíždění ťukni na tlačítko, aby se zastavila: timeline se zastaví, panel se neotevře. Hned po zastavení ťukni znovu: nic. Po chvilce (asi třetina vteřiny) ťukni: panel se otevře.
+- Zoomuj dvěma prsty a jeden z nich začni na tlačítku: zoom funguje, panel se neotevře.
+- Podrž prst na tlačítku déle (půl vteřiny a víc) a pusť: nic.
+- Totéž platí pro půlky tlačítka na začátku a konci videa: jen čisté ťuknutí, panel se otevře se zvoleným Žádný.
+- Bombo > Přechody: bublina u kulatého tlačítka říká, že se otevřou přechody a můžeš nechat Žádná. Ťuknutí na tlačítko krok dokončí jako dřív.
 
 NOVÉ: EXPORT ČÁSTI TIMELINE (upravené podle tvého feedbacku)
 - V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play je samostatná kapsle se dvěma ikonami (začátek a konec, bez nápisů). Když něco vybereš, zmizí a jsou tam zase keyframy.
@@ -416,12 +426,12 @@ NOVÉ: OŘEZ A MASKA NA VRSTVĚ SE SLEDOVÁNÍM
 MINULÝ BUILD: PŮLKA TLAČÍTKA PŘECHODU NA ZAČÁTKU A KONCI VIDEA
 - Projekt se třemi klipy, nic nevybrané. Na začátku prvního klipu (úplně vlevo) je půlka kulatého tlačítka, plochou stranou na kraji videa. Na konci posledního klipu (úplně vpravo) taky.
 - Půlky jsou šedé, když video nemá příchod z černé / odchod do černé.
-- Ťukni na šedou půlku na začátku: první klip dostane prolnutí z černé ve výchozí délce, klip se vybere, playhead skočí na začátek a otevře se panel. Nahoře "Příchod" a pod ním "Z černé", pod tím Délka, pod ní mřížka: Žádný, Prolnutí, posuny nahoru / dolů / doleva / doprava, Pop, Přiblížení, Oddálení. Plynulý střih, Záblesk, Maska osoby a další vzhledy tam nejsou.
-- Zavři panel a zruš výběr: půlka na začátku je teď bílá. Ťuk na ni otevře panel znovu (nic nového nepřidá).
-- To samé na konci: šedá půlka přidá odchod do černé, panel ukáže "Odchod" a "Do černé", playhead na konci posledního klipu.
+- Ťukni na šedou půlku na začátku: klip se vybere, playhead skočí na začátek a otevře se panel se zvoleným Žádný (nic se samo nepřidá). Nahoře "Příchod" a pod ním "Z černé", pod tím Délka, pod ní mřížka: Žádný, Prolnutí, posuny nahoru / dolů / doleva / doprava, Pop, Přiblížení, Oddálení. Plynulý střih, Záblesk, Maska osoby a další vzhledy tam nejsou.
+- Vyber Prolnutí, zavři panel a zruš výběr: půlka na začátku je teď bílá. Ťuk na ni otevře panel znovu.
+- To samé na konci: šedá půlka otevře odchod do černé (zvolený Žádný), panel ukáže "Odchod" a "Do černé", playhead na konci posledního klipu.
 - Ťuk na dlaždici v panelu: přehraje začátek (nebo konec) videa s tím příchodem / odchodem. Posuvník Délka: po puštění se přehraje znovu, dvojklik vrátí výchozí délku.
 - Žádný v mřížce: příchod / odchod zmizí, půlka bude zase šedá.
-- Krok zpět vrátí přidání příchodu / odchodu.
+- Krok zpět vrátí vybraný příchod / odchod.
 - Export: video začíná z černé a končí do černé, stejně jako v náhledu.
 - Projekt s jedním klipem: na něm jsou obě půlky, každá otevře svůj kraj.
 - Zavřený Stack jako první nebo poslední: půlka mění příchod / odchod celého Stacku (vybere se Stack). Otevřený Stack: mění se klip.
@@ -561,9 +571,9 @@ Z DŘÍVĚJŠÍCH BUILDŮ (pořád platí)
 
 TLAČÍTKO PŘECHODU
 - Bez výběru je na každém střihu mezi klipy kulaté tlačítko (kolečko s šikmou čárou). Bez přechodu šedé, s přechodem bílé.
-- Ťukni na šedé: přidá se prolínačka (délka podle Nastavení), otevře se panel Přechod, tlačítko zbělá.
+- Ťukni na šedé: otevře se panel Přechod se zvoleným Žádný. Až vybereš přechod, tlačítko zbělá.
 - Ťukni na bílé: otevře přechod k úpravě.
-- Krok zpět nově přidaný přechod odebere.
+- Krok zpět vybraný přechod odebere.
 - Při výběru, tažení a zkracování klipu je tlačítko skryté. Při odzoomování zmizí u úzkých klipů. Uvnitř zavřeného Stacku není.
 - Trim a tažení klipů u střihu fungují jako dřív, tlačítko nepřekáží.
 

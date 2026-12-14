@@ -17808,12 +17808,12 @@
         }
       }
     },
-    "Between two clips sits a round button. Tap it: a crossfade goes in and the transitions open.": {
+    "Between two clips sits a round button. Tap it and the transitions open. Pick one, or leave None.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mezi dvěma klipy je kulaté tlačítko. Ťukni na něj: přidá se prolínačka a otevřou se přechody."
+            "value": "Mezi dvěma klipy je kulaté tlačítko. Ťukni na něj: otevřou se přechody, nějaký vyber, nebo nech Žádná."
           }
         }
       }
@@ -17878,12 +17878,12 @@
         }
       }
     },
-    "The half button at the very start fades in from black, the one at the end fades out to black. White means a transition is on.": {
+    "The half button at the very start opens the way in from black, the one at the end the way out to black. White means a transition is on.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Půlka tlačítka na úplném začátku dělá nástup z černé, ta na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
+            "value": "Půlka tlačítka na úplném začátku otevře nástup z černé, ta na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
           }
         }
       }

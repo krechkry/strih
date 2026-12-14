@@ -85,8 +85,8 @@
     "cs": "Přechod"
    },
    "text": {
-    "en": "How things come in and go out. With nothing selected, a round button sits on every cut between two clips: tap it for a transition. The half buttons at the very start and end fade in from black and out to black. Favorites, categories, the length and Apply to are in the panel.",
-    "cs": "Jak věci přijdou a odejdou. Když není nic vybrané, na každém střihu mezi dvěma klipy je kulaté tlačítko: ťukni na něj a máš přechod. Půlky tlačítka na úplném začátku a konci dělají nástup z černé a odchod do černé. V panelu jsou Oblíbené, kategorie, délka a Použít na."
+    "en": "How things come in and go out. With nothing selected, a round button sits on every cut between two clips: tap it to pick a transition. The half buttons at the very start and end fade in from black and out to black. Favorites, categories, the length and Apply to are in the panel.",
+    "cs": "Jak věci přijdou a odejdou. Když není nic vybrané, na každém střihu mezi dvěma klipy je kulaté tlačítko: ťukni na něj a vyber přechod. Půlky tlačítka na úplném začátku a konci dělají nástup z černé a odchod do černé. V panelu jsou Oblíbené, kategorie, délka a Použít na."
    },
    "where": {
     "en": "With nothing selected, tap the round button on a cut between two clips (or select a clip and tap Transition). Only in Advanced mode (Settings > Interface).",

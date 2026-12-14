@@ -2,12 +2,18 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
-## 2026-12-14: Export části timeline podle Krystofova feedbacku (iOS 1.5 10, TF 2612140646)
+## 2026-12-14: Export části timeline podle Krystofova feedbacku (iOS 1.5 11, TF 2612140646)
 - Žádné nápisy Začátek / Konec, jen ikony (Krystof: "in/out ikony jsou hrozný"). Šest návrhů A až F je v jednom souboru `Bombocut/Editor/RangeMarks.swift`, stejný tvar má tlačítko i značka na pravítku. Výchozí A (vlajky): na pravítku visí z čáry jako praporky, takže je jasné, kde část začíná a končí. Krystof vybere, přepnutí je jeden řádek (`RangeMarkStyle.current`). List návrhů kreslí `tools/range-icons.swift` přímo z kódu appky.
 - Tlačítka jsou ve vlastní kapsli (limetkové, když je část nastavená), aby bylo vidět, že patří k jedné funkci a k čáře na timeline. Popisky zůstaly jen pro VoiceOver.
 - Na timeline jde chytit jen značky (44 bodů kolem každé). Posun celé části tažením pásku je zrušený (Krystof ho škrtl): pásek přes celou šířku chytal prsty, které chtěly posouvat timeline.
 - Čára je čárkovaná, poloprůhledná, na horní hraně pravítka. Značky jsou kreslené ve stejném Canvasu jako čára, hranou přesně na okraji části, takže sedí na čáře v každém zoomu. Držená značka se zvětší, má plnou barvu a tenkou čáru dolů přes timeline.
 - Export: přepínač Celé video pryč, zůstává jen oranžové upozornění. Celé video jde vybrat v okně před exportem. Okno je vlastní (ne systémový alert), protože alert neumí barevná tlačítka. "Zelená" = limetková barva appky (jako tlačítko Export), šedá Exportovat celé, červená Zrušit. Volba Exportovat celé platí jen pro ten jeden export.
+
+## 2026-12-14: Tlačítko přechodu jen čistým ťuknutím a bez automatické prolínačky (iOS 1.5 10, Krystof, TF 1.5 2612140646)
+- Krystof při scrubu a zoomu omylem otevíral přechody. Tlačítko (i půlky na začátku a konci) už není SwiftUI Button, ale vlastní UIKit rozpoznávač `CleanTapGesture`, který běží souběžně se scrollem a zoomem a nic neblokuje. Ťuknutí platí jen když: jeden prst, kratší než 0,35 s, pohyb do 8 pt, timeline se nehýbe (scroll, dojíždění ani zoom) a stála aspoň 0,3 s před dotykem a během něj. Pravidlo je v `CleanTap.accepts` (testované), čas posledního pohybu timeline drží `EditorModel.timelineMovedAt` / `timelineMoving` (obyčejné proměnné, nic nepřekreslují).
+- Ťuknutí na šedé tlačítko už nepřidá prolínačku (ani půlka nástup / odchod z černé): jen otevře panel na tom střihu se zvoleným Žádný. Přechod vznikne až výběrem v panelu, takže krok zpět i Žádný fungují jako u nástroje Přechod. `addDefaultTransition` / `addDefaultEdgeTransition` jsou pryč. Rozhodnutí z 2026-12-03 (ťuk přidá výchozí prolínačku) tím neplatí.
+- Bombo (prohlídka Přechody a znalosti) říká "ťukni a otevřou se přechody, vyber nebo nech Žádná" místo "přidá se prolínačka".
+- Čára přechodu v timeline (ťuk na ni otevře přechod) zůstává na obyčejném ťuknutí: je pod tlačítkem a omylem se na ni trefuje málo. Kdyby vadila, dostane stejné pravidlo.
 
 ## 2026-12-13: Cenzura / Censor Blur místo Mozaiky (iOS 1.5 09, Krystof: "Tohle je pro 1.5")
 - Jméno: EN "Censor Blur" (Title Case jako ostatní efekty), CS "Cenzura" (krátké, vejde se do dlaždice). V kódu `FXKind.censor`, uložené dál jako `"mosaic"` (kind i klíč nastavení), takže staré projekty, oblíbené efekty, Mac i Android čtou totéž. Velikost čtverců z Mozaiky přechází jako Síla.
