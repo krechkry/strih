@@ -41,7 +41,8 @@ final class LayerFXTests: XCTestCase {
         for k in FXKind.allCases {
             XCTAssertTrue(k.fits(pic), "\(k)")
             XCTAssertFalse(k.fits(adj), "\(k)")
-            XCTAssertEqual(k.fits(text), k != .vhs && k != .dadcam, "\(k)")
+            // a text has no eyes: no Censor Bar there (iOS 1.5 11)
+            XCTAssertEqual(k.fits(text), k != .vhs && k != .dadcam && k != .censorBar, "\(k)")
         }
         var t = text
         t.fx = ClipFX.factory(.vhs)
