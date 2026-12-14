@@ -66,7 +66,8 @@ struct StorageView: View {
                     section("AI Models") {
                         ForEach(SpeechModel.allCases, id: \.self) { m in modelRow(m) }
                         voiceRow
-                        if MagicMask.supported { magicRow }
+                        // hidden in 1.5; a model downloaded in an earlier beta can still be deleted here
+                        if MagicMask.supported && (MagicMask.enabled || magic.isReady) { magicRow }
                         row(icon: "cpu", title: "Voice model optimization",
                             detail: "Makes the voice model load fast. Deleting means the next load takes minutes again.",
                             bytes: report.optimized, action: { confirm = .optimized }, green: true)

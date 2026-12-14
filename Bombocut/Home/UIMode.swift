@@ -109,7 +109,7 @@ struct EditorMock: View, Animatable {
         ("plus", "Add"), ("scissors", "Split"), ("textformat", "Text"), ("square.on.square", "Overlay"),
         ("music.note", "Add sound"), ("music.note.list", "Sound library"), ("captions.bubble", "Captions"), ("slider.horizontal.3", "Adjust"),
         ("speedometer", "Speed"), ("arrow.left.and.right.square", "Transition"), ("scope", "Track"),
-        ("person.crop.rectangle", "Mask"), ("gyroscope", "Stabilize"), ("wind", "Motion blur"),
+        ("person.crop.rectangle", "Mask"), ("person.and.background.dotted", "Chroma Key"), ("gyroscope", "Stabilize"), ("wind", "Motion blur"),
         ("waveform.badge.plus", "Sound from video"), ("arrow.up.left.and.arrow.down.right", "Fill"),
         ("speaker.wave.2", "Volume"), ("plus.square.on.square", "Duplicate"), ("rectangle.dashed", "Socials overlay"),
         ("aspectratio", "Aspect"),

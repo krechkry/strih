@@ -12428,12 +12428,12 @@
         }
       }
     },
-    "Tip: shot on a green screen? Mask > Chroma key takes the background out.": {
+    "Tip: shot on a green screen? Chroma Key in the tools takes the background out.": {
       "localizations": {
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tip: točil jsi na zelené plátno? Maska > Klíčování barvy pozadí odstraní."
+            "value": "Tip: točil jsi na zelené plátno? Chroma Key v nástrojích pozadí odstraní."
           }
         }
       }
@@ -18654,6 +18654,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pruh potřebuje video: hledá oči, jak se hýbou."
+          }
+        }
+      }
+    },
+    "Chroma Key": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chroma Key"
+          }
+        }
+      }
+    },
+    "Magic Mask comes in a later version. The mask already analyzed here stays as it is.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magická maska přijde v některé z dalších verzí. Maska, která už je tady analyzovaná, zůstane, jak je."
           }
         }
       }
