@@ -331,8 +331,8 @@ final class OverlayRenderer: @unchecked Sendable {
         let src = CGSize(width: w, height: h)
         // Censor Blur (iOS 1.5 09): on the layer's own upright picture, before it is reframed, cropped or placed,
         // so its areas stay on the footage (a layer that tracks moves its picture; the censor stays on the face)
-        if let fx = Self.effect(o, preview: preview), fx.kind == .censor {
-            img = FrameCompositor.censorUpright(img, fx.censorSettings, at: o.sourceTime(at: t), file: o.kind.mediaFile,
+        if let fx = Self.effect(o, preview: preview), let c = fx.censorRendered {
+            img = FrameCompositor.censorUpright(img, c, at: o.sourceTime(at: t), file: o.kind.mediaFile,
                                                 preview: preview).cropped(to: CGRect(origin: .zero, size: src))
         }
         // chroma key first, on the untouched picture (the eyedropper picking a key color turns it off)

@@ -263,8 +263,8 @@
     "cs": "Efekty"
    },
    "text": {
-    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Apply to puts it on other clips. One effect per clip. Censor Blur hides a face or a person: draw the area, let it follow, or censor every face automatically.",
-    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Jeden efekt na klip. Cenzura zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat, nebo zakryj všechny obličeje automaticky."
+    "en": "The effects library: Favorites, All and categories on top, tap the heart to keep one. Adjust on a tile opens its settings, Apply to puts it on other clips. One effect per clip. Censor Blur hides a face or a person: draw the area, let it follow (pick what to follow, it keeps its size), censor every face, or blur only the eyes. Censor Bar puts a bar over the eyes of every person, cat and dog.",
+    "cs": "Knihovna efektů: nahoře Oblíbené, Vše a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Jeden efekt na klip. Cenzura 1 zakryje obličej nebo člověka: nakresli oblast, nech ji sledovat (vyber, co sledovat, drží velikost), zakryj všechny obličeje, nebo rozmaž jen oči. Cenzura 2 dá pruh přes oči všem lidem, kočkám a psům."
    },
    "where": {
     "en": "Select a clip on the timeline, then find it in the tools at the bottom.",
@@ -2487,6 +2487,52 @@
    "pro": false
   },
   {
+   "id": "switch.pick-what-to-follow",
+   "kind": "switch",
+   "title": {
+    "en": "Pick what to follow",
+    "cs": "Vybrat, co sledovat"
+   },
+   "text": {
+    "en": "A second box: put it on the thing to follow, the area keeps its own place",
+    "cs": "Druhý rámeček: dej ho na to, co se má sledovat, oblast zůstane na svém místě"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.grow-and-shrink-with-it",
+   "kind": "switch",
+   "title": {
+    "en": "Grow and shrink with it",
+    "cs": "Zvětšovat a zmenšovat s ním"
+   },
+   "text": {
+    "en": "Off: the area keeps its size and only moves",
+    "cs": "Vypnuto: oblast drží velikost a jen se posouvá"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
    "id": "switch.censor-faces",
    "kind": "switch",
    "title": {
@@ -2519,6 +2565,29 @@
    "text": {
     "en": "Covers whole people, frame by frame",
     "cs": "Zakryje celé postavy, snímek po snímku"
+   },
+   "where": {
+    "en": "In the Effects panel",
+    "cs": "V panelu Efekty"
+   },
+   "anchor": "tool.Effects",
+   "context": "clip",
+   "until": "tool.Filters",
+   "contexts": [
+    "clip"
+   ],
+   "pro": false
+  },
+  {
+   "id": "switch.blur-only-the-eyes",
+   "kind": "switch",
+   "title": {
+    "en": "Blur only the eyes",
+    "cs": "Rozmazání jen pro oči"
+   },
+   "text": {
+    "en": "Squares or blur over the eyes of every person, cat and dog",
+    "cs": "Čtverce nebo rozmazání přes oči všech lidí, koček a psů"
    },
    "where": {
     "en": "In the Effects panel",

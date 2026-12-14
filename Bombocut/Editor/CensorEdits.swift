@@ -4,11 +4,14 @@ import UIKit
 // Censor Blur (iOS 1.5 09): the area on the preview, following it, faces and people.
 
 extension EditorModel {
-    /// The selected effect's Censor Blur settings (nil when it is another effect).
+    /// The selected effect's Censor Blur or Censor Bar settings (nil when it is another effect).
     var editedCensor: CensorFX? {
-        guard let fx = selectedFX, fx.kind == .censor else { return nil }
+        guard let fx = selectedFX, fx.isCensor else { return nil }
         return fx.censorSettings
     }
+
+    /// The selected effect is the Censor Bar (only the eyes there, no area to draw).
+    var editedCensorIsBar: Bool { selectedFX?.kind == .censorBar }
 
     /// The footage under the effect (a clip or a video layer): its file and what of it plays. nil for a picture,
     /// a text or a still: nothing moves there, so nothing to follow.
@@ -55,7 +58,18 @@ extension EditorModel {
         changeCensor { c in
             c.eyes = on
             if on && c.area == .whole { c.area = .none }
-            if !on && !c.faces && !c.people && c.area == .none { c.area = .whole }
+            if !on && !c.faces && !c.people && !c.eyeBlur && c.area == .none { c.area = .whole }
+        }
+        if on && censorEyeState != .ready { analyzeCensorEyes() }
+    }
+
+    /// Eyes only (iOS 1.5 11): squares or blur over the eyes of every person, cat and dog (finds them right away
+    /// when it hasn't yet).
+    func setCensorEyeBlur(_ on: Bool) {
+        changeCensor { c in
+            c.eyeBlur = on
+            if on && c.area == .whole { c.area = .none }
+            if !on && !c.faces && !c.people && !c.eyes && c.area == .none { c.area = .whole }
         }
         if on && censorEyeState != .ready { analyzeCensorEyes() }
     }
@@ -114,8 +128,8 @@ extension EditorModel {
                 c.anchor = censorSourceNow
             }
             c.area = a
-            if a == .whole { c.faces = false; c.people = false; c.eyes = false }
-            if !a.drawn { c.track = false }
+            if a == .whole { c.faces = false; c.people = false; c.eyes = false; c.eyeBlur = false }
+            if !a.drawn { c.track = false; c.target = nil; c.boxAt = nil }
         }
     }
 
@@ -124,7 +138,7 @@ extension EditorModel {
         changeCensor { c in
             c.faces = on
             if on && c.area == .whole { c.area = .none }
-            if !on && !c.people && !c.eyes && c.area == .none { c.area = .whole }
+            if !on && !c.people && !c.eyes && !c.eyeBlur && c.area == .none { c.area = .whole }
         }
         if on && censorFaceState != .ready { analyzeCensorFaces() }
     }
@@ -133,7 +147,7 @@ extension EditorModel {
         changeCensor { c in
             c.people = on
             if on && c.area == .whole { c.area = .none }
-            if !on && !c.faces && !c.eyes && c.area == .none { c.area = .whole }
+            if !on && !c.faces && !c.eyes && !c.eyeBlur && c.area == .none { c.area = .whole }
         }
     }
 
@@ -143,21 +157,59 @@ extension EditorModel {
         if on && censorAreaState != .ready { analyzeCensorArea() }
     }
 
-    /// The drawn area moved or resized on the preview (normalized upright source, at the playhead): it is drawn
-    /// here now, so following starts from here (again).
+    /// The drawn area moved or resized on the preview (normalized upright source, at the playhead). When it
+    /// follows itself, following starts from here (again); with a target of its own it is only placed here (the
+    /// target's path stays, nothing to follow again).
     func moveCensorBox(_ r: CGRect) {
         let now = censorSourceNow
         editCensor { c in
             c.box = CensorBox(r).tidy
+            if c.target == nil { c.anchor = now } else { c.boxAt = now }
+        }
+    }
+
+    /// The target moved or resized on the preview: following starts from here (again).
+    func moveCensorTarget(_ r: CGRect) {
+        let now = censorSourceNow
+        editCensor { c in
+            guard c.target != nil else { return }
+            c.target = CensorBox(r).tidy
             c.anchor = now
         }
+    }
+
+    /// Pick what to follow on or off (iOS 1.5 11, Krystof 2026-12-14: "víc Custom výběr oblasti trackingu").
+    /// On: a second box appears where the area is now, to put on the thing to follow. Off: the area follows what
+    /// is under it again.
+    func setCensorTarget(_ on: Bool) {
+        let now = censorSourceNow
+        let file = censorFile
+        changeCensor { c in
+            let here = c.areaBox(at: now, file: file)
+            if on {
+                c.target = CensorBox(here).tidy
+                c.box = CensorBox(here).tidy
+                c.anchor = now
+                c.boxAt = now
+            } else {
+                c.box = CensorBox(here).tidy
+                c.target = nil
+                c.boxAt = nil
+                c.anchor = now
+            }
+        }
+    }
+
+    /// The area grows and shrinks with what it follows, or keeps its size.
+    func setCensorScale(_ on: Bool) {
+        changeCensor { $0.scale = on }
     }
 
     /// Follows the drawn area through the clip (the area moves, the picture stays).
     func analyzeCensorArea() {
         guard analysis == nil, let c = editedCensor, c.area.drawn, let src = censorFootage else { return }
         let target = censorOwner
-        let box = c.box, anchor = c.anchor
+        let box = c.followed, anchor = c.anchor
         pause()
         analysis = AnalysisState(title: "Following the area", progress: 0)
         analysisTask = Task {
@@ -219,7 +271,7 @@ extension EditorModel {
     /// Keeps an analysis on the clip or layer it was made for (still there, still with Censor Blur on it).
     private func storeCensor(_ owner: (clip: UUID?, layer: UUID?), _ change: @escaping (inout CensorFX) -> Void) {
         func apply(_ fx: inout ClipFX?) {
-            guard var f = fx, f.kind == .censor else { return }
+            guard var f = fx, f.isCensor else { return }
             var c = f.censorSettings
             change(&c)
             f.censor = c

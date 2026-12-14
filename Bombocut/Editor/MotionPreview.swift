@@ -310,7 +310,7 @@ struct FXPreview: View {
     let kind: FXKind?
 
     var body: some View {
-        LoopClock(period: kind == .censor ? 2.4 : 1.6) { t in
+        LoopClock(period: kind == .censor || kind == .censorBar ? 2.4 : 1.6) { t in
             SwiftUI.Canvas { ctx, size in
                 let r = CGRect(origin: .zero, size: size)
                 switch kind {
@@ -338,6 +338,14 @@ struct FXPreview: View {
                                      with: .color(MiniScene.color(c)))
                         }
                     }
+                case .censorBar:
+                    // a black bar over the eyes, moving and turning a little with the head
+                    MiniScene.draw(ctx, r, MiniScene.a)
+                    let cx = r.width * (0.5 + 0.12 * sin(t * .pi * 2)), cy = r.height * (0.36 + 0.03 * cos(t * .pi * 2))
+                    let bar = Path(roundedRect: CGRect(x: -r.width * 0.2, y: -r.height * 0.06, width: r.width * 0.4,
+                                                       height: r.height * 0.12), cornerRadius: 1)
+                    ctx.fill(bar.applying(CGAffineTransform(rotationAngle: 0.12 * sin(t * .pi * 2))
+                                            .concatenating(CGAffineTransform(translationX: cx, y: cy))), with: .color(.black))
                 case .dadcam:
                     DadcamPreview.draw(ctx, r, t: t)
                 case .vhs:

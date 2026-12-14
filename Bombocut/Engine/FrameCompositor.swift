@@ -484,8 +484,8 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let source = KeyRenderer.apply(p.source, key, showMatte: showMatte)
         var colored = showMatte ? source : FilterRenderer.apply(EffectsRenderer.color(source, look.effects), filter)
         // Censor Blur: on the upright source (its areas live there), before the picture is placed
-        if fx?.kind == .censor, !showMatte {
-            colored = Self.censorSource(colored, fx!.censorSettings, prefTransform: info.transform, at: srcT,
+        if let c = fx?.censorRendered, !showMatte {
+            colored = Self.censorSource(colored, c, prefTransform: info.transform, at: srcT,
                                         file: info.media, preview: info.preview)
         }
         var image: CIImage
@@ -715,8 +715,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let bars = c.eyeBars(at: s, file: file, size: size)
         if c.coversWhole { return FXRenderer.eyeBars(FXRenderer.censored(img, c), bars, color: c.barColor) }
         let frame = CGRect(origin: .zero, size: size)
+        let regions = c.regions(at: s, file: file, size: size)
+        // the bar alone (Censor Bar) or nothing in sight: no squares or blur to make
+        if regions.isEmpty && !c.people { return FXRenderer.eyeBars(img, bars, color: c.barColor) }
         let people = c.people ? SubjectMasker.shared.mask(for: img, frame: frame, kind: .person, accurate: !preview) : nil
-        let covered = FXRenderer.censor(img, c, regions: c.regions(at: s, file: file), people: people, size: size)
+        let covered = FXRenderer.censor(img, c, regions: regions, people: people, size: size)
         // Censor stripe: the bars on top (solid, over squares or blur alike)
         return FXRenderer.eyeBars(covered, bars, color: c.barColor)
     }

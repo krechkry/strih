@@ -103,6 +103,7 @@ struct FXSheet: View {
                         switch fx.kind {
                         case .cameraShake: shakeControls(fx.shakeSettings)
                         case .censor: censorControls(fx.censorSettings)
+                        case .censorBar: censorBarControls(fx.censorSettings)
                         case .vhs: vhsControls(fx.vhsSettings)
                         case .dropShadow: shadowControls(fx.shadowSettings)
                         case .stopMotion: stopMotionControls(fx.stopMotionSettings)
@@ -148,14 +149,18 @@ struct FXSheet: View {
             }
             .padding(20)
         }
-        .onChange(of: censorOpen, initial: true) { _, on in model.censorPanelOpen = on }
+        .onChange(of: censorOpen, initial: true) { _, on in
+            model.censorPanelOpen = on
+            // Censor Bar: the eyes are looked for as soon as its settings open (nothing to draw first)
+            if on, model.editedCensorIsBar, model.censorFootage != nil, model.censorEyeState == .none { model.analyzeCensorEyes() }
+        }
         .onDisappear { model.censorPanelOpen = false }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
         .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
     }
 
     /// Censor Blur's settings are showing (its area is drawn on the preview).
-    private var censorOpen: Bool { adjusting && model.selectedFX?.kind == .censor }
+    private var censorOpen: Bool { adjusting && model.selectedFX?.isCensor == true }
 
     /// The effects on offer for what is selected (a text: no VHS or Dadcam).
     private var offered: [FXKind] { FXKind.library.filter(model.fxFits) }
@@ -212,10 +217,17 @@ struct FXSheet: View {
             if moving {
                 OnOffRow(title: "Follow the area", subtitle: "The area moves with what is under it, the picture stays still",
                          isOn: c.track) { on in model.setCensorTrack(on) }
-                if c.track { analysisRow(model.censorAreaState, again: "Follow again") { model.analyzeCensorArea() } }
+                if c.track {
+                    OnOffRow(title: "Pick what to follow",
+                             subtitle: "A second box: put it on the thing to follow, the area keeps its own place",
+                             isOn: c.target != nil) { on in model.setCensorTarget(on) }
+                    OnOffRow(title: "Grow and shrink with it", subtitle: "Off: the area keeps its size and only moves",
+                             isOn: c.scale) { on in model.setCensorScale(on) }
+                    analysisRow(model.censorAreaState, again: "Follow again") { model.analyzeCensorArea() }
+                }
             }
         }
-        if c.area.drawn || c.faces || c.people {
+        if c.area.drawn || c.faces || c.people || c.eyeBlur {
             slider("Soft edge", c.feather, 0...1, percent: true) { v in model.editCensor { $0.feather = v } }
         }
         VStack(alignment: .leading, spacing: 6) {
@@ -229,21 +241,45 @@ struct FXSheet: View {
                 model.setCensorPeople(on)
             }
             if moving {
-                OnOffRow(title: "Bar over the eyes", subtitle: "A bar over the eyes of every person, cat and dog, as they move",
-                         isOn: c.eyes) { on in model.setCensorEyes(on) }
+                OnOffRow(title: "Blur only the eyes", subtitle: "Squares or blur over the eyes of every person, cat and dog",
+                         isOn: c.eyeBlur) { on in model.setCensorEyeBlur(on) }
+                if c.eyeBlur { analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() } }
+                // a project from the first 1.5 test build may still have the bar here: it can be turned off
+                // (the bar itself is the Censor Bar effect now)
                 if c.eyes {
-                    analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() }
-                    slider("Bar thickness", c.barThickness, 0...1, percent: true) { v in model.editCensor { $0.barThickness = v } }
-                    slider("Bar width", c.barWidth, 0...1, percent: true) { v in model.editCensor { $0.barWidth = v } }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(loc("Bar color")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
-                        ColorControl(current: c.barColor, set: { col in model.changeCensor { $0.barColor = col } },
-                                     began: { model.liveEditBegan() },
-                                     live: { col in model.editCensor { $0.barColor = col } },
-                                     ended: { model.liveEditEnded() })
-                    }
+                    OnOffRow(title: "Bar over the eyes", subtitle: "A bar over the eyes of every person, cat and dog, as they move",
+                             isOn: c.eyes) { on in model.setCensorEyes(on) }
+                    if !c.eyeBlur { analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() } }
+                    barSettings(c)
                 }
             }
+        }
+    }
+
+    /// Censor Bar (iOS 1.5 11, "Cenzura 2"): a bar over the eyes of every person, cat and dog.
+    @ViewBuilder
+    private func censorBarControls(_ c: CensorFX) -> some View {
+        if model.censorFootage != nil {
+            Text(loc("A bar over the eyes of every person, cat and dog, as they move"))
+                .font(.footnote).foregroundStyle(Theme.muted)
+            analysisRow(model.censorEyeState, again: "Find eyes again") { model.analyzeCensorEyes() }
+            barSettings(c)
+        } else {
+            Text(loc("The bar needs a video: it finds the eyes as they move."))
+                .font(.footnote).foregroundStyle(Theme.muted)
+        }
+    }
+
+    @ViewBuilder
+    private func barSettings(_ c: CensorFX) -> some View {
+        slider("Bar thickness", c.barThickness, 0...1, percent: true) { v in model.editCensor { $0.barThickness = v } }
+        slider("Bar width", c.barWidth, 0...1, percent: true) { v in model.editCensor { $0.barWidth = v } }
+        VStack(alignment: .leading, spacing: 6) {
+            Text(loc("Bar color")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+            ColorControl(current: c.barColor, set: { col in model.changeCensor { $0.barColor = col } },
+                         began: { model.liveEditBegan() },
+                         live: { col in model.editCensor { $0.barColor = col } },
+                         ended: { model.liveEditEnded() })
         }
     }
 

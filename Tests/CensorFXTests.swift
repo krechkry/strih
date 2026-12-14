@@ -60,7 +60,11 @@ final class CensorFXTests: XCTestCase {
         let at3 = c.areaBox(at: 3, file: "a.mov")
         XCTAssertEqual(at3.midX, 0.6, accuracy: 1e-9)
         XCTAssertEqual(at3.midY, 0.3, accuracy: 1e-9)
-        XCTAssertEqual(at3.width, 0.4, accuracy: 1e-9)
+        XCTAssertEqual(at3.width, 0.2, accuracy: 1e-9)        // keeps its size (iOS 1.5 11)
+        var grows = c
+        grows.scale = true
+        XCTAssertEqual(grows.areaBox(at: 3, file: "a.mov").width, 0.4, accuracy: 1e-9)
+        XCTAssertEqual(grows.areaBox(at: 3, file: "a.mov").height, 0.4, accuracy: 1e-9)
         let at2 = c.areaBox(at: 2, file: "a.mov")
         XCTAssertEqual(at2.midX, 0.45, accuracy: 1e-9)
         // off: where it was drawn
@@ -124,11 +128,11 @@ final class CensorFXTests: XCTestCase {
         XCTAssertTrue(c.faceBoxes(at: 3, file: "a.mov").isEmpty)
         XCTAssertTrue(c.faceBoxes(at: 0.2, file: "a.mov").isEmpty)
         XCTAssertTrue(c.faceBoxes(at: 1.5, file: "b.mov").isEmpty)
-        let regions = c.regions(at: 1.5, file: "a.mov")
+        let regions = c.regions(at: 1.5, file: "a.mov", size: CGSize(width: 1000, height: 500))
         XCTAssertEqual(regions.count, 1)
         XCTAssertTrue(regions[0].ellipse)
         c.faces = false
-        XCTAssertTrue(c.regions(at: 1.5, file: "a.mov").isEmpty)
+        XCTAssertTrue(c.regions(at: 1.5, file: "a.mov", size: CGSize(width: 1000, height: 500)).isEmpty)
         XCTAssertTrue(c.coversNothing)
     }
 
@@ -230,5 +234,90 @@ final class CensorFXTests: XCTestCase {
         ctx.render(img, toBitmap: &px, rowBytes: 4, bounds: CGRect(x: floor(x), y: floor(y), width: 1, height: 1),
                    format: .RGBA8, colorSpace: nil)
         return Double(px[0]) / 255
+    }
+
+    // MARK: iOS 1.5 11: Censor Bar, picked target, steady path, eyes only
+
+    func testBarOnlyCensorOpensAsCensorBar() throws {
+        let bar = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"mosaic","mosaic":{"area":"none","eyes":true}}"#.utf8))
+        XCTAssertEqual(bar.kind, .censorBar)
+        XCTAssertTrue(bar.censorRendered!.eyes)
+        XCTAssertTrue(bar.censorRendered!.regions(at: 0, file: "a.mov", size: CGSize(width: 100, height: 100)).isEmpty)
+        // the bar with faces keeps both in Censor Blur
+        let both = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"mosaic","mosaic":{"area":"none","eyes":true,"faces":true}}"#.utf8))
+        XCTAssertEqual(both.kind, .censor)
+        XCTAssertTrue(both.censorRendered!.eyes)
+        // saved and opened again
+        let again = try JSONDecoder().decode(ClipFX.self, from: try JSONEncoder().encode(bar))
+        XCTAssertEqual(again.kind, .censorBar)
+        let fresh = ClipFX.factory(.censorBar)
+        XCTAssertTrue(fresh.censorSettings.eyes)
+        XCTAssertEqual(fresh.censorSettings.area, .none)
+        // the bar alone, whatever else the settings say
+        var mixed = CensorFX()
+        mixed.faces = true
+        mixed.area = .rect
+        XCTAssertTrue(mixed.asBar.onlyBar)
+    }
+
+    func testPickedTargetMovesTheAreaWithoutResizing() {
+        var c = followed()
+        // the target sits on the subject, the area somewhere else (placed at 1 s)
+        c.target = CensorBox(x: 0.25, y: 0.25, w: 0.1, h: 0.1)
+        c.areaTrack?.box = c.target!
+        c.box = CensorBox(x: 0.6, y: 0.6, w: 0.2, h: 0.1)
+        c.boxAt = 1
+        XCTAssertEqual(c.areaState(file: "a.mov", t0: 0, t1: 3), .ready)
+        let at3 = c.areaBox(at: 3, file: "a.mov")
+        XCTAssertEqual(at3.midX, 0.7 + 0.3, accuracy: 1e-9)
+        XCTAssertEqual(at3.width, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(at3.height, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(c.targetBox(at: 3, file: "a.mov")!.midX, 0.6, accuracy: 1e-9)
+        // the area placed again at 3 s: nothing to follow again, it rides on from there
+        c.box = CensorBox(x: 0.1, y: 0.1, w: 0.2, h: 0.2)
+        c.boxAt = 3
+        XCTAssertEqual(c.areaState(file: "a.mov", t0: 0, t1: 3), .ready)
+        XCTAssertEqual(c.areaBox(at: 3, file: "a.mov").midX, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(c.areaBox(at: 1, file: "a.mov").midX, 0.2 - 0.3, accuracy: 1e-9)
+        // the target moved: follow again
+        c.target!.x = 0.4
+        XCTAssertEqual(c.areaState(file: "a.mov", t0: 0, t1: 3), .stale)
+    }
+
+    func testSteadyPathDropsJumpsAndKeepsTheMove() {
+        // a steady move right, the tracker jumping away for one frame and its box breathing
+        var p: [TrackSample] = (0..<60).map { k in
+            let t = Double(k) / 30
+            return TrackSample(t: t, x: 0.2 + 0.3 * t, y: 0.5, w: 0.1 + (k % 2 == 0 ? 0.02 : -0.02), h: 0.1)
+        }
+        p[30].x = 0.9
+        p[30].y = 0.1
+        let s = CensorPath.steady(p)
+        XCTAssertEqual(s.count, p.count)
+        XCTAssertEqual(s[30].x, 0.2 + 0.3, accuracy: 0.01)
+        XCTAssertEqual(s[30].y, 0.5, accuracy: 0.01)
+        XCTAssertEqual(s[45].x, 0.2 + 0.3 * 1.5, accuracy: 0.01)
+        XCTAssertEqual(s[20].w, 0.1, accuracy: 0.005)
+        XCTAssertEqual(s.first!.t, 0)
+    }
+
+    func testBlurOnlyTheEyes() {
+        var c = CensorFX()
+        c.area = .none
+        c.eyeBlur = true
+        c.eyeTrack = CensorEyeTrack(file: "a.mov", t0: 0, t1: 2, eyes: [
+            [EyeSample(t: 0, lx: 0.45, ly: 0.4, rx: 0.55, ry: 0.4), EyeSample(t: 2, lx: 0.45, ly: 0.4, rx: 0.55, ry: 0.4)],
+        ])
+        XCTAssertFalse(c.coversNothing)
+        let size = CGSize(width: 1000, height: 500)
+        let r = c.regions(at: 1, file: "a.mov", size: size)
+        XCTAssertEqual(r.count, 1)
+        XCTAssertTrue(r[0].ellipse)
+        XCTAssertEqual(r[0].rect.midX, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(r[0].rect.midY, 0.4, accuracy: 1e-9)
+        XCTAssertEqual(r[0].rect.width, 0.24, accuracy: 1e-6)           // 2.4 times the eyes' distance
+        XCTAssertEqual(r[0].rect.height * 500, 110, accuracy: 1e-6)     // 1.1 times it, in pixels
+        XCTAssertTrue(c.eyeBars(at: 1, file: "a.mov", size: size).isEmpty)   // no bar
+        XCTAssertTrue(c.regions(at: 1, file: "b.mov", size: size).isEmpty)
     }
 }
