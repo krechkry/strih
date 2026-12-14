@@ -2,6 +2,12 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-14: Tlačítko přechodu jen čistým ťuknutím a bez automatické prolínačky (iOS 1.5 10, Krystof, TF 1.5 2612140646)
+- Krystof při scrubu a zoomu omylem otevíral přechody. Tlačítko (i půlky na začátku a konci) už není SwiftUI Button, ale vlastní UIKit rozpoznávač `CleanTapGesture`, který běží souběžně se scrollem a zoomem a nic neblokuje. Ťuknutí platí jen když: jeden prst, kratší než 0,35 s, pohyb do 8 pt, timeline se nehýbe (scroll, dojíždění ani zoom) a stála aspoň 0,3 s před dotykem a během něj. Pravidlo je v `CleanTap.accepts` (testované), čas posledního pohybu timeline drží `EditorModel.timelineMovedAt` / `timelineMoving` (obyčejné proměnné, nic nepřekreslují).
+- Ťuknutí na šedé tlačítko už nepřidá prolínačku (ani půlka nástup / odchod z černé): jen otevře panel na tom střihu se zvoleným Žádný. Přechod vznikne až výběrem v panelu, takže krok zpět i Žádný fungují jako u nástroje Přechod. `addDefaultTransition` / `addDefaultEdgeTransition` jsou pryč. Rozhodnutí z 2026-12-03 (ťuk přidá výchozí prolínačku) tím neplatí.
+- Bombo (prohlídka Přechody a znalosti) říká "ťukni a otevřou se přechody, vyber nebo nech Žádná" místo "přidá se prolínačka".
+- Čára přechodu v timeline (ťuk na ni otevře přechod) zůstává na obyčejném ťuknutí: je pod tlačítkem a omylem se na ni trefuje málo. Kdyby vadila, dostane stejné pravidlo.
+
 ## 2026-12-13: Cenzura / Censor Blur místo Mozaiky (iOS 1.5 09, Krystof: "Tohle je pro 1.5")
 - Jméno: EN "Censor Blur" (Title Case jako ostatní efekty), CS "Cenzura" (krátké, vejde se do dlaždice). V kódu `FXKind.censor`, uložené dál jako `"mosaic"` (kind i klíč nastavení), takže staré projekty, oblíbené efekty, Mac i Android čtou totéž. Velikost čtverců z Mozaiky přechází jako Síla.
 - Oblasti žijí na vzpřímeném záběru (normalizované, levý horní roh, jako sledování), ne na plátně. Proto cenzura sedí na obličeji, ať klip posuneš, zvětšíš, ořízneš nebo dáš keyframy, a náhled i export čtou stejná čísla.

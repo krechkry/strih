@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-13 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline, Cenzura). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-14 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline, Cenzura, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -204,6 +204,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Mac: půlky na krajích a nová ikona zatím ne. Android hotovo 2026-12-05 (Android 17)
 - [x] Přechody, Crop a Helper trim (2026-12-04, iOS 1.4 18, Krystofův feedback k TF 2612032257, větev `ios-14-18-prechody`, čeká na sloučení): přechod Maska osoby (TRANS-05), menu přechodů a efektů jako knihovna s Upravit, Délka nahoře, bez Začátek / Konec a popisků, Oříznout zase samostatně. Helper (oprava cyklení prohlídek, Slide v trimování) na větvi `ios-15-18-helper-trim` z `v1.5`.
 - [x] Tlačítko přechodu na střihu (2026-12-03, iOS 1.4 13, Krystof, větev `claude/ios-14-13-tlacitko-prechodu`, čeká na sloučení): bez výběru kulaté tlačítko na každém střihu hlavní stopy, šedé = přidá prolínačku a otevře panel, bílé = otevře přechod.
+  - [x] Jen čisté ťuknutí a bez automatické prolínačky (2026-12-14, iOS 1.5 10, Krystof k TF 1.5 2612140646, ve `v1.5`): scrub, zoom ani zastavení timeline tlačítko nespustí, ťuk otevře panel se zvoleným Žádný. Otestovat na iPhonu. Mac a Android: zatím ne.
   - [ ] Otestovat na iPhonu: přidání, úprava, zoom ven (tlačítka mizí u úzkých klipů), Stack, trim a tažení klipů kolem tlačítka
   - [ ] Mac: zatím ne. Android hotovo 2026-12-03 (Android 11, větev `claude/android-11-parita`)
 - [x] Oprava titulků "Operace zastavena" u klipu se Zvukem z videa a Titulky vedle Rozdělit (2026-12-03, iOS 1.4 11, větev `claude/ios-14-11-titulky-oprava`, čeká na sloučení). Opravu převzít i do `main` (1.3.3) a v1.5. Android opraveno stejně 2026-12-03 (Android 08, větev `claude/android-08-parita`).

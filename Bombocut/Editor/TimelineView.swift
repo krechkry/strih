@@ -334,8 +334,10 @@ struct TimelineView: View {
                         model.scrubFrame(to: Double(max(0, x) / model.pxPerSec))
                     }
                 }
-                .onScrollPhaseChange { _, new in
+                .onScrollPhaseChange { old, new in
                     phase = new
+                    if old != .idle || new != .idle { model.timelineMovedAt = Date() }
+                    model.timelineMoving = new != .idle || zoomAnchor != nil
                     let user = new == .interacting || new == .decelerating
                     if user && !model.isScrubbing && model.isPlaying { model.pause() }
                     if user && model.quickMenuClipID != nil { model.quickMenuClipID = nil }
@@ -400,6 +402,8 @@ struct TimelineView: View {
                 MagnifyGesture()
                     .onChanged { v in
                         guard reorder == nil else { return }
+                        model.timelineMovedAt = Date()
+                        model.timelineMoving = true
                         if zoomAnchor == nil {
                             // freeze the strip where it is (stops a fling) and zoom around that spot
                             let t = min(max(0, Double(offsetX / model.pxPerSec)), model.duration)
@@ -413,6 +417,8 @@ struct TimelineView: View {
                         zoomBase = model.pxPerSec
                         if let t = zoomAnchor { model.scrubFrame(to: t) }
                         zoomAnchor = nil
+                        model.timelineMovedAt = Date()
+                        model.timelineMoving = phase != .idle
                     }
             )
             // mouse wheel / trackpad (iPad): scrolling up and down scrubs, with ⌘ it zooms
@@ -464,7 +470,7 @@ struct TimelineView: View {
     }
 
     /// A round button on each cut of the main track, centered on it (on the transition when there is one):
-    /// grey = plain cut, tap adds a crossfade; white = a transition, tap opens it. Half a button on the video's
+    /// grey = plain cut, white = a transition; a clean tap opens the transitions there (None until one is picked). Half a button on the video's
     /// start and end (from / to black).
     @ViewBuilder
     private func cutButtons(_ shown: [Clip], _ xs: [CGFloat], visible: ClosedRange<CGFloat>) -> some View {
@@ -481,7 +487,7 @@ struct TimelineView: View {
                     let x = b.hasTransition && span > 0.5
                         ? xs[k] - CGFloat(sh.head) * px + span / 2
                         : xs[k] - gap / 2
-                    CutTransitionButton(filled: b.hasTransition) { model.quickTransition(cut: b.cut) }
+                    CutTransitionButton(filled: b.hasTransition, model: model) { model.quickTransition(cut: b.cut) }
                         // Bombo's Transitions tour points at the first one on screen
                         .helperAnchor(HelperAnchor.editorCut, if: b.cut == buttons.first?.cut)
                         .offset(x: x - CGFloat(CutButtons.hitSize) / 2)
@@ -489,7 +495,7 @@ struct TimelineView: View {
                 // the video's two ends: half a button, the way in from black / out to black
                 ForEach(model.project.edgeButtons(pxPerSec: Double(px)), id: \.start) { b in
                     let x = b.start ? xs[0] : xs[shown.count] - gap
-                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end) {
+                    CutTransitionButton(filled: b.hasTransition, half: b.start ? .start : .end, model: model) {
                         model.quickEdgeTransition(start: b.start)
                     }
                     .helperAnchor(HelperAnchor.editorFadeIn, if: b.start)
@@ -2399,16 +2405,19 @@ struct TransitionMark: View {
 /// The round button on a cut: a circle half filled, half empty (a crossfade). Grey for a plain cut,
 /// white when the cut has a transition. On the video's start or end only half of it shows, its flat side on the
 /// edge of the video (the other half would be the black before / after it).
+/// Only a clean tap works (`CleanTap`): a touch that scrubs, pinches, stops a fling or comes right after one does
+/// nothing, so moving around the timeline never opens a transition by accident.
 struct CutTransitionButton: View {
     enum Half { case start, end }
     var filled: Bool
     var half: Half? = nil
+    let model: EditorModel
     var action: () -> Void
 
     var body: some View {
         let s = CGFloat(CutButtons.size)
         let hit = CGFloat(CutButtons.hitSize)
-        Button(action: action) {
+        Group {
             CutBallFace(filled: filled)
                 .frame(width: s, height: s)
                 .mask(alignment: half == .end ? .leading : .trailing) {
@@ -2421,10 +2430,75 @@ struct CutTransitionButton: View {
                 .clipped()
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .gesture(CleanTapGesture(settled: { model.timelineMovedAt }, busy: { model.timelineMoving }, action: action))
+        .accessibilityElement()
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action() }
         .accessibilityLabel(half == .start ? (filled ? "Edit the way in" : "Add a fade from black")
                             : half == .end ? (filled ? "Edit the way out" : "Add a fade to black")
                             : filled ? "Edit transition" : "Add transition")
+    }
+}
+
+/// A tap that only counts when it is clean (`CleanTap.accepts`): one finger, short, barely moving, the timeline
+/// still before and during it. Works alongside the timeline's scrolling and zoom (never blocks them).
+struct CleanTapGesture: UIGestureRecognizerRepresentable {
+    let settled: () -> Date?
+    let busy: () -> Bool
+    let action: () -> Void
+
+    final class Recognizer: UIGestureRecognizer, UIGestureRecognizerDelegate {
+        var settled: () -> Date? = { nil }
+        var busy: () -> Bool = { false }
+        private var down: Date?
+        private var start: CGPoint = .zero
+        private var touches = 0
+        private var moved: CGFloat = 0
+
+        override func touchesBegan(_ t: Set<UITouch>, with event: UIEvent) {
+            touches += t.count
+            if touches > 1 || busy() { state = .failed; return }
+            down = Date()
+            start = t.first?.location(in: nil) ?? .zero
+        }
+
+        override func touchesMoved(_ t: Set<UITouch>, with event: UIEvent) {
+            guard let p = t.first?.location(in: nil) else { return }
+            moved = max(moved, hypot(p.x - start.x, p.y - start.y))
+            if moved > CleanTap.maxMovement { state = .failed }
+        }
+
+        override func touchesEnded(_ t: Set<UITouch>, with event: UIEvent) {
+            guard let down else { state = .failed; return }
+            let ok = CleanTap.accepts(down: down, up: Date(), moved: Double(moved), touches: touches,
+                                      settled: settled(), busy: busy())
+            state = ok ? .ended : .failed
+        }
+
+        override func touchesCancelled(_ t: Set<UITouch>, with event: UIEvent) { state = .failed }
+
+        override func reset() {
+            down = nil; touches = 0; moved = 0
+        }
+
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let g = Recognizer()
+        g.cancelsTouchesInView = false
+        g.delaysTouchesEnded = false
+        g.delegate = g
+        return g
+    }
+
+    func updateUIGestureRecognizer(_ g: Recognizer, context: Context) {
+        g.settled = settled
+        g.busy = busy
+    }
+
+    func handleUIGestureRecognizerAction(_ g: Recognizer, context: Context) {
+        if g.state == .ended { action() }
     }
 }
 

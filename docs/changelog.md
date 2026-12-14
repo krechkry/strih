@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Transition button: clean tap only (iOS 1.5 10, `v1.5`)
+
+EN
+- The round transition button on a cut only reacts to a clean, short tap. Scrubbing, zooming or stopping the timeline with a finger on it no longer opens transitions by accident.
+- Tapping it opens the transitions with None picked. Nothing is added until you choose a transition. Same for the half buttons at the start and end of the video.
+
+CS
+- Kulaté tlačítko přechodu na střihu reaguje jen na čisté krátké ťuknutí. Scrub, zoom nebo zastavení timeline prstem na tlačítku už přechody omylem neotevře.
+- Ťuknutí otevře přechody se zvoleným Žádný. Nic se nepřidá, dokud přechod nevybereš. Stejně půlky tlačítka na začátku a konci videa.
+
 ## Censor Blur (iOS 1.5 09, `v1.5`)
 
 EN
