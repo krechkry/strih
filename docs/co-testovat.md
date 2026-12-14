@@ -1,8 +1,19 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Magická maska a Bombo zná 1.4.1. Pod nimi zůstává seznam z posledního buildu 1.4.
 
-NOVÉ: CENZURA (dřív Mozaika)
+NOVÉ: CENZURA 1 A CENZURA 2, SLEDOVÁNÍ
+- V Efektech jsou dvě dlaždice: Cenzura 1 (čtverce a rozmazání) a Cenzura 2 (černý pruh přes oči).
+- Cenzura 2 na klipu s člověkem: Upravit, hned se hledají oči (Hledám oči). Pruh je přes oči, Výška, Délka a Barva fungují. Zkus i kočku nebo psa.
+- Projekt z minulého buildu, kde byl jen pruh přes oči: otevře se s Cenzurou 2 a pruh je pořád na místě. Projekt, kde byl pruh spolu s obličeji nebo oblastí: zůstane Cenzura 1, pruh tam je a jde vypnout.
+- Cenzura 1 > Rozmazání jen pro oči: najde oči a rozmaže (nebo zakryje čtverci) jen oči, ne celý obličej. Funguje i s Měkkým okrajem.
+- Cenzura 1 > Obdélník na obličej > Sledovat oblast: přehraj. Oblast drží svou velikost a jede plynule, nepřeskakuje a nemění velikost.
+- Zapni Zvětšovat a zmenšovat s ním: oblast roste a zmenšuje se s obličejem (stejně v obou směrech).
+- Zapni Vybrat, co sledovat: objeví se druhý bílý přerušovaný rámeček "Sledovat". Dej ho na něco výrazného (obličej, tričko), oblast "Oblast" dej jinam (třeba na ruku vedle). Ťukni Sledovat znovu. Přehraj: oblast jede s tím, co je v bílém rámečku, a drží si odstup.
+- Posuň pak jen oblast (ne bílý rámeček): sledování zůstane platné, nic se nemusí počítat znovu. Posuň bílý rámeček: objeví se Sledovat znovu.
+- Export: všechno sedí stejně jako v náhledu.
+
+CENZURA (dřív Mozaika)
 - Starý projekt s Mozaikou: otevři ho, efekt se jmenuje Cenzura, vypadá stejně (čtverce přes celý obraz, stejná velikost).
 - Klip s člověkem > Efekty > Cenzura > Upravit. Vzhled Čtverce a Rozmazání, posuvník Síla mění velikost čtverců / sílu rozmazání.
 - Oblast Obdélník: v náhledu je limetkový rámeček. Táhni uvnitř (posun) a za rohy (velikost), cenzura je jen uvnitř. Elipsa: totéž, oválná. Měkký okraj změkčí hranu.

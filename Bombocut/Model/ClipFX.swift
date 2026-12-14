@@ -8,7 +8,8 @@ import CoreGraphics
 
 enum FXKind: String, Codable, CaseIterable, Identifiable {
     // Censor Blur keeps the raw value "mosaic" it had as Mosaic Blur: old projects and favorites open unchanged
-    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow
+    // Censor Bar (iOS 1.5 11, Krystof 2026-12-14: "cenzura 1 + cenzura 2"): the bar over the eyes, its own effect
+    case cameraShake, censor = "mosaic", vhs, dropShadow, stopMotion, slowShutter, dadcam, contactShadow, censorBar
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .cameraShake: return "Camera Shake"
         case .censor: return "Censor Blur"
+        case .censorBar: return "Censor Bar"
         case .vhs: return "VHS Overlay"
         case .dropShadow: return "Drop Shadow"
         case .stopMotion: return "Stop Motion"
@@ -29,6 +31,7 @@ enum FXKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .cameraShake: return "iphone.gen3.radiowaves.left.and.right"
         case .censor: return "eye.slash"
+        case .censorBar: return "minus.rectangle.fill"
         case .vhs: return "tv"
         case .dropShadow: return "shadow"
         case .stopMotion: return "film.stack"
@@ -47,7 +50,7 @@ extension FXKind {
     /// Adjustment layers have no picture of their own: none.
     func fits(_ o: Overlay) -> Bool {
         if o.isAdjustment { return false }
-        if o.isText { return self != .vhs && self != .dadcam }
+        if o.isText { return self != .vhs && self != .dadcam && self != .censorBar }
         return true
     }
 }
@@ -302,6 +305,22 @@ struct ClipFX: Codable, Hashable {
         case kind, shake, censor = "mosaic", vhs, shadow, stopMotion, slowShutter, dadcam, contact
     }
 
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(FXKind.self, forKey: .kind)
+        shake = try c.decodeIfPresent(CameraShakeFX.self, forKey: .shake)
+        censor = try c.decodeIfPresent(CensorFX.self, forKey: .censor)
+        vhs = try c.decodeIfPresent(VHSFX.self, forKey: .vhs)
+        shadow = try c.decodeIfPresent(DropShadowFX.self, forKey: .shadow)
+        stopMotion = try c.decodeIfPresent(StopMotionFX.self, forKey: .stopMotion)
+        slowShutter = try c.decodeIfPresent(SlowShutterFX.self, forKey: .slowShutter)
+        dadcam = try c.decodeIfPresent(DadcamFX.self, forKey: .dadcam)
+        contact = try c.decodeIfPresent(ContactShadowFX.self, forKey: .contact)
+        // a Censor Blur from build 1.5 (2612140646) that was only the bar over the eyes is the Censor Bar now
+        // (one with the bar and something else keeps both: the bar still draws, see CensorFX.eyes)
+        if kind == .censor, censor?.onlyBar == true { kind = .censorBar }
+    }
+
     init(kind: FXKind, shake: CameraShakeFX? = nil, censor: CensorFX? = nil, vhs: VHSFX? = nil, shadow: DropShadowFX? = nil,
          stopMotion: StopMotionFX? = nil, slowShutter: SlowShutterFX? = nil, dadcam: DadcamFX? = nil,
          contact: ContactShadowFX? = nil) {
@@ -315,6 +334,7 @@ struct ClipFX: Codable, Hashable {
         switch kind {
         case .cameraShake: fx.shake = FXMemory.load(CameraShakeFX.self, kind) ?? CameraShakeFX()
         case .censor: fx.censor = FXMemory.load(CensorFX.self, kind) ?? CensorFX()
+        case .censorBar: fx.censor = (FXMemory.load(CensorFX.self, kind) ?? CensorFX()).asBar
         case .vhs: fx.vhs = FXMemory.load(VHSFX.self, kind) ?? VHSFX()
         case .dropShadow: fx.shadow = FXMemory.load(DropShadowFX.self, kind) ?? DropShadowFX()
         case .stopMotion: fx.stopMotion = FXMemory.load(StopMotionFX.self, kind) ?? StopMotionFX()
@@ -330,6 +350,7 @@ struct ClipFX: Codable, Hashable {
         switch kind {
         case .cameraShake: return ClipFX(kind: kind, shake: CameraShakeFX())
         case .censor: return ClipFX(kind: kind, censor: CensorFX())
+        case .censorBar: return ClipFX(kind: kind, censor: CensorFX().asBar)
         case .vhs: return ClipFX(kind: kind, vhs: VHSFX())
         case .dropShadow: return ClipFX(kind: kind, shadow: DropShadowFX())
         case .stopMotion: return ClipFX(kind: kind, stopMotion: StopMotionFX())
@@ -341,7 +362,18 @@ struct ClipFX: Codable, Hashable {
 
     /// Settings that are always there (an old or broken save falls back to the factory ones).
     var shakeSettings: CameraShakeFX { shake ?? CameraShakeFX() }
-    var censorSettings: CensorFX { censor ?? CensorFX() }
+    var censorSettings: CensorFX { censor ?? (kind == .censorBar ? CensorFX().asBar : CensorFX()) }
+
+    /// What the renderers cover: Censor Blur as set, Censor Bar as the bar alone; nil for the other effects.
+    var censorRendered: CensorFX? {
+        switch kind {
+        case .censor: return censorSettings
+        case .censorBar: return censorSettings.asBar
+        default: return nil
+        }
+    }
+
+    var isCensor: Bool { kind == .censor || kind == .censorBar }
     var vhsSettings: VHSFX { vhs ?? VHSFX() }
     var shadowSettings: DropShadowFX { shadow ?? DropShadowFX() }
     var stopMotionSettings: StopMotionFX { stopMotion ?? StopMotionFX() }
@@ -365,7 +397,7 @@ struct ClipFX: Codable, Hashable {
     func remember() {
         switch kind {
         case .cameraShake: FXMemory.save(shakeSettings, kind)
-        case .censor: FXMemory.save(censorSettings.remembered, kind)
+        case .censor, .censorBar: FXMemory.save(censorSettings.remembered, kind)
         case .vhs: FXMemory.save(vhsSettings, kind)
         case .dropShadow: FXMemory.save(shadowSettings, kind)
         case .stopMotion: FXMemory.save(stopMotionSettings, kind)

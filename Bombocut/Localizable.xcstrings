@@ -18243,7 +18243,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cenzura"
+            "value": "Cenzura 1"
           }
         }
       }
@@ -18574,6 +18574,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exportovat část"
+          }
+        }
+      }
+    },
+    "Censor Bar": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cenzura 2"
+          }
+        }
+      }
+    },
+    "Pick what to follow": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vybrat, co sledovat"
+          }
+        }
+      }
+    },
+    "A second box: put it on the thing to follow, the area keeps its own place": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Druhý rámeček: dej ho na to, co se má sledovat, oblast zůstane na svém místě"
+          }
+        }
+      }
+    },
+    "Grow and shrink with it": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvětšovat a zmenšovat s ním"
+          }
+        }
+      }
+    },
+    "Off: the area keeps its size and only moves": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuto: oblast drží velikost a jen se posouvá"
+          }
+        }
+      }
+    },
+    "Blur only the eyes": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozmazání jen pro oči"
+          }
+        }
+      }
+    },
+    "Squares or blur over the eyes of every person, cat and dog": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čtverce nebo rozmazání přes oči všech lidí, koček a psů"
+          }
+        }
+      }
+    },
+    "The bar needs a video: it finds the eyes as they move.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruh potřebuje video: hledá oči, jak se hýbou."
           }
         }
       }

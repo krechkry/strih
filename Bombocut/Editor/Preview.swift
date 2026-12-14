@@ -216,23 +216,27 @@ struct PreviewArea: View {
     }
 
     /// The drawn area (where it is at the playhead, followed or not) with a handle on each corner: drag inside to
-    /// move it, a corner to resize it. The faces it covers are outlined, nothing to drag there.
+    /// move it, a corner to resize it. With a target of its own (iOS 1.5 11) the target is a second, dashed white
+    /// box with its own handles: put it on what to follow. The faces it covers are outlined, nothing to drag there.
     private func censorFrame(_ canvas: CGSize, toCanvas: CGAffineTransform, _ c: CensorFX) -> some View {
         let toScreen = cropScreen(toCanvas, canvas)
         let toSource = toCanvas.inverted()
         let now = model.censorSourceNow, file = model.censorFile
         let r = c.areaBox(at: now, file: file)
+        let target = c.targetBox(at: now, file: file)
         func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y).applying(toScreen) }
         func source(_ p: CGPoint) -> CGPoint { contentPoint(p, canvas).applying(toSource) }
-        let corners = [pt(r.minX, r.minY), pt(r.maxX, r.minY), pt(r.maxX, r.maxY), pt(r.minX, r.maxY)]
+        func corners(_ b: CGRect) -> [CGPoint] {
+            [pt(b.minX, b.minY), pt(b.maxX, b.minY), pt(b.maxX, b.maxY), pt(b.minX, b.maxY)]
+        }
         func outline(_ b: CGRect, ellipse: Bool) -> Path {
             (ellipse ? Path(ellipseIn: b) : Path(b)).applying(toScreen)
         }
-        /// k: 0...3 a corner (top-left clockwise), nil: the whole area.
-        func drag(_ k: Int?) -> _EndedGesture<_ChangedGesture<DragGesture>> {
+        /// k: 0...3 a corner (top-left clockwise), nil: the whole box.
+        func drag(_ b: CGRect, _ k: Int?, move: @escaping (CGRect) -> Void) -> _EndedGesture<_ChangedGesture<DragGesture>> {
             DragGesture(minimumDistance: 0)
                 .onChanged { v in
-                    if censorGrab == nil { censorGrab = r; model.liveEditBegan() }
+                    if censorGrab == nil { censorGrab = b; model.liveEditBegan() }
                     guard let g = censorGrab else { return }
                     let a = source(v.startLocation), q = source(v.location)
                     let dx = q.x - a.x, dy = q.y - a.y
@@ -245,9 +249,40 @@ struct PreviewArea: View {
                     } else {
                         n = g.offsetBy(dx: dx, dy: dy)
                     }
-                    model.moveCensorBox(n)
+                    move(n)
                 }
                 .onEnded { _ in censorGrab = nil; model.liveEditEnded() }
+        }
+        @ViewBuilder
+        func editor(_ b: CGRect, ellipse: Bool, color: Color, dashed: Bool, label: String?,
+                    move: @escaping (CGRect) -> Void) -> some View {
+            let cs = corners(b)
+            outline(b, ellipse: ellipse)
+                .fill(Color.white.opacity(0.001))
+                .gesture(drag(b, nil, move: move))
+            outline(b, ellipse: ellipse)
+                .stroke(color, style: StrokeStyle(lineWidth: 2.5, dash: dashed ? [7, 5] : []))
+                .allowsHitTesting(false)
+            if ellipse {
+                Path { q in q.addLines(cs); q.closeSubpath() }
+                    .stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    .allowsHitTesting(false)
+            }
+            if let label {
+                Text(loc(label)).font(.caption2.weight(.heavy)).foregroundStyle(.black)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(color, in: Capsule())
+                    .position(x: (cs[0].x + cs[1].x) / 2, y: min(cs[0].y, cs[1].y) - 12)
+                    .allowsHitTesting(false)
+            }
+            ForEach(0..<4, id: \.self) { k in
+                Circle().fill(color).frame(width: 18, height: 18)
+                    .overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.4), radius: 3)
+                    .contentShape(Rectangle().inset(by: -14))
+                    .position(cs[k])
+                    .gesture(drag(b, k, move: move))
+            }
         }
         return ZStack(alignment: .topLeading) {
             ForEach(Array(c.faceBoxes(at: now, file: file).enumerated()), id: \.offset) { _, b in
@@ -256,24 +291,10 @@ struct PreviewArea: View {
                     .allowsHitTesting(false)
             }
             if c.area.drawn {
-                outline(r, ellipse: c.area == .ellipse)
-                    .fill(Color.white.opacity(0.001))
-                    .gesture(drag(nil))
-                outline(r, ellipse: c.area == .ellipse)
-                    .stroke(Theme.accent, lineWidth: 2.5)
-                    .allowsHitTesting(false)
-                if c.area == .ellipse {
-                    Path { q in q.addLines(corners); q.closeSubpath() }
-                        .stroke(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .allowsHitTesting(false)
-                }
-                ForEach(0..<4, id: \.self) { k in
-                    Circle().fill(Theme.accent).frame(width: 18, height: 18)
-                        .overlay(Circle().strokeBorder(.black.opacity(0.4), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.4), radius: 3)
-                        .contentShape(Rectangle().inset(by: -14))
-                        .position(corners[k])
-                        .gesture(drag(k))
+                editor(r, ellipse: c.area == .ellipse, color: Theme.accent, dashed: false,
+                       label: target == nil ? nil : "Area") { model.moveCensorBox($0) }
+                if let target {
+                    editor(target, ellipse: false, color: .white, dashed: true, label: "Follow") { model.moveCensorTarget($0) }
                 }
             }
         }

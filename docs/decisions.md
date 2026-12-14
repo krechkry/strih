@@ -624,3 +624,13 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
 ## 2026-12-12: What's New pro 1.4.1 vlastní
 - 1.4 už je v App Storu a 1.4.1 přináší i novinky (Duplikovat, efekty na vrstvy, crop Použít na, snapping), takže What's New už není stejné jako 1.4. Rozhodl Krystof.
 - TestFlight "Co otestovat" vynechává interní řádky s názvem větve (tf-what-to-test.py).
+
+## 2026-12-14 Cenzura 1 a 2, sledování (iOS 1.5 11)
+- Krystof po testu buildu 2612140646: pruh přes oči a rozmazání rozdělit na dva efekty, sledování víc podle vlastního výběru a bez měnění velikosti, přidat rozmazání jen pro oči.
+- Pruh je nový efekt Censor Bar (CS "Cenzura 2", raw "censorBar"), Censor Blur se česky jmenuje "Cenzura 1". Oba drží stejná nastavení (CensorFX pod klíčem "mosaic"), Cenzura 2 je čte jako pruh a nic jiného. Klip má pořád jen jeden efekt, takže pruh a rozmazání na stejném klipu naráz nejdou (pruh na vrstvě nad klipem ano).
+- Staré projekty z buildu 2612140646: kde byl jen pruh, otevřou se jako Cenzura 2. Kde byl pruh spolu s něčím dalším, zůstane Cenzura 1 a pruh dál kreslí (v panelu jde vypnout).
+- Sledování: oblast už se standardně nezvětšuje se sledovaným boxem (Vision ho mění neklidně), jen se posouvá. Přepínač "Zvětšovat a zmenšovat s ním" ji škáluje jedním poměrem pro obě strany. Cesta trackeru se před použitím uklidní: medián přes 5 snímků (zahodí jednosnímkové skoky) a průměr přes 0,2 s (velikost 0,6 s). Platí pro nová sledování, stará se nepřepočítávají.
+- Vybrat, co sledovat: druhý rámeček (cíl), sleduje se cíl, oblast jede s ním a drží odstup od chvíle, kdy byla položená. Posun oblasti sledování nezneplatní, posun cíle ano.
+- Rozmazání jen pro oči: elipsa kolem obou očí (2,4 x vzdálenost očí na délku, 1,1 x na výšku), stejná analýza očí jako pruh.
+- Mac a Android nové kind "censorBar" neznají: zapsané v roadmapě.
+

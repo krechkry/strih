@@ -4,6 +4,20 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Censor 1 and Censor 2, steadier following (iOS 1.5 11, `v1.5`)
+
+EN
+- The bar over the eyes is its own effect now: Censor Bar (Censor 2), next to Censor Blur (Censor 1). Projects that had only the bar open with Censor Bar.
+- Follow the area: pick what to follow with a second box, so the censor area can sit anywhere and still ride along.
+- The followed area keeps its size and moves smoothly, no more jumping and resizing. Turn on "Grow and shrink with it" if you want it to scale.
+- Blur only the eyes: squares or blur over the eyes of every person, cat and dog.
+
+CS
+- Pruh přes oči je teď samostatný efekt: Cenzura 2, vedle Cenzury 1 (rozmazání a čtverce). Projekty, kde byl jen pruh, se otevřou s Cenzurou 2.
+- Sledovat oblast: druhým rámečkem vybereš, co sledovat, a oblast cenzury může být kdekoli a jede s tím.
+- Sledovaná oblast drží velikost a jede plynule, už neskáče a nemění velikost. Když chceš, aby se zvětšovala a zmenšovala, zapni "Zvětšovat a zmenšovat s ním".
+- Rozmazání jen pro oči: čtverce nebo rozmazání přes oči všech lidí, koček a psů.
+
 ## Transition button: clean tap only (iOS 1.5 10, `v1.5`)
 
 EN

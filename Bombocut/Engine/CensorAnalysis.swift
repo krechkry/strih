@@ -33,7 +33,8 @@ enum CensorAnalysis {
         let a = min(max(anchor, t0), t1)
         let samples = try await Analyzer.track(file: file, from: t0, to: t1, anchor: a, box: box.tidy.rect,
                                                progress: progress, isCancelled: isCancelled)
-        return CensorAreaTrack(file: file, t0: t0, t1: t1, anchor: anchor, box: box, samples: samples)
+        // calmed before the area rides on it (one-frame jumps out, the shake smoothed)
+        return CensorAreaTrack(file: file, t0: t0, t1: t1, anchor: anchor, box: box, samples: CensorPath.steady(samples))
     }
 
     /// Every pair of eyes between t0 and t1, one path each (Censor stripe): people from Vision's face landmarks

@@ -123,12 +123,16 @@ struct CensorFX: Codable, Hashable {
     var style = CensorStyle.pixels
     var area = CensorArea.whole
     var box = CensorBox()
-    var anchor = 0.0           // source time the box was drawn at (tracking starts there)
+    var anchor = 0.0           // source time the followed box was placed at (tracking starts there)
     var track = false          // the drawn area follows what is under it
+    var target: CensorBox?     // iOS 1.5 11: what to follow, picked apart from the area (nil: what is under the area)
+    var boxAt: Double?         // source time the area was placed at when it follows a target of its own (nil: anchor)
+    var scale = false          // the area grows and shrinks with what it follows (off: it keeps its size)
     var feather = 0.2          // 0...1 soft edge of the areas
     var faces = false          // every face in the clip
     var people = false         // whole people (person cut-out)
     var eyes = false           // Censor stripe: a bar over the eyes of every person, cat and dog
+    var eyeBlur = false        // iOS 1.5 11: squares or blur only over the eyes (the same eyes as the bar)
     var barThickness = 0.4     // 0...1 how tall the bar is (for the eyes' distance)
     var barWidth = 0.4         // 0...1 how far past the eyes it reaches
     var barColor = RGBA.black
@@ -147,10 +151,14 @@ struct CensorFX: Codable, Hashable {
         box = (try? c.decodeIfPresent(CensorBox.self, forKey: .box)) ?? base.box
         anchor = (try? c.decodeIfPresent(Double.self, forKey: .anchor)) ?? base.anchor
         track = (try? c.decodeIfPresent(Bool.self, forKey: .track)) ?? base.track
+        target = try? c.decodeIfPresent(CensorBox.self, forKey: .target)
+        boxAt = try? c.decodeIfPresent(Double.self, forKey: .boxAt)
+        scale = (try? c.decodeIfPresent(Bool.self, forKey: .scale)) ?? base.scale
         feather = (try? c.decodeIfPresent(Double.self, forKey: .feather)) ?? base.feather
         faces = (try? c.decodeIfPresent(Bool.self, forKey: .faces)) ?? base.faces
         people = (try? c.decodeIfPresent(Bool.self, forKey: .people)) ?? base.people
         eyes = (try? c.decodeIfPresent(Bool.self, forKey: .eyes)) ?? base.eyes
+        eyeBlur = (try? c.decodeIfPresent(Bool.self, forKey: .eyeBlur)) ?? base.eyeBlur
         barThickness = (try? c.decodeIfPresent(Double.self, forKey: .barThickness)) ?? base.barThickness
         barWidth = (try? c.decodeIfPresent(Double.self, forKey: .barWidth)) ?? base.barWidth
         barColor = (try? c.decodeIfPresent(RGBA.self, forKey: .barColor)) ?? base.barColor
@@ -166,7 +174,10 @@ struct CensorFX: Codable, Hashable {
         n.faceTrack = nil
         n.eyeTrack = nil
         n.eyes = false
+        n.eyeBlur = false
         n.track = false
+        n.target = nil
+        n.boxAt = nil
         n.faces = false
         n.people = false
         if !n.area.drawn { n.area = .whole }
@@ -177,7 +188,28 @@ struct CensorFX: Codable, Hashable {
     var coversWhole: Bool { area == .whole }
 
     /// Nothing to cover at all.
-    var coversNothing: Bool { area == .none && !faces && !people && !eyes }
+    var coversNothing: Bool { area == .none && !faces && !people && !eyes && !eyeBlur }
+
+    /// Censor Bar (iOS 1.5 11, "Cenzura 2"): the same settings read as the bar over the eyes alone.
+    var asBar: CensorFX {
+        var n = self
+        n.area = .none
+        n.faces = false
+        n.people = false
+        n.eyeBlur = false
+        n.track = false
+        n.eyes = true
+        return n
+    }
+
+    /// An old Censor Blur that was only the bar over the eyes (before the bar became its own effect).
+    var onlyBar: Bool { eyes && area == .none && !faces && !people && !eyeBlur }
+
+    /// The box the tracker follows: the picked target, or the area itself.
+    var followed: CensorBox { target ?? box }
+
+    /// Where the area was placed (the moment its offset from the followed thing is measured at).
+    var placedAt: Double { target == nil ? anchor : (boxAt ?? anchor) }
 
     // MARK: Analyses against what plays
 
@@ -186,7 +218,7 @@ struct CensorFX: Codable, Hashable {
 
     func areaState(file: String, t0: Double, t1: Double) -> CensorTrackState {
         guard let tr = areaTrack else { return .none }
-        if tr.file != file || tr.box != box || abs(tr.anchor - anchor) > 1e-3 { return .stale }
+        if tr.file != file || tr.box != followed || abs(tr.anchor - anchor) > 1e-3 { return .stale }
         if t0 < tr.t0 - Self.reach || t1 > tr.t1 + Self.reach { return .stale }
         return .ready
     }
@@ -207,26 +239,52 @@ struct CensorFX: Codable, Hashable {
 
     /// The eye bars at source time `s` on an upright picture of `size` pixels (Core Image, y up).
     func eyeBars(at s: Double, file: String?, size: CGSize) -> [EyeBar] {
-        guard eyes, let tr = eyeTrack, let file, tr.file == file else { return [] }
+        guard eyes else { return [] }
+        return eyesNow(at: s, file: file).map { CensorEyes.bar($0, size: size, thickness: barThickness, width: barWidth) }
+    }
+
+    /// Every pair of eyes seen around source time `s`.
+    func eyesNow(at s: Double, file: String?) -> [EyeSample] {
+        guard let tr = eyeTrack, let file, tr.file == file else { return [] }
         return tr.eyes.compactMap { path in
             guard let first = path.first, let last = path.last,
-                  s >= first.t - CensorFaces.hold, s <= last.t + CensorFaces.hold,
-                  let e = CensorEyes.sample(path, at: s) else { return nil }
-            return CensorEyes.bar(e, size: size, thickness: barThickness, width: barWidth)
+                  s >= first.t - CensorFaces.hold, s <= last.t + CensorFaces.hold else { return nil }
+            return CensorEyes.sample(path, at: s)
         }
+    }
+
+    /// Eyes only (iOS 1.5 11): a soft ellipse over each pair of eyes, on an upright picture of `size` pixels.
+    func eyeAreas(at s: Double, file: String?, size: CGSize) -> [CGRect] {
+        guard eyeBlur else { return [] }
+        return eyesNow(at: s, file: file).map { CensorEyes.area($0, size: size) }
     }
 
     // MARK: Areas at a moment
 
-    /// The drawn box at source time `s`: moved and scaled the way the followed subject moved since the anchor
-    /// (when followed and the analysis fits this file), else where it was drawn.
+    /// The drawn area at source time `s`: moved the way the followed thing moved since the area was placed (and
+    /// grown or shrunk with it only when `scale` is on), when followed and the analysis fits; else where it was drawn.
     func areaBox(at s: Double, file: String?) -> CGRect {
-        guard track, let tr = areaTrack, let file, tr.file == file, tr.box == box, abs(tr.anchor - anchor) < 1e-3,
-              let now = CensorFX.sample(tr.samples, at: s), let then = CensorFX.sample(tr.samples, at: tr.anchor)
-        else { return box.rect }
-        let kw = now.w / max(then.w, 1e-4), kh = now.h / max(then.h, 1e-4)
-        let cx = box.x + box.w / 2 + (now.x - then.x), cy = box.y + box.h / 2 + (now.y - then.y)
-        let w = box.w * kw, h = box.h * kh
+        moved(box, from: placedAt, to: s, file: file)
+    }
+
+    /// The picked target at source time `s` (where the tracker sees it), nil when the area follows itself.
+    func targetBox(at s: Double, file: String?) -> CGRect? {
+        guard let target else { return nil }
+        return moved(target, from: anchor, to: s, file: file)
+    }
+
+    private func moved(_ b: CensorBox, from ref: Double, to s: Double, file: String?) -> CGRect {
+        guard track, let tr = areaTrack, let file, tr.file == file, tr.box == followed, abs(tr.anchor - anchor) < 1e-3,
+              let now = CensorFX.sample(tr.samples, at: s), let then = CensorFX.sample(tr.samples, at: ref)
+        else { return b.rect }
+        var w = b.w, h = b.h
+        if scale {
+            // one ratio for both sides (the tracker's box breathes unevenly), kept within reason
+            let k = min(max(sqrt((now.w * now.h) / max(then.w * then.h, 1e-8)), 0.33), 3)
+            w *= k
+            h *= k
+        }
+        let cx = b.x + b.w / 2 + (now.x - then.x), cy = b.y + b.h / 2 + (now.y - then.y)
         return CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h)
     }
 
@@ -241,12 +299,13 @@ struct CensorFX: Codable, Hashable {
         }
     }
 
-    /// Every shape to cover at source time `s` (the whole picture and people are not shapes, see `coversWhole`
-    /// and `people`).
-    func regions(at s: Double, file: String?) -> [CensorRegion] {
+    /// Every shape to cover at source time `s` on an upright picture of `size` pixels (the whole picture and
+    /// people are not shapes, see `coversWhole` and `people`).
+    func regions(at s: Double, file: String?, size: CGSize) -> [CensorRegion] {
         var out: [CensorRegion] = []
         if area.drawn { out.append(CensorRegion(rect: areaBox(at: s, file: file), ellipse: area == .ellipse)) }
         out += faceBoxes(at: s, file: file).map { CensorRegion(rect: $0, ellipse: true) }
+        out += eyeAreas(at: s, file: file, size: size).map { CensorRegion(rect: $0, ellipse: true) }
         return out
     }
 
@@ -348,6 +407,19 @@ enum CensorEyes {
                       angle: CGFloat(atan2(dy, dx)))
     }
 
+    /// The patch over eyes `e` for Eyes only (normalized, top-left origin, on a picture of `size` pixels): an
+    /// upright box around the turned band over both eyes, 2.4 times the eyes' distance long, 1.1 times it tall.
+    static func area(_ e: EyeSample, size: CGSize) -> CGRect {
+        let w = max(Double(size.width), 1), h = max(Double(size.height), 1)
+        let dx = (e.rx - e.lx) * w, dy = (e.ry - e.ly) * h
+        let d = max(hypot(dx, dy), 1)
+        let a = atan2(dy, dx)
+        let len = d * 2.4, tall = d * 1.1
+        let bw = abs(cos(a)) * len + abs(sin(a)) * tall, bh = abs(sin(a)) * len + abs(cos(a)) * tall
+        let cx = e.x * w, cy = e.y * h
+        return CGRect(x: (cx - bw / 2) / w, y: (cy - bh / 2) / h, width: bw / w, height: bh / h)
+    }
+
     /// A path at `s`, eased between its samples (held at the ends).
     static func sample(_ path: [EyeSample], at s: Double) -> EyeSample? {
         guard let first = path.first, let last = path.last else { return nil }
@@ -415,5 +487,39 @@ enum CensorGeometry {
     /// A normalized upright box (top-left origin) in Core Image pixels (y up) on an upright picture of `size`.
     static func pixels(_ r: CGRect, in size: CGSize) -> CGRect {
         CGRect(x: r.minX * size.width, y: (1 - r.maxY) * size.height, width: r.width * size.width, height: r.height * size.height)
+    }
+}
+
+// MARK: Steady path (pure)
+
+/// iOS 1.5 11 (Krystof 2026-12-14: the followed area "keeps resizing and jumping"): the tracker's path made calm
+/// before the area rides on it. A median over a few frames drops one-frame jumps (the tracker grabbing something
+/// else for a moment), then a moving average over a short time smooths the shake. The size gets a longer average:
+/// it only matters when the area grows and shrinks with what it follows.
+enum CensorPath {
+    static func steady(_ p: [TrackSample], spike: Int = 2, move: Double = 0.2, size: Double = 0.6) -> [TrackSample] {
+        guard p.count > 2 else { return p }
+        let s = p.sorted { $0.t < $1.t }
+        func median(_ v: [Double], _ i: Int) -> Double {
+            let part = v[max(0, i - spike)...min(v.count - 1, i + spike)].sorted()
+            return part[part.count / 2]
+        }
+        let xs = s.map(\.x), ys = s.map(\.y), ws = s.map(\.w), hs = s.map(\.h)
+        let mx = xs.indices.map { median(xs, $0) }, my = ys.indices.map { median(ys, $0) }
+        let mw = ws.indices.map { median(ws, $0) }, mh = hs.indices.map { median(hs, $0) }
+        let ts = s.map(\.t)
+        func average(_ v: [Double], _ i: Int, _ r: Double) -> Double {
+            var lo = i, hi = i
+            while lo > 0, ts[i] - ts[lo - 1] <= r { lo -= 1 }
+            while hi < v.count - 1, ts[hi + 1] - ts[i] <= r { hi += 1 }
+            // the same reach both ways, so the ends don't drift
+            let k = min(i - lo, hi - i)
+            let part = v[(i - k)...(i + k)]
+            return part.reduce(0, +) / Double(part.count)
+        }
+        return s.indices.map { i in
+            TrackSample(t: ts[i], x: average(mx, i, move), y: average(my, i, move),
+                        w: average(mw, i, size), h: average(mh, i, size))
+        }
     }
 }
