@@ -18,7 +18,7 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Chroma Key (Krystof: "přesun Chroma Key jako samostatnou ikonku do bottom bar, ne jako část Mask"): vlastní nástroj a panel vedle Masky u klipu, Stacku a obrázku / videa ve vrstvě, jako dřív jen v režimu Pokročilý (tam byla i Maska). Ikona svítí limetkově, když je klíčování zapnuté. Černobílý pohled masky se vypne se zavřením panelu Chroma Key. V češtině se nástroj jmenuje taky Chroma Key (filmařský výraz), staré "Klíčování barvy" zůstává jen jako stará položka překladu.
 - Přidaný i do rychlého menu klipu (volba v Nastavení). Bombo ho zná (věta v `tools/helper-kb.py`), tip při importu ukazuje na lištu.
 
-## 2026-12-14: Export části timeline podle Krystofova feedbacku (iOS 1.5 12, TF 2612140646)
+## 2026-12-14: Export části timeline podle Krystofova feedbacku (iOS 1.5 14, TF 2612140646)
 - Žádné nápisy Začátek / Konec, jen ikony (Krystof: "in/out ikony jsou hrozný"). Šest návrhů A až F je v jednom souboru `Bombocut/Editor/RangeMarks.swift`, stejný tvar má tlačítko i značka na pravítku. Výchozí A (vlajky): na pravítku visí z čáry jako praporky, takže je jasné, kde část začíná a končí. Krystof vybere, přepnutí je jeden řádek (`RangeMarkStyle.current`). List návrhů kreslí `tools/range-icons.swift` přímo z kódu appky.
 - Tlačítka jsou ve vlastní kapsli (limetkové, když je část nastavená), aby bylo vidět, že patří k jedné funkci a k čáře na timeline. Popisky zůstaly jen pro VoiceOver.
 - Na timeline jde chytit jen značky (44 bodů kolem každé). Posun celé části tažením pásku je zrušený (Krystof ho škrtl): pásek přes celou šířku chytal prsty, které chtěly posouvat timeline.
