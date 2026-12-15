@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Smoother playback (iOS 1.5 25, `v1.5`)
+
+EN
+- Playback is lighter on the phone: while a video plays, the editor around the player no longer redraws itself on every frame, only the time, the timeline and what moves with them.
+- Lens Blur and Helios play smoother: while playing they draw a little lighter (and lighter still if the phone can't keep up). Paused and in the export they look exactly as before.
+- When iOS runs short of memory, heavy effects in the preview step down for a moment instead of the app getting closed.
+
+CS
+- Přehrávání míň zatěžuje telefon: když video hraje, střižna kolem přehrávače se už nepřekresluje na každém snímku, jen čas, timeline a to, co se s nimi hýbe.
+- Rozmazání objektivu a Helios se přehrávají plynuleji: při přehrávání se kreslí o něco lehčeji (a ještě lehčeji, když telefon nestíhá). V pauze a v exportu vypadají přesně jako dřív.
+- Když iOS dochází paměť, těžké efekty v náhledu na chvíli uberou, místo aby se appka zavřela.
+
 ## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)
 
 EN
