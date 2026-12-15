@@ -3,6 +3,7 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -123,6 +125,33 @@ fun NumberWheel(values: List<Int>, value: Int, modifier: Modifier = Modifier, se
             items(values.size) { i ->
                 androidx.compose.foundation.layout.Box(Modifier.width(48.dp).height(50.dp), contentAlignment = Alignment.Center) {
                     Text("${values[i]}", color = if (i == centered) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One big two-sided switch (iOS TwoSideToggle): a lighter grey pill slides to the picked side, the other side is
+ * dimmed. Quiet on purpose (no lime): a setting, not the panel's main action. Tap a side to pick it.
+ */
+@Composable
+fun TwoSideToggle(left: Pair<String, androidx.compose.ui.graphics.vector.ImageVector>, right: Pair<String, androidx.compose.ui.graphics.vector.ImageVector>,
+                  leftOn: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, set: (Boolean) -> Unit) {
+    val shift by androidx.compose.animation.core.animateFloatAsState(if (leftOn) 0f else 1f,
+        androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 380f), label = "side")
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.height(50.dp).background(Theme.panel2, RoundedCornerShape(15.dp)).padding(4.dp)) {
+        val half = maxWidth / 2
+        androidx.compose.foundation.layout.Box(Modifier.offset(x = half * shift).width(half).height(42.dp)
+            .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(11.dp)))
+        Row {
+            for ((side, on) in listOf(left to leftOn, right to !leftOn)) {
+                Row(Modifier.width(half).height(42.dp).clickable(enabled = enabled && !on) { set(side === left) }.padding(horizontal = 6.dp),
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    val ink = if (on) Color.White else Color.White.copy(alpha = 0.4f)
+                    Icon(side.second, null, tint = ink, modifier = Modifier.size(16.dp))
+                    Text(loc(side.first), color = ink, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1,
+                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
                 }
             }
         }

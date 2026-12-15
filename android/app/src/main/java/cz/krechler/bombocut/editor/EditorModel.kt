@@ -73,6 +73,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionPreviewAsk by mutableStateOf(0)
     /** Captions > Style > Layout is open: the captions can be dragged and pinched in the preview (iOS captionLayoutOpen). */
     var captionLayoutOpen by mutableStateOf(false)
+    /** Captions > Style switched sections: the playhead goes to a caption shown in full. */
+    var captionStyleSectionChanged by mutableStateOf(0)
     /** Stops playback (iOS pause()), e.g. when captions start: the player and the speech model shouldn't fight for memory. */
     var pauseAsk by mutableStateOf(0)
     /** The picked clips that still exist (null when listening to all of them). */

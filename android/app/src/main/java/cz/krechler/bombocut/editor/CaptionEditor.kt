@@ -96,7 +96,7 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
     LaunchedEffect(model.captionTab) { model.captionTab?.let { tab = it; model.captionTab = null } }
     LaunchedEffect(model.captionFocus) { if (model.captionFocus != null) tab = 0 }
     // Style and Presets change the look: a caption has to be on screen to see it (iOS showCaptionForStyling)
-    LaunchedEffect(tab, caps.style.anim, k) {
+    LaunchedEffect(tab, caps.style.anim, k, model.captionStyleSectionChanged) {
         if (tab == 1 || tab == 4) CaptionStyling.frameFor(caps, model.currentTime)?.let { seek(it) }
     }
     // captions were just made: the Translate tab's outline fades in quickly, then out slowly. Once (iOS glowTranslate)

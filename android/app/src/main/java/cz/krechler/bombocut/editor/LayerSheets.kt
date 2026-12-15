@@ -3,6 +3,9 @@
 // Not yet: fonts, colors, outline / shadow / box tabs, presets, keyframes, moving and trimming in the lanes.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.DragHandle
 import cz.krechler.bombocut.model.stack
 
 import android.content.Context
@@ -611,10 +614,21 @@ enum class CaptionStyleSection(val title: String) {
 
 @Composable
 internal fun CaptionStyleControls(model: EditorModel, k: Int) {
-    val st = model.project.captionTracks.getOrNull(k)?.style ?: return
+    // the live change under the finger shows in the panel too (model.shown)
+    val st = model.shown.captionTracks.getOrNull(k)?.style ?: return
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     // the open section is remembered while the app runs (iOS @State styleSection)
-    var section by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(CaptionStyleSection.layout) }
+    // the open section is remembered across launches (iOS @AppStorage("captionStyleTab"))
+    val sctx = androidx.compose.ui.platform.LocalContext.current
+    val sprefs = remember { cz.krechler.bombocut.app.PrefsSettings(sctx) }
+    var section by remember {
+        mutableStateOf(CaptionStyleSection.entries.firstOrNull { it.name == sprefs.string("captionStyleSection") } ?: CaptionStyleSection.layout)
+    }
+    androidx.compose.runtime.LaunchedEffect(section) {
+        sprefs.set("captionStyleSection", section.name)
+        // another section: a caption fully on screen to judge it (iOS showCaptionForStyling on section change)
+        model.captionStyleSectionChanged++
+    }
     // Layout open: the captions move with a finger in the preview (iOS: "where they sit: drag them in the preview")
     androidx.compose.runtime.DisposableEffect(section) {
         model.captionLayoutOpen = section == CaptionStyleSection.layout
@@ -631,15 +645,23 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                      .clickable { section = sec }.padding(horizontal = 11.dp, vertical = 5.dp))
         }
     }
+    // the style a double tap on a slider goes back to (iOS: the default preset's)
+    val base = cz.krechler.bombocut.model.CaptionTemplate.builtIns[0].style
+    /** A style slider (iOS slider): the captions change on the video while the finger moves, one undo step; a double
+     *  tap goes back to the default preset's value; no number beside the title, like iOS. */
     @Composable
     fun number(label: String, value: Double, range: ClosedFloatingPointRange<Double>, scale: Double = 100.0, unit: String = "",
+               def: Double? = null,
                set: (Double) -> (cz.krechler.bombocut.model.CaptionStyle) -> cz.krechler.bombocut.model.CaptionStyle) {
-        var v by remember(k, label, value) { mutableStateOf(value) }
-        Row {
-            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text("${Math.round(v * scale)}$unit", color = Color.White, fontWeight = FontWeight.Bold)
+        fun live(v: Double) = model.editLive { p ->
+            val tr = p.captionTracks.toMutableList()
+            tr.getOrNull(k)?.let { tr[k] = it.copy(style = set(v)(it.style), templateID = null) }
+            p.copy(captionTracks = tr)
         }
-        BSlider(v, range, { v = it }, { model.setCaptionStyle(k, set(v)) })
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold)
+        SliderReset({ def?.let { live(it); model.liveEnded() } }) {
+            BSlider(value, range, { live(it) }, { model.liveEnded() })
+        }
     }
     @Composable
     fun colorRow(label: String, value: cz.krechler.bombocut.model.RGBA,
@@ -652,13 +674,9 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
         // how the words are cut into lines, punctuation, natural breaks, behind the subject, where they sit
         CaptionStyleSection.layout -> {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = gap) {
-                for (n in 1..2) {
-                    val on = st.lines == n
-                    Text(loc(if (n == 1) "1 line" else "2 lines"), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                             .clickable { model.recutCaptions(k, n, st.maxChars) }
-                             .padding(horizontal = 14.dp, vertical = 8.dp))
-                }
+                // 1 line / 2 lines on one two-sided switch (iOS TwoSideToggle)
+                TwoSideToggle("1 line" to Icons.Filled.Remove, "2 lines" to Icons.Filled.DragHandle,
+                              st.lines == 1, Modifier.weight(1.3f)) { one -> model.recutCaptions(k, if (one) 1 else 2, st.maxChars) }
                 // characters per line: a wheel 8 to 48 in steps of 2 (iOS NumberWheel)
                 NumberWheel((8..48 step 2).toList(), st.maxChars, Modifier.weight(1f)) { v -> model.recutCaptions(k, st.lines, v) }
             }
@@ -676,8 +694,6 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
             // Stacked emphasis (iOS 27): key words big on rows of their own
             OnOffRow("Stacked words", "Key words big on their own rows, the rest small. Tap words in Text to change them.",
                      isOn = st.stacked == true) { on -> model.setCaptionStyle(k) { it.copy(stacked = if (on) true else null) } }
-            Text(loc("Drag the captions in the preview to place them, pinch to size them."), color = Theme.muted,
-                 fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         // the font and how the letters sit: size, spacing, capitals
         CaptionStyleSection.font -> {
@@ -691,9 +707,9 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                 FontPicker(st.copy(fontName = mix, fontWeight = st.mixFontWeight)) { c ->
                     if (c.name != null) model.setCaptionStyle(k) { it.copy(mixFontName = c.name, mixFontWeight = c.weight) } }
             }
-            number("Size", st.size, 0.03..0.28, scale = 1000.0) { v -> { it.copy(size = v) } }
-            number("Letter spacing", st.tracking, -0.2..1.0) { v -> { it.copy(tracking = v) } }
-            number("Line spacing", st.lineSpacing, 0.2..4.0) { v -> { it.copy(lineSpacing = v) } }
+            number("Size", st.size, 0.03..0.28, scale = 1000.0, def = base.size) { v -> { it.copy(size = v) } }
+            number("Letter spacing", st.tracking, -0.2..1.0, def = base.tracking) { v -> { it.copy(tracking = v) } }
+            number("Line spacing", st.lineSpacing, 0.2..4.0, def = base.lineSpacing) { v -> { it.copy(lineSpacing = v) } }
             OnOffRow("Capital letters", isOn = st.caps) { on -> model.setCaptionStyle(k) { it.copy(caps = on) } }
         }
         CaptionStyleSection.color -> {
@@ -727,23 +743,23 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
         }
         CaptionStyleSection.outline -> {
             colorRow("Outline", st.stroke) { c -> { it.copy(stroke = c) } }
-            number("Outline width", st.strokeWidth, 0.0..2.0, set = { v -> { it.copy(strokeWidth = v) } })
+            number("Outline width", st.strokeWidth, 0.0..2.0, def = base.strokeWidth, set = { v -> { it.copy(strokeWidth = v) } })
             if (st.strokeWidth > 0) OnOffRow("Outline outside only", isOn = st.strokeOutside) { on -> model.setCaptionStyle(k) { it.copy(strokeOutside = on) } }
         }
         CaptionStyleSection.shadow -> {
             OnOffRow("Shadow", isOn = st.shadow) { on -> model.setCaptionStyle(k) { it.copy(shadow = on) } }
             if (st.shadow) {
-                number("Shadow opacity", st.shadowOpacity, 0.05..1.0, unit = " %") { v -> { it.copy(shadowOpacity = v) } }
-                number("Shadow blur", st.shadowBlur, 0.0..1.2) { v -> { it.copy(shadowBlur = v) } }
-                number("Shadow distance", st.shadowDistance, 0.0..0.6) { v -> { it.copy(shadowDistance = v) } }
-                number("Shadow angle", st.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°") { v -> { it.copy(shadowAngle = v) } }
+                number("Shadow opacity", st.shadowOpacity, 0.05..1.0, unit = " %", def = base.shadowOpacity) { v -> { it.copy(shadowOpacity = v) } }
+                number("Shadow blur", st.shadowBlur, 0.0..1.2, def = base.shadowBlur) { v -> { it.copy(shadowBlur = v) } }
+                number("Shadow distance", st.shadowDistance, 0.0..0.6, def = base.shadowDistance) { v -> { it.copy(shadowDistance = v) } }
+                number("Shadow angle", st.shadowAngle, 0.0..360.0, scale = 1.0, unit = "°", def = base.shadowAngle) { v -> { it.copy(shadowAngle = v) } }
             }
         }
         CaptionStyleSection.box -> {
             OnOffRow("Box", isOn = st.box) { on -> model.setCaptionStyle(k) { it.copy(box = on) } }
             if (st.box) {
                 colorRow("Box color", st.boxColor) { c -> { it.copy(boxColor = c) } }
-                number("Box opacity", st.boxOpacity, 0.1..1.0, unit = " %") { v -> { it.copy(boxOpacity = v) } }
+                number("Box opacity", st.boxOpacity, 0.1..1.0, unit = " %", def = base.boxOpacity) { v -> { it.copy(boxOpacity = v) } }
                 OnOffRow("Square corners", isOn = st.boxRadius == 0.0) { on -> model.setCaptionStyle(k) { it.copy(boxRadius = if (on) 0.0 else null) } }
             }
             // a box on the word being said turns the Highlight animation on (iOS)

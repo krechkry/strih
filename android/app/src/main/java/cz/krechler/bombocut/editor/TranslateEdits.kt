@@ -3,6 +3,9 @@
 // has no built-in translator like Apple's, so a language has to be downloaded once first.
 package cz.krechler.bombocut.editor
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,12 +141,9 @@ fun TranslateSheet(model: EditorModel) {
         }
     }
     // Add as a new track / Replace
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((label, on) in listOf(loc("Add as a new track") to asNewTrack, loc("Replace") to !asNewTrack)) {
-            Text(label, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold, maxLines = 1, textAlign = TextAlign.Center,
-                 modifier = Modifier.weight(1f).background(if (on) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
-                     .clickable(enabled = !busy) { asNewTrack = !asNewTrack; prefs.set("translateAsNewTrack", asNewTrack) }.padding(vertical = 12.dp))
-        }
+    TwoSideToggle("Add as a new track" to Icons.Filled.ClosedCaption,
+                  "Replace" to Icons.Filled.Sync, asNewTrack, Modifier.fillMaxWidth(), enabled = !busy) { v ->
+        asNewTrack = v; prefs.set("translateAsNewTrack", v)
     }
     if (job != null) {
         if (job.error != null) Text(job.error, color = Color(0xFFFF453A), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
