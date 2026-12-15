@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Mac 1.5 01, iOS 1.5 na Macu (větev `claude/mac-15-parita`)
+
+Krystof večer: přes noc dělat všechno, co jde, včetně parity Macu (ruší "nestavět, dokud o to Krystof nepožádá" u Mac položek).
+
+- **Mac větev stojí od teď na `v1.5`.** Mac je Mac Catalyst (stejný kód jako iPhone), takže místo přenášení efekt po efektu se do Mac větve sloučila celá `v1.5` (85487796). Nové efekty, Word rise, víc efektů na klipu, Cenzura, Chroma Key, Bombo i zbytek 1.4.1 tím přišly naráz a dál se budou sdílet.
+- **Konflikty:** Mac si nechal svoje písma (`.pFootnote`, `.ms`) a větší rozměry tlačítek, nové rozměry z 1.5 (výšky 36, 44, 54, rohy) platí na iPhonu přes `Device.mac ? ... : ...`. Kód lišty nástrojů je na Macu ve `toolContent` (Mac ho staví i jako kategorie), nové nástroje 1.5 (Chroma Key, Barva samolepky, Samolepky) jsou tam doplněné ručně. Domovská obrazovka Macu (vlastní) dostala Bombo, ikonky a zámek menu projektu jako iPhone. `SoundLibraryFeature.on` = true i na Macu (jak říkala poznámka z 1.4.1 01).
+- **Víc efektů po macovsku:** klik ve workspace Efekty, v Assetech a v Najít funkci a přetažení efektu na klip nebo vrstvu přidá jeden efekt k ostatním (druhý klik sundá jen ten), jako ťuknutí v knihovně na iPhonu. "Na všechny klipy" přidá efekt ke každému klipu, kde ještě není. Seznamy ukazují `FXKind.library` (stejné pořadí jako na iPhonu, bez skrytých druhů).
+- **Panel Efekty na Macu:** nadpis "Efekty" se uvnitř nekreslí (je v hlavičce panelu), tlačítko Pořadí zůstává.
+- **Neověřeno myší:** nikdo u Macu, ověřeno buildem, snímky z `scripts/mac-kritik.sh` a CI. Bombo prohlídky míří na rozložení iPhonu, na Macu je potřeba projít.
+
 ## 2026-12-13: Mac 1.4.1 02, výkon a dlouhá videa (větev `claude/mac-141-02-vykon`)
 
 Krystof po testu na MacBooku (build 1.4.1 z `mac-tracks` 88a4c8ad): timeline seká (zoom, posun), nejde oddálit na celé dlouhé video, převod 62 starých AVI "se zasekne na 100 %", AVI nejde přetáhnout z Finderu. Mac verze je hlavně na podcasty a dlouhá videa.

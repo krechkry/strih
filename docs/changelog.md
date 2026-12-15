@@ -4,6 +4,28 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Mac 1.5: everything new from the iPhone 1.5 (větev `claude/mac-15-parita`, čeká na sloučení do `mac-tracks`)
+
+EN
+- New effects on the Mac too: Lens Blur, Helios, Low Quality and Contact Shadow. Dadcam picks its resolution with a slider, 144p to 720p.
+- Several effects on one clip or layer. Click effects in the Effects tab one after another and they stack; Order in the Effects panel changes which goes first.
+- Dragging an effect onto a clip or layer adds it to the ones already there.
+- Censor 1 (an area that follows) and Censor 2 (a bar over the eyes).
+- Chroma Key is its own tool in the tool bar and in the Clip menu.
+- Word rise caption animation.
+- Bombo, the helper, stickers, GIF layers and exporting just part of the timeline came along from the iPhone.
+- From 1.4.1: the Inverted Frame transition shows one red frame before the negative, and Flash Mask follows the person after the cut.
+
+CS
+- Nové efekty i na Macu: Rozmazání objektivu, Helios, Nízká kvalita a Stín na zemi. Dadcam vybírá rozlišení posuvníkem, 144p až 720p.
+- Víc efektů na jednom klipu nebo vrstvě. Klikni v záložce Efekty na víc efektů po sobě a skládají se na sebe, Pořadí v panelu Efekty změní, který jde první.
+- Efekt přetažený na klip nebo vrstvu se přidá k těm, které tam už jsou.
+- Cenzura 1 (oblast, která sleduje) a Cenzura 2 (pruh přes oči).
+- Chroma Key je samostatný nástroj v liště a v menu Klip.
+- Animace titulků Word rise.
+- Bombo (průvodce), samolepky, GIF vrstvy a export jen části timeline přišly z iPhonu.
+- Z 1.4.1: přechod Negativ ukáže před negativem jeden červený snímek a Maska osoby sleduje postavu i po střihu.
+
 ## Mac 1.4.1: Speed and long videos (větev `claude/mac-141-02-vykon`, sloučeno do `mac-tracks`)
 
 EN

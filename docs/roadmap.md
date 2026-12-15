@@ -13,13 +13,13 @@ Poslední aktualizace: 2026-12-15 (`v1.5`: animace titulků Slova nahoru, Rozmaz
 ### 1.4.1 část 12, export zaseknutý na závěrečné kartě (2026-12-12)
 - [x] Zvuk má při exportu vlastní čtečku, karta nečeká na vrstvy, které už skončily (`EndCardOverlayTests`)
 - [ ] Ověřit na iPhonu s projektem, který se zasekával. Odeslaný build 2612121154 opravu NEMÁ
-- [ ] Přenést na `mac-tracks` a `main` (`v1.5` už ji má, sloučeno 2026-12-13)
+- [ ] Přenést na `main` (`v1.5` už ji má, sloučeno 2026-12-13; Mac ji má od bloku 38, větev `claude/mac-15-parita`)
 
 ### 1.4.1 část 11, Negativ s červeným snímkem (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
 Sloučeno do `v1.4`.
 - [x] Poslední snímek prvního klipu je červený (Multiply), pak negativ, při každém fps právě jeden
 - [ ] Android: červený snímek před negativem (parita, `InvertCut.shown` z iOS), nestavět, dokud o to Krystof nepožádá
-- [ ] Mac: červený snímek před negativem (parita), nestavět, dokud o to Krystof nepožádá
+- [x] Mac: červený snímek před negativem (2026-12-15, blok 38, sloučením `v1.5` do Mac větve `claude/mac-15-parita`)
 
 ### 1.4.1 část 11, maska v přechodech (větev `claude/ios-141-11-maska-prechod-26c1a7`, 2026-12-12)
 Sloučeno do `v1.4`.
@@ -27,7 +27,7 @@ Sloučeno do `v1.4`.
 - [x] Silueta stojí do střihu (z prvního snímku druhého klipu), po střihu sleduje postavu snímek po snímku, stejně v náhledu i exportu
 - [x] Android (`FlashMask.kt`) prověřen: stejnou chybu nemá, maska se hledá podle souboru a času začátku klipu a siluety se počítají při každé stavbě náhledu. Nic se tam neměnilo.
 - [ ] Android (parita, nestavět, dokud o to Krystof nepožádá): silueta je ze začátku klipu a stojí celý přechod. Má být z prvního snímku po střihu a pak sledovat video
-- [ ] Mac (parita, nestavět, dokud o to Krystof nepožádá): živá maska po střihu z iOS
+- [x] Mac: živá maska po střihu z iOS (2026-12-15, blok 38, sloučením `v1.5`)
 
 ### 1.4.1 část 10, Kopírovat jako overlay (větev `claude/ios-141-10-overlay-f83e18`, 2026-12-12)
 Sloučeno do `v1.4`.
@@ -36,7 +36,7 @@ Sloučeno do `v1.4`.
 - [ ] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita)
 - [x] Mac: Kopírovat jako overlay ztlumeně (lišta, menu Klip, pravé tlačítko, hledání), tip upravený. Tah nahoru na Macu zůstává přesunem
 - [x] Android: tah klipu nahoru kopíruje, tlačítko v liště klipu, kopie ztlumená (parita). Hotovo 2026-12-12 (větev `claude/android-141-01-parita-af5add`)
-- [ ] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (parita)
+- [x] Mac: kopie jako overlay ztlumená, texty a tip podle iPhonu (hotové v bloku 36, potvrzeno blokem 38)
 
 ### Android 1.4.1 část 1, parita (větev `claude/android-141-01-parita-af5add`, 2026-12-12)
 Hotovo na větvi, čeká na sloučení do `v1.4` (INBOX) a test na telefonu. Kroky k testu: [android.md](android.md).
@@ -280,23 +280,23 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 - [x] Rozmazání objektivu a Helios (iOS 1.5 16, 2026-12-15, větev `claude/ios-15-16-lensblur-helios`, sloučeno do `v1.5`): dva nové efekty v Efektech (kategorie Kamera, Helios i Retro). Skutečné bokeh (světla se rozevřou do tvaru clony), lamely Kulatá / 5 až 9, Nedokonalosti, Světla, Použít subjekt (Lidé / Hlavní objekt zůstane ostrý). Helios: ostrý střed, ovály kolem středu, Vír, Ostrá oblast, subjekt ostrý (zapnuto). Klipy i obrázky / videa ve vrstvách, ne texty. Helios předělaný po testu na TF 2612151118 (2026-12-15): kulatý bokeh, jen kroužky se ke krajům mění v kočičí oči podél kruhů, silnější, obraz se nerozmazává do boku. Krystof otestuje v dalším buildu
   - [ ] Na iPhonu otestovat (TestFlight): plynulost náhledu na iPhonu 13 až 15 s Použít subjekt, vzhled na skutečných záběrech se světly
   - [ ] Android: Rozmazání objektivu a Helios (parita, model `BokehFX.swift`, kernel v `BokehRenderer.swift` jde přepsat do AGSL / GLSL). Nestavět, dokud o to Krystof nepožádá. Dnes Android efekt s neznámým druhem při čtení vynechá
-  - [ ] Mac: Rozmazání objektivu a Helios (parita, Core Image kernel jde použít beze změny). Nestavět, dokud o to Krystof nepožádá
+  - [x] Mac: Rozmazání objektivu a Helios (2026-12-15, blok 38, `claude/mac-15-parita`)
 - [x] Animace titulků Slova nahoru / Word rise (iOS 1.5 19, 2026-12-15, Krystof: "Word by Word slide up ... subtle motion blur, dynamic ease in, each word masked with a rectangle with a soft edge"). Každé slovo vyjede ve svůj čas zpod neviditelné měkké hrany pod řádkem, křivka podle DaVinci (prudký začátek, dlouhé usazení, 0,6 s), jemný svislý motion blur jen v rychlé části. Sloučeno do `v1.5`
   - [ ] Na iPhonu otestovat (TestFlight): vzhled a rychlost na skutečných titulcích, s obrysem, boxem, stínem, rotací, VHS a Za subjektem
   - [ ] Android: chybí (parita: `CaptionAnim.wordRise`, křivka `riseEase`, 0,6 s, maska a blur v `TextRenderer.kt`). Dnes Android neznámou animaci přečte jako výchozí. Nestavět, dokud o to Krystof nepožádá
-  - [ ] Mac: chybí (parita). Nestavět, dokud o to Krystof nepožádá
+  - [x] Mac: Word rise (2026-12-15, blok 38, sloučením `v1.5`)
 - [x] Efekt Nízká kvalita (iOS 1.5 17, 2026-12-15, Krystof: "low quality, chci něco znekvalitnit"): Pixelace, Ztráta barev, Ztráta ostrosti, Doostření, Šum. Na klipy i vrstvy včetně textů, kostičky měřené na plátně (text sedí k záběru). Sloučeno do `v1.5`
   - [ ] Na iPhonu otestovat (TestFlight): záběr + text se stejným nastavením, export, HDR záběr
   - [ ] Android: chybí (parita: `FXKind` "lowQuality", nastavení `lowQuality` {pixelation, colorLoss, blur, sharpen, noise}, kostičky podle kratší strany plátna 1080 až 48 řádků). Nestavět, dokud o to Krystof nepožádá
-  - [ ] Mac: chybí (parita). Nestavět, dokud o to Krystof nepožádá
+  - [x] Mac: Nízká kvalita (2026-12-15, blok 38)
 - [x] Dadcam: rozlišení posuvníkem 144p až 720p (iOS 1.5 18, 2026-12-15, větev `claude/ios-15-18-dadcam-slider`, sloučeno do `v1.5`): jeden posuvník místo tří tlačítek, skáče na 144p / 240p / 360p / 480p / 576p / 720p, jemné cvaknutí na každém kroku. Staré projekty (240 / 360 / 480) se otevřou stejně
 - [ ] Android: Dadcam 144p, 576p a 720p (parita, `DadcamResolution` v `model/ClipFX.kt`, teď neznámé rozlišení spadne na 360p) a posuvník místo tlačítek. Nestavět, dokud o to Krystof nepožádá
-- [ ] Mac: Dadcam posuvník 144p až 720p (parita). Nestavět, dokud o to Krystof nepožádá
+- [x] Mac: Dadcam posuvník 144p až 720p (2026-12-15, blok 38)
 - [ ] Pomalé HSL u uživatele (iOS 1.5 15, 2026-12-15): iPhone 15 Pro Max, jeden klip Full HD 3 s, jen HSL (izolace žluté), náhled 3 fps a export 18 minut. Nepodařilo se zopakovat: HSL je jedna 3D LUT na GPU (kostka se staví 2 ms a drží se v paměti), na Macu 1 ms na snímek s HSL i bez, a test `HSLSpeedTests` (skutečný compositor, Full HD SDR i HEVC 10 bit HLG, export, HDR export i náhled) ukazuje, že HSL není dražší než změna expozice. Kód HSL je stejný na `main`, `v1.4` i `v1.5`. Čeká se na odpovědi uživatele: verze appky, jestli je pomalý i bez HSL (nebo s jinou úpravou, třeba Expozice), formát záznamu (4K / 1080p, 30 / 60 / 120 / 240 fps, Zpomalené video, Filmový režim, Akční režim, HDR / Dolby Vision, ProRes), Režim nízké spotřeby a jestli byl telefon horký. Ideálně ten soubor.
 
 - [x] Efekty jdou na sebe (iOS 1.5 13, 2026-12-14, větev `ios-15-13-stack-efektu`, sloučeno do `v1.5`): víc efektů na klipu i vrstvě, ťuk zapne / vypne (bez Žádná), čísla na dlaždicích, Pořadí s přetahováním, oranžová upozornění, Použít na s celým stackem
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá
-- [ ] Mac: víc efektů na klipu (parita). Nestavět, dokud o to Krystof nepožádá
+- [x] Mac: víc efektů na klipu (2026-12-15, blok 38: panel s Pořadím, workspace, Assety, Najít funkci a přetažení přidávají efekt k ostatním)
 
 - [ ] TestFlight build 1.5 (2612151953, 2026-12-15, z `v1.5` 334e30a1): všechno z 2612151828 plus čistý layout a lupa místo Bomba (iOS 1.5 22). Krystof testuje na iPhonu.
 - [x] TestFlight build 1.5 (2612151828, 2026-12-15, z `v1.5` f854bf59): všechno z 2612151118 plus předělaný Helios, Cenzura 2 se otevře hned po ťuknutí, In / Out ikony B a klidnější vzhled. Nahráno z lokálního archivu, CI bylo ve frontě. Nahrazený buildem 2612151953.
@@ -322,24 +322,24 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
 - [x] Magic Mask v 1.5 schovaná (iOS 1.5 12, 2026-12-14, Krystof: "Magic mask dej zatím pryč. Není to blízko hotovému."): přepínač `MagicMask.enabled = false`, kód zůstává, viz sekce 1.6
 - [x] Chroma Key jako samostatný nástroj v liště (iOS 1.5 12, 2026-12-14, Krystof): ikona vedle Masky u klipu, Stacku a obrázku / videa (Pokročilý režim), svítí, když je zapnutý; z panelu Maska pryč. Bombo, tip při importu a rychlé menu ho znají
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Chroma Key v liště
-  - [ ] Mac: dostane ho sám (stejný kód lišty), zkontrolovat. Android: chroma key je tam pořád v Masce, přesunout při další paritě
+  - [x] Mac: dostal ho sám (stejný kód lišty), zkontrolováno 2026-12-15 v bloku 38 (lišta, menu Klip, název panelu). Android: chroma key je tam pořád v Masce, přesunout při další paritě
 - [x] Magic Mask (iOS 1.5 02, 2026-12-13, Krystof: "Postav to"): maska Magická maska v panelu Maska u klipu a video vrstvy. Model EdgeTAM (Meta, Apache 2.0) jako volitelné stažení asi 28 MB (Úložiště nebo přímo v panelu), ťuk nebo tah na první snímek, maska se hned ukáže, doladění tahy + a −, Analyzovat klip s průběhem a Zrušit, masky v cache podle času zdroje, náhled i export z cache, Invert, Měkkost, Zmenšit / zvětšit. Jen iPhony se 6 GB a víc. Měření a převod v `bench/magicmask/`, model v GitHub release `krechkry/bombo-models`
   - [ ] Na iPhonu otestovat (TestFlight): první příprava modelu, rychlost analýzy, teplo, paměť, kvalita (`docs/co-testovat.md`)
   - [x] Repo `krechkry/bombo-models` a release `magicmask-edgetam-v1` založené (2026-12-13, Krystof: "Jo"), manifest i zip ověřené (velikost, SHA-256, stahování po kouscích)
   - [ ] Později: Magic Mask pro Stack, pro fotky (jen jeden snímek), jemnější okraj pro 4K (maska má 256 × 256 bodů), přenos masek v .bbc (teď se po otevření na jiném telefonu analyzuje znovu)
-  - [ ] Mac: chybí (model jde na Macu použít stejně, potřebuje panel a stažení). Android: chybí (EdgeTAM by šel přes ONNX / LiteRT, dnes má Android Custom masku přes EfficientSAM-Ti)
+  - [ ] Mac: Magic Mask je v 1.5 schovaný i na Macu (stejný kód), až se v 1.6 zapne, na Macu zkontrolovat. Android: chybí (EdgeTAM by šel přes ONNX / LiteRT, dnes má Android Custom masku přes EfficientSAM-Ti)
 - [x] GIFy a vrstvy (iOS 1.5 05, 2026-12-13): animované GIFy jako klip i vrstva (z Fotek, Souborů i vložením), průhlednost zůstává, přichytávání na konec celé smyčky se značkami na timeline; náhledy u vrstev (obrázek, video, GIF); trim vrstvy ukazuje snímek na okraji
   - [x] Výběr vrstvy, zvuku, titulku nebo Stacku mimo playhead: playhead jde na bližší okraj (za vrstvou na její konec), jako u klipů (2026-12-13, Krystofovo upřesnění inboxu)
   - [x] Samolepky Bombo (2026-12-13, Krystof "všechny co jsme měli vytvořené doposud"): 12 memů včetně zelenýho týpka, Bombo dvakrát, Absolute Cinema, pohyblivé, barva, nástroj Samolepky
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části GIFy, vrstvy a samolepky
-  - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
+  - [x] Mac: GIF, náhledy vrstev a samolepky přišly se sloučením `v1.5` (2026-12-15, blok 38), na Macu zatím nikdo nezkoušel. Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
 - [x] Export části timeline (iOS 1.5 08, 2026-12-13, Krystof: "Jak píšeš tak udělej", "In/out points by měly určitě snapovat na clips"): tlačítka [ Začátek a Konec ] vedle Play (jen když není nic vybrané), × zruší; limetkový pásek na pravítku s úchyty, které se přichytí na střihy (vždy), beaty / BPM mřížku a playhead; mimo část je timeline ztmavená. Export: nahoře "Exportuješ jen část", přepínač Celé video, před renderem otázka Exportovat kousek / celé. Snímek po snímku přesně, koncová karta za částí, zvuk na okrajích bez cvaknutí, SRT oříznuté a posunuté na 0. Uloženo v projektu (`exportRange`), jde vrátit
   - [x] Krystofův feedback k TF 2612140646 (iOS 1.5 14, 2026-12-14): ikony místo nápisů (6 návrhů v `inbox/2026-12-14-inout-ikony-navrhy.png`, výchozí A Vlajky, změna = `RangeMarkStyle.current`), tlačítka ve vlastní kapsli, čára čárkovaná a nenápadná na horní hraně pravítka, značky sedí přesně na čáře a při držení se zvětší a rozsvítí, chytit jdou jen značky (posun celé části zrušený), na exportu jen oranžové upozornění (bez přepínače Celé video), vlastní okno před exportem (část na jednom řádku, zelená Exportovat část, šedá Exportovat celé, červená Zrušit)
   - [ ] Krystof vybere ikonu z návrhů A až F
   - [x] Krystof vybral ikonu B (Hrana a šipka), nasazeno (iOS 1.5 20, 2026-12-15)
   - [x] Feedback k TF 2612151118 (iOS 1.5 20, 2026-12-15): ikony velikosti zpět / znovu, menší čas, tišší × blíž ikonám, ikony se nebarví (jen obrys a podklad), zpět / znovu ve stejné orámované skupince, jedno zaoblení pro orámovaná tlačítka
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Export části timeline
-  - [ ] Mac: chybí (projekt s částí otevře, export jde celý). Android: chybí (projekt s částí přečte a při uložení ji nechá, `JsonKeep`; export jde celý)
+  - [x] Mac: export části přišel se sloučením `v1.5` (2026-12-15, blok 38), na Macu zatím nikdo nezkoušel. Android: chybí (projekt s částí přečte a při uložení ji nechá, `JsonKeep`; export jde celý)
 
 - [x] Cenzura / Censor Blur (iOS 1.5 09, 2026-12-13, Krystof: "Tohle je pro 1.5"): Mozaika přejmenovaná na Cenzuru (staré projekty se otevřou beze změny). Vzhled Čtverce nebo Rozmazání, síla. Oblast: Celý obraz, Obdélník nebo Elipsa nakreslená v náhledu (posun, změna velikosti za rohy). Sledovat oblast: Vision sleduje, co je pod oblastí, a hýbe se OBLAST, obraz stojí (jinak než sledování u vrstvy). Rychle: Cenzurovat obličeje (najde a sleduje každý obličej v klipu) a Cenzurovat lidi (celé postavy, Maska osoby snímek po snímku). Měkký okraj. Analýza s průběhem a Zrušit, výsledek uložený u klipu, po trimu delším než analýza, jiném záběru nebo přesunuté oblasti tlačítko Analyzovat znovu. Klip i video vrstva, náhled = export, oko před / po
   - [x] Pruh přes oči / Censor stripe (2026-12-13, Krystof přes INBOX): v Cenzuře přepínač Pruh přes oči. Lidé: body obličeje Vision (střed každého oka), kočky a psi: póza zvířete Vision (dva body očí). Pruh podél spojnice očí (natáčí se s hlavou), Výška, Délka, Barva (černá). Analýza a cache stejně jako obličeje
@@ -348,11 +348,12 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [x] Cenzura 2 se po ťuknutí rovnou otevře a hledá oči (2026-12-15, Krystof po testu 2612151118)
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části Cenzura 1 a 2 a Cenzura
   - [ ] Později: obličeje na fotce (jeden snímek), oblast u video vrstvy, která sama sleduje (Track) nebo je stabilizovaná: rámeček v náhledu se pak nekryje s obrazem (cenzura sedí na záběru, rámeček na vrstvě)
-  - [ ] Mac: chybí (projekt s Cenzurou otevře jako Mozaiku přes celý obraz, nastavení oblasti nezná). Android: chybí (totéž). Cenzuru 2 (kind "censorBar") neznají vůbec, ověřit, že projekt s ní otevřou
+  - [x] Mac: Cenzura 1 a 2 (2026-12-15, blok 38, sloučením `v1.5`). Android: chybí (projekt s Cenzurou otevře jako Mozaiku přes celý obraz). Cenzuru 2 (kind "censorBar") Android nezná vůbec, ověřit, že projekt s ní otevře
 - [x] Stín na zemi / Contact Shadow (iOS 1.5 07, 2026-12-13): nový efekt v knihovně efektů (Stylizace). Spodní hrana obrazu (s alfou: výřez Magické masky i Masky osoby, samolepka, GIF, PNG, text, ořez; jinak obdélník) se překlopí dolů (Dopředu) nebo položí dozadu (Dozadu), zkrátí, nakloní, černá výplň, rozmazání a mizení rostou se vzdáleností od místa dotyku. Nastavení: Směr, Úhel, Délka, Krytí, Rozmazání, Mizení. Klip v hlavní stopě, vrstvy (obrázek, video, GIF, samolepka, text), klipy ve Stacku
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Stín na zemi
   - [ ] Později: keyframy nastavení efektů (systém efektů je zatím nemá, platí pro všechny efekty), barva stínu (Krystof chtěl černou)
-  - [ ] Mac: chybí. Android: chybí (Android projekt s tímhle efektem by efekt neznal)
+  - [x] Mac: Stín na zemi přišel se sloučením `v1.5` (2026-12-15, blok 38).
+  - [ ] Android: chybí (Android projekt s tímhle efektem by efekt neznal)
 - [x] Tančící samolepky (iOS 1.5 06, 2026-12-13): sekce Tančící ve výběru Samolepky, Deadpan mává, Dřep, Kývání a Mexická vlna (všechno Deadpan, schválené), na 132 BPM nebo BPM projektu, přesná smyčka 4 doby. Generátor `art/bombo-dance/`, soubory na sítě (GIF, MOV s průhledností) v `BOMBOCUT/assets/bombo-dance/`
   - [x] Dřep (dolů-dolů-nahoru-nahoru, rychle nahoru s bouncebackem): schválený na týpkovi z EndCard, pak všechno Deadpan (Krystof: "pokaždé ten deadpan týpek s totálně deadpan výrazem")
   - [x] Kývání (kývá se ze strany na stranu, ruce malinko vrtí): schválené nejdřív u kamery, pak bez kamery (Krystof: "odstraň tu kameru")
@@ -426,6 +427,7 @@ Větev `mac` od 2026-11-29 stojí na `v1.4` (Mac vyjde s 1.4).
 - [x] Mac: Kopírovat jako overlay a Knihovna zvuků schovaná do 1.5 (2026-12-12, větev `claude/mac-141-01-parita-483b88`, čeká na sloučení do `mac-tracks`). Při slučování do 1.5 vrátit `SoundLibraryFeature.on` na true, platí i pro Mac.
 - [x] Blok 30 písmo a úvodní obrazovky (2026-12-02, `mac-tracks`): jedna typografická škála a váha jako na iPhonu, volba velikosti ovládání při prvním otevření projektu (výchozí Normální), presety titulků i na novém Macu (render titulků ověřený proti iPhonu), desktopový domov s mřížkou projektů, úvod jedním stylem, kritik 3 kola. Viz [mac.md](mac.md) blok 30
 - [x] Blok 37 výkon a dlouhá videa (2026-12-13, Mac / 1.4.1 / 02, sloučeno do `mac-tracks`, feedback Krystofa z MacBooku): plynulá timeline u dlouhých projektů (zoom přes celý rozsah 5 → 47 fps, posun 20 → 60 fps na 90 min / 300 klipech), oddálení na celý projekt a Shift+Z, převod starých souborů víc najednou s odškrtáváním, přetažení AVI z Finderu. Testovací appka `BOMBOCUT/backups/mac-test/BOMBOCUT-1.4.1-vykon.app`. Vyzkoušet: seznam v [mac.md](mac.md) blok 37. Další krok, pokud bude přehrávání pořád sekat: oddělit čas od editoru (Observation).
+- [x] Blok 38 iOS 1.5 na Macu (2026-12-15 noc, Mac / 1.5 / 01, větev `claude/mac-15-parita`, čeká na sloučení do `mac-tracks`): sloučená celá `v1.5` (Rozmazání objektivu, Helios, Nízká kvalita, Dadcam posuvník, Word rise, víc efektů na klipu, Cenzura 1 a 2, Chroma Key jako nástroj, Magic Mask schovaný, Bombo, samolepky, GIF, export části) a s ní i zbytek 1.4.1 (červený snímek před negativem, živá maska po střihu). Workspace Efekty, Assety, Najít funkci a přetažení efektu přidávají efekt k ostatním. Vyzkoušet: seznam v [mac.md](mac.md) blok 38. Mac větev od teď stojí na `v1.5`.
 - [ ] **MCP pro Clauda v Mac verzi** (původní zadání) (Krystof 2026-11-29, velmi důležité, zatím nestavět): Claude se připojí k běžící appce a ovládá střižnu. Jen Mac (rozhodnuto 2026-11-30). Plán a otázky v [mac.md](mac.md) (2c).
 - [ ] Fáze 2b: video v jakékoli stopě = plnohodnotný klip, na iPhonu i Macu; overlay jen text a obrázky (rozhodnuto 2026-11-29, velké, viz mac.md)
 - [ ] Fáze 3: vydání v App Store (stejná appka, Mac s vlastním nákupem)
