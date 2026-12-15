@@ -93,11 +93,11 @@ Sloučeno do `v1.4`.
 - [x] Titulky: "Načítám zvuk" se zasekne při prvním generování, nejde zrušit
 - [x] Anamorphic: export bez desqueeze (hlášení uživatele)
 - [x] Autotune: "Pracuju na hlasu" visí, i když je hlas hotový (i po vyprázdnění Caches)
-- [ ] Na později (1.5): oddělit čas playheadu od `EditorModel`, ať se při přehrávání nepřepočítává celá střižna (víc v decisions.md, 2026-12-10)
+- [x] Oddělit čas playheadu od `EditorModel` (iOS 1.5 25, 2026-12-15, `PlayheadClock`): při přehrávání se celá střižna překreslí 10x méně. Ověřit plynulost na iPhonu v TestFlightu.
 
 ### 1.4.1 efekty na overlayích a textech (větev `claude/ios-141-efekty-overlay-9f0629`, 2026-12-10)
 - [x] Efekty (panel s kategoriemi, Oblíbené, Použít na) na textech, obrázcích a videích v horních stopách, náhled i export. Text bez VHS a Dadcam. Čeká na sloučení do `v1.4` (INBOX) a test na iPhonu.
-- [ ] Na později (1.5): efekty na adjustment vrstvách a Stacku
+- [x] Na později (1.5): efekty na adjustment vrstvách a Stacku (iOS 1.5 24, 2026-12-15, sloučeno do `v1.5`)
 
 
 Velké novinky: Presets bundle (SUBS titulky, TEXT, TRANS přechody, EFF efekty), audio (Autotune, Bombo Library), texty a Stacky.
@@ -151,8 +151,10 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
 - [x] Hudba (robo písničky) z 1.4 vypnutá (2026-12-03, Krystof "Robo music zatím vzdáme"): přepínač `MusicFeature.robo = false`, kód zůstává, viz Robo Proxy Music níže
 - [ ] Systém efektů (pravidla v backlogu: jeden efekt na klip, pamatuje si poslední nastavení, efekty i na adjustment vrstvách, nesmí shodit appku)
   - [x] Základ (2026-11-29): nástroj Efekty u klipu, jeden efekt na klip, pamatuje si poslední nastavení, Reset
-  - [ ] Efekty na adjustment vrstvách a na Stacku **Přesunuto do 1.5 (Krystof 2026-12-05).**
-  - [ ] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti), až přijdou těžké efekty (Tracker HUD, VHS) **Přesunuto do 1.5 (Krystof 2026-12-05).**
+  - [x] Efekty na adjustment vrstvách a na Stacku (iOS 1.5 24, 2026-12-15, větev `ios-15-24-fx-adjustment-stack`, sloučeno do `v1.5`). Vrstva úprav: Otřesy kamery, VHS, Dadcam, Nízká kvalita, Rozmazání objektivu, Helios na všechno pod ní. Stack: totéž plus Stín a Stín na zemi. Bez Cenzury, Stop motion a Dlouhé závěrky (ty zůstávají na klipech). Na iPhonu otestovat.
+  - [ ] Android: efekty na vrstvě úprav a na Stacku (parita: `ClipStack.fx` / `moreFX`, druhy podle `FXKind.onWholeFrame` / `fitsStack`). Nestavět, dokud o to Krystof nepožádá
+  - [ ] Mac: efekty na vrstvě úprav a na Stacku (parita). Nestavět, dokud o to Krystof nepožádá
+  - [x] Pojistky pro těžké efekty (rozpočet na snímek, hlídání paměti): iOS 1.5 25, 2026-12-15, `HeavyFX` (Rozmazání objektivu a Helios při přehrávání lehčí, v pauze a exportu beze změny). Ověřit na iPhonu v TestFlightu. Další těžké efekty (Tracker HUD) mají jít přes `HeavyFX` taky. Mac a Android: zatím ne.
   - [ ] EFF-01 Tracker HUD (otázka: jeden efekt se třemi přepínači Coordinates / Boxes / Lines?) **Přesunuto do 1.5 (Krystof 2026-12-05).**
   - [x] EFF-02 Camera Shake (2026-11-29). Oprava 2026-11-29: s motion blurem byl obraz moc tmavý (v buildu 2611291712), opraveno.
   - [x] EFF-03 VHS Overlay plus filtr VHS ve Filtrech (2026-11-29)

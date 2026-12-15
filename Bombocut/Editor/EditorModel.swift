@@ -91,7 +91,31 @@ final class EditorModel: ObservableObject {
     @Published var project: Project
     /// A selected clip being swiped up: its copy on the way into the layers (see `liftBegin`).
     @Published var clipLift: ClipLift?
-    @Published var currentTime: Double = 0
+    /// The playhead's time lives in its own small object (`PlayheadClock`), so a playback tick doesn't redraw
+    /// the whole editor. Views that move with the time watch `clock`; the rest of the editor is told on every
+    /// change while paused (scrubbing, edits) and a few times a second while playing (`editorRefresh`).
+    let clock = PlayheadClock()
+    var currentTime: Double {
+        get { clock.time }
+        set {
+            if Self.editorRefresh(playing: isPlaying, told: editorTime, now: newValue) {
+                objectWillChange.send()
+                editorTime = newValue
+            }
+            clock.time = newValue
+        }
+    }
+    /// The playhead time the whole editor last heard about.
+    private var editorTime: Double = 0
+    /// How often (in playhead seconds) the whole editor hears about the time while playing: 4 times a second
+    /// instead of 60. Things that move every frame (time readout, timeline, caption lines) watch `clock`.
+    nonisolated static let playingRefreshStep = 0.25
+
+    /// Whether a new playhead time should redraw the whole editor: always while paused (as before 1.5), while
+    /// playing only once it has moved `playingRefreshStep` from the last time the editor heard (or jumped back).
+    nonisolated static func editorRefresh(playing: Bool, told: Double, now: Double) -> Bool {
+        !playing || abs(now - told) >= playingRefreshStep - 1e-9
+    }
     @Published private(set) var isPlaying = false {
         didSet {
             if isPlaying != oldValue {
@@ -99,7 +123,10 @@ final class EditorModel: ObservableObject {
                 ThumbnailCache.shared.playing = isPlaying   // leave the decoders to the player
                 Proxies.shared.playing = isPlaying
                 // a mask transition that couldn't keep up stopped on an older mask: this frame's own now
-                if CutStyleRenderer.live.setPlaying(isPlaying) { refreshFrame() }
+                let cutRedraw = CutStyleRenderer.live.setPlaying(isPlaying)
+                // heavy effects drew lighter while playing (`HeavyFX`): paused, the frame at full editor quality
+                let heavyRedraw = HeavyFX.shared.setPlaying(isPlaying)
+                if cutRedraw || heavyRedraw { refreshFrame() }
                 if !isPlaying { applyDeferredRebuild() }
                 if !isPlaying { voiceoverPlaybackStopped() }
             }
@@ -4246,8 +4273,9 @@ final class EditorModel: ObservableObject {
         case .overlayFX:
             // the whole stack; a text skips the effects it doesn't take (VHS, Dadcam), and a layer that takes none
             // of them stays as it was; no effect takes them off
+            // (adjustment layers give theirs only to other adjustment layers, iOS 1.5 24)
             let fit = s.fxs.filter { $0.kind.fits(o) }
-            guard !o.isAdjustment, s.fxs.isEmpty || !fit.isEmpty else { return }
+            guard o.isAdjustment == s.isAdjustment, s.fxs.isEmpty || !fit.isEmpty else { return }
             o.fxs = fit
             return
         case .overlayCrop:
@@ -4344,7 +4372,8 @@ final class EditorModel: ObservableObject {
             let src = project.overlays.first { $0.id == source }
             return project.overlays.filter { o in
                 switch kind {
-                case .overlayFX: return !o.isAdjustment && (src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true)
+                case .overlayFX: return o.isAdjustment == (src?.isAdjustment ?? false)
+                    && (src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true)
                 case .overlayCrop: return o.isMedia
                 case .overlayFilter: return o.takesFilter
                 case .overlayMask:
@@ -6663,7 +6692,7 @@ extension EditorModel {
         return project.clips.contains { on($0.staticLook.effects) || $0.keyframes.contains { on($0.look.effects) } || $0.filter != nil
                                         || !$0.fxs.isEmpty }
             || project.overlays.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }
-            || project.stacks.contains { on($0.effects) || $0.filter != nil }
+            || project.stacks.contains { on($0.effects) || $0.filter != nil || !$0.shownFXs.isEmpty }
     }
 
     /// Holding the eye: everything without its effects, until the finger lifts.

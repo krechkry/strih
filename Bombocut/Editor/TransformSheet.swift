@@ -167,6 +167,11 @@ struct TransformTabView: View {
     @State private var draft = ""
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let t = model.editedTransform ?? ClipTransform()
         let keyed = model.transformKeyed
         VStack(alignment: .leading, spacing: 14) {

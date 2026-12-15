@@ -84,8 +84,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                               *  Stack's picture with its layers on it). */
                              val flipX: Boolean = false, val flipY: Boolean = false,
                              /** A picture with grain: which of the grain patterns shows now (-1: no grain). */
-                             val grain: Int = -1) {
-        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset|${marks.hashCode()}|${slide?.first}|${slide?.second}|$vhsFrame"
+                             val grain: Int = -1,
+                             /** Word rise: the words still on their way up, each with its own phase (in steps). */
+                             val rise: Map<Int, Double> = emptyMap()) {
+        val state: String get() = "$active|$visibleWords|$typed|${fx?.first}|${fx?.second}|$wordOffset|${marks.hashCode()}|${slide?.first}|${slide?.second}|$vhsFrame|${rise.toSortedMap()}"
     }
 
     /** What shows at timeline time t, top layer last. */
@@ -112,7 +114,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                     dy = h * 0.035 * (1 - p)
                     alpha = minOf(p, outT)
                 }
-                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.popRows, CaptionAnim.none -> {}
+                CaptionAnim.words, CaptionAnim.popWords, CaptionAnim.popRows, CaptionAnim.wordRise, CaptionAnim.none -> {}
             }
             if (alpha <= 0.004) return@forEachIndexed
             val spoken = cue.words.indexOfLast { it.start <= t }
@@ -148,6 +150,24 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                 if (since >= 0 && since < TextRenderer.slideTime)
                     slide = (spoken - 1) to (minOf(TextRenderer.fxSteps - 1, (since / TextRenderer.slideTime * TextRenderer.fxSteps).toInt()) + 1.0) / TextRenderer.fxSteps
             }
+            // Word rise: the words still on their way up, each with its own step along the rise (iOS CaptionRenderer)
+            val rise = HashMap<Int, Double>()
+            if (st.anim == CaptionAnim.wordRise && st.stacked != true) {
+                fun step(since: Double) = (minOf(TextRenderer.riseSteps - 1, (since / TextRenderer.riseTime * TextRenderer.riseSteps).toInt()) + 0.5) / TextRenderer.riseSteps
+                if (cue.words.isEmpty()) {
+                    // no word timings: the whole line rises at once, word by word drawn the same
+                    val n = cue.text.split(' ', '\n').count { it.isNotEmpty() }
+                    val since = t - cue.start
+                    if (since >= 0 && since < TextRenderer.riseTime) for (i in 0 until n) rise[i] = step(since)
+                } else {
+                    for (i in 0..maxOf(0, spoken)) {
+                        if (i >= cue.words.size) break
+                        // the first word shows from the caption's start (like Word by word), the rest when said
+                        val since = t - (if (i == 0) minOf(cue.start, cue.words[0].start) else cue.words[i].start)
+                        if (since >= 0 && since < TextRenderer.riseTime) rise[i] = step(since)
+                    }
+                }
+            }
             val vhs = st.vhs == true
             val jitter = if (vhs) TextRenderer.vhsJitter(t, st.size * minOf(w, h)) else 0.0
             // word colors and spoken word colors run on along the whole track
@@ -159,10 +179,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             out.add(Piece("c$k|${cue.id}", cue.text, st, false, (w / 2 + st.x * w + jitter).toFloat(), (h * st.y + dy).toFloat(),
                           scale.toFloat(), Math.toDegrees(st.rotation).toFloat(), alpha.toFloat(),
                           active = if (TextRenderer.tracksSpoken(st)) maxOf(0, spoken) else null,
-                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords) maxOf(1, spoken + 1)
+                          visibleWords = if (st.anim == CaptionAnim.words || st.anim == CaptionAnim.popWords || (st.anim == CaptionAnim.wordRise && cue.words.isNotEmpty())) maxOf(1, spoken + 1)
                                          else if (st.anim == CaptionAnim.popRows) starts.getOrElse(row + 1) { Int.MAX_VALUE } else null,
                           typed = typed, fx = fx, wordOffset = offset, behind = st.behindSubject,
-                          marks = marks, slide = slide, vhsFrame = if (vhs) kotlin.math.floor(t * 15).toInt() else null))
+                          marks = marks, slide = slide, vhsFrame = if (vhs) kotlin.math.floor(t * 15).toInt() else null, rise = rise))
         }
         for (o in project.overlays) {
             val pic = o.kind as? OverlayKind.Image
@@ -308,7 +328,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // typing makes a new block per letter: keep the cache small
         if (blocks.size > 48) blocks.clear()
         val text = blocks.getOrPut(Triple(p.text, p.style, p.state)) {
-            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset, p.marks, p.slide, p.vhsFrame)
+            TextRenderer.render(p.text, p.style, w, h, p.wrap, p.active, p.visibleWords, p.typed, p.fx, p.wordOffset, p.marks, p.slide, p.vhsFrame, p.rise)
         } ?: return null
         // a Stack's text: the Stack's colors and filter on it too
         val ou = p.outer ?: return text

@@ -2,6 +2,26 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Plynulejší přehrávání: čas playheadu zvlášť a rozpočet pro těžké efekty (iOS 1.5 25)
+- Úkol z roadmapy (2026-12-10 a pojistky z backlogu 1.4). Výstup exportu se nemění, náhled v pauze taky ne.
+- Čas playheadu má vlastní malý objekt `PlayheadClock` (`Editor/PlayheadClock.swift`). `EditorModel.currentTime` zůstává (čte a zapisuje hodiny), takže zbytek kódu se nemění. V pauze se při každé změně času překreslí celá střižna jako dřív (scrub, úpravy, krok po snímku). Při přehrávání jen 4x za sekundu (`playingRefreshStep` 0,25 s, skok zpátky hned); 60x za sekundu se překreslí jen to, co hodiny sleduje: čas pod videem, posun timeline (`onPlayheadChange`), řádky titulků, živý řádek voiceoveru, rámečky a nástroje nad obrazem (ne samotný obraz), tlačítko klíčového snímku a panely, které čas ukazují (Adjust, Transformace, 3D, Ořez, Rychlost, Sledování, Overlay, Titulky, Beats). Panel ukazující čas se tedy překresluje stejně jako dřív.
+- Měření (simulátor iPhone 17, test `PlaybackSmoothnessTests`, skutečné přehrávání 2 s): 121 tiků hodin, dřív 121 překreslení celé střižny, teď 12 (8 od času, zbytek Play / Pause a podobně), tedy asi 10x méně.
+- Těžké efekty (`Engine/HeavyFX.swift`): Rozmazání objektivu a Helios mají v náhledu při přehrávání lehčí kvalitu, v pauze plnou náhledovou (6 kroužků, Lanczos, maska lidí Vision balanced na 512), v exportu beze změny (10 kroužků, maska accurate). Kroky při přehrávání: 4 kroužky a maska na 384; 3 kroužky, rychlá maska na 320; 2 kroužky, rychlá maska na 256. Všechny zmenšují obraz pro rozmazání půlením místo Lanczosu (na GPU Macu stál Lanczos víc než rozmazání samo, pod rozmazáním je rozdíl průměrně 0,13 %). Šetřič baterie začíná o krok níž.
+- Rozpočet na snímek: compositor u každého náhledového snímku změří kreslení (`HeavyFX.frameDrawn`). Když průměr 8 snímků s těžkým efektem přeleze 24 ms (z 33 ms na snímek při 30 fps), přejde se o krok níž, pod 12 ms o krok výš. Po pauze se snímek překreslí v plné kvalitě (`refreshFrame`).
+- Hlídání paměti: varování iOS o paměti nebo méně než 350 MB volné paměti pro appku zapne nejlehčí krok (po varování na 20 s), i v pauze.
+- Měření těžkých efektů (simulátor, 1080x1920, `testHeavyEffectBench`): práce kernelu Rozmazání objektivu v milionech vzorků export 258, pauza 36, přehrávání 7,6 / 2,6 / 0,6; Helios 115, 16, 3,4 / 1,1 / 0,3. Čas na GPU Macu nad prázdný snímek: Rozmazání objektivu pauza 4,6 ms, přehrávání 3,5 / 2,4 / 3,6 ms; Helios pauza 6,3, přehrávání 3,3 ms. GPU Macu je mnohonásobně rychlejší než iPhonu, takže skutečné zrychlení na telefonu je potřeba ověřit v TestFlightu. Maska lidí (Vision) se na simulátoru změřit nedá (bez Neural Engine vychází 1 až 3 ms, na telefonu je to největší položka).
+- Nevyzkoušeno na iPhonu (jen simulátor a testy).
+
+## 2026-12-15: Efekty na vrstvě úprav a na Stacku (iOS 1.5 24)
+- Úkol z roadmapy (Krystof přesunul do 1.5 2026-12-05), pravidla z `docs/1.4-backlog.md`: pamatuje si poslední nastavení, nesmí shodit appku, Použít na. Stejný panel jako u klipu (stackování efektů z iOS 1.5 13 platí i tady).
+- Vrstva úprav nemá vlastní obraz, takže bere jen efekty, které umí celý hotový snímek (`FXKind.onWholeFrame`): Otřesy kamery (celý snímek se třese, s motion blurem, Schovat okraje přiblíží), VHS, Dadcam, Nízká kvalita, Rozmazání objektivu, Helios. Jdou na všechno pod vrstvou (jako její Adjust a filtr), po Adjustu a filtru, a míchají se s nezměněným snímkem podle průhlednosti a prolnutí vrstvy.
+- Stack bere efekty na svůj složený obraz (`FXKind.fitsStack`): ty samé plus Stín a Stín na zemi (zmenšený nebo oříznutý Stack má okraj). Pořadí kroků jako u klipu: otřesy na umístění Stacku, stíny pod umístěný obraz (Stín na zemi s maskou objektu pod objekt), looky celého obrazu na konci.
+- Bez Cenzury, Stop motion a Dlouhé závěrky na vrstvě úprav i na Stacku: Cenzura hledá obličeje a oči ve vlastních snímcích klipu (analýza souboru), Stop motion a Dlouhá závěrka drží snímky klipu přímo v kompozici. Na složeném obrazu by to znamenalo nové analýzy a přestavbu videa; dají se dát na klipy uvnitř Stacku. Panel to u Stacku napíše.
+- Uložení: Stack dostal `fx` a `moreFX` jako klip, zapisují se jen když nějaké efekty má, takže staré projekty a Stacky bez efektů se ukládají stejně jako dřív. Vrstva úprav používá svoje existující `fx` / `moreFX`. Efekt, který se na cíl nehodí (třeba z novější appky), se nekreslí.
+- Použít na: vrstva úprav dává efekty jen jiným vrstvám úprav, ostatní vrstvy jen sobě navzájem. Stack Použít na nemá (stejně jako jeho Adjust).
+- Pojistky pro těžké efekty: platí oranžové upozornění na moc těžkých efektů najednou (`FXStack.warning`). Rozpočet na snímek řeší iOS 1.5 23 (plynulost).
+- Android a Mac: zatím ne (parita v roadmapě). Android projekt s efektem na Stacku nebo vrstvě úprav otevře, efekt jen nekreslí.
+
 ## 2026-12-15: In / Out menší a klidnější (iOS 1.5 20, TF 2612151118)
 - Krystof vybral ikonu B (Hrana a šipka): "Varianta B prosím". `RangeMarkStyle.current = .barArrow`, platí pro tlačítka i značky na pravítku.
 - Krystof: ikony In / Out moc velké a aktivní menu překrývá čas, čas taky moc velký, × moc daleko a moc výrazné, ikony se při aktivní části nemají barvit (stačí obrys a podklad), stejná tlačítka mají různé zaoblení, undo / redo do stejného ohraničeného kontejneru.

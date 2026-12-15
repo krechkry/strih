@@ -4,29 +4,42 @@ import UIKit
 // MARK: Model actions
 
 extension EditorModel {
-    /// What the Effects panel works on: the selected text, picture or video layer (iOS 1.4.1), else the selected clip.
+    /// What the Effects panel works on: the selected layer (texts, pictures, videos since iOS 1.4.1, adjustment
+    /// layers since iOS 1.5 24), the selected Stack (iOS 1.5 24), else the selected clip.
     enum FXTarget: Equatable {
-        case clip(Int), layer(Int)
+        case clip(Int), layer(Int), stack(Int)
     }
 
     var fxTarget: FXTarget? {
-        if let oi = selectedOverlayIndex { return project.overlays[oi].isAdjustment ? nil : .layer(oi) }
+        if let oi = selectedOverlayIndex { return .layer(oi) }
+        if let k = selectedStackIndex { return .stack(k) }
         return selectedIndex.map { .clip($0) }
     }
 
-    /// The panel is on a layer (text, picture, video), not a clip.
+    /// The panel is on a layer (text, picture, video, adjustment), not a clip or Stack.
     var fxOnLayer: Bool { if case .layer = fxTarget { return true }; return false }
 
-    /// The effects the selected clip or layer can take (a text doesn't take VHS or Dadcam, see `FXKind.fits`).
+    /// The panel is on a Stack.
+    var fxOnStack: Bool { if case .stack = fxTarget { return true }; return false }
+
+    /// The panel is on an adjustment layer (its effects go on the whole frame under it).
+    var fxOnAdjustment: Bool { if case .layer(let oi) = fxTarget { return project.overlays[oi].isAdjustment }; return false }
+
+    /// The effects the selected clip, layer or Stack can take (a text doesn't take VHS or Dadcam, an adjustment
+    /// layer and a Stack only the ones that work on a whole picture, see `FXKind.fits` and `FXKind.fitsStack`).
     func fxFits(_ kind: FXKind) -> Bool {
-        if case .layer(let oi) = fxTarget { return kind.fits(project.overlays[oi]) }
-        return true
+        switch fxTarget {
+        case .layer(let oi): return kind.fits(project.overlays[oi])
+        case .stack: return kind.fitsStack
+        default: return true
+        }
     }
 
     private func fxValue(in p: Project, _ t: FXTarget) -> [ClipFX] {
         switch t {
         case .clip(let i): return p.clips[i].fxs
         case .layer(let oi): return p.overlays[oi].fxs
+        case .stack(let k): return p.stacks[k].fxs
         }
     }
 
@@ -34,6 +47,7 @@ extension EditorModel {
         switch t {
         case .clip(let i): p.clips[i].fxs = fxs
         case .layer(let oi): p.overlays[oi].fxs = fxs
+        case .stack(let k): p.stacks[k].fxs = fxs
         }
     }
 
@@ -187,6 +201,14 @@ struct FXSheet: View {
                             }
                         }
                         if let w = FXStack.warning(on) { warningNote(w) }
+                        if model.fxOnAdjustment {
+                            Text(loc("On everything under this layer, for as long as it runs."))
+                                .font(.footnote).foregroundStyle(Theme.muted)
+                        } else if model.fxOnStack {
+                            Text(loc("On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)."))
+                                .font(.footnote).foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if !on.isEmpty { applyRow }
                     }
                 } else {
@@ -208,6 +230,7 @@ struct FXSheet: View {
         }
         .onChange(of: model.selectedClipID) { _, _ in adjusting = false }
         .onChange(of: model.selectedOverlayID) { _, _ in adjusting = false }
+        .onChange(of: model.selectedStackID) { _, _ in adjusting = false }
     }
 
     /// "Effects", and with two or more on: Order (top right), which opens the list to change their order.
@@ -260,7 +283,11 @@ struct FXSheet: View {
 
     /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
     /// On a layer: on every layer that takes it, or the picked ones.
-    private var applyRow: some View { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
+    /// A Stack has no Apply to (like its Adjust).
+    @ViewBuilder
+    private var applyRow: some View {
+        if !model.fxOnStack { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
+    }
 
     // MARK: Camera Shake
 
@@ -282,7 +309,7 @@ struct FXSheet: View {
         slider("Speed", s.frequency, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.frequency = v; return n }() } }
         slider("Rotation", s.rotation, 0...1, percent: true) { v in model.editFX { $0.shake = { var n = s; n.rotation = v; return n }() } }
         slider("Motion blur", s.shutter, 0...360, percent: false) { v in model.editFX { $0.shake = { var n = s; n.shutter = v.rounded(); return n }() } }
-        if !model.fxOnLayer {   // a layer's edges show anyway: it shakes without zooming
+        if !model.fxOnLayer || model.fxOnAdjustment {   // a layer's edges show anyway: it shakes without zooming
             OnOffRow(title: "Hide edges", subtitle: "Zooms in just enough that the frame's edges never show", isOn: s.autoZoom) { on in
                 model.changeFX { $0.shake = { var n = s; n.autoZoom = on; return n }() }
             }
