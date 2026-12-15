@@ -13,7 +13,7 @@ EN
 - Censor 1 (an area that follows) and Censor 2 (a bar over the eyes).
 - Chroma Key is its own tool in the tool bar and in the Clip menu.
 - Word rise caption animation.
-- Bombo, the helper, stickers, GIF layers and exporting just part of the timeline came along from the iPhone.
+- Stickers, GIF layers and exporting just part of the timeline came along from the iPhone.
 - From 1.4.1: the Inverted Frame transition shows one red frame before the negative, and Flash Mask follows the person after the cut.
 
 CS
@@ -23,7 +23,7 @@ CS
 - Cenzura 1 (oblast, která sleduje) a Cenzura 2 (pruh přes oči).
 - Chroma Key je samostatný nástroj v liště a v menu Klip.
 - Animace titulků Word rise.
-- Bombo (průvodce), samolepky, GIF vrstvy a export jen části timeline přišly z iPhonu.
+- Samolepky, GIF vrstvy a export jen části timeline přišly z iPhonu.
 - Z 1.4.1: přechod Negativ ukáže před negativem jeden červený snímek a Maska osoby sleduje postavu i po střihu.
 
 ## Mac 1.4.1: Speed and long videos (větev `claude/mac-141-02-vykon`, sloučeno do `mac-tracks`)

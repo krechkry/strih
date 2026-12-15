@@ -1120,7 +1120,8 @@ struct EditorView: View {
             if !Device.mac && pro { guidesMenu }
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
             if sideLayout && windowWidth >= 1100 { inspectorButton }
-            HelperButton(anchor: HelperAnchor.editorHelp) { model.pause() }
+            // Bombo's guides point at the iPhone layout: not on the Mac until they know its bars (block 38)
+            if !Device.mac { HelperButton(anchor: HelperAnchor.editorHelp) { model.pause() } }
             // picking a captions track: Export dims, so the lime check on the card is the one thing to tap
             let dim = model.captionTrackPick != nil
             Button { model.pause(); sheet = .export } label: {

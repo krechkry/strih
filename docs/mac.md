@@ -321,7 +321,7 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
     - Vlastnosti (Inspector) nemají sekci Efekty ani Autotune, jde to přes lištu a pravé tlačítko.
     - KRITIK na celé Mac rozhraní po sloučení se nepouštěl.
 - [x] **38 iOS 1.5 na Macu** (2026-12-15 noc, Mac / 1.5 / 01, větev `claude/mac-15-parita` z `mac-tracks` b65cc79e + `v1.5` 85487796)
-  - Sloučená celá `v1.5`. Mac je Mac Catalyst (stejný kód), takže všechno z iOS 1.5 je na Macu hned: Rozmazání objektivu a Helios, Nízká kvalita, Dadcam s posuvníkem 144p až 720p, animace titulků Word rise, víc efektů na jednom klipu (Pořadí), Cenzura 1 a 2, Chroma Key jako vlastní nástroj, Magic Mask schovaný, Bombo (průvodce), samolepky, GIF vrstvy, export části timeline, náhledy vrstev. S `v1.5` přišla i celá 1.4.1 (červený snímek před negativem, maska osoby a Vjezd postavy sledují postavu po střihu, export nečeká na závěrečné kartě).
+  - Sloučená celá `v1.5`. Mac je Mac Catalyst (stejný kód), takže všechno z iOS 1.5 je na Macu hned: Rozmazání objektivu a Helios, Nízká kvalita, Dadcam s posuvníkem 144p až 720p, animace titulků Word rise, víc efektů na jednom klipu (Pořadí), Cenzura 1 a 2, Chroma Key jako vlastní nástroj, Magic Mask schovaný, samolepky, GIF vrstvy, export části timeline, náhledy vrstev. S `v1.5` přišla i celá 1.4.1 (červený snímek před negativem, maska osoby a Vjezd postavy sledují postavu po střihu, export nečeká na závěrečné kartě).
   - Po macovsku: záložka Efekty ve workspace vlevo, Assety, Najít funkci a přetažení efektu na klip nebo vrstvu přidají jeden efekt k ostatním (druhý klik sundá jen ten jeden), ukazují jen efekty z knihovny (`FXKind.library`). Chroma Key je v liště, v menu Klip a v panelu vpravo s názvem. Samolepka je pro Najít funkci obrázek. Hlavička panelu Efekty: na Macu bez nadpisu (je v panelu nahoře), tlačítko Pořadí zůstává. Mac písma (`.pFootnote`, `.ms`) a větší rozměry zůstaly, nové hodnoty z 1.5 platí na iPhonu.
   - Ověřeno: Mac build (Debug, Mac Catalyst), snímky běžící appky (`scripts/mac-kritik.sh` s novým snímkem `13-04b-panel-efekty`: workspace Efekty s novými efekty, panel Efekty na vrstvě).
   - Vyzkoušet na Macu:
@@ -331,8 +331,8 @@ Krystof 2. 12.: "Na Macu musí být celá timeline volný canvas." Jen Mac, iPho
     4. Cenzura 1 (oblast, sledování) a Cenzura 2 (pruh přes oči) na klipu s člověkem.
     5. Chroma Key: v liště (kategorie Vzhled), menu Klip, Shift+Space "chroma". Maska už Chroma key nemá, Magic Mask v Masce není.
     6. Titulky > Animace > Word rise.
-    7. Bombo (lupa vpravo nahoře na domově i ve střižně), samolepky (lišta bez výběru), export části timeline.
-  - Co na Macu ještě chybí nebo potřebuje vlastní práci: Bombo na Macu nikdo neprošel (prohlídky míří na iPhone rozložení, na Macu může ukazovat na místa, která tam nejsou), Vlastnosti (Inspector) nemají sekci Efekty, záložka Efekty vlevo nemá kategorie a pohyblivé náhledy, Mac čte první knihovnu zvuků (ne `v2/`).
+    7. Samolepky (lišta bez výběru), GIF jako vrstva, export části timeline (In / Out).
+  - Co na Macu ještě chybí nebo potřebuje vlastní práci: Bombo je na Macu schovaný (tlačítko ve střižně jen na iPhonu a iPadu, uvítací prohlídka se na Macu nespustí, protože Mac domov nemá kartu Nový projekt, na kterou míří). Prohlídky by potřebovaly Mac rozložení (kategorie lišty, workspace, panel vpravo). Vlastnosti (Inspector) nemají sekci Efekty, záložka Efekty vlevo nemá kategorie a pohyblivé náhledy, Mac čte první knihovnu zvuků (ne `v2/`).
 
 #### Plán z bloku 18 (research 2026-11-30)
 

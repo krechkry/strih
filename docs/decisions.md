@@ -10,7 +10,8 @@ Krystof večer: přes noc dělat všechno, co jde, včetně parity Macu (ruší 
 - **Konflikty:** Mac si nechal svoje písma (`.pFootnote`, `.ms`) a větší rozměry tlačítek, nové rozměry z 1.5 (výšky 36, 44, 54, rohy) platí na iPhonu přes `Device.mac ? ... : ...`. Kód lišty nástrojů je na Macu ve `toolContent` (Mac ho staví i jako kategorie), nové nástroje 1.5 (Chroma Key, Barva samolepky, Samolepky) jsou tam doplněné ručně. Domovská obrazovka Macu (vlastní) dostala Bombo, ikonky a zámek menu projektu jako iPhone. `SoundLibraryFeature.on` = true i na Macu (jak říkala poznámka z 1.4.1 01).
 - **Víc efektů po macovsku:** klik ve workspace Efekty, v Assetech a v Najít funkci a přetažení efektu na klip nebo vrstvu přidá jeden efekt k ostatním (druhý klik sundá jen ten), jako ťuknutí v knihovně na iPhonu. "Na všechny klipy" přidá efekt ke každému klipu, kde ještě není. Seznamy ukazují `FXKind.library` (stejné pořadí jako na iPhonu, bez skrytých druhů).
 - **Panel Efekty na Macu:** nadpis "Efekty" se uvnitř nekreslí (je v hlavičce panelu), tlačítko Pořadí zůstává.
-- **Neověřeno myší:** nikdo u Macu, ověřeno buildem, snímky z `scripts/mac-kritik.sh` a CI. Bombo prohlídky míří na rozložení iPhonu, na Macu je potřeba projít.
+- **Bombo na Macu zatím ne:** jeho prohlídky míří na rozložení iPhonu (lišta v jedné řadě, panel zdola). Tlačítko ve střižně je jen na iPhonu a iPadu, uvítací prohlídka se na Macu sama nespustí (čeká na kartu Nový projekt, kterou Mac domov nemá). Kód je na Macu přeložený, zapne se, až prohlídky budou znát Mac lištu a workspace.
+- **Neověřeno myší:** nikdo u Macu, ověřeno buildem, testy v Mac Catalyst, snímky z `scripts/mac-kritik.sh` a CI.
 
 ## 2026-12-13: Mac 1.4.1 02, výkon a dlouhá videa (větev `claude/mac-141-02-vykon`)
 
