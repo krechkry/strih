@@ -14,7 +14,6 @@ import android.media.MediaFormat
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
-import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -155,7 +154,7 @@ object Transcriber {
     fun audible(p: Project, hasSound: (String) -> Boolean = { true }): Boolean =
         p.clips.any { !it.isOff && it.volume > 0.001 && !it.still && hasSound(it.mediaFile) } || p.audio.any { !it.isOff && it.volume > 0.001 }
 
-    /** The timeline's sound as a 16 kHz mono .m4a in the cache (Transformer, the same mix as the export). */
+    /** The timeline's sound as a mono .m4a in the cache (Transformer, the same mix as the export). */
     private suspend fun exportAudio(context: Context, project: Project, range: ClosedFloatingPointRange<Double>?): File {
         // nothing to hear (a muted clip, its sound left out): say so instead of listening to silence
         // a clip whose file has no sound track (a picture, a silent or reversed video) counts as muted
@@ -165,13 +164,18 @@ object Transcriber {
             // every channel an equal share (Media3's own defaults only go up to stereo)
             for (ch in 1..8) putChannelMixingMatrix(ChannelMixingMatrix(ch, 1, FloatArray(ch) { 1f / ch }))
         }
-        val rate = SonicAudioProcessor().apply { setOutputSampleRateHz(RATE) }
-        val comp = CompositionBuilder.buildAudio(project, listOf(mono, rate), range) ?: throw IOException("Nothing to listen to.")
+        // the sound's own sample rate and a high AAC bitrate: AAC at 16 kHz and the default bitrate changed words
+        // (Krystof's clip: "aby si mohl" came out "aby se mohla"); readPcm brings it to 16 kHz afterwards. iOS reads
+        // the mix losslessly at 16 kHz.
+        val comp = CompositionBuilder.buildAudio(project, listOf(mono), range) ?: throw IOException("Nothing to listen to.")
         val out = File(context.cacheDir, "captions-${System.currentTimeMillis()}.m4a")
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
                 val t = Transformer.Builder(context)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .setEncoderFactory(androidx.media3.transformer.DefaultEncoderFactory.Builder(context)
+                        .setRequestedAudioEncoderSettings(androidx.media3.transformer.AudioEncoderSettings.Builder().setBitrate(192_000).build())
+                        .build())
                     .addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                             if (cont.isActive) cont.resume(out)
