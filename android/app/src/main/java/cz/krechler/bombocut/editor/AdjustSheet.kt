@@ -164,18 +164,24 @@ private fun LookSlider(model: EditorModel, p: LookParam, look: Look) {
     val v = p.get(look)
     val sub = p !in LookParam.basic && p !in LookParam.effects
     val neutral = abs(v - p.neutral) < 0.005
+    val keyed = model.selectedIndex?.let { i -> model.selectedSource?.let { src -> AdjustMath.isKeyed(model.project.clips[i], src, p) } } == true
     Column(Modifier.padding(start = if (sub) 16.dp else 0.dp)) {
         Row {
             Text(loc(if (sub) p.subTitle else p.title), color = Theme.muted, fontWeight = FontWeight.Bold, fontSize = if (sub) 13.sp else 14.sp,
                  modifier = Modifier.weight(1f))
-            Text(p.display(v), color = if (neutral) Theme.muted else if (sub) Color.White else Theme.accent, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.combinedClickable(onDoubleClick = { model.resetParam(p) }) {})
+            // keyframed here: the value on a lime capsule (iOS keyedValue)
+            Text(p.display(v), color = if (keyed) Color.Black else if (neutral) Theme.muted else if (sub) Color.White else Theme.accent, fontWeight = FontWeight.Bold,
+                 modifier = Modifier.background(if (keyed) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(50))
+                     .padding(horizontal = if (keyed) 8.dp else 0.dp, vertical = if (keyed) 1.dp else 0.dp)
+                     .combinedClickable(onDoubleClick = { model.resetParam(p) }) {})
         }
+        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides keyed) {
         SliderReset({ model.resetParam(p) }) {
         LiveSlider(model, v, p.range) { nv ->
             // a little stop at neutral, like iOS
             val x = if (abs(nv - p.neutral) < 0.03 * (p.range.endInclusive - p.range.start) / 2) p.neutral else nv
             model.editLook { p.set(it, x) }
+        }
         }
         }
     }

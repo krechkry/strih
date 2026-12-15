@@ -121,6 +121,8 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OPRAVENO: Posuvník: hodnota mimo rozsah při tahu neskočí na kraj, vypnutí během tahu ukončí úpravu,
   vypnutý posuvník to řekne čtečce.
 - OPRAVENO: Slova nahoru s Mixed font počítá s větším písmem, průhledné slovo nevyjíždí.
-- ZBÝVÁ: limetkový jezdec u klíčového snímku a barevná dráha (iOS BSlider keyed / track), vzhled pole na jména a
+- OPRAVENO: Limetkový střed jezdce a limetková hodnota, když je hodnota pod playheadem klíčovaná (iOS keyed),
+  v Transformaci a Upravit; hodnota v Transformaci v políčku jako iOS. Barevnou dráhu iOS nikde nepoužívá.
+- ZBÝVÁ: vzhled pole na jména a
   tlačítka Generovat (iOS plné pole, ikona), Import SRT se ptá na 3 možnosti (iOS rovnou podle situace).
 

@@ -12,6 +12,7 @@ import cz.krechler.bombocut.model.edgeOwner
 import cz.krechler.bombocut.model.withDefaultEdgeTransition
 import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -596,10 +597,16 @@ fun TransformSheet(model: EditorModel) {
             zero: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(text, color = Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.clickable { model.setTransform(zero) })
+            // the value in its own box, lime when keyframed here (iOS TransformSheet)
+            val keyed = model.keyframeHere != null
+            Text(text, color = if (keyed) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.background(if (keyed) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                     .clickable { model.setTransform(zero) }.widthIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 5.dp))
         }
-        SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides (model.keyframeHere != null)) {
+            SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
+        }
     }
     Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
     row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })

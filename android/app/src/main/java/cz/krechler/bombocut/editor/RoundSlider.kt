@@ -30,6 +30,9 @@ import cz.krechler.bombocut.app.Theme
 /** Double tap on a slider: back to its default (iOS doubleTapReset); the panel around it provides it. */
 val LocalSliderReset = androidx.compose.runtime.compositionLocalOf<(() -> Unit)?> { null }
 
+/** The value is keyframed at the playhead: the handle is lime inside (iOS BSlider.keyed). */
+val LocalSliderKeyed = androidx.compose.runtime.compositionLocalOf { false }
+
 /** The sliders in `content` go back to their default on a double tap (iOS `.doubleTapReset`). */
 @Composable
 fun SliderReset(reset: () -> Unit, content: @Composable () -> Unit) =
@@ -57,6 +60,7 @@ fun RoundSlider(
     val range by rememberUpdatedState(valueRange)
     var editing by remember { mutableStateOf(false) }
     val reset by rememberUpdatedState(LocalSliderReset.current)
+    val keyed = LocalSliderKeyed.current
     // turned off while a finger is on it: the edit ends like a lift (one undo step, the live preview stops)
     androidx.compose.runtime.LaunchedEffect(enabled) { if (!enabled && editing) { editing = false; finished() } }
     val span = maxOf(valueRange.endInclusive - valueRange.start, 1e-9f)
@@ -110,6 +114,7 @@ fun RoundSlider(
                 drawCircle(Color.Black.copy(alpha = 0.07f), radius = thumb / 2 + i.dp.toPx(), center = Offset(x, cy + 1.dp.toPx()))
             }
             drawCircle(Color.White, radius = thumb / 2, center = Offset(x, cy))
+            if (keyed) drawCircle(Theme.accent, radius = thumb / 2 - 4.dp.toPx(), center = Offset(x, cy))
         }
     }
 }
