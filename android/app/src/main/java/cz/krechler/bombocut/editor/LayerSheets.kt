@@ -573,7 +573,8 @@ fun EditorModel.setCaptionStyle(track: Int, change: (cz.krechler.bombocut.model.
     val caps = tracks.getOrNull(track) ?: return@mutate p
     val n = change(caps.style)
     if (n == caps.style) return@mutate p
-    tracks[track] = caps.copy(style = n)
+    // a look changed by hand is no longer the preset's: its card isn't picked any more (iOS setStyle)
+    tracks[track] = caps.copy(style = n, templateID = null)
     p.copy(captionTracks = tracks)
 }
 
@@ -592,6 +593,14 @@ fun EditorModel.recutCaptions(track: Int, lines: Int, maxChars: Int) = mutate { 
     val caps = tracks.getOrNull(track) ?: return@mutate p
     if (caps.style.lines == lines && caps.style.maxChars == maxChars) return@mutate p
     tracks[track] = caps.restyled { it.copy(lines = lines, maxChars = maxChars) }
+    // your own preset picked: it keeps the lines and length too (iOS remember)
+    caps.templateID?.let { tid ->
+        val list = cz.krechler.bombocut.model.TemplateStore.load()
+        val i = list.indexOfFirst { it.id == tid }
+        if (i >= 0) cz.krechler.bombocut.model.TemplateStore.save(list.toMutableList().also {
+            it[i] = it[i].copy(style = it[i].style.copy(lines = lines, maxChars = maxChars))
+        })
+    }
     p.copy(captionTracks = tracks)
 }
 
