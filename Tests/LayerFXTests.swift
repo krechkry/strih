@@ -41,8 +41,10 @@ final class LayerFXTests: XCTestCase {
         for k in FXKind.allCases {
             XCTAssertTrue(k.fits(pic), "\(k)")
             XCTAssertFalse(k.fits(adj), "\(k)")
-            // a text has no eyes: no Censor Bar there (iOS 1.5 11)
-            XCTAssertEqual(k.fits(text), k != .vhs && k != .dadcam && k != .censorBar, "\(k)")
+            // a text has no eyes: no Censor Bar there (iOS 1.5 11); Lens Blur and Helios are whole picture looks
+            // (iOS 1.5 16)
+            let whole: Set<FXKind> = [.vhs, .dadcam, .censorBar, .lensBlur, .helios]
+            XCTAssertEqual(k.fits(text), !whole.contains(k), "\(k)")
         }
         var t = text
         t.fx = ClipFX.factory(.vhs)
