@@ -688,3 +688,6 @@ Verze 1.4.1 s buildem 2612102158 (hotfix části 1 až 4 a efekty na overlayích
 - Rozmazání jen pro oči: elipsa kolem obou očí (2,4 x vzdálenost očí na délku, 1,1 x na výšku), stejná analýza očí jako pruh.
 - Mac a Android nové kind "censorBar" neznají: zapsané v roadmapě.
 
+## 2026-12-15 Cenzura 2 se otevře hned po ťuknutí
+- Krystof po testu buildu 2612151118: po ťuknutí na Cenzuru 2 se nic nestalo (pruh potřebuje najít oči a to se spouštělo až v Upravit).
+- Ťuknutí, které Cenzuru 2 zapíná, teď rovnou otevře její nastavení a spustí hledání očí. Vypnutí ťuknutím a ostatní efekty fungují jako dřív.
