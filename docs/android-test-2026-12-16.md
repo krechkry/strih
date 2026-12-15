@@ -123,6 +123,6 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OPRAVENO: Slova nahoru s Mixed font počítá s větším písmem, průhledné slovo nevyjíždí.
 - OPRAVENO: Limetkový střed jezdce a limetková hodnota, když je hodnota pod playheadem klíčovaná (iOS keyed),
   v Transformaci a Upravit; hodnota v Transformaci v políčku jako iOS. Barevnou dráhu iOS nikde nepoužívá.
-- ZBÝVÁ: vzhled pole na jména a
-  tlačítka Generovat (iOS plné pole, ikona), Import SRT se ptá na 3 možnosti (iOS rovnou podle situace).
+- OPRAVENO: Pole na jména plné jako iOS, tlačítko Generovat s ikonou titulků a výškou 54, "asi 650 MB",
+  bez klipů šedé, Import SRT rovnou podle situace (nová stopa, nebo místo řádků aktivní stopy) jako iOS.
 
