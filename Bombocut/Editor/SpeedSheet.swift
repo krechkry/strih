@@ -25,6 +25,11 @@ struct SpeedSheet: View {
     private var clip: Clip? { model.selectedIndex.map { model.project.clips[$0] } }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 8) {
                 if UIMode.isPro || tab == 1 {

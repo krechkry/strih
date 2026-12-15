@@ -40,7 +40,8 @@ final class LayerFXTests: XCTestCase {
         let adj = Overlay(kind: .adjustment, start: 0, duration: 1)
         for k in FXKind.allCases {
             XCTAssertTrue(k.fits(pic), "\(k)")
-            XCTAssertFalse(k.fits(adj), "\(k)")
+            // an adjustment layer: the whole picture ones (iOS 1.5 24, see AdjustmentStackFXTests)
+            XCTAssertEqual(k.fits(adj), k.onWholeFrame, "\(k)")
             // a text has no eyes: no Censor Bar there (iOS 1.5 11); Lens Blur and Helios are whole picture looks
             // (iOS 1.5 16)
             let whole: Set<FXKind> = [.vhs, .dadcam, .censorBar, .lensBlur, .helios]

@@ -84,6 +84,11 @@ struct ApplyRow: View {
         if kind.forSounds { return model.project.audio.count }
         if kind.textsOnly { return model.project.overlays.filter(\.isText).count }
         if kind == .overlayCrop { return model.project.overlays.filter(\.isMedia).count }
+        if kind == .overlayFX {
+            // adjustment layers share effects among themselves (iOS 1.5 24), the other layers among themselves
+            let adj = model.selectedOverlayIndex.map { model.project.overlays[$0].isAdjustment } ?? false
+            return model.project.overlays.filter { $0.isAdjustment == adj }.count
+        }
         if kind.forOverlays { return model.project.overlays.count }
         return model.project.clips.count
     }

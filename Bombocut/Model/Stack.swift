@@ -35,6 +35,17 @@ struct ClipStack: Codable, Hashable, Identifiable {
     var fadeOut = 0.0              // seconds its sound sinks to silence at its end
     var key: ChromaKey?            // chroma key on the Stack's whole picture
     var spinTrigger: SpinTrigger?  // Spin-That-Shit trigger (Stack seconds)
+    /// Effects on the Stack's composed picture (iOS 1.5 24), saved like on a clip: the first in `fx`, the rest in
+    /// `moreFX`. Only the kinds that fit a Stack play (`FXKind.fitsStack`).
+    var fx: ClipFX?
+    var moreFX: [ClipFX]?
+    /// Every effect on the Stack, in order (the first goes on first).
+    var fxs: [ClipFX] {
+        get { FXStack.joined(fx, moreFX) }
+        set { (fx, moreFX) = FXStack.split(newValue) }
+    }
+    /// The effects as they play: without the ones a Stack doesn't take.
+    var shownFXs: [ClipFX] { fxs.filter { $0.kind.fitsStack } }
 
     init(clipIDs: [UUID]) { self.clipIDs = clipIDs }
 
@@ -73,11 +84,13 @@ struct ClipStack: Codable, Hashable, Identifiable {
         !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX
             || !(crop?.isEmpty ?? true) || autoZoom != nil || filter != nil || !keyframes.isEmpty || !anim.isNone
             || mask != nil || key != nil || spinTrigger != nil || blurAmount > 0.001 || stabilization != nil || (tracking.map { $0.mode != .off } ?? false)
+            || !shownFXs.isEmpty
     }
 
     enum CodingKeys: String, CodingKey {
         case id, clipIDs, layerIDs, open, transform, opacity, effects, keyframes, crop, autoZoom, volume, filter, anim, speed, mask
         case motionBlur, motionBlurOn, blurDirection, stabilization, tracking, fadeIn, fadeOut, key, spinTrigger
+        case fx, moreFX
     }
 
     init(from d: Decoder) throws {
@@ -106,6 +119,9 @@ struct ClipStack: Codable, Hashable, Identifiable {
         tracking = try? c.decodeIfPresent(Tracking.self, forKey: .tracking)
         fadeIn = (try? c.decodeIfPresent(Double.self, forKey: .fadeIn)) ?? 0
         fadeOut = (try? c.decodeIfPresent(Double.self, forKey: .fadeOut)) ?? 0
+        fx = try? c.decodeIfPresent(ClipFX.self, forKey: .fx)
+        moreFX = FXStack.decodeMore(c, forKey: .moreFX)
+        if fx == nil, moreFX != nil { fxs = moreFX ?? [] }
     }
 
     /// Like the built-in encoding, but `layerIDs` only when there are some (older files and Android stay as they were).
@@ -135,6 +151,9 @@ struct ClipStack: Codable, Hashable, Identifiable {
         try c.encode(fadeOut, forKey: .fadeOut)
         try c.encodeIfPresent(key, forKey: .key)
         try c.encodeIfPresent(spinTrigger, forKey: .spinTrigger)
+        // only when there are some: a Stack without effects is saved exactly as before
+        try c.encodeIfPresent(fx, forKey: .fx)
+        if let m = moreFX, !m.isEmpty { try c.encode(m, forKey: .moreFX) }
     }
 
     /// Changes the look at Stack time `local`: the fixed look, the keyframe there, or a new keyframe.

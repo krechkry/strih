@@ -52,21 +52,25 @@ struct PreviewArea: View {
             ZStack {
                 ZStack {
                     layer(canvas) { media(canvas).clipShape(RoundedRectangle(cornerRadius: 6)) }
-                    layer(canvas) { selectionBox(canvas) }
-                    layer(canvas) { stackBox(canvas) }
-                    layer(canvas) { overlayBox(canvas) }
-                    layer(canvas) { trackedBox(canvas) }
-                    layer(canvas) { pinnedPoint(canvas) }
-                    layer(canvas) { frameGuides(canvas) }
-                    layer(canvas) { safeZoneLayer(canvas) }
-                    layer(canvas) { captionBox(canvas) }
-                    layer(canvas) { guides(canvas) }
-                    layer(canvas) { readout }
+                    // the boxes and tools over the picture follow the playhead (on `model.clock` since 1.5,
+                    // so a playback tick redraws them, not the picture's view or the rest of the editor)
+                    PlayheadReader(clock: model.clock) { _ in
+                        layer(canvas) { selectionBox(canvas) }
+                        layer(canvas) { stackBox(canvas) }
+                        layer(canvas) { overlayBox(canvas) }
+                        layer(canvas) { trackedBox(canvas) }
+                        layer(canvas) { pinnedPoint(canvas) }
+                        layer(canvas) { frameGuides(canvas) }
+                        layer(canvas) { safeZoneLayer(canvas) }
+                        layer(canvas) { captionBox(canvas) }
+                        layer(canvas) { guides(canvas) }
+                        layer(canvas) { readout }
+                    }
                 }
                 .scaleEffect(viewZoom)
                 .offset(viewOffset)
                 .frame(width: w, height: h)
-                editingLayers(canvas, area: geo.size)
+                PlayheadReader(clock: model.clock) { _ in editingLayers(canvas, area: geo.size) }
                 if let p = pulse { layer(canvas) { PlayPulse(icon: p.icon).id(p.id) } }
             }
             .frame(width: w, height: h)
@@ -1904,7 +1908,7 @@ struct FullscreenPlayer: View {
                 }
                 .frame(height: 30)
                 HStack {
-                    Text(Fmt.time(model.currentTime))
+                    PlayheadReader(clock: model.clock) { now in Text(Fmt.time(now)) }
                     Spacer()
                     Text(Fmt.time(model.duration)).foregroundStyle(.white.opacity(0.6))
                 }

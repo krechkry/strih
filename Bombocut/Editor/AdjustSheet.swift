@@ -13,6 +13,11 @@ struct AdjustSheet: View {
     @Environment(\.panelHeight) private var panelHeight
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 6) {
                 tabButton("Basic", 0)
@@ -226,6 +231,11 @@ private struct AdvancedAdjust: View {
     private var effects: Effects { model.adjustLook().effects }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 pill("Curves", mode == 0) { mode = 0 }

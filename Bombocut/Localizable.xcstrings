@@ -2,6 +2,26 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "On everything under this layer, for as long as it runs." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na všechno pod touto vrstvou, po celou její délku."
+          }
+        }
+      }
+    },
+    "On the whole Stack. Censor, Stop Motion and Slow Shutter go on the clips inside (Open stack)." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na celou skupinu. Cenzura, Stop motion a Dlouhá závěrka jdou na klipy uvnitř (Otevřít skupinu)."
+          }
+        }
+      }
+    },
     "Low Quality" : {
       "localizations" : {
         "cs" : {
