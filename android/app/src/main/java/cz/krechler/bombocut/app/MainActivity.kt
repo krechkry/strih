@@ -31,6 +31,10 @@ class MainActivity : ComponentActivity() {
         cz.krechler.bombocut.model.FontLibrary.reload()
         cz.krechler.bombocut.engine.BeatCache.folder = java.io.File(cacheDir, "beats")
         Defaults.store = PrefsSettings(this)
+        // Bombo stickers: the iPhone's own art from the assets (engine/Stickers.kt)
+        cz.krechler.bombocut.engine.Stickers.source = { runCatching { assets.open("stickers/MemeArt.swift").bufferedReader().use { it.readText() } }.getOrNull() }
+        cz.krechler.bombocut.engine.BomboDance.open = { name -> runCatching { assets.open(name).use { it.readBytes() } }.getOrNull() }
+        cz.krechler.bombocut.engine.Stickers.cinemaArt = { runCatching { assets.open("stickers/sticker-cinema.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
         // each effect starts with the settings it was last used with (iOS FXMemory)
         PrefsSettings(this).let { st -> cz.krechler.bombocut.model.FXMemory.read = { st.string(it) }; cz.krechler.bombocut.model.FXMemory.write = { k, v -> st.set(k, v) } }
         val store = ProjectStore()

@@ -17,9 +17,9 @@ class GlPasses(private val useHdr: Boolean) {
     private val programs = HashMap<String, GlProgram>()
 
     /** An offscreen texture of this size, kept under `name` (made again when the size changes). */
-    fun target(name: String, w: Int, h: Int): Target {
+    fun target(name: String, w: Int, h: Int, hdr: Boolean = useHdr): Target {
         targets[name]?.let { if (it.w == w && it.h == h) return it; GlUtil.deleteFbo(it.fbo); GlUtil.deleteTexture(it.tex) }
-        val tex = GlUtil.createTexture(maxOf(1, w), maxOf(1, h), useHdr)
+        val tex = GlUtil.createTexture(maxOf(1, w), maxOf(1, h), hdr)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
         for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
         GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)

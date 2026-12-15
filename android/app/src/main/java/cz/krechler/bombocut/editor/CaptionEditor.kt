@@ -5,6 +5,12 @@
 // line where it shows in full (showCaptionForStyling).
 package cz.krechler.bombocut.editor
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -96,7 +102,7 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
     LaunchedEffect(model.captionTab) { model.captionTab?.let { tab = it; model.captionTab = null } }
     LaunchedEffect(model.captionFocus) { if (model.captionFocus != null) tab = 0 }
     // Style and Presets change the look: a caption has to be on screen to see it (iOS showCaptionForStyling)
-    LaunchedEffect(tab, caps.style.anim, k) {
+    LaunchedEffect(tab, caps.style.anim, k, model.captionStyleSectionChanged) {
         if (tab == 1 || tab == 4) CaptionStyling.frameFor(caps, model.currentTime)?.let { seek(it) }
     }
     // captions were just made: the Translate tab's outline fades in quickly, then out slowly. Once (iOS glowTranslate)
@@ -126,7 +132,7 @@ private fun CaptionEditor(model: EditorModel, k: Int, caps: Captions, seek: (Dou
                 model.captionsNewTrack = false
                 model.captionsGenerator = true
             }, contentAlignment = Alignment.Center) {
-            Text("↻", color = Color.White, fontWeight = FontWeight.Black)
+            Icon(Icons.Filled.Refresh, loc("Regenerate"), tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
     when (tab) {
@@ -184,20 +190,10 @@ private fun CaptionTextList(model: EditorModel, k: Int, caps: Captions, seek: (D
     val focus = LocalFocusManager.current
     // a line asked for (tapped twice on the timeline, Edit text): typed in
     LaunchedEffect(model.captionFocus) { model.captionFocus?.let { focused = it; model.captionFocus = null } }
-    for (cue in caps.cues) CueRow(model, k, cue, focused == cue.id, seek,
-        onFocus = { id -> focused = id }, select = { focus.clearFocus(); focused = null; seek(cue.start + 0.01) })
-    // subtitles made elsewhere into this track (iOS: Import SRT in the caption tools)
-    val srt = rememberSrtPicker(model)
-    Text(loc("Import SRT"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton({ srt(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
-                   modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(14.dp))) {
-            Text(loc("Replace the captions in this track"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        }
-        TextButton({ srt(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) },
-                   modifier = Modifier.weight(1f).background(Theme.panel2, RoundedCornerShape(14.dp))) {
-            Text(loc("Add to this track"), color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        }
+    // the lines 8 apart (iOS); Import SRT is in the caption line's tools, like iOS
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (cue in caps.cues) CueRow(model, k, cue, focused == cue.id, seek,
+            onFocus = { id -> focused = id }, select = { focus.clearFocus(); focused = null; seek(cue.start + 0.01) })
     }
 }
 
@@ -233,8 +229,8 @@ private fun CueRow(model: EditorModel, k: Int, cue: CaptionCue, typing: Boolean,
                         if (!selected) select() else { onFocus(null); model.regenerateCue(context, k, cue.id) }
                     }, contentAlignment = Alignment.Center) {
                 if (running) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
-                else Text("↻", color = (if (selected) Color.White else Theme.muted).copy(alpha = if (busy) 0.35f else 1f),
-                          fontWeight = FontWeight.Black)
+                else Icon(Icons.Filled.Refresh, loc("Regenerate"), tint = (if (selected) Color.White else Theme.muted).copy(alpha = if (busy) 0.35f else 1f),
+                          modifier = Modifier.size(17.dp))
             }
             Text(Fmt.time(cue.start), color = if (on) Color.Black else Theme.muted, fontWeight = FontWeight.Bold, fontSize = 12.sp,
                  modifier = Modifier.background(if (on) Theme.accent else Color.Transparent, RoundedCornerShape(50))
@@ -249,7 +245,7 @@ private fun CueRow(model: EditorModel, k: Int, cue: CaptionCue, typing: Boolean,
                     tracks.getOrNull(k)?.let { c -> tracks[k] = c.copy(cues = c.cues.map { if (it.id == cue.id) it.withText(t) else it }) }
                     p.copy(captionTracks = tracks)
                 }
-            }, Modifier.fillMaxWidth().focusRequester(focusRequester).onFocusChanged { f ->
+            }, Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(min = 24.dp).focusRequester(focusRequester).onFocusChanged { f ->
                 if (f.isFocused && !typing) { onFocus(cue.id); if (!on) seek(cue.start + 0.01) }
             }, textStyle = TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
                cursorBrush = SolidColor(Theme.accent))
@@ -272,7 +268,7 @@ private fun CueRow(model: EditorModel, k: Int, cue: CaptionCue, typing: Boolean,
         Box(Modifier.size(32.dp).background(Color.White.copy(alpha = if (selected) 0.12f else 0f), CircleShape)
                 .clickable { if (!selected) select() else { onFocus(null); model.deleteCue(k, cue.id) } },
             contentAlignment = Alignment.Center) {
-            Text("✕", color = if (selected) Color.White else Theme.muted, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Icon(Icons.Filled.Close, loc("Delete"), tint = if (selected) Color.White else Theme.muted, modifier = Modifier.size(16.dp))
         }
     }
 }

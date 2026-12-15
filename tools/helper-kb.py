@@ -96,6 +96,8 @@ TOOLS = {
     "Captions": ("BOMBOCUT listens to the video and writes captions, right on your phone. With a clip selected: captions for just that clip.",
                  "BOMBOCUT poslouchá video a napíše titulky, přímo v telefonu. S vybraným klipem: titulky jen pro ten klip."),
     "Unstack": ("Takes the clips out of the Stack again.", "Vyndá klipy ze Stacku zpátky."),
+    "Join stack": ("Puts the selected clip into the nearest Stack (the clips between them join too). A clip that was in another Stack moves over.",
+                     "Dá vybraný klip do nejbližší skupiny (klipy mezi nimi se přidají taky). Klip z jiné skupiny se přesune."),
     "AutoZoom": ("A slow move from one framing on the first frame to another on the last.",
                  "Pomalý pohyb z jednoho výřezu na prvním snímku do jiného na posledním."),
     "Stabilize": ("Makes shaky footage smooth.", "Uklidní roztřesený záběr."),

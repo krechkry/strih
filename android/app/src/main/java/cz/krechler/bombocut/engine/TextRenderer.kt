@@ -334,13 +334,16 @@ object TextRenderer {
                     bc.drawRoundRect(RectF(bx0 - pad, top, bx1 + pad, bottom), corner, corner, lit)
                     bc.restore()
                 }
-                val risePhase = rise[word.index]
+                // a word drawn in clear (a hidden color) doesn't rise, it stays as it is (iOS c != .clear)
+                val risePhase = rise[word.index]?.takeIf { (p.color ushr 24) != 0 }
                 if (risePhase != null) {
                     // Word rise: the word comes up from under an invisible edge just below its line (soft, so it is
                     // revealed, not faded), on a fast-start curve, smeared a little upwards while it moves fast (iOS)
                     val rr = outlineReach + shadowReach
-                    val top = baseline + fm.ascent - rr
-                    val edge = baseline + fm.descent + padY + rr
+                    // both fonts' reach (Mixed font draws one word bigger, iOS takes the larger of the two)
+                    val mfm = mixPaint?.fontMetrics
+                    val top = baseline + minOf(fm.ascent, mfm?.ascent ?: fm.ascent) - rr
+                    val edge = baseline + maxOf(fm.descent, mfm?.descent ?: fm.descent) + padY + rr
                     val soft = fontSize * 0.22f
                     val travel = edge + soft - top
                     val e = riseEase(risePhase).toFloat()

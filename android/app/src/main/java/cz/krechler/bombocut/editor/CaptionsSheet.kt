@@ -13,6 +13,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,15 +109,21 @@ fun CaptionGenerator(model: EditorModel) {
     }
 
     // iOS: the names field right under the languages, then Listen to
-    OutlinedTextField(
+    // a filled field, 46 high, corners 12 (iOS TextField on panel2)
+    androidx.compose.foundation.text.BasicTextField(
         value = names,
         onValueChange = { names = it; prefs.set("captionNames", it) },
         enabled = !running,
         singleLine = true,
-        placeholder = { Text(loc("Names & slang, comma separated"), color = Theme.muted) },
-        modifier = Modifier.fillMaxWidth(),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                                                  focusedBorderColor = Theme.accent, cursorColor = Theme.accent),
+        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(Theme.accent),
+        modifier = Modifier.fillMaxWidth().height(46.dp).background(Theme.panel2, RoundedCornerShape(12.dp)),
+        decorationBox = { inner ->
+            androidx.compose.foundation.layout.Box(Modifier.padding(horizontal = 14.dp), contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
+                if (names.isEmpty()) Text(loc("Names & slang, comma separated"), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                inner()
+            }
+        },
     )
 
     // iOS listenTo: all clips, or only the clips you pick (the others are not listened to); from a clip's tools: that clip
@@ -151,6 +161,8 @@ fun CaptionGenerator(model: EditorModel) {
             if (f != null) LinearProgressIndicator(progress = { f.toFloat() }, color = Theme.accent, trackColor = Theme.panel2,
                                                    modifier = Modifier.fillMaxWidth())
             else LinearProgressIndicator(color = Theme.accent, trackColor = Theme.panel2, modifier = Modifier.fillMaxWidth())
+            Text(loc("You can close this and keep editing. The pill at the top shows when they're ready."),
+                 color = Theme.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         askCellular == true -> Text(loc("Download on mobile data?") + " " + loc("The speech model is about 650 MB. Wi-Fi is better."),
                                     color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -159,7 +171,7 @@ fun CaptionGenerator(model: EditorModel) {
         download is SpeechDownload.State.Downloading ->
             Text(locf("Downloading speech model %lld %%", (download.fraction * 100).toInt()), color = Theme.muted)
         // only when the speech model still has to be downloaded (ready: nothing to say)
-        !SpeechModel.isReady -> Text(locf("First time downloads the speech model (%@). Wi-Fi recommended.", "650 MB"), color = Theme.muted,
+        !SpeechModel.isReady -> Text(locf("First time downloads the speech model (%@). Wi-Fi recommended.", loc("about 650 MB")), color = Theme.muted,
                                      fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 
@@ -195,13 +207,16 @@ fun CaptionGenerator(model: EditorModel) {
                                         else "Replaces the captions on the picked clips. Undo brings them back."),
                                     color = Color(0xFFFF9F0A), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
+        // the big lime button with the captions icon, 54 high, corners 16 (iOS); nothing to listen to without clips
         TextButton({
             if (!cellularOK()) return@TextButton
             model.captionsGenerator = false
             model.captionTab = 0
             model.startCaptions(context, language, newTrack = newTrack, names = names)
-        },
-                   modifier = Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(14.dp))) {
+        }, enabled = model.project.clips.isNotEmpty(),
+                   modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).background(Theme.accent.copy(alpha = if (model.project.clips.isEmpty()) 0.4f else 1f), RoundedCornerShape(16.dp))) {
+            androidx.compose.material3.Icon(Icons.Filled.ClosedCaption, null, tint = Color.Black,
+                                             modifier = Modifier.padding(end = 8.dp))
             Text(loc(when {
                 askCellular == true -> "Download anyway"
                 newTrack -> "Generate the new track"
@@ -216,8 +231,12 @@ fun CaptionGenerator(model: EditorModel) {
         // subtitles made elsewhere (iOS: Import SRT under Generate captions). With captions already there it asks
         // where the lines go: in place of the active track's lines, added to them, or a track of their own.
         if (askCellular != true && !scoped) {
-            if (!importChoice) TextButton({ if (hasTracks) importChoice = true else srt(CaptionImport.Mode.NewTrack) },
-                                          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(14.dp))) {
+            // straight to where the lines go (iOS srtModeForGenerator): a new track when there are none or one is
+            // being made, else in place of the active track's lines
+            if (!importChoice) TextButton({
+                    val k = model.project.activeCaption.coerceIn(0, maxOf(0, model.project.captionTracks.size - 1))
+                    srt(if (!hasTracks || newTrack) CaptionImport.Mode.NewTrack else CaptionImport.Mode.Replace(k))
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).background(Theme.panel2, RoundedCornerShape(16.dp))) {
                 Text(loc("Import SRT"), color = Color.White, fontWeight = FontWeight.Bold)
             } else {
                 val k = model.project.activeCaption.coerceIn(0, maxOf(0, model.project.captionTracks.size - 1))

@@ -49,6 +49,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var selectedAudioID by mutableStateOf<UUID?>(null)
     /** A caption line picked in its lane (track, line). */
     var selectedCue by mutableStateOf<Pair<Int, UUID>?>(null)
+    /** Merging caption lines (iOS mergePick): the picked line, waiting for a tap on its neighbour. */
+    var mergePick by mutableStateOf<UUID?>(null)
     /** A Stack picked (a tap on one of its clips picks the whole Stack, like iOS). */
     var selectedStackID by mutableStateOf<UUID?>(null)
     /** Stack: the clips picked so far while choosing what to stack (null = not choosing). */
@@ -71,6 +73,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionFocus by mutableStateOf<UUID?>(null)
     /** Plays the first caption once to show its animation (iOS previewCaption); the editor's player does it. */
     var captionPreviewAsk by mutableStateOf(0)
+    /** Captions > Style > Layout is open: the captions can be dragged and pinched in the preview (iOS captionLayoutOpen). */
+    var captionLayoutOpen by mutableStateOf(false)
+    /** Captions > Style switched sections: the playhead goes to a caption shown in full. */
+    var captionStyleSectionChanged by mutableStateOf(0)
+    /** Stops playback (iOS pause()), e.g. when captions start: the player and the speech model shouldn't fight for memory. */
+    var pauseAsk by mutableStateOf(0)
     /** The picked clips that still exist (null when listening to all of them). */
     val captionClipsLive: Set<UUID>?
         get() { val ids = captionClips ?: return null; val live = ids.intersect(project.clips.map { it.id }.toSet()); return live.ifEmpty { null } }
@@ -109,6 +117,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
      */
     fun startCaptions(context: android.content.Context, language: String, newTrack: Boolean, names: String = "") {
         if (locked || captionJob?.error == null && captionJob != null) return
+        // playback stops (iOS: the player and the speech model shouldn't fight for memory)
+        pauseAsk += 1
         captionTask?.cancel()
         captionsReady = false
         cueNote = null
@@ -507,7 +517,12 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
             val target = o.inPoint + delta * rt.speed(0.0)
             c.copy(inPoint = target.coerceIn(0.0, o.outPoint - 0.1))
         } else {
-            val target = o.outPoint + delta * rt.speed(rt.outDuration)
+            var target = o.outPoint + delta * rt.speed(rt.outDuration)
+            // a GIF clip's end catches on whole loops (iOS 1.5 05 GifLoop), unless something else caught it already
+            o.loop?.takeIf { it > 0.05 && !o.hasCurve && reach > 0 }?.let { loop ->
+                val whole = o.inPoint + maxOf(1L, Math.round((target - o.inPoint) / loop)) * loop
+                if (kotlin.math.abs(whole - target) <= reach * rt.speed(rt.outDuration) && whole <= o.sourceDuration + 1e-6) target = whole
+            }
             c.copy(outPoint = target.coerceIn(o.inPoint + 0.1, o.sourceDuration))
         }
         if (o.hasCurve && o.sticksCurve) c = c.copy(speedCurve = c.stuckCurve(o))

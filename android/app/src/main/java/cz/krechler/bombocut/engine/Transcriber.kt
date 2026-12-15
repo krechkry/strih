@@ -14,7 +14,6 @@ import android.media.MediaFormat
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.ChannelMixingMatrix
-import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -94,12 +93,13 @@ object Transcriber {
                 coroutineContext.ensureActive()   // Cancel stops between the pieces
                 val f = (k + 0.1) / pieces.size
                 main.post { phase(Phase.Listening(f)) }
-                out += listenAll(recognizer, samples, a, b)
+                val job = coroutineContext
+                out += listenAll(recognizer, samples, a, b, language) { job.ensureActive() }
             }
             out
         }
         phase(Phase.Listening(1.0))
-        var words = words(inScript(tokens, language), duration = hi.toDouble() / RATE)
+        var words = words(tokens, duration = hi.toDouble() / RATE)
         if (range != null) {
             val shift = range.start - pad
             // nothing is heard outside the stretch: a word stamped a little early or late is pulled inside it
@@ -155,7 +155,7 @@ object Transcriber {
     fun audible(p: Project, hasSound: (String) -> Boolean = { true }): Boolean =
         p.clips.any { !it.isOff && it.volume > 0.001 && !it.still && hasSound(it.mediaFile) } || p.audio.any { !it.isOff && it.volume > 0.001 }
 
-    /** The timeline's sound as a 16 kHz mono .m4a in the cache (Transformer, the same mix as the export). */
+    /** The timeline's sound as a mono .m4a in the cache (Transformer, the same mix as the export). */
     private suspend fun exportAudio(context: Context, project: Project, range: ClosedFloatingPointRange<Double>?): File {
         // nothing to hear (a muted clip, its sound left out): say so instead of listening to silence
         // a clip whose file has no sound track (a picture, a silent or reversed video) counts as muted
@@ -165,13 +165,18 @@ object Transcriber {
             // every channel an equal share (Media3's own defaults only go up to stereo)
             for (ch in 1..8) putChannelMixingMatrix(ChannelMixingMatrix(ch, 1, FloatArray(ch) { 1f / ch }))
         }
-        val rate = SonicAudioProcessor().apply { setOutputSampleRateHz(RATE) }
-        val comp = CompositionBuilder.buildAudio(project, listOf(mono, rate), range) ?: throw IOException("Nothing to listen to.")
+        // the sound's own sample rate and a high AAC bitrate: AAC at 16 kHz and the default bitrate changed words
+        // (Krystof's clip: "aby si mohl" came out "aby se mohla"); readPcm brings it to 16 kHz afterwards. iOS reads
+        // the mix losslessly at 16 kHz.
+        val comp = CompositionBuilder.buildAudio(project, listOf(mono), range) ?: throw IOException("Nothing to listen to.")
         val out = File(context.cacheDir, "captions-${System.currentTimeMillis()}.m4a")
         return withContext(Dispatchers.Main) {
             suspendCancellableCoroutine { cont ->
                 val t = Transformer.Builder(context)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                    .setEncoderFactory(androidx.media3.transformer.DefaultEncoderFactory.Builder(context)
+                        .setRequestedAudioEncoderSettings(androidx.media3.transformer.AudioEncoderSettings.Builder().setBitrate(192_000).build())
+                        .build())
                     .addListener(object : Transformer.Listener {
                         override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                             if (cont.isActive) cont.resume(out)
@@ -208,8 +213,9 @@ object Transcriber {
             codec.start()
             var sr = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            var out = FloatArray(1 shl 20)
-            var n = 0
+            // brought to 16 kHz while decoding (a 10 minute timeline at 48 kHz would otherwise sit in memory 3x over)
+            var down: Downsampler? = null
+            val mono = FloatArray(8192)
             val info = MediaCodec.BufferInfo()
             var inputDone = false; var outputDone = false
             while (!outputDone) {
@@ -228,24 +234,88 @@ object Transcriber {
                 } else if (o >= 0) {
                     val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
                     val frames = info.size / 2 / ch
-                    if (n + frames > out.size) out = out.copyOf(max(out.size * 2, n + frames))
-                    for (f in 0 until frames) {
-                        var m = 0f
-                        for (k in 0 until ch) m += buf.get(f * ch + k) / 32768f
-                        out[n++] = m / ch
+                    val d = down?.takeIf { it.from == sr } ?: Downsampler(sr, RATE).also { nd -> down?.let { nd.takeOver(it) }; down = nd }
+                    var f = 0
+                    while (f < frames) {
+                        val k0 = minOf(mono.size, frames - f)
+                        for (j in 0 until k0) {
+                            var m = 0f
+                            for (k in 0 until ch) m += buf.get((f + j) * ch + k) / 32768f
+                            mono[j] = m / ch
+                        }
+                        d.push(mono, k0)
+                        f += k0
                     }
                     codec.releaseOutputBuffer(o, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                 }
             }
             codec.stop()
-            val pcm = out.copyOf(n)
-            return if (sr == RATE) pcm else resample(pcm, sr, RATE)
+            return down?.finish() ?: FloatArray(0)
             } finally { codec.release() }
         } finally { ex.release() }
     }
 
-    /** Linear resampling (only when a decoder hands back another rate than the 16 kHz asked for). */
+    /**
+     * Brings decoded sound to `to` Hz as it comes, in small parts: a windowed-sinc low-pass (cut just under half of
+     * `to`, so nothing above it folds into the speech band) read at each output sample. Pure, unit tested.
+     */
+    class Downsampler(val from: Int, val to: Int) {
+        private val step = from.toDouble() / to
+        private val taps: FloatArray = if (from <= to) floatArrayOf(1f) else run {
+            val n = (8 * step).toInt() or 1
+            val fc = 0.45 / step     // cycles per input sample
+            val h = n / 2
+            val t = FloatArray(n) { i ->
+                val x = (i - h).toDouble()
+                val sinc = if (x == 0.0) 2 * fc else kotlin.math.sin(2 * Math.PI * fc * x) / (Math.PI * x)
+                val w = 0.42 - 0.5 * kotlin.math.cos(2 * Math.PI * i / (n - 1)) + 0.08 * kotlin.math.cos(4 * Math.PI * i / (n - 1))
+                (sinc * w).toFloat()
+            }
+            val sum = t.sum(); for (i in t.indices) t[i] /= sum
+            t
+        }
+        private val half = taps.size / 2
+        private var pending = FloatArray(1 shl 14)
+        private var count = 0           // samples in `pending`
+        private var base = 0L           // input index of pending[0]
+        private var next = 0.0          // input position of the next output sample
+        private var out = FloatArray(1 shl 18)
+        private var made = 0
+
+        fun push(x: FloatArray, n: Int) {
+            if (count + n > pending.size) pending = pending.copyOf(maxOf(pending.size * 2, count + n))
+            System.arraycopy(x, 0, pending, count, n)
+            count += n
+            emit(final = false)
+        }
+
+        private fun emit(final: Boolean) {
+            while (true) {
+                val c = Math.round(next)
+                if (!final && c + half >= base + count) break
+                if (final && c >= base + count) break
+                var acc = 0f
+                for (j in taps.indices) {
+                    val idx = c - half + j - base
+                    if (idx >= 0 && idx < count) acc += taps[j] * pending[idx.toInt()]
+                }
+                if (made == out.size) out = out.copyOf(maxOf(out.size * 2, 4096))
+                out[made++] = acc
+                next += step
+            }
+            // keep only what the next outputs still read
+            val keep = (Math.round(next) - half - base).coerceIn(0, count.toLong()).toInt()
+            if (keep > 0) { System.arraycopy(pending, keep, pending, 0, count - keep); count -= keep; base += keep }
+        }
+
+        /** The sound had another rate up to here (a decoder changed it): carries on with what is made so far. */
+        fun takeOver(o: Downsampler) { out = o.finish(); made = out.size }
+
+        fun finish(): FloatArray { emit(final = true); return out.copyOf(made) }
+    }
+
+    /** Linear resampling (tests and odd cases; the decoded sound goes through Downsampler). */
     fun resample(x: FloatArray, from: Int, to: Int): FloatArray {
         if (from == to || x.isEmpty()) return x
         val n = (x.size.toLong() * to / from).toInt()
@@ -303,12 +373,17 @@ object Transcriber {
      * Czech ones came out as nothing, on iOS too). Such a stretch, loud but without a single word, is listened to
      * on its own, where it comes out in its own language. Silence and steady noise are never loud enough to count.
      */
-    private fun listenAll(r: OfflineRecognizer, x: FloatArray, a: Int, b: Int): List<TokenTiming> {
-        val toks = ArrayList(listen(r, x, a, b))
+    private fun listenAll(r: OfflineRecognizer, x: FloatArray, a: Int, b: Int, language: String, check: () -> Unit): List<TokenTiming> {
+        // the caption language's alphabet on the piece as heard; a stretch listened to again is another language,
+        // so it keeps its own alphabet (an English sentence in Ukrainian captions stays in Latin letters)
+        val toks = ArrayList(inScript(listen(r, x, a, b), language))
         val heard = toks.filter { it.token.trim('▁', ' ').isNotEmpty() }.map { it.startTime }
         for ((s, e) in missed(x, a, b, heard)) {
+            check()   // Cancel stops between them too
             val pad = (0.15 * RATE).toInt()
-            val more = listen(r, x, max(a, s - pad), min(b, e + pad))
+            // Latin captions: the other language is Latin too (no Cyrillic slipping back in through here)
+            val again = listen(r, x, max(a, s - pad), min(b, e + pad))
+            val more = (if (script(language) == Script.LATIN) inScript(again, language) else again)
                 .filter { m -> heard.none { abs(it - m.startTime) < 0.1 } }
             toks += more
         }

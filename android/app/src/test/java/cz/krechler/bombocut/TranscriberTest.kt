@@ -71,6 +71,26 @@ class TranscriberTest {
         assertTrue(Transcriber.missed(FloatArray(5 * rate), 0, 5 * rate, emptyList()).isEmpty())
     }
 
+    @Test fun downsamplerKeepsSpeechAndDropsWhatWouldFold() {
+        fun rms(x: FloatArray, from: Int = 200) = kotlin.math.sqrt(x.drop(from).dropLast(from).map { it * it }.average())
+        fun run(freq: Double, chunk: Int): FloatArray {
+            val d = Transcriber.Downsampler(48_000, 16_000)
+            val x = FloatArray(48_000) { (0.5 * sin(2 * PI * freq * it / 48_000.0)).toFloat() }
+            var i = 0
+            while (i < x.size) { val n = minOf(chunk, x.size - i); d.push(x.copyOfRange(i, i + n), n); i += n }
+            return d.finish()
+        }
+        val speech = run(1000.0, 1000)
+        assertEquals(16_000.0, speech.size.toDouble(), 3.0)
+        assertEquals(0.5 / kotlin.math.sqrt(2.0), rms(speech), 0.02)
+        // 12 kHz would land on 4 kHz without a filter: almost gone
+        assertTrue(rms(run(12_000.0, 777)) < 0.02)
+        // the same however the sound comes in
+        val a = run(1000.0, 1000); val b = run(1000.0, 333)
+        assertEquals(a.size, b.size)
+        for (k in a.indices) assertEquals(a[k], b[k], 1e-5f)
+    }
+
     @Test fun leadingPunctuationStartsAWord() {
         val w = Transcriber.words(listOf(TokenTiming("„", 0.0, 0.05), TokenTiming("Ano", 0.05, 0.3)), 1.0)
         assertEquals(listOf("„Ano"), w.map { it.text })

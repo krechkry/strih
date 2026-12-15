@@ -1104,7 +1104,11 @@ struct EditorView: View {
                     }
                     disableButton
                 } else if let k = model.selectedStackIndex {
-                    stackTools(model.project.stacks[k])
+                    if model.project.stacks[k].isLayersOnly {
+                        layerStackTools(model.project.stacks[k])
+                    } else {
+                        stackTools(model.project.stacks[k])
+                    }
                 } else if let i = model.selectedIndex {
                     let clip = model.project.clips[i]
                     if let st = model.project.stack(of: clip.id) {
@@ -1123,6 +1127,10 @@ struct EditorView: View {
                     }
                     if clip.stack != nil {
                         ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
+                    }
+                    // into the nearest Stack (iOS 1.5 24)
+                    if model.addToStackTarget != nil {
+                        ToolButton(icon: "square.stack.3d.down.right", label: "Join stack") { model.addSelectedToStack() }
                     }
                     ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
                     if model.canSlip {
@@ -1305,6 +1313,26 @@ struct EditorView: View {
         model.playheadIntoSelected()
         if crop { model.transformTab = .crop } else if model.transformTab == .crop { model.transformTab = .transform }
         sheet = .crop
+    }
+
+    /// A selected Stack of layers only (iOS 1.5 24): what goes on its layers' picture, and the Stack itself. No
+    /// tools that need clips (split, speed, freeze, captions, sound).
+    @ViewBuilder
+    private func layerStackTools(_ st: ClipStack) -> some View {
+        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: "square.3.layers.3d", label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
+        if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
+        if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
+        if !model.stackTransformNow(st).isIdentity {
+            ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetStackTransform() }
+        }
+        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
     }
 
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.
@@ -1501,6 +1529,7 @@ struct EditorView: View {
                      : pk.kind == .stackLayers ? "Tap the layers that belong to the Stack"
                      : pk.kind.forSounds ? "Tap the sounds to apply it to"
                      : pk.kind.textsOnly ? "Tap the texts to apply it to"
+                     : pk.kind.copyProp != nil ? "Tap where to apply it"
                      : pk.kind.forOverlays ? "Tap the overlays to apply it to"
                      : pk.kind == .cut ? "Tap the cuts between clips" : "Tap the clips to apply it to")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
@@ -1709,6 +1738,40 @@ struct EditorView: View {
             model.selectedStackID = st.id
             try? await Task.sleep(for: .seconds(0.4))
             sheet = .fx
+        case "layerstack":
+            // a Stack of a text and an adjustment layer only (iOS 1.5 24), zoomed out with Drop Shadow, selected
+            var text = Overlay(kind: .text("BOMBOCUT"), start: 0.5, duration: 4)
+            text.style.size = 0.14
+            var adj = Overlay(kind: .adjustment, start: 0, duration: 5)
+            adj.effects.saturation = -1
+            var st = ClipStack(clipIDs: [])
+            st.layerIDs = [text.id, adj.id]
+            st.transform.rotation = -0.15
+            st.fxs = [ClipFX.factory(.vhs)]
+            model.mutate { p in p.overlays += [text, adj]; p.normalizeOverlays(); p.putStack(st) }
+            model.scrub(to: 1.2)
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectStack(st.id)
+        case "copyfx":
+            // a clip with effects, a Stack and an adjustment layer: picking where the clip's effects go (iOS 1.5 24)
+            guard clips.count > 2 else { break }
+            let st = ClipStack(clipIDs: [clips[1].id, clips[2].id])
+            let adj = Overlay(kind: .adjustment, start: 1, duration: 6)
+            model.mutate { p in
+                p.clips[0].fxs = [ClipFX.factory(.vhs), ClipFX.factory(.censor)]
+                p.overlays.append(adj)
+                p.normalizeOverlays()
+                p.stacks = [st]
+            }
+            model.pxPerSec = 30
+            model.scrub(to: 1.2)
+            try? await Task.sleep(for: .seconds(0.8))
+            model.selectedClipID = clips[0].id
+            try? await Task.sleep(for: .seconds(0.4))
+            model.startPick(.fx)
+            try? await Task.sleep(for: .seconds(0.4))
+            model.togglePick(adj.id)
+            model.togglePick(st.id)
         case "adjfx", "adjfxplay":
             // an adjustment layer over everything with Low Quality and Camera Shake (iOS 1.5 24)
             var adj = Overlay(kind: .adjustment, start: 0, duration: max(model.duration, 1))

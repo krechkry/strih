@@ -20,6 +20,28 @@ CS
 - Když otevřeš Bomba, zelenej chlapík sedí přímo v hlavičce panelu a pruží, místo aby visel nad ním.
 - Bublina průvodce nikdy nepřekryje to, o čem Bombo mluví, ani na malých iPhonech.
 
+## Android: captions like the iPhone, round sliders (Android 1.5 02, `v1.5`)
+
+EN
+- Captions on Android write the same words as the iPhone more often: Czech diacritics and names come out right more often (řeřicha, čepici, Prague), and a comma is followed by a space again ("videa, řeřicha" instead of "videa,řeřicha").
+- Captions switch languages on their own: an English sentence in the middle of a Czech video is written in English instead of being left out.
+- Numbers stand on their own ("necelých 10"), and a caption never mixes alphabets (no Cyrillic letters in Czech).
+- New caption animation Word rise: each word rises into place from under the line when it is said.
+- A new captions track on a vertical video starts with one short line, like on the iPhone, and remembers your "Commas and full stops" and "Natural line breaks".
+- The captions page looks like the iPhone's: your languages and More with all 25, the names field right under them.
+- Sliders have a round handle like on the iPhone (they showed a line before) and only move when you drag sideways, so panels still scroll.
+- Export says so when the phone could only write a smaller video than you picked.
+
+CS
+- Titulky na Androidu píšou častěji stejná slova jako iPhone: diakritika a jména sedí líp (řeřicha, čepici, Prague) a za čárkou je zase mezera ("videa, řeřicha" místo "videa,řeřicha").
+- Titulky samy přepínají jazyky: anglická věta uprostřed českého videa se napíše anglicky, místo aby chyběla.
+- Čísla stojí samostatně ("necelých 10") a titulky nemíchají písma (žádná azbuka v češtině).
+- Nová animace titulků Slova nahoru: každé slovo vyjede zespodu na své místo, když zazní.
+- Nová stopa titulků na videu na výšku začne jedním krátkým řádkem jako na iPhonu a pamatuje si "Čárky a tečky" a "Přirozené zalomení".
+- Stránka titulků vypadá jako na iPhonu: tvoje jazyky a Další se všemi 25, pole na jména hned pod nimi.
+- Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
+- Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
+
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
 EN
@@ -30,6 +52,14 @@ EN
 - Effects on adjustment layers (on everything under them) and on Stacks.
 - Chroma Key has its own button in the bar, next to Mask.
 - Export part of the timeline: In and Out next to Play, marks on the ruler that snap to cuts, and a question before the export.
+- Bombo stickers on Android: the meme cast, Bombo and Absolute Cinema, moving, in your color, and the dancing green guy on your project's beat.
+- Animated GIFs move on Android too. Picture, video, GIF and sticker layers show a small picture on the timeline.
+- Favorites and categories in the Effects and Transitions libraries.
+- The round button on a cut opens Transitions on None: nothing is added until you pick one.
+- Censor: the area is drawn on the video, drag it or its corners.
+- Censor: Pick what to follow, a second box on the thing to follow while the area keeps its own place.
+- Camera Shake has its Motion blur on Android too.
+- A GIF picked as a clip loops, and its end catches on whole loops. Contact Shadow works on video layers too.
 
 CS
 - Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
@@ -39,6 +69,14 @@ CS
 - Efekty na vrstvě úprav (na všechno pod ní) a na skupině (Stack).
 - Chroma Key má vlastní tlačítko v liště, vedle Masky.
 - Export části timeline: Začátek a Konec vedle Play, značky na pravítku, které se přichytí na střihy, a otázka před exportem.
+- Samolepky Bombo na Androidu: memy, Bombo a Absolute Cinema, hýbou se, v tvojí barvě, a tančící zelenej týpek do rytmu projektu.
+- Animované GIFy se hýbou i na Androidu. Vrstvy s obrázkem, videem, GIFem a samolepkou mají v timeline malý náhled.
+- Oblíbené a kategorie v knihovnách Efekty a Přechody.
+- Kulaté tlačítko na střihu otevře Přechody na Žádný: nic se nepřidá, dokud nějaký nevybereš.
+- Cenzura: oblast se kreslí přímo ve videu, táhneš ji nebo její rohy.
+- Cenzura: Vybrat, co sledovat, druhý rámeček na tom, co se má sledovat, oblast si drží svoje místo.
+- Otřesy kamery mají i na Androidu Motion blur.
+- GIF vybraný jako klip se opakuje a jeho konec se přichytí na celé smyčky. Stín na zemi funguje i u video vrstev.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 
@@ -51,6 +89,24 @@ CS
 - Přehrávání míň zatěžuje telefon: když video hraje, střižna kolem přehrávače se už nepřekresluje na každém snímku, jen čas, timeline a to, co se s nimi hýbe.
 - Rozmazání objektivu a Helios se přehrávají plynuleji: při přehrávání se kreslí o něco lehčeji (a ještě lehčeji, když telefon nestíhá). V pauze a v exportu vypadají přesně jako dřív.
 - Když iOS dochází paměť, těžké efekty v náhledu na chvíli uberou, místo aby se appka zavřela.
+
+## Copy anything anywhere, Stacks of layers, Join stack (iOS 1.5 24, `v1.5`)
+
+EN
+- Apply to now works between any kinds of items: copy a clip's effects onto an adjustment layer or a Stack, a layer's Adjust onto a clip, a Stack's placement onto a text, and so on. Pick taps clips, layers and whole Stacks (a small Stack chip). Whatever the target can't take is left out, with a short note.
+- Apply to in the Transform panel, for clips and Stacks too.
+- Group layers and texts only, without a clip: they move and look as one (placement, Adjust, filter, effects). An adjustment layer in the group keeps changing everything under it.
+- Join stack: puts the selected clip into the nearest Stack.
+- A clip that is already in a Stack can go into a new Stack: it moves over, the old Stack keeps the rest (and splits in two when the clip came out of its middle).
+- Freeze, Reverse and Copy as overlay moved to the end of the clip tools. Disable stays last.
+
+CS
+- Použít na teď funguje mezi čímkoliv: efekty z klipu na vrstvu úprav nebo na skupinu, Adjust z vrstvy na klip, umístění skupiny na text a tak dál. Vybrat označí klipy, vrstvy i celé skupiny (malý štítek Skupina). Co cíl neumí, se vynechá a krátce to napíše.
+- Použít na v panelu Transformace, i pro klipy a skupiny.
+- Seskupit jde jen z vrstev a textů, bez klipu: hýbou se a vypadají jako jedno (umístění, Adjust, filtr, efekty). Vrstva úprav ve skupině dál mění všechno pod sebou.
+- Do skupiny: dá vybraný klip do nejbližší skupiny.
+- Klip, který už ve skupině je, jde dát do nové skupiny: přesune se, stará skupina si nechá zbytek (a rozdělí se na dvě, když klip byl uprostřed).
+- Zmrazit, Pozpátku a Kopírovat jako overlay jsou na konci nástrojů klipu. Vypnout zůstává poslední.
 
 ## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)
 

@@ -12,11 +12,13 @@ import cz.krechler.bombocut.model.edgeOwner
 import cz.krechler.bombocut.model.withDefaultEdgeTransition
 import cz.krechler.bombocut.model.cutButtonTime
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +39,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -593,10 +598,16 @@ fun TransformSheet(model: EditorModel) {
             zero: (cz.krechler.bombocut.model.ClipTransform) -> cz.krechler.bombocut.model.ClipTransform) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(loc(title), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(text, color = Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.clickable { model.setTransform(zero) })
+            // the value in its own box, lime when keyframed here (iOS TransformSheet)
+            val keyed = model.keyframeHere != null
+            Text(text, color = if (keyed) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.background(if (keyed) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                     .clickable { model.setTransform(zero) }.widthIn(min = 58.dp).padding(horizontal = 6.dp, vertical = 5.dp))
         }
-        BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } })
+        androidx.compose.runtime.CompositionLocalProvider(LocalSliderKeyed provides (model.keyframeHere != null)) {
+            SliderReset({ model.setTransform(zero) }) { BSlider(value, range, { v -> t = set(t, v) }, { model.setTransform { t } }) }
+        }
     }
     Text(loc("Position"), color = Color.White, fontWeight = FontWeight.Black)
     row("X", "${Math.round(t.x * 100)} %", t.x * 100, -100.0..100.0, { tr, v -> tr.copy(x = v / 100) }, { it.copy(x = 0.0) })
@@ -637,13 +648,13 @@ fun EditorModel.openTransitionForSelection() {
 }
 
 /**
- * The round button on a cut (nothing selected, iOS quickTransition): a plain cut gets the default crossfade (one undo
- * step), then the Transition panel is on that cut either way: clip k + 1 picked at its start, the playhead in the
+ * The round button on a cut (nothing selected, iOS quickTransition, 1.5 10): nothing is added (the panel opens on None
+ * until one is picked), the Transition panel is on that cut: clip k + 1 picked at its start, the playhead in the
  * middle of the transition.
  */
 fun EditorModel.quickTransition(cut: Int) {
     if (cut < 0 || cut + 1 >= project.clips.size) return
-    project.withDefaultTransition(cut, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
     selectedClipID = project.clips[cut + 1].id
     transitionAtStart = true
@@ -657,7 +668,7 @@ fun EditorModel.quickTransition(cut: Int) {
  */
 fun EditorModel.quickEdgeTransition(start: Boolean) {
     val owner = project.edgeOwner(start) ?: return
-    project.withDefaultEdgeTransition(start, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedClipID = null; selectedStackID = null
     when (owner) {
         is cz.krechler.bombocut.model.EdgeOwner.OfClip -> selectedClipID = project.clips[owner.index].id
@@ -768,14 +779,19 @@ fun TransitionSheet(model: EditorModel) {
  * button under it that picks it and opens them. iOS plays a little picture of it; Android shows the name.
  */
 @Composable
-fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null, badge: Int? = null) {
+fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null, badge: Int? = null,
+                /** iOS 1.4 31: the heart (favorites), held or tapped; null: no heart (None). */
+                liked: Boolean? = null, toggleLike: (() -> Unit)? = null) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
     Column(modifier.background(Theme.panel2, shape).border(2.5.dp, if (selected) Theme.accent else Color.Transparent, shape).padding(6.dp),
            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.05f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .clickable(onClick = pick), contentAlignment = Alignment.Center) {
+                .then(if (toggleLike != null) Modifier.androidx_combinedClickable(pick, toggleLike) else Modifier.clickable(onClick = pick)), contentAlignment = Alignment.Center) {
             Text(loc(title), color = if (selected) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2,
                  textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
+            if (liked != null && toggleLike != null)
+                Text(if (liked) "\u2665\uFE0E" else "\u2661\uFE0E", color = if (liked) Theme.accent else Color.White.copy(alpha = 0.45f), fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.TopStart).clickable(onClick = toggleLike).padding(horizontal = 5.dp, vertical = 2.dp))
             // iOS 1.5 13: with two or more effects on, each shows its number in the order
             if (badge != null) Text("$badge", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 11.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -847,18 +863,29 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
     }
     // the plain kinds (the moving ones with Fine-tune for snappiness and motion blur), then the 1.4 looks
-    LibraryGrid(transitionTiles) { t, mod ->
+    // Favorites, All and the categories on top (iOS 1.4 31); None always first
+    val items = transitionTiles.filter { it != cz.krechler.bombocut.model.MotionAnim.none }
+    LibraryShelfView(cz.krechler.bombocut.model.LibraryShelf.Library.transitions,
+                     cz.krechler.bombocut.model.LibraryShelf.used(cz.krechler.bombocut.model.LibraryShelf.transitionCategories, items.map { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) }),
+                     "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+    val shown = listOf<Any>(cz.krechler.bombocut.model.MotionAnim.none) + cz.krechler.bombocut.model.LibraryShelf.filter(items, shelf, favorites,
+        { cz.krechler.bombocut.model.LibraryShelf.transitionID(it) }, { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) })
+    LibraryGrid(shown) { t, mod ->
+        val fid = cz.krechler.bombocut.model.LibraryShelf.transitionID(t)
+        val like = if (t == cz.krechler.bombocut.model.MotionAnim.none) null else fid in favorites
+        val heart: (() -> Unit)? = if (like == null) null else { { toggle(fid) } }
         when (t) {
             is cz.krechler.bombocut.model.MotionAnim ->
                 LibraryTile(if (t == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else t.title, model.transitionTileOn(k, t),
                             mod, pick = { model.setCutTransition(k, t) },
                             adjust = if (cz.krechler.bombocut.model.CutTransition(kind = t).moves) {
                                 { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true) }
-                            } else null)
+                            } else null, liked = like, toggleLike = heart)
             is cz.krechler.bombocut.model.CutStyleKind ->
                 LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
-                            adjust = { model.setCutStyle(k, t); setAdjusting(true) })
+                            adjust = { model.setCutStyle(k, t); setAdjusting(true) }, liked = like, toggleLike = heart)
         }
+    }
     }
     // iOS 25b: the same transition on every cut, or on the cuts picked in the timeline
     if (cut != null && model.project.clips.size > 2) {
@@ -898,7 +925,7 @@ private fun CutMotionSlider(label: String, value: Double, range: ClosedFloatingP
         Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(text(v), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { v = reset; done(reset) })
     }
-    BSlider(v.coerceIn(range), range, { v = it }, { done(v) })
+    SliderReset({ v = reset; done(reset) }) { BSlider(v.coerceIn(range), range, { v = it }, { done(v) }) }
 }
 
 /** Snappiness or motion blur of the move at cut k (iOS cutMotionChanged). */
@@ -1012,23 +1039,79 @@ fun BackgroundSheet(model: EditorModel) {
     Text(loc("Shows wherever no clip covers the frame: borders, moved or smaller clips, and behind transitions."), color = Theme.muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
+/** What the filter tiles show (iOS filterSourceFrame): a file and its time (null: a picture), for a clip, a picture
+ *  or video layer, or a Stack (the clip under the playhead). */
+fun EditorModel.filterSource(): Pair<String, Double?>? {
+    val now = currentTime
+    val under = project.clipStarts.indexOfLast { it <= now }.takeIf { it >= 0 }
+    selectedOverlay?.let { o ->
+        when (val k = o.kind) {
+            is cz.krechler.bombocut.model.OverlayKind.Image -> return k.file to null
+            is cz.krechler.bombocut.model.OverlayKind.Video -> return k.file to o.sourceTime(now)
+            // what it changes: the clip under the playhead (iOS)
+            cz.krechler.bombocut.model.OverlayKind.Adjustment -> {}
+            else -> return null
+        }
+    }
+    val i = selectedIndex ?: (if (selectedStackID != null || selectedOverlay?.kind is cz.krechler.bombocut.model.OverlayKind.Adjustment) under else null) ?: return null
+    val c = project.clips.getOrNull(i) ?: return null
+    if (c.stack != null && c.stack.isNotEmpty() && c.mediaFile.isEmpty()) return null
+    if (c.still) return c.mediaFile to 0.0   // a picture clip is a short video of it (StillVideo)
+    val local = (now - project.clipStarts[i]).coerceIn(0.0, maxOf(0.0, c.duration - 0.01))
+    return c.mediaFile to c.retime.source(local)
+}
+
+/** A small frame (about 240 px) of a video at `time`, or of a picture (time null). */
+fun filterFrame(file: String, time: Double?): android.graphics.Bitmap? = runCatching {
+    val path = cz.krechler.bombocut.model.Paths.mediaFile(file).path
+    if (time == null) {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(path, o)
+        var sample = 1
+        while (maxOf(o.outWidth, o.outHeight) / (sample * 2) >= 240) sample *= 2
+        android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+    } else {
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(path)
+            r.getScaledFrameAtTime((time * 1_000_000).toLong(), android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 240, 240)
+                ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        } finally { r.release() }
+    }
+}.getOrNull()
+
 // MARK: Filters (iOS FiltersSheet, compact): the built-in looks, after Adjust, with their strength
 
 @Composable
 fun FiltersSheet(model: EditorModel) {
     if (!model.hasFilterTarget) return
     val cur = model.editedFilter
+    // the picked thing's picture at the playhead, small, for the tiles (iOS filterSourceFrame)
+    // read when the selection changes, not on every playhead tick (iOS .task(id: the selection))
+    val source = remember(model.selectedClipID, model.selectedStackID, model.selectedOverlayID) { model.filterSource() }
+    val frame by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, source) {
+        value = source?.let { (file, time) -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { filterFrame(file, time) } }
+    }
     Text(loc("Filters"), color = Color.White, fontWeight = FontWeight.Black)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+    // iOS grid: 3 across the whole width, each look on a panel card, the picked one a lime card
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val tileW = (maxWidth - 18.dp) / 3   // a hair under a third, so rounding never wraps the third tile
         @Composable
         fun card(name: String, id: String?, lit: Boolean) {
-            // a small swatch of the look: a warm-to-cool strip through the filter
-            Column(Modifier.width(76.dp).clickable {
-                    model.setFilter(id?.let { cz.krechler.bombocut.model.LookFilter(it, strength = cur?.strength ?: 1.0) })
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                androidx.compose.foundation.Canvas(Modifier.size(76.dp, 44.dp)
-                        .border(if (lit) 2.dp else 0.dp, if (lit) Theme.accent else Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
+            // the picture through the look (iOS), else a small warm-to-cool strip through it
+            val tile by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, frame, id) {
+                value = frame?.let { f -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    if (id == null) f else runCatching { cz.krechler.bombocut.engine.LookLut.picture(f, cz.krechler.bombocut.model.Effects(), cz.krechler.bombocut.model.LookFilter(id)) ?: f }.getOrNull()
+                } }
+            }
+            Column(Modifier.width(tileW).background(if (lit) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                    .clickable { model.setFilter(id?.let { cz.krechler.bombocut.model.LookFilter(it, strength = cur?.strength ?: 1.0) }) }
+                    .padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val pic = tile
+                val sq = Modifier.fillMaxWidth().aspectRatio(1f).clip(androidx.compose.foundation.shape.RoundedCornerShape(9.dp))
+                if (pic != null) androidx.compose.foundation.Image(pic.asImageBitmap(), null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = sq)
+                else androidx.compose.foundation.Canvas(sq) {
                     val steps = 12
                     for (k in 0 until steps) {
                         val u = k / (steps - 1.0)
@@ -1039,22 +1122,22 @@ fun FiltersSheet(model: EditorModel) {
                                  androidx.compose.ui.geometry.Size(size.width / steps + 1, size.height))
                     }
                 }
-                Text(loc(name), color = if (lit) Theme.accent else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(loc(name), color = if (lit) Color.Black else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
             }
         }
-        card("None", null, cur == null)
-        for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
-    }
-    // the Apple Log looks (for log footage) and your own .cube files (iOS gallery tabs Log and My LUTs)
-    Text(loc("Apple Log"), color = Theme.muted, fontWeight = FontWeight.Bold)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-        for (f in cz.krechler.bombocut.model.LUTLibrary.appleLog) {
-            val on = cur?.id == f.id
-            Text(f.name, color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-                 modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                     .clickable { model.setFilter(cz.krechler.bombocut.model.LookFilter(f.id, strength = cur?.strength ?: 1.0)) }
-                     .padding(horizontal = 12.dp, vertical = 7.dp))
+        Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                card("None", null, cur == null)
+                for (f in cz.krechler.bombocut.model.FilterLibrary.builtIn) card(f.name, f.id, cur?.id == f.id)
+            }
+            // the Apple Log looks (for log footage), pictures too (iOS gallery tab Log)
+            Text(loc("Apple Log"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                for (f in cz.krechler.bombocut.model.LUTLibrary.appleLog) card(f.name, f.id, cur?.id == f.id)
+            }
         }
     }
     // your own looks, saved from Adjust (iOS Mine): a copy of the look travels with the clip
@@ -1376,11 +1459,20 @@ fun FXSheet(model: EditorModel) {
                     .clickable { ordering = true }.padding(horizontal = 12.dp, vertical = 6.dp))
         }
         val stack = model.fxStack
-        val offered = cz.krechler.bombocut.model.FXKind.offered.filter { if (layer != null) it.fits(layer) else if (stack != null) it.fitsStack else true }
-        LibraryGrid(offered) { k, mod ->
-            val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
-            LibraryTile(k.title, n != null, mod, pick = { model.toggleFX(k) },
-                        adjust = { if (n == null) model.toggleFX(k); focus = k }, badge = if (on.size > 1) n?.plus(1) else null)
+        val offered = cz.krechler.bombocut.model.LibraryShelf.fxLibrary.filter { if (layer != null) it.fits(layer) else if (stack != null) it.fitsStack else true }
+        // Favorites, All and the categories on top (iOS 1.4 31)
+        LibraryShelfView(cz.krechler.bombocut.model.LibraryShelf.Library.effects,
+                         cz.krechler.bombocut.model.LibraryShelf.used(cz.krechler.bombocut.model.LibraryShelf.fxCategories, offered.map { cz.krechler.bombocut.model.LibraryShelf.categories(it) }),
+                         "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+            val kinds = cz.krechler.bombocut.model.LibraryShelf.filter(offered, shelf, favorites, { cz.krechler.bombocut.model.LibraryShelf.favoriteID(it) },
+                                                                      { cz.krechler.bombocut.model.LibraryShelf.categories(it) })
+            LibraryGrid(kinds) { k, mod ->
+                val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
+                val fid = cz.krechler.bombocut.model.LibraryShelf.favoriteID(k)
+                LibraryTile(k.title, n != null, mod, pick = { model.toggleFX(k) },
+                            adjust = { if (n == null) model.toggleFX(k); focus = k }, badge = if (on.size > 1) n?.plus(1) else null,
+                            liked = fid in favorites, toggleLike = { toggle(fid) })
+            }
         }
         cz.krechler.bombocut.model.FXStack.warning(on)?.let { WarningNote(it) }
         FXApplyRow(model)
@@ -1465,6 +1557,7 @@ private fun FXSettings(model: EditorModel, fx: cz.krechler.bombocut.model.ClipFX
             FXSlider("Intensity", s.intensity) { model.setFX(fx.copy(shake = s.copy(intensity = it))) }
             FXSlider("Speed", s.frequency) { model.setFX(fx.copy(shake = s.copy(frequency = it))) }
             FXSlider("Rotation", s.rotation) { model.setFX(fx.copy(shake = s.copy(rotation = it))) }
+            FXSlider("Motion blur", s.shutter, 0.0..360.0, degrees = true) { model.setFX(fx.copy(shake = s.copy(shutter = Math.round(it).toDouble()))) }
             Row(horizontalArrangement = gap) {
                 FXPill("Shuffle", false) { model.setFX(fx.copy(shake = s.copy(seed = s.seed + 1))) }
                 if (layer == null) FXPill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }
@@ -1740,3 +1833,8 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
     }
     Row(horizontalArrangement = gap) { pill("Reset", false) { set(cz.krechler.bombocut.model.CutStyle.factory(st.kind)) } }
 }
+
+/** Tap picks, holding it keeps it in Favorites (iOS 1.4 31). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.androidx_combinedClickable(tap: () -> Unit, hold: () -> Unit): Modifier =
+    this.then(Modifier.combinedClickable(onClick = tap, onLongClick = hold))

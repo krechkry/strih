@@ -25,6 +25,21 @@ object AdjustMath {
         return c.copy(keyframes = (c.keyframes + c.keyAt(s).let { it.copy(look = change(it.look)) }).sortedBy { it.t })
     }
 
+    /**
+     * The value is keyframed at source time `s` (iOS isKeyed / varies): there is a keyframe there and the value
+     * changes between the keyframes (a single keyframe counts when it isn't neutral). Its slider handle is lime inside.
+     */
+    fun isKeyed(c: Clip, s: Double, p: LookParam): Boolean {
+        if (c.keyframes.isEmpty()) return false
+        val rt = c.retime
+        val here = rt.local(s)
+        val k = c.keyframes.indexOfFirst { abs(rt.local(it.t) - here) < 0.025 }
+        if (k < 0) return false
+        val values = c.keyframes.map { p.get(it.look) }
+        if (values.size == 1) return abs(values[0] - p.neutral) > 0.0005
+        return values.any { abs(it - values[k]) > 0.0005 }
+    }
+
     /** A layer's effects (for the whole layer) and opacity (fixed, or its keyframe at `now`) changed like a look. */
     fun applyOverlay(o: Overlay, now: Double, change: (Look) -> Look): Overlay {
         val (tr, op) = o.pose(now)

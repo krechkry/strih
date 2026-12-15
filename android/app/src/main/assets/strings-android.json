@@ -461,6 +461,36 @@
           }
         }
       }
+    },
+    "This phone could only write %lldx%lld in this codec, smaller than asked. H.264 may go bigger.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon v tomhle kodeku zvládl jen %lldx%lld, míň, než sis vybral. H.264 může jít výš."
+          }
+        }
+      }
+    },
+    "This phone could only write %lldx%lld, smaller than asked.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tenhle telefon zvládl jen %lldx%lld, míň, než sis vybral."
+          }
+        }
+      }
+    },
+    "Drag the captions in the preview to place them, pinch to size them.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titulky v náhledu přesuneš prstem, dvěma prsty změníš velikost."
+          }
+        }
+      }
     }
   }
 }

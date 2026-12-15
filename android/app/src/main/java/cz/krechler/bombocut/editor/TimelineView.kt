@@ -268,6 +268,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                               model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
                               model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
                           px = px, off = o.isOff, keys = o.keys.map { it.t }, dashed = model.clipLift?.overlay?.id == o.id,
+                          thumb = LayerThumb.of(o),
                           drag = LaneDragHandler({ model.laneDragBegan() }, { m, dt -> model.dragOverlay(o.id, m, dt, reach = 10.0 / px) }, { model.laneDragEnded() })) {
                     if (model.selectedOverlayID == o.id) model.selectOverlay(null)
                     else model.selectOverlay(o.id)
@@ -317,7 +318,7 @@ private fun IslandColumn(model: EditorModel, island: AddIsland, capTracks: Int, 
     // captions at the top, one mark per track
     for (k in 0 until capTracks) {
         val y = LaneLayout.top + (LaneLayout.caption + LaneLayout.rowGap.dp) * k
-        CaptionMark(y, lit = island.captionsOpen && model.project.activeCaption == k, dim = dim, label = locf("Captions track %lld", k + 1),
+        CaptionMark(y, lit = (island.captionsOpen && model.project.activeCaption == k) || model.selectedCue?.first == k, dim = dim, label = locf("Captions track %lld", k + 1),
                     open = { if (on) pick(model.openCaptionTrackFromLane(k)) }, new = { if (on) pick(model.newCaptionTrackFromLane()) })
     }
     // the layers: + Text and + Overlay, at the bottom of the lane
@@ -447,6 +448,8 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
                       keys: List<Double> = emptyList(),
                       /** A clip being swiped up: its copy, dashed until the finger lets go. */
                       dashed: Boolean = false,
+                      /** A picture, video, GIF or sticker layer: a small picture of it at the start (iOS 1.5 05). */
+                      thumb: Pair<String, suspend () -> android.graphics.Bitmap?>? = null,
                       tap: (() -> Unit)? = null) {
     val w = maxOf(4f, widthDp - 1).dp
     Box(
@@ -468,10 +471,15 @@ private fun LaneBlock(x: Dp, widthDp: Float, y: Dp, height: Dp, fill: Color, lab
             .then(if (selected && drag != null) Modifier.laneDrag(drag, LaneDrag.move, px) else Modifier),
         contentAlignment = Alignment.CenterStart,
     ) {
+        val pic = thumb?.let { (key, load) ->
+            val img by produceState<ImageBitmap?>(null, key) { value = load()?.asImageBitmap() }
+            img
+        }
+        pic?.let { Image(it, null, Modifier.size(height, height), contentScale = ContentScale.Crop) }
         androidx.compose.material3.Text(label, color = ink, maxLines = 1,
             fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            modifier = Modifier.offset(x = 5.dp))
+            modifier = Modifier.offset(x = if (pic != null) height + 4.dp else 5.dp))
         if (keys.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
             val y = size.height - 5.dp.toPx(); val r = 3.5.dp.toPx()
             for (k in keys) {
@@ -620,6 +628,17 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 }
             }
         }
+        // a GIF clip: a small lime mark where each whole loop ends (iOS 1.5 05), the edge catches there
+        c.loop?.takeIf { it > 0.05 }?.let { loop ->
+            Canvas(Modifier.matchParentSize()) {
+                var k = 1
+                while (c.inPoint + k * loop < c.outPoint - 1e-3 && k < 200) {
+                    val x = (c.retime.local(c.inPoint + k * loop) * px).toFloat() * density
+                    drawRect(Theme.accent, androidx.compose.ui.geometry.Offset(x - density, size.height - 10 * density), androidx.compose.ui.geometry.Size(2 * density, 10 * density))
+                    k++
+                }
+            }
+        }
         // keyframes as small diamonds along the bottom (iOS: the clip's keyframe marks), lime on the one under the playhead
         if (c.keyframes.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
             for (kf in c.keyframes) {
@@ -722,5 +741,26 @@ private fun CutTransitionButton(filled: Boolean, modifier: Modifier, half: Half?
             drawArc(ink, 90f, 180f, true, androidx.compose.ui.geometry.Offset(c.x - inner, c.y - inner),
                     androidx.compose.ui.geometry.Size(inner * 2, inner * 2))
         }
+    }
+}
+
+/** The small picture at the start of a layer's block (iOS 1.5 05): a picture or GIF, a video's first frame, a sticker. */
+object LayerThumb {
+    fun of(o: cz.krechler.bombocut.model.Overlay): Pair<String, suspend () -> android.graphics.Bitmap?>? = when (val k = o.kind) {
+        is cz.krechler.bombocut.model.OverlayKind.Image -> k.file to suspend {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val f = cz.krechler.bombocut.model.Paths.mediaFile(k.file)
+                    val b = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeFile(f.path, b)
+                    var sample = 1
+                    while (maxOf(b.outWidth, b.outHeight) / sample > 160) sample *= 2
+                    android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                }.getOrNull()
+            }
+        }
+        is cz.krechler.bombocut.model.OverlayKind.Video -> "${k.file}@${o.sourceTime(o.start)}" to suspend { ThumbnailCache.image(k.file, o.sourceTime(o.start), 120) }
+        is cz.krechler.bombocut.model.OverlayKind.Unknown -> o.sticker?.let { (id, c) -> "$id$c" to suspend { cz.krechler.bombocut.engine.Stickers.bitmap(id, c, 0.0, 96) } }
+        else -> null
     }
 }

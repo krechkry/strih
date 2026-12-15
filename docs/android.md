@@ -9,6 +9,12 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
+## Noční test 2026-12-16 (Android 1.5 02, `v1.5`)
+Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Titulky srovnané se stejným iOS modelem na Macu.
+- Posuvníky: jeden `editor/RoundSlider.kt` (kopie iOS BSlider), nové posuvníky jen přes `BSlider` nebo `RoundSlider`.
+- Titulky (`engine/Transcriber.kt`): beam search (4 cesty), samostatná mezera začíná slovo, čísla zvlášť, kontrola písma podle jazyka, řeč bez slov poslechnutá znovu (přepínání jazyků). Slova nahoru, nová stopa podle iOS CaptionPrefs, stránka generování jako iOS.
+- Export: upozornění, když kodér telefonu zapsal menší video.
+- Ověřit na telefonu: titulky na skutečné řeči, export videa s B-snímky (emulátor 15 fps).
 ## Co vyzkoušet: Android 1.5 efekty (2026-12-15 noc, ve `v1.5`)
 1. Efekty na klipu: ťukni Nízká kvalita, pak Dadcam. Dlaždice mají čísla 1 a 2, nahoře Pořadí. V Pořadí šipkami prohoď, mínus jeden odebere. Zpět vrátí.
 2. Rozmazání objektivu: Síla nahoru, Lamely 5 až 9 a Kulatá na záběru se světly (večerní ulice). Použít subjekt: osoba zůstane ostrá (poprvé chvíli trvá maska).
@@ -22,6 +28,15 @@ Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.
 10. Chroma Key: vlastní tlačítko vedle Masky, v Masce už není.
 11. Nic nevybrané: vedle Play dvě značky. Začátek, posuň playhead, Konec. Na pravítku čárkovaná čára, mimo část ztmavené. Značky táhni, přichytí se na střih. Export: oranžová poznámka, otázka Exportovat část / celé / Zrušit. Video má jen tu část (a kartu).
 12. Projekt z iPhonu s těmihle efekty otevři na Androidu a zase ulož: na iPhonu se otevře stejně.
+13. Nic nevybrané, Samolepky: nahoře Tančící (hýbou se), pod nimi samolepky. Přidej zelenýho týpka a jeden tanec, Play: hýbou se. Barva u vybrané samolepky.
+14. GIF z Fotek jako překrytí: hýbe se, v timeline náhled a popisek GIF.
+15. Efekty a Přechody: řádek Oblíbené, Vše, kategorie; srdíčko (nebo podržet), oblíbené zůstanou i v jiném projektu.
+16. Kulaté tlačítko na střihu: panel na Žádný, nic se nepřidá.
+17. Cenzura Elipsa: v náhledu limetkový rámeček, táhni ho a rohy.
+18. Cenzura: Sledovat oblast, Vybrat, co sledovat: bílý čárkovaný rámeček, dej ho na obličej, Analyzovat, Play.
+19. Otřesy kamery: posuvník Motion blur, na Zemětřesení je rozmazání vidět.
+
+Ověřeno v emulátoru i body 13 a 14 (i v exportu), 15, 17, 18 (analýza doběhla), 19, Použít subjekt u Rozmazání objektivu (postava ostrá). Neověřeno: hledání obličejů a očí na skutečném záběru s obličejem (testovací záběry žádný nemají), GIF vrstva z iPhonu (video s průhledností).
 
 Ověřeno v emulátoru (vlastní kopie bombocut-36): body 1 (náhled), 2 a 3 bez světel, 4, 6 z připravené analýzy, 7, 9, 10, 11 včetně exportu (3 s + karta). Neověřeno: analýza obličejů a sledování oblasti na skutečném záběru, rychlost na telefonu, Použít subjekt.
 

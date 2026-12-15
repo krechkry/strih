@@ -287,6 +287,8 @@ data class Clip(
     /** The clip's first video effect (Effects panel, iOS 1.4); the rest of the stack in `moreFX` (iOS 1.5 13). */
     val fx: ClipFX? = null,
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
+    /** An animated GIF clip (iOS 1.5 05): seconds of footage per loop (the movie repeats the GIF). */
+    val loop: Double? = null,
     /** Disable: the clip keeps its place but shows the background and stays silent (iOS isOff). */
     val disabled: Boolean? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
