@@ -348,6 +348,8 @@ struct FXPreview: View {
                                             .concatenating(CGAffineTransform(translationX: cx, y: cy))), with: .color(.black))
                 case .dadcam:
                     DadcamPreview.draw(ctx, r, t: t)
+                case .lowQuality:
+                    LowQualityPreview.draw(ctx, r, t: t)
                 case .lensBlur:
                     BokehPreview.lens(ctx, r, t: t)
                 case .helios:

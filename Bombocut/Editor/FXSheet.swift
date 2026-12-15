@@ -151,6 +151,7 @@ struct FXSheet: View {
                         case .slowShutter: slowShutterControls(fx.slowShutterSettings)
                         case .dadcam: DadcamControls(model: model, d: fx.dadcamSettings)
                         case .contactShadow: contactControls(fx.contactSettings)
+                        case .lowQuality: LowQualityControls(model: model, q: fx.lowQualitySettings)
                         case .lensBlur: LensBlurControls(model: model, l: fx.lensSettings)
                         case .helios: HeliosControls(model: model, h: fx.heliosSettings)
                         }

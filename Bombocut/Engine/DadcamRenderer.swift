@@ -2,9 +2,9 @@ import CoreImage
 import CoreGraphics
 
 /// EFF-05 Dadcam: the clip's finished picture as if shot on an early 2000s camcorder. All Core Image, and all of
-/// it at the camcorder's own resolution (at most 480 lines), so it costs about the same on a 4K clip as on a small
+/// it at the camcorder's own resolution (at most 720 lines), so it costs about the same on a 4K clip as on a small
 /// one and the preview matches the export. In order, like the light goes through a cheap camera:
-/// 1. shrink to 240 / 360 / 480 lines (detail goes mushy)
+/// 1. shrink to 144 ... 720 lines (detail goes mushy)
 /// 2. color and a light crush of the deepest shadows (highlights clip only where the original clips)
 /// 3. a soft glow on the edges of bright parts (never brighter than the picture) and small star streaks from
 ///    the points that are fully blown out in the original
@@ -20,7 +20,7 @@ enum DadcamRenderer {
         let low = CGSize(width: size.width * s, height: size.height * s)
         let lowRect = CGRect(origin: .zero, size: low)
         let short = min(low.width, low.height)
-        // sizes are set for 480 lines; a smaller camcorder (or a small preview canvas) scales them down
+        // sizes are set for 480 lines; a smaller camcorder (or a small preview canvas) scales them down, 576 / 720 up
         let px = short / 480
 
         // 1. shrink (Lanczos averages the detail away instead of aliasing it)
@@ -243,7 +243,7 @@ enum DadcamRenderer {
     nonisolated(unsafe) private static var textures: [String: CIImage] = [:]
 
     /// The dirt on the glass at this size, ready to multiply by the light: always the same (fixed seed), drawn and
-    /// blurred once and kept (a few at most, each at most 480 lines, so under 2 MB each). Big faint smudges, a fingerprint and dust specks; procedural,
+    /// blurred once and kept (a few at most, each at most 720 lines, so about 1 MB each). Big faint smudges, a fingerprint and dust specks; procedural,
     /// no outside images.
     static func dirtTexture(_ size: CGSize) -> CIImage? {
         let w = Int(size.width.rounded()), h = Int(size.height.rounded())

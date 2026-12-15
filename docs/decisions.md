@@ -11,6 +11,22 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Pracuje na hotovém obrazu klipu (stejný krok jako VHS a Dadcam, pořadí mezi nimi platí), u vrstvy na jejím vlastním obrázku. Texty je nenabízí.
 - Android a Mac: zatím ne (parita do roadmapy). Starší appka a Android efekt neznámého druhu vynechají.
 
+## 2026-12-15: Efekt Nízká kvalita (iOS 1.5 17)
+- Krystof: "low quality (když chci něco znekvalitnit, mám footage z kamery Charmera a chci tam přidat text a matchnout ten digital damage)". Vlastní efekt `FXKind.lowQuality` (v souboru "lowQuality"), ne úprava Dadcamu: Dadcam je videokamera 2000s (záře, hvězdice, špína, měkké zvětšení), tohle je levný digitál s ostrými kostkami.
+- Ovládání: přesně čtyři, co chtěl (Pixelace, Ztráta barev, Ztráta ostrosti, Doostření) a navíc Šum (senzor levného foťáku). Každý posuvník na 0 = vypnuto, žádná celková Síla (bylo by to páté kolečko navíc). Výchozí nastavení je mírný "levný foťák".
+- Pixelace se měří na kratší straně plátna (0 = 1080 řádků, 1 = 48 řádků, exponenciálně), ne na velikosti obrázku. Díky tomu má text nebo nálepka se stejnou Pixelací stejně velké kostky jako záběr pod ní (vrstva dostane kratší stranu plátna přepočtenou na svoje pixely podle umístění a aktuálního zoomu). A náhled (malé plátno) vypadá stejně jako export.
+- Pořadí uvnitř: zmenšení (Lanczos) > rozmazání > barvy (rozlití barev, vybledlé, zvednuté černé, posterizace 64 až 5 úrovní) > doostření > šum > zvětšení nejbližším sousedem (ostré kostky). Všechno v malém rozlišení, takže silná pixelace je levná. Nic neořezává hodnoty na 0 až 1, HDR si nechá světla.
+- Krok v obraze: na hotovém snímku klipu, stejně jako VHS a Dadcam (pořadí mezi nimi rozhoduje stack). Na vrstvě na jejím vlastním obrázku před umístěním. Na rozdíl od VHS a Dadcamu se průhlednost vrstvy znovu neořezává původním tvarem: okraje písmen jsou taky kostičkové a měkké, jinak by text nevypadal jako ze stejného foťáku.
+- Texty ho berou (Krystofův hlavní případ), adjustment vrstvy ne (nemají vlastní obraz). Váha pro upozornění "hodně náročných efektů" 2.
+- Android a Mac: chybí, zapsáno v roadmap.
+
+## 2026-12-15: Dadcam rozlišení posuvníkem 144p až 720p (iOS 1.5 18)
+- Krystof: "u dadcam změň z presets 240-480p na slider který bude snapovat na různých standardních kvalitách - od 144p po 720p". Kroky: 144p, 240p, 360p, 480p, 576p (PAL DV), 720p, tedy standardní výšky videa. 1080p ne, Dadcam má být levná kamera a nad 720p by efekt skoro nebyl vidět.
+- Uložení beze změny: rozlišení se dál ukládá jako počet řádků (240 / 360 / 480), staré projekty, Oblíbené a zapamatované nastavení se otevřou stejně, žádný převod není potřeba. Neznámé číslo spadne na 360p jako dřív.
+- Posuvník jde po krocích (hodnota je vždy jedna z šesti), jemné cvaknutí (selection haptic) při každé změně, jako ostatní přichytávací posuvníky. Celý tah je jeden krok Zpět. Rozlišení se nekeyframuje (nikdy nebylo).
+- Velikosti záře, hvězdic a šumu jsou dál nastavené na 480 řádků a s rozlišením se škálují (na 720p o polovinu větší), takže vzhled zůstává stejný, jen ostřejší. 720p stojí víc výkonu než 480p, ale pořád méně než celé 1080p.
+- Android a Mac: parita do roadmapy (Android teď 144 / 576 / 720 přečte jako 360p).
+
 ## 2026-12-14: Efekty jdou na sebe (iOS 1.5 13)
 - Krystof: "Chci aby effects šly stackovat (vím že jsem to zase změnil hehe)". Ruší rozhodnutí z 2026-11-27 (jeden efekt na klip). Klip i vrstva mají seznam efektů `fxs`, od každého druhu nejvýš jeden. Ťuknutí efekt zapne (přidá navrch), další ťuknutí ho vypne, jako Filtry; dlaždice Žádná je pryč. Každá změna je jeden krok Zpět.
 - Uložení: první efekt dál pod klíčem `fx` (přesně jako dřív), další v `moreFX`. Projekt s jedním efektem se uloží bit po bitu stejně, starší appka a Android vidí aspoň první efekt. Neznámý efekt z novější appky se při čtení vynechá, zbytek se otevře.

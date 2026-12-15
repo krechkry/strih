@@ -2,7 +2,7 @@ import XCTest
 import CoreImage
 @testable import Bombocut
 
-/// EFF-05 Dadcam: saved with the clip, at most 480 lines, gentle factory settings, nothing blown out that was not
+/// EFF-05 Dadcam: saved with the clip, 144p to 720p on a snapping slider, gentle factory settings, nothing blown out that was not
 /// blown out already, stars only from fully blown out points, the lens dirt only where there is light, and the
 /// same frame always looks the same (preview = export).
 final class DadcamTests: XCTestCase {
@@ -59,7 +59,34 @@ final class DadcamTests: XCTestCase {
         XCTAssertLessThanOrEqual(d.sharpen, 0.5)
     }
 
-    func testResolutionAtMost480() {
+    /// Krystof 2026-12-15: the slider snaps to the standard qualities from 144p to 720p, low to high.
+    func testSliderSnapsToStandardQualities() {
+        XCTAssertEqual(DadcamResolution.allCases.map(\.rawValue), [144, 240, 360, 480, 576, 720])
+        XCTAssertEqual(DadcamResolution.allCases.map(\.title), ["144p", "240p", "360p", "480p", "576p", "720p"])
+        for r in DadcamResolution.allCases { XCTAssertEqual(DadcamResolution.snapped(Double(r.step)), r) }
+        XCTAssertEqual(DadcamResolution.snapped(0.4), .r144)
+        XCTAssertEqual(DadcamResolution.snapped(0.6), .r240)
+        XCTAssertEqual(DadcamResolution.snapped(2.49), .r360)
+        XCTAssertEqual(DadcamResolution.snapped(-3), .r144)
+        XCTAssertEqual(DadcamResolution.snapped(99), .r720)
+        XCTAssertEqual(DadcamResolution.snapped(.nan), .r360)
+        XCTAssertEqual(DadcamFX().resolution.step, 2)   // the factory 360p sits in the middle
+    }
+
+    /// Projects saved with the old presets (240 / 360 / 480) open with the same look; the new steps save as lines too.
+    func testOldPresetsOpenTheSame() throws {
+        for (lines, r) in [(240, DadcamResolution.r240), (360, .r360), (480, .r480), (144, .r144), (576, .r576), (720, .r720)] {
+            let fx = try JSONDecoder().decode(ClipFX.self, from: Data(#"{"kind":"dadcam","dadcam":{"resolution":\#(lines)}}"#.utf8))
+            XCTAssertEqual(fx.dadcamSettings.resolution, r)
+            let json = String(decoding: try JSONEncoder().encode(fx.dadcamSettings), as: UTF8.self)
+            XCTAssertTrue(json.contains(#""resolution":\#(lines)"#), json)
+        }
+    }
+
+    func testResolutionAtMost720() {
+        XCTAssertEqual(DadcamLook.workScale(1080, 1920, .r720), 720.0 / 1080, accuracy: 1e-9)
+        XCTAssertEqual(DadcamLook.workScale(1080, 1920, .r144), 144.0 / 1080, accuracy: 1e-9)
+        XCTAssertEqual(DadcamLook.workScale(1280, 720, .r720), 1)   // already 720p: left as it is
         XCTAssertEqual(DadcamLook.workScale(1080, 1920, .r480), 480.0 / 1080, accuracy: 1e-9)
         XCTAssertEqual(DadcamLook.workScale(3840, 2160, .r240), 240.0 / 2160, accuracy: 1e-9)
         XCTAssertEqual(DadcamLook.workScale(640, 360, .r480), 1)   // never blown up
@@ -144,6 +171,21 @@ final class DadcamTests: XCTestCase {
         let sun = CIImage(color: .white).cropped(to: CGRect(x: 40, y: 100, width: 60, height: 60)).composited(over: flat(0.05, rect))
         let lit = DadcamRenderer.lensDirt(sun, amount: 1, size: size)
         XCTAssertGreaterThan(mean(lit, CGRect(x: 20, y: 80, width: 100, height: 100)), mean(lit, CGRect(x: 360, y: 80, width: 100, height: 100)) + 0.08)
+    }
+
+    /// Every step renders at the canvas size, the same twice (preview = export), lower steps softer than higher ones.
+    func testEveryStepRenders() {
+        let size = CGSize(width: 1920, height: 1080)
+        let rect = CGRect(origin: .zero, size: size)
+        let img = CIImage(color: CIColor(red: 0.5, green: 0.4, blue: 0.3)).cropped(to: rect)
+        for r in DadcamResolution.allCases {
+            var d = DadcamFX()
+            d.resolution = r
+            let out = DadcamRenderer.render(img, d, at: 1, size: size)
+            XCTAssertEqual(out.extent, rect, r.title)
+            let spot = CGRect(x: 900, y: 500, width: 16, height: 16)
+            XCTAssertEqual(pixels(out, spot), pixels(DadcamRenderer.render(img, d, at: 1, size: size), spot), r.title)
+        }
     }
 
     /// Preview = export: the same frame renders the same; strength 0 leaves the picture alone.

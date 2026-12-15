@@ -17,7 +17,7 @@ final class LibraryShelfTests: XCTestCase {
         XCTAssertEqual(FXKind.library.count, FXKind.allCases.count)
         XCTAssertLessThan(FXKind.library.firstIndex(of: .dadcam)!, 6)
         let retro = LibraryShelf.filter(FXKind.library, shelf: "retro", favorites: [], id: \.favoriteID, categories: \.categories)
-        XCTAssertEqual(retro, [.dadcam, .helios, .vhs])
+        XCTAssertEqual(retro, [.dadcam, .lowQuality, .helios, .vhs])
     }
 
     func testEveryTransitionHasAKnownCategory() {
@@ -68,7 +68,7 @@ final class LibraryShelfTests: XCTestCase {
                                       id: \.favoriteID, categories: \.categories)
         XCTAssertEqual(fav, [.vhs, .dadcam])
         let retro = LibraryShelf.filter(all, shelf: "retro", favorites: [], id: \.favoriteID, categories: \.categories)
-        XCTAssertEqual(Set(retro), [.vhs, .dadcam, .helios])
+        XCTAssertEqual(Set(retro), [.vhs, .dadcam, .lowQuality, .helios])
         let glow = LibraryShelf.filter(TransitionItem.library, shelf: "light", favorites: [], id: \.id, categories: \.categories)
         XCTAssertTrue(glow.contains(.style(.flash)))
         XCTAssertFalse(glow.contains(.anim(.fade)))

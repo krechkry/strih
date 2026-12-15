@@ -18,6 +18,28 @@ CS
 - Helios: vířivej vzhled starýho sovětskýho objektivu Helios 44. Ostrej střed a bokeh v pozadí se stočí do oválů, který běží v kruzích kolem něj. Vír, Ostrá oblast a subjekt zůstane ostrej kdekoli v záběru.
 - Oba jdou na klipy i na obrázky a videa ve vrstvách, dají se kombinovat s ostatníma efektama a export vypadá stejně jako náhled.
 
+## Low Quality effect (iOS 1.5 17, `v1.5`)
+
+EN
+- New effect Low Quality: make anything look like it came out of a cheap toy digital camera. Pixelation (big blocky pixels), Color loss (fewer colors, washed out, colors bleeding), Sharpness loss, Sharpening (the hard halos of a cheap camera) and a little Noise.
+- Works on clips and on layers, texts and stickers too. The blocks are measured on the canvas, so a text with the same settings gets the same size blocks as the footage under it and matches.
+- Stacks with the other effects, Apply to and Reset work like everywhere. HDR footage keeps its highlights.
+
+CS
+- Nový efekt Nízká kvalita: cokoli vypadá jako z levného dětského foťáku. Pixelace (velký kostičkový pixely), Ztráta barev (míň barev, vybledlý, barvy se rozlejvaj), Ztráta ostrosti, Doostření (tvrdý obrysy jako u levný kamery) a trochu Šumu.
+- Jde na klipy i na vrstvy, texty a nálepky. Kostičky se měří na plátně, takže text se stejným nastavením má stejně velký kostičky jako záběr pod ním a sedí k němu.
+- Jde na sebe s dalšími efekty, Použít na a Reset fungujou jako všude. HDR záběry si nechaj světla.
+
+## Dadcam resolution slider (iOS 1.5 18, `v1.5`)
+
+EN
+- Dadcam: the resolution is one slider now, from 144p to 720p. It snaps to 144p, 240p, 360p, 480p, 576p and 720p with a light tick on each step.
+- Projects with Dadcam open looking exactly as before.
+
+CS
+- Dadcam: rozlišení je teď jeden posuvník od 144p do 720p. Skáče na 144p, 240p, 360p, 480p, 576p a 720p a na každém kroku jemně cvakne.
+- Projekty s Dadcamem se otevřou přesně jako dřív.
+
 ## Effects stack (iOS 1.5 13, `v1.5`)
 
 EN

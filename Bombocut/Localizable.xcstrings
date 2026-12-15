@@ -2,6 +2,56 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Low Quality" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nízká kvalita"
+          }
+        }
+      }
+    },
+    "Pixelation" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixelace"
+          }
+        }
+      }
+    },
+    "Color loss" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta barev"
+          }
+        }
+      }
+    },
+    "Sharpness loss" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ztráta ostrosti"
+          }
+        }
+      }
+    },
+    "Put the same Low Quality on a text or a sticker over the clip: it gets the same blocks, so it matches." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dej stejnou Nízkou kvalitu i na text nebo nálepku nad záběrem: dostane stejné kostičky, takže sedí."
+          }
+        }
+      }
+    },
     "Order" : {
       "localizations" : {
         "cs" : {
