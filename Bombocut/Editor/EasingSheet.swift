@@ -178,7 +178,7 @@ struct AutoZoomSheet: View {
                     Text("Start and End: the preview shows that frame. Drag the lime frame to choose what it shows, its corner to choose how close; it snaps to the edges and the middle. It follows when you trim the clip or change its speed.")
                         .font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
-                    if model.selectedStackIndex == nil { ApplyRow(model: model, kind: .autoZoom) }
+                    ApplyRow(model: model, kind: .autoZoom)
                 } else {
                     Text("A slow push in or pull out over the whole clip, like a camera move. Switch it on to set it up.")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.muted)

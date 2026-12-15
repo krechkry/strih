@@ -4106,6 +4106,8 @@ final class EditorModel: ObservableObject {
         case overlayFX
         /// The crop of a picture or video layer, its keyframes too (iOS 1.4.1).
         case overlayCrop
+        /// A clip's or a Stack's placement (move, scale, rotation, 3D), from the Transform panel (iOS 1.5 24).
+        case transform
 
         var title: String {
             switch self {
@@ -4133,6 +4135,7 @@ final class EditorModel: ObservableObject {
             case .soundFade: return "Fades"
             case .cut: return "Transition"
             case .fx, .overlayFX: return "Effects"
+            case .transform: return "Transform"
             }
         }
         /// Copies between overlays instead of clips.
@@ -4143,9 +4146,11 @@ final class EditorModel: ObservableObject {
         /// Copies between sounds instead of clips.
         var forSounds: Bool { self == .soundSpeech || self == .soundFade }
         /// Clips can be picked (tapped or painted across).
-        var picksClips: Bool { !forOverlays && !forSounds && self != .stackLayers }
+        var picksClips: Bool { (!forOverlays && !forSounds && self != .stackLayers) || copyProp != nil }
         /// Texts, pictures and videos can be picked.
-        var picksLayers: Bool { forOverlays || self == .stack || self == .stackLayers }
+        var picksLayers: Bool { forOverlays || self == .stack || self == .stackLayers || copyProp != nil }
+        /// Stacks can be picked (properties that go between item types, iOS 1.5 24).
+        var picksStacks: Bool { copyProp != nil }
         /// Only texts take it (from a text).
         var textsOnly: Bool { self == .textFont || self == .textStyle }
         /// Changes clip lengths (captions and overlays follow, the video rebuilds). A transition does too: the clips
@@ -4207,6 +4212,10 @@ final class EditorModel: ObservableObject {
             c.cut = s.cut
         case .fx:
             c.fxs = s.fxs   // the whole stack, in its order (iOS 1.5 13)
+        case .transform:
+            // the placement as it is at the playhead, on the fixed look and every keyframe
+            c.transform = look.transform
+            for k in c.keyframes.indices { c.keyframes[k].look.transform = look.transform }
         case .overlayStyle, .overlayAdjust, .overlayMask, .overlaySpeed, .overlayFilter, .captions, .stack, .stackLayers,
              .overlayTransform, .textFont, .textStyle, .soundSpeech, .soundFade, .overlayFX, .overlayCrop:
             break
@@ -4273,9 +4282,8 @@ final class EditorModel: ObservableObject {
         case .overlayFX:
             // the whole stack; a text skips the effects it doesn't take (VHS, Dadcam), and a layer that takes none
             // of them stays as it was; no effect takes them off
-            // (adjustment layers give theirs only to other adjustment layers, iOS 1.5 24)
             let fit = s.fxs.filter { $0.kind.fits(o) }
-            guard o.isAdjustment == s.isAdjustment, s.fxs.isEmpty || !fit.isEmpty else { return }
+            guard s.fxs.isEmpty || !fit.isEmpty else { return }
             o.fxs = fit
             return
         case .overlayCrop:
@@ -4361,6 +4369,23 @@ final class EditorModel: ObservableObject {
     /// What can be picked for it (`source`: the Stack, for Stack layers; the item whose settings go out, else).
     /// Only what really takes it: a text takes no filter, cut-out, crop or speed (iOS 1.4.1, the toast counts these).
     private func pickable(_ kind: ApplyKind, source: UUID? = nil) -> [UUID] {
+        // a property that goes between item types (iOS 1.5 24): clips, layers and Stacks that can take it
+        if let prop = kind.copyProp, let source, let src = CrossCopy.ref(source, in: project) {
+            let same: [UUID]
+            switch src {
+            case .stack: same = []
+            default: same = sameTypePickable(kind, source: source)
+            }
+            let cross = CrossCopy.takers(prop, from: source, in: project, at: currentTime)
+                .filter { !$0.sameType(src) || { if case .stack = src { return true }; return false }() }
+                .map(\.id)
+            return same + cross
+        }
+        return sameTypePickable(kind, source: source)
+    }
+
+    /// The same type as the source (the panels' own copies): clips, layers (texts only for the font) or sounds.
+    private func sameTypePickable(_ kind: ApplyKind, source: UUID? = nil) -> [UUID] {
         if kind.forSounds { return project.audio.map(\.id) }
         if kind == .stackLayers {
             guard let st = project.stacks.first(where: { $0.id == source }) else { return [] }
@@ -4372,8 +4397,7 @@ final class EditorModel: ObservableObject {
             let src = project.overlays.first { $0.id == source }
             return project.overlays.filter { o in
                 switch kind {
-                case .overlayFX: return o.isAdjustment == (src?.isAdjustment ?? false)
-                    && (src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true)
+                case .overlayFX: return src.map { s in s.fxs.isEmpty || s.fxs.contains { $0.kind.fits(o) } } ?? true
                 case .overlayCrop: return o.isMedia
                 case .overlayFilter: return o.takesFilter
                 case .overlayMask:
@@ -4403,7 +4427,46 @@ final class EditorModel: ObservableObject {
 
     /// The change one "Apply to" makes: the settings of `source` to each of `ids` that takes them.
     private func applyChange(_ kind: ApplyKind, from source: UUID, to ids: Set<UUID>) -> ((inout Project) -> Void)? {
-        let targets = Set(pickable(kind, source: source)).intersection(ids).subtracting([source])
+        // between item types (iOS 1.5 24): the same type keeps its panel's own copy, the others take what they can
+        if let prop = kind.copyProp, let src = CrossCopy.ref(source, in: project) {
+            let all = Set(pickable(kind, source: source)).intersection(ids).subtracting([source])
+            let mine: Set<UUID>
+            switch src {
+            case .clip: mine = Set(project.clips.map(\.id))
+            case .overlay: mine = Set(project.overlays.map(\.id))
+            case .stack: mine = []
+            }
+            let same = all.intersection(mine), other = all.subtracting(mine)
+            let sameChange: ((inout Project) -> Void)? = same.isEmpty ? nil : plainApplyChange(kind, from: source, to: same)
+            let time = currentTime
+            let before = project
+            return { p in
+                sameChange?(&p)
+                // the source's property as it was (a same-type copy never changes the source)
+                var probe = before
+                let skipped = CrossCopy.copy(prop, from: source, to: other, in: &probe, at: time)
+                for r in CrossCopy.all(in: probe) where other.contains(r.id) {
+                    switch r {
+                    case .clip(let id):
+                        if let a = p.clips.firstIndex(where: { $0.id == id }), let b = probe.clips.first(where: { $0.id == id }) { p.clips[a] = b }
+                    case .overlay(let id):
+                        if let a = p.overlays.firstIndex(where: { $0.id == id }), let b = probe.overlays.first(where: { $0.id == id }) { p.overlays[a] = b }
+                    case .stack(let id):
+                        if let a = p.stacks.firstIndex(where: { $0.id == id }), let b = probe.stacks.first(where: { $0.id == id }) { p.stacks[a] = b }
+                    }
+                }
+                if skipped > 0 { self.applySkipped = skipped }
+            }
+        }
+        return plainApplyChange(kind, from: source, to: ids)
+    }
+
+    /// Effects left out by the last Apply to (they don't fit there), for its note.
+    private var applySkipped = 0
+
+    /// The same-type copy of each panel.
+    private func plainApplyChange(_ kind: ApplyKind, from source: UUID, to ids: Set<UUID>) -> ((inout Project) -> Void)? {
+        let targets = Set(sameTypePickable(kind, source: source)).intersection(ids).subtracting([source])
         if kind.forSounds {
             guard let s = project.audio.first(where: { $0.id == source }) else { return nil }
             return { p in
@@ -4456,6 +4519,10 @@ final class EditorModel: ObservableObject {
             return b.filter { ids.contains($0.id) && old[$0.id] != $0 }.count
         }
         if kind.forSounds { return count(before.audio, after.audio) }
+        // between item types: clips, layers and Stacks all count
+        if kind.copyProp != nil {
+            return count(before.clips, after.clips) + count(before.overlays, after.overlays) + count(before.stacks, after.stacks)
+        }
         if kind.forOverlays { return count(before.overlays, after.overlays) }
         return count(before.clips, after.clips)
     }
@@ -4466,10 +4533,12 @@ final class EditorModel: ObservableObject {
     /// the video again, the rest only redraw). The toast says how many really took it.
     @discardableResult
     private func runApply(_ kind: ApplyKind, from source: UUID, to ids: Set<UUID>) -> ApplyOutcome? {
+        applySkipped = 0
         guard let change = applyChange(kind, from: source, to: ids) else { return nil }
         let targets = Set(pickable(kind, source: source)).intersection(ids).subtracting([source])
         var after = project
         change(&after)
+        let skipped = applySkipped
         let out = ApplyOutcome(changed: Self.changedCount(kind, before: project, after: after, ids: targets),
                                eligible: targets.count)
         if out.changed > 0 {
@@ -4478,16 +4547,24 @@ final class EditorModel: ObservableObject {
                 if kind.rebuilds { mutate { $0 = done } } else { mutateLook { $0 = done } }
             }
         }
-        reportApply(kind, out)
+        reportApply(kind, out, targets: targets, skipped: skipped)
         return out
     }
 
-    private func reportApply(_ kind: ApplyKind, _ out: ApplyOutcome) {
+    private func reportApply(_ kind: ApplyKind, _ out: ApplyOutcome, targets: Set<UUID> = [], skipped: Int = 0) {
         if out.changed > 0 {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+            // between item types: "items" when they are of more than one type
+            let types = Set(targets.compactMap { CrossCopy.ref($0, in: project) }.map { r -> Int in
+                switch r { case .clip: return 0; case .overlay: return 1; case .stack: return 2 }
+            })
             let format = kind.forSounds ? "Applied to %lld sounds" : kind.textsOnly ? "Applied to %lld texts"
-                : kind.forOverlays ? "Applied to %lld overlays" : "Applied to %lld clips"
-            showToast(String(format: loc(format), out.changed), seconds: 2)
+                : types.count > 1 ? "Applied to %lld items"
+                : types == [2] ? "Applied to %lld stacks"
+                : types == [1] || (types.isEmpty && kind.forOverlays) ? "Applied to %lld overlays" : "Applied to %lld clips"
+            var text = String(format: loc(format), out.changed)
+            if skipped > 0 { text += ". " + loc("Effects that don't fit there were left out.") }
+            showToast(text, seconds: skipped > 0 ? 3 : 2)
         } else {
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
             showToast(loc(out.eligible > 0 ? "Nothing changed, they already have it" : "None of them can take it"), seconds: 2)
@@ -4496,9 +4573,45 @@ final class EditorModel: ObservableObject {
 
     @discardableResult
     func applyToAll(_ kind: ApplyKind) -> ApplyOutcome? {
-        guard let id = kind.forSounds ? selectedAudioID : kind.forOverlays ? selectedOverlayID : selectedIndex.map({ project.clips[$0].id })
-        else { return nil }
-        return runApply(kind, from: id, to: Set(pickable(kind, source: id)))
+        guard let id = applySource(kind) else { return nil }
+        // All: every item of the source's own type (all clips, all layers, all Stacks); other types are picked
+        let mine: Set<UUID>
+        switch CrossCopy.ref(id, in: project) {
+        case .stack?: mine = Set(project.stacks.map(\.id))
+        case .overlay?:
+            // an adjustment layer: all adjustment layers; a text, picture or video: all of those
+            let adj = project.overlays.first { $0.id == id }?.isAdjustment ?? false
+            mine = Set(project.overlays.filter { $0.isAdjustment == adj }.map(\.id))
+        case .clip?: mine = Set(project.clips.map(\.id))
+        case nil: mine = Set(project.audio.map(\.id))
+        }
+        return runApply(kind, from: id, to: Set(pickable(kind, source: id)).intersection(mine))
+    }
+
+    /// Whose settings go out: the selected sound, layer, Stack or clip.
+    func applySource(_ kind: ApplyKind) -> UUID? {
+        if kind.forSounds { return selectedAudioID }
+        if kind.forOverlays { return selectedOverlayID }
+        if let id = selectedOverlayID, kind.copyProp != nil { return id }
+        if let id = selectedStackID, kind.copyProp != nil { return id }
+        return selectedIndex.map { project.clips[$0].id }
+    }
+
+    /// How many items of the source's own type there are (the source included), for "All".
+    func applySameTypeCount(_ kind: ApplyKind) -> Int {
+        guard let id = applySource(kind) else { return 0 }
+        switch CrossCopy.ref(id, in: project) {
+        case .stack?: return project.stacks.count
+        case .overlay?: return project.overlays.filter { $0.isAdjustment == project.overlays.first { $0.id == id }?.isAdjustment }.count
+        case .clip?: return project.clips.count
+        case nil: return project.audio.count
+        }
+    }
+
+    /// How many items could take it (the source included), for the Apply to row.
+    func applyTakersCount(_ kind: ApplyKind) -> Int {
+        guard let id = applySource(kind) else { return 0 }
+        return pickable(kind, source: id).filter { $0 != id }.count + 1
     }
 
     /// Close the panel and pick clips in the timeline.
@@ -4510,7 +4623,7 @@ final class EditorModel: ObservableObject {
             pick = PickSession(kind: kind, source: project.clips[k + 1].id, picked: [])
             return
         }
-        guard let id = kind.forSounds ? selectedAudioID : kind.forOverlays ? selectedOverlayID : selectedClipID else { return }
+        guard let id = applySource(kind) else { return }
         pause()
         pick = PickSession(kind: kind, source: id, picked: [])
     }
@@ -4524,7 +4637,14 @@ final class EditorModel: ObservableObject {
             showNote(loc("Only a layer over the Stack's clips can join it."))
             return
         }
-        guard p.picked.contains(id) || pickable(p.kind, source: p.source).contains(id) else { return }
+        guard p.picked.contains(id) || pickable(p.kind, source: p.source).contains(id) else {
+            // between item types: say why it doesn't take it (iOS 1.5 24)
+            if p.kind.copyProp != nil {
+                UINotificationFeedbackGenerator().notificationOccurred(.warning)
+                showNote(loc("This one can't take it."))
+            }
+            return
+        }
         if p.picked.contains(id) { p.picked.remove(id) } else { p.picked.insert(id) }
         pick = p
         UISelectionFeedbackGenerator().selectionChanged()
@@ -4539,6 +4659,11 @@ final class EditorModel: ObservableObject {
             p.picked = ids.intersection(clipIDs).union(p.picked.subtracting(clipIDs))
         } else if p.kind == .cut {
             p.picked = ids.intersection(pickable(.cut)).subtracting([p.source])
+        } else if p.kind.copyProp != nil {
+            // painting across the clips: the layers and Stacks picked by tapping stay picked, only takers
+            let clipIDs = Set(project.clips.map(\.id))
+            let takers = Set(pickable(p.kind, source: p.source))
+            p.picked = ids.intersection(clipIDs).intersection(takers).union(p.picked.subtracting(clipIDs)).subtracting([p.source])
         } else {
             p.picked = ids.subtracting([p.source])
         }

@@ -42,7 +42,7 @@ struct AdjustSheet: View {
                 case 1: AdvancedAdjust(model: model)
                 default: sliders(tab == 2 ? LookParam.effects : LookParam.basic)
                 }
-                if model.selectedStackIndex == nil { ApplyRow(model: model, kind: model.adjustsOverlay ? .overlayAdjust : .adjust) }
+                ApplyRow(model: model, kind: model.adjustsOverlay ? .overlayAdjust : .adjust)
             }
         }
         .padding(20)

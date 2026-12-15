@@ -261,7 +261,8 @@ struct TimelineView: View {
                         }
                     }
                     .overlay(alignment: .leading) {
-                        if model.pick == nil && model.slip == nil { stackFrames(shown, xs) }
+                        // picking a property that Stacks take too (iOS 1.5 24): the frames show, with a pick chip
+                        if (model.pick == nil || model.pick?.kind.picksStacks == true) && model.slip == nil { stackFrames(shown, xs) }
                     }
                     .overlay(alignment: .leading) { cutButtons(shown, xs, visible: vis) }
                     .overlay(alignment: .leading) { cutPickMarks(shown, xs, visible: vis) }
@@ -583,11 +584,34 @@ struct TimelineView: View {
                     .onTapGesture { model.jump(toStackKey: kf, in: st.id) }
             }
         }
-        if x1 - x0 > 34 && reorder == nil {
+        if let pk = model.pick, pk.kind.picksStacks {
+            stackPickChip(st, pk)
+                .offset(x: x0 + 2, y: -3)
+        } else if x1 - x0 > 34 && reorder == nil {
             stackChip(st)
                 .offset(x: x1 - 50, y: -3)
                 .frame(width: 50, alignment: .trailing)
         }
+    }
+
+    /// Picking: the whole Stack takes the settings (its clips are picked one by one, as before).
+    private func stackPickChip(_ st: ClipStack, _ pk: EditorModel.PickSession) -> some View {
+        let picked = pk.picked.contains(st.id), source = pk.source == st.id
+        return Button { model.togglePick(st.id) } label: {
+            HStack(spacing: 3) {
+                Image(systemName: picked ? "checkmark.circle.fill" : source ? "star.fill" : "square.stack.3d.up.fill")
+                Text("Stack")
+            }
+            .font(.system(size: 10, weight: .heavy))
+            .foregroundStyle(picked || source ? .black : .white)
+            .padding(.horizontal, 6).frame(height: 20)
+            .background(picked || source ? Theme.accent : Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 5))
+            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.accent.opacity(picked || source ? 0 : 0.9), lineWidth: 1) }
+            .padding(6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc(picked ? "Picked" : "Pick"))
     }
 
     private func stackChip(_ st: ClipStack) -> some View {
