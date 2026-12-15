@@ -272,7 +272,7 @@ enum BomboTools {
             if c.reversed != nil { d["reversed"] = true }
             var extras: [String] = []
             if c.filter != nil { extras.append("filter") }
-            if c.fx != nil { extras.append("effect") }
+            if !c.fxs.isEmpty { extras.append(c.fxs.count > 1 ? "effects" : "effect") }
             if c.mask != nil { extras.append("subject mask") }
             if c.key != nil { extras.append("chroma key") }
             if !c.keyframes.isEmpty { extras.append("keyframes") }
@@ -291,6 +291,7 @@ enum BomboTools {
             case .image: d["kind"] = "picture"
             case .video: d["kind"] = "video"
             case .adjustment: d["kind"] = "adjustment"
+            case .sticker: d["kind"] = "sticker"
             }
             if o.disabled == true { d["off"] = true }
             return d

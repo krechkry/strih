@@ -68,7 +68,7 @@ struct CropSheet: View {
             Text(loc(title)).font(.pSubheadline.weight(on ? .heavy : .bold))
                 .foregroundStyle(on ? .black : .white)
                 .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
-                .padding(.horizontal, 13).frame(height: 36)
+                .padding(.horizontal, 14).frame(height: 36)
                 .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)

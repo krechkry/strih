@@ -104,7 +104,7 @@ struct VolumeSheet: View {
                         .help(loc(v < 0.01 ? "Unmute" : "Mute"))
                 } else {
                 HStack {
-                    Text("Volume").font(.pHeadline)
+                    Text("Volume").font(.pTitle3.weight(.heavy))
                     Spacer()
                     Text(Gain.label(v)).monospacedDigit().foregroundStyle(Theme.muted)
                         .doubleTapNumberReset { model.setVolume(1, live: false) }
@@ -212,6 +212,16 @@ struct ExportSheet: View {
     @State private var customFPS = ""
     /// Export with the robo song on purpose (off: no music, the real song is added on the platform).
     @State private var withRobo = false
+    /// A part is set (start / end marks) but this export takes the whole video (picked in the question).
+    @State private var wholeVideo = false
+    /// The question before exporting a part.
+    @State private var askPart = false
+    /// The part set in the editor (In / Out), when it is still inside the video.
+    private var part: ExportRange? { project.exportPart }
+    /// What this export takes: the part, or nil for the whole video.
+    private var usedPart: ExportRange? { wholeVideo ? nil : part }
+    /// How long the exported video is without the end card.
+    private var outLength: Double { usedPart?.length ?? project.duration }
     /// What the first clip was, while the settings still match it.
     @State private var matched: (short: Int, fps: Double, hevc: Bool)?
     @State private var phase: Phase = .setup
@@ -251,7 +261,7 @@ struct ExportSheet: View {
     }
 
     private var estimatedMB: Double {
-        (mbps * 1_000_000 + 192_000) * (project.duration + (withEndCard ? EndCard.length : 0)) / 8 / 1_000_000
+        (mbps * 1_000_000 + 192_000) * (outLength + (withEndCard ? EndCard.length : 0)) / 8 / 1_000_000
     }
 
     private var isMatched: Bool {
@@ -273,6 +283,8 @@ struct ExportSheet: View {
             }
             .frame(maxHeight: .infinity)
         }
+        .overlay { if askPart { partPopup } }
+        .animation(.easeOut(duration: 0.18), value: askPart)
         .interactiveDismissDisabled(isExporting)
         .presentationBackground(Theme.panel)
         .onDisappear { if isExporting { exporter.cancel() } }
@@ -301,7 +313,7 @@ struct ExportSheet: View {
                         Image(systemName: "xmark")
                             .font(.ms(15, weight: .bold))
                             .foregroundStyle(.white.opacity(0.8))
-                            .frame(width: 34, height: 34)
+                            .frame(width: 36, height: 36)
                             .background(Theme.panel2, in: Circle())
                     }
                     .buttonStyle(.plain)
@@ -309,7 +321,7 @@ struct ExportSheet: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .frame(height: 60)
     }
 
@@ -327,9 +339,11 @@ struct ExportSheet: View {
     private var setupForm: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                group("Presets", footer: pro ? nil : String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(project.duration))) {
+                partGroup
+                group("Presets", footer: pro ? nil : String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(outLength))) {
                     presetGrid
                 }
+                .helperAnchor(HelperAnchor.exportPresets)
                 if pro { proSettings }
                 hdrGroup
                 endCardGroup
@@ -431,7 +445,7 @@ struct ExportSheet: View {
             }
         }
 
-        group("Bitrate", footer: String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(project.duration))) {
+        group("Bitrate", footer: String.localizedStringWithFormat(loc("About %.0f MB for %@."), estimatedMB, Fmt.duration(outLength))) {
             card {
                 VStack(spacing: 12) {
                     OnOffRow(title: "Automatic", isOn: autoBitrate && preset == nil) { autoBitrate = $0; preset = nil }
@@ -461,6 +475,69 @@ struct ExportSheet: View {
             ChipRow(items: [("H.264", false), ("HEVC", true)], selected: effectiveHEVC) { hevc = $0; preset = nil }
                 .disabled(tooBigForH264 || hdr)
         }
+    }
+
+    /// A part of the timeline is set (start / end marks in the editor): an orange note at the top, nothing to set.
+    /// Taking the whole video instead is offered in the question before exporting.
+    @ViewBuilder private var partGroup: some View {
+        if let r = part {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                Text(String(format: loc("Exporting only part: %@ to %@ (%@)"), Fmt.time(r.start), Fmt.time(r.end),
+                            Fmt.seconds(r.length)))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Color.orange)
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.orange.opacity(0.4), lineWidth: 1))
+        }
+    }
+
+    /// The question before exporting a part: what goes out on one line, then green "Export the part", grey
+    /// "Export all", red "Cancel".
+    private var partPopup: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+                .onTapGesture { askPart = false }
+            VStack(spacing: 16) {
+                VStack(spacing: 6) {
+                    Text("Exporting only part").font(.headline.weight(.bold)).foregroundStyle(.white)
+                    if let r = part {
+                        Text(String(format: loc("%@ to %@ · %@ of %@"), Fmt.time(r.start), Fmt.time(r.end),
+                                    Fmt.seconds(r.length), Fmt.seconds(project.duration)))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                }
+                VStack(spacing: 8) {
+                    popupButton("Export the part", fill: Theme.accent, text: .black) { askPart = false; start() }
+                    popupButton("Export all", fill: Color.white.opacity(0.12), text: .white) {
+                        askPart = false; wholeVideo = true; start()
+                    }
+                    popupButton("Cancel", fill: Color.red.opacity(0.85), text: .white) { askPart = false }
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: 330)
+            .background(Theme.panel2, in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+            .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
+            .padding(.horizontal, 28)
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        }
+    }
+
+    private func popupButton(_ title: String, fill: Color, text: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(loc(title)).font(.body.weight(.bold)).foregroundStyle(text)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(fill, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
     }
 
     /// HDR export: 10-bit HEVC in HLG, the iPhone's own HDR. Remembered for the next export.
@@ -562,7 +639,12 @@ struct ExportSheet: View {
     }
 
     private var exportButton: some View {
-        Button { typing = false; start() } label: {
+        Button {
+            typing = false
+            // a part: asked once more, so a forgotten In / Out never cuts the video short by surprise
+            wholeVideo = false
+            if part != nil { askPart = true } else { start() }
+        } label: {
             VStack(spacing: 2) {
                 Text("Export").font(.pHeadline.weight(.bold))
                 Text(verbatim: "\(outSize.w) × \(outSize.h) · \(String(format: "%g", fps)) fps · \(String(format: "%.1f", mbps)) Mbps · \(effectiveHEVC ? "HEVC" : "H.264")")
@@ -575,6 +657,7 @@ struct ExportSheet: View {
         }
         .buttonStyle(.plain)
         .macDefaultAction()
+        .helperAnchor(HelperAnchor.exportStart)
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 8)
@@ -634,19 +717,20 @@ struct ExportSheet: View {
         let settings = ExportSettings(width: outSize.w, height: outSize.h, fps: fps, bitrateMbps: mbps, hevc: effectiveHEVC)
         let withCard = withEndCard
         let keepRobo = MusicFeature.robo && withRobo
+        let range = usedPart
         let exp = Exporter()
         exporter = exp
         let w = WorkSteps(title: "Exporting", steps: ["Getting clips and sound ready", "Building the timeline",
                                                       "Rendering the video", "Saving to Photos"])
         work = w
-        let frames = Int((project.duration + (withCard ? EndCard.length : 0)) * fps)
+        let frames = Int((outLength + (withCard ? EndCard.length : 0)) * fps)
         phase = .exporting(0)
         UIApplication.shared.isIdleTimerDisabled = true
         task = Task {
             defer { UIApplication.shared.isIdleTimerDisabled = false }
             do {
                 let url = try await exp.export(project: project, settings: settings, endCard: withCard, light: light,
-                                               hdr: hdr, keepRobo: keepRobo, work: w) { p in
+                                               hdr: hdr, keepRobo: keepRobo, range: range, work: w) { p in
                     Task { @MainActor in
                         if case .exporting = phase { phase = .exporting(p) }
                         w.working(2, String(format: loc("Frame %lld of %lld"), min(frames, Int(p * Double(frames))), frames),
@@ -1018,7 +1102,7 @@ struct StabilizeSheet: View {
                     Button { model.analyzeStabilization(); dismiss() } label: {
                         Label("Analyze & stabilize", systemImage: "gyroscope")
                             .font(.pHeadline.weight(.bold)).foregroundStyle(.black)
-                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .frame(maxWidth: .infinity, minHeight: Device.mac ? 52 : 54)
                             .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                     }
                     .buttonStyle(.plain)
@@ -1093,7 +1177,7 @@ struct TrackSheet: View {
                             Text(loc(m.title)).font(.pSubheadline.weight(.bold))
                                 .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                                 .foregroundStyle(tr.mode == m ? .black : .white)
-                                .padding(.horizontal, 12).frame(height: 38)
+                                .padding(.horizontal, 12).frame(height: 36)
                                 .background(tr.mode == m ? Theme.accent : Theme.panel2, in: Capsule())
                         }
                         .buttonStyle(.plain)
@@ -1192,7 +1276,7 @@ struct OverlayTrackSheet: View {
                 Button { model.startPinPick() } label: {
                     Label("Select point", systemImage: "viewfinder")
                         .font(.pHeadline.weight(.bold)).foregroundStyle(.black)
-                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .frame(maxWidth: .infinity, minHeight: Device.mac ? 52 : 54)
                         .background(Theme.accent, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)

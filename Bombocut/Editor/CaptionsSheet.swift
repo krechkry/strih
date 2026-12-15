@@ -87,12 +87,12 @@ struct CaptionsSheet: View {
             HStack {
                 Text(newTrack ? "New captions track" : model.captionScope != nil ? "Captions for this clip"
                      : model.captionsGenerator && model.captionsGenerateReplaces ? "Generate again" : "Captions")
-                    .font(.pTitle2.weight(.heavy))
+                    .font(.pTitle3.weight(.heavy))
                 Spacer()
                 if model.project.captions != nil && model.captionsGenerator && phase == nil {
                     Button { model.captionsGenerator = false; model.captionsNewTrack = false } label: {
                         Text("Cancel").font(.pSubheadline.weight(.bold)).foregroundStyle(.white.opacity(0.85))
-                            .padding(.horizontal, 14).frame(height: 34)
+                            .padding(.horizontal, 14).frame(height: 36)
                             .background(Theme.panel2, in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -353,6 +353,7 @@ struct CaptionsSheet: View {
         switch anim {
         case .none: lo = c.start + 0.01; hi = c.end - 0.01
         case .words, .typewriter, .popWords, .popRows: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + 0.05)
+        case .wordRise: lo = max(c.start + (c.end - c.start) * 0.8, (c.words.last?.start ?? mid) + CaptionRenderer.riseTime)
         default: lo = c.start + 0.25
         }
         if lo > hi { lo = mid; hi = mid }
@@ -362,7 +363,7 @@ struct CaptionsSheet: View {
     private static func bestFrame(_ c: CaptionCue, _ anim: CaptionAnim) -> Double {
         let w = fullyShown(c, anim)
         switch anim {
-        case .words, .typewriter, .popWords, .popRows: return w.upperBound
+        case .words, .typewriter, .popWords, .popRows, .wordRise: return w.upperBound
         default: return min(max((c.start + c.end) / 2, w.lowerBound), w.upperBound)
         }
     }
@@ -409,7 +410,7 @@ struct CaptionsSheet: View {
             Text(loc(title))
                 .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(shownTab == i ? .black : .white)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .padding(.horizontal, 14).frame(height: 36)
                 .background(shownTab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }

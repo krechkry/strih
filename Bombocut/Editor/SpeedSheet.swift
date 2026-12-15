@@ -149,21 +149,26 @@ struct SpeedSheet: View {
     /// iPhone and iPad: this panel's own undo, redo and play (the Mac has them once, in the tool bar).
     @ViewBuilder
     private var phoneButtons: some View {
-        Button { undoSpeed() } label: {
-            Image(systemName: "arrow.uturn.backward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
+        // undo / redo: the same outlined group as under the player
+        HStack(spacing: 0) {
+            Button { undoSpeed() } label: {
+                Image(systemName: "arrow.uturn.backward").font(.body.weight(.semibold))
+                    .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
+            }
+            .disabled(past.isEmpty)
+            Button { redoSpeed() } label: {
+                Image(systemName: "arrow.uturn.forward").font(.body.weight(.semibold))
+                    .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
+            }
+            .disabled(future.isEmpty)
         }
         .tint(.white)
-        .disabled(past.isEmpty)
-        Button { redoSpeed() } label: {
-            Image(systemName: "arrow.uturn.forward").font(.ms(16, weight: .bold)).frame(width: 36, height: 40)
-        }
-        .tint(.white)
-        .disabled(future.isEmpty)
+        .outlinedGroup()
         Button { model.previewSelected() } label: {
             Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                .font(.ms(16, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(.black)
-                .frame(width: 40, height: 40)
+                .frame(width: 36, height: 36)
                 .background(Theme.accent, in: Circle())
         }
         .buttonStyle(.plain)
@@ -222,7 +227,7 @@ struct SpeedSheet: View {
                 .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(tab == i ? .black : .white)
-                .padding(.horizontal, 16).frame(height: 36)
+                .padding(.horizontal, 14).frame(height: 36)
                 .background(tab == i ? Theme.accent : Theme.panel2, in: Capsule())
         }
         .buttonStyle(.plain)
@@ -412,7 +417,7 @@ struct SpeedSheet: View {
         Button(action: action) {
             Label(loc(title), systemImage: icon)
                 .font(.pSubheadline.weight(.bold))
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(Device.mac ? max(0.7, 0.9) : 0.7)
                 .padding(.horizontal, 12).frame(height: 36)
                 .background(Theme.panel2, in: Capsule())
         }

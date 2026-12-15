@@ -101,7 +101,7 @@ struct ApplyRow: View {
             Label(loc(title), systemImage: icon)
                 .font(.pSubheadline.weight(.bold))
                 .foregroundStyle(.white)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity, minHeight: 38)
                 .background(Theme.panel2, in: Capsule())
         }
@@ -409,6 +409,8 @@ struct LibraryTile<Picture: View>: View {
     let selected: Bool
     let pick: () -> Void
     var adjust: (() -> Void)? = nil
+    /// Its number in the order (effects stack, iOS 1.5 13), in the picture's top left corner.
+    var badge: Int? = nil
     /// In Favorites (nil: the tile can't be kept, like None).
     var liked: Bool? = nil
     var toggleLike: () -> Void = {}
@@ -417,6 +419,17 @@ struct LibraryTile<Picture: View>: View {
     var body: some View {
         tile
             .overlay(alignment: .topTrailing) { heart }
+            .overlay(alignment: .topLeading) {
+                if let badge {
+                    Text(verbatim: "\(badge)")
+                        .font(.caption.weight(.heavy).monospacedDigit()).foregroundStyle(.black)
+                        .frame(width: 22, height: 22)
+                        .background(Theme.accent, in: Circle())
+                        .padding(10)
+                        .allowsHitTesting(false)
+                        .accessibilityLabel(String(format: loc("Number %lld in the order"), badge))
+                }
+            }
             .contextMenu {
                 if let liked {
                     Button(action: toggleLike) {

@@ -12,8 +12,8 @@ final class LookStore: @unchecked Sendable {
     private var cropping: UUID?
     private var bypass = false
 
-    /// Holding the eye on the preview: the editor shows every clip, overlay and Stack without its Adjust
-    /// effects (color and film), to compare. Never in exports.
+    /// Holding the eye on the preview: the editor shows every clip, overlay and Stack without its Adjust, filter and Effects library
+    /// effects (color, film, Camera Shake, VHS, shadows...), to compare. Never in exports.
     var bypassEffects: Bool {
         get { lock.lock(); defer { lock.unlock() }; return bypass }
         set { lock.lock(); bypass = newValue; lock.unlock() }

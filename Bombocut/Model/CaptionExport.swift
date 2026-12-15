@@ -7,11 +7,15 @@ enum CaptionExport {
     /// The lines as they show in the video: your edits and line splits, CAPS when the style has them. Numbered blocks,
     /// `HH:MM:SS,mmm --> HH:MM:SS,mmm`, CRLF line ends (the SubRip habit), UTF-8 without a BOM.
     /// Lines past the end of the video are cut there; empty and zero-length lines are left out.
-    static func srt(_ caps: Captions, duration: Double) -> String {
+    /// `part`: only part of the timeline is exported (In / Out): lines outside it are left out, the rest cut to it and
+    /// moved so the part starts at 0, like the exported video.
+    static func srt(_ caps: Captions, duration: Double, part: ExportRange? = nil) -> String {
         var blocks: [String] = []
+        let from = part?.start ?? 0
+        let until = part.map { duration > 0 ? min($0.end, duration) : $0.end } ?? duration
         for cue in caps.cues.sorted(by: { $0.start < $1.start }) {
-            let start = max(0, cue.start)
-            let end = duration > 0 ? min(cue.end, duration) : cue.end
+            let start = max(0, cue.start, from) - from
+            let end = (until > 0 ? min(cue.end, until) : cue.end) - from
             guard end - start >= 0.001 else { continue }
             let shown = caps.style.caps ? cue.text.uppercased() : cue.text
             let lines = shown.components(separatedBy: "\n")

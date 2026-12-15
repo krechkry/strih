@@ -157,6 +157,18 @@ data class Project(
         return copy(overlays = sorted)
     }
 
+    /** A new layer on the row right above what is there at its time: the first free row over it, else a new row on top;
+     *  nothing there: the top row (iOS placeNewOverlay). */
+    fun withNewOverlay(o: Overlay): Project {
+        val p = normalizeOverlays()
+        val rows = p.overlayRows()
+        fun free(r: Int) = rows[r].all { it.end <= o.start + 0.001 || it.start >= o.end - 0.001 }
+        val top = rows.indices.firstOrNull { !free(it) }
+        val row = if (top == null) 0 else (0 until top).reversed().firstOrNull(::free) ?: -1
+        if (row >= 0) return p.copy(overlays = p.overlays + o.copy(track = row))
+        return p.copy(overlays = p.overlays.map { it.copy(track = (it.track ?: 0) + 1) } + o.copy(track = 0))
+    }
+
     // MARK: Stacks (Stack.swift)
 
     fun stack(of: UUID): ClipStack? = stacks.firstOrNull { of in it.clipIDs }

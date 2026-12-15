@@ -318,17 +318,21 @@ typealias Follow = (now: (x: Double, y: Double), start: (x: Double, y: Double), 
 /// Cut the subject out of the frame (Apple Vision, on the phone) to treat the background separately.
 struct SubjectMask: Codable, Hashable {
     enum Kind: String, Codable, CaseIterable {
-        case person, subject, custom
+        case person, subject, custom, magic
         /// What the Mask panel offers. Custom (painted objects) is held back until it is steadier; a project that
-        /// already has one keeps it (and can switch it off).
+        /// already has one keeps it (and can switch it off). Magic Mask (an optional model, `MagicMask`) is offered
+        /// on moving footage.
         static let offered: [Kind] = [.person, .subject]
         var title: String {
             switch self {
             case .person: return "People"
             case .subject: return "Main subject"
             case .custom: return "Custom"
+            case .magic: return "Magic Mask"
             }
         }
+        /// Painted on one frame (strokes in `picks`), not found by itself on every frame.
+        var painted: Bool { self == .custom || self == .magic }
     }
     var kind = Kind.person
     var blur = 0.0          // 0...1 background blur
@@ -337,7 +341,8 @@ struct SubjectMask: Codable, Hashable {
     var feather = 0.0       // 0...1 edge softness (0: the sharp edge Vision finds)
     var grow = 0.0          // -1...1 pull the edge in (−) or push it out (+)
     var invert = false      // treat the background as the subject
-    var picks: MaskPicks?   // custom: the objects painted over (and followed through the clip)
+    var picks: MaskPicks?   // custom: the objects painted over (and followed through the clip); magic: the strokes
+    var magic: MagicTrack?  // magic: the analysis of the clip (masks in `MagicMaskStore`)
 
     init(kind: Kind = .person, blur: Double = 0, dim: Double = 0, desaturate: Double = 0) {
         self.kind = kind
@@ -346,7 +351,7 @@ struct SubjectMask: Codable, Hashable {
         self.desaturate = desaturate
     }
 
-    enum CodingKeys: String, CodingKey { case kind, blur, dim, desaturate, feather, grow, invert, picks }
+    enum CodingKeys: String, CodingKey { case kind, blur, dim, desaturate, feather, grow, invert, picks, magic }
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: CodingKeys.self)
@@ -358,6 +363,7 @@ struct SubjectMask: Codable, Hashable {
         grow = try c.decodeIfPresent(Double.self, forKey: .grow) ?? 0
         invert = try c.decodeIfPresent(Bool.self, forKey: .invert) ?? false
         picks = try? c.decodeIfPresent(MaskPicks.self, forKey: .picks)
+        magic = try? c.decodeIfPresent(MagicTrack.self, forKey: .magic)
     }
 }
 

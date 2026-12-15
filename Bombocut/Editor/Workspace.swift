@@ -85,12 +85,14 @@ struct Workspace: View {
             VStack(alignment: .leading, spacing: 10) {
                 hint("Click an effect to put it on the selected clip, text, picture or video, or drag it onto one.")
                 LazyVGrid(columns: grid, spacing: 8) {
-                    ForEach(FXKind.allCases) { k in
-                        tile(k.title, k.icon, on: model.selectedFX?.kind == k) { model.putEffect(k) }
+                    // 1.5: several effects stack on one clip or layer, a click adds or takes off just that one
+                    ForEach(FXKind.library) { k in
+                        let on = model.hasFX(k)
+                        tile(k.title, k.icon, on: on) { model.putEffect(k) }
                             .contextMenu {
                                 Button { model.putEffect(k) } label: {
-                                    Label(loc(model.fxOnLayer ? (model.selectedFX?.kind == k ? "Take off the selected layer" : "Put on the selected layer")
-                                              : (model.selectedFX?.kind == k ? "Take off the selected clip" : "Put on the selected clip")),
+                                    Label(loc(model.fxOnLayer ? (on ? "Take off the selected layer" : "Put on the selected layer")
+                                              : (on ? "Take off the selected clip" : "Put on the selected clip")),
                                           systemImage: "sparkles")
                                 }
                                 .disabled(model.fxTarget == nil || !model.fxFits(k))
@@ -723,21 +725,22 @@ extension EditorModel {
     func putEffect(_ k: FXKind) {
         guard fxTarget != nil else { showToast(loc("Select a clip first")); return }
         guard fxFits(k) else { showToast(loc("This effect doesn't go on texts")); return }
-        setFX(selectedFX?.kind == k ? nil : k)
+        toggleFX(k)
     }
+
+    /// The selected clip or layer has effect `k` among its effects.
+    func hasFX(_ k: FXKind) -> Bool { selectedFXs.contains { $0.kind == k } }
 
     /// Right click on an effect: the same effect on every clip (photos too), one undo step.
     func putEffectEverywhere(_ k: FXKind) {
         guard !project.clips.isEmpty else { return }
         pause()
-        let keep = selectedClipID
-        asOneStep {
-            for c in project.clips where c.fx?.kind != k {
-                selectedClipID = c.id
-                setFX(k)
+        // added on top of what each clip has (1.5: effects stack)
+        mutateLook { p in
+            for i in p.clips.indices where !p.clips[i].fxs.contains(where: { $0.kind == k }) {
+                p.clips[i].fxs.append(ClipFX.remembered(k))
             }
         }
-        selectedClipID = keep
     }
 
     /// Workspace click: the transition goes on the cut nearest the playhead.

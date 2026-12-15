@@ -19,6 +19,299 @@ CS
 - Pravítko u dlouhých projektů počítá v hodinách (1:05:00).
 - Staré soubory z kamer (.avi, .mts, .mkv) jde přetáhnout z Finderu, na domovské obrazovce i ve střižně.
 - Převod celé karty starých souborů je rychlejší (víc souborů najednou) a každý soubor se odškrtne hned, jak je hotový.
+## Cleaner layout and a magnifying glass for help (iOS 1.5 22, `v1.5`)
+
+EN
+- The help button at the top right is now a magnifying glass. The icons next to it (storage, settings) and the info button share one size and spacing, so the group sits straight.
+- Buttons of the same kind now have the same size and corners all over the editor: panel tabs, small header buttons, the round buttons in panel headers, the check marks, the big lime buttons, the round buttons of Slip and Voiceover.
+- The Speed panel's undo and redo sit in the same outlined box as under the player.
+- The captions lane mark has the same corners as the + tiles under it, the Social layout choices are round like the Guides chips, the New project card has the same corners as the cards under it.
+- Button labels that could get cut off on small iPhones shrink a little instead.
+
+CS
+- Tlačítko nápovědy vpravo nahoře je teď lupa. Ikony vedle (úložiště, nastavení) i tlačítko info mají stejnou velikost a rozestupy, takže skupina sedí rovně.
+- Tlačítka stejného druhu mají v celé střižně stejnou velikost a rohy: záložky panelů, malá tlačítka v hlavičkách, kulatá tlačítka v hlavičkách, fajfky, velká limetková tlačítka, kulatá tlačítka u Slipu a Voiceoveru.
+- Zpět a Znovu v panelu Rychlost sedí ve stejném orámovaném boxu jako pod přehrávačem.
+- Značka stopy titulků má stejné rohy jako dlaždice + pod ní, volby Rozložení pro sítě jsou kulaté jako u Vodítek, karta Nový projekt má stejné rohy jako karty pod ní.
+- Popisky tlačítek, které by se na malém iPhonu usekly, se radši trochu zmenší.
+
+## Censor 2 opens right away (iOS 1.5, `v1.5`)
+
+EN
+- Tapping Censor 2 in Effects opens its settings at once and starts finding the eyes, so the bar shows up without an extra step.
+
+CS
+- Ťuknutí na Cenzuru 2 v Efektech rovnou otevře její nastavení a začne hledat oči, takže pruh naskočí bez dalšího kroku.
+
+## Word rise caption animation (iOS 1.5 19, `v1.5`)
+
+EN
+- New caption animation Word rise: every word rises into place right when it is said, coming up from under an invisible soft edge just below its line. A fast start with a long soft settle and a touch of motion blur while it moves.
+- Works with the caption styles (outline, box, shadow, word colors, caps, rotation, VHS, behind subject) and exports exactly like the preview.
+
+CS
+- Nová animace titulků Slova nahoru: každý slovo vyjede na svý místo přesně ve chvíli, kdy zazní, zpod neviditelný měkký hrany pod řádkem. Prudkej start, dlouhý měkký dosednutí a trocha motion bluru, dokud se hejbe.
+- Funguje se styly titulků (obrys, box, stín, barvy slov, velká písmena, otočení, VHS, za subjektem) a export vypadá stejně jako náhled.
+
+## Lens Blur and Helios (iOS 1.5 16, `v1.5`)
+
+EN
+- Lens Blur: a real lens blur. Bright points open up into bokeh shaped like the lens's aperture: round, or 5 to 9 blades. Imperfections adds what real lenses do (cat eye toward the edges, onion rings, color fringes), Highlights sets how much the lights glow.
+- Use subject: the person or main subject stays sharp and only the background blurs, like a shallow depth of field.
+- Helios: the swirly look of the old Soviet Helios 44 lens. The background gets a real round bokeh, and toward the edges every bokeh disc is clipped into a cat's eye that runs along the circles around the middle, longer the closer it gets to the corners. The picture itself never smears sideways. Swirl, Sharp area (0 for none), and the subject stays sharp anywhere in the frame.
+- Both work on clips and on picture and video layers, stack with the other effects, and export exactly like the preview.
+
+CS
+- Rozmazání objektivu: skutečné rozmazání jako z objektivu. Světla se rozevřou do bokehu ve tvaru clony: kulatá, nebo 5 až 9 lamel. Nedokonalosti přidají to, co dělají skutečný sklíčka (kočičí oko ke krajům, cibulový kroužky, barevný okraje), Světla nastaví, jak moc světla září.
+- Použít subjekt: člověk nebo hlavní objekt zůstane ostrej a rozmaže se jen pozadí, jako malá hloubka ostrosti.
+- Helios: vířivej vzhled starýho sovětskýho objektivu Helios 44. Pozadí dostane skutečný kulatý bokeh a ke krajům se každej kroužek ořízne do kočičího oka, který běží po kruzích kolem středu, čím blíž k rohům, tím protaženější. Samotnej obraz se do boku nerozmazává. Vír, Ostrá oblast (0 = žádná) a subjekt zůstane ostrej kdekoli v záběru.
+- Oba jdou na klipy i na obrázky a videa ve vrstvách, dají se kombinovat s ostatníma efektama a export vypadá stejně jako náhled.
+
+## Low Quality effect (iOS 1.5 17, `v1.5`)
+
+EN
+- New effect Low Quality: make anything look like it came out of a cheap toy digital camera. Pixelation (big blocky pixels), Color loss (fewer colors, washed out, colors bleeding), Sharpness loss, Sharpening (the hard halos of a cheap camera) and a little Noise.
+- Works on clips and on layers, texts and stickers too. The blocks are measured on the canvas, so a text with the same settings gets the same size blocks as the footage under it and matches.
+- Stacks with the other effects, Apply to and Reset work like everywhere. HDR footage keeps its highlights.
+
+CS
+- Nový efekt Nízká kvalita: cokoli vypadá jako z levného dětského foťáku. Pixelace (velký kostičkový pixely), Ztráta barev (míň barev, vybledlý, barvy se rozlejvaj), Ztráta ostrosti, Doostření (tvrdý obrysy jako u levný kamery) a trochu Šumu.
+- Jde na klipy i na vrstvy, texty a nálepky. Kostičky se měří na plátně, takže text se stejným nastavením má stejně velký kostičky jako záběr pod ním a sedí k němu.
+- Jde na sebe s dalšími efekty, Použít na a Reset fungujou jako všude. HDR záběry si nechaj světla.
+
+## Dadcam resolution slider (iOS 1.5 18, `v1.5`)
+
+EN
+- Dadcam: the resolution is one slider now, from 144p to 720p. It snaps to 144p, 240p, 360p, 480p, 576p and 720p with a light tick on each step.
+- Projects with Dadcam open looking exactly as before.
+
+CS
+- Dadcam: rozlišení je teď jeden posuvník od 144p do 720p. Skáče na 144p, 240p, 360p, 480p, 576p a 720p a na každém kroku jemně cvakne.
+- Projekty s Dadcamem se otevřou přesně jako dřív.
+
+## Effects stack (iOS 1.5 13, `v1.5`)
+
+EN
+- Effects stack: put as many effects on a clip or a layer as you like. Tap an effect to put it on, tap it again to take it off (no more None tile).
+- With two or more on, each tile shows its number and Order (top right) opens the list: drag to change the order, the top one goes on last.
+- A short orange note when effects don't go well together (Stop Motion with Slow Shutter, Camera Shake with Slow Shutter, lots of heavy effects at once). Nothing is blocked.
+- Apply to puts the whole stack on other clips or layers. Undo takes back one change at a time. Projects with one effect open as before.
+
+CS
+- Efekty jdou na sebe: na klip nebo vrstvu dáš kolik efektů chceš. Ťukni na efekt a je zapnutý, další ťuknutí ho vypne (dlaždice Žádná je pryč).
+- Když jsou zapnuté aspoň dva, každá dlaždice má číslo a Pořadí (vpravo nahoře) otevře seznam: přetáhni a změň pořadí, horní jde navrch.
+- Krátká oranžová poznámka, když efekty spolu moc nejdou (Stop motion s Dlouhou závěrkou, Třesení kamery s Dlouhou závěrkou, hodně náročnejch efektů najednou). Nic se neblokuje.
+- Použít na dá celý stack dalším klipům nebo vrstvám. Zpět vrací jednu změnu po druhé. Projekty s jedním efektem se otevřou jako dřív.
+
+## Chroma Key in the tool bar, Magic Mask later (iOS 1.5 12, `v1.5`)
+
+EN
+- Chroma Key is its own tool in the bottom bar now, next to Mask, for clips, Stacks, pictures and videos. It lights up when a key is on. Before, it sat at the bottom of the Mask panel.
+- Mask is only about the subject cut-out again.
+
+CS
+- Chroma Key je teď samostatný nástroj v dolní liště vedle Masky, u klipů, Stacků, obrázků i videí. Když je klíčování zapnuté, svítí. Dřív byl schovaný dole v panelu Maska.
+- Maska je zase jen o vyříznutí objektu.
+
+Magic Mask is not in 1.5 (Krystof 2026-12-14), it comes in a later version: the section "Magic Mask (iOS 1.5 02)" below doesn't go into the 1.5 update log.
+
+## Censor 1 and Censor 2, steadier following (iOS 1.5 11, `v1.5`)
+
+EN
+- The bar over the eyes is its own effect now: Censor Bar (Censor 2), next to Censor Blur (Censor 1). Projects that had only the bar open with Censor Bar.
+- Follow the area: pick what to follow with a second box, so the censor area can sit anywhere and still ride along.
+- The followed area keeps its size and moves smoothly, no more jumping and resizing. Turn on "Grow and shrink with it" if you want it to scale.
+- Blur only the eyes: squares or blur over the eyes of every person, cat and dog.
+
+CS
+- Pruh přes oči je teď samostatný efekt: Cenzura 2, vedle Cenzury 1 (rozmazání a čtverce). Projekty, kde byl jen pruh, se otevřou s Cenzurou 2.
+- Sledovat oblast: druhým rámečkem vybereš, co sledovat, a oblast cenzury může být kdekoli a jede s tím.
+- Sledovaná oblast drží velikost a jede plynule, už neskáče a nemění velikost. Když chceš, aby se zvětšovala a zmenšovala, zapni "Zvětšovat a zmenšovat s ním".
+- Rozmazání jen pro oči: čtverce nebo rozmazání přes oči všech lidí, koček a psů.
+
+## Transition button: clean tap only (iOS 1.5 10, `v1.5`)
+
+EN
+- The round transition button on a cut only reacts to a clean, short tap. Scrubbing, zooming or stopping the timeline with a finger on it no longer opens transitions by accident.
+- Tapping it opens the transitions with None picked. Nothing is added until you choose a transition. Same for the half buttons at the start and end of the video.
+
+CS
+- Kulaté tlačítko přechodu na střihu reaguje jen na čisté krátké ťuknutí. Scrub, zoom nebo zastavení timeline prstem na tlačítku už přechody omylem neotevře.
+- Ťuknutí otevře přechody se zvoleným Žádný. Nic se nepřidá, dokud přechod nevybereš. Stejně půlky tlačítka na začátku a konci videa.
+
+## Censor Blur (iOS 1.5 09, `v1.5`)
+
+EN
+- Mosaic Blur is now Censor Blur: squares or a blur, over the whole picture or only where you want it.
+- Draw a rectangle or an ellipse right on the preview, move it and resize it by its corners.
+- Follow the area: the area moves with the face under it while the picture stays still.
+- Censor faces finds every face in the clip and covers each one as it moves. Censor people covers whole people.
+- Bar over the eyes: a black bar over the eyes of every person, cat and dog in the clip, turning with the head. Pick its height, length and color.
+- Soft edge for the areas. Works on clips and video layers, and the export looks just like the preview.
+
+CS
+- Z Mozaiky je Cenzura: čtverce nebo rozmazání, přes celý obraz, nebo jen tam, kde chceš.
+- Nakresli obdélník nebo elipsu přímo v náhledu, posuň ji a za rohy zvětši nebo zmenši.
+- Sledovat oblast: oblast jede s obličejem pod ní a obraz zůstává na místě.
+- Cenzurovat obličeje najde v klipu všechny obličeje a každý zakryje, i když se hýbe. Cenzurovat lidi zakryje celé postavy.
+- Pruh přes oči: černý pruh přes oči každého člověka, kočky a psa v klipu, natáčí se s hlavou. Nastavíš výšku, délku a barvu.
+- Měkký okraj oblastí. Funguje na klipech i video vrstvách a export vypadá stejně jako náhled.
+
+## Export part of the timeline (iOS 1.5 08, `v1.5`)
+
+EN
+- Export just a piece of your video. With nothing selected, tap the start and end marks next to Play (their own little group) to mark the start and end at the playhead. × clears it.
+- The part shows as a quiet dashed line along the top of the ruler with a mark at each end, the rest of the timeline dims. Drag the marks with your finger: they snap to cuts, beats and the playhead, and light up while you hold them.
+- The export page says in orange when only a part goes out, and asks once more before it starts (export the part, export all, or cancel), so a forgotten start or end never cuts your video short.
+- The piece starts and ends on exactly the frames you see on the timeline. Captions exported as SRT match the piece too.
+- Smaller, calmer controls under the video: the start and end marks are the size of undo / redo, undo / redo sit in the same outlined group, the time is smaller, and all the outlined buttons share one corner shape.
+
+CS
+- Exportuj jen kousek videa. Když není nic vybrané, ťukni vedle Play na značky začátku a konce (mají svou vlastní skupinku) a označíš začátek a konec na místě čáry. × to zruší.
+- Část je nahoře na pravítku jako nenápadná čárkovaná čára se značkou na každém konci, zbytek timeline ztmavne. Značky jde táhnout prstem: přichytí se na střihy, beaty a čáru a při držení se rozsvítí.
+- Stránka exportu oranžově řekne, že jde ven jen část, a před startem se ještě zeptá (exportovat část, exportovat celé, nebo zrušit), ať ti zapomenutý začátek nebo konec video nezkrátí.
+- Kousek začíná a končí přesně na snímcích, které vidíš v timeline. Titulky exportované jako SRT sedí na kousek taky.
+- Menší a klidnější ovládání pod videem: značky začátku a konce mají velikost jako zpět / znovu, zpět / znovu jsou ve stejné orámované skupince, čas je menší a všechna orámovaná tlačítka mají stejné zaoblení.
+
+## Before / after eye (iOS 1.5 07, `v1.5`)
+
+EN
+- The eye on the preview shows up for effects from the Effects library too (Camera Shake, VHS, Dadcam, shadows...), not only for Adjust and filters. Hold it to see the video without them.
+
+CS
+- Oko na náhledu se ukáže i pro efekty z knihovny Efekty (Třesení kamery, VHS, Dadcam, stíny...), nejen pro Upravit a filtry. Podrž ho a uvidíš video bez nich.
+
+## Contact Shadow (iOS 1.5 07, `v1.5`)
+
+EN
+- New effect: Contact Shadow. Your picture stands on a floor: its bottom edge casts a soft black shadow, flipped toward you or lying back behind it.
+- It follows the real shape: a person cut out with the People mask, a sticker, a GIF, a text, a cropped picture.
+- Set the direction, the angle (lean it left or right), the length, opacity, blur and how much it fades. It gets softer and lighter the farther it goes, like a real shadow.
+- Works on clips, picture, video and GIF layers, stickers, texts and clips in a Stack. The export looks the same as the preview.
+
+CS
+- Nový efekt: Stín na zemi. Obraz stojí na zemi: jeho spodní hrana vrhá měkký černý stín, překlopený dopředu nebo položený dozadu.
+- Jde po skutečném tvaru: člověk vyříznutý Maskou osoby, samolepka, GIF, text, oříznutý obraz.
+- Nastavíš směr, úhel (naklonění doleva nebo doprava), délku, krytí, rozmazání a mizení. Čím dál od místa dotyku, tím je měkčí a slabší, jako opravdový stín.
+- Funguje na klipech, vrstvách s obrázkem, videem a GIFem, samolepkách, textech i klipech ve Stacku. Export vypadá stejně jako náhled.
+
+## Sound library: smaller and sorted for editing (větev `claude/ios-15-04-knihovna`, půjde do 1.5)
+
+EN
+- The sound library is now a small, hand-picked set for video editing instead of hundreds of game sounds.
+- Sound effects by what they do: Swooshes & whooshes, Transitions, Clicks & UI, Mechanical, Cinematic, Comic & meme, Glitch & digital, People, Ambiences. Inside each one the sounds are grouped (Fast, Slow, Riser, Impact...) with the best first.
+- New editing sounds: risers, bass drops, reverse cymbals, braams, camera shutters, vinyl scratches, laughter, applause, city, rain and nature ambiences and more.
+- The library opens big, over the whole editor. Switch between Music and Sound effects at the top, the heart shows only your liked sounds, every category and sound has an icon.
+- Music by genre, instrumental only.
+- Every sound is still free to use, no credits needed.
+- A liked sound that left the library stays in Liked as "No longer in the library".
+- A sound downloads only when you play or add it, then it works offline.
+
+CS
+- Knihovna zvuků je teď malý vybraný set pro střih videa místo stovek zvuků z her.
+- Efekty podle toho, co dělají: Swooshe a whooshe, Přechody, Kliky a UI, Mechanické, Filmové, Komické a meme, Glitch a digitální, Lidé, Atmosféry. Uvnitř jsou zvuky seskupené (Rychlé, Pomalé, Riser, Impact...) a nejlepší jsou první.
+- Nové zvuky pro střih: risery, bass dropy, reverse činely, braamy, závěrky foťáku, vinyl scratche, smích, potlesk, atmosféry města, deště a přírody a další.
+- Knihovna se otevře velká přes celý editor. Nahoře přepínač Hudba / Zvukové efekty, srdíčko ukáže jen oblíbené, každá kategorie i zvuk má ikonku.
+- Hudba po žánrech, jen instrumentální.
+- Všechny zvuky jdou dál použít zdarma a bez uvádění autora.
+- Oblíbený zvuk, který z knihovny odešel, zůstane v Oblíbených jako "Už není v knihovně".
+- Zvuk se stáhne, až když ho pustíš nebo přidáš, pak jde i bez internetu.
+
+## Dancing stickers (iOS 1.5 06, `v1.5`)
+
+EN
+- Dancing stickers: in Stickers, on top, the green guy dances on see-through, ready to put over your video. Tap one and it lands at the playhead.
+- They dance on the beat: 132 BPM, or your project's BPM when you set one (BPM tool), starting on the nearest beat.
+
+CS
+- Tančící samolepky: v Samolepkách nahoře tančí the green guy na průhledném pozadí, rovnou přes tvoje video. Ťukni a přidá se na playhead.
+- Tančí do rytmu: 132 BPM, nebo BPM projektu, když ho nastavíš (nástroj BPM), a začnou na nejbližší době.
+
+## GIFs, layers and Bombo stickers (iOS 1.5 05, `v1.5`)
+
+EN
+- Animated GIFs play. Add a GIF from Photos, Files or paste it, as a clip or as a layer: it moves in the preview and in the export, and sticker GIFs stay see-through.
+- Stretch a GIF and it snaps to the end of each whole loop (faint marks show where loops end). You can still stop anywhere in between, for example right at the end of the video.
+- Layers on the timeline show a thumbnail: pictures, videos and GIFs, so you see what you are editing.
+- Trimming a layer shows the frame at the edge in the preview, like trimming a clip, and the playhead lands on the edge when you let go.
+- Fixed: picking a layer, sound or caption line when the playhead is past it puts the playhead on its end, not back at its start (like clips).
+- Bombo stickers: the green guy, the whole meme cast, Bombo himself and Absolute Cinema, moving, in lime or any color. Tools > Stickers, or hold the picture button next to the timeline.
+
+CS
+- Animované GIFy se hýbou. Přidej GIF z Fotek, ze Souborů nebo ho vlož, jako klip nebo vrstvu: hýbe se v náhledu i v exportu a průhledné samolepky zůstanou průhledné.
+- Když GIF roztahuješ, přichytí se na konec každé celé smyčky (jemné značky ukazují, kde smyčky končí). Pořád ho jde nechat kdekoli mezi nimi, třeba přesně na konci videa.
+- Vrstvy na timeline mají náhled: obrázky, videa i GIFy, ať je vidět, co upravuješ.
+- Při trimování vrstvy ukáže náhled snímek na okraji, jako u klipů, a po puštění skočí playhead na okraj.
+- Oprava: když vybereš vrstvu, zvuk nebo titulek a playhead je za ním, skočí playhead na jeho konec, ne zpátky na začátek (jako u klipů).
+- Samolepky Bombo: zelenej týpek, všechny memy, samotný Bombo a Absolute Cinema, hýbou se, limetkové nebo v jakékoli barvě. Nástroje > Samolepky, nebo podrž tlačítko obrázku vedle timeline.
+
+## Magic Mask (iOS 1.5 02, `v1.5`, schované v 1.5, přijde v 1.6)
+
+EN
+- New in Mask: Magic Mask. Tap or paint over anything on one frame, check the mask right there, fix it with + and − strokes, then Analyze clip. It follows the object through the whole clip, even when it leaves the picture or hides and comes back.
+- Works on clips and video layers, with everything masks already do: background blur, darken, black and white, text behind the subject, invert, edge softness, cut-out and matte export.
+- The Magic Mask model is an optional download (about 28 MB) from the Mask panel or Storage. It runs on your iPhone, nothing is uploaded. Needs an iPhone with 6 GB of memory or more.
+
+CS
+- Novinka v Masce: Magická maska. Ťukni nebo přetři cokoli na jednom snímku, hned uvidíš masku, oprav ji tahy + a − a pak Analyzovat klip. Objekt sleduje celým klipem, i když odejde ze záběru nebo se schová a vrátí.
+- Funguje na klipech i video vrstvách se vším, co masky už umí: rozmazání a ztmavení pozadí, černobílé pozadí, text za objektem, invert, měkkost okraje, export výřezu a matte.
+- Model Magické masky je volitelné stažení (asi 28 MB) z panelu Maska nebo z Úložiště. Běží v iPhonu, nic se nikam neposílá. Potřebuje iPhone se 6 GB paměti a víc.
+
+## Bombo knows 1.4.1 (iOS 1.5 03, `v1.5`)
+
+EN
+- New tour: Transitions. Bombo shows the round button between two clips, the transition library and the half buttons that fade in from black and out to black.
+- Bombo knows every tool in the bar, with a line on what it does, including Autotune, Disable, Copy as overlay, the effects library and Crop snapping.
+- The tours point at what is there now: Duplicate in the project menu, Copy as overlay and Disable in Cutting and trimming, Crop in Look, Autotune in Sound and music.
+- When something covers the step (another screen or a panel), the bubble no longer shows Next, only what to close first.
+
+CS
+- Nová prohlídka: Přechody. Bombo ukáže kulaté tlačítko mezi dvěma klipy, knihovnu přechodů a půlky tlačítka pro nástup z černé a odchod do černé.
+- Bombo zná všechny nástroje v liště a ke každému řekne, co dělá, včetně Autotune, Vypnout, Kopírovat jako překrytí, knihovny efektů a přichytávání ořezu.
+- Prohlídky ukazují na to, co v appce teď je: Duplikovat v menu projektu, Kopírovat jako překrytí a Vypnout ve Střihu a trimování, Oříznout ve Vzhledu, Autotune ve Zvuku a hudbě.
+- Když krok něco zakrývá (jiná obrazovka nebo panel), bublina už neukazuje Další, jen co zavřít.
+
+## The Helper is Bombo (větev `ios-15-09-bombo`, půjde do 1.5)
+
+EN
+- The Helper has a name: Bombo. "Bombo is here to help!"
+- New button: a speech bubble with Bombo's lime smiling face, instead of the question mark. On the home screen it is the first button at the top right, before Storage.
+- After you do a step right, Bombo still hops for joy, but the next step comes in under half a second.
+
+CS
+- Helper má jméno: Bombo. "Bombo ti poradí."
+- Nové tlačítko: bublina s Bombovým limetkovým úsměvem místo otazníku. Na domovské obrazovce je první vpravo nahoře, před Úložištěm.
+- Když krok uděláš správně, Bombo pořád radostně poskočí, ale další krok přijde za necelou půlvteřinu.
+
+## iPhone 1.4.1: Export with the end card
+
+EN
+- Fixed: some exports with the BOMBOCUT end card could get stuck near the end.
+
+CS
+- Opraveno: některé exporty se závěrečnou kartou BOMBOCUT se mohly zaseknout těsně před koncem.
+
+## iPhone 1.4.1: Mask transitions
+
+EN
+- Fixed: after trimming or slipping a clip, Flash Mask kept the silhouette from the old frame. Now it always follows the clip as it is, including its size, crop and speed.
+- The silhouette stands still only until the next clip shows. From then on it moves with the person in the video, frame by frame, without a jump at the cut.
+- Subject Slide In looks for the subject again after you move the clip's start.
+
+CS
+- Opraveno: po zkrácení nebo posunutí klipu (trim, Slip) nechávala Maska osoby siluetu ze starého snímku. Teď vždy odpovídá klipu, jaký je, i jeho velikosti, cropu a rychlosti.
+- Silueta stojí jen do chvíle, než se ukáže další klip. Pak se hýbe s postavou ve videu snímek po snímku a na střihu neposkočí.
+- Vjezd postavy po posunutí začátku klipu hledá postavu znovu.
+
+## iPhone 1.4.1: Inverted Frame
+
+EN
+- Inverted Frame: the last frame of the first clip turns red, then comes the negative.
+- Softness now softens only the end of the negative, so the red frame stays sharp.
+
+CS
+- Negativ: poslední snímek prvního klipu zčervená a až pak přijde negativ.
+- Měkkost teď změkčuje jen konec negativu, červený snímek zůstane ostrý.
 
 ## iPhone 1.4.1: Copy as overlay
 
@@ -39,6 +332,20 @@ EN
 
 CS
 - Anamorfní video v horní stopě s efektem Stop motion nebo Dlouhá závěrka už se neexportuje zmáčknuté.
+
+## Android 1.4.1: Copy as overlay (větev `claude/android-141-01-parita-af5add`)
+
+EN
+- Swipe a selected clip up and you get a copy of it as an overlay. The clip itself stays where it is. Back down takes the copy away.
+- Copy as overlay in the clip toolbar, next to Duplicate, does the same with one tap.
+- The copy starts muted, so the same sound doesn't play twice. Turn it up in Volume.
+- AutoZoom plays on video overlays too, also in projects from the iPhone.
+
+CS
+- Tah vybraného klipu nahoru udělá jeho kopii jako překrytí. Klip sám zůstane na svém místě. Tah zpátky dolů kopii zase zruší.
+- Kopírovat jako překrytí v liště klipu vedle Duplikovat udělá to samé jedním ťuknutím.
+- Kopie začíná ztlumená, aby stejný zvuk nehrál dvakrát. Zapneš ho v Hlasitosti.
+- AutoZoom hraje i na překrytích, taky v projektech z iPhonu.
 
 ## Android 1.4.1 (větev `claude/android-141-01-parita-af5add`, z `v1.4`)
 
@@ -718,6 +1025,33 @@ EN
 
 CS
 - Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
+## 1.5 (rozpracováno, větev `v1.5`)
+
+Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).
+
+NEW IN 1.5 (zatím, EN)
+- Meet the Helper: tap ? at the top right, pick what you want to do and a little lime ball shows you the way, one step at a time. It only points, you tap.
+- Search the help: type what you're after, the Helper finds the tool, tip or setting and shows you where it is.
+- Ask in your own words: on iPhones with Apple Intelligence the Helper answers your question right on your phone, only from what it knows about BOMBOCUT, and shows you the way. If it doesn't know, it says so.
+- Ask out loud: tap the mic in the Helper and just say what you want to do. It listens right on your iPhone, nothing is sent anywhere, and reads the answer back to you. Don't want it to talk? Tap the speaker to turn it off.
+- The Helper's guides wait for you: do the step and the little ball jumps for joy and moves on. Tapped something else by mistake? Nothing breaks, it shows you the way back.
+- A quick tour the first time you open BOMBOCUT: the Helper says hi and shows you where everything is. Skip it any time.
+- Tours of the whole app: the home screen with Storage and Settings, the editor, cutting and trimming, speed, captions and text, sound and music, the look of your video, export. You tap, the Helper shows the way.
+- The Helper keeps you on track: tap only what it shows, the rest of the screen waits. Steps you do have no Next, you just do them. Lost your way? "Take me back" brings you to the step.
+- The Helper talks in comic speech bubbles, right next to the little lime ball.
+- The Helper acts it out: the little ball slides like a finger where you should swipe, splits in two halves to show a pinch, and presses where you tap or hold, until you do it.
+
+NOVINKY V 1.5 (zatím, CS)
+- Seznam se s Helperem: ťukni na ? vpravo nahoře, vyber, co chceš udělat, a malá limetková kulička ti ukáže cestu krok po kroku. Jen ukazuje, ťukáš ty.
+- Hledání v nápovědě: napiš, co hledáš, a Helper najde nástroj, tip nebo nastavení a ukáže ti, kde je.
+- Zeptej se vlastními slovy: na iPhonech s Apple Intelligence Helper odpoví přímo v telefonu, jen z toho, co o BOMBOCUTu ví, a ukáže ti cestu. Když neví, řekne to. (Apple Intelligence zatím neumí česky, v češtině Helper odpoví nejlepší připravenou odpovědí z nápovědy.)
+- Zeptej se nahlas: ťukni na mikrofon v Helperovi a prostě řekni, co chceš udělat. Poslouchá přímo v iPhonu, nic se nikam neposílá, a odpověď ti přečte. Nechceš, aby mluvil? Ťukni na reproduktor a vypneš to. (Mikrofon se ukáže jen tam, kde iPhone umí rozpoznat řeč v jazyce appky bez internetu.)
+- Průvodci Helpera na tebe počkají: udělej krok a kulička radostně poskočí a jde dál. Ťukl jsi omylem jinam? Nic se nerozbije, ukáže ti cestu zpátky.
+- Krátká prohlídka při prvním spuštění: Helper se představí a ukáže ti, co kde je. Přeskočit jde kdykoli.
+- Prohlídky celé appky: úvodní obrazovka s Úložištěm a Nastavením, editor, střih a trimování, rychlost, titulky a text, zvuk a hudba, vzhled videa, export. Ťukáš ty, Helper ukazuje cestu.
+- Helper tě drží na cestě: ťukáš jen na to, co ukáže, zbytek obrazovky počká. Kroky, které máš udělat, nemají "Další", prostě je uděláš. Zabloudil jsi? "Vezmi mě zpátky" tě vrátí ke kroku.
+- Helper mluví v komiksových bublinách, hned vedle limetkové kuličky.
+- Helper to předvede: kulička jezdí jako prst, kde máš posunout, rozdělí se na dvě půlky, když máš roztáhnout dvěma prsty, a zamáčkne se, kde máš ťuknout nebo podržet. Dokud to neuděláš.
 
 ## 1.4 (rozpracováno, větev `v1.4`)
 

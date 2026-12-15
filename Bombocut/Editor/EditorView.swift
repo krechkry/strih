@@ -28,6 +28,7 @@ struct EditorView: View {
     @State private var showAudioVideo = false
     @State private var showRobo = false
     @State private var showLibrary = false   // Bombo Library: free music and sound effects
+    @State private var showStickers = false  // Bombo stickers (1.5)
     @State private var audioVideoItem: PhotosPickerItem?
     @State private var adding = false
     /// Mac: width of the tool bar's scroll area, so a short row of tools sits in the middle.
@@ -157,7 +158,7 @@ struct EditorView: View {
     /// Panels that don't scroll by themselves get a scroll view (they can be cut to half the screen).
     private func scrollsItself(_ s: EditorSheet) -> Bool {
         switch s {
-        case .overlay, .captions, .mask, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
+        case .overlay, .captions, .mask, .chromaKey, .animation, .speech, .autotune, .stabilize, .background, .audio, .filters, .export, .trackPick, .silence, .beats: return true
         default: return false
         }
     }
@@ -175,6 +176,7 @@ struct EditorView: View {
         case .track: return 360
         case .overlay: return 430
         case .mask: return 540
+        case .chromaKey: return 470
         case .motionBlur: return 350
         case .animation: return 400
         case .layout: return 250
@@ -246,6 +248,8 @@ struct EditorView: View {
                     .scrollBounceBehavior(.basedOnSize)
                 }
             }
+            // the Helper knows a panel covers the tools: it shows the check first
+            .helperAnchor(HelperAnchor.editorPanel)
             // iPad: color and font menus open over the panel (the bottom half, the video stays in view)
             .panelMenuHost()
             .overlay(alignment: .topTrailing) {
@@ -322,6 +326,7 @@ struct EditorView: View {
             default: return "Text"
             }
         case .mask: return "Mask"
+        case .chromaKey: return "Chroma Key"
         case .motionBlur: return "Motion blur"
         case .animation: return "Transition"
         case .layout: return "Socials overlay"
@@ -385,6 +390,7 @@ struct EditorView: View {
         case .track: TrackSheet(model: model)
         case .overlay: OverlaySheet(model: model)
         case .mask: MaskSheet(model: model)
+        case .chromaKey: ChromaKeySheet(model: model)
         case .motionBlur: MotionBlurSheet(model: model)
         case .animation: ClipAnimSheet(model: model)
         case .layout: LayoutSheet(model: model)
@@ -434,6 +440,8 @@ struct EditorView: View {
             .environment(\.mac, mm)
             // Mac: the first time a project opens, pick how big the controls are (block 30)
             .modifier(MacSizeChooser())
+            // a guide needs Export, a panel or the home screen: the Helper opens it like its button does, never edits
+            .onReceive(HelperRouter.shared.requests, perform: helperGo)
     }
 
     /// On top of everything: the touch lock while a clip edge is held, and the popups for typing a length
@@ -575,7 +583,8 @@ struct EditorView: View {
             showAudioFiles = true
         }
         .sheet(isPresented: $showRobo) { RoboSongSheet(model: model) }
-        .sheet(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
+        .fullScreenCover(isPresented: $showLibrary) { SoundLibrarySheet(model: model) }
+        .sheet(isPresented: $showStickers) { StickerSheet(model: model) }
         .photosPicker(isPresented: $showAudioVideo, selection: $audioVideoItem, matching: .videos, preferredItemEncoding: .current)
         .onChange(of: audioVideoItem) { _, item in
             guard let item else { return }
@@ -637,6 +646,25 @@ struct EditorView: View {
         }
     }
 
+    /// The Helper opens a screen a guide needs, like its button does (never an edit).
+    private func helperGo(_ r: HelperGo) {
+        switch r {
+        case .home:
+            onClose()
+        case .export:
+            guard !model.project.clips.isEmpty else { return }
+            model.pause(); sheet = .export
+        case .panel(let name, let tool):
+            // only while its tool is in the bar (the right thing is selected)
+            guard let s = EditorSheet(rawValue: name), HelperAnchors.shared.rect(HelperAnchor.tool(tool)) != nil else { return }
+            model.pause()
+            if s == .fx || s == .crop { model.playheadIntoSelected() }
+            sheet = s
+        default:
+            break
+        }
+    }
+
     /// The Stack's panels close with it (a clip selected instead keeps its own).
     private func stackDeselected(_ id: UUID?) {
         guard id == nil, model.selectedIndex == nil, model.selectedOverlayIndex == nil, let s = sheet else { return }
@@ -650,6 +678,7 @@ struct EditorView: View {
         model.trackPanelOpen = s == .track
         model.pinPanelOpen = s == .overlayTrack
         model.maskPanelOpen = s == .mask
+        model.keyPanelOpen = s == .chromaKey
         model.autoZoomPanelOpen = s == .autoZoom
         model.transformPanelOpen = s == .crop
         // the picking panel swiped away: picking ends
@@ -709,12 +738,14 @@ struct EditorView: View {
         if Device.mac {
             VStack(spacing: 0) {
                 PreviewArea(model: model)
+                    .helperAnchor(HelperAnchor.editorPreview)
                 macTransport
                     .opacity(model.trackPick ? 0.2 : 1)
                     .allowsHitTesting(!model.trackPick)
             }
         } else {
             PreviewArea(model: model)
+                .helperAnchor(HelperAnchor.editorPreview)
         }
     }
 
@@ -798,10 +829,12 @@ struct EditorView: View {
                 if Device.mac { TrackHeaders(model: model, lanes: lanes, add: macAdd, height: tall).frame(height: tall) }
                 TimelineView(model: model)
                     .frame(height: tall)
+                    .helperAnchor(HelperAnchor.editorTimeline)
                     .overlay(alignment: .topLeading) {
                         // Mac: time 0 is at the left edge, the + buttons are in the track headers
                         if !Device.mac {
                             addIsland(lanes)
+                                .helperAnchor(HelperAnchor.editorAdd)
                                 .opacity(model.trackPick || cropKeysShown ? 0 : 1)
                                 .allowsHitTesting(!model.trackPick && !cropKeysShown)
                         }
@@ -1012,7 +1045,7 @@ struct EditorView: View {
         .onChange(of: model.selectedOverlayID) { _, id in
             if id == nil && sheet == .overlay { sheet = nil }
             // the overlay's Adjust / Mask panel closes with it (a clip selected instead keeps its own)
-            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .crop || sheet == .fx) { sheet = nil }
+            if id == nil && model.selectedIndex == nil && (sheet == .adjust || sheet == .mask || sheet == .chromaKey || sheet == .crop || sheet == .fx) { sheet = nil }
             if id == nil && sheet == .overlayTrack && !model.trackPick { sheet = nil }
         }
         .onChange(of: overlayItems) { _, items in
@@ -1070,6 +1103,7 @@ struct EditorView: View {
                     .font(Device.mac ? .system(size: mm.tabIcon, weight: .semibold) : .body.weight(.semibold))
                     .frame(width: Device.mac ? mm.pt(40) : 40, height: Device.mac ? mm.pt(40) : 40)
             }
+            .helperAnchor(HelperAnchor.editorBack)
             // Mac, wide window: what the workspace on the left shows, with names
             if workspaceShown {
                 // tall player: the buttons sit above the workspace, right of the video
@@ -1086,6 +1120,7 @@ struct EditorView: View {
             if !Device.mac && pro { guidesMenu }
             if sideLayout && verticalProject && windowWidth >= 1000 { tallPlayerButton }
             if sideLayout && windowWidth >= 1100 { inspectorButton }
+            HelperButton(anchor: HelperAnchor.editorHelp) { model.pause() }
             // picking a captions track: Export dims, so the lime check on the card is the one thing to tap
             let dim = model.captionTrackPick != nil
             Button { model.pause(); sheet = .export } label: {
@@ -1098,6 +1133,7 @@ struct EditorView: View {
                     .background(dim ? Theme.panel2 : Theme.accent, in: Capsule())
             }
             .disabled(model.project.clips.isEmpty)
+            .helperAnchor(HelperAnchor.editorExport)
             .padding(.leading, 4)
         }
         .tint(.white)
@@ -1119,7 +1155,7 @@ struct EditorView: View {
         }
         .font(pillFont)
         .foregroundStyle(on ? .black : .white.opacity(0.85))
-        .padding(.horizontal, Device.mac ? mm.pt(12) : 10).frame(height: pillHeight)
+        .padding(.horizontal, Device.mac ? mm.pt(12) : 11).frame(height: pillHeight)
         .background(on ? Theme.accent : Theme.panel2, in: Capsule())
         .contentShape(Capsule())
         .help(loc("Socials overlay"))
@@ -1258,7 +1294,11 @@ struct EditorView: View {
             }
             .tint(.white)
             .disabled(model.project.clips.isEmpty)
-            if pro {
+            .helperAnchor(HelperAnchor.editorPlay)
+            if model.showsRangeButtons {
+                // export part of the timeline: nothing selected, so the keyframe buttons' spot is free
+                RangeButtons(model: model)
+            } else if pro {
                 keyframeButton.frame(width: 40)
                 // easing between keyframes: a slide-up panel
                 if model.selectedOverlayIndex != nil || model.selectedIndex != nil || model.selectedStackIndex != nil {
@@ -1266,7 +1306,7 @@ struct EditorView: View {
                         Image(systemName: "point.bottomleft.forward.to.point.topright.scurvepath")
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(sheet == .easing ? Theme.accent : .white.opacity(model.canEase ? 1 : 0.4))
-                            .frame(width: 38, height: 40)
+                            .frame(width: 40, height: 40)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(loc("Easing"))
@@ -1274,14 +1314,22 @@ struct EditorView: View {
             }
             Spacer(minLength: 0)
             HStack(spacing: 0) {
-                Button { model.undo() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.pBody.weight(.semibold)).frame(width: 36, height: 40)
+                // undo / redo in the same outlined group as In / Out
+                HStack(spacing: 0) {
+                    Button { model.undo() } label: {
+                        Image(systemName: "arrow.uturn.backward").font(.pBody.weight(.semibold))
+                            .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
+                    }
+                    .disabled(!model.canUndo)
+                    Button { model.redo() } label: {
+                        Image(systemName: "arrow.uturn.forward").font(.pBody.weight(.semibold))
+                            .frame(width: 32, height: OutlinedGroup.height).contentShape(Rectangle())
+                    }
+                    .disabled(!model.canRedo)
                 }
-                .disabled(!model.canUndo)
-                Button { model.redo() } label: {
-                    Image(systemName: "arrow.uturn.forward").font(.pBody.weight(.semibold)).frame(width: 36, height: 40)
-                }
-                .disabled(!model.canRedo)
+                .outlinedGroup()
+                .padding(.trailing, 2)
+                .helperAnchor(HelperAnchor.editorUndo)
                 Button { withAnimation(.easeOut(duration: 0.2)) { model.fullscreen = true } } label: {
                     Image(systemName: "arrow.up.left.and.arrow.down.right")
                         .font(.pBody.weight(.semibold))
@@ -1301,7 +1349,7 @@ struct EditorView: View {
             .fixedSize()
             .allowsHitTesting(false)
         }
-        .font(.pFootnote.monospacedDigit().weight(.semibold))
+        .font((Device.mac ? Font.pFootnote : Font.caption2).monospacedDigit().weight(.semibold))
         .padding(.horizontal, 12)
         .frame(height: 44)
     }
@@ -1532,6 +1580,7 @@ struct EditorView: View {
     private var phoneToolbar: some View {
         HStack(spacing: 0) {
             toolScroller
+                .helperAnchor(HelperAnchor.editorTools)
             if model.pick == nil, model.slip == nil, model.voiceover == nil, finishSelection == nil, clipboard.hasContent {
                 PasteControl { providers in paste(providers) }
                     .frame(width: 44, height: 44)
@@ -1545,6 +1594,7 @@ struct EditorView: View {
                     if let delete = pinnedDelete {
                         DoneCheck(icon: "trash", fill: Color(red: 0.95, green: 0.27, blue: 0.25), ink: .white,
                                   label: "Delete", action: delete)
+                            .helperAnchor(HelperAnchor.editorDelete)
                     } else {
                         DoneCheck(action: finish)
                     }
@@ -1616,6 +1666,7 @@ struct EditorView: View {
     }
 
     private var toolScrollView: some View {
+        ScrollViewReader { scroller in
         ScrollView(.horizontal, showsIndicators: false) {
             // iPhone, iPad: tools sorted into their color groups (Krystof 2026-12-05). The voiceover, slip and
             // pick bars (Mac too) are their own small rows, as written.
@@ -1639,6 +1690,12 @@ struct EditorView: View {
                 }
                 .allowsHitTesting(false)
             }
+        }
+        // the Helper points at a tool further along the bar: the bar scrolls to it
+        .onReceive(HelperRouter.shared.reveals) { id in
+            guard id.hasPrefix("tool.") else { return }
+            withAnimation(.snappy(duration: 0.4)) { scroller.scrollTo(id, anchor: .center) }
+        }
         }
         // a new selection starts the bar from its left end, never where the last one was scrolled to
         .id(toolbarKey)
@@ -1665,6 +1722,9 @@ struct EditorView: View {
             ToolButton(icon: "scissors", label: "Split") { model.splitOverlay() }
             if o.isText {
                 ToolButton(icon: "text.cursor", label: "Edit") { openOverlay(.text) }
+            }
+            if o.kind.isSticker {
+                ToolButton(icon: "paintpalette", label: "Color") { openOverlay(.style) }
             }
             // Mac (block 29): a text's way in and out is "In / Out" (as in Find a feature), so it isn't mistaken for a
             // transition between clips nor for the Animation band (the curve, Ctrl+V)
@@ -1695,6 +1755,9 @@ struct EditorView: View {
             }
             if pro && o.isMedia {
                 ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+                ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                    model.pause(); sheet = .chromaKey
+                }
             }
             if pro {
                 ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
@@ -1753,6 +1816,9 @@ struct EditorView: View {
             if pro {
                 ToolButton(icon: "scope", label: "Track") { openTrack() }
                 ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+                ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                    model.pause(); model.playheadIntoSelected(); sheet = .chromaKey
+                }
                 if !clip.still {
                     ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
                     ToolButton(icon: "wind", label: "Motion blur") { model.pause(); sheet = .motionBlur }
@@ -1812,6 +1878,7 @@ struct EditorView: View {
             if pro {
                 ToolButton(icon: "square.on.square", label: "Overlay") { model.pause(); pickOverlay = true }
             }
+            ToolButton(icon: "face.smiling", label: "Stickers") { model.pause(); showStickers = true }
             // Krystof 2026-12-03: "Add sound" (a note with a plus) and "Sound library" (a note in a folder). Mac (block
             // 35): both in the Sound category, the library opens as a tab of the workspace
             Menu { addSoundItems } label: {
@@ -1889,6 +1956,9 @@ struct EditorView: View {
             }
             ToolButton(icon: "scope", label: "Track") { model.pause(); sheet = .overlayTrack }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); sheet = .mask }
+            ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                model.pause(); sheet = .chromaKey
+            }
             if video {
                 ToolButton(icon: "gyroscope", label: "Stabilize", tint: o.stabilization == nil ? .white : Theme.accent) {
                     model.pause(); sheet = .stabilize
@@ -2001,6 +2071,9 @@ struct EditorView: View {
         if pro {
             ToolButton(icon: "scope", label: "Track") { openTrack() }
             ToolButton(icon: "person.crop.rectangle", label: "Mask") { model.pause(); model.playheadIntoSelected(); sheet = .mask }
+            ToolButton(icon: "person.and.background.dotted", label: "Chroma Key", tint: model.editedKey == nil ? .white : Theme.accent) {
+                model.pause(); model.playheadIntoSelected(); sheet = .chromaKey
+            }
             ToolButton(icon: "gyroscope", label: "Stabilize") { model.pause(); sheet = .stabilize }
             ToolButton(icon: "wind", label: "Motion blur") { model.pause(); sheet = .motionBlur }
             ToolButton(icon: "arrow.left.and.right.square", label: "Transition") { model.openTransitionForSelection() }
@@ -2058,8 +2131,14 @@ struct EditorView: View {
                 let half = lanes.showOverlay ? (lanes.layers - LaneLayout.gap) / 2 : lanes.layers
                 islandButton(height: half, icon: "textformat", label: "Text") { model.pause(); model.addText() }
                 if lanes.showOverlay {
-                    Button { model.pause(); pickOverlay = true } label: {
+                    // tap: a picture or video; hold: the same, or a Bombo sticker (1.5)
+                    Menu {
+                        Button("Photo or video", systemImage: "photo") { model.pause(); pickOverlay = true }
+                        Button("Stickers", systemImage: "face.smiling") { model.pause(); showStickers = true }
+                    } label: {
                         islandTile(height: half, icon: "photo")
+                    } primaryAction: {
+                        model.pause(); pickOverlay = true
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(loc("Overlay"))
@@ -2197,9 +2276,9 @@ struct EditorView: View {
 
     /// The mark beside a captions lane (lime while that track is selected).
     private func captionTile(on: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 5)
+        RoundedRectangle(cornerRadius: OutlinedGroup.radius)
             .fill(on ? Theme.accent : Theme.panel2)
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(on ? 0 : 0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: OutlinedGroup.radius).strokeBorder(.white.opacity(on ? 0 : 0.08), lineWidth: 1))
             .overlay {
                 Image(systemName: on ? "captions.bubble.fill" : "captions.bubble")
                     .font(.system(size: 11, weight: .bold))
@@ -2212,9 +2291,9 @@ struct EditorView: View {
     /// Big + for clips; a small + with the lane's icon for the others.
     private func islandTile(height: CGFloat, icon: String?) -> some View {
         let big = icon == nil
-        return RoundedRectangle(cornerRadius: big ? 12 : 7)
+        return RoundedRectangle(cornerRadius: OutlinedGroup.radius)
             .fill(Theme.panel2)
-            .overlay(RoundedRectangle(cornerRadius: big ? 12 : 7).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: OutlinedGroup.radius).strokeBorder(.white.opacity(0.08), lineWidth: 1))
             .overlay {
                 if let icon {
                     HStack(spacing: 1) {
@@ -2280,7 +2359,7 @@ struct EditorView: View {
         HStack(spacing: 10) {
             Button { model.finishSlip(apply: false) } label: {
                 Image(systemName: "xmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.white)
-                    .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
+                    .frame(width: 44, height: 44).background(Theme.panel2, in: Circle())
             }
             .accessibilityLabel(loc("Cancel"))
             Text(slipHint)
@@ -2290,7 +2369,7 @@ struct EditorView: View {
                 .frame(maxWidth: .infinity)
             Button { model.finishSlip(apply: true) } label: {
                 Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(.black)
-                    .frame(width: 46, height: 46).background(Theme.accent, in: Circle())
+                    .frame(width: 44, height: 44).background(Theme.accent, in: Circle())
             }
             .accessibilityLabel(loc("Done"))
         }
@@ -2727,7 +2806,7 @@ struct EditorView: View {
                 model.transformTab = .crop
                 sheet = .crop
             } else {
-                model.setFX(.dropShadow)
+                model.toggleFX(.dropShadow)
                 sheet = .fx
             }
         case "fullscreen":
@@ -2828,7 +2907,7 @@ extension EditorView {
 }
 
 enum EditorSheet: String, Identifiable {
-    case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, motionBlur, animation, layout, guides, audio, speech
+    case export, canvas, volume, speed, adjust, captions, stabilize, track, overlay, mask, chromaKey, motionBlur, animation, layout, guides, audio, speech
     case easing, autoZoom, crop, trackPick, background, overlayTrack, filters, silence, beats, autoMix, fx, autotune
     var id: String { rawValue }
 }
@@ -2909,6 +2988,9 @@ struct ToolLabel: View {
         .foregroundStyle(tint.opacity(enabled ? 1 : 0.3))
         .frame(width: Device.mac ? mac.toolWidth : 66, height: Device.mac ? mac.toolHeight : 60, alignment: .top)
         .contentShape(Rectangle())
+        // the Helper finds every tool by its English label ("tool.Speed"), and scrolls the bar to it
+        .helperAnchor(HelperAnchor.tool(label))
+        .id(HelperAnchor.tool(label))
     }
 }
 
@@ -3122,6 +3204,7 @@ private struct Panel<Content: View>: View {
                 .overlay(alignment: .topTrailing) {
                     if check {
                         DoneCheck(size: 32, fill: Theme.check, ink: Theme.bg, action: close)
+                            .helperAnchor(HelperAnchor.editorPanelDone)
                             .padding(.top, 8)
                             .padding(.trailing, 16)
                     }

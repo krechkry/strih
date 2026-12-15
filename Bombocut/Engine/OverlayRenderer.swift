@@ -205,6 +205,18 @@ struct OverlayTrack {
     var end = Double.infinity
     /// The file's own pixel shape (anamorphic footage that says so itself), before turning upright.
     var pixelAspect: CGFloat = 1
+
+    /// `shown`: the composition track with the layer's picture already in it. Its time is where that picture really is,
+    /// not the layer's own length: a layer may last past the last clip, or its file may end sooner. The end card
+    /// asked for the frames of such a layer, which are never there.
+    init(trackID: CMPersistentTrackID, prefTransform: CGAffineTransform, shown track: AVCompositionTrack, pixelAspect: CGFloat = 1) {
+        self.trackID = trackID
+        self.prefTransform = prefTransform
+        self.pixelAspect = pixelAspect
+        let there = track.segments.filter { !$0.isEmpty }.map(\.timeMapping.target)
+        start = there.first?.start.seconds ?? 0
+        end = there.last?.end.seconds ?? 0
+    }
 }
 
 /// Turns overlays into placed Core Image layers and blends them onto the frame.
@@ -280,15 +292,15 @@ final class OverlayRenderer: @unchecked Sendable {
             .cropped(to: frame)
     }
 
-    /// The layer's effect as it plays (nil: none, one that doesn't fit the layer, or off while comparing).
-    static func effect(_ o: Overlay, preview: Bool) -> ClipFX? {
-        preview && LookStore.shared.bypassEffects ? nil : o.shownFX
+    /// The layer's effects as they play, in order (none while comparing; one that doesn't fit the layer is left out).
+    static func effects(_ o: Overlay, preview: Bool) -> [ClipFX] {
+        preview && LookStore.shared.bypassEffects ? [] : o.shownFXs
     }
 
     /// The moment the layer's moves are read at: `t`, or the start of its held frame (Stop Motion, Slow Shutter:
     /// the middle of the open shutter), counted from the layer's own start.
     static func held(_ o: Overlay, at t: Double, preview: Bool) -> Double {
-        guard let steps = effect(o, preview: preview)?.steps else { return t }
+        guard let steps = effects(o, preview: preview).steps else { return t }
         return o.start + steps.held(t - o.start)
     }
 
@@ -297,7 +309,7 @@ final class OverlayRenderer: @unchecked Sendable {
                video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage? {
         var o = o
         o.effects = o.effects(at: t)   // Adjust keyframed like a clip's look
-        if preview && LookStore.shared.bypassEffects { o.effects = Effects(); o.filter = nil; o.fx = nil }
+        if preview && LookStore.shared.bypassEffects { o.effects = Effects(); o.filter = nil; o.fxs = [] }
         // a keyframed crop: the one at this moment (iOS 1.4.1)
         if o.keys.contains(where: { $0.crop != nil }) { o.crop = o.crop(at: t) }
         var img: CIImage
@@ -315,12 +327,24 @@ final class OverlayRenderer: @unchecked Sendable {
             img = frame.oriented(FrameCompositor.orientation(for: pref))
         case .adjustment:
             return nil   // drawn by `adjusted`, never as a placed picture
+        case .sticker(let id, let color):
+            // drawn at its own moment (seconds since the layer starts), sharp enough for the canvas
+            guard let st = Sticker(id: id),
+                  let si = StickerRenderer.ciImage(st, color: color, t: max(0, t - o.start),
+                                                   side: min(1080, Int(max(size.width, size.height) * 0.75))) else { return nil }
+            img = si
         }
         let e = img.extent
         img = img.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
         let w = e.width, h = e.height
         guard w > 0, h > 0 else { return nil }
         let src = CGSize(width: w, height: h)
+        // Censor Blur (iOS 1.5 09): on the layer's own upright picture, before it is reframed, cropped or placed,
+        // so its areas stay on the footage (a layer that tracks moves its picture; the censor stays on the face)
+        for c in Self.effects(o, preview: preview).compactMap(\.censorRendered) {
+            img = FrameCompositor.censorUpright(img, c, at: o.sourceTime(at: t), file: o.kind.mediaFile,
+                                                preview: preview).cropped(to: CGRect(origin: .zero, size: src))
+        }
         // chroma key first, on the untouched picture (the eyedropper picking a key color turns it off)
         var keyTag = ""
         if o.isMedia, let k = LookStore.shared.key(o.key, preview: preview) {
@@ -358,18 +382,41 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         img = finished(o, img, at: t, outline: preview && OverlayStore.shared.outlineOverlay == o.id, keyTag: keyTag,
                        matte: reframe == nil ? nil : .some(rawMatte))
-        // the layer's effect (iOS 1.4.1): the squares and the tape / camcorder looks on its own picture, before it
+        // the layer's effect (iOS 1.4.1): the tape / camcorder looks on its own picture, before it
         // is placed (only where the layer is: its see-through parts stay see-through)
-        let fx = Self.effect(o, preview: preview)
+        let fxs = Self.effects(o, preview: preview)
         let local = t - o.start
-        if fx?.kind == .mosaic { img = FXRenderer.mosaic(img, fx!.mosaicSettings) }
-        if let fx, fx.kind == .vhs || fx.kind == .dadcam {
+        for fx in fxs where fx.kind == .vhs || fx.kind == .dadcam || fx.kind == .lowQuality || fx.bokeh != nil {
             let r = img.extent
             if r.width.isFinite, r.height.isFinite, r.width > 8, r.height > 8 {
                 let own = img.transformed(by: CGAffineTransform(translationX: -r.minX, y: -r.minY))
                 let box = CGSize(width: r.width, height: r.height)
-                let looked = fx.kind == .vhs ? FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
-                    : DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
+                if fx.kind == .lowQuality {
+                    // Low Quality (iOS 1.5 17): its blocks measured on the canvas, so a text over a clip with the
+                    // same Pixelation gets blocks of the same size. The canvas's short side in the layer's own
+                    // pixels: how big the layer is placed (and zoomed right now). The edges go blocky and soft
+                    // too, so the layer's own shape is not cut back in.
+                    let placed: CGFloat
+                    if natural {
+                        placed = 1
+                    } else {
+                        let base = o.baseFraction(canvasAspect: A)
+                        placed = min(base.width * size.width / w, base.height * size.height / h)
+                    }
+                    let zoom = CGFloat(max(abs(o.pose(at: t).transform.scale), 0.01))
+                    let perCanvas = max(placed * zoom, 0.0001)
+                    let short = min(size.width, size.height) / perCanvas
+                    img = LowQualityRenderer.render(own, fx.lowQualitySettings, at: local, size: box, short: short, layer: true)
+                        .transformed(by: CGAffineTransform(translationX: r.minX, y: r.minY))
+                    continue
+                }
+                let looked: CIImage
+                switch fx.kind {
+                case .vhs: looked = FXRenderer.vhs(own, fx.vhsSettings, at: local, size: box)
+                case .dadcam: looked = DadcamRenderer.render(own, fx.dadcamSettings, at: local, size: box)
+                default:
+                    looked = fx.bokeh.map { BokehRenderer.render(own, $0, size: box, preview: preview, saving: PowerSaver.on) } ?? own
+                }
                 img = looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
                     kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: CGRect(origin: .zero, size: box)),
                     kCIInputMaskImageKey: own])
@@ -414,7 +461,7 @@ final class OverlayRenderer: @unchecked Sendable {
         }
         let now = pose(Self.held(o, at: t, preview: preview))
         var placed: CIImage
-        if fx?.kind == .cameraShake, case let sh = fx!.shakeSettings, sh.intensity > 0.001 {
+        if let sh = fxs.shake, sh.intensity > 0.001 {
             // Camera Shake: the layer shakes where it is (no zoom: its edges show anyway), with its own motion blur
             func shaken(_ u: Double) -> ClipTransform {
                 let k = ShakeMotion.offset(sh, at: u)
@@ -433,7 +480,7 @@ final class OverlayRenderer: @unchecked Sendable {
             } else {
                 placed = place(shaken(local))
             }
-        } else if let steps = fx?.steps, steps.open > 0.0001, !editingCrop {
+        } else if let steps = fxs.steps, steps.open > 0.0001, !editingCrop {
             // Slow Shutter: the layer's own moves smeared across the long exposure (only when something moves)
             let times = steps.shutterTimes(local, count: FrameSteps.samples(preview: preview, saving: PowerSaver.on))
             let moves = times.map { pose(o.start + $0) }
@@ -442,9 +489,15 @@ final class OverlayRenderer: @unchecked Sendable {
             placed = place(now)
         }
         // Drop Shadow: under the placed layer, so it follows its outline (sized to the layer, not the canvas)
-        if fx?.kind == .dropShadow {
-            let side = Double(min(bw, bh) / max(min(size.width, size.height), 1))
-            placed = FXRenderer.dropShadow(placed, fx!.shadowSettings, scale: now.scale * side, size: size)
+        // Contact Shadow: the placed layer standing on its own bottom edge (a cut-out, a sticker, a GIF: its shape).
+        // Both in their order.
+        for fx in fxs {
+            if fx.kind == .dropShadow {
+                let side = Double(min(bw, bh) / max(min(size.width, size.height), 1))
+                placed = FXRenderer.dropShadow(placed, fx.shadowSettings, scale: now.scale * side, size: size)
+            } else if fx.kind == .contactShadow {
+                placed = FXRenderer.contactShadow(placed, fx.contactSettings, size: size)
+            }
         }
         return placed
     }

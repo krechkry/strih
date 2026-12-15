@@ -241,9 +241,15 @@ struct TransitionPreview: View {
                 ctx.fill(Path(r), with: .color(.white.opacity(0.95 * (1 - q) * (1 - q))))
             }
         case .invertFrame:
-            // A, a short look at the negative of B in the middle, then B
+            // A, its last frame red, a short look at the negative of B in the middle, then B
             if p < 0.38 {
                 MiniScene.draw(ctx, r, MiniScene.a)
+                if p >= 0.3 {
+                    // (longer than one frame here, so it can be seen on the small tile)
+                    var red = ctx
+                    red.blendMode = .multiply
+                    red.fill(Path(r), with: .color(Color(red: 1, green: 0, blue: 0)))
+                }
             } else {
                 MiniScene.draw(ctx, r, MiniScene.b)
                 if p < 0.62 {
@@ -304,7 +310,7 @@ struct FXPreview: View {
     let kind: FXKind?
 
     var body: some View {
-        LoopClock(period: kind == .mosaic ? 2.4 : 1.6) { t in
+        LoopClock(period: kind == .censor || kind == .censorBar ? 2.4 : 1.6) { t in
             SwiftUI.Canvas { ctx, size in
                 let r = CGRect(origin: .zero, size: size)
                 switch kind {
@@ -315,21 +321,39 @@ struct FXPreview: View {
                     MiniScene.draw(ctx, r, MiniScene.a,
                                    dx: 0.035 * (sin(k * 3) + 0.6 * sin(k * 7 + 1)), dy: 0.04 * (cos(k * 4) + 0.5 * sin(k * 9)),
                                    scale: 1.2, rotation: 0.035 * sin(k * 5))
-                case .mosaic:
-                    // blocks grow and shrink
-                    let block = 3 + 7 * (0.5 - 0.5 * cos(t * .pi * 2))
-                    let cols = Int(ceil(r.width / block)), rows = Int(ceil(r.height / block))
+                case .censor:
+                    // a patch of squares that follows something across the picture (a face being censored)
+                    MiniScene.draw(ctx, r, MiniScene.a)
+                    let block = 5.0
                     let aspect = r.width / max(r.height, 1)
+                    let cx = r.width * (0.3 + 0.4 * (0.5 - 0.5 * cos(t * .pi * 2))), cy = r.height * 0.45
+                    let rad = min(r.width, r.height) * 0.26
+                    let cols = Int(ceil(r.width / block)), rows = Int(ceil(r.height / block))
                     for j in 0..<rows {
                         for i in 0..<cols {
-                            let u = (Double(i) + 0.5) * block / r.width, v = (Double(j) + 0.5) * block / r.height
-                            let c = MiniScene.sample(MiniScene.a, u: u, v: v, aspect: aspect)
+                            let x = (Double(i) + 0.5) * block, y = (Double(j) + 0.5) * block
+                            guard hypot((x - cx) / 1.0, (y - cy) / 1.15) < rad else { continue }
+                            let c = MiniScene.sample(MiniScene.a, u: x / r.width, v: y / r.height, aspect: aspect)
                             ctx.fill(Path(CGRect(x: Double(i) * block, y: Double(j) * block, width: block + 0.5, height: block + 0.5)),
                                      with: .color(MiniScene.color(c)))
                         }
                     }
+                case .censorBar:
+                    // a black bar over the eyes, moving and turning a little with the head
+                    MiniScene.draw(ctx, r, MiniScene.a)
+                    let cx = r.width * (0.5 + 0.12 * sin(t * .pi * 2)), cy = r.height * (0.36 + 0.03 * cos(t * .pi * 2))
+                    let bar = Path(roundedRect: CGRect(x: -r.width * 0.2, y: -r.height * 0.06, width: r.width * 0.4,
+                                                       height: r.height * 0.12), cornerRadius: 1)
+                    ctx.fill(bar.applying(CGAffineTransform(rotationAngle: 0.12 * sin(t * .pi * 2))
+                                            .concatenating(CGAffineTransform(translationX: cx, y: cy))), with: .color(.black))
                 case .dadcam:
                     DadcamPreview.draw(ctx, r, t: t)
+                case .lowQuality:
+                    LowQualityPreview.draw(ctx, r, t: t)
+                case .lensBlur:
+                    BokehPreview.lens(ctx, r, t: t)
+                case .helios:
+                    BokehPreview.helios(ctx, r, t: t)
                 case .vhs:
                     // color fringes, scan lines, a tracking band rolling down, a little jitter
                     let jitter = sin(t * 97) > 0.85 ? 0.02 : 0
@@ -358,6 +382,27 @@ struct FXPreview: View {
                     var pic = ctx
                     pic.clip(to: Path(inner))
                     MiniScene.draw(pic, inner, MiniScene.a)
+                case .contactShadow:
+                    // a picture standing on a pale floor, its shadow lying in front of it and swinging left and right
+                    ctx.fill(Path(r), with: .color(Color(white: 0.86)))
+                    let pic = CGRect(x: r.midX - r.width * 0.2, y: r.minY + r.height * 0.14,
+                                     width: r.width * 0.4, height: r.height * 0.5)
+                    let lean = 0.6 * sin(t * .pi * 2)
+                    let len = r.height * 0.26
+                    var floor = Path()
+                    floor.move(to: CGPoint(x: pic.minX, y: pic.maxY))
+                    floor.addLine(to: CGPoint(x: pic.maxX, y: pic.maxY))
+                    floor.addLine(to: CGPoint(x: pic.maxX + lean * len, y: pic.maxY + len))
+                    floor.addLine(to: CGPoint(x: pic.minX + lean * len, y: pic.maxY + len))
+                    floor.closeSubpath()
+                    var sh = ctx
+                    sh.addFilter(.blur(radius: 2.5))
+                    sh.fill(floor, with: .linearGradient(Gradient(colors: [.black.opacity(0.6), .black.opacity(0.1)]),
+                                                         startPoint: CGPoint(x: 0, y: pic.maxY),
+                                                         endPoint: CGPoint(x: 0, y: pic.maxY + len)))
+                    var p = ctx
+                    p.clip(to: Path(pic))
+                    MiniScene.draw(p, pic, MiniScene.a)
                 case .stopMotion, .slowShutter:
                     // the scene moving in steps (8 a second); Slow Shutter smears each step
                     let fps = 8.0

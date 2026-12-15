@@ -208,7 +208,7 @@ struct VoiceoverBar: View {
         HStack(spacing: 10) {
             Button { model.closeVoiceover() } label: {
                 Image(systemName: "xmark").font(.ms(18, weight: .heavy)).foregroundStyle(.white)
-                    .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
+                    .frame(width: Device.mac ? 46 : 44, height: Device.mac ? 46 : 44).background(Theme.panel2, in: Circle())
             }
             .accessibilityLabel(loc("Close"))
             Text(hint)
@@ -252,7 +252,7 @@ struct VoiceoverBar: View {
             Toggle(loc("Countdown"), isOn: Binding(get: { state.countdownOn }, set: { model.setVoiceoverCountdown($0) }))
         } label: {
             Image(systemName: "slider.horizontal.3").font(.ms(17, weight: .bold)).foregroundStyle(.white)
-                .frame(width: 46, height: 46).background(Theme.panel2, in: Circle())
+                .frame(width: Device.mac ? 46 : 44, height: Device.mac ? 46 : 44).background(Theme.panel2, in: Circle())
         }
         .accessibilityLabel(loc("Options"))
     }

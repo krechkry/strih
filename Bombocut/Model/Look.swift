@@ -266,8 +266,8 @@ struct LookState: Hashable {
     var spin: SpinPlan? = nil
     /// Anamorphic de-squeeze: the picture is this much wider than its pixels.
     var desqueeze: CGFloat = 1
-    /// The clip's video effect (Effects panel).
-    var fx: ClipFX? = nil
+    /// The clip's video effects (Effects panel), in order.
+    var fxs: [ClipFX] = []
 
     func look(atSource s: Double) -> Look {
         guard let first = keyframes.first else { return look }

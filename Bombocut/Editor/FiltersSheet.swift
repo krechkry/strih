@@ -558,7 +558,7 @@ struct FilterAdjustMenu: View {
             Button { model.resetFilterSettings() } label: {
                 Image(systemName: "arrow.counterclockwise").font(.pSubheadline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.8))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 32, height: 32)
                     .background(Theme.panel2, in: Circle())
             }
             .buttonStyle(.plain)

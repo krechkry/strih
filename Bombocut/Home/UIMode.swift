@@ -134,7 +134,7 @@ struct EditorMock: View, Animatable {
         ("plus", "Add"), ("scissors", "Split"), ("textformat", "Text"), ("square.on.square", "Overlay"),
         ("music.note", "Add sound"), ("music.note.list", "Sound library"), ("captions.bubble", "Captions"), ("slider.horizontal.3", "Adjust"),
         ("speedometer", "Speed"), ("arrow.left.and.right.square", "Transition"), ("scope", "Track"),
-        ("person.crop.rectangle", "Mask"), ("gyroscope", "Stabilize"), ("wind", "Motion blur"),
+        ("person.crop.rectangle", "Mask"), ("person.and.background.dotted", "Chroma Key"), ("gyroscope", "Stabilize"), ("wind", "Motion blur"),
         ("waveform.badge.plus", "Sound from video"), ("arrow.up.left.and.arrow.down.right", "Fill"),
         ("speaker.wave.2", "Volume"), ("plus.square.on.square", "Duplicate"), ("rectangle.dashed", "Socials overlay"),
         ("aspectratio", "Aspect"),
@@ -480,15 +480,20 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { scroller in
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     group("Interface") {
                         UIModeSwitch(mode: $mode)
+                            .helperAnchor(HelperAnchor.settingsMode)
+                            .id(HelperAnchor.settingsMode)
                         Text(loc((UIMode(rawValue: mode) ?? .pro).summary))
                             .font(.pFootnote.weight(.semibold)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     group("iCloud") { CloudSettings { dismiss() } }
+                        .helperAnchor(HelperAnchor.settingsICloud)
+                        .id(HelperAnchor.settingsICloud)
                     group("App language") {
                         HStack(spacing: 10) {
                             ForEach(AppLanguage.options, id: \.code) { o in
@@ -505,9 +510,13 @@ struct SettingsView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                        .helperAnchor(HelperAnchor.settingsLanguage)
+                        .id(HelperAnchor.settingsLanguage)
                     }
                     if MCPListener.available { group("Claude") { ClaudeSettings() } }
                     group("Defaults") { DefaultsSettings() }
+                        .helperAnchor(HelperAnchor.settingsDefaults)
+                        .id(HelperAnchor.settingsDefaults)
                     group("Quick menu") { QuickMenuSettings() }
                     group("Playback") {
                         OnOffRow(title: "Smooth playback",
@@ -547,14 +556,25 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    .helperAnchor(HelperAnchor.settingsSubtitles)
+                    .id(HelperAnchor.settingsSubtitles)
                 }
                 .padding(20)
+            }
+            // the Helper points at a part further down: the list scrolls to it
+            .onReceive(HelperRouter.shared.reveals) { id in
+                guard id.hasPrefix("settings.") else { return }
+                withAnimation(.snappy(duration: 0.4)) { scroller.scrollTo(id, anchor: .center) }
+            }
             }
             .background(Theme.bg)
             .navigationTitle(loc("Settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(loc("Done")) { dismiss() }.font(.pBody.weight(.bold)).macDefaultAction() }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(loc("Done")) { dismiss() }.font(.pBody.weight(.bold)).macDefaultAction()
+                        .helperAnchor(HelperAnchor.settingsDone)
+                }
             }
             .sheet(isPresented: $showLanguages) { LanguageSetupView().presentationDetents([.large]) }
         }

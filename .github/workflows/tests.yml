@@ -18,6 +18,9 @@ jobs:
           XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$XC"
 
+      - name: Helper knowledge is up to date and points only at real controls
+        run: python3 tools/helper-kb.py --check
+
       - name: Tools
         run: brew install xcodegen ffmpeg
 
@@ -25,6 +28,9 @@ jobs:
         run: |
           mkdir -p testmedia
           ffmpeg -loglevel error -f lavfi -i "color=c=red:s=180x320:r=30:d=2" -f lavfi -i "sine=frequency=440:duration=2" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest testmedia/test-red.mp4
+          # Full HD clips for HSLSpeedTests: SDR, and HEVC 10 bit HLG like iPhone HDR video
+          ffmpeg -loglevel error -f lavfi -i "testsrc2=s=1080x1920:r=30:d=2" -c:v libx264 -pix_fmt yuv420p testmedia/test-hd.mp4
+          ffmpeg -loglevel error -f lavfi -i "testsrc2=s=1080x1920:r=30:d=2" -vf "format=yuv420p10le" -c:v libx265 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params "log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc" -color_primaries bt2020 -color_trc arib-std-b67 -colorspace bt2020nc testmedia/test-hlg.mov
           ffmpeg -loglevel error -f lavfi -i "color=c=blue:s=180x320:r=30:d=2" -f lavfi -i "sine=frequency=660:duration=2" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest testmedia/test-blue.mp4
           # 4 s that beeps at 1.0 s and 3.0 s (sound timing around slowed clips)
           ffmpeg -loglevel error -f lavfi -i "color=c=gray:s=180x320:r=30:d=4" -f lavfi -i "sine=frequency=1000:duration=4" -af "volume='if(between(t,1,1.1)+between(t,3,3.1),0.8,0)':eval=frame" -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest testmedia/test-beeps.mp4
@@ -75,6 +81,8 @@ jobs:
           RES=$(grep -E "Test Case .*(passed|failed|skipped)|error: |Executed [0-9]+ test" test.log | sed "s#$PWD/##" | sort -u | head -60 | awk '{printf "%s%%0A", $0}')
           [ -n "$RES" ] && echo "::notice title=Test results::$RES"
           grep -h "::notice title=Restore voice" test.log | head -3 || true
+          [ -f testmedia/hsl-speed.txt ] && echo "::notice title=HSL speed::$(awk '{printf "%s%%0A", $0}' testmedia/hsl-speed.txt)" || true
+          grep -E "HSLSpeedTests.*(passed|failed)" test.log | head -6 || true
           if [ "$FAILED" = 1 ]; then
             echo "::error title=Tests failed::$(grep -E ': error|failed|Testing failed' test.log | sed "s#$PWD/##" | sort -u | head -40 | awk '{printf "%s%%0A", $0}')"
             tail -40 test.log

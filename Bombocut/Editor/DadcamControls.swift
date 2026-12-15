@@ -7,15 +7,38 @@ struct DadcamControls: View {
 
     var body: some View {
         slider("Strength", d.strength) { x in model.editFX { $0.dadcam = { var n = d; n.strength = x; return n }() } }
-        choice("Resolution", DadcamResolution.allCases, d.resolution, title: { $0.title }) { r in
-            model.changeFX { $0.dadcam = { var n = d; n.resolution = r; return n }() }
-        }
+        resolution
         slider("Glow", d.glow) { x in model.editFX { $0.dadcam = { var n = d; n.glow = x; return n }() } }
         slider("Stars", d.stars) { x in model.editFX { $0.dadcam = { var n = d; n.stars = x; return n }() } }
         slider("Lens dirt", d.dirt) { x in model.editFX { $0.dadcam = { var n = d; n.dirt = x; return n }() } }
         slider("Sharpening", d.sharpen) { x in model.editFX { $0.dadcam = { var n = d; n.sharpen = x; return n }() } }
         choice("Color", DadcamColor.allCases, d.color, title: { loc($0.title) }) { c in
             model.changeFX { $0.dadcam = { var n = d; n.color = c; return n }() }
+        }
+    }
+
+    /// Krystof 2026-12-15: one slider from 144p to 720p that snaps to the standard qualities, a light tick on each.
+    private var resolution: some View {
+        let all = DadcamResolution.allCases
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(loc("Resolution")).font(.subheadline.weight(.bold)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(verbatim: d.resolution.title).font(.subheadline.weight(.bold).monospacedDigit())
+            }
+            BSlider(value: Binding(get: { Double(d.resolution.step) }, set: { x in
+                        let r = DadcamResolution.snapped(x)
+                        guard r != d.resolution else { return }
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        model.editFX { $0.dadcam = { var n = d; n.resolution = r; return n }() }
+                    }), in: 0...Double(all.count - 1),
+                    onEditingChanged: { e in if e { model.liveEditBegan() } else { model.liveEditEnded() } })
+            HStack {
+                Text(verbatim: all.first?.title ?? "")
+                Spacer()
+                Text(verbatim: all.last?.title ?? "")
+            }
+            .font(.caption2.weight(.bold)).foregroundStyle(Theme.muted)
         }
     }
 

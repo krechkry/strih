@@ -23,22 +23,6 @@ final class CutButtonTests: XCTestCase {
         XCTAssertEqual(b, [CutButton(cut: 0, hasTransition: false), CutButton(cut: 1, hasTransition: true)])
     }
 
-    func testAddsDefaultCrossfadeOnlyOnPlainCut() {
-        var p = project([3, 3])
-        XCTAssertTrue(p.addDefaultTransition(cut: 0, length: 0.7))
-        XCTAssertEqual(p.clips[1].cut?.kind, .fade)
-        XCTAssertEqual(p.clips[1].cut?.duration, 0.7)
-        XCTAssertNil(p.clips[0].cut)
-        XCTAssertTrue(p.cutButtons(pxPerSec: 50)[0].hasTransition)
-        // already one there: left alone
-        p.clips[1].cut = CutTransition(kind: .zoomIn, duration: 0.3)
-        XCTAssertFalse(p.addDefaultTransition(cut: 0, length: 0.7))
-        XCTAssertEqual(p.clips[1].cut?.kind, .zoomIn)
-        // no such cut
-        XCTAssertFalse(p.addDefaultTransition(cut: 1, length: 0.7))
-        XCTAssertFalse(p.addDefaultTransition(cut: -1, length: 0.7))
-    }
-
     func testNarrowClipsGetNoButtons() {
         let p = project([3, 0.5, 3, 3])
         // 0.5 s at 50 pt/s = 25 pt: too narrow, both of its cuts lose the button
@@ -76,29 +60,36 @@ final class CutButtonTests: XCTestCase {
         XCTAssertEqual(project([3, 0.5]).edgeButtons(pxPerSec: 50).map(\.start), [true])
     }
 
-    func testAddsFadeFromAndToBlack() {
-        var p = project([3, 3])
-        XCTAssertTrue(p.addDefaultEdgeTransition(start: true, length: 0.6))
-        XCTAssertEqual(p.clips[0].anim.inAnim, .fade)
-        XCTAssertEqual(p.clips[0].anim.inDur, 0.6)
-        XCTAssertEqual(p.clips[0].anim.outAnim, .none)
-        XCTAssertFalse(p.addDefaultEdgeTransition(start: true, length: 0.6))
-        XCTAssertTrue(p.addDefaultEdgeTransition(start: false, length: 0.5))
-        XCTAssertEqual(p.clips[1].anim.outAnim, .fade)
-        XCTAssertEqual(p.clips[1].anim.outDur, 0.5)
-        XCTAssertEqual(p.clips[1].anim.inAnim, .none)
-    }
-
     func testEdgeOfClosedStackIsTheStacks() {
         var p = project([3, 3, 3])
         p.stacks = [ClipStack(clipIDs: [p.clips[1].id, p.clips[2].id])]
         XCTAssertEqual(p.edgeOwner(start: true), .clip(0))
         XCTAssertEqual(p.edgeOwner(start: false), .stack(0))
-        XCTAssertTrue(p.addDefaultEdgeTransition(start: false, length: 0.5))
-        XCTAssertEqual(p.stacks[0].anim.outAnim, .fade)
-        XCTAssertEqual(p.clips[2].anim.outAnim, .none)
+        XCTAssertFalse(p.edgeButtons(pxPerSec: 50)[1].hasTransition)
+        p.stacks[0].anim.outAnim = .fade
         XCTAssertTrue(p.edgeButtons(pxPerSec: 50)[1].hasTransition)
         p.stacks[0].open = true
         XCTAssertEqual(p.edgeOwner(start: false), .clip(2))
+    }
+
+    // MARK: only a clean tap (Krystof, 1.5)
+
+    func testCleanTapOnly() {
+        let t0 = Date(timeIntervalSinceReferenceDate: 1000)
+        func tap(after: Double = 0.1, moved: Double = 0, touches: Int = 1, settled: Date? = nil, busy: Bool = false) -> Bool {
+            CleanTap.accepts(down: t0, up: t0.addingTimeInterval(after), moved: moved, touches: touches, settled: settled, busy: busy)
+        }
+        XCTAssertTrue(tap())
+        // held too long, moved (a scrub), two fingers (a pinch)
+        XCTAssertFalse(tap(after: 0.6))
+        XCTAssertFalse(tap(moved: 20))
+        XCTAssertFalse(tap(touches: 2))
+        // the timeline is scrolling, flinging or zooming: the touch only stops it
+        XCTAssertFalse(tap(busy: true))
+        // right after the timeline moved: no; a moment later: yes
+        XCTAssertFalse(tap(settled: t0.addingTimeInterval(-0.1)))
+        XCTAssertTrue(tap(settled: t0.addingTimeInterval(-1)))
+        // it moved while the finger was down
+        XCTAssertFalse(tap(settled: t0.addingTimeInterval(0.05)))
     }
 }

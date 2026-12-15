@@ -21,7 +21,7 @@ struct BombocutApp: App {
         NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification,
                                                object: nil, queue: .main) { _ in
             Task { await SpeechEngine.shared.unload() }
-            Task { @MainActor in ThumbnailCache.shared.trim() }
+            Task { @MainActor in ThumbnailCache.shared.trim(); LayerThumbs.shared.trim() }
         }
     }
 
@@ -53,6 +53,7 @@ struct BombocutApp: App {
                     // a speech model download that was running (not paused) when the app closed carries on
                     ModelDownload.shared.resumeIfWanted()
                     ModelDownload.voice.resumeIfWanted()
+                    if MagicMask.enabled { ModelDownload.magicMask.resumeIfWanted() }
                 }
         }
         // keyboard shortcuts in the editor (iPad menu bar, ⌘ held shows them)
@@ -89,7 +90,10 @@ enum FirstLaunch {
         let stamp = buildStamp
         guard d.string(forKey: key) != stamp else { return }
         d.set(stamp, forKey: key)
-        if isTestBuild { d.set(false, forKey: "onboarded") }
+        if isTestBuild {
+            d.set(false, forKey: "onboarded")
+            HelperWelcome.reset()
+        }
     }
 }
 

@@ -18,8 +18,8 @@ class ToolBarOrderTest {
     @Test fun aClip() {
         val written = listOf("Close stack", "Split", "Captions", "Adjust", "Filters", "Effects", "Unstack", "Speed", "Slip", "Crop",
                              "Transform", "AutoZoom", "Track", "Mask", "Stabilize", "Motion blur", "Transition", "Freeze", "Reverse",
-                             "Fill", "Reset", "Duplicate", "Sound from video", "Speech", "Autotune", "Volume", "Remove silence", "Disable")
-        assertEquals(listOf("Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate", "Captions",
+                             "Fill", "Reset", "Duplicate", "Copy as overlay", "Sound from video", "Speech", "Autotune", "Volume", "Remove silence", "Disable")
+        assertEquals(listOf("Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate", "Copy as overlay", "Captions",
                             "Crop", "Transform", "AutoZoom", "Track", "Fill", "Reset", "Adjust", "Filters", "Effects", "Mask",
                             "Stabilize", "Motion blur", "Transition", "Sound from video", "Speech", "Autotune", "Volume",
                             "Remove silence", "Disable"), ToolGroup.sorted(written))

@@ -195,7 +195,7 @@ struct LayoutSheet: View {
                             .minimumScaleFactor(0.8)
                             .foregroundStyle(picked ? .black : .white)
                             .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(picked ? Theme.accent : Theme.panel2, in: RoundedRectangle(cornerRadius: 12))
+                            .background(picked ? Theme.accent : Theme.panel2, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
