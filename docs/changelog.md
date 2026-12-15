@@ -4,6 +4,18 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)
+
+EN
+- Adjustment layers take effects now: Camera Shake, VHS Overlay, Dadcam, Low Quality, Lens Blur and Helios go on everything under the layer for as long as it runs (clips, pictures, texts and videos below it). Several at once, in your order, like on a clip.
+- Stacks take effects too, in their tools right after Filters: the same ones plus Drop Shadow and Contact Shadow, on the whole Stack's picture. Censor, Stop Motion and Slow Shutter stay on the clips inside (Open stack).
+- Same Effects panel as on a clip: favorites, Order, Adjust, Reset, each effect starts with the settings you used last. Apply to works between adjustment layers.
+
+CS
+- Vrstva úprav teď bere efekty: Otřesy kamery, VHS, Dadcam, Nízká kvalita, Rozmazání objektivu a Helios jdou na všechno pod vrstvou po celou její délku (klipy, obrázky, texty a videa pod ní). Víc najednou, ve tvém pořadí, jako na klipu.
+- Efekty bere i skupina (Stack), v jejích nástrojích hned za Filtry: stejné plus Stín a Stín na zemi, na celý obraz skupiny. Cenzura, Stop motion a Dlouhá závěrka zůstávají na klipech uvnitř (Otevřít skupinu).
+- Stejný panel Efekty jako u klipu: oblíbené, Pořadí, Upravit, Reset, každý efekt začne s nastavením, které jsi použil naposledy. Použít na funguje mezi vrstvami úprav.
+
 ## Cleaner layout and a magnifying glass for help (iOS 1.5 22, `v1.5`)
 
 EN

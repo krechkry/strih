@@ -607,10 +607,15 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             if let trig = s.spinTrigger { tr = SpinPlan(trigger: trig).apply(tr, at: x) }
             return tr
         }
-        let tr = transform(at: local)
+        // its effects (iOS 1.5 24), on the Stack's composed picture like on one clip; off while comparing
+        let fxs: [ClipFX] = bypass ? [] : s.shownFXs
+        let shake: CameraShakeFX? = fxs.shake.flatMap { $0.intensity > 0.001 ? $0 : nil }
+        let unshaken = transform(at: local)
+        let tr = shake.map { FXRenderer.shaken(unshaken, $0, at: local, size: size) } ?? unshaken
         let anim = s.anim.isNone ? nil : s.anim.pose(local: local, length: length)
         let cropNow = s.crop(at: local)
-        func geometry(_ src: CIImage) -> CIImage {
+        func geometry(_ src: CIImage, _ given: ClipTransform? = nil) -> CIImage {
+            let tr = given ?? tr
             var out = Self.place(src, prefTransform: .identity, fill: false, transform: editingCrop ? tr.flat : tr,
                                  stab: l.stab.map { $0.pose(at: local) },
                                  follow: l.track.map { $0.follow(at: local) },
@@ -627,7 +632,30 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         let key = LookStore.shared.key(s.key, preview: preview)
         let showMatte = preview && key != nil && LookStore.shared.keyMatte == l.id
         let keyed = KeyRenderer.apply(img, key, showMatte: showMatte)
-        var image = geometry(showMatte ? keyed : FilterRenderer.apply(EffectsRenderer.color(keyed, look.effects), filter))
+        let colored = showMatte ? keyed : FilterRenderer.apply(EffectsRenderer.color(keyed, look.effects), filter)
+        var image: CIImage
+        if let sh = shake, sh.shutter > 1, !editingCrop {
+            // Camera Shake's own motion blur: the picture placed at moments across the shutter and averaged
+            let times = FXRenderer.shutterTimes(local, shutter: sh.shutter, preview: preview) { a, b in
+                let p = FXRenderer.shaken(unshaken, sh, at: a, size: size)
+                let q = FXRenderer.shaken(unshaken, sh, at: b, size: size)
+                return FXRenderer.pixels(dx: q.x - p.x, dy: q.y - p.y, turn: q.rotation - p.rotation,
+                                         zoom: q.scale - p.scale, size: size)
+            }
+            image = FXRenderer.average(times.map { geometry(colored, FXRenderer.shaken(unshaken, sh, at: $0, size: size)) })
+        } else {
+            image = geometry(colored)
+        }
+        // Drop Shadow and Contact Shadow under the placed picture (they show when it is zoomed out, cropped or
+        // moving), in their order; Contact Shadow with a subject mask goes under the subject (below)
+        let contact: ContactShadowFX? = showMatte ? nil : fxs.first(.contactShadow)?.contactSettings
+        for f in fxs where !showMatte {
+            if f.kind == .dropShadow {
+                image = FXRenderer.dropShadow(image, f.shadowSettings, scale: tr.scale, size: size)
+            } else if f.kind == .contactShadow, s.mask == nil {
+                image = FXRenderer.contactShadow(image, f.contactSettings, size: size)
+            }
+        }
         var opacity = look.opacity
         if let a = anim { opacity *= a.opacity }
         if opacity < 0.999 {
@@ -645,6 +673,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
            let raw = SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
+            if let c = contact, !m.invert,
+               let shadow = FXRenderer.contactShadowOnly(of: mask.applyingFilter("CIMaskToAlpha"), c, size: size) {
+                back = shadow.composited(over: back).cropped(to: frame)
+            }
             if hasOverlays {
                 back = OverlayRenderer.shared.draw(on: back, at: t, size: size, behindOnly: true, preview: preview, video: video)
             }
@@ -658,7 +690,9 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
             masked = true
             if preview, LookStore.shared.outlineClip == l.id { image = SubjectMasker.outline(mask, on: image, frame: frame) }
         }
-        return EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
+        image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
+        // the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios), in their order
+        return showMatte ? image : FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview)
     }
 
     /// How fast a Stack's picture moves at Stack time `local` (canvas fractions and log zoom per second), for its

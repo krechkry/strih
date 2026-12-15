@@ -60,12 +60,29 @@ extension FXKind {
     /// Motion, Slow Shutter), the squares, the shadow and Low Quality (a text over toy camera footage gets the same
     /// digital damage, Krystof 2026-12-15); VHS and Dadcam are whole picture looks (tape noise, screen
     /// text, a camcorder) that would only make a box around the letters or vanish, so a text doesn't offer them.
-    /// Adjustment layers have no picture of their own: none.
+    /// Adjustment layers (iOS 1.5 24) have no picture of their own: they take the effects that work on the whole
+    /// finished frame under them (see `onWholeFrame`).
     func fits(_ o: Overlay) -> Bool {
-        if o.isAdjustment { return false }
+        if o.isAdjustment { return onWholeFrame }
         if o.isText { return self != .vhs && self != .dadcam && self != .censorBar && self != .lensBlur && self != .helios }
         return true
     }
+
+    /// Works on a finished frame, whatever made it (iOS 1.5 24, an adjustment layer's effects): the picture shaken
+    /// as a whole and the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios). Not the ones
+    /// that need the footage itself (Censor finds faces and eyes in a clip's own frames, Stop Motion and Slow
+    /// Shutter hold the clip's frames) or a cut-out shape (the shadows: a whole frame has no edge to cast one).
+    var onWholeFrame: Bool {
+        switch self {
+        case .cameraShake, .vhs, .dadcam, .lowQuality, .lensBlur, .helios: return true
+        case .censor, .censorBar, .dropShadow, .contactShadow, .stopMotion, .slowShutter: return false
+        }
+    }
+
+    /// Works on a Stack (iOS 1.5 24): on its composed picture, like on one clip. The whole frame ones, and the two
+    /// shadows (a Stack zoomed out or cropped has an edge). Censor, Stop Motion and Slow Shutter need one clip's
+    /// own footage: put them on the clips inside the Stack (open it).
+    var fitsStack: Bool { onWholeFrame || self == .dropShadow || self == .contactShadow }
 }
 
 enum ShakeStyle: String, Codable, CaseIterable {
