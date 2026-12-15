@@ -5,7 +5,7 @@ import XCTest
 /// the groups in the same order in every state. The lists are the bar of each state as written in EditorView
 /// (Pro, every optional tool shown); the sort is the one the bar uses.
 final class ToolBarOrderTests: XCTestCase {
-    private let groupOrder: [ToolGroup] = [.cut, .text, .frame, .look, .sound, .other]
+    private let groupOrder: [ToolGroup] = [.cut, .text, .frame, .look, .sound, .rare, .other]
 
     /// Every state of the bar, as written (before sorting).
     private let states: [String: [String]] = [
@@ -41,16 +41,18 @@ final class ToolBarOrderTests: XCTestCase {
 
     func testEachGroupKeepsItsOwnOrder() {
         XCTAssertEqual(ToolGroup.sorted(labels: states["sound"]!),
-                       ["Split", "Speed", "Slip", "Reverse", "Duplicate", "Volume", "Fades", "Speech", "Beats", "Disable"])
+                       ["Split", "Speed", "Slip", "Duplicate", "Volume", "Fades", "Speech", "Beats", "Reverse", "Disable"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["nothing selected"]!),
                        ["Split", "Stack", "BPM", "Text", "Captions", "Aspect", "Adjustment", "Overlay", "Stickers", "Background",
                         "Add sound", "Sound library", "Voiceover", "Auto Mix", "Remove silence"])
         XCTAssertEqual(ToolGroup.sorted(labels: states["clip"]!),
-                       ["Close stack", "Split", "Unstack", "Speed", "Slip", "Freeze", "Reverse", "Duplicate", "Copy as overlay",
+                       ["Close stack", "Split", "Unstack", "Speed", "Slip", "Duplicate",
                         "Captions",
                         "Crop", "Transform", "AutoZoom", "Track", "Fill", "Reset",
                         "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition",
                         "Sound from video", "Speech", "Volume", "Remove silence",
+                        // Reverse, Freeze and Copy as overlay at the end, Disable last (Krystof 2026-12-15)
+                        "Freeze", "Reverse", "Copy as overlay",
                         "Disable"])
     }
 

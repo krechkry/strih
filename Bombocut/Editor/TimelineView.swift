@@ -261,7 +261,8 @@ struct TimelineView: View {
                         }
                     }
                     .overlay(alignment: .leading) {
-                        if model.pick == nil && model.slip == nil { stackFrames(shown, xs) }
+                        // picking a property that Stacks take too (iOS 1.5 24): the frames show, with a pick chip
+                        if (model.pick == nil || model.pick?.kind.picksStacks == true) && model.slip == nil { stackFrames(shown, xs) }
                     }
                     .overlay(alignment: .leading) { cutButtons(shown, xs, visible: vis) }
                     .overlay(alignment: .leading) { cutPickMarks(shown, xs, visible: vis) }
@@ -583,11 +584,34 @@ struct TimelineView: View {
                     .onTapGesture { model.jump(toStackKey: kf, in: st.id) }
             }
         }
-        if x1 - x0 > 34 && reorder == nil {
+        if let pk = model.pick, pk.kind.picksStacks {
+            stackPickChip(st, pk)
+                .offset(x: x0 + 2, y: -3)
+        } else if x1 - x0 > 34 && reorder == nil {
             stackChip(st)
                 .offset(x: x1 - 50, y: -3)
                 .frame(width: 50, alignment: .trailing)
         }
+    }
+
+    /// Picking: the whole Stack takes the settings (its clips are picked one by one, as before).
+    private func stackPickChip(_ st: ClipStack, _ pk: EditorModel.PickSession) -> some View {
+        let picked = pk.picked.contains(st.id), source = pk.source == st.id
+        return Button { model.togglePick(st.id) } label: {
+            HStack(spacing: 3) {
+                Image(systemName: picked ? "checkmark.circle.fill" : source ? "star.fill" : "square.stack.3d.up.fill")
+                Text("Stack")
+            }
+            .font(.system(size: 10, weight: .heavy))
+            .foregroundStyle(picked || source ? .black : .white)
+            .padding(.horizontal, 6).frame(height: 20)
+            .background(picked || source ? Theme.accent : Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 5))
+            .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.accent.opacity(picked || source ? 0 : 0.9), lineWidth: 1) }
+            .padding(6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(loc(picked ? "Picked" : "Pick"))
     }
 
     private func stackChip(_ st: ClipStack) -> some View {
@@ -2042,8 +2066,32 @@ struct OverlayLane: View {
         }
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .overlay(alignment: .topLeading) {
+            // a Stack of layers only (iOS 1.5 24): its open / close chip on its first layer
+            if model.pick == nil, let st = owner, st.isLayersOnly, model.firstLayer(of: st) == o.id {
+                Button { model.toggleStackOpen(st.id) } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: st.open ? "square.stack.3d.up" : "square.stack.3d.up.fill")
+                        Image(systemName: st.open ? "lock.open.fill" : "lock.fill").font(.system(size: 7, weight: .heavy))
+                    }
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(st.open ? .white : .black)
+                    .padding(.horizontal, 4).frame(height: 15)
+                    .background(st.open ? Color.black.opacity(0.65) : Color.white, in: RoundedRectangle(cornerRadius: 4))
+                    .padding(2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc(st.open ? "Close stack" : "Open stack"))
+            }
+        }
         .onTapGesture {
             if model.pick != nil { model.togglePick(o.id); return }
+            // a closed Stack of layers only: a tap on any of its layers selects the Stack (like its clips would)
+            if let st = owner, st.isLayersOnly, !st.open {
+                model.selectStack(model.selectedStackID == st.id ? nil : st.id)
+                return
+            }
             // tap 1 selects, tap 2 deselects
             if selected { model.selectOverlay(nil) } else { model.selectOverlay(o.id) }
         }

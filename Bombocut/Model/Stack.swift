@@ -79,6 +79,12 @@ struct ClipStack: Codable, Hashable, Identifiable {
 
     var blurAmount: Double { motionBlurOn ? motionBlur : 0 }
 
+    /// A Stack made of texts, pictures, videos and adjustment layers only, no clips (iOS 1.5 24, Krystof
+    /// 2026-12-15: "Chci moct udělat Stack jen z overlays / texts"). It sits in the layer lanes, its time is the
+    /// span of its layers, its layer goes on their picture (on a see-through canvas) like on a Stack's clips.
+    /// Older apps drop it on opening (an empty Stack goes); the layers stay as they are.
+    var isLayersOnly: Bool { clipIDs.isEmpty && !layerIDs.isEmpty }
+
     /// Anything of its own on top of the clips (or just a group).
     var hasLayer: Bool {
         !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX
@@ -257,8 +263,14 @@ extension Project {
         return a...b
     }
 
-    /// Where a Stack sits on the timeline.
+    /// Where a Stack sits on the timeline. A Stack of layers only (iOS 1.5 24): from its first layer's start to its
+    /// last layer's end.
     func stackTime(_ s: ClipStack) -> (start: Double, end: Double)? {
+        if s.isLayersOnly {
+            let mine = overlays.filter { s.layerIDs.contains($0.id) }
+            guard let a = mine.map(\.start).min(), let b = mine.map(\.end).max() else { return nil }
+            return (a, b)
+        }
         guard let r = stackRange(s) else { return nil }
         let starts = clipStarts
         return (starts[r.lowerBound], starts[r.upperBound] + clips[r.upperBound].duration)
@@ -272,7 +284,14 @@ extension Project {
         var index: [UUID: Int] = [:]
         for (k, c) in clips.enumerated() { index[c.id] = k }
         var taken = Set<Int>()
+        let layerIDs = Set(overlays.map(\.id))
         stacks = stacks.compactMap { s in
+            // a Stack of layers only (iOS 1.5 24): stays while it has a layer
+            if s.isLayersOnly {
+                var n = s
+                n.layerIDs = s.layerIDs.filter { layerIDs.contains($0) }
+                return n.layerIDs.isEmpty ? nil : n
+            }
             let ix = s.clipIDs.compactMap { index[$0] }
             guard let a = ix.min(), let b = ix.max() else { return nil }
             let run = (a...b).filter { !taken.contains($0) }
@@ -283,6 +302,50 @@ extension Project {
             return n
         }
         pruneStackLayers()
+    }
+
+    /// Puts `st` in (iOS 1.5 24, Krystof 2026-12-15: "Když mám klipy ve stacku a přidám jeden z klipů z něj do
+    /// jiného stacku, co se stane?"). Its clips move over from any Stack that held them: no clip in two Stacks.
+    /// What stays of an old Stack keeps its settings; when the moved clips came out of its middle, it splits in two
+    /// like Split (each half keeps the same look, keyframes on their own times); a Stack left with no clips goes.
+    /// The layers follow their clips (a layer no longer over its old Stack leaves it).
+    mutating func putStack(_ st: ClipStack) {
+        let members = Set(st.clipIDs)
+        let layers = Set(st.layerIDs)
+        var index: [UUID: Int] = [:]
+        for (k, c) in clips.enumerated() { index[c.id] = k }
+        let starts = clipStarts
+        var out: [ClipStack] = []
+        for var s in stacks where s.id != st.id {
+            s.layerIDs.removeAll { layers.contains($0) }
+            guard s.clipIDs.contains(where: { members.contains($0) }) else { out.append(s); continue }
+            // what stays, in runs of neighbours
+            let rest = s.clipIDs.filter { !members.contains($0) }.compactMap { id in index[id].map { (id, $0) } }
+                .sorted { $0.1 < $1.1 }
+            var runs: [[UUID]] = []
+            var last: Int?
+            for (id, k) in rest {
+                if let l = last, k == l + 1 { runs[runs.count - 1].append(id) } else { runs.append([id]) }
+                last = k
+            }
+            guard let first = runs.first else { continue }   // nothing left: the old Stack goes
+            if runs.count == 1 {
+                s.clipIDs = first
+                out.append(s)
+                continue
+            }
+            // the moved clips were in its middle: two Stacks, cut where the second part starts
+            guard let t = stackTime(s), let k0 = index[runs[1][0]] else { s.clipIDs = first; out.append(s); continue }
+            let local = starts[k0] - t.start
+            var (a, b) = s.halves(at: local, length: t.end - t.start, firstIDs: first, secondIDs: runs[1])
+            b.layerIDs = []
+            a.layerIDs = s.layerIDs
+            out.append(a)
+            out.append(b)
+        }
+        out.append(st)
+        stacks = out
+        cleanStacks()
     }
 
     /// One frame: a layer joins a Stack only when it overlaps the Stack's clips at least this long.
@@ -303,7 +366,9 @@ extension Project {
         var byID: [UUID: Overlay] = [:]
         for o in overlays { byID[o.id] = o }
         var taken = Set<UUID>()
-        for k in stacks.indices where !stacks[k].layerIDs.isEmpty {
+        // (a Stack of layers only is made of them: they always fit; taken by it, they leave other Stacks)
+        for k in stacks.indices where stacks[k].isLayersOnly { taken.formUnion(stacks[k].layerIDs) }
+        for k in stacks.indices where !stacks[k].layerIDs.isEmpty && !stacks[k].isLayersOnly {
             let s = stacks[k]
             let kept = s.layerIDs.filter { id in
                 guard !taken.contains(id), let o = byID[id], layerFits(o, in: s) else { return false }
@@ -321,7 +386,7 @@ extension Project {
         guard stacks.contains(where: { !$0.layerIDs.isEmpty }) else { return }
         var oldStart: [UUID: Double] = [:]
         for o in old.overlays { oldStart[o.id] = o.start }
-        for s in stacks where !s.layerIDs.isEmpty {
+        for s in stacks where !s.layerIDs.isEmpty && !s.isLayersOnly {
             guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
                   let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) < 1e-3 else { continue }
             let dt = b.start - a.start
@@ -343,7 +408,7 @@ extension Project {
         var was: [UUID: Overlay] = [:]
         for o in old.overlays { was[o.id] = o }
         var gone = Set<UUID>()
-        for s in stacks where !s.layerIDs.isEmpty {
+        for s in stacks where !s.layerIDs.isEmpty && !s.isLayersOnly {
             guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
                   let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) >= 1e-3 else { continue }
             for id in s.layerIDs {

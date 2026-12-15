@@ -73,6 +73,24 @@ CS
 - Rozmazání objektivu a Helios se přehrávají plynuleji: při přehrávání se kreslí o něco lehčeji (a ještě lehčeji, když telefon nestíhá). V pauze a v exportu vypadají přesně jako dřív.
 - Když iOS dochází paměť, těžké efekty v náhledu na chvíli uberou, místo aby se appka zavřela.
 
+## Copy anything anywhere, Stacks of layers, Join stack (iOS 1.5 24, `v1.5`)
+
+EN
+- Apply to now works between any kinds of items: copy a clip's effects onto an adjustment layer or a Stack, a layer's Adjust onto a clip, a Stack's placement onto a text, and so on. Pick taps clips, layers and whole Stacks (a small Stack chip). Whatever the target can't take is left out, with a short note.
+- Apply to in the Transform panel, for clips and Stacks too.
+- Group layers and texts only, without a clip: they move and look as one (placement, Adjust, filter, effects). An adjustment layer in the group keeps changing everything under it.
+- Join stack: puts the selected clip into the nearest Stack.
+- A clip that is already in a Stack can go into a new Stack: it moves over, the old Stack keeps the rest (and splits in two when the clip came out of its middle).
+- Freeze, Reverse and Copy as overlay moved to the end of the clip tools. Disable stays last.
+
+CS
+- Použít na teď funguje mezi čímkoliv: efekty z klipu na vrstvu úprav nebo na skupinu, Adjust z vrstvy na klip, umístění skupiny na text a tak dál. Vybrat označí klipy, vrstvy i celé skupiny (malý štítek Skupina). Co cíl neumí, se vynechá a krátce to napíše.
+- Použít na v panelu Transformace, i pro klipy a skupiny.
+- Seskupit jde jen z vrstev a textů, bez klipu: hýbou se a vypadají jako jedno (umístění, Adjust, filtr, efekty). Vrstva úprav ve skupině dál mění všechno pod sebou.
+- Do skupiny: dá vybraný klip do nejbližší skupiny.
+- Klip, který už ve skupině je, jde dát do nové skupiny: přesune se, stará skupina si nechá zbytek (a rozdělí se na dvě, když klip byl uprostřed).
+- Zmrazit, Pozpátku a Kopírovat jako overlay jsou na konci nástrojů klipu. Vypnout zůstává poslední.
+
 ## Effects on adjustment layers and Stacks (iOS 1.5 24, `v1.5`)
 
 EN

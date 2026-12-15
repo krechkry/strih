@@ -34,6 +34,14 @@ final class OverlayStore: @unchecked Sendable {
     struct Member { var stack: UUID; var start: Double; var end: Double }
     private var members: [UUID: Member] = [:]
 
+    /// Stacks of layers only that have a layer of their own (iOS 1.5 24), by Stack id: drawn as one group.
+    private var groups: [UUID: StackStore.Layer] = [:]
+
+    func layerStack(_ id: UUID) -> StackStore.Layer? {
+        lock.lock(); defer { lock.unlock() }
+        return groups[id]
+    }
+
     /// The Stack whose layer `id` sits under at timeline time t (nil: drawn on top like any layer).
     func memberStack(_ id: UUID, at t: Double) -> UUID? {
         lock.lock(); defer { lock.unlock() }
@@ -45,12 +53,18 @@ final class OverlayStore: @unchecked Sendable {
     func update(_ project: Project) {
         update(project.overlays, canvasAspect: project.canvas.aspect)
         var mem: [UUID: Member] = [:]
+        var grp: [UUID: StackStore.Layer] = [:]
         for s in project.stacks where !s.layerIDs.isEmpty && s.hasLayer {
             guard let t = project.stackTime(s) else { continue }
             for id in s.layerIDs { mem[id] = Member(stack: s.id, start: t.start, end: t.end) }
+            if s.isLayersOnly {
+                grp[s.id] = StackStore.Layer(id: s.id, start: t.start, duration: max(t.end - t.start, 0.01), stack: s,
+                                             stab: nil, track: nil)
+            }
         }
         lock.lock()
         members = mem
+        groups = grp
         lock.unlock()
         let A = project.canvas.aspect
         lock.lock()
@@ -220,6 +234,8 @@ final class OverlayRenderer: @unchecked Sendable {
     private var texts: [String: CIImage] = [:]        // rendered text by content + size
     private var looks: [String: CIImage] = [:]        // pictures with their cut-out and effects, rendered once
     private let ctx = CIContext(options: [.cacheIntermediates: false])
+    /// Draws a Stack of layers only (its layer is the same as a Stack's on its clips).
+    static let groupCompositor = FrameCompositor()
 
     /// Draws the overlays active at time t onto `base`.
     /// `video` gives the current frame of a video overlay (nil when not available).
@@ -227,24 +243,45 @@ final class OverlayRenderer: @unchecked Sendable {
     /// (nil: every layer except the ones a playing Stack draws under its layer). `alsoUnder`: draws that Stack's
     /// layers as well as the usual ones (a clip's own subject cut-out inside the Stack).
     func draw(on base: CIImage, at t: Double, size: CGSize, behindOnly: Bool? = nil, preview: Bool = false,
-              under: UUID? = nil, alsoUnder: UUID? = nil,
+              under: UUID? = nil, alsoUnder: UUID? = nil, skipAdjustments: Bool = false,
               video: (UUID) -> (CIImage, CGAffineTransform)?) -> CIImage {
         let (list, A) = OverlayStore.shared.current
         guard !list.isEmpty else { return base }
         let frame = CGRect(origin: .zero, size: size)
         var out = base
         let hide = preview ? OverlayStore.shared.hidden : nil
+        var drawnGroups = Set<UUID>()
         for o in list where t >= o.start && t < o.end {
             if let b = behindOnly, o.behindSubject != b { continue }
             if o.isOff { continue }
             let owner = OverlayStore.shared.memberStack(o.id, at: t)
             if let u = under {
                 if owner != u { continue }
+            } else if let owner, owner != alsoUnder, let g = OverlayStore.shared.layerStack(owner) {
+                // a Stack of layers only (iOS 1.5 24): all its layers on a see-through canvas, its layer on them,
+                // at the place of its lowest layer
+                if drawnGroups.insert(owner).inserted {
+                    // its texts, pictures and videos (an adjustment layer in it still changes everything under it,
+                    // below: on a see-through canvas it would have nothing to change)
+                    let clear = CIImage(color: .clear).cropped(to: frame)
+                    let mine = draw(on: clear, at: t, size: size, behindOnly: behindOnly, preview: preview, under: owner,
+                                    skipAdjustments: true, video: video)
+                    var masked = false
+                    let placed = Self.groupCompositor.stackLayer(mine, g, t: t, size: size, preview: preview,
+                                                                 hasOverlays: false, video: { _ in nil }, masked: &masked,
+                                                                 transparent: true)
+                    out = placed.composited(over: out).cropped(to: frame)
+                    for a in list where a.isAdjustment && !a.isOff && t >= a.start && t < a.end && g.stack.layerIDs.contains(a.id) {
+                        out = adjusted(out, a, at: t, size: size, preview: preview)
+                    }
+                }
+                continue
             } else if let owner, owner != alsoUnder {
                 continue
             }
             if o.id == hide { continue }
             if o.isAdjustment {
+                if skipAdjustments { continue }
                 // no picture of its own: it changes everything drawn so far (the clips and the rows under it)
                 out = adjusted(out, o, at: t, size: size, preview: preview)
                 continue

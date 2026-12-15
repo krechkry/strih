@@ -283,11 +283,8 @@ struct FXSheet: View {
 
     /// The same effect (settings included) on every clip, or on the clips picked in the timeline (Krystof 2026-12-06).
     /// On a layer: on every layer that takes it, or the picked ones.
-    /// A Stack has no Apply to (like its Adjust).
-    @ViewBuilder
-    private var applyRow: some View {
-        if !model.fxOnStack { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
-    }
+    /// Between any item types (iOS 1.5 24): a clip's effects onto an adjustment layer or a Stack and back.
+    private var applyRow: some View { ApplyRow(model: model, kind: model.fxOnLayer ? .overlayFX : .fx) }
 
     // MARK: Camera Shake
 

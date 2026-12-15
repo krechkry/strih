@@ -2,6 +2,106 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Join stack" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do skupiny"
+          }
+        }
+      }
+    },
+    "Tap where to apply it" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ťukni, kam to dát"
+          }
+        }
+      }
+    },
+    "The clips between joined the Stack too." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klipy mezi nimi se přidaly do skupiny taky."
+          }
+        }
+      }
+    },
+    "Picked" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybráno"
+          }
+        }
+      }
+    },
+    "All stacks" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny skupiny"
+          }
+        }
+      }
+    },
+    "All adjustment layers" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Všechny vrstvy úprav"
+          }
+        }
+      }
+    },
+    "Applied to %lld items" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na položky: %lld"
+          }
+        }
+      }
+    },
+    "Applied to %lld stacks" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použito na skupiny: %lld"
+          }
+        }
+      }
+    },
+    "Effects that don't fit there were left out." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Efekty, které tam nejdou, se vynechaly."
+          }
+        }
+      }
+    },
+    "This one can't take it." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle to vzít nemůže."
+          }
+        }
+      }
+    },
     "On everything under this layer, for as long as it runs." : {
       "localizations" : {
         "cs" : {

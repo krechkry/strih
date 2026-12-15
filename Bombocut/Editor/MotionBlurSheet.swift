@@ -44,7 +44,7 @@ struct MotionBlurSheet: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                if !stack { ApplyRow(model: model, kind: .motionBlur) }
+                ApplyRow(model: model, kind: .motionBlur)
             }
         }
         .padding(20)
@@ -67,10 +67,10 @@ struct ApplyRow: View {
                     Text("Apply to").font(.footnote.weight(.semibold)).textCase(.uppercase).foregroundStyle(Theme.muted)
                 }
                 HStack(spacing: 8) {
-                    button(kind.forSounds ? "All sounds" : kind.textsOnly ? "All texts" : kind.forOverlays ? "All overlays" : "All clips",
-                           "square.stack.3d.up.fill") { model.applyToAll(kind) }
-                    button(kind.forSounds ? "Pick sounds" : kind.textsOnly ? "Pick texts" : kind.forOverlays ? "Pick overlays" : "Pick clips",
-                           "hand.tap.fill") {
+                    if allCount > 1 {
+                        button(allTitle, "square.stack.3d.up.fill") { model.applyToAll(kind) }
+                    }
+                    button(pickTitle, "hand.tap.fill") {
                         model.startPick(kind)
                         close()
                     }
@@ -79,16 +79,40 @@ struct ApplyRow: View {
         }
     }
 
+    /// The properties that go between item types (iOS 1.5 24): what the source is decides "All", picking takes
+    /// clips, layers and Stacks alike.
+    private var crosses: Bool { kind.copyProp != nil && model.applySource(kind) != nil }
+
+    private var sourceRef: ItemRef? { model.applySource(kind).flatMap { CrossCopy.ref($0, in: model.project) } }
+
+    private var allTitle: String {
+        if kind.forSounds { return "All sounds" }
+        if kind.textsOnly { return "All texts" }
+        switch sourceRef {
+        case .stack?: return "All stacks"
+        case .overlay(let id)?:
+            return model.project.overlays.first { $0.id == id }?.isAdjustment == true ? "All adjustment layers" : "All overlays"
+        case .clip?: return "All clips"
+        case nil: return kind.forOverlays ? "All overlays" : "All clips"
+        }
+    }
+
+    private var pickTitle: String {
+        if kind.forSounds { return "Pick sounds" }
+        if kind.textsOnly { return "Pick texts" }
+        if crosses { return "Pick" }
+        return kind.forOverlays ? "Pick overlays" : "Pick clips"
+    }
+
+    /// How many of the source's own type there are ("All" shows with two or more).
+    private var allCount: Int { crosses ? model.applySameTypeCount(kind) : count }
+
     /// How many could take it (the selected one included).
     private var count: Int {
+        if crosses { return model.applyTakersCount(kind) }
         if kind.forSounds { return model.project.audio.count }
         if kind.textsOnly { return model.project.overlays.filter(\.isText).count }
         if kind == .overlayCrop { return model.project.overlays.filter(\.isMedia).count }
-        if kind == .overlayFX {
-            // adjustment layers share effects among themselves (iOS 1.5 24), the other layers among themselves
-            let adj = model.selectedOverlayIndex.map { model.project.overlays[$0].isAdjustment } ?? false
-            return model.project.overlays.filter { $0.isAdjustment == adj }.count
-        }
         if kind.forOverlays { return model.project.overlays.count }
         return model.project.clips.count
     }
