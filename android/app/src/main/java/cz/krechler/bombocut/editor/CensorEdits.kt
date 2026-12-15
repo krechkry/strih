@@ -8,8 +8,15 @@ package cz.krechler.bombocut.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -98,6 +105,7 @@ private fun EditorModel.censorState(c: CensorFX): CensorTrackState {
 
 @Composable
 fun CensorSettings(model: EditorModel, fx: ClipFX, layer: Overlay?) {
+    androidx.compose.runtime.DisposableEffect(fx.kind) { CensorView.editing = fx.kind; onDispose { CensorView.editing = null } }
     val gap = Arrangement.spacedBy(8.dp)
     val c = fx.censorSettings
     @Composable fun label(t: String) = Text(loc(t), color = Theme.muted, fontWeight = FontWeight.Bold)
@@ -118,7 +126,7 @@ fun CensorSettings(model: EditorModel, fx: ClipFX, layer: Overlay?) {
     }
     FXSlider("Strength", c.blockSize) { model.setCensor(fx, c.copy(blockSize = it)) }
     label("Area")
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(androidx.compose.ui.Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (a in CensorArea.entries) FXPill(a.title, c.area == a) {
             // a new drawn area is placed at the playhead (its anchor)
             val s = model.censorClip()?.third ?: c.anchor
@@ -143,7 +151,7 @@ fun CensorSettings(model: EditorModel, fx: ClipFX, layer: Overlay?) {
     if (!c.coversWhole) FXSlider("Soft edge", c.feather) { model.setCensor(fx, c.copy(feather = it)) }
     if (onClip) {
         label("Quick")
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(androidx.compose.ui.Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FXPill("Censor faces", c.faces) { model.setCensor(fx, c.copy(faces = !c.faces)) }
             FXPill("Censor people", c.people) { model.setCensor(fx, c.copy(people = !c.people)) }
             FXPill("Blur only the eyes", c.eyeBlur) { model.setCensor(fx, c.copy(eyeBlur = !c.eyeBlur)) }
@@ -169,5 +177,81 @@ private fun AnalyzeRow(model: EditorModel, kind: FXKind, state: CensorTrackState
                      color = Theme.muted, fontSize = 12.sp)
             }
         }
+    }
+}
+
+/** Which censor's settings are open (the area is drawn on the preview while they are). */
+object CensorView { var editing by androidx.compose.runtime.mutableStateOf<FXKind?>(null) }
+
+/**
+ * The drawn area on the preview (iOS CensorAreaOverlay): a lime frame (an ellipse inside it for Ellipse) where the
+ * area is at the playhead, on the clip's upright footage mapped onto the canvas. Drag inside to move it, a corner to
+ * size it; it is placed at the playhead (its anchor).
+ */
+@Composable
+fun CensorBoxEditor(model: EditorModel) {
+    if (model.selectedOverlay != null) return
+    val i = model.selectedIndex ?: return
+    val p = model.project
+    val c = p.clips[i]
+    val fx = model.editedFXs.firstOrNull { it.kind == FXKind.censor } ?: return
+    val cs = fx.censorSettings
+    if (!cs.area.drawn) return
+    val src = c.retime.source((model.currentTime - p.clipStarts[i]).coerceIn(0.0, c.duration))
+    val m = cz.krechler.bombocut.model.ClipMap.map(c, src, p.canvas.aspect)
+    val inv = cz.krechler.bombocut.model.ClipMap.inverse(m) ?: return
+    var live by androidx.compose.runtime.remember(fx) { mutableStateOf<CensorBox?>(null) }
+    val r = live?.rect ?: cs.areaBox(src, c.mediaFile)
+    fun toCanvas(x: Double, y: Double) = cz.krechler.bombocut.model.ClipMap.apply(m, x, y).let { (a, b) -> a + 0.5 to b + 0.5 }
+    fun toSource(fx0: Double, fy0: Double) = cz.krechler.bombocut.model.ClipMap.apply(inv, fx0 - 0.5, fy0 - 0.5)
+    val corners = listOf(r.x to r.y, r.x + r.w to r.y, r.x + r.w to r.y + r.h, r.x to r.y + r.h).map { (x, y) -> toCanvas(x, y) }
+    androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize().pointerInput(fx, src) {
+        var mode = -1   // 0..3 a corner, 4 the whole area
+        var start: CensorBox? = null
+        var grab = 0.0 to 0.0
+        detectDragGestures(
+            onDragStart = { o ->
+                val fx0 = o.x.toDouble() / size.width; val fy0 = o.y.toDouble() / size.height
+                val reach = 28.0 * density / minOf(size.width, size.height)
+                mode = corners.indexOfFirst { (cx, cy) -> kotlin.math.hypot(cx - fx0, (cy - fy0) * size.height / size.width) < reach }
+                val b = cs.areaBox(src, c.mediaFile)
+                start = CensorBox(b.x, b.y, b.w, b.h)
+                val (sx, sy) = toSource(fx0, fy0)
+                if (mode < 0) mode = if (sx in b.x..(b.x + b.w) && sy in b.y..(b.y + b.h)) 4 else -1
+                grab = sx - b.x to sy - b.y
+            },
+            onDragEnd = {
+                live?.let { nb -> model.setFX(fx.copy(censor = cs.copy(box = nb.tidy,
+                    anchor = if (cs.target == null) src else cs.anchor, boxAt = if (cs.target != null) src else cs.boxAt))) }
+                live = null; mode = -1
+            },
+            onDragCancel = { live = null; mode = -1 },
+        ) { change, _ ->
+            val b = start ?: return@detectDragGestures
+            if (mode < 0) return@detectDragGestures
+            change.consume()
+            val (sx, sy) = toSource(change.position.x.toDouble() / size.width, change.position.y.toDouble() / size.height)
+            live = if (mode == 4) b.copy(x = sx - grab.first, y = sy - grab.second).tidy else {
+                // the opposite corner stays
+                val ox = if (mode == 0 || mode == 3) b.x + b.w else b.x
+                val oy = if (mode == 0 || mode == 1) b.y + b.h else b.y
+                CensorBox(minOf(ox, sx), minOf(oy, sy), kotlin.math.abs(sx - ox), kotlin.math.abs(sy - oy)).tidy
+            }
+        }
+    }) {
+        val pts = corners.map { (x, y) -> androidx.compose.ui.geometry.Offset((x * size.width).toFloat(), (y * size.height).toFloat()) }
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(pts[0].x, pts[0].y); for (k in 1..3) lineTo(pts[k].x, pts[k].y); close() }
+        drawPath(path, Theme.accent, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f * density))
+        if (cs.area == cz.krechler.bombocut.model.CensorArea.ellipse) {
+            val ell = androidx.compose.ui.graphics.Path()
+            for (k in 0..48) {
+                val a = k / 48.0 * 2 * Math.PI
+                val (x, y) = toCanvas(r.x + r.w / 2 + r.w / 2 * kotlin.math.cos(a), r.y + r.h / 2 + r.h / 2 * kotlin.math.sin(a))
+                val px = (x * size.width).toFloat(); val py = (y * size.height).toFloat()
+                if (k == 0) ell.moveTo(px, py) else ell.lineTo(px, py)
+            }
+            drawPath(ell, Theme.accent.copy(alpha = 0.6f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * density))
+        }
+        for (pt in pts) drawCircle(Theme.accent, 7f * density, pt)
     }
 }
