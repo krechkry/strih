@@ -856,7 +856,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.NoteAdd, "Import SRT", tapMenu = true, menu = listOf(
                     "Replace the captions in this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
                     "Add to this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) })) {}
-                ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
+                // Export (iOS CaptionExportButton): a menu, Share file (SRT) and Copy as text (per track when several)
+                ToolButton(Icons.Filled.IosShare, "Export", tapMenu = true, menu = model.captionExportItems(context)) {}
                 // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
                 if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }
             }

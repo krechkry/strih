@@ -1155,6 +1155,41 @@ fun EditorModel.soundFromVideo(): Boolean {
 }
 
 /** Export the captions (iOS 1.4 CaptionExportActions): share the track as an .srt file, or copy just the words. */
+/** Share a captions track as an .srt (iOS shareCaptionsSRT). */
+fun EditorModel.shareCaptionsSRT(context: android.content.Context, k: Int) {
+    val caps = project.captionTracks.getOrNull(k) ?: return
+    val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, project.duration, project.exportPart)
+    if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
+    val several = project.captionTracks.size > 1
+    val name = cz.krechler.bombocut.model.CaptionExport.fileName(project.name, if (several) caps.language else null)
+    val dir = File(context.cacheDir, "share").apply { mkdirs() }
+    val f = File(dir, name)
+    runCatching { f.writeText(text) }.onSuccess { cz.krechler.bombocut.model.ProjectFile.share(context, f) }
+        .onFailure { android.widget.Toast.makeText(context, loc("Could not make the file."), android.widget.Toast.LENGTH_SHORT).show() }
+}
+
+/** Copy a captions track as plain text (iOS copyCaptionsText). */
+fun EditorModel.copyCaptionsText(context: android.content.Context, k: Int) {
+    val caps = project.captionTracks.getOrNull(k) ?: return
+    val text = cz.krechler.bombocut.model.CaptionExport.plainText(caps)
+    if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return }
+    context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("captions", text))
+    android.widget.Toast.makeText(context, loc("Copied"), android.widget.Toast.LENGTH_SHORT).show()
+}
+
+/** The Export button's menu (iOS CaptionExportButton): one track exports it, several ask which (by language). */
+fun EditorModel.captionExportItems(context: android.content.Context): List<Pair<String, () -> Unit>> {
+    val tracks = project.captionTracks
+    if (tracks.size <= 1) return listOf(loc("Share file (SRT)") to { shareCaptionsSRT(context, 0) }, loc("Copy as text") to { copyCaptionsText(context, 0) })
+    fun name(i: Int): String {
+        val lang = cz.krechler.bombocut.model.CaptionLanguage.name(tracks[i].language)
+        val same = tracks.indices.filter { tracks[it].language == tracks[i].language }
+        return if (same.size > 1) "$lang ${same.indexOf(i) + 1}" else lang
+    }
+    return tracks.indices.map { i -> loc("Share file (SRT)") + ": " + name(i) to { shareCaptionsSRT(context, i) } } +
+           tracks.indices.map { i -> loc("Copy as text") + ": " + name(i) to { copyCaptionsText(context, i) } }
+}
+
 @Composable
 fun CaptionExportSheet(model: EditorModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
