@@ -384,6 +384,8 @@ Průběžně:
 - [x] `v1.4` (1.4.1, včetně opravy exportu se závěrečnou kartou) sloučená do `v1.5` (2026-12-13, iOS 1.5 01). Knihovna zvuků je ve `v1.5` zapnutá, verze appky 1.5
 - [ ] Do `v1.5` dál slučovat `v1.4` (a opravy z `main`)
 
+- [x] Android parita s iOS 1.5 24 (2026-12-16 noc, ve `v1.5`): pořadí lišty, Přidat do skupiny, čisté přesunutí klipu do jiné skupiny, skupina jen z vrstev, Kopírovat na mezi druhy. Zbývá: Vybrat napříč druhy, efekty skupiny jen z vrstev, Track a Maska u fotky v hlavní stopě, Upravit u textu
+
 ## 1.6
 
 - [ ] Magická maska: připomenout Krystofovi při přípravě 1.6. Kód je ve `v1.5` hotový a vypnutý přepínačem `MagicMask.enabled` (`Bombocut/Engine/MagicMask.swift`). Krystof 2026-12-14: "Není to blízko hotovému." Před zapnutím otestovat na iPhonu (rychlost, kvalita, paměť) a projít body "Později" u Magic Mask v sekci 1.5.

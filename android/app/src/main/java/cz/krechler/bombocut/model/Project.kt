@@ -185,9 +185,44 @@ data class Project(
     }
 
     fun stackTime(s: ClipStack): Pair<Double, Double>? {
+        // a Stack of layers only (iOS 1.5 24): from its first layer's start to its last layer's end
+        if (s.isLayersOnly) {
+            val mine = overlays.filter { it.id in s.layerIDs }
+            val a = mine.minOfOrNull { it.start } ?: return null
+            return a to mine.maxOf { it.end }
+        }
         val r = stackRange(s) ?: return null
         val st = clipStarts
         return st[r.first] to st[r.last] + clips[r.last].duration
+    }
+
+    /**
+     * Puts `st` in (iOS 1.5 24 putStack): its clips move over from any Stack that held them, no clip in two Stacks.
+     * What stays of an old Stack keeps its settings; when the moved clips came out of its middle, it splits in two like
+     * Split; a Stack left with no clips goes. Its layers leave other Stacks.
+     */
+    fun putStack(st: ClipStack): Project {
+        val members = st.clipIDs.toSet(); val layers = st.layerIDs.toSet()
+        val index = HashMap<UUID, Int>(); clips.forEachIndexed { k, c -> index[c.id] = k }
+        val starts = clipStarts
+        val out = ArrayList<ClipStack>()
+        for (s0 in stacks) {
+            if (s0.id == st.id) continue
+            val s = s0.copy(layerIDs = s0.layerIDs.filter { it !in layers })
+            if (s.clipIDs.none { it in members }) { out.add(s); continue }
+            val rest = s.clipIDs.filter { it !in members }.mapNotNull { id -> index[id]?.let { id to it } }.sortedBy { it.second }
+            val runs = ArrayList<ArrayList<UUID>>()
+            var last: Int? = null
+            for ((id, k) in rest) { if (last != null && k == last + 1) runs.last().add(id) else runs.add(arrayListOf(id)); last = k }
+            val first = runs.firstOrNull() ?: continue
+            if (runs.size == 1) { out.add(s.copy(clipIDs = first)); continue }
+            val t = stackTime(s); val k0 = index[runs[1][0]]
+            if (t == null || k0 == null) { out.add(s.copy(clipIDs = first)); continue }
+            val (a, b) = s.halves(starts[k0] - t.first, t.second - t.first, first, runs[1])
+            out.add(a.copy(layerIDs = s.layerIDs)); out.add(b.copy(layerIDs = emptyList()))
+        }
+        out.add(st)
+        return copy(stacks = out).cleanStacks()
     }
 
     fun cleanStacks(): Project {
@@ -195,7 +230,13 @@ data class Project(
         val index = HashMap<UUID, Int>()
         clips.forEachIndexed { k, c -> index[c.id] = k }
         val taken = HashSet<Int>()
+        val layerIDs = overlays.map { it.id }.toSet()
         val kept = stacks.mapNotNull { s ->
+            // a Stack of layers only stays while it has a layer
+            if (s.isLayersOnly || s.clipIDs.isEmpty() && s.layerIDs.isNotEmpty()) {
+                val l = s.layerIDs.filter { it in layerIDs }
+                return@mapNotNull if (l.isEmpty()) null else s.copy(layerIDs = l)
+            }
             val ix = s.clipIDs.mapNotNull { index[it] }
             val a = ix.minOrNull() ?: return@mapNotNull null
             val run = (a..ix.max()).filter { it !in taken }

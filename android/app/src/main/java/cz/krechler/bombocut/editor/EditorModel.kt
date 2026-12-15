@@ -75,6 +75,8 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
     var captionPreviewAsk by mutableStateOf(0)
     /** Captions > Style > Layout is open: the captions can be dragged and pinched in the preview (iOS captionLayoutOpen). */
     var captionLayoutOpen by mutableStateOf(false)
+    /** A color control's eyedropper is waiting for a tap on the picture (iOS startEyedropper). */
+    var colorPick by mutableStateOf<((cz.krechler.bombocut.model.RGBA) -> Unit)?>(null)
     /** Captions > Style switched sections: the playhead goes to a caption shown in full. */
     var captionStyleSectionChanged by mutableStateOf(0)
     /** Stops playback (iOS pause()), e.g. when captions start: the player and the speech model shouldn't fight for memory. */
@@ -443,7 +445,11 @@ class EditorModel(start: Project, private val store: ProjectStore?) {
         // choosing clips for a Stack: a tap adds or takes away
         stackPick?.let { s -> stackPick = if (id in s) s - id else s + id; return }
         captionPick?.let { s -> captionPick = if (id in s) s - id else s + id; return }
-        applyPick?.let { a -> if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return }
+        applyPick?.let { a ->
+            // any kind: a clip of a closed Stack picks the Stack (iOS 1.5 24)
+            if (a.target == PickTarget.any) { applyPick = a.tapped(project.stack(id)?.takeIf { !it.open }?.id ?: id); return }
+            if (a.target == PickTarget.clips && !a.cuts) applyPick = a.tapped(id); return
+        }
         // a clip in a Stack: the Stack is picked (tap again: let go); an open Stack lets its clips be picked
         project.stack(id)?.takeIf { !it.open }?.let { st ->
             if (selectedStackID == st.id) selectedStackID = null

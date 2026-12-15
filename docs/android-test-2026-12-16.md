@@ -145,7 +145,10 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OPRAVENO: Lišta řádku titulků: Rozdělit šedé u jednoho slova, Sloučit šedé bez souseda, Sloučit nejdřív
   vybere řádek (limetková ikona) a ťuk na souseda je spojí (iOS mergePick). Ověřeno v emulátoru.
 - OPRAVENO: Značka stopy titulků vlevo na timeline svítí i při vybraném řádku.
-- ZBÝVÁ (větší): barvy titulků jsou jen 8 pevných koleček, iOS má bublinu s vlastní barvou, kapátko a oblíbené
-  barvy (ColorControl); sekce Písmo (iOS jeden řádek: bublina, posuvník tloušťky, kurzíva; prohlížeč písem
-  v panelu); Překlad jako kolečko a ikony na tlačítkách; Export titulků jako menu; přepínače (Material vs iOS).
+- OPRAVENO: Barvy všude jako iOS ColorControl: bublina s barvou (menu s hex kódem, mými barvami a posuvníky
+  odstín / sytost / jas s barevnou dráhou), kapátko z videa (ověřeno: barva ze střechy), oblíbené barvy.
+- OPRAVENO: Sekce Písmo v jednom řádku jako iOS (bublina, posuvník tloušťky se jménem váhy, kulatá kurzíva).
+- OPRAVENO: Překlad: kolečko jazyků, ikony na tlačítkách, bez nadpisu uvnitř záložky.
+- OPRAVENO: Export titulků je menu (Sdílet soubor SRT, Kopírovat jako text, u více stop podle jazyka).
+- ZBÝVÁ: prohlížeč písem jako celá obrazovka (iOS v panelu), přepínače Material místo iOS.
 

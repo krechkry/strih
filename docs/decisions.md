@@ -33,6 +33,8 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Samolepky Bombo na Androidu čtou přímo kresby z iPhonu (`Bombocut/Editor/MemeArt.swift` se při buildu zkopíruje do assets a Android z něj čte tvary a pohyby), takže obě appky kreslí totéž a nová kresba na iOS se objeví i na Androidu. Uložené stejně jako iOS (`kind.sticker`). Projekt se samolepkou z novější appky (neznámý druh vrstvy) se otevře a vrstva se zachová.
 - GIF a tančící samolepky na Androidu: zůstávají obrázkovou vrstvou se souborem GIF / APNG (iOS z nich dělá smyčku videa s průhledností, kterou Android neumí zakódovat). Snímek se kreslí podle času vrstvy, `loop` a `speed` jako iOS. Na iPhonu se taková vrstva otevře jako obrázek (první snímek). GIF vrstva z iPhonu (video s průhledností) na Androidu zatím neověřená.
 - Tlačítko přechodu na střihu (iOS 1.5 10): nic nepřidá, panel se otevře na Žádný.
+- Kopírování kamkoli na Androidu (iOS 1.5 24): vlastní řádek "Kopírovat na" pod Použít na, jedno tlačítko na každý jiný druh (Všechny klipy / překrytí / vrstvy úprav / skupiny), stejná pravidla jako iOS `CrossCopy` (`model/CrossCopy.kt`). Vybírání po jednom napříč druhy (iOS Vybrat) zatím ne.
+- Skupina jen z vrstev na Androidu: vrstvy se kreslí každá zvlášť s umístěním a vzhledem skupiny (iOS je skládá do jednoho obrázku). Efekty skupiny na ně nejdou. Starší Android projekt s takovou skupinou dřív zahodil, teď ji drží.
 
 ## 2026-12-15: Plynulejší přehrávání: čas playheadu zvlášť a rozpočet pro těžké efekty (iOS 1.5 25)
 - Úkol z roadmapy (2026-12-10 a pojistky z backlogu 1.4). Výstup exportu se nemění, náhled v pauze taky ne.

@@ -35,6 +35,10 @@ Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Titulky sro
 17. Cenzura Elipsa: v náhledu limetkový rámeček, táhni ho a rohy.
 18. Cenzura: Sledovat oblast, Vybrat, co sledovat: bílý čárkovaný rámeček, dej ho na obličej, Analyzovat, Play.
 19. Otřesy kamery: posuvník Motion blur, na Zemětřesení je rozmazání vidět.
+20. Lišta klipu: Zmrazit, Pozpátku, Kopírovat jako překrytí jsou na konci (před Vypnout).
+21. Klip vedle skupiny: Přidat do skupiny, klipy mezi se přidají taky. Klip ze středu skupiny do nové skupiny: stará se rozdělí na dvě.
+22. Nic nevybrané, Skupina, ťukni dva texty, ✓: skupina jen z vrstev, Transformace je posune / zmenší spolu, ťuk na text vybere skupinu.
+23. Efekty na klipu, Kopírovat na > Všechny vrstvy úprav / Všechny skupiny: co jde, se zkopíruje, zbytek hláška.
 
 Ověřeno v emulátoru i body 13 a 14 (i v exportu), 15, 17, 18 (analýza doběhla), 19, Použít subjekt u Rozmazání objektivu (postava ostrá). Neověřeno: hledání obličejů a očí na skutečném záběru s obličejem (testovací záběry žádný nemají), GIF vrstva z iPhonu (video s průhledností).
 

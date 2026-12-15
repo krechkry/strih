@@ -303,6 +303,11 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
     }
 
     LaunchedEffect(model.pauseAsk) { if (model.pauseAsk > 0) preview.player?.pause() }
+    // the color controls' eyedropper: the next tap (or drag) on the picture picks its color (iOS startEyedropper)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        Eyedropper.start = { done -> preview.player?.pause(); model.colorPick = done }
+        onDispose { Eyedropper.start = null }
+    }
 
     // Captions > Style > Animation: the first caption plays once to show it, then the playhead goes back to its
     // start (iOS previewCaption)
@@ -380,13 +385,14 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         else Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { previewBottom = it.positionInRoot().y + it.size.height }) {
           PreviewView(model.shown, preview, Modifier.fillMaxSize().padding(bottom = lift), safeZone, guides, guideFrame,
                          // Track on a layer: the next tap on the picture picks the spot it sticks to
-                         dragPicks = model.keyPick,
+                         dragPicks = model.keyPick || model.colorPick != null,
                          // Track: a box dragged over the subject instead of a tap
                          onBox = if (model.pinPick != null) { a, b, c, d -> model.runPinTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)) }
                                  else if (model.trackPick != null) { a, b, c, d -> model.runClipTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else if (model.stackTrackPick != null) { a, b, c, d -> model.runStackTracking((a + c) / 2, (b + d) / 2, listOf(a, b, c, d)); sheet = "cliptrack" }
                                  else null,
-                         onTap = if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
+                         onTap = if (model.colorPick != null) { fx, fy -> val done = model.colorPick; preview.colorAt(fx, fy) { c -> c?.let { done?.invoke(it) }; model.colorPick = null } }
+                                 else if (model.keyPick) { fx, fy -> preview.colorAt(fx, fy) { model.pickedKeyColor(it) } }
                                  else if (model.pinPick != null) { fx, fy -> model.runPinTracking(fx, fy) }
                                  // Track on a clip: the next tap picks the subject
                                  else if (model.trackPick != null) { fx, fy -> model.runClipTracking(fx, fy); sheet = "cliptrack" }
@@ -551,7 +557,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "motionblur", "transition" -> model.selectedStack != null || model.selectedIndex != null
         "speech" -> model.selectedAudio != null || model.selectedStack != null || model.selectedIndex != null
         "autotune" -> model.canAutotune
-        "picture" -> model.selectedOverlay?.isMedia == true
+        "picture" -> model.selectedOverlay?.isAdjustment == false
         // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
         "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
         "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
@@ -753,6 +759,17 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.Close, "Cancel") { model.stackPick = null }
             }
+            // a Stack of layers only (iOS 1.5 24 layerStackTools): no tools that need clips
+            stack != null && stack.isLayersOnly -> {
+                ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
+                ToolButton(Icons.Filled.Layers, "Layers", tint = Theme.accent) { model.startStackLayersPick() }
+                ToolButton(Icons.Filled.Tune, "Adjust", tint = if (stack.effects.hasColor || stack.effects.hasCanvasFX) Theme.accent else Color.White) { open("adjust") }
+                ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (stack.filter != null) Theme.accent else Color.White) { open("filters") }
+                ToolButton(Icons.Filled.Crop, "Crop", tint = if (stack.crop != null || stack.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
+                ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
+                if (model.stackTransformNow?.isIdentity == false) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetStackTransform() }
+                ToolButton(Icons.Filled.LayersClear, "Unstack") { model.unstackSelected() }
+            }
             // a Stack (iOS stackTools)
             stack != null -> {
                 ToolButton(Icons.Filled.UnfoldMore, "Open stack") { model.toggleStackOpen(stack.id) }
@@ -810,7 +827,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.ContentCut, "Split") { model.splitOverlay() }
                 if (overlay.isText) ToolButton(Icons.Filled.TextFields, "Edit") { open("text") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (overlay.anim.isNone) Color.White else Theme.accent) { open("layeranim") }
-                ToolButton(Icons.Filled.Layers, "Composite",
+                // an adjustment layer: "Opacity" (iOS adjustmentTools), the rest "Composite"
+                ToolButton(Icons.Filled.Layers, if (overlay.isAdjustment) "Opacity" else "Composite",
                            tint = if (overlay.blend != cz.krechler.bombocut.model.BlendMode.normal || overlay.opacity < 0.999) Theme.accent else Color.White) { open("composite") }
                 if (overlay.kind.isVideo) {
                     ToolButton(if (overlay.volume < 0.01) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Volume") { open("layervolume") }
@@ -825,7 +843,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (overlay.shownFXs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
-                if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
+                // Transform for texts and stickers too (iOS: every layer but an adjustment layer)
+                if (!overlay.isAdjustment) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (overlay.key != null) Theme.accent else Color.White) { open("key") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
@@ -850,7 +869,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.NoteAdd, "Import SRT", tapMenu = true, menu = listOf(
                     "Replace the captions in this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Replace(k)) },
                     "Add to this track" to { model.setActiveCaption(k); srtPick(cz.krechler.bombocut.model.CaptionImport.Mode.Add(k)) })) {}
-                ToolButton(Icons.Filled.IosShare, "Export") { open("capexport") }
+                // Export (iOS CaptionExportButton): a menu, Share file (SRT) and Copy as text (per track when several)
+                ToolButton(Icons.Filled.IosShare, "Export", tapMenu = true, menu = model.captionExportItems(context)) {}
                 // captions moved off the middle or turned: back (iOS resetCaptionPlacement)
                 if (model.captionsMoved(cue.first)) ToolButton(Icons.Filled.RestartAlt, "Reset") { model.resetCaptionPlacement(cue.first) }
             }
@@ -865,6 +885,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.Tune, "Adjust") { open("adjust") }
                 ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (clip.filter != null) Theme.accent else Color.White) { open("filters") }
                 ToolButton(Icons.Filled.AutoAwesome, "Effects", tint = if (clip.fxs.isNotEmpty()) Theme.accent else Color.White) { open("fx") }
+                // into the nearest Stack (iOS 1.5 24)
+                if (model.addToStackTarget != null) ToolButton(Icons.Filled.Layers, "Join stack") { model.addSelectedToStack() }
                 ToolButton(Icons.Filled.Speed, "Speed") { open("speed") }
                 if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 ToolButton(Icons.Filled.Crop, "Crop", tint = if (clip.crop != null || clip.cropMoves) Theme.accent else Color.White) { model.playheadIntoSelected(); open("crop") }
