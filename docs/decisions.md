@@ -10,6 +10,9 @@ Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 - Vrstva úprav: její efekty hrají jen pod vrstvou a míchají se podle její průhlednosti (obal `TimedFX`). VHS na vrstvě úprav bez textu na obrazovce. Stack: efekty jdou na každý jeho klip po umístění Stacku (Android nemá složený obraz Stacku), vrstvy ve Stacku je nedostanou.
 - Word rise: dvě Android sessions ho udělaly současně, platí ta z titulkové session (7ace675e), moje jsem vrátil.
 - Bombo (Helper) a lupa: Android Helper nemá, nic k přenesení.
+- Samolepky Bombo na Androidu čtou přímo kresby z iPhonu (`Bombocut/Editor/MemeArt.swift` se při buildu zkopíruje do assets a Android z něj čte tvary a pohyby), takže obě appky kreslí totéž a nová kresba na iOS se objeví i na Androidu. Uložené stejně jako iOS (`kind.sticker`). Projekt se samolepkou z novější appky (neznámý druh vrstvy) se otevře a vrstva se zachová.
+- GIF a tančící samolepky na Androidu: zůstávají obrázkovou vrstvou se souborem GIF / APNG (iOS z nich dělá smyčku videa s průhledností, kterou Android neumí zakódovat). Snímek se kreslí podle času vrstvy, `loop` a `speed` jako iOS. Na iPhonu se taková vrstva otevře jako obrázek (první snímek). GIF vrstva z iPhonu (video s průhledností) na Androidu zatím neověřená.
+- Tlačítko přechodu na střihu (iOS 1.5 10): nic nepřidá, panel se otevře na Žádný.
 
 ## 2026-12-15: Plynulejší přehrávání: čas playheadu zvlášť a rozpočet pro těžké efekty (iOS 1.5 25)
 - Úkol z roadmapy (2026-12-10 a pojistky z backlogu 1.4). Výstup exportu se nemění, náhled v pauze taky ne.

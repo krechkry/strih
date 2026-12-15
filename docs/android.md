@@ -22,6 +22,11 @@ Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.
 10. Chroma Key: vlastní tlačítko vedle Masky, v Masce už není.
 11. Nic nevybrané: vedle Play dvě značky. Začátek, posuň playhead, Konec. Na pravítku čárkovaná čára, mimo část ztmavené. Značky táhni, přichytí se na střih. Export: oranžová poznámka, otázka Exportovat část / celé / Zrušit. Video má jen tu část (a kartu).
 12. Projekt z iPhonu s těmihle efekty otevři na Androidu a zase ulož: na iPhonu se otevře stejně.
+13. Nic nevybrané, Samolepky: nahoře Tančící (hýbou se), pod nimi samolepky. Přidej zelenýho týpka a jeden tanec, Play: hýbou se. Barva u vybrané samolepky.
+14. GIF z Fotek jako překrytí: hýbe se, v timeline náhled a popisek GIF.
+15. Efekty a Přechody: řádek Oblíbené, Vše, kategorie; srdíčko (nebo podržet), oblíbené zůstanou i v jiném projektu.
+16. Kulaté tlačítko na střihu: panel na Žádný, nic se nepřidá.
+17. Cenzura Elipsa: v náhledu limetkový rámeček, táhni ho a rohy.
 
 Ověřeno v emulátoru (vlastní kopie bombocut-36): body 1 (náhled), 2 a 3 bez světel, 4, 6 z připravené analýzy, 7, 9, 10, 11 včetně exportu (3 s + karta). Neověřeno: analýza obličejů a sledování oblasti na skutečném záběru, rychlost na telefonu, Použít subjekt.
 

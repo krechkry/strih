@@ -181,7 +181,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
     - [ ] Mac: zatím ne
   - [x] Efekty: Použít na Všechny klipy / Vybrat klipy (2026-12-06, iOS 1.4 30, větev `ios-14-30-efekty-pouzit-na`, čeká na sloučení do `v1.4`)
   - [x] Kategorie a Oblíbené v knihovnách Efekty a Přechody (2026-12-07, iOS 1.4 31, větev `ios-14-31-kategorie-oblibene`, čeká na sloučení do `v1.4`). Android a Mac zatím ne.
-    - [ ] Otestovat na iPhonu. Android a Mac: zatím ne
+    - [ ] Otestovat na iPhonu. Mac: zatím ne. Android hotovo (2026-12-15 noc)
 - [x] Osm výchozích presetů titulků (2026-12-02, Krystof): Clean, Brainrot, Box highlight, Mixed font, Cinematic, Cinematic 2, Write on basic, Popping. Nové animace Poskakování a Vyskakující slova.
   - [ ] Otestovat na iPhonu: každý preset v náhledu i v exportu, starý projekt s Punch / Box (vzhled zůstane), karty presetů
   - [x] Presety podruhé (2026-12-03, iOS 1.4 12, větev `claude/ios-14-12-presety-nahledy`): Brainrot Luckiest Guy a všechna slova barevná, Box highlight se stínem a pop animací, Mixed font opravdu mixuje písma, Cinematic 2 Barlow a pruh těsně u písmen, Popping Nunito Black
@@ -206,7 +206,7 @@ Další na řadě (pořadí podle plánu z 2026-11-29):
   - [ ] Mac: půlky na krajích a nová ikona zatím ne. Android hotovo 2026-12-05 (Android 17)
 - [x] Přechody, Crop a Helper trim (2026-12-04, iOS 1.4 18, Krystofův feedback k TF 2612032257, větev `ios-14-18-prechody`, čeká na sloučení): přechod Maska osoby (TRANS-05), menu přechodů a efektů jako knihovna s Upravit, Délka nahoře, bez Začátek / Konec a popisků, Oříznout zase samostatně. Helper (oprava cyklení prohlídek, Slide v trimování) na větvi `ios-15-18-helper-trim` z `v1.5`.
 - [x] Tlačítko přechodu na střihu (2026-12-03, iOS 1.4 13, Krystof, větev `claude/ios-14-13-tlacitko-prechodu`, čeká na sloučení): bez výběru kulaté tlačítko na každém střihu hlavní stopy, šedé = přidá prolínačku a otevře panel, bílé = otevře přechod.
-  - [x] Jen čisté ťuknutí a bez automatické prolínačky (2026-12-14, iOS 1.5 10, Krystof k TF 1.5 2612140646, ve `v1.5`): scrub, zoom ani zastavení timeline tlačítko nespustí, ťuk otevře panel se zvoleným Žádný. Otestovat na iPhonu. Mac a Android: zatím ne.
+  - [x] Jen čisté ťuknutí a bez automatické prolínačky (2026-12-14, iOS 1.5 10, Krystof k TF 1.5 2612140646, ve `v1.5`): scrub, zoom ani zastavení timeline tlačítko nespustí, ťuk otevře panel se zvoleným Žádný. Otestovat na iPhonu. Mac: zatím ne. Android hotovo (2026-12-15 noc).
   - [ ] Otestovat na iPhonu: přidání, úprava, zoom ven (tlačítka mizí u úzkých klipů), Stack, trim a tažení klipů kolem tlačítka
   - [ ] Mac: zatím ne. Android hotovo 2026-12-03 (Android 11, větev `claude/android-11-parita`)
 - [x] Oprava titulků "Operace zastavena" u klipu se Zvukem z videa a Titulky vedle Rozdělit (2026-12-03, iOS 1.4 11, větev `claude/ios-14-11-titulky-oprava`, čeká na sloučení). Opravu převzít i do `main` (1.3.3) a v1.5. Android opraveno stejně 2026-12-03 (Android 08, větev `claude/android-08-parita`).
@@ -325,7 +325,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [x] Výběr vrstvy, zvuku, titulku nebo Stacku mimo playhead: playhead jde na bližší okraj (za vrstvou na její konec), jako u klipů (2026-12-13, Krystofovo upřesnění inboxu)
   - [x] Samolepky Bombo (2026-12-13, Krystof "všechny co jsme měli vytvořené doposud"): 12 memů včetně zelenýho týpka, Bombo dvakrát, Absolute Cinema, pohyblivé, barva, nástroj Samolepky
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části GIFy, vrstvy a samolepky
-  - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: chybí (GIF jako obrázek, vrstvy bez náhledů, trim vrstev bez náhledu snímku). Samolepky Bombo: Mac i Android chybí (projekt se samolepkou tam nepůjde otevřít, dokud nebudou)
+  - [ ] Mac: chybí (GIF jako obrázek, bez přichytávání na smyčky; náhledy a trim vrstev na Macu zkontrolovat zvlášť). Android: GIF vrstva se hýbe (obrázková vrstva, bez přichytávání na smyčky, GIF jako klip v hlavní stopě zatím ne), náhled na začátku vrstvy, trim bez náhledu snímku; samolepky Bombo hotové (2026-12-15 noc). Mac: samolepky chybí
 - [x] Export části timeline (iOS 1.5 08, 2026-12-13, Krystof: "Jak píšeš tak udělej", "In/out points by měly určitě snapovat na clips"): tlačítka [ Začátek a Konec ] vedle Play (jen když není nic vybrané), × zruší; limetkový pásek na pravítku s úchyty, které se přichytí na střihy (vždy), beaty / BPM mřížku a playhead; mimo část je timeline ztmavená. Export: nahoře "Exportuješ jen část", přepínač Celé video, před renderem otázka Exportovat kousek / celé. Snímek po snímku přesně, koncová karta za částí, zvuk na okrajích bez cvaknutí, SRT oříznuté a posunuté na 0. Uloženo v projektu (`exportRange`), jde vrátit
   - [x] Krystofův feedback k TF 2612140646 (iOS 1.5 14, 2026-12-14): ikony místo nápisů (6 návrhů v `inbox/2026-12-14-inout-ikony-navrhy.png`, výchozí A Vlajky, změna = `RangeMarkStyle.current`), tlačítka ve vlastní kapsli, čára čárkovaná a nenápadná na horní hraně pravítka, značky sedí přesně na čáře a při držení se zvětší a rozsvítí, chytit jdou jen značky (posun celé části zrušený), na exportu jen oranžové upozornění (bez přepínače Celé video), vlastní okno před exportem (část na jednom řádku, zelená Exportovat část, šedá Exportovat celé, červená Zrušit)
   - [ ] Krystof vybere ikonu z návrhů A až F
@@ -354,7 +354,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [x] Finální GIF a MOV na sítě: `BOMBOCUT/assets/bombo-dance/final/`
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, část Tančící samolepky
   - [ ] Další tance a postavičky podle Krystofa
-  - [ ] Mac a Android: chybí (nemají ani GIF vrstvy)
+  - [ ] Mac: chybí. Android hotovo (APNG rozložené v appce, na rytmus projektu, 2026-12-15 noc)
 
 Plán 1.5 (Krystof 2026-12-13), čtyři hlavní věci:
 1. Bombo (Helper)

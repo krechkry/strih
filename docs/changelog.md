@@ -14,6 +14,11 @@ EN
 - Effects on adjustment layers (on everything under them) and on Stacks.
 - Chroma Key has its own button in the bar, next to Mask.
 - Export part of the timeline: In and Out next to Play, marks on the ruler that snap to cuts, and a question before the export.
+- Bombo stickers on Android: the meme cast, Bombo and Absolute Cinema, moving, in your color, and the dancing green guy on your project's beat.
+- Animated GIFs move on Android too. Picture, video, GIF and sticker layers show a small picture on the timeline.
+- Favorites and categories in the Effects and Transitions libraries.
+- The round button on a cut opens Transitions on None: nothing is added until you pick one.
+- Censor: the area is drawn on the video, drag it or its corners.
 
 CS
 - Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
@@ -23,6 +28,11 @@ CS
 - Efekty na vrstvě úprav (na všechno pod ní) a na skupině (Stack).
 - Chroma Key má vlastní tlačítko v liště, vedle Masky.
 - Export části timeline: Začátek a Konec vedle Play, značky na pravítku, které se přichytí na střihy, a otázka před exportem.
+- Samolepky Bombo na Androidu: memy, Bombo a Absolute Cinema, hýbou se, v tvojí barvě, a tančící zelenej týpek do rytmu projektu.
+- Animované GIFy se hýbou i na Androidu. Vrstvy s obrázkem, videem, GIFem a samolepkou mají v timeline malý náhled.
+- Oblíbené a kategorie v knihovnách Efekty a Přechody.
+- Kulaté tlačítko na střihu otevře Přechody na Žádný: nic se nepřidá, dokud nějaký nevybereš.
+- Cenzura: oblast se kreslí přímo ve videu, táhneš ji nebo její rohy.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 
