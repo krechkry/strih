@@ -316,7 +316,7 @@ final class Helper: ObservableObject {
         hide?.cancel()
         hide = Task { [weak self] in
             // the ball flies home and fades first (the practice's curtain goes first)
-            try? await Task.sleep(for: .milliseconds(practising ? 2300 : 700))
+            try? await Task.sleep(for: .milliseconds(practising ? (Demo.mode == nil ? 2300 : 4800) : 700))
             guard let self, !Task.isCancelled, !self.active else { return }
             self.shown = false
             self.poll?.cancel()

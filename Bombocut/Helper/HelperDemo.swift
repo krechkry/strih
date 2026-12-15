@@ -34,7 +34,7 @@ enum HelperDemo {
         try? await Task.sleep(for: .seconds(1.2))
         helper.start(g)
         if g.practice {
-            try? await Task.sleep(for: .seconds(0.45))
+            try? await Task.sleep(for: .seconds(1.2))
             await shot("curtain-in")
             for _ in 0..<60 where HelperSandbox.shared.phase != .on || helper.guide == nil {
                 try? await Task.sleep(for: .milliseconds(200))
@@ -56,10 +56,10 @@ enum HelperDemo {
         }
         helper.close(finished: true)
         if g.practice {
-            try? await Task.sleep(for: .seconds(0.2))
+            try? await Task.sleep(for: .seconds(0.8))
             await shot("curtain-out")
         }
-        try? await Task.sleep(for: .seconds(2))
+        try? await Task.sleep(for: .seconds(4))
         finish()
     }
 

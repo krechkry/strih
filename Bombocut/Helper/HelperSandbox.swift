@@ -61,7 +61,7 @@ final class HelperSandbox: ObservableObject {
         job = Task { [weak self] in
             let made = await HelperPractice.project()
             // the curtain covers the screen and Bombo lands on it before the practice editor shows
-            try? await Task.sleep(for: .seconds(Self.coverTime + 0.55))
+            try? await Task.sleep(for: .seconds(Self.coverTime + (Demo.mode == nil ? 0.55 : 3)))
             guard let self, !Task.isCancelled, self.phase == .entering else { return }
             self.show(made)
             // the editor lays itself out (and marks its controls) under the curtain
@@ -88,8 +88,8 @@ final class HelperSandbox: ObservableObject {
         phase = .leaving
         withAnimation(.easeIn(duration: 0.3)) { curtain = 1 }
         job = Task { [weak self] in
-            // long enough to read the goodbye and see Bombo hop
-            try? await Task.sleep(for: .seconds(1.2))
+            // long enough to read the goodbye and see Bombo hop (the screenshot robot needs longer to catch it)
+            try? await Task.sleep(for: .seconds(Demo.mode == nil ? 1.2 : 3.5))
             guard let self, !Task.isCancelled else { return }
             self.close()
             withAnimation(.easeInOut(duration: Self.fadeTime)) { self.curtain = 0 }
