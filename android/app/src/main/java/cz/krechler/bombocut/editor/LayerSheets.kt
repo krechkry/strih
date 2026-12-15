@@ -654,8 +654,16 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                      modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
                          .clickable { model.recutCaptions(k, st.lines, minOf(48, st.maxChars + 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
             }
-            OnOffRow("Commas and full stops", isOn = st.punctuation) { on -> model.recutStyle(k) { it.copy(punctuation = on) } }
-            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on -> model.recutStyle(k) { it.copy(naturalBreaks = on) } }
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            // remembered for the next captions you make (iOS CaptionPrefs.remember)
+            OnOffRow("Commas and full stops", isOn = st.punctuation) { on ->
+                cz.krechler.bombocut.model.CaptionPrefs.remember(cz.krechler.bombocut.app.PrefsSettings(ctx), punctuation = on)
+                model.recutStyle(k) { it.copy(punctuation = on) }
+            }
+            OnOffRow("Natural line breaks", "Lines end where sentences and phrases do", isOn = st.naturalBreaks) { on ->
+                cz.krechler.bombocut.model.CaptionPrefs.remember(cz.krechler.bombocut.app.PrefsSettings(ctx), natural = on)
+                model.recutStyle(k) { it.copy(naturalBreaks = on) }
+            }
             OnOffRow("Behind subject", "Needs a subject mask on the clip (Mask tool)", st.behindSubject) { on -> model.setCaptionStyle(k) { it.copy(behindSubject = on) } }
             // Stacked emphasis (iOS 27): key words big on rows of their own
             OnOffRow("Stacked words", "Key words big on their own rows, the rest small. Tap words in Text to change them.",
