@@ -189,6 +189,8 @@ object CompositionBuilder {
                                   stackCrop,
                                   stackCrop?.let { ClipPlacement.stackEffect(stack!!, stackStart, stackLength, width, height,
                                                                              framing = if (live) KeyView.framing else null) },
+                                  // Camera Shake's motion blur (iOS: the Motion blur slider), on the shaken, placed picture
+                                  c.fxs.shake?.takeIf { it.shutter > 1 && it.intensity > 0.001 }?.let { ShakeBlur(it, start, live) },
                                   // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),

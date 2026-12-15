@@ -1491,6 +1491,7 @@ private fun FXSettings(model: EditorModel, fx: cz.krechler.bombocut.model.ClipFX
             FXSlider("Intensity", s.intensity) { model.setFX(fx.copy(shake = s.copy(intensity = it))) }
             FXSlider("Speed", s.frequency) { model.setFX(fx.copy(shake = s.copy(frequency = it))) }
             FXSlider("Rotation", s.rotation) { model.setFX(fx.copy(shake = s.copy(rotation = it))) }
+            FXSlider("Motion blur", s.shutter, 0.0..360.0, degrees = true) { model.setFX(fx.copy(shake = s.copy(shutter = Math.round(it).toDouble()))) }
             Row(horizontalArrangement = gap) {
                 FXPill("Shuffle", false) { model.setFX(fx.copy(shake = s.copy(seed = s.seed + 1))) }
                 if (layer == null) FXPill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }

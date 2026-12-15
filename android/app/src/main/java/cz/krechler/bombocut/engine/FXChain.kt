@@ -178,3 +178,65 @@ object WholeFrame {
             }
         }
 }
+
+/** Camera Shake's own motion blur (iOS FXRenderer shutterTimes, the Motion blur slider): the placed, shaken picture
+ *  averaged with itself where the shake puts it across the open shutter (shutter angle of a 30 fps frame). Runs after
+ *  the placement; `start`: the clip's or layer's start on the timeline. */
+class ShakeBlur(private val s: cz.krechler.bombocut.model.CameraShakeFX, private val start: Double, private val preview: Boolean) : GlEffect {
+    override fun toGlShaderProgram(context: android.content.Context, useHdr: Boolean): androidx.media3.effect.GlShaderProgram = Program(useHdr, s, start, preview)
+
+    private class Program(useHdr: Boolean, val s: cz.krechler.bombocut.model.CameraShakeFX, val start: Double, val preview: Boolean) :
+        androidx.media3.effect.BaseGlShaderProgram(useHdr, 1) {
+        private val gl = GlPasses(useHdr)
+        private var w = 0; private var h = 0
+        override fun configure(inputWidth: Int, inputHeight: Int): androidx.media3.common.util.Size {
+            w = inputWidth; h = inputHeight; return androidx.media3.common.util.Size(w, h)
+        }
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            val local = maxOf(0.0, presentationTimeUs / 1e6 - start)
+            val open = (1.0 / 30) * s.shutter.coerceIn(0.0, 360.0) / 360
+            val now = cz.krechler.bombocut.model.ShakeMotion.offset(s, local)
+            val n = if (open < 0.0001) 1 else if (preview) 8 else 16
+            // each sample's move from where the picture is now (canvas pixels, y up; radians)
+            val moves = FloatArray(4 * 16)
+            for (k in 0 until n) {
+                val tk = if (n == 1) local else local - open / 2 + open * k / (n - 1)
+                val o = cz.krechler.bombocut.model.ShakeMotion.offset(s, maxOf(0.0, tk))
+                moves[4 * k] = ((o.x - now.x) * w).toFloat(); moves[4 * k + 1] = (-(o.y - now.y) * h).toFloat()
+                moves[4 * k + 2] = (o.rotation - now.rotation).toFloat()
+            }
+            gl.pass(BLUR, inputTexId, null, late = { g ->
+                android.opengl.GLES20.glUniform4fv(g.getUniformLocation("uMove[0]"), 16, moves, 0)
+            }) { g ->
+                g.setFloatsUniform("uSize", floatArrayOf(w.toFloat(), h.toFloat()))
+                g.setFloatUniform("uN", n.toFloat())
+            }
+        }
+        override fun release() { super.release(); gl.release() }
+    }
+
+    companion object {
+        private const val BLUR = """
+            precision highp float;
+            uniform sampler2D uTex;
+            uniform vec2 uSize;
+            uniform vec4 uMove[16];
+            uniform float uN;
+            varying vec2 vUv;
+            void main() {
+              vec2 c = uSize * 0.5;
+              vec2 p = vUv * uSize;
+              vec4 acc = vec4(0.0);
+              for (int k = 0; k < 16; k++) {
+                if (float(k) >= uN) break;
+                vec4 m = uMove[k];
+                vec2 q = p - c - m.xy;
+                float r = m.z;
+                q = vec2(q.x * cos(r) - q.y * sin(r), q.x * sin(r) + q.y * cos(r)) + c;
+                vec2 uv = q / uSize;
+                acc += (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) ? vec4(0.0) : texture2D(uTex, uv);
+              }
+              gl_FragColor = acc / uN;
+            }"""
+    }
+}
