@@ -47,10 +47,8 @@ enum HelperDemo {
             await prepare(g, i)
             if let w = s.when, HelperAnchors.shared.rect(w) == nil { note(i, s, "skipped (when)"); continue }
             if s.optional, let a = s.anchor, HelperAnchors.shared.rect(a) == nil { note(i, s, "skipped (optional, not here)"); continue }
-            if let u = s.until, i > 0, HelperFlow.present(u, sees: { HelperAnchors.shared.rect($0) != nil }, has: { HelperAnchors.shared.rect($0) != nil }),
-               s.anchor == HelperAnchor.homeProjects || s.anchor == nil {
-                note(i, s, "skipped (already done)"); continue
-            }
+            // already done, like the guide itself skips it (opening a project while the editor is open)
+            if let u = s.until, HelperFlow.present(u, sees: has, has: has) { note(i, s, "skipped (already done)"); continue }
             helper.demoJump(i)
             try? await Task.sleep(for: .seconds(1.7))
             report(i, s)
