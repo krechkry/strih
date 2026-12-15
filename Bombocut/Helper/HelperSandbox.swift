@@ -172,7 +172,9 @@ struct HelperCurtain: View {
         let reach = [CGPoint.zero, CGPoint(x: size.width, y: 0), CGPoint(x: 0, y: size.height), CGPoint(x: size.width, y: size.height)]
             .map { hypot($0.x - o.x, $0.y - o.y) }.max() ?? 1000
         ZStack {
-            if sandbox.phase == .leaving || sandbox.goodbye {
+            if k <= 0.001 {
+                Color.clear
+            } else if sandbox.phase == .leaving || sandbox.goodbye {
                 // out: the whole screen goes lime, softly (no circle: the editor is left, not entered)
                 Theme.accent.opacity(Double(k))
             } else {
@@ -214,6 +216,8 @@ struct HelperCurtain: View {
 private struct BomboJump: View {
     var goodbye = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Flips once he's on screen: the keyframes play on a change of their trigger.
+    @State private var go = false
 
     private struct Pose {
         var y: CGFloat = -260
@@ -225,7 +229,7 @@ private struct BomboJump: View {
             face
         } else {
             face
-                .keyframeAnimator(initialValue: Pose(y: goodbye ? 0 : -260), trigger: true) { v, p in
+                .keyframeAnimator(initialValue: Pose(y: goodbye ? 0 : -260), trigger: go) { v, p in
                     v.scaleEffect(x: 1 + p.squash, y: 1 - p.squash, anchor: .bottom)
                         .offset(y: p.y)
                 } keyframes: { _ in
@@ -245,6 +249,7 @@ private struct BomboJump: View {
                         SpringKeyframe(0, duration: 0.3, spring: .bouncy)
                     }
                 }
+                .onAppear { go = true }
         }
     }
 
@@ -294,6 +299,12 @@ enum HelperPractice {
     static func project() async -> Project {
         let urls = await Task.detached(priority: .userInitiated) { () -> (clips: [URL], song: URL?) in
             Paths.ensure()
+            // clips of an older version go (made again in the new look)
+            let current = Set((0..<clipColors.count).map(clipName) + [songName])
+            for f in (try? FileManager.default.contentsOfDirectory(atPath: Paths.media.path)) ?? []
+            where f.hasPrefix(prefix) && !current.contains(f) {
+                try? FileManager.default.removeItem(at: Paths.mediaURL(f))
+            }
             var clips: [URL] = []
             for n in 0..<clipColors.count {
                 let url = Paths.mediaURL(clipName(n))

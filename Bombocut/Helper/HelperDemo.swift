@@ -139,7 +139,16 @@ enum HelperDemo {
             deselect(m)
             m.scrub(to: 0.3)
         default:
-            if a.hasPrefix("tool.") { select(m, for: a, clips: clips) }
+            if a.hasPrefix("tool.") {
+                // what the guide had the user select last (a clip, a sound, nothing), else what the tool needs
+                let last = g.steps[..<i].last { [HelperAnchor.tool("Filters"), HelperAnchor.tool("Text"), HelperAnchor.tool("Fades")].contains($0.until ?? "") }
+                switch last?.until {
+                case HelperAnchor.tool("Filters")?: if !clips.isEmpty { m.selectedClipID = clips[0].id }
+                case HelperAnchor.tool("Text")?: deselect(m)
+                case HelperAnchor.tool("Fades")?: m.selectedAudioID = m.project.audio.first?.id
+                default: select(m, for: a, clips: clips)
+                }
+            }
         }
         if a.hasPrefix("tool.") { router.reveal(a) }
         try? await Task.sleep(for: .seconds(0.9))
@@ -149,7 +158,7 @@ enum HelperDemo {
     private static func select(_ m: EditorModel, for tool: String, clips: [Clip]) {
         let context = HelperKnowledge.entries.first { $0.kind == "tool" && $0.anchor == tool }?.context
         switch context {
-        case "clip": if clips.count > 1 { m.selectedClipID = clips[1].id }
+        case "clip": if !clips.isEmpty { m.selectedClipID = clips[0].id }
         case "sound": m.selectedAudioID = m.project.audio.first?.id
         case "none": deselect(m)
         default: break

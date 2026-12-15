@@ -310,7 +310,7 @@ final class HelperTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(l.bubble.minX, 0); XCTAssertLessThanOrEqual(l.bubble.maxX, size.width)
                     // right next to the ball, the tail between them (or the ball on its corner, short on room)
                     let edge = l.ballAbove ? l.bubble.minY : l.bubble.maxY
-                    XCTAssertEqual(abs(l.ball.y - edge), l.tight ? 0 : L.radius + L.tail, accuracy: 0.5)
+                    XCTAssertEqual(abs(l.ball.y - edge), l.tight ? L.tightLift : L.radius + L.tail, accuracy: 0.5)
                     XCTAssertEqual(l.ball.x, l.bubble.minX + l.tailX, accuracy: 0.5)
                     // small controls stay uncovered
                     if let t, t.height < 100 {
@@ -343,7 +343,7 @@ final class HelperTests: XCTestCase {
                             let l = L.make(screen: size, safeTop: top, safeBottom: bottom, card: card, target: t)
                             let clear = L.keepClear(t)
                             let roomAbove = clear.minY - (top + 8), roomBelow = size.height - bottom - 8 - clear.maxY
-                            let room = max(roomAbove, roomBelow) - L.tightGap + HelperBall.pad - L.radius
+                            let room = max(roomAbove, roomBelow) - L.tightGap + HelperBall.pad - L.radius - L.tightLift
                             if room >= card.height + 1 {
                                 XCTAssertEqual(l.covers(t), 0, "\(size) card \(h) target \(t)")
                             }

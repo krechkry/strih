@@ -217,7 +217,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Když jich je víc, nahoře je Pořadí, kde změníš jejich pořadí. Úpravy na dlaždici otevřou nastavení, Použít na je dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Když jich je víc, nahoře je Pořadí, kde změníš jejich pořadí. Úpravy na dlaždici otevřou nastavení, tlačítkem Použít na je dáš i na další klipy. Až se ti to bude líbit, ťukni na fajfku."
           }
         }
       }
@@ -16773,7 +16773,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prolínání: zvuk jemně nastoupí a jemně odezní."
+            "value": "Nástup a doznění: zvuk jemně nastoupí a jemně odezní."
           }
         }
       }
@@ -17183,7 +17183,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komentář nahraje tvůj hlas, zatímco video hraje."
+            "value": "Nahrát hlas: nahraje tvůj hlas, zatímco video hraje."
           }
         }
       }
@@ -18183,7 +18183,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených, Použít na ho dá na všechny střihy nebo vybrané. Až budeš hotový, ťukni na fajfku."
+            "value": "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených, tlačítkem Použít na ho dáš na všechny střihy nebo jen na vybrané. Až budeš hotový, ťukni na fajfku."
           }
         }
       }
@@ -18193,7 +18193,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+            "value": "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, tlačítkem Použít na ho dáš i na další klipy. Až se ti to bude líbit, ťukni na fajfku."
           }
         }
       }
@@ -18213,7 +18213,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Půlka tlačítka na úplném začátku otevře nástup z černé, ta na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
+            "value": "Půlkulaté tlačítko na úplném začátku otevře nástup z černé, to na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
           }
         }
       }

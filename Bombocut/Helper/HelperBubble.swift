@@ -26,6 +26,8 @@ struct HelperBubbleLayout: Equatable {
     static let gap: CGFloat = HelperBall.pad + 6
     /// From the control's outline to the bubble, when the ball sits on the bubble's corner.
     static let tightGap: CGFloat = HelperBall.pad + 4
+    /// How far the ball sticks out of the bubble's edge past its half (so the bubble never hides him).
+    static let tightLift: CGFloat = radius * 0.6
 
     /// The bubble keeps clear of this (the control and its outline).
     static func keepClear(_ t: CGRect) -> CGRect { t.insetBy(dx: -HelperBall.pad, dy: -HelperBall.pad) }
@@ -66,18 +68,22 @@ struct HelperBubbleLayout: Equatable {
         func tightBuild(_ t: CGRect, below: Bool) -> HelperBubbleLayout {
             let cx = min(max(t.midX, margin + r), screen.width - margin - r)
             let minX = min(max(cx - w / 2, margin), screen.width - margin - w)
-            let bubbleY = below ? max(t.maxY + tightGap + r, top + r) : min(t.minY - tightGap - r - h, bottom - h)
-            // the ball on the corner on the control's side, a little in from the edge
+            let lift = tightLift
+            let bubbleY = below ? max(t.maxY + tightGap + r + lift, top + r + lift) : min(t.minY - tightGap - r - lift - h, bottom - h)
+            // the ball on the corner on the control's side, a little in from the edge, mostly out of the bubble
             let bx = min(max(cx, minX + r + 6), minX + w - r - 6)
-            let by = below ? bubbleY : bubbleY + h
+            let by = below ? bubbleY - lift : bubbleY + h + lift
             return HelperBubbleLayout(ball: CGPoint(x: bx, y: by), bubble: CGRect(x: minX, y: bubbleY, width: w, height: h),
                                       ballAbove: below, tailX: bx - minX, tight: true)
         }
 
         if let k = keyboardTop {
-            // typing: the bubble sits right on the keyboard, the ball on top of it
+            // typing: the bubble sits right on the keyboard, the ball on top of it; a panel on the keyboard (the
+            // text being typed) stays in view, the bubble goes above it
             let x = target?.midX ?? screen.width / 2
-            return build(x, k - 8 - h - tail - r, above: true)
+            var floor = k
+            if let t = target, t.maxY > k - h - 8, t.minY - gap - h - tail - 2 * r >= top { floor = t.minY - gap }
+            return build(x, floor - 8 - h - tail - r, above: true)
         }
         guard let t = target else {
             // nothing to point at: the pair waits a little above the middle
@@ -100,8 +106,8 @@ struct HelperBubbleLayout: Equatable {
             return l
         }
         // short on room: the ball sits on the bubble's corner, no tail
-        let tightBelow = bottom - (t.maxY + tightGap) >= h + r
-        let tightAbove = (t.minY - tightGap) - top >= h + r
+        let tightBelow = bottom - (t.maxY + tightGap) >= h + r + tightLift
+        let tightAbove = (t.minY - tightGap) - top >= h + r + tightLift
         if tightBelow && (!tightAbove || t.midY < screen.height * 0.5) { return tightBuild(t, below: true) }
         if tightAbove { return tightBuild(t, below: false) }
         // a control as big as the screen (a long list): the pair goes over its far end, on the side with more

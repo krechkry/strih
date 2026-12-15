@@ -77,9 +77,8 @@ struct HelperOverlay: View {
                     }
                     .allowsHitTesting(false)
                 }
-                if sandbox.curtain > 0.001 {
-                    HelperCurtain(sandbox: sandbox, size: size)
-                }
+                // over everything, the list too; it draws nothing while it's down
+                HelperCurtain(sandbox: sandbox, size: size)
             }
         }
         .ignoresSafeArea()
@@ -93,9 +92,17 @@ struct HelperOverlay: View {
     private var lit: CGRect? {
         guard helper.guide != nil, !helper.panelOpen, !helper.systemUp, !helper.offScreen else { return nil }
         switch helper.target {
-        case .rect(let r), .covered(let r): return r
+        case .rect(let r), .covered(let r): return Self.headOf(r)
         default: return nil
         }
+    }
+
+    /// A section taller than most of the screen (a long list in Settings on an SE): Bombo shows its top, where
+    /// its title is, so the bubble has room below it without covering what he talks about.
+    static func headOf(_ r: CGRect) -> CGRect {
+        let screen = UIScreen.main.bounds.height
+        guard r.height > screen * 0.6 else { return r }
+        return CGRect(x: r.minX, y: r.minY, width: r.width, height: min(r.height, max(150, screen * 0.22)))
     }
 
     /// Where the bubble and the ball go now; nil when no bubble shows (another screen, a system screen).
@@ -293,7 +300,9 @@ struct HelperStepCard: View {
 
             if !compact && !paused {
                 HStack(spacing: 8) {
-                    Text(verbatim: "\(helper.stepIndex + 1) / \(guide.steps.count)")
+                    // the practice project is open already: its "open a project" step doesn't count
+                    let skip = guide.practice && guide.steps.first?.anchor == HelperAnchor.homeProjects ? 1 : 0
+                    Text(verbatim: "\(helper.stepIndex + 1 - skip) / \(guide.steps.count - skip)")
                         .font(.caption.monospacedDigit().weight(.semibold)).foregroundStyle(Theme.muted)
                     if guide.skippable && !last {
                         Button { helper.close() } label: {
@@ -636,7 +645,8 @@ struct HelperAnswerView: View {
     }
 }
 
-/// A soft lime line around the screen while Bombo's practice project is up, with a small tag that says so.
+/// A soft lime line around the screen while Bombo's practice project is up (the curtain said where you are; a tag
+/// on it got in the way of the tools and panels at the bottom, round 2 of the review).
 private struct PracticeFrame: View {
     let insets: UIEdgeInsets
     let size: CGSize
@@ -649,15 +659,6 @@ private struct PracticeFrame: View {
             // softer and thinner than the outline around what Bombo shows, so that one still stands out
             shape.inset(by: 4).stroke(Theme.accent.opacity(0.12), lineWidth: 12)
             shape.inset(by: 1.5).stroke(Theme.accent.opacity(0.45), lineWidth: 1.5)
-            // the tag sits on the line, where nothing is tapped: by the home bar, or over the status bar (SE)
-            Label(loc("Practice"), systemImage: "graduationcap.fill")
-                .font(.caption2.weight(.heavy))
-                .foregroundStyle(.black)
-                .padding(.horizontal, 8).frame(height: 16)
-                .background(Theme.accent.opacity(0.9), in: Capsule())
-                // in the room under the app, above the home bar (SE: over the status bar)
-                .position(x: size.width / 2,
-                          y: insets.bottom > 0 ? size.height - insets.bottom + 10 : max(10, insets.top / 2))
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
