@@ -120,12 +120,6 @@ object CaptionAnimPose {
                 val p = (t - i * 0.2) / 0.16
                 w.copy(visible = t >= i * 0.2, scale = if (p >= 1) 1.0 else 0.5 + 0.5 * backOut(max(0.0, p)))
             }, spoken = spoken)
-            // each word rises into place from under a soft edge when it is said (iOS 1.5 19)
-            CaptionAnim.wordRise -> Line(out, words = colored().mapIndexed { i, w ->
-                val u = (t - i * 0.2) * period / cz.krechler.bombocut.engine.TextRenderer.riseTime
-                val e = cz.krechler.bombocut.engine.TextRenderer.riseEase(u)
-                w.copy(visible = u > 0, lift = -(1 - e) * 24)
-            }, spoken = spoken)
             // the whole row pops in at once (Stacked emphasis: one row after another)
             CaptionAnim.popRows -> Line(min(1.0, t / 0.06) * out, scale = 0.5 + 0.5 * backOut(min(1.0, t / 0.16)), words = colored(), spoken = spoken)
             CaptionAnim.typewriter -> Line(out, words = plain(), typed = (min(1.0, t / 0.7) * letters).toInt(),

@@ -60,11 +60,6 @@ object TextRenderer {
     const val popTime = 0.24
     const val boxPopTime = 0.26
     const val fxSteps = 12
-    /** Word rise (iOS 1.5 19): how long a word takes to rise into place, and in how many drawn steps. */
-    const val riseTime = 0.6
-    const val riseSteps = 36
-    /** Word rise's curve (0...1 in and out): a very fast start that settles softly (iOS CaptionRenderer.riseEase). */
-    fun riseEase(u: Double): Double { val x = u.coerceIn(0.0, 1.0); val k = 30.0; return (1 - 1 / (1 + k * x)) / (1 - 1 / (1 + k)) }
     /** The second font (Mixed font) is drawn a little bigger: serif italics look small next to a sans. */
     const val mixScale = 1.18f
     /** Room a tight box (Cinematic 2) leaves around the letters, fractions of the font size. */
@@ -135,19 +130,16 @@ object TextRenderer {
                /** Box karaoke: the box on its way from word `first`, `second` of the way (0..1). */
                slide: Pair<Int, Double>? = null,
                /** VHS retro: which of its noise frames (15 a second); null: none drawn. */
-               vhsFrame: Int? = null,
-               /** Word rise: the words still on their way up, each with its phase (0..1, in steps). */
-               rise: Map<Int, Double> = emptyMap()): Bitmap? {
+               vhsFrame: Int? = null): Bitmap? {
         val out = if (style.stacked == true && !wrap) stacked(text, style, cw, ch, marks, visibleWords, if (style.anim == CaptionAnim.popRows) fx else null)
-                  else lines(text, style, cw, ch, wrap, active, visibleWords, visibleFraction, fx, wordOffset, slide, rise)
+                  else lines(text, style, cw, ch, wrap, active, visibleWords, visibleFraction, fx, wordOffset, slide)
         if (out == null || style.vhs != true) return out
         return vhsLook(out, vhsFrame ?: 0, style.size * minOf(cw, ch))
     }
 
     private fun lines(text: String, style: CaptionStyle, cw: Int, ch: Int, wrap: Boolean,
                       active: Int?, visibleWords: Int?, visibleFraction: Double?,
-                      fx: Pair<Int, Double>?, wordOffset: Int, slide: Pair<Int, Double>?,
-                      rise: Map<Int, Double> = emptyMap()): Bitmap? {
+                      fx: Pair<Int, Double>?, wordOffset: Int, slide: Pair<Int, Double>?): Bitmap? {
         val short = minOf(cw, ch).toFloat()
         var fontSize = style.size.toFloat() * short
         val maxWidth = cw * 0.88f
@@ -324,39 +316,6 @@ object TextRenderer {
                     }
                     bc.drawRoundRect(RectF(bx0 - pad, top, bx1 + pad, bottom), corner, corner, lit)
                     bc.restore()
-                }
-                val phase = rise[word.index]
-                if (phase != null) {
-                    // Word rise: the word comes up from under an invisible edge just below its line (soft, so it is
-                    // revealed, not faded), on a fast-start curve, smeared a little upwards while it moves fast
-                    val top = baseline + fm.ascent - outlineReach - shadowReach
-                    val edge = baseline + fm.descent + padY + outlineReach + shadowReach
-                    val soft = fontSize * 0.22f
-                    val travel = edge + soft - top
-                    val e = riseEase(phase).toFloat()
-                    val before = riseEase(phase - (1.0 / 60) / riseTime).toFloat()
-                    val dy = (1 - e) * travel
-                    val smear = minOf(fontSize * 0.4f, (e - before) * travel * 0.6f)
-                    val samples = if (smear > 1.5f) minOf(7, (smear / 1.5f).toInt() + 1) else 1
-                    val layer = c.saveLayer(0f, 0f, bw.toFloat(), bh.toFloat(), null)
-                    for (k in 0 until samples) {
-                        // a running average: each copy weighs as much as the ones before it together
-                        val a = 1f / (k + 1)
-                        val shift = dy + if (samples > 1) smear * k / (samples - 1) else 0f
-                        val sub = c.saveLayerAlpha(0f, 0f, bw.toFloat(), bh.toFloat(), (a * 255).toInt())
-                        c.translate(0f, shift)
-                        if (outline > 0 && style.strokeOutside) c.drawText(part, wx, baseline, strokeOf(base).apply { strokeWidth = outline * 2 })
-                        c.drawText(part, wx, baseline, p)
-                        if (outline > 0 && !style.strokeOutside) c.drawText(part, wx, baseline, strokeOf(base).apply { strokeWidth = outline })
-                        c.restoreToCount(sub)
-                    }
-                    // the mask: everything above the edge stays, below it fades out over `soft`
-                    c.drawRect(0f, 0f, bw.toFloat(), bh.toFloat(), Paint().apply {
-                        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-                        shader = android.graphics.LinearGradient(0f, edge, 0f, edge + soft, Color.WHITE, Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP)
-                    })
-                    c.restoreToCount(layer)
-                    return@forEachIndexed
                 }
                 if (moving) {
                     // the moving word: lifted and scaled around its middle (iOS wordFx)
