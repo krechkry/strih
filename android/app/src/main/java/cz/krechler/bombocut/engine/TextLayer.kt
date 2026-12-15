@@ -428,6 +428,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             // an effect may hand back fewer pixels: the same size on the canvas
             val grow = raw.width.toFloat() / b.width
             val fit = fit0 * grow
+            p.effects.firstOrNull { it.kind == cz.krechler.bombocut.model.FXKind.contactShadow }?.let { cs ->
+                LayerFX.contact(c, b, cs.contactSettings, p.cx, p.cy, p.scale * fit, p.rotation, p.flipX, p.flipY, w, h, p.alpha) }
             p.effects.firstOrNull { it.kind == cz.krechler.bombocut.model.FXKind.dropShadow }?.let { sh ->
                 LayerFX.shadow(c, b, sh.shadowSettings, p.cx, p.cy, p.scale * fit, p.rotation, p.flipX, p.flipY, w, h, p.alpha) }
             c.save()

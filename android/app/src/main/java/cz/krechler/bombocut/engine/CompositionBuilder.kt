@@ -197,6 +197,8 @@ object CompositionBuilder {
                                   c.fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let {
                                       DropShadowEffect(it.shadowSettings, c.look(c.inPoint).transform.scale)
                                   },
+                                  // Contact Shadow (iOS 1.5 07): the picture standing on a floor, its shadow under it
+                                  c.fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
                                   // its opacity and way in / out (and its Stack's): see-through over the background
                                   ClipAlpha.effect(c, start, stack, stackStart, stackLength),
                                   // the project's background color in the space the clip leaves free
