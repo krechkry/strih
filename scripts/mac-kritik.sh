@@ -112,6 +112,7 @@ sada() {
   snap "$p-02-editor"           $w $h $s "Editor bez výběru, workspace Média" -- -demo editor -macWorkspaceTab media
   snap "$p-03-vybrany-klip"     $w $h $s "Editor, vybraný klip (transform v náhledu)" -- -demo selected -macWorkspaceTab media
   snap "$p-04-ws-efekty"        $w $h $s "Workspace Efekty, vybraný klip" -- -demo selected -macWorkspaceTab effects
+  snap "$p-04b-panel-efekty"    $w $h $s "Panel Efekty na vrstvě (1.5: víc efektů, Pořadí)" -- -demo layerfx -macWorkspaceTab effects
   snap "$p-05-ws-prechody"      $w $h $s "Workspace Přechody" -- -demo selected -macWorkspaceTab transitions
   snap "$p-06-ws-assety"        $w $h $s "Workspace Assety (prohlížeč)" -- -demo selected -macWorkspaceTab assets
   snap "$p-07-panel-text"       $w $h $s "Panel Text (nový text)" -- -demo text
