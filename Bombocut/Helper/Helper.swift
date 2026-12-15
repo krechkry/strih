@@ -381,7 +381,13 @@ final class Helper: ObservableObject {
     /// The anchor's rect when it's on screen (at least mostly; tools scrolled out of the bar don't count).
     func visibleRect(_ id: String) -> CGRect? {
         guard let r = HelperAnchors.shared.rect(id), r.width > 1, r.height > 1 else { return nil }
-        return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: id.hasPrefix("tool."))
+        let tool = id.hasPrefix("tool.")
+        // a tool under the red bin at the bar's right end isn't really in view (the bar scrolls it out)
+        if tool, let bin = HelperAnchors.shared.rect(HelperAnchor.editorDelete) {
+            let under = r.intersection(bin)
+            if !under.isNull, under.width * under.height > r.width * r.height * 0.3 { return nil }
+        }
+        return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: tool)
     }
 
     /// On screen now (for `until`: what the user did shows, even under a panel).
@@ -560,6 +566,8 @@ final class Helper: ObservableObject {
 
     /// The robot holds the guide on the step it shows (no moving on, no going back).
     private(set) var demoHold = false
+    /// The last bubble layout and what went into it (only written for the robot).
+    var demoLayout = ""
 
     /// Shows step `i` as it is, whatever the screen says (the robot set the screen up for it).
     func demoJump(_ i: Int) {

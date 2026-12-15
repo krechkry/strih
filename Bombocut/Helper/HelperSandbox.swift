@@ -88,7 +88,8 @@ final class HelperSandbox: ObservableObject {
         phase = .leaving
         withAnimation(.easeIn(duration: 0.3)) { curtain = 1 }
         job = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(0.75))
+            // long enough to read the goodbye and see Bombo hop
+            try? await Task.sleep(for: .seconds(1.2))
             guard let self, !Task.isCancelled else { return }
             self.close()
             withAnimation(.easeInOut(duration: Self.fadeTime)) { self.curtain = 0 }
@@ -187,7 +188,7 @@ struct HelperCurtain: View {
                         .id(sandbox.goodbye ? "out" : "in")
                     VStack(spacing: 6) {
                         Text(loc(!sandbox.goodbye ? "Practice time!"
-                                 : sandbox.praise ? "Nice work! Back to your project." : "Back to your project."))
+                                 : sandbox.praise ? "Nice work! Back we go." : "Back we go."))
                             .font(.title2.weight(.heavy))
                         if !sandbox.goodbye {
                             Text(loc("This is my practice project, try anything. Your own project stays just as it is."))
@@ -250,7 +251,10 @@ private struct BomboJump: View {
     /// The ball with its eyes (happy ones), drawn like the Helper's own ball, with a dark outline to stand out on lime.
     private var face: some View {
         ZStack {
-            Circle().fill(Theme.accent)
+            // a flat comic shadow under the ball only (not under the eyes)
+            Circle().fill(.black.opacity(0.22)).offset(y: 8)
+            // a lighter lime than the curtain, so he reads as a ball on it, not a ring
+            Circle().fill(Color(red: 0.96, green: 1.0, blue: 0.72))
             Circle().stroke(.black.opacity(0.85), lineWidth: 4)
             HStack(spacing: 22) {
                 ForEach(0..<2, id: \.self) { _ in
@@ -265,7 +269,6 @@ private struct BomboJump: View {
             .offset(y: -10)
         }
         .frame(width: 120, height: 120)
-        .shadow(color: .black.opacity(0.22), radius: 0, x: 0, y: 8)
     }
 }
 
@@ -274,7 +277,7 @@ private struct BomboJump: View {
 enum HelperPractice {
     static let prefix = "bombo-practice-"
     /// Bumped when the clips change, so old ones are made again.
-    static let version = 1
+    static let version = 2
 
     private static let clipColors: [(UIColor, UIColor)] = [
         (UIColor(red: 0.13, green: 0.36, blue: 0.62, alpha: 1), UIColor(red: 0.05, green: 0.16, blue: 0.32, alpha: 1)),
@@ -323,12 +326,12 @@ enum HelperPractice {
 
     /// One practice clip: a colored background, the clip's number and Bombo bouncing across, 4 s at 24 fps.
     private static func makeClip(_ n: Int, to url: URL) async throws {
-        let w = 360, h = 640, fps: Int32 = 24
+        let w = 720, h = 1280, fps: Int32 = 24
         let frames = Int(clipLength * Double(fps))
         let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 900_000],
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 2_500_000],
         ])
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
@@ -365,40 +368,38 @@ enum HelperPractice {
         ctx.scaleBy(x: 1, y: -1)
         UIGraphicsPushContext(ctx)
         defer { UIGraphicsPopContext() }
+        let k = w / 360
         let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [top.cgColor, bottom.cgColor] as CFArray, locations: [0, 1])!
         ctx.drawLinearGradient(grad, start: .zero, end: CGPoint(x: 0, y: h), options: [])
         // soft stripes sliding by, so the picture moves
         ctx.setFillColor(UIColor.white.withAlphaComponent(0.06).cgColor)
-        let shift = CGFloat(t * 40).truncatingRemainder(dividingBy: 80)
-        var y = -80 + shift
-        while y < h { ctx.fill(CGRect(x: 0, y: y, width: w, height: 40)); y += 80 }
+        let shift = CGFloat(t * 40 * k).truncatingRemainder(dividingBy: 80 * k)
+        var y = -80 * k + shift
+        while y < h { ctx.fill(CGRect(x: 0, y: y, width: w, height: 40 * k)); y += 80 * k }
         // the big number
         let num = "\(number)" as NSString
-        num.draw(at: CGPoint(x: 26, y: 30), withAttributes: [
-            .font: UIFont.systemFont(ofSize: 120, weight: .black),
+        num.draw(at: CGPoint(x: 26 * k, y: 30 * k), withAttributes: [
+            .font: UIFont.systemFont(ofSize: 120 * k, weight: .black),
             .foregroundColor: UIColor.white.withAlphaComponent(0.9),
         ])
-        // Bombo bounces across
-        let lime = UIColor(red: 0.894, green: 1.0, blue: 0.353, alpha: 1)
-        let r: CGFloat = 54
-        let x = r + 20 + (w - 2 * r - 40) * CGFloat(0.5 + 0.5 * sin(t * 1.3 + Double(number)))
-        let bounce = abs(sin(t * 3.4)) * 140
-        let cy = h * 0.72 - bounce
-        let squash = bounce < 12 ? (12 - bounce) / 12 * 0.18 : 0
-        let rect = CGRect(x: x - r * (1 + squash), y: cy - r * (1 - squash), width: 2 * r * (1 + squash), height: 2 * r * (1 - squash))
+        // a white ball bounces across (not Bombo: he's the one pointing at things)
+        let r: CGFloat = 40 * k
+        let x = r + 20 * k + (w - 2 * r - 40 * k) * CGFloat(0.5 + 0.5 * sin(t * 1.3 + Double(number)))
+        let bounce = abs(sin(t * 3.4)) * 150 * k
+        let floor = h * 0.74
+        let cy = floor - r - bounce
+        let squash = bounce < 12 * k ? (12 * k - bounce) / (12 * k) * 0.2 : 0
         ctx.setFillColor(UIColor.black.withAlphaComponent(0.25).cgColor)
-        ctx.fillEllipse(in: CGRect(x: x - r * 0.9, y: h * 0.72 + r - 6, width: r * 1.8, height: 12))
-        ctx.setFillColor(lime.cgColor)
+        let shadow = 0.6 + 0.4 * (1 - bounce / (150 * k))
+        ctx.fillEllipse(in: CGRect(x: x - r * shadow, y: floor - 5 * k, width: 2 * r * shadow, height: 10 * k))
+        let rect = CGRect(x: x - r * (1 + squash), y: floor - 2 * r * (1 - squash) - bounce, width: 2 * r * (1 + squash), height: 2 * r * (1 - squash))
+        ctx.setFillColor(UIColor.white.withAlphaComponent(0.92).cgColor)
         ctx.fillEllipse(in: rect)
-        ctx.setFillColor(UIColor.black.withAlphaComponent(0.85).cgColor)
-        for side in [-1.0, 1.0] {
-            let ex = x + CGFloat(side) * 17, ey = rect.midY - 8
-            ctx.fillEllipse(in: CGRect(x: ex - 7, y: ey - 10, width: 14, height: 20))
-        }
+        _ = cy
         // a caption-like line so the picture reads as "a video"
-        let label = "BOMBO \(number)" as NSString
-        label.draw(at: CGPoint(x: 28, y: h - 80), withAttributes: [
-            .font: UIFont.systemFont(ofSize: 26, weight: .heavy),
+        let label = "CLIP \(number)" as NSString
+        label.draw(at: CGPoint(x: 28 * k, y: h - 80 * k), withAttributes: [
+            .font: UIFont.systemFont(ofSize: 26 * k, weight: .heavy),
             .foregroundColor: UIColor.white.withAlphaComponent(0.7),
         ])
     }

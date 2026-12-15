@@ -82,7 +82,10 @@ jobs:
             for i in $(seq 1 900); do
               if [ -f "$OUT/want" ]; then
                 N=$(cat "$OUT/want")
-                xcrun simctl io $UDID screenshot "shots/$g-$N.png" >/dev/null 2>&1
+                for t in 1 2 3; do
+                  xcrun simctl io $UDID screenshot "shots/$g-$N.png" >/dev/null 2>&1 && break
+                  echo "::warning::shot $g-$N failed, again"; sleep 0.3
+                done
                 rm -f "$OUT/want"
               elif [ -f "$OUT/done" ]; then
                 break

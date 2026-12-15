@@ -56,7 +56,7 @@ enum HelperDemo {
         }
         helper.close(finished: true)
         if g.practice {
-            try? await Task.sleep(for: .seconds(0.5))
+            try? await Task.sleep(for: .seconds(0.2))
             await shot("curtain-out")
         }
         try? await Task.sleep(for: .seconds(2))
@@ -189,7 +189,7 @@ enum HelperDemo {
             covers = cut.isNull ? "0" : String(format: "%.0f", cut.width * cut.height)
         }
         lines.append(String(format: "%02d", i + 1) + " | " + (s.anchor ?? "-") + " | target " + f(t) + " | bubble " + f(card)
-                     + " | covers " + covers + " | " + String(describing: h.target).prefix(12))
+                     + " | covers " + covers + " | " + String(describing: h.target).prefix(12) + " | " + h.demoLayout)
     }
 
     private static func shot(_ name: String) async {

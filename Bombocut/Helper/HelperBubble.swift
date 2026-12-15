@@ -33,8 +33,10 @@ struct HelperBubbleLayout: Equatable {
     /// `card`: the bubble's size. `target`: the control the step shows (nil: nothing to show here).
     /// `keyboardTop`: the keyboard is up, the bubble stays above it. `pointing`: the ball points at the target
     /// (false: it's only an area to keep clear, the ball waits by the bubble).
+    /// `alsoClear`: where the step's result shows (the clips, for a tool that changes the clip): the pair goes
+    /// above it too when there's room, so the user sees what the tap does.
     static func make(screen: CGSize, safeTop: CGFloat, safeBottom: CGFloat, card: CGSize, target: CGRect?,
-                     keyboardTop: CGFloat? = nil, pointing: Bool = true) -> HelperBubbleLayout {
+                     keyboardTop: CGFloat? = nil, pointing: Bool = true, alsoClear: CGRect? = nil) -> HelperBubbleLayout {
         let r = radius
         let w = min(card.width, screen.width - margin * 2), h = card.height
         let top = safeTop + 8
@@ -90,7 +92,12 @@ struct HelperBubbleLayout: Equatable {
             return build(x, t.maxY + gap + r, above: true)
         }
         if fitsAbove {
-            return build(x, t.minY - gap - r, above: false)
+            let l = build(x, t.minY - gap - r, above: false)
+            // the clips sit between the tool and the bubble: the pair goes up over them when it can
+            if let c = alsoClear, c.maxY <= t.minY + 1, l.bubble.intersects(keepClear(c)), c.minY - gap - r - r - tail - h >= top {
+                return build(x, c.minY - gap - r, above: false)
+            }
+            return l
         }
         // short on room: the ball sits on the bubble's corner, no tail
         let tightBelow = bottom - (t.maxY + tightGap) >= h + r

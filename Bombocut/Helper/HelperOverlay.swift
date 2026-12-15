@@ -18,9 +18,12 @@ struct HelperOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let lay = layout(size)
             ZStack(alignment: .topLeading) {
+                // the layout is worked out every frame, from what the Helper sees now (worked out once per redraw it
+                // could stay on the step before: the bubble on the old control's side, over the new one)
                 SwiftUI.TimelineView(.animation(paused: !helper.shown)) { tl in
+                    let lay = layout(size)
+                    ZStack(alignment: .topLeading) {
                     SwiftUI.Canvas { ctx, canvasSize in
                         if ball.appearance != helper.appearance {
                             // it always comes out of the help button that was tapped
@@ -44,12 +47,19 @@ struct HelperOverlay: View {
                         ball.draw(&ctx, in: canvasSize, dim: d, now: tl.date, ball: !helper.panelOpen)
                         if reduceMotion, let b = still { badge(&ctx, b.gesture, on: b.rect) }
                     }
-                }
-                .allowsHitTesting(false)
+                    .allowsHitTesting(false)
 
-                if sandbox.phase == .on && helper.shown {
-                    PracticeFrame(insets: insets, size: size)
-                        .transition(.opacity)
+                    if sandbox.phase == .on && helper.shown {
+                        PracticeFrame(insets: insets, size: size)
+                            .transition(.opacity)
+                    }
+                    if let g = helper.guide, let s = helper.step, !helper.systemUp, let lay {
+                        BubbleSlot(lay: lay, key: g.id + "\(helper.stepIndex)" + (helper.paused ? "p" : "") + (helper.note(for: s) ?? "")) {
+                            bubble(g, s, lay)
+                        }
+                        .equatable()
+                    }
+                    }
                 }
 
                 if helper.panelOpen {
@@ -66,9 +76,6 @@ struct HelperOverlay: View {
                         }
                     }
                     .allowsHitTesting(false)
-                }
-                if let g = helper.guide, let s = helper.step, !helper.systemUp, let lay {
-                    bubble(g, s, lay)
                 }
                 if sandbox.curtain > 0.001 {
                     HelperCurtain(sandbox: sandbox, size: size)
@@ -96,8 +103,14 @@ struct HelperOverlay: View {
         guard helper.guide != nil, helper.step != nil, !helper.systemUp, !helper.panelOpen else { return nil }
         if helper.offScreen && helper.cheering { return nil }
         let card = CGSize(width: min(340, size.width - 32), height: max(60, cardSize.height))
-        return HelperBubbleLayout.make(screen: size, safeTop: insets.top, safeBottom: insets.bottom, card: card,
-                                       target: lit ?? avoid, keyboardTop: helper.keyboardTop, pointing: lit != nil)
+        let l = HelperBubbleLayout.make(screen: size, safeTop: insets.top, safeBottom: insets.bottom, card: card,
+                                        target: lit ?? avoid, keyboardTop: helper.keyboardTop, pointing: lit != nil,
+                                        alsoClear: helper.step?.anchor?.hasPrefix("tool.") == true ? helper.visibleRect(HelperAnchor.editorClips) : nil)
+        if Demo.mode != nil {
+            helper.demoLayout = "screen \(Int(size.width))x\(Int(size.height)) insets \(Int(insets.top))/\(Int(insets.bottom)) card \(Int(card.height)) "
+                + "target \(String(describing: (lit ?? avoid).map { $0.integral })) bubble \(l.bubble.integral) tight \(l.tight)"
+        }
+        return l
     }
 
     /// Nothing outlined, but the user works on this: the bubble stays off it too (the timeline to swipe to a
@@ -482,7 +495,7 @@ struct HelperPanel: View {
         }
         .padding(16)
         .frame(width: min(380, screen.width - 24))
-        .frame(maxHeight: min(560, screen.height - insets.top - insets.bottom - 90))
+        .frame(maxHeight: min(720, screen.height - insets.top - insets.bottom - 90))
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 20))
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line, lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
@@ -633,20 +646,34 @@ private struct PracticeFrame: View {
         let corner: CGFloat = insets.bottom > 0 ? 50 : 0
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
         ZStack {
-            shape.inset(by: 3).stroke(Theme.accent.opacity(0.22), lineWidth: 10)
-            shape.inset(by: 2).stroke(Theme.accent.opacity(0.85), lineWidth: 3)
+            // softer and thinner than the outline around what Bombo shows, so that one still stands out
+            shape.inset(by: 4).stroke(Theme.accent.opacity(0.12), lineWidth: 12)
+            shape.inset(by: 1.5).stroke(Theme.accent.opacity(0.45), lineWidth: 1.5)
             // the tag sits on the line, where nothing is tapped: by the home bar, or over the status bar (SE)
             Label(loc("Practice"), systemImage: "graduationcap.fill")
                 .font(.caption2.weight(.heavy))
                 .foregroundStyle(.black)
-                .padding(.horizontal, 9).frame(height: 18)
-                .background(Theme.accent, in: Capsule())
+                .padding(.horizontal, 8).frame(height: 16)
+                .background(Theme.accent.opacity(0.9), in: Capsule())
+                // in the room under the app, above the home bar (SE: over the status bar)
                 .position(x: size.width / 2,
-                          y: insets.bottom > 0 ? size.height - max(10, insets.bottom * 0.42) : max(10, insets.top / 2))
+                          y: insets.bottom > 0 ? size.height - insets.bottom + 10 : max(10, insets.top / 2))
         }
         .frame(width: size.width, height: size.height)
         .allowsHitTesting(false)
         .accessibilityElement()
         .accessibilityLabel(loc("Bombo's practice project"))
     }
+}
+
+/// The step's bubble, redrawn only when where it goes or what it says changes (the layout is worked out every
+/// frame, the bubble isn't rebuilt every frame).
+private struct BubbleSlot<Content: View>: View, Equatable {
+    let lay: HelperBubbleLayout
+    let key: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+
+    static func == (a: Self, b: Self) -> Bool { a.lay == b.lay && a.key == b.key }
 }

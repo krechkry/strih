@@ -22,22 +22,22 @@
         }
       }
     },
-    "Nice work! Back to your project." : {
+    "Nice work! Back we go." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Super práce! Zpátky k tvému projektu."
+            "value" : "Super práce! Jdeme zpátky."
           }
         }
       }
     },
-    "Back to your project." : {
+    "Back we go." : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zpátky k tvému projektu."
+            "value" : "Jdeme zpátky."
           }
         }
       }
