@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-15 (`v1.5`: animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -329,6 +329,7 @@ Založená 2026-11-30 z `v1.4`. První velká věc: Helper. Plán a stav bloků:
   - [x] Pruh přes oči / Censor stripe (2026-12-13, Krystof přes INBOX): v Cenzuře přepínač Pruh přes oči. Lidé: body obličeje Vision (střed každého oka), kočky a psi: póza zvířete Vision (dva body očí). Pruh podél spojnice očí (natáčí se s hlavou), Výška, Délka, Barva (černá). Analýza a cache stejně jako obličeje
   - [ ] Pruh přes oči u jiných zvířat než koček a psů: Vision v telefonu oči jiných zvířat nezná, potřeboval by vlastní model (nestavět, dokud o to Krystof nepožádá)
   - [x] Cenzura 1 a 2, sledování (iOS 1.5 11, 2026-12-14, Krystof po testu 2612140646): pruh přes oči jako samostatný efekt Cenzura 2 (staré projekty jen s pruhem se otevřou jako Cenzura 2), Vybrat, co sledovat (druhý rámeček), oblast drží velikost (Zvětšovat a zmenšovat s ním volitelně), uklidněná cesta sledování, Rozmazání jen pro oči v Cenzuře 1
+  - [x] Cenzura 2 se po ťuknutí rovnou otevře a hledá oči (2026-12-15, Krystof po testu 2612151118)
   - [ ] Na iPhonu otestovat (TestFlight): `docs/co-testovat.md`, části Cenzura 1 a 2 a Cenzura
   - [ ] Později: obličeje na fotce (jeden snímek), oblast u video vrstvy, která sama sleduje (Track) nebo je stabilizovaná: rámeček v náhledu se pak nekryje s obrazem (cenzura sedí na záběru, rámeček na vrstvě)
   - [ ] Mac: chybí (projekt s Cenzurou otevře jako Mozaiku přes celý obraz, nastavení oblasti nezná). Android: chybí (totéž). Cenzuru 2 (kind "censorBar") neznají vůbec, ověřit, že projekt s ní otevřou

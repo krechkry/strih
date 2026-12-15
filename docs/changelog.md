@@ -4,6 +4,14 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Censor 2 opens right away (iOS 1.5, `v1.5`)
+
+EN
+- Tapping Censor 2 in Effects opens its settings at once and starts finding the eyes, so the bar shows up without an extra step.
+
+CS
+- Ťuknutí na Cenzuru 2 v Efektech rovnou otevře její nastavení a začne hledat oči, takže pruh naskočí bez dalšího kroku.
+
 ## Word rise caption animation (iOS 1.5 19, `v1.5`)
 
 EN
