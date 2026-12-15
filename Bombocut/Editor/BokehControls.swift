@@ -119,7 +119,7 @@ enum BokehPreview {
         MiniScene.draw(blurred, r, MiniScene.b)
         var glow = ctx
         glow.blendMode = .screen
-        let size = r.height * (0.15 + 0.03 * sin(t * .pi * 2))
+        let size: Double = Double(r.height) * (0.15 + 0.03 * Foundation.sin(t * .pi * 2))
         for l in lights {
             let c = CGPoint(x: r.minX + r.width * l.0, y: r.minY + r.height * l.1)
             glow.fill(polygon(c, size * (0.7 + 0.3 * l.2), sides: 6, turn: 0.3),
@@ -142,12 +142,13 @@ enum BokehPreview {
         let center = CGPoint(x: r.midX, y: r.midY)
         let spin = t * .pi * 2 * 0.08
         for (i, l) in lights.enumerated() {
-            let dx = (l.0 - 0.5) * r.width, dy = (l.1 - 0.5) * r.height
-            let a = atan2(dy, dx) + spin * (i % 2 == 0 ? 1 : 0.8)
-            let d = hypot(dx, dy)
-            guard d > r.height * 0.22 else { continue }
-            let p = CGPoint(x: center.x + cos(a) * d, y: center.y + sin(a) * d)
-            let long = r.height * 0.11, thin = long * (0.85 - 0.5 * min(1, d / (r.width * 0.5)))
+            let dx: Double = (l.0 - 0.5) * Double(r.width), dy: Double = (l.1 - 0.5) * Double(r.height)
+            let a: Double = atan2(dy, dx) + spin * (i % 2 == 0 ? 1 : 0.8)
+            let d: Double = hypot(dx, dy)
+            guard d > Double(r.height) * 0.22 else { continue }
+            let p = CGPoint(x: Double(center.x) + Foundation.cos(a) * d, y: Double(center.y) + Foundation.sin(a) * d)
+            let long: Double = Double(r.height) * 0.11
+            let thin: Double = long * (0.85 - 0.5 * min(1, d / (Double(r.width) * 0.5)))
             let oval = Path(ellipseIn: CGRect(x: -thin, y: -long, width: thin * 2, height: long * 2))
                 .applying(CGAffineTransform(rotationAngle: a).concatenating(CGAffineTransform(translationX: p.x, y: p.y)))
             glow.fill(oval, with: .color(Color(red: 1, green: 0.95, blue: 0.8).opacity(0.25 * l.2)))
@@ -159,7 +160,7 @@ enum BokehPreview {
         var p = Path()
         for k in 0..<sides {
             let a = turn + Double(k) / Double(sides) * .pi * 2
-            let pt = CGPoint(x: c.x + cos(a) * rad, y: c.y + sin(a) * rad)
+            let pt = CGPoint(x: Double(c.x) + Foundation.cos(a) * rad, y: Double(c.y) + Foundation.sin(a) * rad)
             if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
         }
         p.closeSubpath()
