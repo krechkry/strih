@@ -32,6 +32,11 @@ struct CaptionsSheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         Group {
             // the generate page: no captions yet, while listening, or "Regenerate" (to change language and words first)
             if let caps = model.project.captions, phase == nil, !model.captionsGenerator {

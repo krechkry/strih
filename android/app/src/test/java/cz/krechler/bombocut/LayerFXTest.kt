@@ -29,8 +29,8 @@ class LayerFXTest {
     @Test fun textsSkipTheWholePictureLooks() {
         val adj = Overlay(kind = OverlayKind.Adjustment)
         for (k in FXKind.entries) {
-            assertTrue(k.fits(pic("x"))); assertFalse(k.fits(adj))
-            assertEquals(k != FXKind.vhs && k != FXKind.dadcam, k.fits(text))
+            assertTrue(k.fits(pic("x"))); assertEquals(k.onWholeFrame, k.fits(adj))
+            assertEquals(k !in setOf(FXKind.vhs, FXKind.dadcam, FXKind.censorBar, FXKind.lensBlur, FXKind.helios), k.fits(text))
         }
         assertNull(text.copy(fx = ClipFX.factory(FXKind.vhs)).shownFX)
         assertEquals(FXKind.cameraShake, text.copy(fx = ClipFX.factory(FXKind.cameraShake)).shownFX?.kind)
@@ -42,24 +42,25 @@ class LayerFXTest {
         fun fx(o: Overlay) = m.project.overlays.first { it.id == o.id }.fx
         m.selectOverlay(text.id)
         assertTrue(m.canFX)
-        m.setFX(ClipFX.factory(FXKind.vhs))
+        m.toggleFX(FXKind.vhs)
         assertNull(fx(text))
         m.selectOverlay(a.id)
-        m.setFX(ClipFX.factory(FXKind.vhs))
+        m.toggleFX(FXKind.vhs)
         assertEquals(FXKind.vhs, m.editedFX?.kind); assertNull(m.project.clips[0].fx)
         assertEquals(ApplyOutcome(1, 1), m.applyLayerAll(LayerApply.fx))
         assertEquals(FXKind.vhs, fx(b)?.kind); assertNull(fx(text))
-        // a shake goes on the text too, one undo takes it all back
-        m.setFX(ClipFX.factory(FXKind.cameraShake))
+        // a shake on top goes on the text too (without the VHS it doesn't take), one undo takes it all back
+        m.toggleFX(FXKind.cameraShake)
         assertEquals(ApplyOutcome(2, 2), m.applyLayerAll(LayerApply.fx))
         assertEquals(FXKind.cameraShake, fx(text)?.kind)
+        assertEquals(listOf(FXKind.vhs, FXKind.cameraShake), m.project.overlays.first { it.id == b.id }.fxs.map { it.kind })
         m.undo()
         assertNull(fx(text))
         // and between clips
-        val n = EditorModel(Project(name = "t", clips = listOf(clip.copy(fx = ClipFX.factory(FXKind.mosaic)), clip.copy(id = java.util.UUID.randomUUID()))), null)
+        val n = EditorModel(Project(name = "t", clips = listOf(clip.copy(fx = ClipFX.factory(FXKind.censor)), clip.copy(id = java.util.UUID.randomUUID()))), null)
         n.selectedClipID = n.project.clips[0].id
         assertEquals(ApplyOutcome(1, 1), n.applyToAll(ApplyKind.fx))
-        assertEquals(FXKind.mosaic, n.project.clips[1].fx?.kind)
+        assertEquals(FXKind.censor, n.project.clips[1].fx?.kind)
     }
 
     @Test fun stopMotionHoldsTheLayersMovesAndShakeMovesIt() {
@@ -91,10 +92,10 @@ class LayerFXTest {
         }
         assertFalse(LayerFX.vhs(px, w, h, VHSFX(), 0.5).contentEquals(LayerFX.vhs(px, w, h, VHSFX(), 0.6)))
         // squares: one color each, and a text's thin strokes give their mean
-        val m = LayerFX.mosaic(px, w, h, MosaicFX(1.0))
+        val m = LayerFX.mosaic(px, w, h, 1.0)
         assertTrue(m.toSet().size < 90)
         val line = IntArray(w * h) { if (it % w == 40) 0xFFFF0000.toInt() else 0 }
-        val soft = LayerFX.mosaic(line, w, h, MosaicFX(1.0), average = true)
+        val soft = LayerFX.mosaic(line, w, h, 1.0, average = true)
         assertTrue(soft.any { (it ushr 24) in 1..254 && (it shr 16 and 255) == 255 })
     }
 }

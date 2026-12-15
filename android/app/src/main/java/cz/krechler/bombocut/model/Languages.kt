@@ -17,5 +17,14 @@ object CaptionLanguage {
     )
 
     fun item(code: String) = all.firstOrNull { it.code == code }
+
+    /** The phone's own language first when it is one of the 25, else English (iOS CaptionLanguage.suggested). */
+    val suggested: String get() = java.util.Locale.getDefault().language.takeIf { item(it) != null } ?: "en"
+
+    /** Your caption languages (iOS Prefs.languages, key captionLanguages, comma separated). */
+    fun mine(s: SettingsStore): Set<String> =
+        (s.string("captionLanguages") ?: suggested).split(",").filter { it.isNotEmpty() }.toSet()
+
+    fun setMine(s: SettingsStore, codes: Set<String>) = s.set("captionLanguages", codes.sorted().joinToString(","))
     fun name(code: String) = item(code)?.name ?: code
 }

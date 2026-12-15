@@ -540,7 +540,7 @@ struct EditorView: View {
             .ignoresSafeArea(.keyboard)
 
             if let vo = model.voiceover, vo.busy {
-                VoiceoverStatusView(state: vo, now: model.currentTime)
+                PlayheadReader(clock: model.clock) { now in VoiceoverStatusView(state: vo, now: now) }
                     .frame(maxHeight: .infinity, alignment: .top)
                     .padding(.top, 70)
                     .transition(.opacity)
@@ -879,7 +879,7 @@ struct EditorView: View {
         .overlay {
             // the time sits here, under the video (nothing is drawn over the picture)
             HStack(spacing: 4) {
-                Text(Fmt.time(model.currentTime)).foregroundStyle(.white)
+                PlayheadReader(clock: model.clock) { now in Text(Fmt.time(now)).foregroundStyle(.white) }
                 Text(verbatim: "/ " + Fmt.time(model.duration)).foregroundStyle(Theme.muted)
             }
             .lineLimit(1)
@@ -892,8 +892,13 @@ struct EditorView: View {
     }
 
     /// Tap: add / remove a keyframe at the playhead (easing has its own button next to it).
-    @ViewBuilder
     private var keyframeButton: some View {
+        // lights up as the playhead passes a keyframe while playing (the time is on `model.clock`)
+        PlayheadReader(clock: model.clock) { _ in keyframeButtonNow }
+    }
+
+    @ViewBuilder
+    private var keyframeButtonNow: some View {
         if model.selectedOverlayIndex != nil {
             KeyframeButton(here: model.overlayKeyAtPlayhead != nil) { model.toggleOverlayKey() }
         } else if let k = model.selectedStackIndex {
@@ -2266,6 +2271,11 @@ private struct PanelKeyBar: View {
     var added: () -> Void = {}
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let here = model.keyHere
         HStack(spacing: 8) {
             Button {

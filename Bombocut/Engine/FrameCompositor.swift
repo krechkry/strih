@@ -330,7 +330,10 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
                 }
             }
             RenderProbe.shared.mark("drawing")
+            let drawStart = preview ? CFAbsoluteTimeGetCurrent() : 0
             context.render(image, to: out, bounds: frame, colorSpace: outSpace)
+            // heavy effects' budget per frame (editor only, 1.5)
+            if preview { HeavyFX.shared.frameDrawn(ms: (CFAbsoluteTimeGetCurrent() - drawStart) * 1000) }
             RenderProbe.shared.mark("waiting for the next frame")
             request.finish(withComposedVideoFrame: out)
         }

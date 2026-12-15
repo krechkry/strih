@@ -41,8 +41,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -185,12 +183,12 @@ private fun LookSlider(model: EditorModel, p: LookParam, look: Look) {
 @Composable
 private fun LiveSlider(model: EditorModel, v: Double, range: ClosedFloatingPointRange<Double>, color: Color = Theme.accent, change: (Double) -> Unit) {
     var down by remember { mutableStateOf(false) }
-    Slider(
+    RoundSlider(
         value = v.toFloat(),
         onValueChange = { if (!down) { down = true; model.lookEditBegan() }; change(it.toDouble()) },
         onValueChangeFinished = { down = false; model.lookEditEnded() },
         valueRange = range.start.toFloat()..range.endInclusive.toFloat(),
-        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = color, inactiveTrackColor = Theme.panel2),
+        color = color,
     )
 }
 

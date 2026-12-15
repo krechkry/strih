@@ -26,6 +26,51 @@ class TranscriberTest {
         assertTrue(w.last().end <= 1.45 + 1e-9)
     }
 
+    @Test fun aLoneSpacePieceStartsTheNextWord() {
+        // the model gives "," then a lone "▁" then "ře": two words, not "videa,ře..." (iOS 5f83783d)
+        val t = listOf(TokenTiming("▁videa", 0.0, 0.4), TokenTiming(",", 0.4, 0.45), TokenTiming("▁", 0.5, 0.5),
+            TokenTiming("ře", 0.5, 0.6), TokenTiming("řicha", 0.6, 0.9))
+        assertEquals(listOf("videa,", "řeřicha"), Transcriber.words(t, 2.0).map { it.text })
+    }
+
+    @Test fun aNumberAfterAWordIsItsOwnWord() {
+        val t = listOf(TokenTiming("▁necelých", 0.0, 0.4), TokenTiming("10", 0.4, 0.6), TokenTiming("▁MP", 0.7, 0.8), TokenTiming("3", 0.8, 0.9))
+        assertEquals(listOf("necelých", "10", "MP3"), Transcriber.words(t, 2.0).map { it.text })
+    }
+
+    @Test fun wrongAlphabetPiecesAreLeftOut() {
+        val t = listOf(TokenTiming("▁Ahoj", 0.0, 0.3), TokenTiming("▁при", 0.3, 0.5), TokenTiming("vet", 0.5, 0.6), TokenTiming("▁lidi", 0.7, 0.9))
+        assertEquals(listOf("Ahoj", "vet", "lidi"), Transcriber.words(Transcriber.inScript(t, "cs"), 2.0).map { it.text })
+        val u = listOf(TokenTiming("▁Привіт", 0.0, 0.3), TokenTiming("▁hello", 0.3, 0.5), TokenTiming(",", 0.5, 0.55))
+        assertEquals(listOf("Привіт,"), Transcriber.words(Transcriber.inScript(u, "uk"), 2.0).map { it.text })
+        // no language: nothing filtered
+        assertEquals(4, Transcriber.inScript(t, "").size)
+        assertTrue(Transcriber.matches("▁žluťoučký", Transcriber.Script.LATIN))
+        assertTrue(!Transcriber.matches("ж", Transcriber.Script.LATIN))
+    }
+
+    @Test fun speechWithoutWordsIsFound() {
+        val rate = Transcriber.RATE
+        // 0.5 s quiet noise, 3 s "speech", 1 s quiet, 3 s "speech", 0.5 s quiet
+        val x = FloatArray(8 * rate) { i ->
+            val s = i.toDouble() / rate
+            val loud = s in 0.5..3.5 || s in 4.5..7.5
+            ((if (loud) 0.3 * sin(2 * PI * 220 * s) else 0.0) + 0.002 * sin(2 * PI * 3000 * s)).toFloat()
+        }
+        val r = Transcriber.speechRegions(x, 0, x.size)
+        assertEquals(2, r.size)
+        assertEquals(0.5, r[0].first.toDouble() / rate, 0.03)
+        // the first stretch has words, the second none: only the second is listened to again
+        val m = Transcriber.missed(x, 0, x.size, listOf(0.6, 1.2, 2.8))
+        assertEquals(1, m.size)
+        assertEquals(4.5, m[0].first.toDouble() / rate, 0.03)
+        // steady noise alone is no speech
+        val rnd = java.util.Random(7)
+        val noise = FloatArray(5 * rate) { (rnd.nextFloat() * 2 - 1) * 0.06f }
+        assertTrue(Transcriber.missed(noise, 0, noise.size, emptyList()).isEmpty())
+        assertTrue(Transcriber.missed(FloatArray(5 * rate), 0, 5 * rate, emptyList()).isEmpty())
+    }
+
     @Test fun leadingPunctuationStartsAWord() {
         val w = Transcriber.words(listOf(TokenTiming("„", 0.0, 0.05), TokenTiming("Ano", 0.05, 0.3)), 1.0)
         assertEquals(listOf("„Ano"), w.map { it.text })

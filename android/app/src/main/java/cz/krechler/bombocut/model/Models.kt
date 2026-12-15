@@ -284,8 +284,9 @@ data class Clip(
     val fadeOut: Double = 0.0,
     val filter: LookFilter? = null,
     val key: ChromaKey? = null,
-    /** The clip's video effect (Effects panel, iOS 1.4). */
+    /** The clip's first video effect (Effects panel, iOS 1.4); the rest of the stack in `moreFX` (iOS 1.5 13). */
     val fx: ClipFX? = null,
+    @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
     /** Disable: the clip keeps its place but shows the background and stays silent (iOS isOff). */
     val disabled: Boolean? = null,
     /** Its Stack's speed and motion blur (kept in step by `Project.syncStackSpeeds`, not saved). */
@@ -293,6 +294,9 @@ data class Clip(
     @kotlinx.serialization.Transient val stackBlur: Double = 0.0,
 ) {
     val isOff: Boolean get() = disabled == true
+    /** Every effect on the clip, in order (one of each kind). */
+    val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
+    fun withFXs(all: List<ClipFX>): Clip { val (a, b) = FXStack.split(all); return copy(fx = a, moreFX = b) }
     val blurAmount: Double get() = maxOf(if (motionBlurOn) motionBlur else 0.0, stackBlur)
     val fades: Pair<Double, Double> get() = Fade.fit(fadeIn, fadeOut, duration)
     val rate: Double get() = maxOf(speed * outerSpeed, 0.01)
@@ -427,7 +431,8 @@ object ClipSerializer : kotlinx.serialization.json.JsonTransformingSerializer<Cl
         val o = element as? kotlinx.serialization.json.JsonObject ?: return element
         val m = o.toMutableMap()
         // an effect from a newer iPhone app this Android does not know: the clip plays without it
-        if (!SafeKinds.known<FXKind>(m["fx"])) m.remove("fx")
+        if (!SafeKinds.known<FXKind>(m["fx"], "mosaic")) m.remove("fx")
+        m["fx"]?.let { m["fx"] = FXJson.fixed(it) }
         fun num(e: kotlinx.serialization.json.JsonElement?): Double? =
             (e as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()
         fun effectsBlur(e: kotlinx.serialization.json.JsonElement?): Double =
@@ -453,5 +458,15 @@ object ClipSerializer : kotlinx.serialization.json.JsonTransformingSerializer<Cl
         m["motionBlurOn"] = kotlinx.serialization.json.JsonPrimitive(savedOn ?: (blur > 0.001))
         m["motionBlur"] = kotlinx.serialization.json.JsonPrimitive(if (blur < 0.001) 0.5 else blur)
         return kotlinx.serialization.json.JsonObject(m)
+    }
+}
+
+/** iOS ClipFX.init(from:) on the JSON: a Censor Blur that was only the bar over the eyes is the Censor Bar now. */
+object FXJson {
+    fun fixed(e: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
+        val o = e as? kotlinx.serialization.json.JsonObject ?: return e
+        if ((o["kind"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "mosaic") return e
+        val c = runCatching { BomboJson.decodeFromJsonElement(CensorFX.serializer(), o["mosaic"] ?: return e) }.getOrNull() ?: return e
+        return if (c.onlyBar) kotlinx.serialization.json.JsonObject(o + ("kind" to kotlinx.serialization.json.JsonPrimitive("censorBar"))) else e
     }
 }

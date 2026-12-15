@@ -32,8 +32,8 @@ fun EditorModel.importCaptionsSrt(context: Context, uri: Uri, mode: CaptionImpor
         when (mode) {
             CaptionImport.Mode.NewTrack -> {
                 val used = project.captionTracks.mapNotNull { it.templateID }.toSet()
-                val fresh = CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[0]
-                var style = fresh.style
+                val fresh = CaptionTemplate.builtIns.firstOrNull { it.id !in used } ?: CaptionTemplate.builtIns[minOf(1, CaptionTemplate.builtIns.size - 1)]
+                var style = cz.krechler.bombocut.model.CaptionPrefs.forNewTrack(fresh.style, project.canvas, PrefsSettings(context))
                 project.captions?.style?.let { a ->
                     // it would sit right on the other captions, so it goes a line above them (iOS)
                     if (kotlin.math.abs(a.y - style.y) < 0.12) style = style.copy(y = maxOf(0.08, a.y - maxOf(0.08, a.size * a.lines * 1.35)))

@@ -9,6 +9,22 @@ Kód je ve složce `android/` (Kotlin, Media3), sdílené testovací fixtures v 
 
 Plán Androidu (`android-plan.md`) a test titulků (`android-captions-real-test.md`) jsou v claude.ai Projektu. Až budou v `project-docs/`, shrnout sem.
 
+## Co vyzkoušet: Android 1.5 efekty (2026-12-15 noc, ve `v1.5`)
+1. Efekty na klipu: ťukni Nízká kvalita, pak Dadcam. Dlaždice mají čísla 1 a 2, nahoře Pořadí. V Pořadí šipkami prohoď, mínus jeden odebere. Zpět vrátí.
+2. Rozmazání objektivu: Síla nahoru, Lamely 5 až 9 a Kulatá na záběru se světly (večerní ulice). Použít subjekt: osoba zůstane ostrá (poprvé chvíli trvá maska).
+3. Helios: ostrý střed, okraje rozmazané, ovály podél kruhů. Ostrá oblast a Vír.
+4. Nízká kvalita na klipu a stejně nastavená na textu nad ním: kostičky stejně velké.
+5. Cenzura: Elipsa, posuvníky ji posuň na obličej, Sledovat oblast, Analyzovat, Play: elipsa jde s obličejem. Cenzurovat obličeje, Rozmazat jen oči, Cenzurovat lidi.
+6. Cenzura 2: Najít oči znovu, pruh přes oči sedí a natáčí se s hlavou. Tloušťka, šířka, barva.
+7. Stín na zemi na zmenšeném klipu (Transform menší) a na textu: Dopředu / Dozadu, úhel, délka.
+8. Dadcam: posuvník Rozlišení skáče 144p až 720p.
+9. Vrstva úprav s Nízkou kvalitou: všechno pod ní je rozkostičkované jen po její délku. Stack s Dadcam a Stínem.
+10. Chroma Key: vlastní tlačítko vedle Masky, v Masce už není.
+11. Nic nevybrané: vedle Play dvě značky. Začátek, posuň playhead, Konec. Na pravítku čárkovaná čára, mimo část ztmavené. Značky táhni, přichytí se na střih. Export: oranžová poznámka, otázka Exportovat část / celé / Zrušit. Video má jen tu část (a kartu).
+12. Projekt z iPhonu s těmihle efekty otevři na Androidu a zase ulož: na iPhonu se otevře stejně.
+
+Ověřeno v emulátoru (vlastní kopie bombocut-36): body 1 (náhled), 2 a 3 bez světel, 4, 6 z připravené analýzy, 7, 9, 10, 11 včetně exportu (3 s + karta). Neověřeno: analýza obličejů a sledování oblasti na skutečném záběru, rychlost na telefonu, Použít subjekt.
+
 ## Co vyzkoušet: Android 1.4.1 (2026-12-12, větev `claude/android-141-01-parita-af5add`)
 1. Použít na: projekt se třemi klipy se zvukem. U jednoho stáhni Hlasitost na nulu, Použít na > Všechny klipy, Play. Všechny mlčí a hláška řekla 2 klipy. Ťukni znovu: "Beze změny". Zpět vrátí všechny najednou.
 2. To samé zkus během přehrávání a u videa v horní stopě (Hlasitost, Rychlost).

@@ -38,7 +38,12 @@ data class Project(
     val tempo: ProjectTempo? = null,
     /** What Auto Mix heard and set (iOS 1.4 AUD-05); null until it ran. */
     val autoMix: AutoMixState? = null,
+    /** Export part of the timeline (iOS 1.5 08): In and Out; null exports the whole video. */
+    val exportRange: ExportRange? = null,
 ) {
+    /** The part to export when one is set and still inside the video. */
+    val exportPart: ExportRange? get() = exportRange?.clamped(duration)
+
     /** The caption track being edited. */
     val captions: Captions?
         get() = captionTracks.getOrNull(activeCaption) ?: captionTracks.firstOrNull()
@@ -286,6 +291,7 @@ private data class ProjectStored(
     val cloudPhotos: List<PhotosRef>? = null,
     val tempo: ProjectTempo? = null,
     val autoMix: AutoMixState? = null,
+    val exportRange: ExportRange? = null,
 )
 
 object ProjectSerializer : KSerializer<Project> {
@@ -305,7 +311,7 @@ object ProjectSerializer : KSerializer<Project> {
         if (s.layerRows != true) p = p.mergeOverlayLanes()
         p = p.copy(stacks = (s.stacks ?: emptyList()).map { it.normalized() }).syncStackSpeeds()
         s.background?.takeIf { it.size == 3 }?.let { p = p.copy(background = it) }
-        return p.copy(cloudPhotos = s.cloudPhotos, tempo = s.tempo, autoMix = s.autoMix)
+        return p.copy(cloudPhotos = s.cloudPhotos, tempo = s.tempo, autoMix = s.autoMix, exportRange = s.exportRange)
     }
 
     override fun serialize(encoder: Encoder, value: Project) {
@@ -314,7 +320,7 @@ object ProjectSerializer : KSerializer<Project> {
             id = p.id, name = p.name, created = p.created, modified = p.modified, canvas = p.canvas, clips = p.clips,
             captions = null, captionTracks = p.captionTracks, activeCaption = p.activeCaption, overlays = p.overlays,
             audio = p.audio, layerRows = true, stacks = p.stacks.ifEmpty { null }, background = p.background,
-            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, tempo = p.tempo, autoMix = p.autoMix,
+            cloudPhotos = p.cloudPhotos?.ifEmpty { null }, tempo = p.tempo, autoMix = p.autoMix, exportRange = p.exportRange,
         ))
     }
 }

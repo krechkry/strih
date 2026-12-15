@@ -38,7 +38,9 @@ data class ExportSettings(val width: Int, val height: Int, val fps: Double, val 
                           /** The BOMBOCUT end card after the last clip (iOS endCard). */
                           val endCard: Boolean = false,
                           /** HDR export: 10-bit HEVC, HDR footage keeps its highlights (iOS ExportSheet hdr). */
-                          val hdr: Boolean = false)
+                          val hdr: Boolean = false,
+                          /** Only this part of the timeline (iOS 1.5 08 In / Out); null: the whole video. */
+                          val range: cz.krechler.bombocut.model.ExportRange? = null)
 
 /** HDR export (iOS ExportSheet hdrGroup, Exporter hdr). iOS writes 10-bit HEVC in HLG. Android: Media3 keeps HDR
  *  footage HDR (HLG or HDR10, as it was filmed) in 10-bit HEVC when the phone can encode it; SDR footage stays SDR.
@@ -166,6 +168,39 @@ object Exporter {
         val encoders = DefaultEncoderFactory.Builder(context)
             .setRequestedVideoEncoderSettings(VideoEncoderSettings.Builder().setBitrate((settings.mbps * 1_000_000).toInt()).build())
             .build()
+        val part = settings.range?.clamped(project0.duration)
+        val first = transform(context, comp, out, hevc, encoders, if (part == null) progress else { p -> progress(p * 0.8) })
+        if (first !is Result.Saved || part == null) return first.withHdr(sourceHdr, out)
+        // export part (iOS 1.5 08 ExportPlan): the part, then the end card straight after it, read from the whole render
+        val cut = File(context.cacheDir, "export-part-${System.currentTimeMillis()}.mp4")
+        val fd = 1.0 / settings.fps.coerceIn(1.0, 240.0)
+        val (a, b) = part.frames(fd)
+        val cardStart = if (project.clips.size > project0.clips.size) project0.duration else null
+        val total = project.duration
+        val pieces = ArrayList<Pair<Double, Double>>()
+        val partEnd = minOf(b * fd, cardStart ?: total)
+        if (cardStart != null && cardStart <= partEnd + 1e-6) pieces.add(a * fd to total)
+        else { pieces.add(a * fd to partEnd); if (cardStart != null) pieces.add(cardStart to total) }
+        val items = pieces.map { (from, to) ->
+            androidx.media3.transformer.EditedMediaItem.Builder(androidx.media3.common.MediaItem.Builder()
+                .setUri(android.net.Uri.fromFile(first.file))
+                .setClippingConfiguration(androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionUs((from * 1e6).toLong()).setEndPositionUs((to * 1e6).toLong()).build())
+                .build()).build()
+        }
+        val partComp = Composition.Builder(androidx.media3.transformer.EditedMediaItemSequence.Builder(items).build())
+            .setHdrMode(HdrExport.mode(settings.hdr && mask == MaskOut.none)).build()
+        val second = transform(context, partComp, cut, hevc, encoders) { p -> progress(0.8 + p * 0.2) }
+        first.file.delete()
+        return second.withHdr(sourceHdr, cut)
+    }
+
+    private fun Result.withHdr(sourceHdr: Boolean, out: File): Result =
+        if (this is Result.Saved) copy(sdrFallback = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))) else this
+
+    /** One Transformer run of `comp` into `out`. */
+    private suspend fun transform(context: Context, comp: Composition, out: File, hevc: Boolean, encoders: DefaultEncoderFactory,
+                                  progress: (Double) -> Unit): Result {
         val holder = ProgressHolder()
         return suspendCancellableCoroutine { cont ->
             lateinit var transformer: Transformer
@@ -175,8 +210,7 @@ object Exporter {
                 .setEncoderFactory(encoders)
                 .addListener(object : Transformer.Listener {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                        val fellBack = sourceHdr && HdrExport.fellBack(true, true, HdrExport.transfer(out.path))
-                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs, sdrFallback = fellBack))
+                        if (cont.isActive) cont.resume(Result.Saved(out, exportResult.durationMs))
                     }
                     override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
                         if (cont.isActive) cont.resume(Result.Failed(exportException.message ?: "Export failed"))
