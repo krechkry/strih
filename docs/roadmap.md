@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-14 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: Rozmazání objektivu a Helios, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -264,6 +264,11 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 - [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 
 ## 1.5 (větev `v1.5`)
+
+- [x] Rozmazání objektivu a Helios (iOS 1.5 16, 2026-12-15, větev `claude/ios-15-16-lensblur-helios`, sloučeno do `v1.5`): dva nové efekty v Efektech (kategorie Kamera, Helios i Retro). Skutečné bokeh (světla se rozevřou do tvaru clony), lamely Kulatá / 5 až 9, Nedokonalosti, Světla, Použít subjekt (Lidé / Hlavní objekt zůstane ostrý). Helios: ostrý střed, ovály kolem středu, Vír, Ostrá oblast, subjekt ostrý (zapnuto). Klipy i obrázky / videa ve vrstvách, ne texty
+  - [ ] Na iPhonu otestovat (TestFlight): plynulost náhledu na iPhonu 13 až 15 s Použít subjekt, vzhled na skutečných záběrech se světly
+  - [ ] Android: Rozmazání objektivu a Helios (parita, model `BokehFX.swift`, kernel v `BokehRenderer.swift` jde přepsat do AGSL / GLSL). Nestavět, dokud o to Krystof nepožádá. Dnes Android efekt s neznámým druhem při čtení vynechá
+  - [ ] Mac: Rozmazání objektivu a Helios (parita, Core Image kernel jde použít beze změny). Nestavět, dokud o to Krystof nepožádá
 
 - [x] Efekty jdou na sebe (iOS 1.5 13, 2026-12-14, větev `ios-15-13-stack-efektu`, sloučeno do `v1.5`): víc efektů na klipu i vrstvě, ťuk zapne / vypne (bez Žádná), čísla na dlaždicích, Pořadí s přetahováním, oranžová upozornění, Použít na s celým stackem
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá

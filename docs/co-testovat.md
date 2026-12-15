@@ -1,6 +1,18 @@
 # Co testovat
 
-1.5 (beta). Nové v tomhle buildu: efekty jdou na sebe, Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Chroma Key v liště a Bombo zná 1.4.1. Magická maska v 1.5 není (přijde v 1.6). Pod nimi zůstává seznam z posledního buildu 1.4.
+1.5 (beta). Nové v tomhle buildu: Rozmazání objektivu a Helios, efekty jdou na sebe, Cenzura 1 a Cenzura 2 a lepší sledování, tlačítko přechodu jen čistým ťuknutím, Cenzura (dřív Mozaika), export části timeline, Stín na zemi (efekt), GIFy, vrstvy a samolepky Bombo, tančící samolepky, Chroma Key v liště a Bombo zná 1.4.1. Magická maska v 1.5 není (přijde v 1.6). Pod nimi zůstává seznam z posledního buildu 1.4.
+
+NOVÉ: ROZMAZÁNÍ OBJEKTIVU A HELIOS
+- Klip se světly v pozadí (lampy, slunce v listí, noční město), Efekty: dlaždice Rozmazání objektivu a Helios jsou hned za Dadcam (i v kategorii Kamera).
+- Rozmazání objektivu, Upravit: Síla mění velikost rozmazání. Lamely Kulatá, 5 až 9: světla jsou kolečka, pětiúhelníky... šestiúhelníky.
+- Nedokonalosti na 100: ke krajům se disky ořezávají do kočičího oka, mají kroužky uvnitř a barevný okraj. Na 0 čisté disky. Světla: jak moc světla září.
+- Použít subjekt zapnout: člověk zůstane ostrý, rozmaže se jen pozadí, kolem postavy žádná svatozář. Přepni Lidé / Hlavní objekt (pes, auto, hrnek).
+- Helios: ostrý střed, ke krajům ovály točené kolem středu. Vír na 100: víc protažené. Ostrá oblast: velikost ostrého středu. Subjekt ostrý je zapnutý: člověk mimo střed zůstane ostrý.
+- Přehrávání na iPhonu 13 až 15: plyne náhled? Se Šetřičem baterie i bez. Telefon se moc nehřeje?
+- Export = náhled (stejný tvar disků, jen jemnější).
+- Obrázek nebo video ve vrstvě: oba efekty jdou taky. Text je nenabízí.
+- Kombinace s Dadcam / VHS a Pořadí: mění se, co jde první.
+- Projekt s efektem uložit, zavřít, otevřít: nastavení zůstane.
 
 NOVÉ: EFEKTY JDOU NA SEBE
 - Klip, Efekty: dlaždice Žádná není. Ťukni na VHS: zapne se. Ťukni na ni znovu: vypne se.

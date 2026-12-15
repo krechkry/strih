@@ -2,6 +2,15 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Rozmazání objektivu a Helios (iOS 1.5 16)
+- Krystof: "Lens blur (možnost vybrat počet lamel a nedokonalosti + check button na 'použít subjekt')" a "Helios (rozmazání pozadí a efekt squirly lens jako staré objektivy helios)". Dva nové druhy efektu `lensBlur` a `helios`, nastavení v `lens` / `helios` u efektu, chybějící nebo rozbité hodnoty spadnou na tovární.
+- Jak: jeden "gather" kernel v Core Image (každý pixel průměruje kotouč ve tvaru clony, světla se předtím zesílí, aby z nich byly disky). Psaný v Core Image Kernel Language (Apple ho označil za zastaralý, ale funguje): Metal kernel by potřeboval Metal toolchain, který Xcode 26+ nemá v základu (na Mac Studiu chybí, na CI nejistý). Kdyby se kernel nezkompiloval, zaskočí vestavěný kulatý `CIBokehBlur`.
+- Rychlost: rozmazání se počítá na zmenšené kopii (na kruh stačí asi 1,8 pixelu na prstenec vzorků), takže velké rozmazání stojí stejně jako malé a 4K stejně jako 1080p. Náhled 6 prstenců (Šetřič baterie 5), export 10. Ostré části (subjekt, střed Heliosu) jsou z plného rozlišení.
+- Nedokonalosti jsou jeden posuvník (kočičí oko, cibulové kroužky, barevné okraje, světlejší okraj a nerovnoměrný disk dohromady), ať panel zůstane jednoduchý.
+- Použít subjekt: maska z Apple Vision na každém snímku (Lidé nebo Hlavní objekt, jako maska klipu), subjekt nepřispívá do rozmazaného pozadí (žádná svatozář kolem postavy). U Heliosu je zapnuté od začátku, u Rozmazání objektivu vypnuté.
+- Pracuje na hotovém obrazu klipu (stejný krok jako VHS a Dadcam, pořadí mezi nimi platí), u vrstvy na jejím vlastním obrázku. Texty je nenabízí.
+- Android a Mac: zatím ne (parita do roadmapy). Starší appka a Android efekt neznámého druhu vynechají.
+
 ## 2026-12-14: Efekty jdou na sebe (iOS 1.5 13)
 - Krystof: "Chci aby effects šly stackovat (vím že jsem to zase změnil hehe)". Ruší rozhodnutí z 2026-11-27 (jeden efekt na klip). Klip i vrstva mají seznam efektů `fxs`, od každého druhu nejvýš jeden. Ťuknutí efekt zapne (přidá navrch), další ťuknutí ho vypne, jako Filtry; dlaždice Žádná je pryč. Každá změna je jeden krok Zpět.
 - Uložení: první efekt dál pod klíčem `fx` (přesně jako dřív), další v `moreFX`. Projekt s jedním efektem se uloží bit po bitu stejně, starší appka a Android vidí aspoň první efekt. Neznámý efekt z novější appky se při čtení vynechá, zbytek se otevře.
