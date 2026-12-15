@@ -23,15 +23,22 @@ val EditorModel.selectedStack: ClipStack? get() = selectedStackID?.let { id -> p
  *  makes no Stack on Android (iOS: only with a layer over it). */
 fun EditorModel.stackClips(ids: Set<UUID>): Boolean {
     val idx = project.clips.indices.filter { project.clips[it].id in ids }
-    val a = idx.minOrNull() ?: return false
+    val a = idx.minOrNull() ?: run {
+        // no clips: a Stack of layers only (iOS 1.5 24), two layers or more, in their drawing order
+        val layers = project.overlays.filter { it.id in ids }.map { it.id }
+        if (layers.size < 2) return false
+        val st = ClipStack(clipIDs = emptyList(), layerIDs = layers)
+        mutate { p -> p.putStack(st).syncStackSpeeds() }
+        selectedOverlayID = null; selectedClipID = null
+        selectedStackID = st.id
+        return true
+    }
     val b = idx.max()
     if (b == a) return false
     val members = project.clips.subList(a, b + 1).map { it.id }
     val st = ClipStack(clipIDs = members)
-    mutate { p ->
-        p.copy(stacks = p.stacks.map { it.copy(clipIDs = it.clipIDs.filter { id -> id !in members }) }.filter { it.clipIDs.isNotEmpty() } + st)
-            .syncStackSpeeds()
-    }
+    // clips that were in another Stack move over cleanly (iOS 1.5 24 putStack)
+    mutate { p -> p.putStack(st).syncStackSpeeds() }
     selectedClipID = null
     selectedStackID = st.id
     return true
@@ -75,7 +82,7 @@ fun EditorModel.startStackLayersPick() {
 /** The Stack's layers become exactly `ids` (the ones over its clips, taken out of any other Stack). One undo step. */
 fun EditorModel.setStackLayers(stackID: UUID, ids: Set<UUID>) {
     val st = project.stacks.firstOrNull { it.id == stackID } ?: return
-    val list = project.overlays.filter { it.id in ids && project.layerFits(it, st) }.map { it.id }
+    val list = project.overlays.filter { it.id in ids && (st.isLayersOnly || project.layerFits(it, st)) }.map { it.id }
     if (list != st.layerIDs) {
         val set = list.toSet()
         mutate { p -> p.copy(stacks = p.stacks.map { if (it.id == stackID) it.copy(layerIDs = list) else it.copy(layerIDs = it.layerIDs.filter { id -> id !in set }) }) }
@@ -135,6 +142,8 @@ fun StackTransformSheet(model: EditorModel) {
     row("Scale", "${Math.round(t.scale * 100)} %", kotlin.math.log2(maxOf(t.scale, 0.01)), kotlin.math.log2(0.1)..kotlin.math.log2(5.0)) { tr, v -> tr.copy(scale = Math.pow(2.0, v)) }
     row("Rotation", "${Math.round(Math.toDegrees(t.rotation))}°", Math.toDegrees(t.rotation), -180.0..180.0) { tr, v -> tr.copy(rotation = Math.toRadians(v)) }
     // the crop of the whole Stack (iOS CropSheet on a Stack)
+    // its placement onto other Stacks, clips and layers (iOS 1.5 24)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
 }
 
 // MARK: Clip tools on a whole Stack (iOS StackEdits.swift splitStack / duplicateStack / fitStack, resetStackTransform)
@@ -309,4 +318,38 @@ fun StackSpeedSheet(model: EditorModel) {
     }
     androidx.compose.material3.Text(cz.krechler.bombocut.app.loc("Goes on top of each clip's own speed (their speed curves keep their shape). Keyframes stay on the same moments."),
         color = cz.krechler.bombocut.app.Theme.muted, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+}
+
+
+// MARK: Join stack (iOS 1.5 24)
+
+/** The Stack the picked clip joins with Join stack: the nearest one it isn't in. */
+val EditorModel.addToStackTarget: ClipStack?
+    get() {
+        val i = selectedIndex ?: return null
+        val id = project.clips[i].id
+        return project.stacks.mapNotNull { s ->
+            if (id in s.clipIDs) return@mapNotNull null
+            val r = project.stackRange(s) ?: return@mapNotNull null
+            s to (if (i < r.first) r.first - i else i - r.last)
+        }.minByOrNull { it.second }?.first
+    }
+
+/** The picked clip joins the nearest Stack (the clips between too). It leaves the Stack it was in. The Stack keeps
+ *  its keyframes on their moments. One undo step. */
+fun EditorModel.addSelectedToStack() {
+    val i = selectedIndex ?: return
+    var st = addToStackTarget ?: return
+    val r = project.stackRange(st) ?: return
+    val old = project.stackTime(st) ?: return
+    val a = minOf(i, r.first); val b = maxOf(i, r.last)
+    st = st.copy(clipIDs = project.clips.subList(a, b + 1).map { it.id })
+    // a clip in front: the Stack starts earlier, its own keyframes stay on the same moments of the video
+    if (a < r.first) st = st.shiftTime(old.first - project.clipStarts[a])
+    val between = (b - a + 1) - (r.last - r.first + 1) - 1
+    val n = st
+    mutate { p -> p.putStack(n).syncStackSpeeds() }
+    selectedClipID = null
+    selectedStackID = n.id
+    if (between > 0) note = cz.krechler.bombocut.app.loc("The clips between joined the Stack too.")
 }

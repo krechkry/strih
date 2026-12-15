@@ -528,7 +528,8 @@ struct StorageReport: Sendable {
 
         for u in children(of: Paths.media) {
             let s = fileSize(u)
-            if usedMedia.contains(u.lastPathComponent) { r.usedMedia += s } else { r.unused += s }
+            // Bombo's practice clips count as used (they're his, made again if they go)
+            if usedMedia.contains(u.lastPathComponent) || u.lastPathComponent.hasPrefix(HelperPractice.prefix) { r.usedMedia += s } else { r.unused += s }
         }
         r.projects = folderSize(Paths.projects)
 

@@ -491,6 +491,36 @@
           }
         }
       }
+    },
+    "Copy to": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopírovat na"
+          }
+        }
+      }
+    },
+    "Done. Effects that don't fit there were left out.": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotovo. Efekty, které tam nejdou, se vynechaly."
+          }
+        }
+      }
+    },
+    "Applied to %lld": {
+      "localizations": {
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dáno na %lld"
+          }
+        }
+      }
     }
   }
 }

@@ -207,7 +207,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         for (st in model.project.stacks) {
             val (a, b) = model.project.stackTime(st) ?: continue
             Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
-                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id) 1f else 0.55f), RoundedCornerShape(2.dp)))
+                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id || model.applyPick?.picked?.contains(st.id) == true) 1f else 0.55f), RoundedCornerShape(2.dp)))
         }
         // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
         // cut, tap opens the transitions with None picked; white = a transition, tap opens it (iOS cutButtons, 1.5 10)
@@ -265,7 +265,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             row.forEach { o -> if (model.selectedOverlayID == o.id || model.clipLift?.overlay?.id == o.id || shown(o.start, o.end)) androidx.compose.runtime.key(o.id) {
                 LaneBlock(x0 + (o.start * px).dp, (o.duration * px).toFloat(), y, LaneLayout.layer,
                           Theme.panel2, if (o.isText) o.title else loc(o.title), Color.White,
-                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true ||
+                          selected = model.selectedOverlayID == o.id || model.stackLayersPick?.second?.contains(o.id) == true || model.stackPick?.contains(o.id) == true ||
                               model.stackLayersPick == null && model.selectedStack?.layerIDs?.contains(o.id) == true ||
                               model.applyPick?.let { it.target != PickTarget.sounds && it.target != PickTarget.clips && (it.source == o.id || o.id in it.picked) } == true,
                           px = px, off = o.isOff, keys = o.keys.map { it.t }, dashed = model.clipLift?.overlay?.id == o.id,
@@ -530,7 +530,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
     val cutting = model.applyPick?.cuts == true   // picking cuts: no clip is outlined, they only step back
-    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
+    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked || model.project.stack(c.id)?.id?.let { sid -> sid in it.picked || sid == it.source } == true) } == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())

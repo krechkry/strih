@@ -23,10 +23,14 @@ enum Paths {
 @MainActor
 final class ProjectStore: ObservableObject {
     @Published private(set) var projects: [Project] = []
+    /// false: Bombo's practice project (`HelperSandbox`). It lives only in memory: nothing is written, synced
+    /// or cleaned up, so practising never touches the user's projects or media.
+    let persist: Bool
 
-    init() {
+    init(persist: Bool = true) {
+        self.persist = persist
         Paths.ensure()
-        load()
+        if persist { load() }
     }
 
     func load() {
@@ -38,16 +42,17 @@ final class ProjectStore: ObservableObject {
     }
 
     func save(_ p: Project) {
-        if let data = try? JSONEncoder().encode(p) {
+        if persist, let data = try? JSONEncoder().encode(p) {
             try? data.write(to: Paths.projects.appendingPathComponent(p.id.uuidString + ".json"), options: .atomic)
         }
         if let i = projects.firstIndex(where: { $0.id == p.id }) { projects[i] = p } else { projects.insert(p, at: 0) }
         projects.sort { $0.modified > $1.modified }
         // synced to the user's other devices a little after the last change (Settings > iCloud)
-        CloudBackup.shared.changed(p.id)
+        if persist { CloudBackup.shared.changed(p.id) }
     }
 
     func delete(_ p: Project) {
+        guard persist else { projects.removeAll { $0.id == p.id }; return }
         try? FileManager.default.removeItem(at: Paths.projects.appendingPathComponent(p.id.uuidString + ".json"))
         projects.removeAll { $0.id == p.id }
         cleanupMedia()
@@ -80,10 +85,13 @@ final class ProjectStore: ObservableObject {
     /// Media no project uses goes. `keepRecent`: files from the last 10 minutes stay (an import may still be
     /// putting them in a project); Storage's delete (you asked) takes them too, except the last half minute.
     func cleanupMedia(keepRecent: Bool = true) {
+        // the practice store only knows its own project: it would take the user's media
+        guard persist else { return }
         let used = Set(projects.flatMap { $0.mediaFiles })
         let files = (try? FileManager.default.contentsOfDirectory(atPath: Paths.media.path)) ?? []
         let recent = Date().addingTimeInterval(keepRecent ? -600 : -30)
-        for f in files where !used.contains(f) {
+        // Bombo's practice clips stay (small, made once, used again next time)
+        for f in files where !used.contains(f) && !f.hasPrefix(HelperPractice.prefix) {
             let url = Paths.mediaURL(f)
             let made = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             if let made, made > recent { continue }

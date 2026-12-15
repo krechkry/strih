@@ -377,6 +377,7 @@ fun VolumeSheet(model: EditorModel) {
         BSlider(minOf(value, most), 0.0..most, set, { model.setClipFade(fin, fout) })
     }
     ApplyAllRow(model, ApplyKind.volume)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.volume)
 }
 
 // MARK: Aspect (iOS CanvasSheet)
@@ -621,6 +622,8 @@ fun TransformSheet(model: EditorModel) {
     Text(loc("Reset"), color = Color.White, fontWeight = FontWeight.Bold,
          modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
              .clickable { model.resetTransform() }.padding(horizontal = 14.dp, vertical = 8.dp))
+    // its placement on clips of the other kinds, layers and Stacks (iOS 1.5 24)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.transform)
 }
 
 // MARK: Transitions between clips (iOS openTransitionForSelection, setCutTransition, MotionBlurSheet's cut page)
@@ -771,6 +774,7 @@ fun TransitionSheet(model: EditorModel) {
         } else Text(loc("Transition"), color = Color.White, fontWeight = FontWeight.Black)
         AnimEditor(anim, length, { model.setClipAnim(it) })
         if (stack == null) ApplyAllRow(model, ApplyKind.animation)
+        CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.anim)
     }
 }
 
@@ -1187,6 +1191,7 @@ fun FiltersSheet(model: EditorModel) {
     if (cur != null) FilterAdjust(model, cur)
     // a filter is on, or none is and something else has one: then Apply to takes it off there (iOS 1.4.1)
     if (cur != null || model.othersHaveFilter) ApplyAllRow(model, ApplyKind.filter)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.filter)
 }
 
 // MARK: In / out animation of a text or layer (iOS AnimEditor in OverlaySheet's Transition tab)
@@ -1327,6 +1332,7 @@ fun CropSheet(model: EditorModel, seek: (Double) -> Unit = {}, keyAdded: () -> U
     CropControls(model)
     // Apply to: other clips, or other pictures and videos (a layer's crop), keyframes and all (iOS 1.4.1)
     if (model.selectedStack == null) { if (model.cropLayer != null) LayerApplyRow(model, LayerApply.crop) else if (model.selectedIndex != null) ApplyAllRow(model, ApplyKind.crop) }
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.crop)
 }
 
 @Composable
@@ -1669,8 +1675,12 @@ private fun BokehSubjectRow(use: Boolean, subject: cz.krechler.bombocut.model.Bo
 /** Apply to (iOS ApplyRow .fx / .overlayFX): the effects with their settings on other clips, or the layers that take them. */
 @Composable
 private fun FXApplyRow(model: EditorModel) {
-    if (model.editedFXs.isEmpty() || model.fxStack != null || model.fxLayer?.isAdjustment == true) return
-    if (model.fxLayer != null) LayerApplyRow(model, LayerApply.fx) else ApplyAllRow(model, ApplyKind.fx)
+    if (model.editedFXs.isEmpty()) return
+    if (model.fxStack == null && model.fxLayer?.isAdjustment != true) {
+        if (model.fxLayer != null) LayerApplyRow(model, LayerApply.fx) else ApplyAllRow(model, ApplyKind.fx)
+    }
+    // effects onto any kind that takes them (iOS 1.5 24: a clip's effects onto an adjustment layer, a Stack...)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.fx)
 }
 
 // MARK: Slip (iOS startSlip / slipDrag): the footage slides inside the clip or sound, same place, same length.

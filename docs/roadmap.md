@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-16 (`v1.5`: Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-16 (`v1.5`: Bombova simulace a bublina, která nezakrývá, Android titulky a posuvníky podle iOS, animace titulků Slova nahoru, Rozmazání objektivu a Helios, efekt Nízká kvalita, Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, Cenzura 2 se otevře hned po ťuknutí, tlačítko přechodu jen čistým ťuknutím, čistý layout a lupa). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -270,6 +270,7 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 
 ## 1.5 (větev `v1.5`)
 
+- [x] Bombova simulace (iOS 1.5 21, 2026-12-15, Krystof): interaktivní průvodci běží v Bombově cvičném projektu (opona dovnitř a ven, měkká limetková linka), projekt uživatele se nemění. Bombo sedí v hlavičce panelu. Bublina nezakrývá, o čem Bombo mluví (každý krok každého průvodce vyfocený v CI na 16 Pro a SE, 3 kola s kritikem). Krystof otestuje v dalším buildu. Android a Mac Bomba nemají
 - [x] Android noční test a titulky podle iOS (Android 1.5 02, 2026-12-16, Krystof 2026-12-15, poznámky `docs/android-test-2026-12-16.md`): posuvníky s kuličkou, titulky (mezera za čárkou, čísla, beam search, vynechaná řeč v jiném jazyce poslechnutá znovu, kontrola písma), Slova nahoru, nová stopa jako iOS (1 řádek na výšku, pamatované přepínače), stránka titulků jako iOS, upozornění na menší export. Sloučeno do `v1.5`
   - [ ] Na Android telefonu: titulky na skutečné řeči (čeština s angličtinou), rychlost beam search, export videa z iPhonu (v emulátoru 16 fps kvůli jeho dekodéru, se softwarovým 30, viz decisions.md)
   - [ ] iOS: rozdělení klipu zkrátí řádek titulků přes místo střihu na 0,04 s (`Captions.remapped`, konec řádku se
@@ -384,6 +385,8 @@ Další nápady pro 1.5 (nestavět, dokud Krystof neřekne):
 Průběžně:
 - [x] `v1.4` (1.4.1, včetně opravy exportu se závěrečnou kartou) sloučená do `v1.5` (2026-12-13, iOS 1.5 01). Knihovna zvuků je ve `v1.5` zapnutá, verze appky 1.5
 - [ ] Do `v1.5` dál slučovat `v1.4` (a opravy z `main`)
+
+- [x] Android parita s iOS 1.5 24 (2026-12-16 noc, ve `v1.5`): pořadí lišty, Přidat do skupiny, čisté přesunutí klipu do jiné skupiny, skupina jen z vrstev, Kopírovat na mezi druhy. Zbývá: Vybrat napříč druhy, efekty skupiny jen z vrstev, Track a Maska u fotky v hlavní stopě, Upravit u textu
 
 ## 1.6
 

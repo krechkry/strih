@@ -44,6 +44,9 @@ data class ClipStack(
     /** Only the kinds that fit a Stack play. */
     val shownFXs: List<ClipFX> get() = fxs.filter { it.kind.fitsStack }
     fun withFXs(all: List<ClipFX>): ClipStack { val (a, b) = FXStack.split(all); return copy(fx = a, moreFX = b) }
+    /** A Stack of texts, pictures, videos and adjustment layers only, no clips (iOS 1.5 24): its time is the span of
+     *  its layers, its placement and look go on them. */
+    val isLayersOnly: Boolean get() = clipIDs.isEmpty() && layerIDs.isNotEmpty()
     val look: Look get() = Look(transform, opacity, effects)
     fun withLook(l: Look) = copy(transform = l.transform, opacity = l.opacity, effects = l.effects)
     fun look(local: Double): Look = lookAt(look, keyframes, local)
@@ -143,6 +146,10 @@ fun Project.pruneStackLayers(): Project {
     var changed = false
     val next = stacks.map { s ->
         if (s.layerIDs.isEmpty()) return@map s
+        // a Stack of layers only is made of them: they always fit
+        if (s.isLayersOnly) { val kept = s.layerIDs.filter { id -> byID[id] != null && taken.add(id) }
+            if (kept != s.layerIDs) changed = true
+            return@map s.copy(layerIDs = kept) }
         val kept = s.layerIDs.filter { id -> val o = byID[id]; o != null && id !in taken && layerFits(o, s) && taken.add(id) }
         if (kept != s.layerIDs) { changed = true; s.copy(layerIDs = kept) } else s
     }

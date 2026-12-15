@@ -4,6 +4,22 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Bombo's practice project (iOS 1.5 21, `v1.5`)
+
+EN
+- Hands-on guides (editor tour, cutting, transitions, speed, captions, sound, look, export) now run in Bombo's own practice project: a real editor with three short clips and a beat, so a guide never gets stuck on what your project doesn't have. Your own project stays exactly as it was, nothing in it changes and nothing gets exported.
+- Going in: a lime curtain pops out of Bombo, he lands on it and hops, then it fades into the practice project. A soft lime line around the screen shows you're practising. When the guide is done, the curtain brings you back.
+- Questions and "Show me" still show you around your own project.
+- When you open Bombo, the green guy himself sits in the panel's header, bouncing, instead of floating above it.
+- The guide's speech bubble never covers what Bombo is talking about, on small iPhones too.
+
+CS
+- Průvodci, ve kterých se něco dělá (prohlídka editoru, střih, přechody, rychlost, titulky, zvuk, vzhled, export), teď běží v Bombově cvičném projektu: skutečný editor se třemi krátkými klipy a beatem, takže se průvodce nikdy nezasekne na tom, co tvůj projekt nemá. Tvůj vlastní projekt zůstane přesně, jak byl, nic se v něm nezmění a nic se neexportuje.
+- Cesta dovnitř: z Bomba vyletí limetková opona, Bombo na ni dopadne a poskočí, pak se opona rozplyne do cvičného projektu. Měkká limetková linka kolem obrazovky ukazuje, že cvičíš. Po konci průvodce tě opona vrátí zpátky.
+- Otázky a "Ukaž mi" dál ukazují věci v tvém vlastním projektu.
+- Když otevřeš Bomba, zelenej chlapík sedí přímo v hlavičce panelu a pruží, místo aby visel nad ním.
+- Bublina průvodce nikdy nepřekryje to, o čem Bombo mluví, ani na malých iPhonech.
+
 ## Android: captions like the iPhone, round sliders (Android 1.5 02, `v1.5`)
 
 EN
@@ -25,6 +41,7 @@ CS
 - Stránka titulků vypadá jako na iPhonu: tvoje jazyky a Další se všemi 25, pole na jména hned pod nimi.
 - Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
 - Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
+
 ## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
 
 EN
@@ -43,6 +60,7 @@ EN
 - Censor: Pick what to follow, a second box on the thing to follow while the area keeps its own place.
 - Camera Shake has its Motion blur on Android too.
 - A GIF picked as a clip loops, and its end catches on whole loops. Contact Shadow works on video layers too.
+- Android catches up with iOS 1.5 24: Freeze, Reverse and Copy as overlay sit at the end of the bar, Join stack, a Stack made of layers only, and Copy to: effects, Adjust, filter, crop, placement and more onto clips, layers, adjustment layers and Stacks that take them.
 
 CS
 - Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
@@ -60,6 +78,7 @@ CS
 - Cenzura: Vybrat, co sledovat, druhý rámeček na tom, co se má sledovat, oblast si drží svoje místo.
 - Otřesy kamery mají i na Androidu Motion blur.
 - GIF vybraný jako klip se opakuje a jeho konec se přichytí na celé smyčky. Stín na zemi funguje i u video vrstev.
+- Android dohání iOS 1.5 24: Zmrazit, Pozpátku a Kopírovat jako překrytí jsou na konci lišty, Přidat do skupiny, skupina jen z vrstev a Kopírovat na: efekty, Úpravy, filtr, ořez, umístění a další na klipy, vrstvy, vrstvy úprav a skupiny, které to umí.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 
@@ -637,6 +656,7 @@ CS
 - Panel přechodu: Použít na Všechny střihy nebo Vybrat střihy (ťuk na klipy, přechod dostane střih před každým).
 - Presety titulků Yellow Box, Stacked emphasis (ťuk na slovo ho zvětší nebo zmenší), Box karaoke a VHS retro. Mixed font má druhé písmo napevno na nejdelším slově.
 - Video vrstva se stabilizací nebo trackingem drží ořez na svém obraze.
+
 ## Mask transitions: Main subject, no black frame, pick cuts (větev `ios-14-25b-maska-hlavni-objekt`, půjde do 1.4)
 
 EN
@@ -854,6 +874,7 @@ CS
 - Tlačítko Zvuk je teď dvě: Přidat zvuk (ze Souborů nebo zvuk z videa) a Knihovna zvuků. Plus u řádku zvuku má obojí.
 
 Interní (ne do update logu): Hudba (robo písničky) je v 1.4 vypnutá, starý projekt s robo písničkou se otevře bez ní.
+
 ## Android 1.4 (větev `claude/android-15-parita`, interní, bez vydání)
 
 - Mask > Custom: paint over what to keep (or remove) right on the picture. Each thing you touch is picked whole, then followed through the clip, all on the phone. Custom shows for a mask that is Custom already, like on the iPhone, and masks painted on the iPhone work here too.
@@ -990,6 +1011,7 @@ EN
 
 CS
 - Rychlé přechody: když není nic vybrané, je na každém střihu mezi dvěma klipy kulaté tlačítko. Ťukni na šedé a přidá se prolínačka, kterou hned doladíš, ťukni na bílé a upravíš přechod, který tam je.
+
 ## 1.5 (rozpracováno, větev `v1.5`)
 
 Obsahuje i všechno z 1.4 (větev založená z `v1.4` 2026-11-30).

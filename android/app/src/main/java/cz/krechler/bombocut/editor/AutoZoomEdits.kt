@@ -144,4 +144,5 @@ fun AutoZoomSheet(model: EditorModel, seek: (Double) -> Unit) {
     EaseGrid(z.ease, z.easeDir ?: EaseDir.both) { e, d -> model.setAutoZoom(z.copy(ease = e, easeDir = if (d == EaseDir.both) null else d)) }
     Text(loc("It follows when you trim the clip or change its speed."), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
     ApplyAllRow(model, ApplyKind.autoZoom)
+    CrossCopyRow(model, cz.krechler.bombocut.model.CopyProp.autoZoom)
 }
