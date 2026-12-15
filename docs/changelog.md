@@ -4,6 +4,16 @@ Pravidla: bez emoji, odrážky "-", Deadpan postava = "the green guy". Ke každ�
 
 Starší verze (1.0 až 1.3.1) jsou v claude.ai Projektu. Až budou v `project-docs/`, doplnit sem.
 
+## Dadcam resolution slider (iOS 1.5 18, `v1.5`)
+
+EN
+- Dadcam: the resolution is one slider now, from 144p to 720p. It snaps to 144p, 240p, 360p, 480p, 576p and 720p with a light tick on each step.
+- Projects with Dadcam open looking exactly as before.
+
+CS
+- Dadcam: rozlišení je teď jeden posuvník od 144p do 720p. Skáče na 144p, 240p, 360p, 480p, 576p a 720p a na každém kroku jemně cvakne.
+- Projekty s Dadcamem se otevřou přesně jako dřív.
+
 ## Effects stack (iOS 1.5 13, `v1.5`)
 
 EN
