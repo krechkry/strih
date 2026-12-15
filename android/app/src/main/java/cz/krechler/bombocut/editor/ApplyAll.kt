@@ -214,6 +214,7 @@ data class ApplyOutcome(val changed: Int, val eligible: Int) {
             PickTarget.layers -> "Applied to %lld overlays"
             PickTarget.texts -> "Applied to %lld texts"
             PickTarget.sounds -> "Applied to %lld sounds"
+            PickTarget.any -> "Applied to %lld"
         }, changed)
         else loc(if (eligible > 0) "Nothing changed, they already have it" else "None of them can take it")
 }
@@ -224,6 +225,7 @@ internal fun EditorModel.everyone(a: ApplyPick): ApplyPick {
         PickTarget.clips -> project.clips.map { it.id }
         PickTarget.layers, PickTarget.texts -> project.overlays.map { it.id }
         PickTarget.sounds -> project.audio.map { it.id }
+        PickTarget.any -> cz.krechler.bombocut.model.CrossCopy.all(project).map { it.id }
     }
     return a.copy(picked = ids.filter { it != a.source && a.can(it) }.toSet())
 }
@@ -236,7 +238,16 @@ fun EditorModel.runApply(a: ApplyPick): ApplyOutcome {
     val ids = a.picked.filter { it != a.source && a.can(it) }.toSet()
     var changed = 0
     fun <T> give(x: T, id: java.util.UUID, f: (T) -> T): T = if (id !in ids) x else f(x).also { if (it != x) changed++ }
+    if (a.target == PickTarget.any && a.cross != null) {
+        val (n, skipped) = cz.krechler.bombocut.model.CrossCopy.copy(a.cross, a.source, ids, project, currentTime)
+        val changedAny = n != project
+        if (changedAny) mutate { n.cleanStacks() }
+        val out = ApplyOutcome(if (changedAny) ids.size else 0, ids.size)
+        toast(if (skipped > 0) loc("Done. Effects that don't fit there were left out.") else out.message(a.target))
+        return out
+    }
     val n = when (a.target) {
+        PickTarget.any -> project
         PickTarget.clips -> project.copy(clips = project.clips.map { give(it, it.id, a.copy) })
         PickTarget.layers, PickTarget.texts -> project.copy(overlays = project.overlays.map { give(it, it.id, a.layer) })
         PickTarget.sounds -> project.copy(audio = project.audio.map { give(it, it.id, a.sound) })
@@ -288,8 +299,9 @@ val EditorModel.othersHaveFilter: Boolean
             else project.clips.any { it.id != selectedClipID && it.filter != null }
 
 /** What a pick chooses: clips, layers, only texts, or sounds (iOS picksClips / picksLayers / textsOnly / forSounds). */
-enum class PickTarget { clips, layers, texts, sounds;
+enum class PickTarget { clips, layers, texts, sounds, any;
     val hint: String get() = when (this) {
+        any -> "Tap where to apply it"
         clips -> "Tap the clips to apply it to"
         layers -> "Tap the overlays to apply it to"
         texts -> "Tap the texts to apply it to"
@@ -305,7 +317,9 @@ data class ApplyPick(val source: java.util.UUID, val picked: Set<java.util.UUID>
                      /** A hint of its own (Pick cuts); null: the target's. */
                      val hintText: String? = null,
                      /** Picking cuts for a transition: the cuts are tapped, not the clips (iOS 1.4.1). */
-                     val cuts: Boolean = false) {
+                     val cuts: Boolean = false,
+                     /** iOS 1.5 24: a setting picked onto any kind (clips, layers, Stacks). */
+                     val cross: cz.krechler.bombocut.model.CopyProp? = null) {
     val hint: String get() = hintText ?: target.hint
     /** A tap on `id` of this kind: picks it or lets it go (never the source, never one that can't take it). */
     fun tapped(id: java.util.UUID): ApplyPick = when {
@@ -330,7 +344,21 @@ fun EditorModel.finishApplyPick() {
         PickTarget.clips -> selectedClipID = a.source
         PickTarget.layers, PickTarget.texts -> selectedOverlayID = a.source
         PickTarget.sounds -> selectedAudioID = a.source
+        PickTarget.any -> when (cz.krechler.bombocut.model.CrossCopy.ref(a.source, project)) {
+            is cz.krechler.bombocut.model.ItemRef.OfClip -> selectedClipID = a.source
+            is cz.krechler.bombocut.model.ItemRef.OfOverlay -> selectedOverlayID = a.source
+            is cz.krechler.bombocut.model.ItemRef.OfStack -> selectedStackID = a.source
+            null -> {}
+        }
     }
+}
+
+/** Copy to > Pick (iOS 1.5 24): taps on clips, layers and Stacks choose them, ✓ copies the setting there. */
+fun EditorModel.startCrossPick(prop: cz.krechler.bombocut.model.CopyProp) {
+    val src = crossSource ?: return
+    val takers = cz.krechler.bombocut.model.CrossCopy.takers(prop, src, project, currentTime).map { it.id }.toSet()
+    applyPick = ApplyPick(src, emptySet(), target = PickTarget.any, can = { it in takers }, cross = prop)
+    selectedClipID = null; selectedOverlayID = null; selectedStackID = null
 }
 
 /** The setting `kind` of the picked clip, ready to put on others. */
@@ -416,7 +444,12 @@ fun CrossCopyRow(model: EditorModel, prop: cz.krechler.bombocut.model.CopyProp) 
     val groups = takers.groupBy { group(it) }.filterKeys { it != mine || me is cz.krechler.bombocut.model.ItemRef.OfStack }
     if (groups.isEmpty()) return
     Text(loc("Copy to").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp))
+    val close = LocalClosePanel.current
     Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // one by one, any kind (the panel steps aside while you pick)
+        Text(loc("Pick"), color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
+             modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable { model.startCrossPick(prop); close() }
+                 .padding(horizontal = 14.dp, vertical = 10.dp))
         for ((title, refs) in groups) {
             Text(loc(title), color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
                  modifier = Modifier.background(Theme.panel2, RoundedCornerShape(50)).clickable {

@@ -206,7 +206,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
         for (st in model.project.stacks) {
             val (a, b) = model.project.stackTime(st) ?: continue
             Box(Modifier.offset(x = x0 + (a * px).dp, y = stripY - 7.dp).size(((b - a) * px).dp, 4.dp)
-                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id) 1f else 0.55f), RoundedCornerShape(2.dp)))
+                .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id || model.applyPick?.picked?.contains(st.id) == true) 1f else 0.55f), RoundedCornerShape(2.dp)))
         }
         // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
         // cut, tap adds a crossfade; white = a transition, tap opens it (iOS cutButtons, CutTransitionButton)
@@ -529,7 +529,7 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
     // picked: the clip itself, a clip chosen for a new Stack, or a clip of the picked Stack (lime border on each)
     val inStack = model.selectedStackID?.let { id -> model.project.stacks.firstOrNull { it.id == id }?.clipIDs?.contains(c.id) } == true
     val cutting = model.applyPick?.cuts == true   // picking cuts: no clip is outlined, they only step back
-    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked) } == true || inStack
+    val selected = model.selectedClipID == c.id && !cutting || model.stackPick?.contains(c.id) == true || model.captionPick?.contains(c.id) == true || model.applyPick?.let { !it.cuts && (it.source == c.id || c.id in it.picked || model.project.stack(c.id)?.id?.let { sid -> sid in it.picked || sid == it.source } == true) } == true || inStack
     val shape = RoundedCornerShape(6.dp)
     val tileW = (LaneLayout.strip.value * (c.aspect ?: (9.0 / 16)).toFloat()).coerceIn(24f, 110f)
     val tiles = maxOf(1, kotlin.math.ceil(widthDp / tileW).toInt())

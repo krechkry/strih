@@ -71,7 +71,10 @@ fun EditorModel.selectOverlay(id: UUID?) {
     // choosing a Stack's layers: a tap adds or takes away
     stackLayersPick?.let { (sid, set) -> if (id != null) stackLayersPick = sid to (if (id in set) set - id else set + id); return }
     // Apply to > Pick overlays / texts: a tap adds or takes away
-    applyPick?.let { a -> if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return }
+    applyPick?.let { a ->
+        if (id != null && a.target == PickTarget.any) { applyPick = a.tapped(project.stack(ofLayer = id)?.takeIf { !it.open }?.id ?: id); return }
+        if (id != null && (a.target == PickTarget.layers || a.target == PickTarget.texts)) applyPick = a.tapped(id); return
+    }
     // choosing what goes into a new Stack: layers too (iOS 1.5 24, a Stack of layers only)
     stackPick?.let { s -> if (id != null) stackPick = if (id in s) s - id else s + id; return }
     // a layer of a closed Stack: the Stack is what gets picked (open it to edit the layer on its own)

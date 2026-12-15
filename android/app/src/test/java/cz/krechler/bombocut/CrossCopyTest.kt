@@ -1,6 +1,9 @@
 package cz.krechler.bombocut
 
 import cz.krechler.bombocut.model.*
+import cz.krechler.bombocut.editor.startCrossPick
+import cz.krechler.bombocut.editor.selectOverlay
+import cz.krechler.bombocut.editor.finishApplyPick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,5 +32,19 @@ class CrossCopyTest {
         assertEquals(0.5, n.clips[0].transform.scale, 1e-9)
         assertEquals(0.2, n.stacks.single().transform.x, 1e-9)
         assertTrue(CrossCopy.takers(CopyProp.transform, text.id, moved, 0.5).none { it.id == adj.id })
+    }
+}
+
+class CrossPickTest {
+    @Test fun pickAnyKind() {
+        val clip = Clip(mediaFile = "a.mp4", sourceDuration = 4.0).withFXs(listOf(ClipFX.factory(FXKind.vhs)))
+        val adj = Overlay(kind = OverlayKind.Adjustment, start = 0.0, duration = 2.0)
+        val m = cz.krechler.bombocut.editor.EditorModel(Project(name = "p", clips = listOf(clip), overlays = listOf(adj)), null)
+        m.selectedClipID = clip.id
+        m.startCrossPick(CopyProp.fx)
+        m.selectOverlay(adj.id)
+        m.finishApplyPick()
+        assertEquals(listOf(FXKind.vhs), m.project.overlays.single().fxs.map { it.kind })
+        assertEquals(clip.id, m.selectedClipID)
     }
 }
