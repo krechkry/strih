@@ -104,12 +104,12 @@ fun CensorSettings(model: EditorModel, fx: ClipFX, layer: Overlay?) {
     @Composable fun hint(t: String) = Text(loc(t), color = Theme.muted, fontSize = 12.sp)
     val onClip = model.selectedOverlay == null
     if (fx.kind == FXKind.censorBar) {
-        hint("A bar over the eyes of every person in the clip. It follows them and turns with the head.")
-        FXSlider("Bar height", c.barThickness) { model.setCensor(fx, c.copy(barThickness = it)) }
-        FXSlider("Bar length", c.barWidth) { model.setCensor(fx, c.copy(barWidth = it)) }
-        label("Color")
+        hint("A bar over the eyes of every person, cat and dog, as they move")
+        FXSlider("Bar thickness", c.barThickness) { model.setCensor(fx, c.copy(barThickness = it)) }
+        FXSlider("Bar width", c.barWidth) { model.setCensor(fx, c.copy(barWidth = it)) }
+        label("Bar color")
         Swatches(c.barColor) { col -> model.setCensor(fx, c.copy(barColor = col)) }
-        if (onClip) AnalyzeRow(model, fx.kind, model.censorState(c.asBar), "Find eyes")
+        if (onClip) AnalyzeRow(model, fx.kind, model.censorState(c.asBar), "Find eyes again")
         else hint("Eyes are found on clips in the main row.")
         return
     }
@@ -146,10 +146,10 @@ fun CensorSettings(model: EditorModel, fx: ClipFX, layer: Overlay?) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FXPill("Censor faces", c.faces) { model.setCensor(fx, c.copy(faces = !c.faces)) }
             FXPill("Censor people", c.people) { model.setCensor(fx, c.copy(people = !c.people)) }
-            FXPill("Eyes only", c.eyeBlur) { model.setCensor(fx, c.copy(eyeBlur = !c.eyeBlur)) }
+            FXPill("Blur only the eyes", c.eyeBlur) { model.setCensor(fx, c.copy(eyeBlur = !c.eyeBlur)) }
         }
         if (c.people) hint("People are cut out frame by frame, like the Mask. It takes a moment the first time.")
-        if ((c.track && c.area.drawn) || c.faces || c.eyeBlur) AnalyzeRow(model, fx.kind, model.censorState(c), "Analyze")
+        if ((c.track && c.area.drawn) || c.faces || c.eyeBlur) AnalyzeRow(model, fx.kind, model.censorState(c), "Analyze again")
     }
 }
 
@@ -164,8 +164,9 @@ private fun AnalyzeRow(model: EditorModel, kind: FXKind, state: CensorTrackState
             }
             state == CensorTrackState.ready -> Text(loc("Analyzed"), color = Theme.accent, fontWeight = FontWeight.Bold)
             else -> {
-                FXPill(if (state == CensorTrackState.stale) "Analyze again" else title, true) { model.analyzeCensor(kind) }
-                if (state == CensorTrackState.stale) WarningNote("The clip changed since it was analyzed.")
+                FXPill(if (state == CensorTrackState.none) "Analyze" else title, true) { model.analyzeCensor(kind) }
+                Text(loc(if (state == CensorTrackState.none) "Not analyzed yet." else "The clip or the area changed since the last analysis."),
+                     color = Theme.muted, fontSize = 12.sp)
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.MusicNote
@@ -402,10 +403,13 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             // the diamond and Easing: a clip, a Stack or a picture / video / text layer (iOS)
             val keyed = model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isAdjustment == false
             if (keyed) KeyButtons(model, easing = sheet == "easing", key = { preview.player?.pause(); model.toggleKeyframe() }) { preview.player?.pause(); sheet = "easing" }
+            // export part (iOS 1.5 08): start and end marks when nothing is selected
+            val ranged = !keyed && !exportOnly && model.showsRangeButtons
+            if (ranged) RangeButtons(model)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 TransportTime(model)
             }
-            Spacer(Modifier.width(if (keyed) 124.dp else 44.dp))
+            Spacer(Modifier.width(if (keyed) 124.dp else if (ranged) 110.dp else 44.dp))
         }
         // the + column left of the timeline (iOS addIsland): captions marks, + Text, + Overlay, + clips, + sound
         Box {
@@ -520,7 +524,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "picture" -> model.selectedOverlay?.isMedia == true
         // Crop on its own (iOS 1.4 3d01d79b): a clip, a Stack, a picture or video layer
         "crop" -> model.selectedIndex != null || model.selectedStack != null || model.cropLayer != null
-        "mask" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
+        "mask", "key" -> model.selectedIndex != null || model.selectedStack != null || model.selectedOverlay?.isMedia == true
         "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust" -> model.hasAdjustTarget
         "fx" -> model.canFX
@@ -533,7 +537,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (cropFolded) {
                 BackHandler { sheet = null }
                 CropKeysRow(model, ::scrub, unfold = { cropKeys = false }) { sheet = null }
-            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) { Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) { Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -566,6 +570,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "motionblur" -> MotionBlurSheet(model)
                     "stabilize" -> StabilizeSheet(model) { sheet = null }
                     "mask" -> MaskSheet(model)
+                    "key" -> KeySection(model)
                     "cliptrack" -> ClipTrackSheet(model) {
                         if (model.startTrackPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                     }
@@ -729,7 +734,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.OpenWith, "Transform") { open("stacktransform") }
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (stack.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (stack.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
-                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null || stack.key != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (stack.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (model.editedKey != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("key") }
                 ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (stack.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 ToolButton(Icons.Filled.Air, "Motion blur", tint = if (stack.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (stack.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }
@@ -782,6 +788,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 if (overlay.isMedia) ToolButton(Icons.Filled.Crop, "Crop", tint = if (overlay.crop != null || overlay.cropMoves) Theme.accent else Color.White) { open("crop") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.OpenWith, "Transform") { open("picture") }
                 if (overlay.isMedia) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (overlay.mask != null) Theme.accent else Color.White) { open("mask") }
+                if (overlay.isMedia) ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (overlay.key != null) Theme.accent else Color.White) { open("key") }
                 if (!overlay.isAdjustment) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (overlay.pin != null) Theme.accent else Color.White) { open("overlaytrack") }
                 ToolButton(Icons.Filled.ContentCopy, "Duplicate") { model.duplicateOverlay(overlay.id) }
             }
@@ -819,6 +826,7 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                 ToolButton(Icons.Filled.ZoomIn, "AutoZoom", tint = if (clip.autoZoom != null) Theme.accent else Color.White) { open("autozoom") }
                 if (!clip.still) ToolButton(Icons.Filled.CenterFocusStrong, "Track", tint = if (clip.tracking != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("cliptrack") }
                 if (!clip.still) ToolButton(Icons.Filled.PersonOutline, "Mask", tint = if (clip.mask != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("mask") }
+                ToolButton(Icons.Filled.Contrast, "Chroma Key", tint = if (model.editedKey != null) Theme.accent else Color.White) { model.playheadIntoSelected(); open("key") }
                 if (!clip.still) ToolButton(Icons.Filled.Vibration, "Stabilize", tint = if (clip.stabilization != null) Theme.accent else Color.White) { open("stabilize") }
                 if (!clip.still) ToolButton(Icons.Filled.Air, "Motion blur", tint = if (clip.motionBlurOn) Theme.accent else Color.White) { open("motionblur") }
                 ToolButton(Icons.Filled.Animation, "Transition", tint = if (clip.anim.isNone) Color.White else Theme.accent) { model.openTransitionForSelection(); open("transition") }

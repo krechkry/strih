@@ -292,6 +292,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
             } }
         }
         }
+        // export part (iOS 1.5 08): the dashed line on the ruler, its marks, the timeline dimmed outside it
+        if (island != null) model.project.exportPart?.let { r -> ExportRangeLayer(model, r, zero, px, active = model.applyPick == null) }
         // the fixed playhead
         Box(Modifier.offset(x = center - 1.dp).width(2.dp).fillMaxHeight().background(Color.White))
         // the + column (iOS addIsland): it stays put, clips and lanes slide under it

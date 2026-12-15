@@ -1102,7 +1102,7 @@ fun CaptionExportSheet(model: EditorModel) {
     Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         Text(loc("Share file (SRT)"), color = Color.Black, fontWeight = FontWeight.Bold,
              modifier = Modifier.background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(50)).clickable {
-                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration)
+                 val text = cz.krechler.bombocut.model.CaptionExport.srt(caps, model.project.duration, model.project.exportPart)
                  if (text.isEmpty()) { android.widget.Toast.makeText(context, loc("No caption lines to export."), android.widget.Toast.LENGTH_SHORT).show(); return@clickable }
                  val several = model.project.captionTracks.size > 1
                  val name = cz.krechler.bombocut.model.CaptionExport.fileName(model.project.name, if (several) caps.language else null)

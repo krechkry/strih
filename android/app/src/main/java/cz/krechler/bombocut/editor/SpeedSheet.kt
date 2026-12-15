@@ -1414,7 +1414,7 @@ fun FXSlider(label: String, value: Double, range: ClosedFloatingPointRange<Doubl
 @Composable
 private fun FXOrderList(model: EditorModel, on: List<cz.krechler.bombocut.model.ClipFX>, done: () -> Unit) {
     AdjustHeader("Order", done)
-    Text(loc("Drag to change the order. The top one goes on last, on top of the others."), color = Theme.muted, fontSize = 12.sp)
+    Text(loc("Use the arrows to change the order. The top one goes on last, on top of the others."), color = Theme.muted, fontSize = 12.sp)
     val shown = on.reversed()
     for ((i, f) in shown.withIndex()) {
         val n = on.size - i
@@ -1489,14 +1489,14 @@ private fun FXSettings(model: EditorModel, fx: cz.krechler.bombocut.model.ClipFX
         cz.krechler.bombocut.model.FXKind.contactShadow -> {
             val c = fx.contactSettings
             Row(horizontalArrangement = gap) {
-                FXPill("Forward", !c.behind) { model.setFX(fx.copy(contact = c.copy(behind = false))) }
-                FXPill("Backward", c.behind) { model.setFX(fx.copy(contact = c.copy(behind = true))) }
+                FXPill("In front", !c.behind) { model.setFX(fx.copy(contact = c.copy(behind = false))) }
+                FXPill("Behind", c.behind) { model.setFX(fx.copy(contact = c.copy(behind = true))) }
             }
-            FXSlider("Angle", c.angle, -75.0..75.0, degrees = true) { model.setFX(fx.copy(contact = c.copy(angle = Math.round(it).toDouble()))) }
-            FXSlider("Length", c.length) { model.setFX(fx.copy(contact = c.copy(length = it))) }
-            FXSlider("Opacity", c.opacity) { model.setFX(fx.copy(contact = c.copy(opacity = it))) }
-            FXSlider("Blur", c.blur) { model.setFX(fx.copy(contact = c.copy(blur = it))) }
-            FXSlider("Fade", c.fade) { model.setFX(fx.copy(contact = c.copy(fade = it))) }
+            FXSlider("Shadow angle", c.angle, -75.0..75.0, degrees = true) { model.setFX(fx.copy(contact = c.copy(angle = Math.round(it).toDouble()))) }
+            FXSlider("Shadow length", c.length) { model.setFX(fx.copy(contact = c.copy(length = it))) }
+            FXSlider("Shadow opacity", c.opacity) { model.setFX(fx.copy(contact = c.copy(opacity = it))) }
+            FXSlider("Shadow blur", c.blur) { model.setFX(fx.copy(contact = c.copy(blur = it))) }
+            FXSlider("Shadow fade", c.fade) { model.setFX(fx.copy(contact = c.copy(fade = it))) }
         }
         cz.krechler.bombocut.model.FXKind.stopMotion -> {
             val m = fx.stopMotionSettings
