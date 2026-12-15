@@ -459,7 +459,7 @@ struct EditorView: View {
     /// The Stack's panels close with it (a clip selected instead keeps its own).
     private func stackDeselected(_ id: UUID?) {
         guard id == nil, model.selectedIndex == nil, model.selectedOverlayIndex == nil, let s = sheet else { return }
-        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume].contains(s) { sheet = nil }
+        if [EditorSheet.adjust, .filters, .crop, .autoZoom, .volume, .fx].contains(s) { sheet = nil }
     }
 
     /// A panel opened, closed or changed: what the model needs to know about it.
@@ -1038,7 +1038,7 @@ struct EditorView: View {
                     if o.isMedia {
                         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
                     }
-                    // Effects on texts, pictures and videos too (iOS 1.4.1)
+                    // Effects on texts, pictures and videos too (iOS 1.4.1), adjustment layers (iOS 1.5 24)
                     ToolButton(icon: "wand.and.rays", label: "Effects", tint: o.fx == nil ? .white : Theme.accent) {
                         model.pause(); sheet = .fx
                     }
@@ -1288,6 +1288,10 @@ struct EditorView: View {
                    tint: st.layerIDs.isEmpty ? .white : Theme.accent) { sheet = nil; model.startStackLayersPick() }
         if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
         ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        // Effects on the whole Stack (iOS 1.5 24), right after Filters like on a clip
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
         ToolButton(icon: "speedometer", label: "Speed") { model.pause(); sheet = .speed }
         ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
         ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }

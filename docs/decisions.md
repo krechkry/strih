@@ -2,6 +2,16 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Efekty na vrstvě úprav a na Stacku (iOS 1.5 24)
+- Úkol z roadmapy (Krystof přesunul do 1.5 2026-12-05), pravidla z `docs/1.4-backlog.md`: pamatuje si poslední nastavení, nesmí shodit appku, Použít na. Stejný panel jako u klipu (stackování efektů z iOS 1.5 13 platí i tady).
+- Vrstva úprav nemá vlastní obraz, takže bere jen efekty, které umí celý hotový snímek (`FXKind.onWholeFrame`): Otřesy kamery (celý snímek se třese, s motion blurem, Schovat okraje přiblíží), VHS, Dadcam, Nízká kvalita, Rozmazání objektivu, Helios. Jdou na všechno pod vrstvou (jako její Adjust a filtr), po Adjustu a filtru, a míchají se s nezměněným snímkem podle průhlednosti a prolnutí vrstvy.
+- Stack bere efekty na svůj složený obraz (`FXKind.fitsStack`): ty samé plus Stín a Stín na zemi (zmenšený nebo oříznutý Stack má okraj). Pořadí kroků jako u klipu: otřesy na umístění Stacku, stíny pod umístěný obraz (Stín na zemi s maskou objektu pod objekt), looky celého obrazu na konci.
+- Bez Cenzury, Stop motion a Dlouhé závěrky na vrstvě úprav i na Stacku: Cenzura hledá obličeje a oči ve vlastních snímcích klipu (analýza souboru), Stop motion a Dlouhá závěrka drží snímky klipu přímo v kompozici. Na složeném obrazu by to znamenalo nové analýzy a přestavbu videa; dají se dát na klipy uvnitř Stacku. Panel to u Stacku napíše.
+- Uložení: Stack dostal `fx` a `moreFX` jako klip, zapisují se jen když nějaké efekty má, takže staré projekty a Stacky bez efektů se ukládají stejně jako dřív. Vrstva úprav používá svoje existující `fx` / `moreFX`. Efekt, který se na cíl nehodí (třeba z novější appky), se nekreslí.
+- Použít na: vrstva úprav dává efekty jen jiným vrstvám úprav, ostatní vrstvy jen sobě navzájem. Stack Použít na nemá (stejně jako jeho Adjust).
+- Pojistky pro těžké efekty: platí oranžové upozornění na moc těžkých efektů najednou (`FXStack.warning`). Rozpočet na snímek řeší iOS 1.5 23 (plynulost).
+- Android a Mac: zatím ne (parita v roadmapě). Android projekt s efektem na Stacku nebo vrstvě úprav otevře, efekt jen nekreslí.
+
 ## 2026-12-15: In / Out menší a klidnější (iOS 1.5 20, TF 2612151118)
 - Krystof vybral ikonu B (Hrana a šipka): "Varianta B prosím". `RangeMarkStyle.current = .barArrow`, platí pro tlačítka i značky na pravítku.
 - Krystof: ikony In / Out moc velké a aktivní menu překrývá čas, čas taky moc velký, × moc daleko a moc výrazné, ikony se při aktivní části nemají barvit (stačí obrys a podklad), stejná tlačítka mají různé zaoblení, undo / redo do stejného ohraničeného kontejneru.
