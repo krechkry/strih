@@ -10,8 +10,15 @@ final class AdjustmentStackFXTests: XCTestCase {
     private let size = CGSize(width: 100, height: 100)
     private let ctx = CIContext()
 
+    /// Effects start with the settings used last (app-wide): factory ones here, so a run doesn't depend on the last.
+    override func setUp() {
+        super.setUp()
+        for k in FXKind.allCases { UserDefaults.standard.removeObject(forKey: "fxLast." + k.rawValue) }
+    }
+
     override func tearDown() {
         OverlayStore.shared.update([], canvasAspect: 1)
+        for k in FXKind.allCases { UserDefaults.standard.removeObject(forKey: "fxLast." + k.rawValue) }
         super.tearDown()
     }
 
