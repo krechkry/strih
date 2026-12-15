@@ -1,6 +1,6 @@
 # Roadmap a aktuální stav
 
-Poslední aktualizace: 2026-12-14 (`v1.5`: sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
+Poslední aktualizace: 2026-12-15 (`v1.5`: Dadcam posuvník rozlišení, sloučená 1.4.1, Bombo podle 1.4.1, GIFy a vrstvy, export části timeline a jeho úpravy podle feedbacku, Cenzura, Cenzura 1 a 2 se sledováním, tlačítko přechodu jen čistým ťuknutím). Tady je vždy aktuální stav a otevřené úkoly. Hotové věci jdou do [changelog.md](changelog.md).
 
 ## 1.3.3 (větev `main`)
 
@@ -264,6 +264,10 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 - [ ] Android později (SongMap, struktura a syntéza jsou čistý kód bez UI, jde přenést)
 
 ## 1.5 (větev `v1.5`)
+
+- [x] Dadcam: rozlišení posuvníkem 144p až 720p (iOS 1.5 18, 2026-12-15, větev `claude/ios-15-18-dadcam-slider`, sloučeno do `v1.5`): jeden posuvník místo tří tlačítek, skáče na 144p / 240p / 360p / 480p / 576p / 720p, jemné cvaknutí na každém kroku. Staré projekty (240 / 360 / 480) se otevřou stejně
+- [ ] Android: Dadcam 144p, 576p a 720p (parita, `DadcamResolution` v `model/ClipFX.kt`, teď neznámé rozlišení spadne na 360p) a posuvník místo tlačítek. Nestavět, dokud o to Krystof nepožádá
+- [ ] Mac: Dadcam posuvník 144p až 720p (parita). Nestavět, dokud o to Krystof nepožádá
 
 - [x] Efekty jdou na sebe (iOS 1.5 13, 2026-12-14, větev `ios-15-13-stack-efektu`, sloučeno do `v1.5`): víc efektů na klipu i vrstvě, ťuk zapne / vypne (bez Žádná), čísla na dlaždicích, Pořadí s přetahováním, oranžová upozornění, Použít na s celým stackem
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá

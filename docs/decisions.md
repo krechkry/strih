@@ -2,6 +2,13 @@
 
 Nejnovější nahoře. Formát: datum, rozhodnutí, proč.
 
+## 2026-12-15: Dadcam rozlišení posuvníkem 144p až 720p (iOS 1.5 18)
+- Krystof: "u dadcam změň z presets 240-480p na slider který bude snapovat na různých standardních kvalitách - od 144p po 720p". Kroky: 144p, 240p, 360p, 480p, 576p (PAL DV), 720p, tedy standardní výšky videa. 1080p ne, Dadcam má být levná kamera a nad 720p by efekt skoro nebyl vidět.
+- Uložení beze změny: rozlišení se dál ukládá jako počet řádků (240 / 360 / 480), staré projekty, Oblíbené a zapamatované nastavení se otevřou stejně, žádný převod není potřeba. Neznámé číslo spadne na 360p jako dřív.
+- Posuvník jde po krocích (hodnota je vždy jedna z šesti), jemné cvaknutí (selection haptic) při každé změně, jako ostatní přichytávací posuvníky. Celý tah je jeden krok Zpět. Rozlišení se nekeyframuje (nikdy nebylo).
+- Velikosti záře, hvězdic a šumu jsou dál nastavené na 480 řádků a s rozlišením se škálují (na 720p o polovinu větší), takže vzhled zůstává stejný, jen ostřejší. 720p stojí víc výkonu než 480p, ale pořád méně než celé 1080p.
+- Android a Mac: parita do roadmapy (Android teď 144 / 576 / 720 přečte jako 360p).
+
 ## 2026-12-14: Efekty jdou na sebe (iOS 1.5 13)
 - Krystof: "Chci aby effects šly stackovat (vím že jsem to zase změnil hehe)". Ruší rozhodnutí z 2026-11-27 (jeden efekt na klip). Klip i vrstva mají seznam efektů `fxs`, od každého druhu nejvýš jeden. Ťuknutí efekt zapne (přidá navrch), další ťuknutí ho vypne, jako Filtry; dlaždice Žádná je pryč. Každá změna je jeden krok Zpět.
 - Uložení: první efekt dál pod klíčem `fx` (přesně jako dřív), další v `moreFX`. Projekt s jedním efektem se uloží bit po bitu stejně, starší appka a Android vidí aspoň první efekt. Neznámý efekt z novější appky se při čtení vynechá, zbytek se otevře.
