@@ -173,47 +173,62 @@ struct ExportRangeLayer: View {
     }
 }
 
-/// The start and end marks next to Play (nothing selected) in a capsule of their own, so they read as one tool
-/// that belongs to the line on the ruler; × in it once a part is set. Icons only, the words are for VoiceOver.
+/// The start and end marks next to Play (nothing selected) in a group of their own, so they read as one tool
+/// that belongs to the line on the ruler; a quiet × in it once a part is set. Icons only, the words are for
+/// VoiceOver. A set part lights the group's outline and underlay, the marks stay white.
 struct RangeButtons: View {
     @ObservedObject var model: EditorModel
+    /// As tall as the undo / redo arrows.
+    static let mark = CGSize(width: 16 * RangeMark.box.width / RangeMark.box.height, height: 16)
 
     var body: some View {
-        let set = model.exportPart != nil
         HStack(spacing: 0) {
             button(end: false) { model.setRangeIn() }
             button(end: true) { model.setRangeOut() }
             if model.project.exportRange != nil {
                 Button { model.clearExportRange() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .heavy))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .frame(width: 20, height: 20)
-                        .background(Theme.panel2, in: Circle())
-                        .frame(width: 28, height: 34)
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.45))
+                        .frame(width: 18, height: OutlinedGroup.height)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Export the whole video"))
             }
         }
-        .foregroundStyle(set ? Theme.accent : .white)
-        .padding(.horizontal, 3)
-        .background(set ? Theme.accent.opacity(0.14) : Color.white.opacity(0.06), in: Capsule())
-        .overlay(Capsule().strokeBorder(set ? Theme.accent.opacity(0.55) : Color.white.opacity(0.14), lineWidth: 1))
+        .foregroundStyle(.white)
+        .outlinedGroup(lit: model.exportPart != nil)
         .padding(.leading, 4)
-        .animation(.easeOut(duration: 0.15), value: set)
         .helperAnchor(HelperAnchor.editorRange)
     }
 
     private func button(end: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             RangeMark(end: end)
-                .frame(width: ExportRangeLayer.mark.width, height: ExportRangeLayer.mark.height)
-                .frame(width: 36, height: 34)
+                .frame(width: Self.mark.width, height: Self.mark.height)
+                .frame(width: 28, height: OutlinedGroup.height)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(loc(end ? "Export end" : "Export start"))
+    }
+}
+
+/// One look for the small outlined button groups (In / Out, undo / redo) and the + tiles beside the lanes:
+/// the same corner, fill and outline everywhere. Lit = lime outline and underlay (a part is set).
+enum OutlinedGroup {
+    static let radius: CGFloat = 8
+    static let height: CGFloat = 30
+}
+
+extension View {
+    func outlinedGroup(lit: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: OutlinedGroup.radius)
+        return self
+            .padding(.horizontal, 2)
+            .background(lit ? Theme.accent.opacity(0.14) : Theme.panel2, in: shape)
+            .overlay(shape.strokeBorder(lit ? Theme.accent.opacity(0.55) : Color.white.opacity(0.08), lineWidth: 1))
+            .animation(.easeOut(duration: 0.15), value: lit)
     }
 }
