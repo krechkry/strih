@@ -4,11 +4,24 @@ import Foundation
 // (2026-12-05): low resolution, hard clipped highlights and shadows, glow and star streaks from the bright
 // parts, soft but over-sharpened edges, box shaped blur, and an always dirty lens that lights up with the light.
 
-/// How many lines the camcorder has (the short side of the picture, like 480p).
+/// How many lines the camcorder has (the short side of the picture, like 480p). Saved as the number of lines,
+/// so projects from before the slider (240 / 360 / 480 only) open with the same look. Krystof 2026-12-15: one
+/// slider that snaps to the standard qualities from 144p to 720p, in this order (low to high).
 enum DadcamResolution: Int, Codable, CaseIterable {
-    case r240 = 240, r360 = 360, r480 = 480
+    case r144 = 144, r240 = 240, r360 = 360, r480 = 480, r576 = 576, r720 = 720
 
     var title: String { "\(rawValue)p" }
+
+    /// The slider position (0 = 144p ... 5 = 720p).
+    var step: Int { Self.allCases.firstIndex(of: self) ?? 2 }
+
+    /// The quality the slider snaps to at this position (rounded to the nearest step, clamped to the ends).
+    static func snapped(_ position: Double) -> DadcamResolution {
+        let all = allCases
+        guard position.isFinite else { return .r360 }
+        let i = Int(position.rounded())
+        return all[min(max(i, 0), all.count - 1)]
+    }
 }
 
 /// The color the camcorder gives: warm (yellowish, the references) or neutral.
