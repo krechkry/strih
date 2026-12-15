@@ -12,7 +12,7 @@ enum RangeMarkStyle: String, CaseIterable {
     case chevron       // F: an edge with a thin chevron
 
     /// The one the app uses.
-    static let current: RangeMarkStyle = .flag
+    static let current: RangeMarkStyle = .barArrow
 }
 
 /// A start mark (`end` false) or an end mark (mirrored). Drawn in a 14 x 24 box; the edge it marks is the box's
