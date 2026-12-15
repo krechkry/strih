@@ -4,6 +4,8 @@
 package cz.krechler.bombocut.editor
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.foundation.background
@@ -23,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -111,7 +117,7 @@ fun TranslateSheet(model: EditorModel) {
     val prefs = remember { PrefsSettings(context) }
     val caps = model.project.captions
     LaunchedEffect(Unit) { if (model.translateJob?.error != null) model.translateJob = null; TranslationPacks.loadCatalog() }
-    Text(loc("Translate captions"), color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp)
+    // inside the captions panel's tab there is no title (iOS)
     if (caps == null) { Text(loc("Make captions first."), color = Theme.muted); return }
     val app = AppLanguage.current
     var picked by remember { mutableStateOf(prefs.string("translateTarget") ?: "en") }
@@ -126,20 +132,9 @@ fun TranslateSheet(model: EditorModel) {
         val coll = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(app))
         TranslateLanguage.all.filter { it.code != caps.language }.sortedWith { a, b -> coll.compare(TranslateLanguage.localName(a.code, app), TranslateLanguage.localName(b.code, app)) }
     }
-    val list = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, targets.indexOfFirst { it.code == target } - 1))
-    LazyColumn(Modifier.fillMaxWidth().heightIn(max = 150.dp).background(Theme.panel2, RoundedCornerShape(16.dp)), state = list) {
-        items(targets, key = { it.code }) { l ->
-            val on = l.code == target
-            val have = TranslationPacks.directions(caps.language, l.code)?.let { TranslationPacks.isInstalled(it) } == true
-            Row(Modifier.fillMaxWidth().clickable(enabled = !busy) { picked = l.code; prefs.set("translateTarget", l.code) }
-                    .background(if (on) Theme.accent.copy(alpha = 0.18f) else Color.Transparent).padding(horizontal = 16.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("${l.flag}  ${TranslateLanguage.localName(l.code, app)}", color = if (on) Theme.accent else Color.White,
-                     fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                if (have) Text("✓", color = Theme.accent, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
+    // the language wheel (iOS Picker .wheel, 136 high): the one in the middle is picked when it settles
+    WheelPicker(targets.map { "${it.flag}  ${TranslateLanguage.localName(it.code, app)}" }, targets.indexOfFirst { it.code == target }.coerceAtLeast(0),
+                enabled = !busy) { i -> targets.getOrNull(i)?.let { picked = it.code; prefs.set("translateTarget", it.code) } }
     // Add as a new track / Replace
     TwoSideToggle("Add as a new track" to Icons.Filled.ClosedCaption,
                   "Replace" to Icons.Filled.Sync, asNewTrack, Modifier.fillMaxWidth(), enabled = !busy) { v ->
@@ -157,7 +152,7 @@ fun TranslateSheet(model: EditorModel) {
     }
     val name = TranslateLanguage.localName(target, app)
     if (ready) {
-        BigButton(locf("Translate to %@", name), enabled = !busy) { model.translateCaptions(context, target, dirs!!, asNewTrack) }
+        BigButton(locf("Translate to %@", name), enabled = !busy, icon = Icons.Filled.Translate) { model.translateCaptions(context, target, dirs!!, asNewTrack) }
     } else {
         Text(locf("%@ isn't downloaded yet. Download it once and captions translate offline, right here.", name),
              color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -169,7 +164,7 @@ fun TranslateSheet(model: EditorModel) {
                 Text("${Math.round(p * 100)} %", color = Color.Black, fontWeight = FontWeight.Bold)
                 Text("✕", color = Color.Black, fontWeight = FontWeight.Black, modifier = Modifier.clickable { TranslationPacks.cancel() }.padding(6.dp))
             }
-            dirs != null -> BigButton(locf("Download (%@)", TranslationPacks.sizeLabel(TranslationPacks.downloadSize(dirs))), enabled = !busy) { TranslationPacks.download(dirs) }
+            dirs != null -> BigButton(locf("Download (%@)", TranslationPacks.sizeLabel(TranslationPacks.downloadSize(dirs))), enabled = !busy, icon = Icons.Filled.Download) { TranslationPacks.download(dirs) }
             else -> Text(if (TranslationPacks.catalog == null) (TranslationPacks.catalogError ?: loc("Checking…")) else loc("Not available yet"),
                          color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                          modifier = Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(16.dp)).padding(vertical = 17.dp))
@@ -182,8 +177,46 @@ fun TranslateSheet(model: EditorModel) {
 }
 
 @Composable
-private fun BigButton(title: String, enabled: Boolean, action: () -> Unit) {
-    Text(title, color = Color.Black, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1,
-         modifier = Modifier.fillMaxWidth().background(Theme.accent.copy(alpha = if (enabled) 1f else 0.35f), RoundedCornerShape(16.dp))
-             .clickable(enabled = enabled, onClick = action).padding(vertical = 16.dp))
+private fun BigButton(title: String, enabled: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, action: () -> Unit) {
+    // the icon before the words, like iOS (character.bubble / arrow.down.circle)
+    Row(Modifier.fillMaxWidth().background(Theme.accent.copy(alpha = if (enabled) 1f else 0.35f), RoundedCornerShape(16.dp))
+            .clickable(enabled = enabled, onClick = action).padding(vertical = 16.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        icon?.let { androidx.compose.material3.Icon(it, null, tint = Color.Black, modifier = Modifier.padding(end = 8.dp).size(20.dp)) }
+        Text(title, color = Color.Black, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
+    }
+}
+
+/** A vertical wheel (iOS Picker .wheel): rows slide under a band in the middle, the one there is picked when it rests. */
+@Composable
+fun WheelPicker(items: List<String>, selected: Int, enabled: Boolean = true, pick: (Int) -> Unit) {
+    val rowH = 34.dp
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = selected)
+    val rowPx = with(androidx.compose.ui.platform.LocalDensity.current) { rowH.toPx() }
+    val centered by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf {
+            (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > rowPx / 2) 1 else 0).coerceIn(0, maxOf(0, items.size - 1))
+        }
+    }
+    val latest by androidx.compose.runtime.rememberUpdatedState(pick)
+    LaunchedEffect(state) {
+        androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving ->
+            if (!moving) { val i = centered; state.animateScrollToItem(i); latest(i) }
+        }
+    }
+    LaunchedEffect(selected) { if (!state.isScrollInProgress && centered != selected) state.scrollToItem(selected) }
+    Box(Modifier.fillMaxWidth().height(136.dp).background(Theme.panel2, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(rowH).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(8.dp)))
+        LazyColumn(Modifier.fillMaxSize(), state = state, userScrollEnabled = enabled,
+                   contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = (136.dp - rowH) / 2),
+                   flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state)) {
+            items(items.size) { i ->
+                val d = kotlin.math.abs(i - centered)
+                Box(Modifier.fillMaxWidth().height(rowH).clickable(enabled = enabled) { pick(i) }, contentAlignment = Alignment.Center) {
+                    Text(items[i], color = Color.White.copy(alpha = if (d == 0) 1f else if (d == 1) 0.55f else 0.3f),
+                         fontWeight = if (d == 0) FontWeight.SemiBold else FontWeight.Normal, fontSize = 17.sp, maxLines = 1)
+                }
+            }
+        }
+    }
 }
