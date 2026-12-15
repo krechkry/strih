@@ -189,6 +189,8 @@ object CompositionBuilder {
                                   stackCrop,
                                   stackCrop?.let { ClipPlacement.stackEffect(stack!!, stackStart, stackLength, width, height,
                                                                              framing = if (live) KeyView.framing else null) },
+                                  // Camera Shake's motion blur (iOS: the Motion blur slider), on the shaken, placed picture
+                                  c.fxs.shake?.takeIf { it.shutter > 1 && it.intensity > 0.001 }?.let { ShakeBlur(it, start, live) },
                                   // lens and film effects of Adjust and the filter on the placed picture (iOS EffectsRenderer.canvas),
                                   // then the Stack's own
                                   CanvasFX.effect(cz.krechler.bombocut.model.FilterEffects.effects(start0.effects, c.filter)),
@@ -482,13 +484,17 @@ object CompositionBuilder {
                                   },
                                   // Drop Shadow: the picture a bit smaller in its frame, so the shadow fits around it
                                   // (layerBase makes up for it); sized to the layer, falling the way it is set
-                                  *(fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow).let { fx -> if (fx == null || look == null) emptyArray() else {
+                                  *(if (look == null || LayerFX.pad(look) >= 1.0) emptyArray() else {
                                       val pad = LayerFX.pad(look); val r = maxOf(look.aspect ?: 1.0, 0.0001) / (lw.toDouble() / lh)
-                                      arrayOf<androidx.media3.common.Effect>(
+                                      listOfNotNull<androidx.media3.common.Effect>(
                                           ClipPlacement.effect(cz.krechler.bombocut.model.ClipTransform(scale = pad), lw, lh)!!,
-                                          DropShadowEffect(fx.shadowSettings, pad * minOf(minOf(1.0, r) * lw, minOf(1.0, 1 / r) * lh) / minOf(lw, lh)) { us ->
-                                              look.pose(LayerFX.held(look, us / 1e6)).first.rotation })
-                                  } }),
+                                          fxs.first(cz.krechler.bombocut.model.FXKind.dropShadow)?.let { fx ->
+                                              DropShadowEffect(fx.shadowSettings, pad * minOf(minOf(1.0, r) * lw, minOf(1.0, 1 / r) * lh) / minOf(lw, lh)) { us ->
+                                                  look.pose(LayerFX.held(look, us / 1e6)).first.rotation } },
+                                          // Contact Shadow (iOS 1.5 07): the picture standing on its own bottom edge in its frame
+                                          fxs.first(cz.krechler.bombocut.model.FXKind.contactShadow)?.let { ContactShadowEffect(it.contactSettings) },
+                                      ).toTypedArray()
+                                  }),
                                   // a Stack's crop, worked out where the layer lands on the canvas
                                   cut?.let { StackCutEffect(it) })
         val b = EditedMediaItem.Builder(media).setEffects(Effects(audio, video)).setDurationUs(us(sourceDuration))

@@ -25,7 +25,7 @@ object CensorAnalysis {
     /** The drawn box followed from `anchor` through t0...t1 (normalized upright source, top-left origin). */
     suspend fun area(file: String, t0: Double, t1: Double, anchor: Double, box: CensorBox, progress: (Double) -> Unit): CensorAreaTrack {
         val pins = Analyzer.pin(cz.krechler.bombocut.model.Paths.mediaFile(file), t0, t1, anchor, listOf(box.x, box.y, box.w, box.h), progress)
-        val samples = pins.map { TrackSample(it.t, it.x, it.y, box.w * it.z, box.h * it.z) }
+        val samples = cz.krechler.bombocut.model.ClipFollow.samples(pins, box.w, box.h)
         return CensorAreaTrack(file, t0, t1, anchor, box, CensorPath.steady(samples))
     }
 

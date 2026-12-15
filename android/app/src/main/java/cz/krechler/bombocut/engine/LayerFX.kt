@@ -38,7 +38,13 @@ object LayerFX {
         o.shownFXs.shake?.let { ShakeMotion.offset(it, t - o.start) }
 
     /** How much of the canvas-size frame a video layer fills, so its shadow has room inside the frame. */
-    fun pad(o: Overlay): Double = if (o.kind.isVideo && o.shownFXs.first(FXKind.dropShadow) != null) 0.7 else 1.0
+    fun pad(o: Overlay): Double = when {
+        !o.kind.isVideo -> 1.0
+        // room under it for the shadow on the floor (it may fall farther than the frame: then it is cut)
+        o.shownFXs.first(FXKind.contactShadow) != null -> 0.5
+        o.shownFXs.first(FXKind.dropShadow) != null -> 0.7
+        else -> 1.0
+    }
 
     // MARK: On the layer's own picture (straight ARGB, row 0 at the top)
 

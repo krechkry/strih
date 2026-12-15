@@ -33,6 +33,10 @@ Podrobně: [android-test-2026-12-16.md](android-test-2026-12-16.md). Titulky sro
 15. Efekty a Přechody: řádek Oblíbené, Vše, kategorie; srdíčko (nebo podržet), oblíbené zůstanou i v jiném projektu.
 16. Kulaté tlačítko na střihu: panel na Žádný, nic se nepřidá.
 17. Cenzura Elipsa: v náhledu limetkový rámeček, táhni ho a rohy.
+18. Cenzura: Sledovat oblast, Vybrat, co sledovat: bílý čárkovaný rámeček, dej ho na obličej, Analyzovat, Play.
+19. Otřesy kamery: posuvník Motion blur, na Zemětřesení je rozmazání vidět.
+
+Ověřeno v emulátoru i body 13 a 14 (i v exportu), 15, 17, 18 (analýza doběhla), 19, Použít subjekt u Rozmazání objektivu (postava ostrá). Neověřeno: hledání obličejů a očí na skutečném záběru s obličejem (testovací záběry žádný nemají), GIF vrstva z iPhonu (video s průhledností).
 
 Ověřeno v emulátoru (vlastní kopie bombocut-36): body 1 (náhled), 2 a 3 bez světel, 4, 6 z připravené analýzy, 7, 9, 10, 11 včetně exportu (3 s + karta). Neověřeno: analýza obličejů a sledování oblasti na skutečném záběru, rychlost na telefonu, Použít subjekt.
 

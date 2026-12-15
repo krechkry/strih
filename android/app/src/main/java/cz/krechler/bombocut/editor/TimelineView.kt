@@ -628,6 +628,17 @@ private fun ClipBlock(model: EditorModel, c: Clip, x: Dp, widthDp: Float, px: Fl
                 }
             }
         }
+        // a GIF clip: a small lime mark where each whole loop ends (iOS 1.5 05), the edge catches there
+        c.loop?.takeIf { it > 0.05 }?.let { loop ->
+            Canvas(Modifier.matchParentSize()) {
+                var k = 1
+                while (c.inPoint + k * loop < c.outPoint - 1e-3 && k < 200) {
+                    val x = (c.retime.local(c.inPoint + k * loop) * px).toFloat() * density
+                    drawRect(Theme.accent, androidx.compose.ui.geometry.Offset(x - density, size.height - 10 * density), androidx.compose.ui.geometry.Size(2 * density, 10 * density))
+                    k++
+                }
+            }
+        }
         // keyframes as small diamonds along the bottom (iOS: the clip's keyframe marks), lime on the one under the playhead
         if (c.keyframes.isNotEmpty()) Canvas(Modifier.matchParentSize()) {
             for (kf in c.keyframes) {
