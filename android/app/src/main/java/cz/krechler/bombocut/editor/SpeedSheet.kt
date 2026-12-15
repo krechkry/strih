@@ -637,13 +637,13 @@ fun EditorModel.openTransitionForSelection() {
 }
 
 /**
- * The round button on a cut (nothing selected, iOS quickTransition): a plain cut gets the default crossfade (one undo
- * step), then the Transition panel is on that cut either way: clip k + 1 picked at its start, the playhead in the
+ * The round button on a cut (nothing selected, iOS quickTransition, 1.5 10): nothing is added (the panel opens on None
+ * until one is picked), the Transition panel is on that cut: clip k + 1 picked at its start, the playhead in the
  * middle of the transition.
  */
 fun EditorModel.quickTransition(cut: Int) {
     if (cut < 0 || cut + 1 >= project.clips.size) return
-    project.withDefaultTransition(cut, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
     selectedClipID = project.clips[cut + 1].id
     transitionAtStart = true
@@ -657,7 +657,7 @@ fun EditorModel.quickTransition(cut: Int) {
  */
 fun EditorModel.quickEdgeTransition(start: Boolean) {
     val owner = project.edgeOwner(start) ?: return
-    project.withDefaultEdgeTransition(start, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedClipID = null; selectedStackID = null
     when (owner) {
         is cz.krechler.bombocut.model.EdgeOwner.OfClip -> selectedClipID = project.clips[owner.index].id
