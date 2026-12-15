@@ -173,7 +173,7 @@ struct FXSheet: View {
                             LazyVGrid(columns: Device.grid(3, spacing: 8, padMin: 120), spacing: 8) {
                                 ForEach(kinds) { k in
                                     let n = on.firstIndex { $0.kind == k }
-                                    LibraryTile(title: k.title, selected: n != nil, pick: { model.toggleFX(k) },
+                                    LibraryTile(title: k.title, selected: n != nil, pick: { pick(k, on: n != nil) },
                                                 adjust: {
                                                     model.focusFX(k)
                                                     adjusting = true
@@ -229,6 +229,17 @@ struct FXSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(loc("Order"))
             }
+        }
+    }
+
+    /// A tap on an effect in the library. Censor Bar ("Cenzura 2") opens its settings right away when it goes on,
+    /// which starts finding the eyes: on its own it shows nothing until they are found (Krystof 2026-12-15).
+    private func pick(_ k: FXKind, on: Bool) {
+        if k == .censorBar, !on {
+            model.focusFX(k)
+            adjusting = true
+        } else {
+            model.toggleFX(k)
         }
     }
 
