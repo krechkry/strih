@@ -289,7 +289,8 @@ Zadání: Krystofův dokument "Bombocut Robo Proxy Music" a jeho upřesnění z 
 - [ ] Android: víc efektů na klipu (`moreFX`), teď čte a hraje jen první. Nestavět, dokud o to Krystof nepožádá
 - [ ] Mac: víc efektů na klipu (parita). Nestavět, dokud o to Krystof nepožádá
 
-- [ ] TestFlight build 1.5 (2612151828, 2026-12-15, z `v1.5` f854bf59): všechno z 2612151118 plus předělaný Helios, Cenzura 2 se otevře hned po ťuknutí, In / Out ikony B a klidnější vzhled. Nahráno z lokálního archivu, CI bylo ve frontě. Krystof testuje na iPhonu.
+- [ ] TestFlight build 1.5 (2612151953, 2026-12-15, z `v1.5` 334e30a1): všechno z 2612151828 plus čistý layout a lupa místo Bomba (iOS 1.5 22). Krystof testuje na iPhonu.
+- [x] TestFlight build 1.5 (2612151828, 2026-12-15, z `v1.5` f854bf59): všechno z 2612151118 plus předělaný Helios, Cenzura 2 se otevře hned po ťuknutí, In / Out ikony B a klidnější vzhled. Nahráno z lokálního archivu, CI bylo ve frontě. Nahrazený buildem 2612151953.
 - [x] TestFlight build 1.5 (2612151118, 2026-12-15, z `v1.5` 9d709d20): všechno z 2612141643 plus Lens Blur, Helios, Nízká kvalita, posuvník rozlišení u Dadcam (144p až 720p), animace titulků Slova nahoru (Word rise), test rychlosti HSL. Krystof testoval na iPhonu. Nahrazený buildem 2612151828.
 - [x] TestFlight build 1.5 (2612141643, 2026-12-14, z `v1.5` da2f5dcf): stackování efektů, Cenzura 1 a 2 se sledováním vybraného cíle, export části (nové ikony a popup), přechod jen čistým ťuknutím, Chroma Key v liště, Magická maska schovaná. Krystof testuje na iPhonu. Nahrazený buildem 2612151118.
 - [x] TestFlight build 1.5 (2612140646, 2026-12-14, z `v1.5` 212ed4b7): všechno z 2612132158 plus Cenzura (dřív Mozaika: oblast, sledování, obličeje, lidi, pruh přes oči). Krystof testuje na iPhonu (What to Test vyplněné, seznam v `docs/co-testovat.md`). Nahrazený buildem 2612141643.
