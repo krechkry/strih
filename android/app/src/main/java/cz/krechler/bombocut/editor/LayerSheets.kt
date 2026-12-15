@@ -659,14 +659,8 @@ internal fun CaptionStyleControls(model: EditorModel, k: Int) {
                              .clickable { model.recutCaptions(k, n, st.maxChars) }
                              .padding(horizontal = 14.dp, vertical = 8.dp))
                 }
-                androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                Text("-", color = Color.White, fontWeight = FontWeight.Black,
-                     modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
-                         .clickable { model.recutCaptions(k, st.lines, maxOf(8, st.maxChars - 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
-                Text("${st.maxChars}", color = Color.White, fontWeight = FontWeight.Black)
-                Text("+", color = Color.White, fontWeight = FontWeight.Black,
-                     modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.CircleShape)
-                         .clickable { model.recutCaptions(k, st.lines, minOf(48, st.maxChars + 2)) }.padding(horizontal = 14.dp, vertical = 6.dp))
+                // characters per line: a wheel 8 to 48 in steps of 2 (iOS NumberWheel)
+                NumberWheel((8..48 step 2).toList(), st.maxChars, Modifier.weight(1f)) { v -> model.recutCaptions(k, st.lines, v) }
             }
             val ctx = androidx.compose.ui.platform.LocalContext.current
             // remembered for the next captions you make (iOS CaptionPrefs.remember)

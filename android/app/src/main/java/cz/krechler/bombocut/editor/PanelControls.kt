@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,5 +78,53 @@ fun OnOffRow(title: String, subtitle: String? = null, isOn: Boolean, set: (Boole
         }
         Spacer(Modifier.padding(4.dp))
         Switch(isOn, set, colors = SwitchDefaults.colors(checkedTrackColor = Theme.accent, checkedThumbColor = Color.Black))
+    }
+}
+
+/**
+ * A row of numbers that spins sideways and settles on one, the one in the middle on a lime box (iOS NumberWheel).
+ * `set` gets the number it settled on.
+ */
+@Composable
+fun NumberWheel(values: List<Int>, value: Int, modifier: Modifier = Modifier, set: (Int) -> Unit) {
+    fun nearest(v: Int) = values.indices.minByOrNull { kotlin.math.abs(values[it] - v) } ?: 0
+    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = nearest(value))
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val itemPx = with(density) { 48.dp.toPx() }
+    val centered by androidx.compose.runtime.remember {
+        androidx.compose.runtime.derivedStateOf {
+            (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > itemPx / 2) 1 else 0).coerceIn(0, values.size - 1)
+        }
+    }
+    val latestSet by androidx.compose.runtime.rememberUpdatedState(set)
+    // settled: that number is the value
+    androidx.compose.runtime.LaunchedEffect(state) {
+        androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving ->
+            if (!moving) { val i = centered; state.animateScrollToItem(i); if (values[i] != value) latestSet(values[i]) }
+        }
+    }
+    // changed from elsewhere (undo, a preset): the wheel follows
+    androidx.compose.runtime.LaunchedEffect(value) { if (!state.isScrollInProgress && values[centered] != value) state.scrollToItem(nearest(value)) }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.height(50.dp).background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(15.dp))) {
+        val side = (maxWidth - 48.dp) / 2
+        androidx.compose.foundation.layout.Box(Modifier.align(Alignment.Center).size(44.dp, 42.dp)
+            .background(Theme.accent, androidx.compose.foundation.shape.RoundedCornerShape(11.dp)))
+        androidx.compose.foundation.lazy.LazyRow(state = state, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = side),
+            flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(state),
+            modifier = Modifier.fillMaxWidth()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    // the ends fade out (iOS mask)
+                    drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color.Transparent, 0.18f to Color.White,
+                                                                                    0.82f to Color.White, 1f to Color.Transparent),
+                             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                }) {
+            items(values.size) { i ->
+                androidx.compose.foundation.layout.Box(Modifier.width(48.dp).height(50.dp), contentAlignment = Alignment.Center) {
+                    Text("${values[i]}", color = if (i == centered) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+        }
     }
 }

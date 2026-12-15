@@ -63,7 +63,7 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
 - OPRAVENO: Titulky se umisťují tahem prstem v náhledu a štípnutím se mění velikost, když je otevřené Rozložení
   (iOS). Dřív Android neuměl tah a měl místo toho posuvník Pozice, ten je pryč. Chytí se kterákoli stopa pod prstem.
 - OPRAVENO: Přepínač "VHS vzhled" je v sekci Animace jako na iOS (byl v Box).
-- JINAK (nechávám): Počet znaků na řádek je +/- místo kolečka.
+- OPRAVENO: Počet znaků na řádek je kolečko 8 až 48 po dvou vedle "1 řádek / 2 řádky" jako iOS (dřív +/-).
 - JINAK: Na Androidu je při otevřeném panelu vidět jen horní část náhledu, titulky dole jsou pod panelem (iOS
   náhled zmenší nad panel). Pro tah je potřeba je mít nahoře nebo panel stáhnout.
 - OPRAVENO: Přehrávání se při generování titulků zastaví jako na iOS.
