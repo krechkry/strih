@@ -6,7 +6,9 @@ import SwiftUI
 /// The Mac also draws a faint line between groups.
 enum ToolGroup: Int, Comparable {
     // order in the bar (Krystof 2026-11-30: text and captions right after cutting, the look after the frame)
-    case cut, text, frame, look, sound, other
+    // `rare`: tools used now and then (Krystof 2026-12-15: "Přesun ikonky pozpátku, zmrazit a kopírovat jako
+    // overlay až na konec bottom bar (poslední nech disable)"), after everything else, before Disable
+    case cut, text, frame, look, sound, rare, other
 
     /// The one switch for the group colors. Off: every icon stays white (the lime accent still marks what's on).
     /// Debug builds can flip it for one run: `-macToolColors NO`.
@@ -31,9 +33,11 @@ enum ToolGroup: Int, Comparable {
     /// Which group a tool belongs to, by its (English) label.
     static func of(_ label: String) -> ToolGroup {
         switch label {
-        case "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
+        case "Split", "Merge", "Slip", "Speed", "Duplicate",
              "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM":
             return .cut
+        case "Freeze", "Reverse", "Forward", "Copy as overlay":
+            return .rare
         case "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
              "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background":
             return .look
@@ -58,7 +62,7 @@ enum ToolGroup: Int, Comparable {
         case .frame: return Color(red: 0.62, green: 0.84, blue: 1.0)   // sky: where it sits in the frame
         case .text: return Color(red: 1.0, green: 0.70, blue: 0.80)    // pink: words
         case .sound: return Color(red: 1.0, green: 0.82, blue: 0.56)   // amber: sound
-        case .cut, .other: return nil
+        case .cut, .rare, .other: return nil
         }
     }
 }
