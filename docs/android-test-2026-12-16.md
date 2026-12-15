@@ -106,8 +106,10 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OK: Speech (odšumění): zapnout, "Ready" za pár sekund.
 - OPRAVENO: Filtry ukazovaly jen barevný přechod, iOS ukazuje vybraný záběr přes každý filtr. Teď náhled záběru
   pod playheadem (klip, obrázkový klip, vrstva, vrstva úprav, Stack), načte se jen při změně výběru.
-- JINAK (zbývá): dlaždice filtrů jsou 4 vedle sebe po 76 dp s mezerou vpravo, iOS má 3 sloupce přes celou šířku,
-  vybraná dlaždice je limetková karta s tlačítkem Upravit, Apple Log vzhledy jako obrázky. Dlouhé názvy se uříznou.
+- OPRAVENO: Dlaždice filtrů jako iOS: 3 sloupce přes celou šířku, každá na šedé kartě, vybraná limetková s černým
+  názvem, Apple Log vzhledy taky jako obrázky.
+- JINAK (zbývá, větší port): iOS má u filtrů kategorie, oblíbené (srdíčko), přetahování do kategorií a kulaté
+  tlačítko Upravit přímo na vybrané dlaždici; Android má nastavení filtru pod galerií.
 - JINAK (lišty, parita, nechávám session Android 1.5 01): chybí Stickers, Chroma Key jako vlastní nástroj u fotky
   a Stacku, Efekty na vrstvě úprav a Stacku, Unstack u klipu ve Stacku, Track a Mask u fotky, Transform a Adjust
   u textu, u vrstvy úprav "Composite" místo "Opacity", police oblíbených u přechodů, většina efektů 1.5.
