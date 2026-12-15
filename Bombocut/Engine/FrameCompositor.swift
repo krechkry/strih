@@ -585,8 +585,11 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
     /// its own whose source is that picture: Adjust color and filter, placement with keyframes and AutoZoom over the
     /// whole Stack, stabilization and tracking of that picture, crop, in / out animation, opacity, subject mask
     /// (with what goes behind the subject), motion blur of its own moves, and its film effects.
+    /// `transparent`: a Stack of layers only (iOS 1.5 24): its layers' picture on a see-through canvas, nothing
+    /// under it (no background, no subject mask), the looks only where the layers are.
     func stackLayer(_ img: CIImage, _ l: StackStore.Layer, t: Double, size: CGSize, preview: Bool, hasOverlays: Bool,
-                    video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool) -> CIImage {
+                    video: @escaping (UUID) -> (CIImage, CGAffineTransform)?, masked: inout Bool,
+                    transparent: Bool = false) -> CIImage {
         let frame = CGRect(origin: .zero, size: size)
         let s = l.stack
         // the Stack's own texts, pictures and videos: on its clips' picture, so its layer goes over them too
@@ -664,15 +667,17 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         if opacity < 0.999 {
             image = image.applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: max(0, opacity))])
         }
-        let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
-        image = image.composited(over: bg).cropped(to: frame)
+        if !transparent {
+            let bg = CIImage(color: StackStore.shared.background).cropped(to: frame)
+            image = image.composited(over: bg).cropped(to: frame)
+        }
         // its own moves (keyframes, AutoZoom, in / out) smeared like a camera move
         if s.blurAmount > 0.001 {
             image = Self.transitionBlur(image, Self.stackMotion(s, transform: transform, local: local, length: length,
                                                                amount: s.blurAmount), size: size)
         }
         // subject cut-out of the Stack's picture: what goes behind the subject goes under it
-        if let m = s.mask, !m.kind.painted,
+        if let m = s.mask, !m.kind.painted, !transparent,
            let raw = SubjectMasker.shared.mask(for: image, frame: frame, kind: m.kind) {
             let mask = SubjectMasker.refine(raw, m, frame: frame)
             var back = SubjectMasker.background(image, m, frame: frame)
@@ -695,7 +700,13 @@ class FrameCompositor: NSObject, AVVideoCompositing, @unchecked Sendable {
         }
         image = EffectsRenderer.canvas(image, FilterRenderer.effects(look.effects, filter), size: size, frame: Int((t * 30).rounded()))
         // the looks of the whole picture (VHS, Dadcam, Low Quality, Lens Blur, Helios), in their order
-        return showMatte ? image : FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview)
+        if showMatte { return image }
+        let looked = FXRenderer.frameLooks(image, fxs, at: local, size: size, preview: preview)
+        guard transparent, !fxs.isEmpty else { return looked }
+        // layers only: the looks stay where the layers are, the rest stays see-through
+        return looked.applyingFilter("CIBlendWithAlphaMask", parameters: [
+            kCIInputBackgroundImageKey: CIImage(color: .clear).cropped(to: frame),
+            kCIInputMaskImageKey: image]).cropped(to: frame)
     }
 
     /// How fast a Stack's picture moves at Stack time `local` (canvas fractions and log zoom per second), for its

@@ -2066,8 +2066,32 @@ struct OverlayLane: View {
         }
         // the edges sit outside the block: its touch area reaches out to them, or they would be cut off
         .contentShape(OutsetX(dx: selected ? LaneEdge.width + 8 : 0))
+        .overlay(alignment: .topLeading) {
+            // a Stack of layers only (iOS 1.5 24): its open / close chip on its first layer
+            if model.pick == nil, let st = owner, st.isLayersOnly, model.firstLayer(of: st) == o.id {
+                Button { model.toggleStackOpen(st.id) } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: st.open ? "square.stack.3d.up" : "square.stack.3d.up.fill")
+                        Image(systemName: st.open ? "lock.open.fill" : "lock.fill").font(.system(size: 7, weight: .heavy))
+                    }
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(st.open ? .white : .black)
+                    .padding(.horizontal, 4).frame(height: 15)
+                    .background(st.open ? Color.black.opacity(0.65) : Color.white, in: RoundedRectangle(cornerRadius: 4))
+                    .padding(2)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc(st.open ? "Close stack" : "Open stack"))
+            }
+        }
         .onTapGesture {
             if model.pick != nil { model.togglePick(o.id); return }
+            // a closed Stack of layers only: a tap on any of its layers selects the Stack (like its clips would)
+            if let st = owner, st.isLayersOnly, !st.open {
+                model.selectStack(model.selectedStackID == st.id ? nil : st.id)
+                return
+            }
             // tap 1 selects, tap 2 deselects
             if selected { model.selectOverlay(nil) } else { model.selectOverlay(o.id) }
         }

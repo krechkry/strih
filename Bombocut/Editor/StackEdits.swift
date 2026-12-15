@@ -463,4 +463,9 @@ extension EditorModel {
 
     /// The Stack a layer belongs to and whether it is closed (the timeline draws it as part of the Stack).
     func layerStack(_ id: UUID) -> ClipStack? { project.stack(ofLayer: id) }
+
+    /// The first layer (earliest, then lowest row) of a Stack of layers only: it carries the open / close chip.
+    func firstLayer(of st: ClipStack) -> UUID? {
+        project.overlays.filter { st.layerIDs.contains($0.id) }.min { $0.start < $1.start }?.id
+    }
 }

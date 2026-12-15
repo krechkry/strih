@@ -4683,7 +4683,9 @@ final class EditorModel: ObservableObject {
         switch p.kind {
         case .stack:
             let clips = project.clips.filter { p.picked.contains($0.id) }.count
-            return clips >= 2 || (clips == 1 && project.overlays.contains { p.picked.contains($0.id) })
+            let layers = project.overlays.filter { p.picked.contains($0.id) }.count
+            // layers only (iOS 1.5 24): two or more
+            return clips >= 2 || (clips == 1 && layers > 0) || (clips == 0 && layers >= 2)
         case .stackLayers: return true
         default: return p.picked.count >= 1
         }
@@ -6265,7 +6267,17 @@ extension EditorModel {
     /// Picked texts, pictures and videos join it too, when they sit over its clips (at least a frame).
     func stackClips(_ ids: Set<UUID>) {
         let idx = project.clips.indices.filter { ids.contains(project.clips[$0].id) }
-        guard let a = idx.min(), let b = idx.max() else { return }
+        guard let a = idx.min(), let b = idx.max() else {
+            // no clips: a Stack of layers only (iOS 1.5 24), two layers or more, in their drawing order
+            let layers = project.overlays.filter { ids.contains($0.id) }.map(\.id)
+            guard layers.count >= 2 else { return }
+            var st = ClipStack(clipIDs: [])
+            st.layerIDs = layers
+            mutateLook { $0.putStack(st) }
+            selectStack(st.id)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            return
+        }
         let members = project.clips[a...b].map(\.id)
         var st = ClipStack(clipIDs: members)
         // the layers: the ones over the new Stack's clips, in the order they are drawn

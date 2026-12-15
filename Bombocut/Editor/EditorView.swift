@@ -1086,7 +1086,11 @@ struct EditorView: View {
                     }
                     disableButton
                 } else if let k = model.selectedStackIndex {
-                    stackTools(model.project.stacks[k])
+                    if model.project.stacks[k].isLayersOnly {
+                        layerStackTools(model.project.stacks[k])
+                    } else {
+                        stackTools(model.project.stacks[k])
+                    }
                 } else if let i = model.selectedIndex {
                     let clip = model.project.clips[i]
                     if let st = model.project.stack(of: clip.id) {
@@ -1291,6 +1295,26 @@ struct EditorView: View {
         model.playheadIntoSelected()
         if crop { model.transformTab = .crop } else if model.transformTab == .crop { model.transformTab = .transform }
         sheet = .crop
+    }
+
+    /// A selected Stack of layers only (iOS 1.5 24): what goes on its layers' picture, and the Stack itself. No
+    /// tools that need clips (split, speed, freeze, captions, sound).
+    @ViewBuilder
+    private func layerStackTools(_ st: ClipStack) -> some View {
+        ToolButton(icon: "square.stack.3d.up", label: "Open stack") { model.toggleStackOpen(st.id) }
+        ToolButton(icon: "square.3.layers.3d", label: "Layers", tint: Theme.accent) { sheet = nil; model.startStackLayersPick() }
+        if pro || Device.mac { ToolButton(icon: "slider.horizontal.3", label: "Adjust") { model.pause(); sheet = .adjust } }
+        ToolButton(icon: "camera.filters", label: "Filters") { model.pause(); sheet = .filters }
+        ToolButton(icon: "wand.and.rays", label: "Effects", tint: st.fxs.isEmpty ? .white : Theme.accent) {
+            model.pause(); model.playheadIntoSelected(); sheet = .fx
+        }
+        ToolButton(icon: "crop", label: "Crop") { openTransform(crop: true) }
+        ToolButton(icon: "arrow.up.and.down.and.arrow.left.and.right", label: "Transform") { openTransform(crop: false) }
+        if pro { ToolButton(icon: "plus.magnifyingglass", label: "AutoZoom") { model.pause(); sheet = .autoZoom } }
+        if !model.stackTransformNow(st).isIdentity {
+            ToolButton(icon: "arrow.counterclockwise", label: "Reset") { model.resetStackTransform() }
+        }
+        ToolButton(icon: "square.stack.3d.up.slash", label: "Unstack") { model.unstackSelected() }
     }
 
     /// A selected Stack: what goes on top of all its clips, and the Stack itself.

@@ -79,6 +79,12 @@ struct ClipStack: Codable, Hashable, Identifiable {
 
     var blurAmount: Double { motionBlurOn ? motionBlur : 0 }
 
+    /// A Stack made of texts, pictures, videos and adjustment layers only, no clips (iOS 1.5 24, Krystof
+    /// 2026-12-15: "Chci moct udělat Stack jen z overlays / texts"). It sits in the layer lanes, its time is the
+    /// span of its layers, its layer goes on their picture (on a see-through canvas) like on a Stack's clips.
+    /// Older apps drop it on opening (an empty Stack goes); the layers stay as they are.
+    var isLayersOnly: Bool { clipIDs.isEmpty && !layerIDs.isEmpty }
+
     /// Anything of its own on top of the clips (or just a group).
     var hasLayer: Bool {
         !transform.isIdentity || opacity < 0.999 || effects.hasColor || effects.hasCanvasFX
@@ -257,8 +263,14 @@ extension Project {
         return a...b
     }
 
-    /// Where a Stack sits on the timeline.
+    /// Where a Stack sits on the timeline. A Stack of layers only (iOS 1.5 24): from its first layer's start to its
+    /// last layer's end.
     func stackTime(_ s: ClipStack) -> (start: Double, end: Double)? {
+        if s.isLayersOnly {
+            let mine = overlays.filter { s.layerIDs.contains($0.id) }
+            guard let a = mine.map(\.start).min(), let b = mine.map(\.end).max() else { return nil }
+            return (a, b)
+        }
         guard let r = stackRange(s) else { return nil }
         let starts = clipStarts
         return (starts[r.lowerBound], starts[r.upperBound] + clips[r.upperBound].duration)
@@ -272,7 +284,14 @@ extension Project {
         var index: [UUID: Int] = [:]
         for (k, c) in clips.enumerated() { index[c.id] = k }
         var taken = Set<Int>()
+        let layerIDs = Set(overlays.map(\.id))
         stacks = stacks.compactMap { s in
+            // a Stack of layers only (iOS 1.5 24): stays while it has a layer
+            if s.isLayersOnly {
+                var n = s
+                n.layerIDs = s.layerIDs.filter { layerIDs.contains($0) }
+                return n.layerIDs.isEmpty ? nil : n
+            }
             let ix = s.clipIDs.compactMap { index[$0] }
             guard let a = ix.min(), let b = ix.max() else { return nil }
             let run = (a...b).filter { !taken.contains($0) }
@@ -347,7 +366,9 @@ extension Project {
         var byID: [UUID: Overlay] = [:]
         for o in overlays { byID[o.id] = o }
         var taken = Set<UUID>()
-        for k in stacks.indices where !stacks[k].layerIDs.isEmpty {
+        // (a Stack of layers only is made of them: they always fit; taken by it, they leave other Stacks)
+        for k in stacks.indices where stacks[k].isLayersOnly { taken.formUnion(stacks[k].layerIDs) }
+        for k in stacks.indices where !stacks[k].layerIDs.isEmpty && !stacks[k].isLayersOnly {
             let s = stacks[k]
             let kept = s.layerIDs.filter { id in
                 guard !taken.contains(id), let o = byID[id], layerFits(o, in: s) else { return false }
@@ -365,7 +386,7 @@ extension Project {
         guard stacks.contains(where: { !$0.layerIDs.isEmpty }) else { return }
         var oldStart: [UUID: Double] = [:]
         for o in old.overlays { oldStart[o.id] = o.start }
-        for s in stacks where !s.layerIDs.isEmpty {
+        for s in stacks where !s.layerIDs.isEmpty && !s.isLayersOnly {
             guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
                   let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) < 1e-3 else { continue }
             let dt = b.start - a.start
@@ -387,7 +408,7 @@ extension Project {
         var was: [UUID: Overlay] = [:]
         for o in old.overlays { was[o.id] = o }
         var gone = Set<UUID>()
-        for s in stacks where !s.layerIDs.isEmpty {
+        for s in stacks where !s.layerIDs.isEmpty && !s.isLayersOnly {
             guard let before = old.stacks.first(where: { $0.id == s.id }), let a = old.stackTime(before),
                   let b = stackTime(s), abs((a.end - a.start) - (b.end - b.start)) >= 1e-3 else { continue }
             for id in s.layerIDs {
