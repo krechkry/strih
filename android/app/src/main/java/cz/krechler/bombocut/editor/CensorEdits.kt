@@ -143,9 +143,18 @@ fun CensorSettings(model: EditorModel, fx: ClipFX, layer: Overlay?) {
         FXSlider("Up / down", b.y + b.h / 2) { place(b.copy(y = it - b.h / 2)) }
         FXSlider("Width", b.w, 0.02..1.0) { place(b.copy(x = b.x + b.w / 2 - it / 2, w = it)) }
         FXSlider("Height", b.h, 0.02..1.0) { place(b.copy(y = b.y + b.h / 2 - it / 2, h = it)) }
-        if (onClip) Row(horizontalArrangement = gap) {
+        if (onClip) Row(androidx.compose.ui.Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = gap) {
             FXPill("Follow the area", c.track) { model.setCensor(fx, c.copy(track = !c.track)) }
-            if (c.track) FXPill("Grow and shrink with it", c.scale) { model.setCensor(fx, c.copy(scale = !c.scale)) }
+            if (c.track) {
+                // iOS 1.5 11: a second box on the thing to follow, the area keeps its own place
+                FXPill("Pick what to follow", c.target != null) {
+                    val (clip, _, now) = model.censorClip() ?: return@FXPill
+                    val here = CensorBox.of(c.areaBox(now, clip.mediaFile)).tidy
+                    model.setCensor(fx, if (c.target == null) c.copy(target = here, box = here, anchor = now, boxAt = now)
+                                        else c.copy(box = here, target = null, boxAt = null, anchor = now))
+                }
+                FXPill("Grow and shrink with it", c.scale) { model.setCensor(fx, c.copy(scale = !c.scale)) }
+            }
         }
     }
     if (!c.coversWhole) FXSlider("Soft edge", c.feather) { model.setCensor(fx, c.copy(feather = it)) }
@@ -201,42 +210,61 @@ fun CensorBoxEditor(model: EditorModel) {
     val m = cz.krechler.bombocut.model.ClipMap.map(c, src, p.canvas.aspect)
     val inv = cz.krechler.bombocut.model.ClipMap.inverse(m) ?: return
     var live by androidx.compose.runtime.remember(fx) { mutableStateOf<CensorBox?>(null) }
+    var liveTarget by androidx.compose.runtime.remember(fx) { mutableStateOf<CensorBox?>(null) }
     val r = live?.rect ?: cs.areaBox(src, c.mediaFile)
+    val tr = liveTarget?.rect ?: cs.targetBox(src, c.mediaFile)
     fun toCanvas(x: Double, y: Double) = cz.krechler.bombocut.model.ClipMap.apply(m, x, y).let { (a, b) -> a + 0.5 to b + 0.5 }
     fun toSource(fx0: Double, fy0: Double) = cz.krechler.bombocut.model.ClipMap.apply(inv, fx0 - 0.5, fy0 - 0.5)
     val corners = listOf(r.x to r.y, r.x + r.w to r.y, r.x + r.w to r.y + r.h, r.x to r.y + r.h).map { (x, y) -> toCanvas(x, y) }
+    val tCorners = tr?.let { t -> listOf(t.x to t.y, t.x + t.w to t.y, t.x + t.w to t.y + t.h, t.x to t.y + t.h).map { (x, y) -> toCanvas(x, y) } }
     androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize().pointerInput(fx, src) {
         var mode = -1   // 0..3 a corner, 4 the whole area
         var start: CensorBox? = null
         var grab = 0.0 to 0.0
+        var onTarget = false
         detectDragGestures(
             onDragStart = { o ->
                 val fx0 = o.x.toDouble() / size.width; val fy0 = o.y.toDouble() / size.height
                 val reach = 28.0 * density / minOf(size.width, size.height)
-                mode = corners.indexOfFirst { (cx, cy) -> kotlin.math.hypot(cx - fx0, (cy - fy0) * size.height / size.width) < reach }
-                val b = cs.areaBox(src, c.mediaFile)
-                start = CensorBox(b.x, b.y, b.w, b.h)
+                fun hit(cs0: List<Pair<Double, Double>>) = cs0.indexOfFirst { (cx, cy) -> kotlin.math.hypot(cx - fx0, (cy - fy0) * size.height / size.width) < reach }
                 val (sx, sy) = toSource(fx0, fy0)
-                if (mode < 0) mode = if (sx in b.x..(b.x + b.w) && sy in b.y..(b.y + b.h)) 4 else -1
-                grab = sx - b.x to sy - b.y
+                // the target (white) first: it sits inside or over the area
+                val tb = cs.targetBox(src, c.mediaFile)
+                onTarget = false
+                mode = -1
+                if (tb != null) {
+                    mode = hit(tCorners ?: emptyList())
+                    if (mode < 0 && sx in tb.x..(tb.x + tb.w) && sy in tb.y..(tb.y + tb.h)) mode = 4
+                    if (mode >= 0) { onTarget = true; start = CensorBox(tb.x, tb.y, tb.w, tb.h); grab = sx - tb.x to sy - tb.y }
+                }
+                if (!onTarget) {
+                    val b = cs.areaBox(src, c.mediaFile)
+                    start = CensorBox(b.x, b.y, b.w, b.h)
+                    mode = hit(corners)
+                    if (mode < 0) mode = if (sx in b.x..(b.x + b.w) && sy in b.y..(b.y + b.h)) 4 else -1
+                    grab = sx - b.x to sy - b.y
+                }
             },
             onDragEnd = {
                 live?.let { nb -> model.setFX(fx.copy(censor = cs.copy(box = nb.tidy,
                     anchor = if (cs.target == null) src else cs.anchor, boxAt = if (cs.target != null) src else cs.boxAt))) }
-                live = null; mode = -1
+                // the target moved: following starts from here (again)
+                liveTarget?.let { nt -> model.setFX(fx.copy(censor = cs.copy(target = nt.tidy, anchor = src))) }
+                live = null; liveTarget = null; mode = -1
             },
-            onDragCancel = { live = null; mode = -1 },
+            onDragCancel = { live = null; liveTarget = null; mode = -1 },
         ) { change, _ ->
             val b = start ?: return@detectDragGestures
             if (mode < 0) return@detectDragGestures
             change.consume()
             val (sx, sy) = toSource(change.position.x.toDouble() / size.width, change.position.y.toDouble() / size.height)
-            live = if (mode == 4) b.copy(x = sx - grab.first, y = sy - grab.second).tidy else {
+            val nb = if (mode == 4) b.copy(x = sx - grab.first, y = sy - grab.second).tidy else {
                 // the opposite corner stays
                 val ox = if (mode == 0 || mode == 3) b.x + b.w else b.x
                 val oy = if (mode == 0 || mode == 1) b.y + b.h else b.y
                 CensorBox(minOf(ox, sx), minOf(oy, sy), kotlin.math.abs(sx - ox), kotlin.math.abs(sy - oy)).tidy
             }
+            if (onTarget) liveTarget = nb else live = nb
         }
     }) {
         val pts = corners.map { (x, y) -> androidx.compose.ui.geometry.Offset((x * size.width).toFloat(), (y * size.height).toFloat()) }
@@ -253,5 +281,13 @@ fun CensorBoxEditor(model: EditorModel) {
             drawPath(ell, Theme.accent.copy(alpha = 0.6f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f * density))
         }
         for (pt in pts) drawCircle(Theme.accent, 7f * density, pt)
+        // what it follows: white and dashed, its own corners
+        tCorners?.let { tc ->
+            val tp = tc.map { (x, y) -> androidx.compose.ui.geometry.Offset((x * size.width).toFloat(), (y * size.height).toFloat()) }
+            val path2 = androidx.compose.ui.graphics.Path().apply { moveTo(tp[0].x, tp[0].y); for (k in 1..3) lineTo(tp[k].x, tp[k].y); close() }
+            drawPath(path2, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(2f * density,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f * density, 4f * density))))
+            for (pt in tp) drawCircle(Color.White, 5f * density, pt)
+        }
     }
 }
