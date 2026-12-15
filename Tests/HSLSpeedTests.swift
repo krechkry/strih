@@ -1,0 +1,88 @@
+import AVFoundation
+import XCTest
+@testable import Bombocut
+
+/// A user (2026-12-15, iPhone 15 Pro Max) saw a 3 s Full HD clip with only Adjust > HSL on (saturation down on every
+/// band but yellow) play at 3 fps and take 18 minutes to export. These render a Full HD clip through the real
+/// composition and `FrameCompositor`, with and without that HSL, and time the frames. CI makes `test-hd.mp4`
+/// (1080 x 1920, SDR) and `test-hlg.mov` (1080 x 1920, HEVC 10 bit HLG like iPhone HDR video).
+final class HSLSpeedTests: XCTestCase {
+    private func media(_ name: String) throws -> String {
+        guard let dir = ProcessInfo.processInfo.environment["BOMBOCUT_TEST_MEDIA"] else {
+            throw XCTSkip("No test media (BOMBOCUT_TEST_MEDIA)")
+        }
+        let from = URL(fileURLWithPath: dir).appendingPathComponent(name)
+        guard FileManager.default.fileExists(atPath: from.path) else { throw XCTSkip("No \(name)") }
+        Paths.ensure()
+        try FileManager.default.createDirectory(at: Paths.media, withIntermediateDirectories: true)
+        let to = Paths.mediaURL(name)
+        try? FileManager.default.removeItem(at: to)
+        try FileManager.default.copyItem(at: from, to: to)
+        return name
+    }
+
+    /// The color isolation look from the report: every band but yellow without color.
+    static var isolation: Effects {
+        var e = Effects()
+        e.hslSat = HSLBand.allCases.map { $0 == .yellow ? 0 : -1 }
+        return e
+    }
+
+    /// Milliseconds per frame for the whole clip, rendered like the export does.
+    private func msPerFrame(_ name: String, _ effects: Effects, hdr: Bool, preview: Bool = false) async throws -> (ms: Double, frames: Int) {
+        var p = Project(name: "hsl speed")
+        var clip = Clip(mediaFile: name, sourceDuration: 2)
+        clip.effects = effects
+        p.clips = [clip]
+        let built = try await CompositionBuilder.build(project: p, renderSize: CGSize(width: 1080, height: 1920), fps: 30,
+                                                       preview: preview, hdr: hdr)
+        let tracks = try await built.composition.loadTracks(withMediaType: .video)
+        let settings: [String: Any] = [kCVPixelBufferPixelFormatTypeKey as String: hdr
+            ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange]
+        let out = AVAssetReaderVideoCompositionOutput(videoTracks: tracks, videoSettings: settings)
+        out.videoComposition = built.videoComposition
+        out.alwaysCopiesSampleData = false
+        let reader = try AVAssetReader(asset: built.composition)
+        reader.add(out)
+        XCTAssertTrue(reader.startReading(), "\(String(describing: reader.error))")
+        // the first frame warms up (kernels are compiled once)
+        _ = out.copyNextSampleBuffer()
+        let t0 = Date()
+        var n = 0
+        while out.copyNextSampleBuffer() != nil { n += 1 }
+        let ms = Date().timeIntervalSince(t0) * 1000 / Double(max(n, 1))
+        XCTAssertNil(reader.error)
+        return (ms, n)
+    }
+
+    private func compare(_ name: String, hdr: Bool, preview: Bool = false) async throws {
+        let file = try media(name)
+        let plain = try await msPerFrame(file, Effects(), hdr: hdr, preview: preview)
+        let hsl = try await msPerFrame(file, Self.isolation, hdr: hdr, preview: preview)
+        var exposure = Effects()
+        exposure.exposure = 0.2
+        let exp = try await msPerFrame(file, exposure, hdr: hdr, preview: preview)
+        let line = String(format: "%@ hdr=%d preview=%d: plain %.1f ms, exposure %.1f ms, HSL %.1f ms per frame (%d frames)",
+                          name, hdr ? 1 : 0, preview ? 1 : 0, plain.ms, exp.ms, hsl.ms, hsl.frames)
+        print("::notice title=HSL speed::\(line)")
+        XCTAssertGreaterThan(hsl.frames, 20)
+        // HSL is one lookup table on the GPU: it must not cost much more than a plain exposure change
+        XCTAssertLessThan(hsl.ms, max(exp.ms * 3, exp.ms + 20), line)
+    }
+
+    func testHSLIsCheapOnSDRFullHD() async throws {
+        try await compare("test-hd.mp4", hdr: false)
+    }
+
+    func testHSLIsCheapOnHLGFullHD() async throws {
+        try await compare("test-hlg.mov", hdr: false)
+    }
+
+    func testHSLIsCheapOnHLGFullHDKeptHDR() async throws {
+        try await compare("test-hlg.mov", hdr: true)
+    }
+
+    func testHSLIsCheapInPreview() async throws {
+        try await compare("test-hlg.mov", hdr: false, preview: true)
+    }
+}
