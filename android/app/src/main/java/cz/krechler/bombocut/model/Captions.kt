@@ -41,11 +41,12 @@ data class CaptionCue(
 
 @Serializable(with = CaptionAnimSerializer::class)
 enum class CaptionAnim {
-    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows;
+    none, fade, pop, slide, highlight, words, typewriter, bounce, popWords, popRows, wordRise;
     val title: String
         get() = when (this) {
             none -> "None"; fade -> "Fade"; pop -> "Pop"; slide -> "Slide up"; highlight -> "Highlight"
             words -> "Word by word"; typewriter -> "Typewriter"; bounce -> "Bounce"; popWords -> "Pop words"; popRows -> "Pop rows"
+            wordRise -> "Word rise"
         }
 }
 

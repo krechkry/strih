@@ -148,6 +148,7 @@ object CaptionStyling {
             CaptionAnim.none -> { lo = c.start + 0.01; hi = c.end - 0.01 }
             CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords, CaptionAnim.popRows ->
                 lo = maxOf(c.start + (c.end - c.start) * 0.8, (c.words.lastOrNull()?.start ?: mid) + 0.05)
+            CaptionAnim.wordRise -> lo = maxOf(c.start + (c.end - c.start) * 0.8, (c.words.lastOrNull()?.start ?: mid) + cz.krechler.bombocut.engine.TextRenderer.riseTime)
             else -> lo = c.start + 0.25
         }
         if (lo > hi) { lo = mid; hi = mid }
@@ -157,7 +158,7 @@ object CaptionStyling {
     fun bestFrame(c: CaptionCue, anim: CaptionAnim): Double {
         val w = fullyShown(c, anim)
         return when (anim) {
-            CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords, CaptionAnim.popRows -> w.endInclusive
+            CaptionAnim.words, CaptionAnim.typewriter, CaptionAnim.popWords, CaptionAnim.popRows, CaptionAnim.wordRise -> w.endInclusive
             else -> ((c.start + c.end) / 2).coerceIn(w.start, w.endInclusive)
         }
     }
