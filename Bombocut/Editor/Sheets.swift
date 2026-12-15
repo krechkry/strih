@@ -1104,6 +1104,11 @@ struct TrackSheet: View {
     }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         PanelStack(spacing: 18, span: 1) {
             HStack(spacing: 10) {
                 Text("Track subject").font(.title3.weight(.heavy))

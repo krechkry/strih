@@ -429,7 +429,7 @@ struct TimelineView: View {
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuClipID)
         .animation(.spring(duration: 0.22, bounce: 0.15), value: model.quickMenuStackID)
         .onAppear { zoomBase = model.pxPerSec; follow() }
-        .onChange(of: model.currentTime) { follow() }
+        .onPlayheadChange(model.clock) { _, _ in follow() }
         .onChange(of: model.pxPerSec) {
             if reorder == nil { scrollPos.scrollTo(x: CGFloat(zoomAnchor ?? model.currentTime) * model.pxPerSec) }
         }
@@ -1488,6 +1488,11 @@ struct CaptionLane: View {
     private var lifted: Bool { lift > max(20, layersHeight) }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         let px = model.pxPerSec
         let cues = captions?.cues ?? []
         let total = cues.last?.end ?? 0
@@ -2224,8 +2229,10 @@ struct AudioLane: View {
                 }
             }
             if let v = model.voiceover, v.recording {
-                VoiceoverLiveRow(from: v.from, now: model.currentTime, levels: model.voiceLevels, px: px,
-                                 totalWidth: CGFloat(model.duration) * px)
+                PlayheadReader(clock: model.clock) { now in
+                    VoiceoverLiveRow(from: v.from, now: now, levels: model.voiceLevels, px: px,
+                                     totalWidth: CGFloat(model.duration) * px)
+                }
             }
         }
         .onChange(of: model.laneAuto) { apply() }
