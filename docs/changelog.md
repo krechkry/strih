@@ -133,12 +133,14 @@ EN
 - The part shows as a quiet dashed line along the top of the ruler with a mark at each end, the rest of the timeline dims. Drag the marks with your finger: they snap to cuts, beats and the playhead, and light up while you hold them.
 - The export page says in orange when only a part goes out, and asks once more before it starts (export the part, export all, or cancel), so a forgotten start or end never cuts your video short.
 - The piece starts and ends on exactly the frames you see on the timeline. Captions exported as SRT match the piece too.
+- Smaller, calmer controls under the video: the start and end marks are the size of undo / redo, undo / redo sit in the same outlined group, the time is smaller, and all the outlined buttons share one corner shape.
 
 CS
 - Exportuj jen kousek videa. Když není nic vybrané, ťukni vedle Play na značky začátku a konce (mají svou vlastní skupinku) a označíš začátek a konec na místě čáry. × to zruší.
 - Část je nahoře na pravítku jako nenápadná čárkovaná čára se značkou na každém konci, zbytek timeline ztmavne. Značky jde táhnout prstem: přichytí se na střihy, beaty a čáru a při držení se rozsvítí.
 - Stránka exportu oranžově řekne, že jde ven jen část, a před startem se ještě zeptá (exportovat část, exportovat celé, nebo zrušit), ať ti zapomenutý začátek nebo konec video nezkrátí.
 - Kousek začíná a končí přesně na snímcích, které vidíš v timeline. Titulky exportované jako SRT sedí na kousek taky.
+- Menší a klidnější ovládání pod videem: značky začátku a konce mají velikost jako zpět / znovu, zpět / znovu jsou ve stejné orámované skupince, čas je menší a všechna orámovaná tlačítka mají stejné zaoblení.
 
 ## Before / after eye (iOS 1.5 07, `v1.5`)
 

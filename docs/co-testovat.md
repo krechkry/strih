@@ -73,8 +73,9 @@ NOVÉ: TLAČÍTKO PŘECHODU JEN ČISTÝM ŤUKNUTÍM
 
 NOVÉ: EXPORT ČÁSTI TIMELINE (upravené podle tvého feedbacku)
 - V projektu se třemi a víc klipy ťukni do prázdného místa v timeline (nic vybrané). Vedle Play je samostatná kapsle se dvěma ikonami (začátek a konec, bez nápisů). Když něco vybereš, zmizí a jsou tam zase keyframy.
+- Nově menší: značky začátku a konce jsou velké jako šipky zpět / znovu, skupinka nepřekrývá čas ani pravítko. Čas pod videem je menší. Zpět / znovu vpravo jsou ve stejně orámované skupince. Dlaždice + vlevo u stop (velké + i malé +Aa) mají stejné zaoblení jako tyhle skupinky.
 - Ikony: v inboxu je `2026-12-14-inout-ikony-navrhy.png` se 6 návrhy (A až F). V appce je A (vlajky). Napiš, kterou chceš.
-- Postav čáru na 0:02 a ťukni ikonu začátku, pak na 0:08 a ikonu konce. Kapsle zezelená a objeví se ×. Nahoře na pravítku (nad sekundami) je nenápadná čárkovaná čára od 2 do 8 s, zbytek timeline je ztmavený.
+- Postav čáru na 0:02 a ťukni ikonu začátku, pak na 0:08 a ikonu konce. Skupinka dostane limetkový obrys a podklad, ikony zůstanou bílé, hned za nimi je malé šedé ×. Nahoře na pravítku (nad sekundami) je nenápadná čárkovaná čára od 2 do 8 s, zbytek timeline je ztmavený.
 - Značky na koncích čáry musí sedět přesně na čáře (i po přiblížení a oddálení timeline).
 - Chyť značku a táhni ji přes střih mezi klipy: zvětší se, rozsvítí a táhne za sebou tenkou čáru dolů. Na střihu se přichytí (cvakne). S BPM nebo beaty u písničky se chytá i na beaty, a na bílou čáru.
 - Při tažení značky se timeline ani bílá čára nehne. U kraje obrazovky timeline jede sama dál.
