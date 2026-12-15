@@ -42,6 +42,9 @@ object Vhs {
     fun effects(v: VHSFX, start: Double, w: Int, h: Int, keepAlpha: Boolean = false): List<androidx.media3.common.Effect> =
         listOf(Picture(v, start, keepAlpha), OverlayEffect(ImmutableList.of<androidx.media3.effect.TextureOverlay>(Osd(v, start, w, h))))
 
+    /** The tape picture alone, without the screen text (an adjustment layer's VHS, iOS 1.5 24). */
+    fun picture(v: VHSFX, start: Double): GlEffect = Picture(v, start, false)
+
     private class Picture(val v: VHSFX, val start: Double, val keepAlpha: Boolean) : GlEffect {
         override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = Program(useHdr, v, start, keepAlpha)
     }
