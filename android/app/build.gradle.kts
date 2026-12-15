@@ -70,6 +70,18 @@ val copyLuts by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Resources")) { include("*.cube") }
     into(layout.buildDirectory.dir("generated/bombo-assets/luts"))
 }
+/** Copies the iOS app's Bombo sticker art (the generated meme shapes and moves, the Absolute Cinema picture) into
+ *  assets/stickers: one set of drawings for both apps (Android reads MemeArt.swift's specs, engine/Stickers.kt). */
+val copyStickers by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Editor")) { include("MemeArt.swift") }
+    from(rootProject.file("../Bombocut/Resources")) { include("sticker-cinema.png") }
+    into(layout.buildDirectory.dir("generated/bombo-assets/stickers"))
+}
+/** The dancing stickers (iOS 1.5 06): the green guy dancing at 132 BPM, animated PNGs, into assets/stickers/dance. */
+val copyDances by tasks.registering(Copy::class) {
+    from(rootProject.file("../Bombocut/Resources/BomboDance")) { include("*.apng") }
+    into(layout.buildDirectory.dir("generated/bombo-assets/stickers/dance"))
+}
 /** Copies the iOS app's end card (Resources/EndCard.mp4, 1 s, the green guy, "Made with BOMBOCUT") into assets/endcard. */
 val copyEndCard by tasks.registering(Copy::class) {
     from(rootProject.file("../Bombocut/Resources")) { include("EndCard.mp4") }
@@ -113,7 +125,7 @@ val copyMatting by tasks.registering(Copy::class) {
     from(mattingModels.map { file("libs/${it.first}") })
     into(layout.buildDirectory.dir("generated/bombo-assets/matting"))
 }
-tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyEndCard, copyLibrary, copyDenoiser, copyMatting, ortJni, copyBergamot) }
+tasks.named("preBuild") { dependsOn(copyStrings, copyFonts, copyLuts, copyEndCard, copyStickers, copyDances, copyLibrary, copyDenoiser, copyMatting, ortJni, copyBergamot) }
 
 /**
  * sherpa-onnx (speech model runtime for captions, Apache 2.0): the release AAR, fetched once into app/libs (52 MB, not

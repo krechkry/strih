@@ -19,18 +19,13 @@ class EdgeButtonTest {
         assertEquals(emptyList<EdgeButton>(), project().edgeButtons(5.0))
     }
 
-    @Test fun tapPutsAFadeAndOpensThatEdge() {
+    @Test fun tapOpensThatEdgeOnNone() {
         val m = EditorModel(project(), null)
         m.quickEdgeTransition(start = false)
-        assertEquals(MotionAnim.fade, m.project.clips[1].anim.outAnim)
-        assertEquals(MotionAnim.none, m.project.clips[0].anim.inAnim)
+        // iOS 1.5 10: no way out is added until one is picked
+        assertEquals(MotionAnim.none, m.project.clips[1].anim.outAnim)
         assertEquals(m.project.clips[1].id, m.selectedClipID)
         assertEquals(false, m.transitionEdge)
-        assertEquals(EdgeButton(false, true), m.project.edgeButtons(50.0).last())
-        // a second tap keeps what is there
-        m.quickEdgeTransition(start = false)
-        assertEquals(MotionAnim.fade, m.project.clips[1].anim.outAnim)
-        m.undo()
-        assertEquals(MotionAnim.none, m.project.clips[1].anim.outAnim)
+        assertEquals(EdgeButton(false, false), m.project.edgeButtons(50.0).last())
     }
 }

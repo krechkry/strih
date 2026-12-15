@@ -25,6 +25,35 @@ CS
 - Stránka titulků vypadá jako na iPhonu: tvoje jazyky a Další se všemi 25, pole na jména hned pod nimi.
 - Posuvníky mají kulatý jezdec jako na iPhonu (dřív čárku) a hýbou se jen tahem do strany, takže panel jde dál posouvat.
 - Export řekne, když telefon zvládl uložit jen menší video, než sis vybral.
+## Android: effects of 1.5 (Android 1.5 parity, `v1.5`)
+
+EN
+- Effects stack on Android too: tap an effect to put it on top of the others, tap again to take it off. With two or more each tile shows its number and Order changes it. Each effect starts with the settings you used last.
+- New effects on Android: Lens Blur and Helios (real bokeh, blades, imperfections, Use subject), Low Quality (pixelation, color loss, sharpness loss, sharpening, noise, on clips and texts alike) and Contact Shadow.
+- Censor Blur (was Mosaic Blur): squares or blur, the whole picture, a rectangle or an ellipse that can follow what is under it, every face, whole people, only the eyes. Censor Bar puts a bar over the eyes. All found offline in the phone.
+- Dadcam resolution is one slider from 144p to 720p.
+- Effects on adjustment layers (on everything under them) and on Stacks.
+- Chroma Key has its own button in the bar, next to Mask.
+- Export part of the timeline: In and Out next to Play, marks on the ruler that snap to cuts, and a question before the export.
+- Bombo stickers on Android: the meme cast, Bombo and Absolute Cinema, moving, in your color, and the dancing green guy on your project's beat.
+- Animated GIFs move on Android too. Picture, video, GIF and sticker layers show a small picture on the timeline.
+- Favorites and categories in the Effects and Transitions libraries.
+- The round button on a cut opens Transitions on None: nothing is added until you pick one.
+- Censor: the area is drawn on the video, drag it or its corners.
+
+CS
+- Efekty jdou na sebe i na Androidu: ťuk dá efekt navrch, další ťuk ho vypne. Se dvěma a víc má každá dlaždice číslo a Pořadí ho mění. Každý efekt začne s nastavením, které jsi použil naposledy.
+- Nové efekty na Androidu: Rozmazání objektivu a Helios (skutečné bokeh, lamely, nedokonalosti, Použít subjekt), Nízká kvalita (pixelace, ztráta barev, ztráta ostrosti, doostření, šum, na klipech i textech stejně) a Stín na zemi.
+- Cenzura (dřív Mozaika): čtverce nebo rozmazání, celý obraz, obdélník nebo elipsa, která umí sledovat, co je pod ní, každý obličej, celí lidé, jen oči. Cenzura 2 dá pruh přes oči. Všechno se najde offline v telefonu.
+- Rozlišení Dadcam je jeden posuvník od 144p do 720p.
+- Efekty na vrstvě úprav (na všechno pod ní) a na skupině (Stack).
+- Chroma Key má vlastní tlačítko v liště, vedle Masky.
+- Export části timeline: Začátek a Konec vedle Play, značky na pravítku, které se přichytí na střihy, a otázka před exportem.
+- Samolepky Bombo na Androidu: memy, Bombo a Absolute Cinema, hýbou se, v tvojí barvě, a tančící zelenej týpek do rytmu projektu.
+- Animované GIFy se hýbou i na Androidu. Vrstvy s obrázkem, videem, GIFem a samolepkou mají v timeline malý náhled.
+- Oblíbené a kategorie v knihovnách Efekty a Přechody.
+- Kulaté tlačítko na střihu otevře Přechody na Žádný: nic se nepřidá, dokud nějaký nevybereš.
+- Cenzura: oblast se kreslí přímo ve videu, táhneš ji nebo její rohy.
 
 ## Smoother playback (iOS 1.5 25, `v1.5`)
 

@@ -6,6 +6,9 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 package cz.krechler.bombocut.engine
 
+import cz.krechler.bombocut.model.steps
+import cz.krechler.bombocut.model.shake
+import cz.krechler.bombocut.model.first
 import cz.krechler.bombocut.model.shownPose
 import cz.krechler.bombocut.model.drawnPose
 import cz.krechler.bombocut.model.stack
@@ -55,8 +58,12 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              val crop: cz.krechler.bombocut.model.CropRect? = null,
                              /** The Crop panel is open on it: what the crop leaves out stays, faint. */
                              val ghost: Boolean = false,
-                             /** The layer's effect, which of its frames, and where it is across a long exposure (LayerFX). */
-                             val effect: cz.krechler.bombocut.model.ClipFX? = null, val effectFrame: Int = 0, val smear: List<Piece> = emptyList(),
+                             /** A Bombo sticker: its id, color and frame (30 a second since the layer starts). */
+                             val sticker: Triple<String, cz.krechler.bombocut.model.RGBA, Int>? = null,
+                             /** An animated GIF picture: the moment of it shown (ms since the layer starts). */
+                             val gifMs: Int? = null, val gifLoop: Double? = null,
+                             /** The layer's effects in order, which of their frames, and where it is across a long exposure (LayerFX). */
+                             val effects: List<cz.krechler.bombocut.model.ClipFX> = emptyList(), val effectFrame: Int = 0, val smear: List<Piece> = emptyList(),
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
                              val look: Pair<cz.krechler.bombocut.model.Effects, cz.krechler.bombocut.model.LookFilter?>? = null,
                              /** Behind subject: hidden where the clip's subject is (iOS draws it under the subject). */
@@ -185,7 +192,9 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             val pic = o.kind as? OverlayKind.Image
             // video layers play as their own compositor inputs (CompositionBuilder.layerSequence)
             val text = (o.kind as? OverlayKind.Text)?.text
-            if (text == null && pic == null || o.isOff) continue
+            // a Bombo sticker (iOS 1.5 05): drawn at its own moment, like a picture
+            val sticker = (o.kind as? OverlayKind.Unknown)?.let { Stickers.parse(it.raw) }
+            if (text == null && pic == null && sticker == null || o.isOff) continue
             if (if (only != null) o.id != only else o.blend != cz.krechler.bombocut.model.BlendMode.normal) continue
             if (t < o.start - 1e-4 || t >= o.end) continue
             // Stop Motion / Slow Shutter: its moves read at the held moment; Camera Shake on top, where it is
@@ -200,13 +209,17 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                 ?.takeIf { (e, f) -> e.hasColor || e.hasCanvasFX || f != null }
             out.add(Piece("o${o.id}", text ?: "", o.style, true, (w / 2 + (tr.x + a.dx + (shake?.x ?: 0.0)) * w).toFloat(), (h / 2 + (tr.y + a.dy + (shake?.y ?: 0.0)) * h).toFloat(),
                           (tr.scale * a.scale).toFloat(), Math.toDegrees(tr.rotation + (shake?.rotation ?: 0.0)).toFloat(), alpha.toFloat(),
-                          effect = o.shownFX, effectFrame = LayerFX.frame(o, t),
+                          effects = o.shownFXs, effectFrame = LayerFX.frame(o, t),
                           file = pic?.file, look = if (pic != null) o.effects to o.filter else null,
                           chroma = if (pic != null) KeyView.key(o.key, live) else null, matte = pic != null && KeyView.showMatte(o.id, live),
                           crop = if (pic != null) o.cropAt(t)?.takeIf { !it.isEmpty } else null, ghost = pic != null && KeyView.ghost(o.id, live) > 0,
                           mask = if (pic != null) o.mask?.takeIf { SubjectMasks.track(o.maskSource) != null } else null,
                           behind = o.behindSubject,
-                          base = if (pic != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
+                          base = if (pic != null || sticker != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
+                          sticker = sticker?.let { (id, c) -> Triple(id, c, (maxOf(0.0, t - o.start) * 30).toInt()) },
+                          // an animated GIF (iOS 1.5 05): its frame at the layer's own time, 30 steps a second
+                          gifMs = pic?.file?.takeIf { Gifs.animated(it) }?.let { (Math.floor(maxOf(0.0, t - o.start) * o.speed * 30) * 1000 / 30).toInt() },
+                          gifLoop = o.loop,
                           cut = project.stackCut(o, t)).let { pc ->
                 val (fx, fy) = project.stackFlip(o, t)
                 // its grain moves (iOS draws a new grain every frame)
@@ -277,10 +290,27 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
     }
 
     /** The piece's picture with its effect on its own picture (the squares, the tape, the camcorder). */
-    private fun block(p: Piece): Bitmap? = plain(p)?.let { b -> p.effect?.let { LayerFX.picture(b, it, p.effectFrame, text = p.file == null) } ?: b }
+    private val stickers = HashMap<Triple<String, cz.krechler.bombocut.model.RGBA, Int>, Bitmap>()
+
+    private fun block(p: Piece): Bitmap? = plain(p)?.let { b ->
+        if (p.effects.isEmpty()) return@let b
+        // the canvas's short side in the picture's own pixels (Low Quality measures its blocks on the canvas)
+        val fit0 = p.base?.let { (bw, bh) -> minOf(bw * w / b.width, bh * h / b.height) } ?: 1.0
+        val short = minOf(w, h) / maxOf(fit0, 1e-3)
+        LayerFX.pictures(b, p.effects, p.effectFrame, text = p.file == null, canvasShort = short) { kind ->
+            p.file?.let { f -> SubjectMasks.track(SubjectMasks.pictureSource(f, cz.krechler.bombocut.model.SubjectMask(kind))) }
+                ?.let { t -> Triple(t.frame(0), t.w, t.h) }
+        }
+    }
 
     private fun plain(p: Piece): Bitmap? {
+        p.sticker?.let { (id, c, frame) ->
+            if (stickers.size > 24) stickers.clear()
+            return stickers.getOrPut(Triple(id, c, frame)) { Stickers.bitmap(id, c, frame / 30.0, minOf(1080, (maxOf(w, h) * 0.75).toInt())) ?: return null }
+        }
         p.file?.let { f ->
+            // an animated GIF: its frame as it is (its look and crop are for still pictures)
+            p.gifMs?.let { ms -> Gifs.frame(f, ms, p.gifLoop)?.let { return it } }
             val src = picture(f) ?: return null
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
             val l = p.look
@@ -332,7 +362,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         // Behind subject: the subject on the canvas now (a quarter of its size, plenty for the soft edge)
         val subject = if (ps.any { it.behind }) SubjectMasks.onCanvas(project, t, maxOf(1, w / 4), maxOf(1, h / 4)) else null
         // rounded, so a still layer doesn't redraw every frame
-        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effect.hashCode()}${it.effectFrame}|${it.smear.hashCode()}" }
+        val sig = (subject?.let { "s${Math.round(it.second * 30)}|" } ?: "") + ps.joinToString(";") { "${it.key}|${it.text.hashCode()}|${it.style.hashCode()}|${it.state}|${(it.cx * 2).toInt()}|${(it.cy * 2).toInt()}|${(it.scale * 500).toInt()}|${(it.rotation * 10).toInt()}|${(it.alpha * 255).toInt()}|${it.look.hashCode()}|${it.mask.hashCode()}|${it.chroma.hashCode()}${it.matte}|${it.crop.hashCode()}${it.ghost}|${it.outer.hashCode()}|${cutKey(it.cut)}|${it.flipX}${it.flipY}|${it.grain}|${it.effects.hashCode()}${it.effectFrame}|${it.smear.hashCode()}|${it.sticker}|${it.gifMs}" }
         if (sig == drawn) return frame
         drawn = sig
         version++
@@ -416,8 +446,10 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
             // an effect may hand back fewer pixels: the same size on the canvas
             val grow = raw.width.toFloat() / b.width
             val fit = fit0 * grow
-            if (p.effect?.kind == cz.krechler.bombocut.model.FXKind.dropShadow)
-                LayerFX.shadow(c, b, p.effect.shadowSettings, p.cx, p.cy, p.scale * fit, p.rotation, p.flipX, p.flipY, w, h, p.alpha)
+            p.effects.firstOrNull { it.kind == cz.krechler.bombocut.model.FXKind.contactShadow }?.let { cs ->
+                LayerFX.contact(c, b, cs.contactSettings, p.cx, p.cy, p.scale * fit, p.rotation, p.flipX, p.flipY, w, h, p.alpha) }
+            p.effects.firstOrNull { it.kind == cz.krechler.bombocut.model.FXKind.dropShadow }?.let { sh ->
+                LayerFX.shadow(c, b, sh.shadowSettings, p.cx, p.cy, p.scale * fit, p.rotation, p.flipX, p.flipY, w, h, p.alpha) }
             c.save()
             c.translate(p.cx, p.cy)
             c.rotate(p.rotation)

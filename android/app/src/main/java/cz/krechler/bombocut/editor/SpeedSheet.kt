@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -639,13 +640,13 @@ fun EditorModel.openTransitionForSelection() {
 }
 
 /**
- * The round button on a cut (nothing selected, iOS quickTransition): a plain cut gets the default crossfade (one undo
- * step), then the Transition panel is on that cut either way: clip k + 1 picked at its start, the playhead in the
+ * The round button on a cut (nothing selected, iOS quickTransition, 1.5 10): nothing is added (the panel opens on None
+ * until one is picked), the Transition panel is on that cut: clip k + 1 picked at its start, the playhead in the
  * middle of the transition.
  */
 fun EditorModel.quickTransition(cut: Int) {
     if (cut < 0 || cut + 1 >= project.clips.size) return
-    project.withDefaultTransition(cut, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedStackID = null
     selectedClipID = project.clips[cut + 1].id
     transitionAtStart = true
@@ -659,7 +660,7 @@ fun EditorModel.quickTransition(cut: Int) {
  */
 fun EditorModel.quickEdgeTransition(start: Boolean) {
     val owner = project.edgeOwner(start) ?: return
-    project.withDefaultEdgeTransition(start, cz.krechler.bombocut.model.Defaults.transitionLength)?.let { n -> mutate { n } }
+    // iOS 1.5 10: the panel opens on None, nothing is added until a transition is picked
     selectedOverlayID = null; selectedAudioID = null; selectedCue = null; selectedClipID = null; selectedStackID = null
     when (owner) {
         is cz.krechler.bombocut.model.EdgeOwner.OfClip -> selectedClipID = project.clips[owner.index].id
@@ -770,14 +771,23 @@ fun TransitionSheet(model: EditorModel) {
  * button under it that picks it and opens them. iOS plays a little picture of it; Android shows the name.
  */
 @Composable
-fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null) {
+fun LibraryTile(title: String, selected: Boolean, modifier: Modifier = Modifier, pick: () -> Unit, adjust: (() -> Unit)? = null, badge: Int? = null,
+                /** iOS 1.4 31: the heart (favorites), held or tapped; null: no heart (None). */
+                liked: Boolean? = null, toggleLike: (() -> Unit)? = null) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
     Column(modifier.background(Theme.panel2, shape).border(2.5.dp, if (selected) Theme.accent else Color.Transparent, shape).padding(6.dp),
            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Box(Modifier.fillMaxWidth().height(52.dp).background(Color.White.copy(alpha = 0.05f), androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .clickable(onClick = pick), contentAlignment = Alignment.Center) {
+                .then(if (toggleLike != null) Modifier.androidx_combinedClickable(pick, toggleLike) else Modifier.clickable(onClick = pick)), contentAlignment = Alignment.Center) {
             Text(loc(title), color = if (selected) Theme.accent else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2,
                  textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 4.dp))
+            if (liked != null && toggleLike != null)
+                Text(if (liked) "\u2665\uFE0E" else "\u2661\uFE0E", color = if (liked) Theme.accent else Color.White.copy(alpha = 0.45f), fontSize = 13.sp,
+                     modifier = Modifier.align(Alignment.TopStart).clickable(onClick = toggleLike).padding(horizontal = 5.dp, vertical = 2.dp))
+            // iOS 1.5 13: with two or more effects on, each shows its number in the order
+            if (badge != null) Text("$badge", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 11.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).size(18.dp).background(Theme.accent, androidx.compose.foundation.shape.CircleShape))
         }
         if (adjust != null) {
             Text(loc("Fine-tune"), color = if (selected) Color.Black else Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1,
@@ -845,18 +855,29 @@ private fun CutEditor(model: EditorModel, k: Int, title: Boolean, adjusting: Boo
         BSlider(len.coerceIn(range), range, { len = it }, { model.setCutDuration(k, len) })
     }
     // the plain kinds (the moving ones with Fine-tune for snappiness and motion blur), then the 1.4 looks
-    LibraryGrid(transitionTiles) { t, mod ->
+    // Favorites, All and the categories on top (iOS 1.4 31); None always first
+    val items = transitionTiles.filter { it != cz.krechler.bombocut.model.MotionAnim.none }
+    LibraryShelfView(cz.krechler.bombocut.model.LibraryShelf.Library.transitions,
+                     cz.krechler.bombocut.model.LibraryShelf.used(cz.krechler.bombocut.model.LibraryShelf.transitionCategories, items.map { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) }),
+                     "No favorites yet. Tap the heart on a transition (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+    val shown = listOf<Any>(cz.krechler.bombocut.model.MotionAnim.none) + cz.krechler.bombocut.model.LibraryShelf.filter(items, shelf, favorites,
+        { cz.krechler.bombocut.model.LibraryShelf.transitionID(it) }, { cz.krechler.bombocut.model.LibraryShelf.transitionCategories(it) })
+    LibraryGrid(shown) { t, mod ->
+        val fid = cz.krechler.bombocut.model.LibraryShelf.transitionID(t)
+        val like = if (t == cz.krechler.bombocut.model.MotionAnim.none) null else fid in favorites
+        val heart: (() -> Unit)? = if (like == null) null else { { toggle(fid) } }
         when (t) {
             is cz.krechler.bombocut.model.MotionAnim ->
                 LibraryTile(if (t == cz.krechler.bombocut.model.MotionAnim.fade) "Crossfade" else t.title, model.transitionTileOn(k, t),
                             mod, pick = { model.setCutTransition(k, t) },
                             adjust = if (cz.krechler.bombocut.model.CutTransition(kind = t).moves) {
                                 { if (!model.transitionTileOn(k, t)) model.setCutTransition(k, t); setAdjusting(true) }
-                            } else null)
+                            } else null, liked = like, toggleLike = heart)
             is cz.krechler.bombocut.model.CutStyleKind ->
                 LibraryTile(t.title, model.transitionTileOn(k, t), mod, pick = { model.setCutStyle(k, t) },
-                            adjust = { model.setCutStyle(k, t); setAdjusting(true) })
+                            adjust = { model.setCutStyle(k, t); setAdjusting(true) }, liked = like, toggleLike = heart)
         }
+    }
     }
     // iOS 25b: the same transition on every cut, or on the cuts picked in the timeline
     if (cut != null && model.project.clips.size > 2) {
@@ -1357,108 +1378,215 @@ fun CropControls(model: EditorModel) {
     }
 }
 
-// MARK: Effects (iOS FXSheet, EFF): one video effect per clip, replacing the one before
+// MARK: Effects (iOS FXSheet, iOS 1.5 13): effects stack. A tap puts an effect on top of the others, a tap on one that
+// is on takes it off; with two or more each tile shows its number and Order changes the order. Settings behind Fine-tune.
 
 /** What the Effects panel works on: the picked text, picture or video layer (iOS 1.4.1), else the picked clip. */
-val EditorModel.fxLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay?.takeIf { !it.isAdjustment }
-val EditorModel.canFX: Boolean get() = if (selectedOverlay != null) fxLayer != null else selectedIndex != null
-val EditorModel.editedFX: cz.krechler.bombocut.model.ClipFX? get() = if (selectedOverlay != null) fxLayer?.fx else selectedIndex?.let { project.clips[it].fx }
+val EditorModel.fxLayer: cz.krechler.bombocut.model.Overlay? get() = selectedOverlay
+/** iOS 1.5 24: a Stack takes the whole frame effects and the shadows on its picture. */
+val EditorModel.fxStack: cz.krechler.bombocut.model.ClipStack? get() = if (selectedOverlay == null) selectedStack else null
+val EditorModel.canFX: Boolean get() = selectedOverlay != null || selectedStack != null || selectedIndex != null
+/** Every effect on the picked clip or layer, in order. */
+val EditorModel.editedFXs: List<cz.krechler.bombocut.model.ClipFX>
+    get() = if (selectedOverlay != null) fxLayer?.fxs ?: emptyList() else fxStack?.fxs ?: selectedIndex?.let { project.clips[it].fxs } ?: emptyList()
+val EditorModel.editedFX: cz.krechler.bombocut.model.ClipFX? get() = editedFXs.firstOrNull()
 
-fun EditorModel.setFX(fx: cz.krechler.bombocut.model.ClipFX?) {
+/** The whole stack, one undo step. */
+fun EditorModel.setFXs(all: List<cz.krechler.bombocut.model.ClipFX>) {
     selectedOverlay?.let { o ->
-        // not on offer for a text: nothing happens
-        if (fx == null || fx.kind.fits(o)) changeOverlay(o.id) { it.copy(fx = fx) }
+        val fit = all.filter { it.kind.fits(o) }
+        if (fit != o.fxs) changeOverlay(o.id) { it.withFXs(fit) }
+        return
+    }
+    fxStack?.let { st ->
+        val fit = all.filter { it.kind.fitsStack }
+        if (fit != st.fxs) changeStack { it.withFXs(fit) }
         return
     }
     val i = selectedIndex ?: return
-    if (project.clips[i].fx == fx) return
-    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].copy(fx = fx) }) }
+    if (project.clips[i].fxs == all) return
+    mutate { p -> p.copy(clips = p.clips.toMutableList().also { it[i] = it[i].withFXs(all) }) }
+}
+
+/** One effect changed in the stack (its kind stays), remembered for next time (iOS FXMemory). */
+fun EditorModel.setFX(fx: cz.krechler.bombocut.model.ClipFX) {
+    val all = editedFXs
+    val j = all.indexOfFirst { it.kind == fx.kind }
+    if (j < 0) return
+    setFXs(all.toMutableList().also { it[j] = fx })
+    fx.remember()
+}
+
+/** A tap on a tile: on top of the others, or off when it is on; a short note when it doesn't go well with the rest. */
+fun EditorModel.toggleFX(kind: cz.krechler.bombocut.model.FXKind) {
+    val all = editedFXs.toMutableList()
+    val j = all.indexOfFirst { it.kind == kind }
+    if (j >= 0) { all.removeAt(j); setFXs(all); return }
+    fxLayer?.let { if (!kind.fits(it)) return }
+    fxStack?.let { if (!kind.fitsStack) return }
+    val before = cz.krechler.bombocut.model.FXStack.warning(all)
+    all.add(cz.krechler.bombocut.model.ClipFX.remembered(kind))
+    cz.krechler.bombocut.model.FXStack.warning(all)?.let { if (it != before) toast(loc(it)) }
+    setFXs(all)
 }
 
 @Composable
 fun FXSheet(model: EditorModel) {
     if (!model.canFX) return
-    val fx = model.editedFX
+    val on = model.editedFXs
     val layer = model.fxLayer
-    @Composable
-    fun pill(label: String, on: Boolean, tap: () -> Unit) {
-        Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
-             modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
-                 .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
-    }
-    @Composable
-    fun slider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, degrees: Boolean = false, set: (Double) -> Unit) {
-        var v by remember(label, value) { mutableStateOf(value) }
-        Row {
-            Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        BSlider(v.coerceIn(range), range, { v = it }, { set(v) })
-    }
     val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
-    // iOS FXSheet.rateButtons: the frame rates as buttons (a new rate builds the video again)
+    var focus by remember(model.selectedClipID, model.selectedOverlayID) { mutableStateOf<cz.krechler.bombocut.model.FXKind?>(null) }
+    var ordering by remember(model.selectedClipID, model.selectedOverlayID) { mutableStateOf(false) }
+    val fx = focus?.let { k -> on.firstOrNull { it.kind == k } }
+    if (ordering && on.size > 1) { FXOrderList(model, on) { ordering = false }; return }
+    if (fx == null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+            if (on.size > 1) Text(loc("Order").uppercase(), color = Color.White, fontWeight = FontWeight.Black, fontSize = 12.sp,
+                modifier = Modifier.background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                    .clickable { ordering = true }.padding(horizontal = 12.dp, vertical = 6.dp))
+        }
+        val stack = model.fxStack
+        val offered = cz.krechler.bombocut.model.LibraryShelf.fxLibrary.filter { if (layer != null) it.fits(layer) else if (stack != null) it.fitsStack else true }
+        // Favorites, All and the categories on top (iOS 1.4 31)
+        LibraryShelfView(cz.krechler.bombocut.model.LibraryShelf.Library.effects,
+                         cz.krechler.bombocut.model.LibraryShelf.used(cz.krechler.bombocut.model.LibraryShelf.fxCategories, offered.map { cz.krechler.bombocut.model.LibraryShelf.categories(it) }),
+                         "No favorites yet. Tap the heart on an effect (or hold it) to keep it here, in every project.") { shelf, favorites, toggle ->
+            val kinds = cz.krechler.bombocut.model.LibraryShelf.filter(offered, shelf, favorites, { cz.krechler.bombocut.model.LibraryShelf.favoriteID(it) },
+                                                                      { cz.krechler.bombocut.model.LibraryShelf.categories(it) })
+            LibraryGrid(kinds) { k, mod ->
+                val n = on.indexOfFirst { it.kind == k }.takeIf { it >= 0 }
+                val fid = cz.krechler.bombocut.model.LibraryShelf.favoriteID(k)
+                LibraryTile(k.title, n != null, mod, pick = { model.toggleFX(k) },
+                            adjust = { if (n == null) model.toggleFX(k); focus = k }, badge = if (on.size > 1) n?.plus(1) else null,
+                            liked = fid in favorites, toggleLike = { toggle(fid) })
+            }
+        }
+        cz.krechler.bombocut.model.FXStack.warning(on)?.let { WarningNote(it) }
+        FXApplyRow(model)
+        return
+    }
+    AdjustHeader(fx.kind.title) { focus = null }
+    FXSettings(model, fx, layer)
+    Row(horizontalArrangement = gap) {
+        FXPill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) }
+        FXPill("Remove", false) { model.toggleFX(fx.kind); focus = null }
+    }
+    FXApplyRow(model)
+}
+
+/** A short orange note (iOS warningNote). */
+@Composable
+fun WarningNote(text: String) {
+    Text(loc(text), color = Color(0xFFFF9F0A), fontWeight = FontWeight.Bold, fontSize = 12.sp,
+         modifier = Modifier.fillMaxWidth().background(Color(0xFFFF9F0A).copy(alpha = 0.12f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(10.dp))
+}
+
+@Composable
+fun FXPill(label: String, on: Boolean, tap: () -> Unit) {
+    Text(loc(label), color = if (on) Color.Black else Color.White, fontWeight = FontWeight.Bold,
+         modifier = Modifier.background(if (on) Theme.accent else Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(50))
+             .clickable(onClick = tap).padding(horizontal = 14.dp, vertical = 8.dp))
+}
+
+@Composable
+fun FXSlider(label: String, value: Double, range: ClosedFloatingPointRange<Double> = 0.0..1.0, degrees: Boolean = false, shown: ((Double) -> String)? = null, set: (Double) -> Unit) {
+    var v by remember(label, value) { mutableStateOf(value) }
+    Row {
+        Text(loc(label), color = Theme.muted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(shown?.invoke(v) ?: if (degrees) "${Math.round(v)}°" else "${Math.round(v * 100)}", color = Color.White, fontWeight = FontWeight.Bold)
+    }
+    BSlider(v.coerceIn(range), range, { v = it }, { set(v) })
+}
+
+/** The Order list (iOS FXOrderList): the top one goes on last, on top of the others; arrows move, minus takes off. */
+@Composable
+private fun FXOrderList(model: EditorModel, on: List<cz.krechler.bombocut.model.ClipFX>, done: () -> Unit) {
+    AdjustHeader("Order", done)
+    Text(loc("Use the arrows to change the order. The top one goes on last, on top of the others."), color = Theme.muted, fontSize = 12.sp)
+    val shown = on.reversed()
+    for ((i, f) in shown.withIndex()) {
+        val n = on.size - i
+        Row(Modifier.fillMaxWidth().background(Theme.panel2, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("$n", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                 modifier = Modifier.size(22.dp).background(Theme.accent, androidx.compose.foundation.shape.CircleShape))
+            Text(loc(f.kind.title), color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            fun move(to: Int) { val l = shown.toMutableList(); val x = l.removeAt(i); l.add(to, x); model.setFXs(l.reversed()) }
+            Text("▲", color = if (i > 0) Color.White else Theme.muted, modifier = Modifier.clickable(enabled = i > 0) { move(i - 1) }.padding(6.dp))
+            Text("▼", color = if (i < shown.size - 1) Color.White else Theme.muted, modifier = Modifier.clickable(enabled = i < shown.size - 1) { move(i + 1) }.padding(6.dp))
+            Text("−", color = Color(0xFFFF453A), fontWeight = FontWeight.Black, fontSize = 18.sp,
+                 modifier = Modifier.clickable { model.setFXs(on.filter { it.kind != f.kind }) }.padding(6.dp))
+        }
+    }
+    Text(loc("The order changes how the picture looks mix (VHS, Dadcam) and the two shadows. Censor, Camera Shake, Stop Motion and Slow Shutter always work at their own step."),
+         color = Theme.muted, fontSize = 12.sp)
+    cz.krechler.bombocut.model.FXStack.warning(on)?.let { WarningNote(it) }
+}
+
+/** One effect's settings (iOS FXSheet.settings). */
+@Composable
+private fun FXSettings(model: EditorModel, fx: cz.krechler.bombocut.model.ClipFX, layer: cz.krechler.bombocut.model.Overlay?) {
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
     @Composable
     fun rates(fps: Double, set: (Double) -> Unit) {
         Text(loc("Frame rate"), color = Theme.muted, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = gap) {
-            for (r in cz.krechler.bombocut.model.StopMotionFX.rates) pill("${r.toInt()} fps", kotlin.math.abs(fps - r) < 0.01) { set(r) }
+            for (r in cz.krechler.bombocut.model.StopMotionFX.rates) FXPill("${r.toInt()} fps", kotlin.math.abs(fps - r) < 0.01) { set(r) }
         }
     }
-    // iOS 1.4 FXSheet: the library (None and the effects), each effect's settings behind Fine-tune
-    var adjusting by remember(model.selectedClipID, model.selectedOverlayID) { mutableStateOf(false) }
-    fun pick(k: cz.krechler.bombocut.model.FXKind) { if (fx?.kind != k) model.setFX(cz.krechler.bombocut.model.ClipFX.factory(k)) }
-    if (!adjusting || fx == null) {
-        Text(loc("Effects"), color = Color.White, fontWeight = FontWeight.Black)
-        LibraryGrid(listOf<cz.krechler.bombocut.model.FXKind?>(null) + cz.krechler.bombocut.model.FXKind.offered.filter { layer == null || it.fits(layer) }) { k, mod ->
-            if (k == null) LibraryTile("None", fx == null, mod, pick = { model.setFX(null) })
-            else LibraryTile(k.title, fx?.kind == k, mod, pick = { pick(k) }, adjust = { pick(k); adjusting = true })
-        }
-        FXApplyRow(model)
-        return
-    }
-    AdjustHeader(fx.kind.title) { adjusting = false }
+    @Composable fun label(t: String) = Text(loc(t), color = Theme.muted, fontWeight = FontWeight.Bold)
     when (fx.kind) {
         cz.krechler.bombocut.model.FXKind.cameraShake -> {
             val s = fx.shakeSettings
             Row(horizontalArrangement = gap) {
-                for (st in cz.krechler.bombocut.model.ShakeStyle.entries) pill(st.title, s.style == st) { model.setFX(fx.copy(shake = s.copy(style = st))) }
+                for (st in cz.krechler.bombocut.model.ShakeStyle.entries) FXPill(st.title, s.style == st) { model.setFX(fx.copy(shake = s.copy(style = st))) }
             }
-            slider("Intensity", s.intensity) { model.setFX(fx.copy(shake = s.copy(intensity = it))) }
-            slider("Speed", s.frequency) { model.setFX(fx.copy(shake = s.copy(frequency = it))) }
-            slider("Rotation", s.rotation) { model.setFX(fx.copy(shake = s.copy(rotation = it))) }
+            FXSlider("Intensity", s.intensity) { model.setFX(fx.copy(shake = s.copy(intensity = it))) }
+            FXSlider("Speed", s.frequency) { model.setFX(fx.copy(shake = s.copy(frequency = it))) }
+            FXSlider("Rotation", s.rotation) { model.setFX(fx.copy(shake = s.copy(rotation = it))) }
             Row(horizontalArrangement = gap) {
-                pill("Shuffle", false) { model.setFX(fx.copy(shake = s.copy(seed = s.seed + 1))) }
-                // a layer's edges show anyway: it shakes without zooming
-                if (layer == null) pill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }
+                FXPill("Shuffle", false) { model.setFX(fx.copy(shake = s.copy(seed = s.seed + 1))) }
+                if (layer == null) FXPill("Hide edges", s.autoZoom) { model.setFX(fx.copy(shake = s.copy(autoZoom = !s.autoZoom))) }
             }
         }
-        cz.krechler.bombocut.model.FXKind.mosaic -> {
-            val m = fx.mosaicSettings
-            slider("Block size", m.blockSize) { model.setFX(fx.copy(mosaic = m.copy(blockSize = it))) }
-        }
+        cz.krechler.bombocut.model.FXKind.censor, cz.krechler.bombocut.model.FXKind.censorBar -> CensorSettings(model, fx, layer)
         cz.krechler.bombocut.model.FXKind.vhs -> {
             val v = fx.vhsSettings
-            slider("Intensity", v.intensity) { model.setFX(fx.copy(vhs = v.copy(intensity = it))) }
-            slider("Scanlines", v.scanlines) { model.setFX(fx.copy(vhs = v.copy(scanlines = it))) }
-            slider("Noise", v.noise) { model.setFX(fx.copy(vhs = v.copy(noise = it))) }
-            slider("Jitter", v.jitter) { model.setFX(fx.copy(vhs = v.copy(jitter = it))) }
-            slider("Color bleed", v.bleed) { model.setFX(fx.copy(vhs = v.copy(bleed = it))) }
-            Row(horizontalArrangement = gap) { pill("Tracking band", v.tracking) { model.setFX(fx.copy(vhs = v.copy(tracking = !v.tracking))) } }
-            if (v.tracking) slider("Tracking", v.trackingAmount) { model.setFX(fx.copy(vhs = v.copy(trackingAmount = it))) }
-            Text(loc("Screen text"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            FXSlider("Intensity", v.intensity) { model.setFX(fx.copy(vhs = v.copy(intensity = it))) }
+            FXSlider("Scanlines", v.scanlines) { model.setFX(fx.copy(vhs = v.copy(scanlines = it))) }
+            FXSlider("Noise", v.noise) { model.setFX(fx.copy(vhs = v.copy(noise = it))) }
+            FXSlider("Jitter", v.jitter) { model.setFX(fx.copy(vhs = v.copy(jitter = it))) }
+            FXSlider("Color bleed", v.bleed) { model.setFX(fx.copy(vhs = v.copy(bleed = it))) }
+            Row(horizontalArrangement = gap) { FXPill("Tracking band", v.tracking) { model.setFX(fx.copy(vhs = v.copy(tracking = !v.tracking))) } }
+            if (v.tracking) FXSlider("Tracking", v.trackingAmount) { model.setFX(fx.copy(vhs = v.copy(trackingAmount = it))) }
+            label("Screen text")
             Row(horizontalArrangement = gap) {
-                for (t in cz.krechler.bombocut.model.VHSText.entries) pill(t.title, v.text == t) { model.setFX(fx.copy(vhs = v.copy(text = t))) }
-                pill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
+                for (t in cz.krechler.bombocut.model.VHSText.entries) FXPill(t.title, v.text == t) { model.setFX(fx.copy(vhs = v.copy(text = t))) }
+                FXPill("Date stamp", v.date) { model.setFX(fx.copy(vhs = v.copy(date = !v.date))) }
             }
         }
         cz.krechler.bombocut.model.FXKind.dropShadow -> {
             val sh = fx.shadowSettings
-            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            label("Color")
             Swatches(sh.color) { c -> model.setFX(fx.copy(shadow = sh.copy(color = c))) }
-            slider("Shadow opacity", sh.opacity) { model.setFX(fx.copy(shadow = sh.copy(opacity = it))) }
-            slider("Shadow blur", sh.blur) { model.setFX(fx.copy(shadow = sh.copy(blur = it))) }
-            slider("Shadow distance", sh.distance) { model.setFX(fx.copy(shadow = sh.copy(distance = it))) }
-            slider("Shadow angle", sh.angle, 0.0..360.0, degrees = true) { model.setFX(fx.copy(shadow = sh.copy(angle = Math.round(it).toDouble()))) }
+            FXSlider("Shadow opacity", sh.opacity) { model.setFX(fx.copy(shadow = sh.copy(opacity = it))) }
+            FXSlider("Shadow blur", sh.blur) { model.setFX(fx.copy(shadow = sh.copy(blur = it))) }
+            FXSlider("Shadow distance", sh.distance) { model.setFX(fx.copy(shadow = sh.copy(distance = it))) }
+            FXSlider("Shadow angle", sh.angle, 0.0..360.0, degrees = true) { model.setFX(fx.copy(shadow = sh.copy(angle = Math.round(it).toDouble()))) }
+        }
+        cz.krechler.bombocut.model.FXKind.contactShadow -> {
+            val c = fx.contactSettings
+            Row(horizontalArrangement = gap) {
+                FXPill("In front", !c.behind) { model.setFX(fx.copy(contact = c.copy(behind = false))) }
+                FXPill("Behind", c.behind) { model.setFX(fx.copy(contact = c.copy(behind = true))) }
+            }
+            FXSlider("Shadow angle", c.angle, -75.0..75.0, degrees = true) { model.setFX(fx.copy(contact = c.copy(angle = Math.round(it).toDouble()))) }
+            FXSlider("Shadow length", c.length) { model.setFX(fx.copy(contact = c.copy(length = it))) }
+            FXSlider("Shadow opacity", c.opacity) { model.setFX(fx.copy(contact = c.copy(opacity = it))) }
+            FXSlider("Shadow blur", c.blur) { model.setFX(fx.copy(contact = c.copy(blur = it))) }
+            FXSlider("Shadow fade", c.fade) { model.setFX(fx.copy(contact = c.copy(fade = it))) }
         }
         cz.krechler.bombocut.model.FXKind.stopMotion -> {
             val m = fx.stopMotionSettings
@@ -1467,33 +1595,69 @@ fun FXSheet(model: EditorModel) {
         cz.krechler.bombocut.model.FXKind.slowShutter -> {
             val m = fx.slowShutterSettings
             rates(m.fps) { model.setFX(fx.copy(slowShutter = m.copy(fps = it))) }
-            slider("Exposure", m.shutter, 0.1..1.0) { model.setFX(fx.copy(slowShutter = m.copy(shutter = it))) }
+            FXSlider("Exposure", m.shutter, 0.1..1.0) { model.setFX(fx.copy(slowShutter = m.copy(shutter = it))) }
         }
         cz.krechler.bombocut.model.FXKind.dadcam -> {
             val d = fx.dadcamSettings
-            slider("Strength", d.strength) { model.setFX(fx.copy(dadcam = d.copy(strength = it))) }
-            Text(loc("Resolution"), color = Theme.muted, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = gap) {
-                for (r in cz.krechler.bombocut.model.DadcamResolution.entries) pill(r.title, d.resolution == r) { model.setFX(fx.copy(dadcam = d.copy(resolution = r))) }
+            FXSlider("Strength", d.strength) { model.setFX(fx.copy(dadcam = d.copy(strength = it))) }
+            // iOS 1.5 18: one slider that snaps to 144p / 240p / 360p / 480p / 576p / 720p
+            val steps = cz.krechler.bombocut.model.DadcamResolution.entries
+            FXSlider("Resolution", d.resolution.step.toDouble(), 0.0..(steps.size - 1).toDouble(),
+                     shown = { cz.krechler.bombocut.model.DadcamResolution.snapped(it).title }) {
+                model.setFX(fx.copy(dadcam = d.copy(resolution = cz.krechler.bombocut.model.DadcamResolution.snapped(it))))
             }
-            slider("Glow", d.glow) { model.setFX(fx.copy(dadcam = d.copy(glow = it))) }
-            slider("Stars", d.stars) { model.setFX(fx.copy(dadcam = d.copy(stars = it))) }
-            slider("Lens dirt", d.dirt) { model.setFX(fx.copy(dadcam = d.copy(dirt = it))) }
-            slider("Sharpening", d.sharpen) { model.setFX(fx.copy(dadcam = d.copy(sharpen = it))) }
-            Text(loc("Color"), color = Theme.muted, fontWeight = FontWeight.Bold)
+            FXSlider("Glow", d.glow) { model.setFX(fx.copy(dadcam = d.copy(glow = it))) }
+            FXSlider("Stars", d.stars) { model.setFX(fx.copy(dadcam = d.copy(stars = it))) }
+            FXSlider("Lens dirt", d.dirt) { model.setFX(fx.copy(dadcam = d.copy(dirt = it))) }
+            FXSlider("Sharpening", d.sharpen) { model.setFX(fx.copy(dadcam = d.copy(sharpen = it))) }
+            label("Color")
             Row(horizontalArrangement = gap) {
-                for (c in cz.krechler.bombocut.model.DadcamColor.entries) pill(c.title, d.color == c) { model.setFX(fx.copy(dadcam = d.copy(color = c))) }
+                for (c in cz.krechler.bombocut.model.DadcamColor.entries) FXPill(c.title, d.color == c) { model.setFX(fx.copy(dadcam = d.copy(color = c))) }
             }
         }
+        cz.krechler.bombocut.model.FXKind.lowQuality -> {
+            val q = fx.lowQualitySettings
+            FXSlider("Pixelation", q.pixelation) { model.setFX(fx.copy(lowQuality = q.copy(pixelation = it))) }
+            FXSlider("Color loss", q.colorLoss) { model.setFX(fx.copy(lowQuality = q.copy(colorLoss = it))) }
+            FXSlider("Sharpness loss", q.blur) { model.setFX(fx.copy(lowQuality = q.copy(blur = it))) }
+            FXSlider("Sharpening", q.sharpen) { model.setFX(fx.copy(lowQuality = q.copy(sharpen = it))) }
+            FXSlider("Noise", q.noise) { model.setFX(fx.copy(lowQuality = q.copy(noise = it))) }
+        }
+        cz.krechler.bombocut.model.FXKind.lensBlur -> {
+            val l = fx.lensSettings
+            FXSlider("Amount", l.amount) { model.setFX(fx.copy(lens = l.copy(amount = it))) }
+            label("Blades")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (b in cz.krechler.bombocut.model.BokehBlades.entries) FXPill(b.title, l.blades == b) { model.setFX(fx.copy(lens = l.copy(blades = b))) }
+            }
+            FXSlider("Imperfections", l.imperfections) { model.setFX(fx.copy(lens = l.copy(imperfections = it))) }
+            FXSlider("Highlights", l.highlights) { model.setFX(fx.copy(lens = l.copy(highlights = it))) }
+            BokehSubjectRow(l.useSubject, l.subject, { model.setFX(fx.copy(lens = l.copy(useSubject = it))) }) { model.setFX(fx.copy(lens = l.copy(subject = it))) }
+        }
+        cz.krechler.bombocut.model.FXKind.helios -> {
+            val h = fx.heliosSettings
+            FXSlider("Amount", h.amount) { model.setFX(fx.copy(helios = h.copy(amount = it))) }
+            FXSlider("Swirl", h.swirl) { model.setFX(fx.copy(helios = h.copy(swirl = it))) }
+            FXSlider("Sharp area", h.sharpArea) { model.setFX(fx.copy(helios = h.copy(sharpArea = it))) }
+            FXSlider("Highlights", h.highlights) { model.setFX(fx.copy(helios = h.copy(highlights = it))) }
+            BokehSubjectRow(h.useSubject, h.subject, { model.setFX(fx.copy(helios = h.copy(useSubject = it))) }) { model.setFX(fx.copy(helios = h.copy(subject = it))) }
+        }
     }
-    Row(horizontalArrangement = gap) { pill("Reset", false) { model.setFX(cz.krechler.bombocut.model.ClipFX.factory(fx.kind)) } }
-    FXApplyRow(model)
 }
 
-/** Apply to (iOS ApplyRow .fx / .overlayFX): the effect with its settings on other clips, or the layers that take it. */
+@Composable
+private fun BokehSubjectRow(use: Boolean, subject: cz.krechler.bombocut.model.BokehSubject, setUse: (Boolean) -> Unit, setSubject: (cz.krechler.bombocut.model.BokehSubject) -> Unit) {
+    val gap = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+    Row(horizontalArrangement = gap) { FXPill("Use subject", use) { setUse(!use) } }
+    if (use) Row(horizontalArrangement = gap) {
+        for (k in cz.krechler.bombocut.model.BokehSubject.entries) FXPill(k.title, subject == k) { setSubject(k) }
+    }
+}
+
+/** Apply to (iOS ApplyRow .fx / .overlayFX): the effects with their settings on other clips, or the layers that take them. */
 @Composable
 private fun FXApplyRow(model: EditorModel) {
-    if (model.editedFX == null) return
+    if (model.editedFXs.isEmpty() || model.fxStack != null || model.fxLayer?.isAdjustment == true) return
     if (model.fxLayer != null) LayerApplyRow(model, LayerApply.fx) else ApplyAllRow(model, ApplyKind.fx)
 }
 
@@ -1657,3 +1821,8 @@ fun CutStyleControls(st: cz.krechler.bombocut.model.CutStyle, set: (cz.krechler.
     }
     Row(horizontalArrangement = gap) { pill("Reset", false) { set(cz.krechler.bombocut.model.CutStyle.factory(st.kind)) } }
 }
+
+/** Tap picks, holding it keeps it in Favorites (iOS 1.4 31). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.androidx_combinedClickable(tap: () -> Unit, hold: () -> Unit): Modifier =
+    this.then(Modifier.combinedClickable(onClick = tap, onLongClick = hold))

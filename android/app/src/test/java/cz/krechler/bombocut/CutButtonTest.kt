@@ -70,12 +70,13 @@ class CutButtonTest {
         assertEquals(f.clipStarts[1] - s.head + (s.head + s.shrink + s.tail) / 2, f.cutButtonTime(0), 1e-9)
     }
 
-    @Test fun aTapAddsACrossfadeAndOpensItsPanel() {
+    @Test fun aTapOpensItsPanelOnNone() {
         val m = EditorModel(project(listOf(3.0, 3.0, 3.0)), null)
         assertTrue(m.showCutButtons)
         m.quickTransition(1)
-        assertEquals(MotionAnim.fade, m.project.clips[2].cut?.kind)
-        assertTrue(m.canUndo)
+        // iOS 1.5 10: nothing is added until a transition is picked
+        assertEquals(null, m.project.clips[2].cut)
+        assertFalse(m.canUndo)
         // the Transition panel is on that cut: clip 2 picked at its start, no buttons while it is
         assertEquals(m.project.clips[2].id, m.selectedClipID)
         assertEquals(1, m.transitionCutForSelection)

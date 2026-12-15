@@ -1,0 +1,159 @@
+// Small helpers for effects that work in several passes on textures of their own (iOS does these steps as a chain of
+// Core Image filters): offscreen textures, a shrink that averages (like Lanczos, it doesn't sparkle), a Gaussian blur,
+// and a subject mask as a texture. The caller's framebuffer is put back after the passes (ChromaKeyEffect's pattern).
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+package cz.krechler.bombocut.engine
+
+import android.opengl.GLES20
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import cz.krechler.bombocut.model.MaskMath
+import cz.krechler.bombocut.model.SubjectMask
+
+class GlPasses(private val useHdr: Boolean) {
+    class Target(val tex: Int, val fbo: Int, val w: Int, val h: Int)
+
+    private val targets = HashMap<String, Target>()
+    private val programs = HashMap<String, GlProgram>()
+
+    /** An offscreen texture of this size, kept under `name` (made again when the size changes). */
+    fun target(name: String, w: Int, h: Int): Target {
+        targets[name]?.let { if (it.w == w && it.h == h) return it; GlUtil.deleteFbo(it.fbo); GlUtil.deleteTexture(it.tex) }
+        val tex = GlUtil.createTexture(maxOf(1, w), maxOf(1, h), useHdr)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+        for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        return Target(tex, GlUtil.createFboForTexture(tex), w, h).also { targets[name] = it }
+    }
+
+    fun program(fragment: String): GlProgram = programs.getOrPut(fragment) {
+        GlProgram(VERTEX, fragment).apply {
+            setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE)
+        }
+    }
+
+    /** The framebuffer the caller drew into (to put it back). */
+    fun bound(): Int { val out = IntArray(1); GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, out, 0); return out[0] }
+
+    fun focus(fbo: Int, w: Int, h: Int) = GlUtil.focusFramebufferUsingCurrentContext(fbo, w, h)
+
+    /** Draws `fragment` into `to` (null: whatever is bound), `src` as uTex, `setup` sets the rest. */
+    fun pass(fragment: String, src: Int, to: Target?, late: (GlProgram) -> Unit = {}, setup: (GlProgram) -> Unit = {}) {
+        if (to != null) focus(to.fbo, to.w, to.h)
+        val g = program(fragment)
+        g.use()
+        g.setSamplerTexIdUniform("uTex", src, 0)
+        setup(g)
+        g.bindAttributesAndUniforms()
+        // uniform arrays after the program's own uniforms (it would put its first element back)
+        late(g)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+    }
+
+    /** `src` (sw x sh) shrunk to w x h averaging what each new pixel covers: halved again and again, then the rest. */
+    fun shrink(src: Int, sw: Int, sh: Int, w: Int, h: Int, name: String): Target {
+        var cur = src; var cw = sw; var ch = sh; var step = 0
+        while (cw >= w * 2 && ch >= h * 2 && cw > 2 && ch > 2) {
+            val nw = maxOf(w, cw / 2); val nh = maxOf(h, ch / 2)
+            val t = target("$name.half$step", nw, nh)
+            val from = cur; val fw = cw; val fh = ch
+            pass(BOX, from, t) { it.setFloatsUniform("uFoot", floatArrayOf(1f / nw, 1f / nh)); it.setFloatsUniform("uSrc", floatArrayOf(fw.toFloat(), fh.toFloat())) }
+            cur = t.tex; cw = nw; ch = nh; step++
+        }
+        val out = target(name, w, h)
+        val from = cur; val fw = cw; val fh = ch
+        pass(BOX, from, out) { it.setFloatsUniform("uFoot", floatArrayOf(1f / w, 1f / h)); it.setFloatsUniform("uSrc", floatArrayOf(fw.toFloat(), fh.toFloat())) }
+        return out
+    }
+
+    /** A Gaussian blur of `src` (w x h) with sigma in pixels, into `name` (a copy when sigma is tiny). */
+    fun blur(src: Int, w: Int, h: Int, sigma: Float, name: String): Target {
+        val tmp = target("$name.tmp", w, h)
+        val out = target(name, w, h)
+        pass(BLUR, src, tmp) { it.setFloatsUniform("uStep", floatArrayOf(1f / w, 0f)); it.setFloatUniform("uSigma", sigma) }
+        pass(BLUR, tmp.tex, out) { it.setFloatsUniform("uStep", floatArrayOf(0f, 1f / h)); it.setFloatUniform("uSigma", sigma) }
+        return out
+    }
+
+    fun release() {
+        for (t in targets.values) { GlUtil.deleteFbo(t.fbo); GlUtil.deleteTexture(t.tex) }
+        targets.clear()
+        for (p in programs.values) p.delete()
+        programs.clear()
+    }
+
+    companion object {
+        const val VERTEX = """
+            attribute vec4 aFramePosition;
+            varying vec2 vUv;
+            void main() { gl_Position = aFramePosition; vUv = vec2(aFramePosition.x * 0.5 + 0.5, aFramePosition.y * 0.5 + 0.5); }"""
+
+        /** The average over the new pixel's footprint (4 x 4 bilinear taps, each the mean of up to 2 x 2). */
+        const val BOX = """
+            precision highp float;
+            uniform sampler2D uTex;
+            uniform vec2 uFoot, uSrc;
+            varying vec2 vUv;
+            void main() {
+              vec4 acc = vec4(0.0);
+              for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) {
+                vec2 o = (vec2(float(i), float(j)) + 0.5) / 4.0 - 0.5;
+                acc += texture2D(uTex, clamp(vUv + o * uFoot, 0.5 / uSrc, 1.0 - 0.5 / uSrc));
+              }
+              gl_FragColor = acc / 16.0;
+            }"""
+
+        /** One direction of a Gaussian (17 taps over 3 sigma), edges held. */
+        const val BLUR = """
+            precision highp float;
+            uniform sampler2D uTex;
+            uniform vec2 uStep;
+            uniform float uSigma;
+            varying vec2 vUv;
+            void main() {
+              if (uSigma < 0.3) { gl_FragColor = texture2D(uTex, vUv); return; }
+              vec4 acc = vec4(0.0);
+              float ws = 0.0;
+              for (int i = -8; i <= 8; i++) {
+                float x = float(i) * uSigma * 3.0 / 8.0;
+                float w = exp(-0.5 * x * x / (uSigma * uSigma));
+                acc += texture2D(uTex, clamp(vUv + uStep * x, 0.0, 1.0)) * w;
+                ws += w;
+              }
+              gl_FragColor = acc / ws;
+            }"""
+    }
+}
+
+/** A stored subject mask as a texture (row 0 at the top: sample it at 1 - v), refined like the Mask panel's. */
+class MaskTexture {
+    private var tex = -1
+    private var shownAt = Double.NaN
+    private var bytes: java.nio.ByteBuffer? = null
+
+    fun at(track: MaskTrack, t: Double, m: SubjectMask = SubjectMask(feather = 0.15)): Int {
+        if (tex < 0) {
+            val ids = IntArray(1); GLES20.glGenTextures(1, ids, 0); tex = ids[0]
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+            for (pn in intArrayOf(GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_TEXTURE_MAG_FILTER)) GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, pn, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        }
+        if (t != shownAt) {
+            shownAt = t
+            val w = track.w; val h = track.h
+            val b = bytes?.takeIf { it.capacity() == w * h } ?: java.nio.ByteBuffer.allocateDirect(w * h).also { bytes = it }
+            val mask = MaskMath.refine(track.at(t), w, h, m)
+            b.position(0)
+            for (v in mask) b.put((v.coerceIn(0f, 1f) * 255 + 0.5f).toInt().toByte())
+            b.position(0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex)
+            GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1)
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_LUMINANCE, w, h, 0, GLES20.GL_LUMINANCE, GLES20.GL_UNSIGNED_BYTE, b)
+        }
+        return tex
+    }
+
+    fun release() { if (tex >= 0) GLES20.glDeleteTextures(1, intArrayOf(tex), 0); tex = -1 }
+}

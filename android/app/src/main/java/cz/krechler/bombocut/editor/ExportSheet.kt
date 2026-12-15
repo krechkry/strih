@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
@@ -157,8 +158,18 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
     }
     val isMatched = matched?.let { preset == null && it.shortSide == shortSide && it.fps == fps && it.hevc == useHevc } == true
 
+    val part = project.exportPart
+    var asking by remember { mutableStateOf<ExportSettings?>(null) }
+    asking?.let { st -> PartQuestion(project, part ?: return@let, { asking = null; start(st.copy(range = part)) },
+                                     { asking = null; start(st) }) { asking = null } }
     Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // a part of the timeline is set: an orange note at the top (iOS partGroup)
+        if (part != null) Text("\u26A0 " + cz.krechler.bombocut.app.locf("Exporting only part: %@ to %@ (%@)",
+                                   cz.krechler.bombocut.app.Fmt.time(part.start), cz.krechler.bombocut.app.Fmt.time(part.end), partSeconds(part.length)),
+                               color = Color(0xFFFF9F0A), fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                               modifier = Modifier.fillMaxWidth().background(Color(0xFFFF9F0A).copy(alpha = 0.13f), RoundedCornerShape(14.dp))
+                                   .border(1.dp, Color(0xFFFF9F0A).copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 11.dp))
         Label("Presets")
         // always there (the page doesn't jump): lime while in use, dim when there is no video to match
         Column(Modifier.fillMaxWidth().background(if (isMatched) Theme.accent else Theme.panel2, RoundedCornerShape(14.dp))
@@ -231,7 +242,7 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
                      modifier = Modifier.padding(start = 10.dp).width(86.dp))
             }
         }
-        Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, project.duration + if (withEndCard) cz.krechler.bombocut.engine.EndCard.length else 0.0), cz.krechler.bombocut.app.Fmt.duration(project.duration)))
+        Note(cz.krechler.bombocut.app.locf("About %.0f MB for %@.", ExportMath.estimatedMB(mbps, (part?.length ?: project.duration) + if (withEndCard) cz.krechler.bombocut.engine.EndCard.length else 0.0), cz.krechler.bombocut.app.Fmt.duration(part?.length ?: project.duration)))
         Label("Codec")
         Chips(listOf("H.264" to false, "HEVC" to true), useHevc) { if (!tooBig && !hdr) { hevc = it; handPicked() } }
         Note(loc(if (hdr) "HDR is always 10-bit HEVC." else if (tooBig) "Above 4096 px only HEVC works." else "H.264 plays everywhere. HEVC is about 40% smaller at the same quality."))
@@ -265,7 +276,9 @@ private fun ExportSetup(project: Project, start: (ExportSettings) -> Unit) {
             }
         }
         Column(Modifier.fillMaxWidth().background(Theme.accent, RoundedCornerShape(16.dp)).clickable {
-            start(ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard, hdr = hdr))
+            val st = ExportSettings(w, h, fps, mbps, useHevc, endCard = withEndCard, hdr = hdr)
+            // a part is set (iOS 1.5 08): the question first, the part or all of it
+            if (part != null) asking = st else start(st)
         }.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(loc("Export"), color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("$w × $h · ${cz.krechler.bombocut.app.Fmt.g(fps)} fps · ${cz.krechler.bombocut.app.Fmt.cFixed(mbps, 1)} Mbps · ${if (useHevc) "HEVC" else "H.264"}",
@@ -315,3 +328,33 @@ object EndCardBuy {
     fun keepOff(boughtHere: Boolean, access: cz.krechler.bombocut.app.Purchases.Access): Boolean =
         boughtHere && access is cz.krechler.bombocut.app.Purchases.Access.Owned
 }
+
+/** 5.5 -> "5.5 s" ("5,5 s" in Czech), iOS Fmt.seconds. */
+fun partSeconds(t: Double): String {
+    val s = cz.krechler.bombocut.app.fmt("%.1f s", maxOf(0.0, t))
+    return if (cz.krechler.bombocut.app.AppLanguage.current == "cs") s.replace(".", ",") else s
+}
+
+/** The question before exporting a part (iOS partPopup): what goes out, then green "Export the part", grey
+ *  "Export all", red "Cancel". */
+@Composable
+private fun PartQuestion(project: Project, part: cz.krechler.bombocut.model.ExportRange, exportPart: () -> Unit, exportAll: () -> Unit, cancel: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = cancel) {
+        Column(Modifier.fillMaxWidth().background(Theme.panel2, RoundedCornerShape(24.dp)).padding(18.dp),
+               verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(loc("Exporting only part"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(cz.krechler.bombocut.app.locf("%@ to %@ · %@ of %@", cz.krechler.bombocut.app.Fmt.time(part.start), cz.krechler.bombocut.app.Fmt.time(part.end),
+                                               partSeconds(part.length), partSeconds(project.duration)),
+                 color = Color.White.copy(alpha = 0.7f), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+            for ((title, fill, ink, act) in listOf(
+                Quad("Export the part", Theme.accent, Color.Black, exportPart),
+                Quad("Export all", Color.White.copy(alpha = 0.12f), Color.White, exportAll),
+                Quad("Cancel", Color.Red.copy(alpha = 0.85f), Color.White, cancel))) {
+                Box(Modifier.fillMaxWidth().height(48.dp).background(fill, RoundedCornerShape(14.dp)).clickable(onClick = act),
+                    contentAlignment = Alignment.Center) { Text(loc(title), color = ink, fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
+}
+
+private data class Quad(val a: String, val b: Color, val c: Color, val d: () -> Unit)

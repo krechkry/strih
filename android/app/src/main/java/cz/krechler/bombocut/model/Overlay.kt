@@ -50,6 +50,8 @@ sealed class OverlayKind {
     data class Video(val file: String, val sourceDuration: Double, val inPoint: Double) : OverlayKind()
     /** Shows nothing itself: its Adjust and filter change everything drawn under it. */
     data object Adjustment : OverlayKind()
+    /** A kind from a newer iPhone app (a Bombo sticker, iOS 1.5): kept as it was saved and written back, not drawn. */
+    data class Unknown(val raw: JsonObject) : OverlayKind()
 
     val isVideo: Boolean get() = this is Video
     val isAdjustment: Boolean get() = this is Adjustment
@@ -69,7 +71,8 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
                                      v["inPoint"]!!.jsonPrimitive.double)
         }
         if (o.containsKey("adjustment")) return OverlayKind.Adjustment
-        throw kotlinx.serialization.SerializationException("Unknown overlay kind ${o.keys}")
+        // a newer kind (a sticker): the project still opens, the layer stays as it is
+        return OverlayKind.Unknown(o)
     }
 
     override fun serialize(encoder: Encoder, value: OverlayKind) {
@@ -80,6 +83,7 @@ object OverlayKindSerializer : KSerializer<OverlayKind> {
                 "file" to JsonPrimitive(value.file), "sourceDuration" to JsonPrimitive(value.sourceDuration),
                 "inPoint" to JsonPrimitive(value.inPoint)))))
             OverlayKind.Adjustment -> JsonObject(mapOf("adjustment" to JsonObject(emptyMap())))
+            is OverlayKind.Unknown -> value.raw
         }
         (encoder as JsonEncoder).encodeJsonElement(e)
     }
@@ -120,22 +124,32 @@ data class Overlay(
     val disabled: Boolean? = null,
     /** The layer's video effect (Effects panel, one at most, like on a clip; iOS 1.4.1). */
     @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
+    /** An animated GIF or dance (iOS 1.5 05, 06): seconds per loop, so it plays on the beat. */
+    val loop: Double? = null,
+    /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
+    @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
 ) {
     val isOff: Boolean get() = disabled == true
+    /** Every effect on the layer, in order (one of each kind). */
+    val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
+    fun withFXs(all: List<ClipFX>): Overlay { val (a, b) = FXStack.split(all); return copy(fx = a, moreFX = b) }
+    /** The effects as they play: the ones that fit this layer. */
+    val shownFXs: List<ClipFX> get() = fxs.filter { it.kind.fits(this) }
     /** The effect as it plays: none when the kind doesn't fit this layer. */
-    val shownFX: ClipFX? get() = fx?.takeIf { it.kind.fits(this) }
+    val shownFX: ClipFX? get() = shownFXs.firstOrNull()
     val end: Double get() = start + duration
     val isText: Boolean get() = kind is OverlayKind.Text
     val isAdjustment: Boolean get() = kind.isAdjustment
-    val isMedia: Boolean get() = !isText && !isAdjustment
-    val takesFilter: Boolean get() = !isText
+    val isMedia: Boolean get() = kind is OverlayKind.Image || kind is OverlayKind.Video
+    val takesFilter: Boolean get() = !isText && kind !is OverlayKind.Unknown
 
     val title: String
         get() = when (val k = kind) {
             is OverlayKind.Text -> k.text.ifEmpty { "Text" }
-            is OverlayKind.Image -> "Picture"
-            is OverlayKind.Video -> "Video"
+            is OverlayKind.Image -> if (loop != null || k.file.lowercase().let { it.endsWith(".gif") || it.endsWith(".apng") }) "GIF" else "Picture"
+            is OverlayKind.Video -> if (loop != null) "GIF" else "Video"
             OverlayKind.Adjustment -> "Adjustment"
+            is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) "Sticker" else "Layer"
         }
 
     val isCurved: Boolean

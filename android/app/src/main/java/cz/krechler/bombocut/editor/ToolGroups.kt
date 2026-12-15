@@ -34,8 +34,8 @@ enum class ToolGroup {
         fun of(label: String): ToolGroup = when (label) {
             "Split", "Merge", "Slip", "Speed", "Freeze", "Reverse", "Forward", "Duplicate", "Copy as overlay",
             "Stack", "Open stack", "Close stack", "Unstack", "Layers", "BPM" -> CUT
-            "Adjust", "Filters", "Effects", "Mask", "Stabilize", "Motion blur", "Transition", "Composite",
-            "Opacity", "Adjustment", "Overlay", "Background" -> LOOK
+            "Adjust", "Filters", "Effects", "Mask", "Chroma Key", "Stabilize", "Motion blur", "Transition", "Composite",
+            "Opacity", "Adjustment", "Overlay", "Stickers", "Color", "Background" -> LOOK
             "Transform", "Crop", "AutoZoom", "Track", "Fill", "Reset", "Aspect" -> FRAME
             "Text", "Edit", "Edit text", "Style", "Translate", "Presets", "Regenerate", "Export", "Captions",
             "Import SRT" -> TEXT

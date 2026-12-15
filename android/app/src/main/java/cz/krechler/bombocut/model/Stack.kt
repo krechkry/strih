@@ -36,7 +36,14 @@ data class ClipStack(
     val fadeIn: Double = 0.0,
     val fadeOut: Double = 0.0,
     val key: ChromaKey? = null,
+    /** Effects on the Stack's picture (iOS 1.5 24), saved like on a clip: the first in `fx`, the rest in `moreFX`. */
+    @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
+    @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
 ) {
+    val fxs: List<ClipFX> get() = FXStack.joined(fx, moreFX)
+    /** Only the kinds that fit a Stack play. */
+    val shownFXs: List<ClipFX> get() = fxs.filter { it.kind.fitsStack }
+    fun withFXs(all: List<ClipFX>): ClipStack { val (a, b) = FXStack.split(all); return copy(fx = a, moreFX = b) }
     val look: Look get() = Look(transform, opacity, effects)
     fun withLook(l: Look) = copy(transform = l.transform, opacity = l.opacity, effects = l.effects)
     fun look(local: Double): Look = lookAt(look, keyframes, local)
