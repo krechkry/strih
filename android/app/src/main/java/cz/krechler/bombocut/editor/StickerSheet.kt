@@ -52,9 +52,21 @@ fun EditorModel.setStickerColor(c: RGBA) {
 
 @Composable
 fun StickerSheet(model: EditorModel, done: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     Text(loc("Stickers"), color = Color.White, fontWeight = FontWeight.Black)
     var t by remember { mutableStateOf(0.0) }
     LaunchedEffect(Unit) { val t0 = System.nanoTime(); while (true) { kotlinx.coroutines.delay(66); t = (System.nanoTime() - t0) / 1e9 } }
+    // the dancing ones (iOS 1.5 06), on the project's beat
+    Text(loc("Dancing").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+    LibraryGrid(cz.krechler.bombocut.engine.BomboDance.all, columns = 4) { d, mod ->
+        Column(mod.background(Theme.panel2, RoundedCornerShape(12.dp)).clickable { model.addDance(d, context); done() }.padding(6.dp),
+               horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val bm = remember(d.id, (t * 15).toInt()) { cz.krechler.bombocut.engine.BomboDance.preview(d, t)?.asImageBitmap() }
+            Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) { bm?.let { drawImage(it, dstSize = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())) } }
+            Text(loc(d.title), color = Color.White, fontSize = 10.sp, maxLines = 1)
+        }
+    }
+    Text(loc("Stickers").uppercase(), color = Theme.muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
     LibraryGrid(Stickers.all, columns = 4) { id, mod ->
         Column(mod.background(Theme.panel2, RoundedCornerShape(12.dp)).clickable { model.addSticker(id); done() }.padding(6.dp),
                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -63,6 +75,29 @@ fun StickerSheet(model: EditorModel, done: () -> Unit) {
             Text(loc(Stickers.name(id)), color = Color.White, fontSize = 10.sp, maxLines = 1)
         }
     }
+}
+
+/** A dance at the playhead (on the nearest beat with a tempo), looping, as a picture layer of the animated PNG
+ *  (Android-obdoba of iOS's looping video layer: the file is the dance itself). */
+fun EditorModel.addDance(d: cz.krechler.bombocut.engine.BomboDance.Dance, context: android.content.Context) {
+    val bytes = cz.krechler.bombocut.engine.BomboDance.open?.invoke(d.asset) ?: return
+    val name = java.util.UUID.randomUUID().toString().uppercase() + ".apng"
+    runCatching { cz.krechler.bombocut.model.Paths.ensure(); cz.krechler.bombocut.model.Paths.mediaFile(name).writeBytes(bytes) }.getOrElse { return }
+    var start = minOf(currentTime, maxOf(0.0, duration - 0.5))
+    project.tempo?.takeIf { it.on && it.bpm > 0 }?.let { tp ->
+        val step = 60.0 / tp.bpm
+        val b = tp.offset + Math.round((start - tp.offset) / step) * step
+        if (b >= 0 && b < duration - 0.1) start = b
+    }
+    val speed = cz.krechler.bombocut.engine.BomboDance.speed(project.tempo)
+    val loop = d.loop / speed
+    val room = maxOf(0.5, duration - start)
+    // whole loops, about the usual layer length
+    val len = minOf(room, maxOf(loop, Math.round(cz.krechler.bombocut.model.Defaults.layerLength / loop) * loop))
+    val o = Overlay(kind = OverlayKind.Image(name), start = start, duration = len, aspect = 1.0, speed = speed, loop = d.loop,
+                    transform = cz.krechler.bombocut.model.ClipTransform(scale = 0.6))
+    mutate { p -> p.withNewOverlay(o) }
+    selectOverlay(o.id)
 }
 
 /** A picked sticker's color (iOS: the Color row of its panel). */

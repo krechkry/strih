@@ -257,3 +257,36 @@ object Stickers {
         c.restore()
     }
 }
+
+/** The dancing stickers (iOS 1.5 06 BomboDance): the green guy dancing at 132 BPM on see-through, one loop = 4 beats
+ *  (the arm wave 8), at the project's tempo when it has one. */
+object BomboDance {
+    data class Dance(val id: String, val title: String, val beats: Int) {
+        /** One loop in seconds (4 beats at 132 BPM = 20/11 s). */
+        val loop: Double get() = beats * 60.0 / BPM
+        val asset: String get() = "stickers/dance/$id.apng"
+    }
+    const val BPM = 132.0
+    val all = listOf(Dance("bombo-deadpan-wave", "Deadpan wave", 4), Dance("bombo-deadpan-squat", "Squat", 4),
+                     Dance("bombo-deadpan-sway", "Sway", 4), Dance("bombo-deadpan-armwave", "Arm wave", 8))
+
+    /** The speed that puts the dance on the project's tempo (halved or doubled to stay nearest the drawn speed). */
+    fun speed(tempo: cz.krechler.bombocut.model.ProjectTempo?): Double {
+        if (tempo == null || !tempo.on || tempo.bpm <= 0) return 1.0
+        val r = tempo.bpm / BPM
+        return listOf(r / 2, r, r * 2).minByOrNull { kotlin.math.abs(kotlin.math.ln(it)) } ?: 1.0
+    }
+
+    /** Set by the app: the asset's bytes. */
+    var open: ((String) -> ByteArray?)? = null
+    private val previews = HashMap<String, Apng?>()
+
+    /** The picker's moving preview (small). */
+    @Synchronized
+    fun preview(d: Dance, t: Double): Bitmap? {
+        val a = previews.getOrPut(d.id) { open?.invoke(d.asset)?.let { Apng.read(it, 160) } } ?: return null
+        var u = (t % d.loop) / d.loop * a.length
+        for ((k, dl) in a.delays.withIndex()) { if (u < dl) return a.frames[k]; u -= dl }
+        return a.frames.last()
+    }
+}

@@ -61,7 +61,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                              /** A Bombo sticker: its id, color and frame (30 a second since the layer starts). */
                              val sticker: Triple<String, cz.krechler.bombocut.model.RGBA, Int>? = null,
                              /** An animated GIF picture: the moment of it shown (ms since the layer starts). */
-                             val gifMs: Int? = null,
+                             val gifMs: Int? = null, val gifLoop: Double? = null,
                              /** The layer's effects in order, which of their frames, and where it is across a long exposure (LayerFX). */
                              val effects: List<cz.krechler.bombocut.model.ClipFX> = emptyList(), val effectFrame: Int = 0, val smear: List<Piece> = emptyList(),
                              /** A picture's own Adjust and filter (iOS OverlayLook). */
@@ -218,7 +218,8 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
                           base = if (pic != null || sticker != null) o.baseFraction(w.toDouble() / h) else null, outer = st,
                           sticker = sticker?.let { (id, c) -> Triple(id, c, (maxOf(0.0, t - o.start) * 30).toInt()) },
                           // an animated GIF (iOS 1.5 05): its frame at the layer's own time, 30 steps a second
-                          gifMs = pic?.file?.takeIf { Gifs.animated(it) }?.let { (Math.floor(maxOf(0.0, t - o.start) * 30) * 1000 / 30).toInt() },
+                          gifMs = pic?.file?.takeIf { Gifs.animated(it) }?.let { (Math.floor(maxOf(0.0, t - o.start) * o.speed * 30) * 1000 / 30).toInt() },
+                          gifLoop = o.loop,
                           cut = project.stackCut(o, t)).let { pc ->
                 val (fx, fy) = project.stackFlip(o, t)
                 // its grain moves (iOS draws a new grain every frame)
@@ -309,7 +310,7 @@ class TextLayer(private val fixed: Project, private val w: Int, private val h: I
         }
         p.file?.let { f ->
             // an animated GIF: its frame as it is (its look and crop are for still pictures)
-            p.gifMs?.let { ms -> Gifs.frame(f, ms)?.let { return it } }
+            p.gifMs?.let { ms -> Gifs.frame(f, ms, p.gifLoop)?.let { return it } }
             val src = picture(f) ?: return null
             val raw = p.chroma?.let { k -> keyed(src, f, k, p.matte) } ?: src
             val l = p.look

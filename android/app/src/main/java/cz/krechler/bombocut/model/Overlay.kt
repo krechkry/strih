@@ -124,6 +124,8 @@ data class Overlay(
     val disabled: Boolean? = null,
     /** The layer's video effect (Effects panel, one at most, like on a clip; iOS 1.4.1). */
     @Serializable(with = LayerFXSerializer::class) val fx: ClipFX? = null,
+    /** An animated GIF or dance (iOS 1.5 05, 06): seconds per loop, so it plays on the beat. */
+    val loop: Double? = null,
     /** The rest of its effects, in order (iOS 1.5 13: effects stack). */
     @Serializable(with = MoreFXSerializer::class) val moreFX: List<ClipFX>? = null,
 ) {
@@ -144,8 +146,8 @@ data class Overlay(
     val title: String
         get() = when (val k = kind) {
             is OverlayKind.Text -> k.text.ifEmpty { "Text" }
-            is OverlayKind.Image -> "Picture"
-            is OverlayKind.Video -> "Video"
+            is OverlayKind.Image -> if (loop != null || k.file.lowercase().let { it.endsWith(".gif") || it.endsWith(".apng") }) "GIF" else "Picture"
+            is OverlayKind.Video -> if (loop != null) "GIF" else "Video"
             OverlayKind.Adjustment -> "Adjustment"
             is OverlayKind.Unknown -> if (k.raw.containsKey("sticker")) "Sticker" else "Layer"
         }
