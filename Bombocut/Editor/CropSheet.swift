@@ -12,6 +12,11 @@ struct CropSheet: View {
     @ObservedObject var model: EditorModel
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             if model.editsTransform {
                 let c = model.editedCrop ?? CropRect()

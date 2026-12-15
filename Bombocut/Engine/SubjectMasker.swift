@@ -10,13 +10,15 @@ final class SubjectMasker: @unchecked Sendable {
     private var poolSize = CGSize.zero
 
     /// Mask (white = subject) for `image` covering `frame`, or nil when nothing is found.
-    func mask(for image: CIImage, frame: CGRect, kind: SubjectMask.Kind, detail: CGFloat = 512, accurate: Bool = false) -> CIImage? {
+    /// `fast`: Vision's quickest people mask (heavy effects while playing, `HeavyFX`).
+    func mask(for image: CIImage, frame: CGRect, kind: SubjectMask.Kind, detail: CGFloat = 512, accurate: Bool = false,
+              fast: Bool = false) -> CIImage? {
         guard let (buf, handler) = analysable(image, frame: frame, detail: detail) else { return nil }
         var out: CVPixelBuffer?
         switch kind {
         case .person:
             let r = VNGeneratePersonSegmentationRequest()
-            r.qualityLevel = accurate ? .accurate : .balanced
+            r.qualityLevel = accurate ? .accurate : fast ? .fast : .balanced
             r.outputPixelFormat = kCVPixelFormatType_OneComponent8
             guard (try? handler.perform([r])) != nil else { return nil }
             out = r.results?.first?.pixelBuffer

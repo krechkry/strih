@@ -14,6 +14,11 @@ struct BeatsSheet: View {
     private var sound: AudioItem? { model.selectedAudioIndex.map { model.project.audio[$0] } }
 
     var body: some View {
+        // follows the playhead: since 1.5 the time is on `model.clock`, which doesn't redraw the editor
+        PlayheadReader(clock: model.clock) { _ in timedBody }
+    }
+
+    @ViewBuilder private var timedBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let a = sound {
