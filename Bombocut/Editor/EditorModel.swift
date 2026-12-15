@@ -6279,14 +6279,8 @@ extension EditorModel {
             return
         }
         st.layerIDs = fits.map(\.id)
-        let layers = Set(st.layerIDs)
-        mutateLook { p in
-            for k in p.stacks.indices {
-                p.stacks[k].clipIDs.removeAll { members.contains($0) }
-                p.stacks[k].layerIDs.removeAll { layers.contains($0) }
-            }
-            p.stacks.append(st)
-        }
+        // clips (and layers) that were in another Stack move over to this one, cleanly (`Project.putStack`)
+        mutateLook { $0.putStack(st) }
         selectStack(st.id)
         if fits.count < picked.count { showNote(loc("Only a layer over the Stack's clips can join it.")) }
         UINotificationFeedbackGenerator().notificationOccurred(.success)

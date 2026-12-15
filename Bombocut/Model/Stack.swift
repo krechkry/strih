@@ -285,6 +285,50 @@ extension Project {
         pruneStackLayers()
     }
 
+    /// Puts `st` in (iOS 1.5 24, Krystof 2026-12-15: "Když mám klipy ve stacku a přidám jeden z klipů z něj do
+    /// jiného stacku, co se stane?"). Its clips move over from any Stack that held them: no clip in two Stacks.
+    /// What stays of an old Stack keeps its settings; when the moved clips came out of its middle, it splits in two
+    /// like Split (each half keeps the same look, keyframes on their own times); a Stack left with no clips goes.
+    /// The layers follow their clips (a layer no longer over its old Stack leaves it).
+    mutating func putStack(_ st: ClipStack) {
+        let members = Set(st.clipIDs)
+        let layers = Set(st.layerIDs)
+        var index: [UUID: Int] = [:]
+        for (k, c) in clips.enumerated() { index[c.id] = k }
+        let starts = clipStarts
+        var out: [ClipStack] = []
+        for var s in stacks where s.id != st.id {
+            s.layerIDs.removeAll { layers.contains($0) }
+            guard s.clipIDs.contains(where: { members.contains($0) }) else { out.append(s); continue }
+            // what stays, in runs of neighbours
+            let rest = s.clipIDs.filter { !members.contains($0) }.compactMap { id in index[id].map { (id, $0) } }
+                .sorted { $0.1 < $1.1 }
+            var runs: [[UUID]] = []
+            var last: Int?
+            for (id, k) in rest {
+                if let l = last, k == l + 1 { runs[runs.count - 1].append(id) } else { runs.append([id]) }
+                last = k
+            }
+            guard let first = runs.first else { continue }   // nothing left: the old Stack goes
+            if runs.count == 1 {
+                s.clipIDs = first
+                out.append(s)
+                continue
+            }
+            // the moved clips were in its middle: two Stacks, cut where the second part starts
+            guard let t = stackTime(s), let k0 = index[runs[1][0]] else { s.clipIDs = first; out.append(s); continue }
+            let local = starts[k0] - t.start
+            var (a, b) = s.halves(at: local, length: t.end - t.start, firstIDs: first, secondIDs: runs[1])
+            b.layerIDs = []
+            a.layerIDs = s.layerIDs
+            out.append(a)
+            out.append(b)
+        }
+        out.append(st)
+        stacks = out
+        cleanStacks()
+    }
+
     /// One frame: a layer joins a Stack only when it overlaps the Stack's clips at least this long.
     static let stackJoinOverlap = 1.0 / 30
 
