@@ -9,7 +9,7 @@ import CoreGraphics
 /// 4. the in camera over-sharpening (hard halos)
 /// 5. sensor noise (a new pattern every frame, the same for the same frame: preview = export)
 /// 6. back up with nearest neighbor, so the pixels read as blocks
-/// No clamping to 0...1 anywhere, so an HDR frame keeps its highlights.
+/// An HDR export works on the encoded HLG picture (0...1), like Dadcam and VHS, so the highlights stay at the top.
 enum LowQualityRenderer {
     /// `short`: the canvas's short side measured in this picture's pixels (nil: the picture is the canvas, a clip).
     /// `layer`: the picture has see-through parts (a text, a sticker): they stay see-through, the edges get the

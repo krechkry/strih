@@ -114,17 +114,23 @@ final class LowQualityTests: XCTestCase {
         XCTAssertGreaterThan(middle[3], 200)
     }
 
-    /// HDR: a highlight above 1 stays above 1 (nothing clamps), with the color loss on too.
-    func testHDRHighlightsSurvive() {
+    /// HDR: the export works on the encoded HLG picture (0...1, highlights near the top), so a near white highlight
+    /// stays near white with the color loss on (the washed out look doesn't take the HDR highlights away).
+    func testHighlightsStayBright() {
         let size = CGSize(width: 160, height: 90)
         let rect = CGRect(origin: .zero, size: size)
-        let bright = CIImage(color: CIColor(red: 1.6, green: 1.6, blue: 1.6)).cropped(to: rect)
         var q = LowQualityFX()
         q.noise = 0; q.sharpen = 0; q.colorLoss = 0.3
-        let out = LowQualityRenderer.render(bright, q, at: 0, size: size)
-        var px = [Float](repeating: 0, count: 4)
-        ctx.render(out, toBitmap: &px, rowBytes: 16, bounds: CGRect(x: 80, y: 45, width: 1, height: 1), format: .RGBAf, colorSpace: nil)
-        XCTAssertGreaterThan(px[0], 1.2)
+        func value(_ v: CGFloat) -> Float {
+            let img = CIImage(color: CIColor(red: v, green: v, blue: v)).cropped(to: rect)
+            var px = [Float](repeating: 0, count: 4)
+            ctx.render(LowQualityRenderer.render(img, q, at: 0, size: size), toBitmap: &px, rowBytes: 16,
+                       bounds: CGRect(x: 80, y: 45, width: 1, height: 1), format: .RGBAf, colorSpace: nil)
+            return px[0]
+        }
+        XCTAssertGreaterThan(value(0.97), 0.88)
+        XCTAssertLessThanOrEqual(value(0.97), 1.001)
+        XCTAssertGreaterThan(value(0.97), value(0.8))
     }
 
     /// Preview = export: the same frame renders the same; with every control at 0 the picture is untouched.
