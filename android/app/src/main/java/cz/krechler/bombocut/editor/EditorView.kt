@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.MusicNote
@@ -530,6 +532,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
         "stabilize", "autozoom", "cliptrack" -> model.selectedIndex != null || model.selectedStack != null
         "adjust" -> model.hasAdjustTarget
         "fx" -> model.canFX
+        "stickers" -> true
+        "stickercolor" -> model.selectedOverlay?.sticker != null
         "filters" -> model.hasFilterTarget
         null -> false
         else -> model.selectedIndex != null
@@ -539,7 +543,7 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
             if (cropFolded) {
                 BackHandler { sheet = null }
                 CropKeysRow(model, ::scrub, unfold = { cropKeys = false }) { sheet = null }
-            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) { Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
+            } else Box(Modifier.onGloballyPositioned { panelTop = it.positionInRoot().y }) { Panel(when (open) { "speed" -> 560.dp; "adjust" -> 520.dp; "text" -> 560.dp; "sound" -> 460.dp; "picture" -> 560.dp; "silence" -> 360.dp; "captions" -> if (model.project.captionTracks.isEmpty()) 400.dp else 600.dp; "canvas" -> 150.dp; "transform" -> 560.dp; "crop" -> 440.dp; "transition" -> 560.dp; "guides" -> 320.dp; "bpm" -> 330.dp; "background" -> 260.dp; "filters" -> 520.dp; "fx" -> 480.dp; "slip" -> 170.dp; "automix" -> 520.dp; "capexport" -> 150.dp; "stacktransform" -> 560.dp; "stackspeed" -> 300.dp; "layeranim" -> 400.dp; "easing" -> 370.dp; "speech" -> 380.dp; "autotune" -> 470.dp; "stackvolume" -> 170.dp; "composite" -> 300.dp; "motionblur" -> 300.dp; "stabilize" -> 440.dp; "mask" -> 520.dp; "key" -> 480.dp; "stickers" -> 520.dp; "stickercolor" -> 200.dp; "cliptrack" -> 420.dp; "translate" -> 560.dp; "autozoom" -> 560.dp; "overlaytrack" -> 330.dp; "layervolume" -> 150.dp; "layerspeed" -> 320.dp; else -> 380.dp }, close = { sheet = null }) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalClosePanel provides { sheet = null }) {
                 when (open) {
                     "text" -> TextSheet(model)
@@ -573,6 +577,8 @@ fun EditorView(start: Project, store: ProjectStore, exportOnly: Boolean = false,
                     "stabilize" -> StabilizeSheet(model) { sheet = null }
                     "mask" -> MaskSheet(model)
                     "key" -> KeySection(model)
+                    "stickers" -> StickerSheet(model) { sheet = null }
+                    "stickercolor" -> StickerColorSheet(model)
                     "cliptrack" -> ClipTrackSheet(model) {
                         if (model.startTrackPick()) { preview.player?.pause(); scrub(model.currentTime); sheet = null }
                     }
@@ -784,7 +790,9 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     ToolButton(Icons.Filled.Speed, "Speed", tint = if (overlay.isCurved || kotlin.math.abs(overlay.speed - 1) > 1e-3) Theme.accent else Color.White) { open("layerspeed") }
                     if (model.canSlip) ToolButton(Icons.Filled.SwapHoriz, "Slip") { open("slip") }
                 }
-                if (!overlay.isText) {
+                // a Bombo sticker: its color (iOS 1.5 05)
+                if (overlay.sticker != null) ToolButton(Icons.Filled.Palette, "Color") { open("stickercolor") }
+                if (overlay.takesFilter) {
                     ToolButton(Icons.Filled.Tune, "Adjust", tint = if (overlay.effects.hasColor) Theme.accent else Color.White) { open("adjust") }
                     ToolButton(Icons.Filled.FilterVintage, "Filters", tint = if (overlay.filter != null) Theme.accent else Color.White) { open("filters") }
                 }
@@ -862,6 +870,8 @@ private fun ToolRow(model: EditorModel, voiceover: () -> Unit = {}, addSound: ()
                     model.selectedClipID = null; model.stackPick = emptySet()
                 }
                 ToolButton(Icons.Filled.Image, "Overlay") { addPicture() }
+                // Bombo stickers (iOS 1.5 05)
+                ToolButton(Icons.Filled.EmojiEmotions, "Stickers") { open("stickers") }
                 // Krystof 2026-12-03 (iOS b33f26f7): "Add sound" instead of one Audio menu; a tap opens its menu
                 // (Music, the robo songs, is off in 1.4 and Android never had it)
                 androidx.compose.foundation.layout.Box {
