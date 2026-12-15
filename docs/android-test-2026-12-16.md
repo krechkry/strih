@@ -62,6 +62,39 @@ Pozn.: hlas Zuzana z macOS mluví nepřirozeně (ř a ď), takže "kuň" a "dž�
   nahoru a dolů), hodnota neskočí na místo dotyku. Ověřeno v Rychlosti, stylu titulků a Upravit.
 - JINAK: dvojité ťuknutí pro vrácení na výchozí hodnotu (iOS) Android zatím nemá.
 
+### Krystofova skutečná videa (IMG_1816 až 1821, screen recording)
+
+Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění):
+- IMG_1816 iOS: "Číslo 5, ... přibylo 12 nových presetů ... Brainrod, yellowbox" / Android: "Číslo pět, ... přybylo 12 nových prisectů ...". 
+- IMG_1817 iOS: "... WHS Retro ..." / Android: "... VHS Retro ... Stact Emphasis, Mixt font".
+- IMG_1819 iOS: "Featura číslo šest ..." / Android: "Feature číslo 6 ...".
+- IMG_1818, 1820, 1821: skoro shodné, Android má navíc tečky na konci.
+- Screen recording (anglická písnička, nastavená čeština): oba napíšou anglicky. Přepínání jazyků tedy funguje.
+- Celkově: Android je na skutečné řeči zhruba na úrovni iPhonu, každý udělá pár jiných chyb v anglických názvech.
+- OPRAVENO: Appka dávala modelu zvuk zakódovaný AAC při 16 kHz s výchozím datovým tokem. Na IMG_1821 z toho
+  bylo "aby se mohla" místo "aby si mohl" (na Macu se stejným modelem správně). Teď AAC 192 kb/s v původní
+  frekvenci a převzorkování až po dekódování: v appce vyjde "aby si mohl" jako na Macu.
+- OK: Překlad titulků cs > en (stažení češtiny 36 MB, nová anglická stopa nad původní).
+
+## Export
+
+- OK: Export Full HD 30 H.264 do galerie, titulky vypálené, závěrečná karta.
+- OPRAVENO (upozornění): HEVC export v emulátoru vyšel 270x480 místo 1080x1920. Media3 potichu zmenší video, když
+  kodér velikost neumí (emulátor). iOS vždy zapíše vybranou velikost, Android teď aspoň řekne, že vyšlo menší
+  a ať zkusíš H.264. Na telefonech HEVC zvládá 4K, tam by se to stávat nemělo.
+- JEN EMULÁTOR: Videa s B-snímky (i Krystofova 4K z iPhonu) mají v exportu jen 16 fps. Příčina je emulátorový
+  dekodér (`c2.goldfish.h264.decoder`). Se softwarovým dekodérem stejný projekt plných 30 fps. Na telefonu ověřit.
+- JINAK: Po výběru presetu Full HD se vypne "Automatický" datový tok (nastaví 16 Mb/s). Ověřit proti iOS.
+
 ## Ostatní funkce
 
-(doplňuji během noci)
+- OK: Import z Fotek (víc klipů v pořadí výběru), import přes Soubory (Files), nový projekt.
+- OK: Rychlost (kulatý posuvník, tah, jeden krok Zpět), Transformace, Track, Maska (People / Main subject,
+  Chroma key), Motion blur, Autotune, Freeze, Kopírovat jako překrytí, Pozadí (barvy).
+- OK: Odstranit ticho (najde pauzy i v šumu, 9,8 s > 8,8 s, Zpět vrátí).
+- OK: Speech (odšumění): zapnout, "Ready" za pár sekund.
+- OPRAVENO: Filtry ukazovaly jen barevný přechod, iOS ukazuje vybraný záběr přes každý filtr. Teď náhled záběru
+  pod playheadem (klip, obrázkový klip, vrstva, Stack).
+- JINAK (lišty, parita, nechávám session Android 1.5 01): chybí Stickers, Chroma Key jako vlastní nástroj u fotky
+  a Stacku, Efekty na vrstvě úprav a Stacku, Unstack u klipu ve Stacku, Track a Mask u fotky, Transform a Adjust
+  u textu, u vrstvy úprav "Composite" místo "Opacity", police oblíbených u přechodů, většina efektů 1.5.
