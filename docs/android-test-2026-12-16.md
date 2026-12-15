@@ -152,3 +152,20 @@ Stejný model, iOS (FluidAudio na Macu) proti Androidu (int8 + beam + doplnění
 - OPRAVENO: Export titulků je menu (Sdílet soubor SRT, Kopírovat jako text, u více stop podle jazyka).
 - ZBÝVÁ: prohlížeč písem jako celá obrazovka (iOS v panelu), přepínače Material místo iOS.
 
+## Postupy, kombinace a iOS chyby (noc 2, od 00:15)
+
+Seznam případů z historie iOS chyb (59 případů a 10 postupů): `side-session-notes/.../android-15-02-ios-bug-tests.md`.
+
+- OK postup 1: rozdělit, přechod Slide left, efekt VHS na druhém klipu, Zpět a Znovu, export Full HD. Export
+  odpovídá (přechod s rozmazáním, VHS jen na druhém klipu), bez pádu.
+- OPRAVENO postup 2: titulky, rozdělit klip, zrychlit půlku 2x, export. Rozdělení klipu zkrátilo řádek titulků přes
+  místo střihu na 0,04 s ("ale cesta trvala" zmizel). Teď řádek pokračuje do druhého kousku. Test
+  `SplitKeepsCaptionsTest`. **iOS má stejný kód** (`Captions.remapped`), čeká na opravu (roadmap).
+  Po opravě: titulky drží, po zrychlení 2x jdou s klipem, export 7,4 s v pořádku.
+- OK zátěž: rychlé tahání po timeline tam a zpět 80x, Play/Pause 25x, tahání za přehrávání, Zpět/Znovu 40x,
+  rychlé otevírání panelů. Žádný pád, žádné ANR.
+- OPRAVENO (iOS 47c14e78, aa768940): hlídání paměti. Řečový model zůstával v paměti navždy (appka 1 GB po
+  titulcích). Při nedostatku paměti ho appka uvolní (a náhledy): 1012 MB > 270 MB, model se příště načte znovu.
+- OPRAVENO (iOS e939244f): export zkontroluje volné místo a skončí hláškou místo pádu.
+- OPRAVENO (iOS 4e76acc1): ťuk do prázdné timeline odznačí i Stack.
+

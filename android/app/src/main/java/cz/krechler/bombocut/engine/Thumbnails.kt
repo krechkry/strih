@@ -11,6 +11,9 @@ import kotlinx.coroutines.withContext
 
 object ThumbnailCache {
     private val cache = LruCache<String, Bitmap>(120)
+
+    /** Low memory: the pictures go, they are read again when shown. */
+    fun clear() = cache.evictAll()
     /** Frames that could not be read: when to try again and how often it was tried (iOS 1.4.1: a failed read was repeated
      *  on every redraw). 5, 10, 15 s, after four tries it stays empty. */
     private val misses = java.util.concurrent.ConcurrentHashMap<String, Pair<Int, Long>>()

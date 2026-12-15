@@ -84,9 +84,11 @@ object Transcriber {
         val samples = padded(heard, (pad * RATE).toInt())
         val hi = samples.size
         phase(Phase.LoadingModel)
+        Engine.busy.incrementAndGet()
+        val tokens = try {
         val recognizer = withContext(Dispatchers.IO) { Engine.recognizer() }
         val main = android.os.Handler(android.os.Looper.getMainLooper())
-        val tokens = withContext(Dispatchers.Default) {
+        val heardTokens = withContext(Dispatchers.Default) {
             val pieces = pieces(samples, 0, hi)
             val out = ArrayList<TokenTiming>()
             pieces.forEachIndexed { k, (a, b) ->
@@ -99,6 +101,8 @@ object Transcriber {
             out
         }
         phase(Phase.Listening(1.0))
+        heardTokens
+        } finally { Engine.busy.decrementAndGet() }
         var words = words(tokens, duration = hi.toDouble() / RATE)
         if (range != null) {
             val shift = range.start - pad
@@ -560,5 +564,12 @@ object Transcriber {
         }
 
         @Synchronized fun unload() { loaded?.release(); loaded = null }
+
+        /** Runs using the model right now (the memory guard leaves it alone while one does). */
+        val busy = java.util.concurrent.atomic.AtomicInteger(0)
+
+        /** The phone runs short of memory: the model goes (about 650 MB), unless captions are being made; it loads
+         *  again next time (iOS SpeechMemory: a message, not a closed app, on 4 GB iPhones). */
+        @Synchronized fun unloadIfIdle(): Boolean { if (busy.get() > 0 || loaded == null) return false; unload(); return true }
     }
 }

@@ -24,8 +24,10 @@ final class Helper: ObservableObject {
 
     /// Screen rects that take touches while a guide runs (the step card). Everything else goes to the app.
     var cardRect: CGRect = .zero
-    /// The list card while the panel is open (the ball sits on it).
+    /// The list card while the panel is open.
     var panelRect: CGRect = .zero
+    /// Bombo's seat in the list's header (the ball sits there, bouncing, while the list is open).
+    var panelSeat: CGPoint?
     /// Where the ball came from and goes back to (the help button that opened it).
     var home: CGPoint?
     /// Goes up each time the Helper comes on screen, so the ball knows to start again from the button.
@@ -156,15 +158,46 @@ final class Helper: ObservableObject {
         if answers.count > 6 { answers.removeFirst(answers.count - 6) }
     }
 
-    func start(_ g: HelperGuide) {
+    /// Starts a guide. A hands-on one (`HelperGuide.practice`) runs in Bombo's practice project, so it never
+    /// gets stuck on what the user's project lacks; `practice: false` keeps it in the user's own project
+    /// ("Show me" from a question or the help, which only shows where something is).
+    func start(_ g: HelperGuide, practice: Bool = true) {
         HelperVoice.shared.quiet()
         show()
         query = ""
         endEditing()
         cheerTask?.cancel()
         cheering = false
+        let sandbox = HelperSandbox.shared
+        if g.practice && practice && sandbox.phase != .on {
+            // the list goes, a lime curtain grows out of Bombo, and the guide begins in the practice project
+            let from = panelOpen ? (panelSeat ?? home) : home
+            guide = nil
+            withAnimation(.snappy(duration: 0.3)) { panelOpen = false }
+            sandbox.enter(from: from) { [weak self] in self?.begin(g) }
+            return
+        }
+        if !(g.practice && practice) && sandbox.active {
+            // a guide for the user's own project: out of the practice first
+            guide = nil
+            withAnimation(.snappy(duration: 0.3)) { panelOpen = false }
+            sandbox.leave()
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1.4))
+                self?.begin(g)
+            }
+            return
+        }
+        begin(g)
+    }
+
+    private func begin(_ g: HelperGuide) {
+        show()
+        cheerTask?.cancel()
+        cheering = false
         guide = g
         stepIndex = 0
+        demoHold = false
         HelperLock.shared.on = true
         withAnimation(.snappy(duration: 0.35)) { panelOpen = false }
         watchTaps()
@@ -198,7 +231,7 @@ final class Helper: ObservableObject {
     private func enter(_ i: Int) {
         guard let g = guide else { return }
         let j = HelperFlow.catchUp(g.steps, from: i, sees: sees, has: has)
-        if j >= g.steps.count { close(); return }
+        if j >= g.steps.count { close(finished: true); return }
         stepIndex = j
         began()
         refresh()
@@ -258,7 +291,11 @@ final class Helper: ObservableObject {
         if !off, s.gestureAction, case .rect = target { complete() }
     }
 
-    func close() {
+    /// `finished`: the guide got to its end (the practice says well done on the way out).
+    func close(finished: Bool = false) {
+        let practising = HelperSandbox.shared.active
+        if practising { HelperSandbox.shared.leave(done: finished) }
+        demoHold = false
         HelperVoice.shared.quiet()
         endEditing()
         cheerTask?.cancel()
@@ -278,8 +315,8 @@ final class Helper: ObservableObject {
         answers = []
         hide?.cancel()
         hide = Task { [weak self] in
-            // the ball flies home and fades first
-            try? await Task.sleep(for: .milliseconds(700))
+            // the ball flies home and fades first (the practice's curtain goes first)
+            try? await Task.sleep(for: .milliseconds(practising ? (Demo.mode == nil ? 2300 : 4800) : 700))
             guard let self, !Task.isCancelled, !self.active else { return }
             self.shown = false
             self.poll?.cancel()
@@ -296,6 +333,9 @@ final class Helper: ObservableObject {
     /// clips) lets everything through, and so does a pause the Helper can't lead back from.
     func takesTouch(at p: CGPoint, touch: Bool) -> Bool {
         if panelOpen { return true }
+        // the curtain in or out of the practice project: nothing gets through
+        let practice = HelperSandbox.shared.phase
+        if practice == .entering || practice == .leaving { return true }
         guard guide != nil, !systemUp else { return false }
         if cardRect.insetBy(dx: -6, dy: -6).contains(p) { return true }
         // cheering, or waiting for the screen the step just opened: nothing gets through, no head shake
@@ -341,7 +381,13 @@ final class Helper: ObservableObject {
     /// The anchor's rect when it's on screen (at least mostly; tools scrolled out of the bar don't count).
     func visibleRect(_ id: String) -> CGRect? {
         guard let r = HelperAnchors.shared.rect(id), r.width > 1, r.height > 1 else { return nil }
-        return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: id.hasPrefix("tool."))
+        let tool = id.hasPrefix("tool.")
+        // a tool under the red bin at the bar's right end isn't really in view (the bar scrolls it out)
+        if tool, let bin = HelperAnchors.shared.rect(HelperAnchor.editorDelete) {
+            let under = r.intersection(bin)
+            if !under.isNull, under.width * under.height > r.width * r.height * 0.3 { return nil }
+        }
+        return HelperFlow.visiblePart(of: r, on: window?.bounds ?? UIScreen.main.bounds, tool: tool)
     }
 
     /// On screen now (for `until`: what the user did shows, even under a panel).
@@ -409,8 +455,8 @@ final class Helper: ObservableObject {
         case .rect, .covered, .none: pointable = true
         default: pointable = false
         }
-        switch HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
-                                aheadAtStart: aheadAtStart, has: has) {
+        switch demoHold ? .stay : HelperFlow.check(g.steps, at: stepIndex, sees: sees, tapped: false, pointable: pointable,
+                                                   aheadAtStart: aheadAtStart, has: has) {
         case .done:
             complete()
             return
@@ -430,7 +476,7 @@ final class Helper: ObservableObject {
             undoneSince = nil
         }
         // the user cancelled what the step before started (closed the picker): back to it after a moment
-        if let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {
+        if !demoHold, let r = s.redo, stepIndex > 0, !up, keyboardTop == nil, visibleRect(r) != nil, HelperScreen.mainOnTop(appWindow) {
             if let since = redoSince {
                 if Date().timeIntervalSince(since) > 1.2 {
                     stepIndex -= 1
@@ -516,6 +562,32 @@ final class Helper: ObservableObject {
         HelperRouter.shared.go(g)
     }
 
+    // MARK: The screenshot robot (`HelperDemo`, Xcode and simulator screenshot builds only)
+
+    /// The robot holds the guide on the step it shows (no moving on, no going back).
+    private(set) var demoHold = false
+    /// The last bubble layout and what went into it (only written for the robot).
+    var demoLayout = ""
+
+    /// Shows step `i` as it is, whatever the screen says (the robot set the screen up for it).
+    func demoJump(_ i: Int) {
+        guard let g = guide, i < g.steps.count else { return }
+        cheerTask?.cancel()
+        cheering = false
+        demoHold = true
+        stepIndex = i
+        began()
+        refresh()
+    }
+
+    /// The anchor and the bubble on screen now, for the robot's report.
+    var demoTarget: CGRect? {
+        switch target {
+        case .rect(let r), .covered(let r): return r
+        default: return nil
+        }
+    }
+
     // MARK: The first time
 
     /// The first time the app opens (and once after the update that brought the Helper, for everyone), the
@@ -557,8 +629,9 @@ final class Helper: ObservableObject {
         }
     }
 
-    /// The app's own window (not the Helper's, not the keyboard's).
+    /// The app's own window (not the Helper's, not the keyboard's); Bombo's practice editor while it's up.
     private var appWindow: UIWindow? {
+        if let w = HelperSandbox.shared.appWindow { return w }
         guard let scene else { return nil }
         let app = scene.windows.filter { !($0 is HelperWindow) && !$0.isHidden && $0.windowLevel == .normal }
         return app.first { $0.isKeyWindow } ?? app.first

@@ -18,6 +18,17 @@ import cz.krechler.bombocut.model.Paths
 import cz.krechler.bombocut.model.ProjectStore
 
 class MainActivity : ComponentActivity() {
+    /** The phone runs short of memory (iOS 47c14e78 / aa768940, 4 GB iPhones): the speech model (about 650 MB) and the
+     *  cached thumbnails go when they aren't in use; they load again when needed. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level == TRIM_MEMORY_RUNNING_LOW || level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_BACKGROUND) {
+            val freed = cz.krechler.bombocut.engine.Transcriber.Engine.unloadIfIdle()
+            cz.krechler.bombocut.engine.ThumbnailCache.clear()
+            android.util.Log.i("Bombocut", "memory low ($level): speech model freed $freed, thumbnails cleared")
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLanguage.load(this)

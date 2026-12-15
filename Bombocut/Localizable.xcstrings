@@ -2,6 +2,116 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Stuck? Tap the magnifying glass: I have a tour for every part of the app, and you can ask me." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nevíš si rady? Ťukni na lupu: mám prohlídku ke každé části appky a můžeš se mě zeptat."
+          }
+        }
+      }
+    },
+    "This is the editor. Tap the magnifying glass here any time for the editor tour. Have fun editing!" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle je editor. Kdykoli ťukni tady na lupu a provedu tě editorem. Užij si stříhání!"
+          }
+        }
+      }
+    },
+    "Practice time!" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jdeme cvičit!"
+          }
+        }
+      }
+    },
+    "This is my practice project, try anything. Your own project stays just as it is." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tohle je můj cvičný projekt, zkoušej, co chceš. Tvůj vlastní projekt zůstane, jak je."
+          }
+        }
+      }
+    },
+    "Nice work! Back we go." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Super práce! Jdeme zpátky."
+          }
+        }
+      }
+    },
+    "Back we go." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jdeme zpátky."
+          }
+        }
+      }
+    },
+    "Bombo's practice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombovo cvičení"
+          }
+        }
+      }
+    },
+    "Bombo beat" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombo beat"
+          }
+        }
+      }
+    },
+    "Try it in my practice project" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyzkoušíš si to v mém cvičném projektu"
+          }
+        }
+      }
+    },
+    "Practice" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cvičení"
+          }
+        }
+      }
+    },
+    "Bombo's practice project" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bombův cvičný projekt"
+          }
+        }
+      }
+    },
     "Join stack" : {
       "localizations" : {
         "cs" : {
@@ -247,7 +357,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Když jich je víc, nahoře je Pořadí, kde změníš jejich pořadí. Úpravy na dlaždici otevřou nastavení, Použít na je dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+            "value" : "Ťukej na efekty a zapínej je, jdou na sebe. Další ťuknutí efekt vypne. Když jich je víc, nahoře je Pořadí, kde změníš jejich pořadí. Úpravy na dlaždici otevřou nastavení, tlačítkem Použít na je dáš i na další klipy. Až se ti to bude líbit, ťukni na fajfku."
           }
         }
       }
@@ -16803,7 +16913,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prolínání: zvuk jemně nastoupí a jemně odezní."
+            "value": "Nástup a doznění: zvuk jemně nastoupí a jemně odezní."
           }
         }
       }
@@ -17213,7 +17323,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Komentář nahraje tvůj hlas, zatímco video hraje."
+            "value": "Nahrát hlas: nahraje tvůj hlas, zatímco video hraje."
           }
         }
       }
@@ -18213,7 +18323,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených, Použít na ho dá na všechny střihy nebo vybrané. Až budeš hotový, ťukni na fajfku."
+            "value": "Vyber přechod a jeho délku. Srdíčkem si ho dáš do Oblíbených, tlačítkem Použít na ho dáš na všechny střihy nebo jen na vybrané. Až budeš hotový, ťukni na fajfku."
           }
         }
       }
@@ -18223,7 +18333,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, Použít na ho dá dalším klipům. Až se ti to bude líbit, ťukni na fajfku."
+            "value": "Vyber efekt: nahoře jsou Oblíbené a kategorie, srdíčkem si efekt uložíš. Úpravy na dlaždici otevřou jeho nastavení, tlačítkem Použít na ho dáš i na další klipy. Až se ti to bude líbit, ťukni na fajfku."
           }
         }
       }
@@ -18243,7 +18353,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Půlka tlačítka na úplném začátku otevře nástup z černé, ta na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
+            "value": "Půlkulaté tlačítko na úplném začátku otevře nástup z černé, to na konci odchod do černé. Bílé tlačítko znamená, že tam přechod je."
           }
         }
       }

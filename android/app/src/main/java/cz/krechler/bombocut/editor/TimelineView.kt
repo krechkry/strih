@@ -179,7 +179,8 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                     }
                 }
             }
-            .pointerInput(Unit) { detectTapGestures { model.selectedClipID = null; model.selectedOverlayID = null; model.selectedAudioID = null; model.selectedCue = null } },
+            // a tap on an empty spot lets go of everything, a Stack too (iOS 4e76acc1)
+            .pointerInput(Unit) { detectTapGestures { model.selectedClipID = null; model.selectedOverlayID = null; model.selectedAudioID = null; model.selectedCue = null; model.selectedStackID = null; model.mergePick = null } },
     ) {
         val center = maxWidth / 2
         val px = tl.pxPerSec
@@ -209,7 +210,7 @@ fun TimelineView(model: EditorModel, tl: TimelineState, scrub: (Double) -> Unit,
                 .background(Theme.accent.copy(alpha = if (model.selectedStackID == st.id || model.applyPick?.picked?.contains(st.id) == true) 1f else 0.55f), RoundedCornerShape(2.dp)))
         }
         // nothing picked: a round button on each cut (on the transition's middle when there is one), grey = plain
-        // cut, tap adds a crossfade; white = a transition, tap opens it (iOS cutButtons, CutTransitionButton)
+        // cut, tap opens the transitions with None picked; white = a transition, tap opens it (iOS cutButtons, 1.5 10)
         if (model.showCutButtons) for (b in remember(p, px) { p.cutButtons(px.toDouble()) }) {
             if (!shown(starts[b.cut + 1], starts[b.cut + 1])) continue
             val hit = cz.krechler.bombocut.model.CutButtons.hitSize.dp
